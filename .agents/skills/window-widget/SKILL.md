@@ -16,7 +16,7 @@ Put a fact into a row that exists before you add a row, and a row beside a part 
 - While `me.width < me.wide` the side stands and tells the accounts, so your foot says nothing of them.
 - What he can bring back goes into his past by `keeps(whole())`, with `/run ` before it for Python: `draft.text` alone holds one sign for each paste, picture and file, and `draft.things` what it stands for. A message that comes back names the session for which it was.
 - To move the page to a thing: `place = state("place")`, then `place.key, place.skip = KEY, rows below the screen`, and once more after `laid`, since a height that was never drawn is a guess.
-- A list of what your kit has, to find by a word and to turn on or off, is a `Sheet` with `find=` in each `item()`, as `kits/skills/window.py`. Its lit row is held by the name of its `item()`, also when it goes to another group, where his next enter acts on it.
+- A list of what your kit has, to find by a word and to turn on or off, is a `Sheet` with `over = True` and `said=` in each `item()`, as /kits: it lies over the talk and says the lit row whole below its field, so no row moves. Without `over` it takes the page, and the rest of a cut row pushes those below it. Its lit row is held by the name of its `item()`, also when it goes to another group, where his next enter acts on it.
 - What a press opens below its row: `on=f"more {KEY}"`, with the key of the row on the page, keeps that row in place, and `folds.get(f"more {KEY}")` says whether it is open. Without it, at the end of the page, what opened lies below the screen.
 - The first page, before any word was said, draws `welcome` and no row of the talk: what must show there too, such as how far a beginning is, goes into both, as the kit `starters` does.
 

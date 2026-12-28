@@ -1,6 +1,6 @@
 # A part words nothing itself: that comes from the functions that draw it in a terminal.
 
-app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0)  # had: what the app has. most: so many rows of the talk. n: the number that the app gave its last draft. saw: where he stood by his own hand. goes: where furb brought him, by a count. asked: the rows for the session that opens next
+app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0)  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his own hand stood. goes: where furb brought him, by a count. asked: the rows for the next session
 stands_by = state("stands_by", away="")  # the view that stands beside the talk, also while he writes in the talk
 
 def stands_as(s):
@@ -79,10 +79,10 @@ def views_part():
     if v.name == "Search": said["finds"] = [sight.seek, sight.none]
     elif v.name == "Menu": said["those"] = [[what, bool(f)] for what, f in v.those]
     elif isinstance(v, Sheet) and type(v).draw is Sheet.draw:
-      v.seen = those = v.found() if v.seen is None else v.seen
+      v.seen = those = v.all_() if v.seen is None else v.seen
       each, f = v.here(), v.field
       said |= {"sought": v.sought, "hint": v.hint, "empty": "".join(p[0] for p in v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
-      yield f"rows {v.name}", [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else ""] for i in those]
+      yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else ""] for i in those]
     elif those := v.sections():
       head_ = v.head()
       said |= {"head": head_[2] if head_ and head_[0] == "t" else [], "sections": [key_ for key_, *_ in those]}

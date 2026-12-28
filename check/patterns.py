@@ -1,9 +1,9 @@
-"""No regular expression of the window runs on for ever. One whose parts can take the same sign in two ways tries each of them once a text does not end: 34 line ends in an answer that was still written took all that a frame may compute, and the window of a person ended with a red line.
-No play sees that before such a text comes, and no count of steps in Python does, since one call of `re` holds them all.
+"""No regular expression of the window runs on for ever. One whose parts can take the same sign in two ways tries each of them once a text does not end: 34 line ends in an unfinished answer took all that a frame may compute, and the window ended with a red line.
+No play sees that before such a text comes, and no count of steps in Python, since one call of `re` holds them all.
 
-uv run -q --no-project -p 3.14 python -B check/patterns.py [FILE ..]    those of the widgets, of the colors of each language and of each kits/*/window.py, or those of these files, as of a kit outside
+uv run -q --no-project -p 3.14 python -B check/patterns.py [FILE ..]    those of the widgets, of the colors of each language and of each kits/*/window.py, or those of these files
 
-Each text in the code that is a pattern is played, with and without re.S, on texts that begin a string, a list or a table and never end it. The control is the pattern that did it."""
+Each is played, with and without re.S, on texts that begin a string, a list or a table and never end it. The control is the pattern that did it."""
 import ast, concurrent.futures, multiprocessing, pathlib, re, signal, sys, warnings
 import inks
 

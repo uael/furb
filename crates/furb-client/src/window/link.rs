@@ -1,10 +1,10 @@
-//! link: how a window stands in touch with the daemon, and with the programs that its widgets begin beside it. One thread joins the daemon, reads each line, and
-//! joins again once it is gone. Another one writes. So neither a daemon that hangs nor a full socket ever holds a key. A program has such threads of its own.
+//! link: how a window stands in touch with the daemon, and with the programs beside it. One thread joins the daemon, reads each line, and joins again once it
+//! is gone. Another one writes. So neither a daemon that hangs nor a full socket ever holds a key. A program has such threads of its own.
 use super::Events;
 use crate::{Fault, Result, face::SECRET};
 use furb_protocol::{Mouth, Place, join};
 use serde_json::value::RawValue;
-use std::{collections::HashMap, io::{BufRead as _, BufReader, Read as _, Write as _}, os::unix::{net::UnixStream, process::CommandExt as _}, process::{Command, Stdio}, sync::{Arc, mpsc::{Receiver, SyncSender, channel, sync_channel}}, thread, time::{Duration, Instant}};
+use std::{collections::{HashMap, HashSet}, io::{BufRead as _, BufReader, Read as _, Write as _}, os::unix::{net::UnixStream, process::CommandExt as _}, process::{Command, Stdio}, sync::{Arc, mpsc::{Receiver, SyncSender, channel, sync_channel}}, thread, time::{Duration, Instant}};
 
 /// The milliseconds before it joins again, by how many links ended since one stood for [`LONG`]. The first come soon, since a kill is over at once.
 const AGAIN: [u64; 6] = [0, 50, 100, 250, 1000, 5000];
@@ -23,15 +23,13 @@ enum Heard {
   Lost(String),
   /// A program with this name wrote a line, or ended for this reason.
   Line(String, String),
-  Ended(String, String),
+  Ended(String, String, u32),
 }
 
-/// Gives the window something to hear, and wakes it.
 #[derive(Clone)]
 struct Says(SyncSender<Heard>, Arc<UnixStream>);
 
 impl Says {
-  /// Whether the window still hears.
   fn say(&self, heard: Heard) -> bool {
     let goes_on = self.0.send(heard).is_ok();
     // One that is full wakes the window already.
@@ -46,6 +44,8 @@ pub(super) struct Link {
   way: Option<Way>,
   /// The programs beside the window by their names. Each takes lines until its sender goes, which shuts its stdin.
   beside: HashMap<String, SyncSender<String>>,
+  /// The number of each program that has not ended, for the process that takes the place of this one: they are its children then.
+  pub(super) runs: HashSet<u32>,
   /// Has something to read once there is something to hear.
   pub(super) wakes: UnixStream,
   /// The last step did not take all that came.
@@ -60,10 +60,10 @@ impl Link {
     let says = Says(says, Arc::new(wake));
     let (place, own) = (place.clone(), says.clone());
     thread::spawn(move || holds(&place, &own));
-    Ok(Self { hears, says, way: None, beside: HashMap::new(), wakes, more: false })
+    Ok(Self { hears, says, way: None, beside: HashMap::new(), runs: HashSet::new(), wakes, more: false })
   }
 
-  /// Gives the widgets what the daemon said. Between two links that is nothing: what is left of the one before is of no use to a sandbox that begins anew.
+  /// Gives the widgets what the daemon said. Between two links that is nothing: a sandbox that begins anew has no use for the rest of the one before.
   pub(super) fn hears(&mut self, events: &mut Events) -> Result<()> {
     while (&self.wakes).read(&mut [0; 1024]).is_ok_and(|size| size == 1024) {}
     let mut size = 0;
@@ -88,8 +88,9 @@ impl Link {
             Err(_) => events.add(&("line", name, line))?,
           }
         }
-        Heard::Ended(name, why) => {
+        Heard::Ended(name, why, id) => {
           self.beside.remove(&name);
+          self.runs.remove(&id);
           events.add(&("ended", name, why))?;
         }
       }
@@ -113,7 +114,8 @@ impl Link {
     let (Some(mut stdin), Some(stdout), Some(stderr)) = pipes else { return Ok(()) };
     thread::spawn(move || while takes.recv().is_ok_and(|line| writeln!(stdin, "{line}").is_ok()) {});
     let last = thread::spawn(|| BufReader::new(stderr).lines().map_while(Result::ok).last());
-    let (says, own) = (self.says.clone(), name.to_owned());
+    let (says, own, id) = (self.says.clone(), name.to_owned(), child.id());
+    self.runs.insert(id);
     thread::spawn(move || {
       for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         says.say(Heard::Line(own.clone(), line));
@@ -124,7 +126,7 @@ impl Link {
         Ok(end) => said.unwrap_or_else(|| end.to_string()),
         Err(why) => why.to_string(),
       };
-      says.say(Heard::Ended(own, why));
+      says.say(Heard::Ended(own, why, id));
     });
     self.beside.insert(name.to_owned(), gives);
     Ok(())
@@ -140,7 +142,7 @@ impl Link {
     Ok(())
   }
 
-  /// Begins another link, which tells everything from the start. The programs hear the end of the widgets that began them.
+  /// Begins another link, which tells everything from the start. The programs hear the end of their widgets.
   pub(super) fn anew(&mut self) {
     self.way = None;
     self.beside.clear();

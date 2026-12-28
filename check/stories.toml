@@ -1037,7 +1037,7 @@ go 70x28
 see Running
 $ kill -STOP $DAEMON
 window 1
-see furb does not answer
+see furb isn't responding
 calm/2 Running
 send Go on
 see not delivered yet
@@ -1047,7 +1047,7 @@ see messages are kept
 see looking for src
 $ kill -CONT $DAEMON
 window 1
-gone does not answer
+gone isn't responding
 see Running
 moves/3 Running'''
 repaired = '''client window 5 | A warning goes once its cause is gone, and a newer word on the same file takes its place
@@ -1425,7 +1425,7 @@ go 120x40
 see red is chosen in
 gone await choose
 see so red'''
-shows = '''choose window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another
+shows = '''choose window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another, and says of a text that it links to when that is not there or too long
 $ python3 -c "print(chr(10).join(f'line {n}' for n in range(60)))" > plan.md
 model t = await read("plan.md")\nd = """```diff\n-a door\n+a red door\n```"""\nv = await choose("Which plan?", {"old": [60, "It is short", d], "new": [55, "It is long", t]})\nsay("so " + v)
 go 120x40
@@ -1438,7 +1438,13 @@ gone line 40
 key pagedown pagedown pagedown pagedown pagedown pagedown
 see line 59
 key enter
-see so new'''
+see so new
+$ python3 -c "print('a' * 400001)" > long.md; echo It is a red door > door.md
+model v = await choose("Does [the door](door.md) hold, with [the old one](gone.md) and [the log](long.md)?", $WAYS)\nsay("then " + v)
+send Go on
+see It is a red door
+see There is no file
+see too much to show here'''
 asks-back = '''choose window 9 | When he answers with a question, or with words that name none of the answers, the agent reads them before anything is done with them
 model v = await choose("Which color?", $WAYS)\nsay("so " + v)
 model v = await choose("It fades. Which color?", $WAYS)\nsay("so " + v)
@@ -1457,7 +1463,7 @@ gone failed'''
 equal = '''choose window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
 model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [60, "It is calm"]})\nsay("so " + v)
 go 120x40
-see weight of 100
+see score out of 100
 gone recommended
 wait 1
 key enter
@@ -2421,13 +2427,13 @@ window 1
 type  with more
 $ kill -CONT $(cat ../w)
 window 1
-see a newer furb is here
+see a new version is here
 press update
 wait 1
 see/3 keep this
 key ctrl+u
 sent Hello'''
-itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, also while a question waits for him or a kit runs a program, and stands as he left it, with his draft, its caret and where he reads
+itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, also while a question waits for him or a kit runs a program, and leaves no dead process behind, and stands as he left it, with his draft, its caret and where he reads
 kit tried
 file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("an old door"))\nProgram("", lambda _: None, "cat")
 model say((chr(10) * 2).join(f"row {n} of it" for n in range(150)))\nawait ask(typing.Literal["red", "blue"], "Which one?", "@people")
@@ -2444,16 +2450,17 @@ window 1
 key left left
 $ kill -CONT $(cat ../w)
 window 1
-see a newer furb is here
+see a new version is here
 file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("a new door"))
 wait 3
 see/0 an old door
-gone/60 a newer furb is here
+gone/60 a new version is here
 see a new door
 see row 110 of it
 type X
 see keep thXis
-gone/0 row 149 of it'''
+gone/0 row 149 of it
+holds test $(ps -axo ppid=,stat= | grep -c "^ *$(cat ../w) *Z") = 0'''
 tries = '''client window 4 | A window takes a newer furb only once that one drew a page, with its own texts, and stays with his draft if it fails
 $ $COPY; cp -R ../new ../own; FURB_LEFT=tries furb && echo drawn; echo torn >> ../new/crates/furb-client/widgets/widgets.py; FURB_LEFT=tries furb 2>&1; for one in own new; do cp "$(command -v furb)" ../$one; done; FURB_LEFT=tries ../own/furb && echo own
 see drawn
@@ -2769,11 +2776,11 @@ moves/9 Thinking'''
 unknown = '''client window 9 | A name behind a sign that nobody has says so while he types it
 open
 type $nobodyhere
-see nothing is named $nobodyhere
+see No match for $nobodyhere
 key ctrl+u
-gone nothing is named
+gone No match for
 type /nobodyhere
-see nothing is named /nobodyhere'''
+see No match for /nobodyhere'''
 side = '''client window 9 | The list beside the talk is quiet, in a clear order, and shows only what lives
 begin old one
 in old one: say Hi
@@ -3126,7 +3133,14 @@ type conte
 see Find “conte”
 reads 4.5 /context
 key enter
-see Everything'''
+see Everything
+# A command goes before one whose text alone speaks of it
+key esc
+key ctrl+p
+type sess
+see Find “sess”
+key enter
+see Search sessions'''
 
 [reads-well]
 page = '''client window 1 | Markdown, thoughts and code are drawn as on a page, with no sign of the source, and a change in the colors of its language
@@ -3538,7 +3552,7 @@ open 120x50
 see/20 Describe a task
 send /kits
 see On Agents
-see Choose
+see Questions
 see Compact
 see Images
 see Import
@@ -4171,7 +4185,7 @@ key enter
 see no command is named /snapshot
 key ctrl+u
 type /clera
-see nothing is named /clera
+see No match for /clera
 key enter
 key enter
 wait 1
@@ -4264,7 +4278,7 @@ key ctrl+p
 see Pause the agent
 gone Stop everything that's running here
 gone Resume the agent
-gone Put the question off
+gone Answer this question later
 gone What was decided
 key esc
 model await bash("sleep 60")
@@ -4325,6 +4339,21 @@ key enter
 see It wrote nothing
 wait 0.5
 holds test $(furb log main | grep -c 'began bash.*docs') = 1'''
+fits = '''client window 5 | Behind a command stands what fits there and what each choice gives, and a folder by itself shows what it holds
+$ mkdir ../beside
+open 100x40
+type @..
+see ../beside/
+key ctrl+u
+type /cd ..
+see ../beside/
+key enter
+holds furb log main | grep 'cwd = .*[.][.]'
+type /copy al
+see The whole conversation as Markdown
+key ctrl+u
+type /config backups
+see spare'''
 older = '''client window 2 | A command by its older name, or by that of another harness, offers the one of here
 open
 type /begin
@@ -4387,7 +4416,7 @@ type /cont
 see f4
 key ctrl+u
 type /cntxt
-see picks a close match
+see picks the closest one
 key down
 key enter
 wait 1
@@ -5379,7 +5408,7 @@ see not done: furb: no room
 press take it
 see runs at 0.6.0
 wait 1
-gone/3 a newer furb
+gone/3 a new version
 see keep this
 see wrong'''
 store = '''kits window 9 | He finds the kits of others in one list, installs one, and a newer one comes only after his yes with his own change kept
@@ -5613,7 +5642,6 @@ open 120x40
 send /config
 see 20 minutes
 see 3 levels
-see 20 points of 100
 press 20 minutes
 see › 20 minutes
 key ctrl+u
@@ -5701,6 +5729,53 @@ see/30 slow cannot look: ValueError: no door
 see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see it had no end after 10 seconds'''
+sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
+model say((chr(10) * 2).join(["Each price stays"] + [f"Row {n}" for n in range(60)]))
+open 150x45
+send Look at it
+see Each price stays
+begin kid
+open 110x45
+see /p Sessions
+window 1
+see /p Sessions
+send /config sidebar
+see Sidebar right
+key enter up enter
+see Sidebar left
+see Sessions ⌃B furb
+key esc esc
+gone Sidebar left
+press kid
+see to kid
+press main
+see Row 59
+press Context
+see Context ▾
+press Context
+see Context ▸
+menu kid
+see Rename
+key esc
+drag Row 59
+clip Row 59
+point Row 59
+wheel up 9
+gone Row 59
+see Row 40
+key ctrl+b
+gone Sessions
+key ctrl+b
+see Sessions ⌃B furb
+size 100x45
+gone Sessions
+size 180x45
+see Sessions ⌃B furb
+window 2
+see Sessions ⌃B kid
+kill window
+open 140x45
+see Sessions ⌃B kid'''
 groups = '''client window 5 | /kits says how many are on, a kit that he turns moves to the other group at once and he with it, in each window, and one with a fault stands above them with the reason
 kit bad It fails
 file ../h/kits/bad/window.py 1/0\n
@@ -5712,8 +5787,8 @@ sent Hi
 open 90x40
 see heard: Hi
 send /kits
-type choose
-see On Choose
+type questions
+see On Questions
 window 1
 wait 1
 see Message main
@@ -5722,21 +5797,21 @@ see Failed
 see Bad ZeroDivisionError
 see Worse ZeroDivisionError
 see On Agents
-type choose
+type questions
 key enter
-see/1 Off Choose
-gone On Choose
+see/1 Off Questions
+gone On Questions
 key esc
 see On Agents
 see enter turn on
 holds grep -A1 'kits.choose' "$FURB_HOME/furb.toml" | grep -q false
 window 2
-see Off Choose
+see Off Questions
 window 1
 key enter
 see/1 enter turn off
 window 2
-see On Choose'''
+see On Questions'''
 forms = '''client window 9 | A setting with parts in its parts is a form, and what he did not save waits there
 open 120x40
 send /config
@@ -6468,7 +6543,7 @@ key esc esc
 key ctrl+c
 type /modle
 key enter
-see nothing is named /modle. ↓ picks a close match
+see No match for /modle. ↓ picks the closest one
 key down enter
 see scripted/echo
 see ▕ /model
@@ -6924,7 +6999,7 @@ see Dry: True
 model v = await choose("Which one?", {"Postgres": [60, "It **holds** all"], "SQLite": [55, "It is a file"], "None": [10, "Nothing changes"]}, many=True)\nsay(f"Take {v}")
 send Choose
 see Which one?
-see weight of 100
+see score out of 100
 see › 1 [ ] Postgres recommended
 see 2 [ ] SQLite 55
 see Submit choose an answer first
@@ -7163,7 +7238,7 @@ gone needs name
 key enter
 see Message The shed
 type /naem
-see nothing is named /naem. ↓ picks a close match
+see No match for /naem. ↓ picks the closest one
 see /rename Give this session another name
 key esc
 key ctrl+u
@@ -7187,7 +7262,7 @@ gone Search settings
 send /later
 see no question is waiting for you
 type look at @nowhere/x.py
-see nothing is named @nowhere/x.py
+see No match for @nowhere/x.py
 key ctrl+u
 see Message The shed
 # Nobody answers for a model: he reads what to do, picks another, and his word is answered with no second try of his
@@ -7699,11 +7774,11 @@ see Search kits by name
 key esc
 gone Search kits by name
 type /cg
-see nothing is named /cg. ↓ picks a close match /config
+see No match for /cg. ↓ picks the closest one /config
 key ctrl+u
 type /mdl
 key enter
-see nothing is named /mdl. ↓ picks a close match /model
+see No match for /mdl. ↓ picks the closest one /model
 gone/0 heard: /mdl
 key ctrl+u
 # The session is slow: what the list shows stays, and an enter that comes before the names takes the name
@@ -7764,7 +7839,7 @@ see ▕ Look at this:
 see esc your draft
 key ctrl+c
 type /mdl
-see picks a close match /model
+see picks the closest one /model
 key down
 key enter
 see ▕ /model

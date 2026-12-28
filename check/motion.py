@@ -1,13 +1,12 @@
 """What moves in the window, judged on each frame that the program drew. Between two good images a block can jump, a line can flash and a key can wait, and no play sees that.
 
-uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py [SCENARIO ..]    streams, resizes, wheels, hovers, reads, ends
-uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py --control [SCENARIO ..]    each sees the fault that is planted for it
+uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py [--control] [SCENARIO ..]    streams, resizes, wheels, hovers, reads, ends. With --control each sees the fault that is planted for it
 
   jump   rows of text that change their place, where the scenario lets none move that way
   flash  cells that change and come back within 0.3 s with no key between
   late   the time from a key, a turn of the wheel, a move of the pointer or a new size to the frame that shows it
 
-`Film` is for your own scenario too: it keeps each frame of a window of check/play.py whole, with the moment at which it came and with each key before it."""
+`Film`, for your own scenario too, keeps each frame of a window of check/play.py, with its moment and each key before it."""
 import collections, concurrent.futures, contextlib, copy, os, pathlib, random, re, sys, tempfile, time, types
 import play
 
@@ -19,7 +18,7 @@ CELLS = 12  # the fewest cells of a flash: a word that goes to the next row as t
 LATE = 0.05  # seconds from an input to its frame, three frames of a display
 
 def kept(screen, at=0, last=None):
-  """A frame: each cell as it stood then, and the text of each row without the bar beside the room, whose place changes while the row stays. A row that nothing wrote to is that of the last frame."""
+  """A frame: its cells, and the text of each row without the bar beside the room, which moves while the row stays."""
   size = screen.columns, screen.lines
   same = last and last.size == size
   rows = [last.buffer[y] if same and y not in screen.dirty else tuple(screen.buffer[y][x] for x in range(size[0])) for y in range(size[1])]
@@ -27,7 +26,7 @@ def kept(screen, at=0, last=None):
   return types.SimpleNamespace(at=at, size=size, columns=size[0], lines=size[1], buffer=rows, cursor=copy.copy(screen.cursor), texts=[last.texts[y] if same and last.buffer[y] is row else "".join(c.data for c in row).rstrip(" ▐") for y, row in enumerate(rows)])
 
 class Film:
-  """Each frame that a window draws from now on. What comes lies on a tape with its time, and is drawn once somebody looks at the window, so a slow drawing here makes no frame late."""
+  """Each frame that a window draws from now on. What comes lies on a tape with its time until somebody looks, so a slow drawing here makes no frame late."""
   def __init__(self, w):
     self.w, self.stream, self.puts, self.tape, self.frames, self.keys, self.loose, self.many = w, w.stream, w.put, collections.deque(), [kept(w.screen, time.monotonic())], [], 0, 0
     w.stream, w.put = self, self.put
@@ -46,7 +45,7 @@ class Film:
       if got[-len(END):] == END: self.frames.append(kept(self.w.screen, at, self.frames[-1]))
     return self.frames
   def cut(self):
-    """What was filmed until now, and a new film from here on, which begins with the last frame."""
+    """The film until now. The next one begins with its last frame."""
     frames, keys = self.looks(), self.keys
     self.frames, self.keys, self.many = frames[-1:], [], 0
     return frames, keys
@@ -56,7 +55,7 @@ class Film:
     for name in ("text", "now", "at", "size"): delattr(self.w, name)
 
 def moves(a, b):
-  """Which rows of a frame stand in another place in the next one, as {how far down: [their text]}. A row counts by its text when it stands once in each."""
+  """{how far down: [the text of each row that moved so]}, of rows that stand once in each frame."""
   if a.size != b.size: return {}
   old, new, made = collections.Counter(a.texts), {}, collections.defaultdict(list)
   for y, text in enumerate(b.texts): new.setdefault(text, []).append(y)
@@ -65,7 +64,7 @@ def moves(a, b):
   return made
 
 def jumps(frames, may=lambda down: False):
-  """The rows that moved in a way that nobody asked for, as (seconds, how far down, how many rows, one of them)."""
+  """The moves that nobody asked for, as (seconds, how far down, how many rows, one of them)."""
   return [(round(b.at - frames[0].at, 2), down, len(rows), rows[0].strip()[:40]) for a, b in zip(frames, frames[1:]) for down, rows in moves(a, b).items() if not may(down)]
 
 def soft(one, two):
@@ -74,7 +73,7 @@ def soft(one, two):
   return max(abs(int(one[1][i:i + 2], 16) - int(two[1][i:i + 2], 16)) for i in (0, 2, 4)) <= 96
 
 def flashes(frames, keys):
-  """The frames in which cells came back that had changed with no key between, as {their number: (how many cells, the row where most of them stand)}."""
+  """{number of a frame: (how many cells came back in it with no key between, the row with most of them)}."""
   made, was = {}, {}  # a cell to each value that it left a moment ago, with when that was
   for nth, (a, b) in enumerate(zip(frames, frames[1:]), 1):
     if a.size != b.size: was.clear(); continue
@@ -95,11 +94,11 @@ def flashes(frames, keys):
   return made
 
 def waits(frames, inputs):
-  """The seconds from each input to the first frame that shows it, where inputs is [(seconds, what a frame must show)]."""
+  """The seconds from each input, (when, what a frame must show), to the first frame that shows it."""
   return [next((f.at - at for f in frames if f.at >= at and shows(f)), 99) for at, shows in inputs]
 
 def judged(name, frames, keys, took, may=lambda down: False, loose=0):
-  """Hold the three laws on a film, and give what they counted and each one that broke."""
+  """What the three laws count on a film, and each one that broke."""
   if len(frames) < 6: return f"{name} proves nothing: it drew {len(frames)} frames", ["blind: too few frames"]
   jumped, flashed, took = jumps(frames, may), flashes(frames, keys), sorted(took)
   rows, half, free, broken = sum(n for _, _, n, _ in jumped), took[len(took) // 2] * 1000, os.getloadavg()[0] < os.cpu_count(), []
@@ -146,7 +145,7 @@ def opened(*programs, kit="", size="120x40", steps=()):
     finally: world.end()
 
 def streams(kit=""):
-  """While an answer streams, text goes up alone, nothing flashes, and what is typed shows at once: from the message through a program that is written and runs to the last word."""
+  """While an answer streams, text goes up alone, nothing flashes, and what is typed shows at once, also while a program is written and runs."""
   begins = f"say({parts(3, 'start')!r})"
   runs = "# slowly\n# Look at what stands here before the answer\none = await bash('sleep 0.4; echo the first command of the program is done')\n# Then look once more\nprint(await bash('sleep 0.4; echo the second command of the program is done'))"
   with opened(begins, runs, f"# slowly\nsay({parts(8)!r})", kit=kit, steps=("send go", "see/20 Part 3 of", "see/20 Done", "wait 1.5")) as (world, w):

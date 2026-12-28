@@ -95,6 +95,6 @@ The draft is a note of the person, `What::Note`, which each of his windows hears
 - Each value is told whole (90, changes of letters that merge 45: he has one pair of hands, and a merge of two sentences is one that he never wrote).
 - `State` counts each change of a `text`, and keeps when it began. Of two windows with the draft that began at one moment the higher count stands in both, sent and deleted too (88; to compare the texts 45).
 - Of two drafts that began apart the one that he began after his last act in a window goes on there, and always in an empty field (90; the one here stands 40: an open window never showed what he wrote in another). Else the one here stands. The other waits one key up, `draft.beside`, and one that begins with the other takes its place (a question to him 40, the newest alone 0, since words of his would go).
-- A thing in the draft, as a picture, is a sign of its own with what it stands for beside it (`thing_at`). Older furbs wrote the draft out as its message would be sent (85, since another client would have to know what a chip of the terminal is).
+- A thing in the draft, as a picture, is a sign of its own with what it stands for beside it (`thing_at`; the draft written out as its message would be sent 85, since no other client then has to know what a chip of the terminal is).
 - He rests for a moment, or types for some seconds, before it is told (80, each key 50, since each is a write to the disk).
 - A message ends the draft that named it, also after a kill between the two (92, a second line behind the message 30).

@@ -1,5 +1,5 @@
 def tipped(said):
-  """The words of a tip as pieces. What the thing is stands in full ink. Where both have no room a path stands alone, as whole as it can, and other words lose their end."""
+  """The words of a tip as pieces, what the thing is in full ink. Where both have no room a path stands alone, as whole as it can, and other words lose their end."""
   fact, _, does = said.rpartition("   click to ")
   if not fact: return [(said, "dim")]
   room_ = within() - 4 - (measured(pieces(show("standing"))) + 3) * (holder().name == "Input" and at_work())
@@ -11,7 +11,7 @@ def folds_it(name): return "click to " + ("fold it" if folds.get(name) else "ope
 def in_one(*facts): return "   ".join(filter(None, facts))
 
 def of_work(name):
-  """Some programs, one of them or one of its lines: when it ran, how long it took, by which model, and what made the model write it or what came of it."""
+  """When work ran, how long, by which model, and what made the model write it or what came of it."""
   own, a, in_ = in_work(name)
   if not a: return folds_it(name)
   if in_.isdigit() or a.kind not in ("reply", "run"):

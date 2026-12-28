@@ -1,5 +1,5 @@
-//! back: how this window comes back once the terminal itself began anew, as after a restart of the machine. Such a terminal gives each window a secret, and the window
-//! tells it by OSC 7577 which command opens the same session again.
+//! back: how this window comes back once the terminal itself began anew, as after a restart of the machine. Such a terminal gives each window a secret, with
+//! which the window tells it by OSC 7577 which command opens the session again.
 use furb_client::face::SECRET;
 use furb_machine::now;
 use furb_protocol::{Place, at};
@@ -14,7 +14,6 @@ pub(crate) struct Back {
   secret: String,
   /// The program with the words that lead to this home, before the id of the session.
   command: Vec<String>,
-  /// The session that stands in the window.
   session: String,
 }
 

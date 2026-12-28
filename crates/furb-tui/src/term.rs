@@ -1,4 +1,4 @@
-//! term: the terminal of the person. It is raw while the window is open and as it was afterwards, and its bytes become keys with names.
+//! term: the terminal of the person. It is raw while the window is open and as before afterwards, and its bytes become keys with names.
 use furb_client::{Fault, List, Result, face::{Act, BOLD, CARET, CLUSTERS, Cell, DIMMED, Face, GAP, HANDED, ITALIC, Input, OPEN, Page, REVERSE, Room, SECRET, SPACE, STRIKE, Style, UNDER, put}, text};
 use furb_machine::now;
 use furb_protocol::Place;
@@ -8,7 +8,6 @@ use rustix::{event::{PollFd, PollFlags, Timespec, poll}, io::{self as calls, Err
 use signal_hook::{consts::{SIGHUP, SIGINT, SIGTERM, SIGWINCH}, iterator::{backend::SignalDelivery, exfiltrator::SignalOnly}, low_level::raise};
 use std::{collections::BTreeSet, env, ffi::OsStr, fmt::{self, Display, Write as _}, io::{self, IsTerminal as _, Stdin, Stdout, Write as _}, iter::repeat_n, mem, os::{fd::{AsFd as _, BorrowedFd}, unix::net::UnixStream}, process::Command};
 
-/// Takes the second screen of the terminal, with nothing on it.
 const SCREEN: &str = "\x1b[?1049h\x1b[2J";
 /// Paste as one text, the mouse with each of its moves, the focus, wide signs as one, the size as it changes, keys with
 /// their names and with their release, then its own name and its kind, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
@@ -18,7 +17,6 @@ const LEAVE: &str = "\x1b]2;\x07\x1b]22;\x1b\\\x1b]7501;state=clear\x1b\\\x1b[<u
 const ASKS: &str = "\x1b[?u\x1b]11;?\x1b\\";
 /// How each terminal names itself that draws an image in the place of the signs that stand for it. Another one that knows images shows these signs.
 const DRAWS: [&str; 3] = ["kitty(", "ghostty ", "rex "];
-/// Each mark that shows, with what a terminal calls it.
 const CODES: [(u16, u8); 6] = [(BOLD, 1), (DIMMED, 2), (ITALIC, 3), (UNDER, 4), (STRIKE, 9), (REVERSE, 7)];
 /// Opens a file in his own editor. Its name stands in words of a shell, since people set it with options, as `code --wait`. An interrupt is for the editor alone.
 const EDITS: &str = r#"trap : INT; eval "${VISUAL:-${EDITOR:-vi}} \"\$1\"""#;
@@ -64,7 +62,7 @@ pub(crate) struct Term {
   cut: bool,
 }
 
-/// What stands on the terminal, and the bytes that bring it from there to the next page. It keeps its memory from one page to the next.
+/// What stands on the terminal, and the bytes that bring it to the next page.
 #[derive(Default)]
 pub(crate) struct Shown {
   /// One for each column of each row, now and for the next page, of which `line` is one row.
@@ -109,7 +107,6 @@ pub(crate) fn gives_back() {
   }
 }
 
-/// A text with nothing in it that a terminal obeys.
 fn plain(text: &str) -> impl Display {
   fmt::from_fn(move |to| text.chars().filter(|sign| !sign.is_control()).try_for_each(|sign| to.write_char(sign)))
 }
@@ -141,7 +138,6 @@ fn codes(style: Style, pen: Option<Style>, few: bool, to: &mut String) {
 }
 
 impl Shown {
-  /// What changes the page that stands to this one, or nothing.
   pub(crate) fn changes(&mut self, page: &Page<'_>) {
     self.new.clear();
     for y in 0..page.high {
@@ -163,10 +159,10 @@ impl Shown {
     let (rows, across, by) = &page.rolls;
     let rolls = self.rolls && !self.cells.is_empty() && (1..rows.len()).contains(&by.unsigned_abs());
     if rolls {
-      let _all = write!(to, "\x1b[0m\x1b[?69h\x1b[{};{}r\x1b[1;{across}s\x1b[{}{}\x1b[?69l\x1b[r", rows.start + 1, rows.end, by.unsigned_abs(), if *by < 0 { 'S' } else { 'T' });
+      let _all = write!(to, "\x1b[0m\x1b[?69h\x1b[{};{}r\x1b[{};{}s\x1b[{}{}\x1b[?69l\x1b[r", rows.start + 1, rows.end, across.start + 1, across.end, by.unsigned_abs(), if *by < 0 { 'S' } else { 'T' });
     }
     let stood = |at: usize| match (at / wide, at % wide) {
-      (y, x) if rolls && x < *across && rows.contains(&y) => y.checked_add_signed(-by).filter(|y| rows.contains(y)).map_or(Some(&BLANK), |y| self.cells.get(y * wide + x)),
+      (y, x) if rolls && across.contains(&x) && rows.contains(&y) => y.checked_add_signed(-by).filter(|y| rows.contains(y)).map_or(Some(&BLANK), |y| self.cells.get(y * wide + x)),
       _ => self.cells.get(at),
     };
     for (at, cell) in self.new.iter().enumerate().filter(|(_, cell)| cell.glyph != HALF) {
@@ -497,7 +493,6 @@ fn key(which: (u8, u32), held: u32, up: bool, arena: &Bump) -> Input<'_> {
   input(what, if held == 0 { name } else { text!(arena, "{ctrl}{alt}{command}{shift}{name}") })
 }
 
-/// A sequence that starts with `ESC [`.
 fn sequence<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
   let body = bytes.get(2..)?;
   let end = body.iter().position(|byte| (0x40..=0x7e).contains(byte))?;
@@ -579,7 +574,7 @@ mod tests {
     pages.iter().map(|parts| {
       let cells: Vec<Cell> = parts.iter().flat_map(|(text, style)| text.chars().map(|sign| Cell { glyph: sign.into(), style: *style, on: 0, wide: 1 })).collect();
       let (wide, rows) = (cells.len(), [Row { x: 0, y: 0, from: 0, to: cells.len() }]);
-      screen.changes(&Page { cells: &cells, rows: &rows, wide, high: 1, rolls: (0..0, 0, 0), signs: &signs });
+      screen.changes(&Page { cells: &cells, rows: &rows, wide, high: 1, rolls: (0..0, 0..0, 0), signs: &signs });
       screen.out.clone()
     }).collect()
   }
@@ -599,16 +594,17 @@ mod tests {
   #[test]
   fn a_page_that_rolled_writes_its_new_rows_alone() {
     let (mut screen, signs) = (Shown { rolls: true, ..Shown::default() }, Signs::new());
-    let mut said = |text: &str, by| {
+    let mut said = |text: &str, across, by| {
       let cells: Vec<Cell> = text.chars().map(|sign| Cell { glyph: sign.into(), ..BLANK }).collect();
       let rows = [0, 1, 2, 3].map(|y| Row { x: 0, y, from: y * 2, to: y * 2 + 2 });
-      screen.changes(&Page { cells: &cells, rows: &rows, wide: 2, high: 4, rolls: (0..3, 1, by), signs: &signs });
+      screen.changes(&Page { cells: &cells, rows: &rows, wide: 2, high: 4, rolls: (0..3, across, by), signs: &signs });
       screen.out.clone()
     };
-    said("a1b2c3d4", 0);
+    said("a1b2c3d4", 0..1, 0);
     let ends = "\x1b[0m\x1b[?2026l";
-    assert_eq!(said("b1c2e3d4", -1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[1;1s\x1b[1S\x1b[?69l\x1b[r\x1b[3;1H\x1b[0me{ends}"));
-    assert_eq!(said(" 1b2c3d4", 1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[1;1s\x1b[1T\x1b[?69l\x1b[r{ends}"), "a row with nothing on it stands so already");
+    assert_eq!(said("b1c2e3d4", 0..1, -1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[1;1s\x1b[1S\x1b[?69l\x1b[r\x1b[3;1H\x1b[0me{ends}"));
+    assert_eq!(said(" 1b2c3d4", 0..1, 1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[1;1s\x1b[1T\x1b[?69l\x1b[r{ends}"), "a row with nothing on it stands so already");
+    assert_eq!(said(" 2b3c d4", 1..2, -1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[2;2s\x1b[1S\x1b[?69l\x1b[r{ends}"), "what stands at its left stays");
   }
 
   /// The Terminal of macOS 15 took each number of a color with 24 bits for a look of its own: each plate was blue.
@@ -623,7 +619,7 @@ mod tests {
     let (umbrella, mut screen) = ("\u{2602}\u{fe0f}", Shown::default());
     let signs = Signs::from_iter([umbrella.into()]);
     let mut step = |cells: &[Cell]| {
-      screen.changes(&Page { cells, rows: &[Row { x: 0, y: 0, from: 0, to: cells.len() }], wide: 2, high: 1, rolls: (0..0, 0, 0), signs: &signs });
+      screen.changes(&Page { cells, rows: &[Row { x: 0, y: 0, from: 0, to: cells.len() }], wide: 2, high: 1, rolls: (0..0, 0..0, 0), signs: &signs });
       screen.out.clone()
     };
     let cell = |glyph, wide| Cell { glyph, style: Style::default(), on: 0, wide };

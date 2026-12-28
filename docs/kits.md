@@ -16,7 +16,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Skills | Finds the skills of your project, your home folder and your plugins, so that the agent turns one on when a task needs it. |
 | Rules | Gives the agent the rules in AGENTS.md and CLAUDE.md, and tells it when a file that it has read changes. |
 | Agents | Lets an agent start others that work at the same time, each in a session that you can open. |
-| Choose | A question comes as a card with weighed answers, and one that leads clearly is taken without you. |
+| Questions | The agent asks you on a card that scores each answer. One that is clearly best is taken without asking, and /decisions lets you change it. |
 | Compact | Shortens the context when it gets too long. The agent itself chooses what to keep. |
 | Images | Lets the agent look at your screenshots, photos and drawings. |
 | Import | Brings in what you have in Claude Code, Cursor and others: rules, MCP servers and whole sessions. Type /import. |

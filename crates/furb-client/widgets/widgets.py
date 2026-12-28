@@ -17,7 +17,7 @@ def inks(below, dark):
     dict(ink="#1c1a2c", accent="#6d3fdc", you="#0a6fae", good="#0a7a6c", bad="#c81e4f", warn="#8f5b00", keyword="#7a3fc6", string="#0c7159", number="#a94a12", call="#2a5cc9", rose="#ab3576", link="#1767a6")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
-  """The words that name a look. Each color is made for the paper of this terminal, so a text reads on the paper and on each panel."""
+  """The words that name a look. Each color is made for the paper of this terminal, so a text reads there and on each panel."""
   dark = luma(paper) < 0.18
   hues = dict(inks_)
   ink = hues.pop("ink")
@@ -44,12 +44,12 @@ def told_of(said, look_, end):
 def _(end): folded.symmetric_difference_update({float(end)})
 
 def halts():
-  """Why nothing goes on here until he acts: the daemon refuses his home, or this session does not open. It stands whole, since its last words say what he can do."""
+  """Why nothing goes on here until he acts: the daemon refuses his home, or this session does not open. It stands whole: its last words say what he can do."""
   s = view.talk.state
   return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
 def screen(below):
-  """The page. What stands over the input are the views that stand by the facts, as the card of a question. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
+  """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
   told_ = [told_of(*each[:3]) for each in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
@@ -73,10 +73,10 @@ def screen(below):
 # The first screen.
 
 def is_first():
-  """Whether nobody said a word here yet, so that the input stands in the middle with what one asks first. While he writes what he began at the foot it stays there, under his hand."""
+  """Whether nobody spoke here yet, so the input stands in the middle. What he began to write at the foot keeps it there."""
   return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not unsent() and not questions() and not halts()
 def opening(over_, told_, floats):
-  """What to do here, the place to say it and its keys, as one thing. The input keeps its row, whatever comes above it later. It goes to the foot with the first message."""
+  """What to do here, the place to say it and its keys. The input keeps its row, and goes to the foot with the first message."""
   wide, me.width = me.width, min(me.width, 84)
   try:
     list_ = show("list")
@@ -98,9 +98,9 @@ def welcome(below):
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, signed in as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
   return column(text("What should we work on", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
-draws("newer")(lambda below: [("a newer furb is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
+draws("newer")(lambda below: [("a new version is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
 def is_gone():
-  """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, and nothing blinks for that."""
+  """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, so nothing blinks for that."""
   return not me.linked and not (view.talk.come and before(me.since + 2))
 @draws("top")
 def top(below):
@@ -127,7 +127,7 @@ press("view", tip=lambda name: of_view(name))(lambda name: show_view(name.capita
 
 @draws("status")
 def status(below):
-  """What the tab of the terminal says, and behind that, when he looks elsewhere, for what it calls him and with which words."""
+  """What the tab of the terminal says, and when he looks elsewhere for what it calls him, with which words."""
   takes_newer()
   if those := questions(): return ["asks", (said := short(unmarked(those[0].text), 80)), those[0].key, f"furb asks: {said}"]
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
@@ -136,7 +136,7 @@ def status(below):
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and how many of its own are below. seen: the row up to which he saw all. met, high: where what is new began, with how many rows. top: where the screen began then, since another size has another last row
 sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: the draft that he began at the foot, before the session stood. over: what lies over the end of the page
 def typed_as(code_, did=""):
-  """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
+  """A program of a person as he wrote it: /name with its words for a command, and the words of the press for what a press ran."""
   if did: return did
   code_ = re.sub(r"\A\s*__builtins__\['(\w+)'\]\(", r"\1(", code_)
   try: node = ast.parse(code_.strip(), mode="eval").body
@@ -191,7 +191,7 @@ def rows_now():
   return [*page(), *new], [*page_keys(), *map(key_of, new)]
 @draws("room")
 def room(below):
-  """The rows from where he reads upwards, one and a half screens of them. The painter keeps the row that he reads in its place."""
+  """The rows from where he reads upwards, one and a half screens of them. The painter keeps that row in its place."""
   (rows, keys), t = rows_now(), view.talk
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
@@ -244,13 +244,13 @@ def _(*_):
   settles()
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
-  """Where the painter left the page, which it says only when that changed: at its end it follows what comes, and else it stays at the row that he reads."""
+  """Where the painter left the page, said only when that changed: at its end it follows what comes, else it stays at the row that he reads."""
   if (place.key, place.skip) == sight.place:
     place.key, place.skip = ("", 0) if sight.ends and not me.skip else (sight.last, me.skip)
     place.top = begins_at()
   sight.place = None
 def begins_at():
-  """The row of the page with which the screen begins, which of its lines that is and how many it has, without the line over what is new."""
+  """The row of the page with which the screen begins, which of its lines and of how many, without the line over what is new."""
   left_ = place.skip + me.room
   for k in above_it():
     if k not in me.laid: break
@@ -261,7 +261,7 @@ def begins_at():
 lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # after how many seconds it looks again, how many things of a session stand here, and how many sessions where he was
 @on("rows", "sessions")
 def lets_go_of(*_):
-  """Let go of what is long out of sight, since a window stands open for weeks beside a hundred agents. It comes again from the daemon."""
+  """Let go of what is long out of sight, since a window stands open for weeks beside a hundred agents. The daemon has it still."""
   if me.now - lets.at < lets.every: return
   lets.at = me.now
   near_ = {view.id, *(each.id for those in (view.was, view.ahead) for each in those[-lets.sessions:])}
@@ -321,7 +321,7 @@ def label(kind, what, name=""):
 
 @functools.lru_cache(200)
 def parted_in(said):
-  """A message as a text with one sign for each paste and picture in it, and what each stands for: [kind, what is behind it, its name]."""
+  """A message as a text with one sign for each paste and picture, and what each stands for: [kind, what is behind it, its name]."""
   text_, things, at, seek = "", [], 0, 0
   while m := BEHIND.search(said, seek):
     seek, end = m.end(), m.end()
@@ -397,7 +397,7 @@ def whole_of(s, what="text"):
   return getattr(s, what)
 
 def hour_beside(said, right):
-  """A message in Markdown with its hour in its first row, which is one of its own only where a list, a fence or the like begins it."""
+  """A message in Markdown with its hour in its first row, which is a row of its own only where a list or a fence begins it."""
   first, _, more_ = said.partition("\n")
   if "[" in first or not re.match(r"(?!\d+[.)] )[^\W_]", first) or more_[:1] not in ("", "\n"): return column(text("", right=right), markdown(said))
   return column(text(*inline(first), right=right), *["", markdown(more_.strip("\n"))] * bool(more_.strip()))
@@ -434,7 +434,7 @@ def talk(below, s):
 
 @draws("cut")
 def shrunk(below, s):
-  """A line across the page where a past was cut: from how much to how much it came, and a press opens what the agent kept."""
+  """A line across the page where a past was cut: from how much to how much, and a press opens what the agent kept."""
   was, now_ = read_around(s.row)
   said_ = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
   return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), "The agent starts fresh. You can still read everything above" if s.sign == "anew" else "The agent goes on from this summary. You can still read everything above")

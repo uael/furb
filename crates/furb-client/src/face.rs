@@ -1,7 +1,6 @@
 //! face: the one border between what each window shares and what draws it.
 //!
-//! A window gives its face whole pages and acts, and hears inputs. It knows
-//! no byte of a terminal and no pixel.
+//! A window gives its face whole pages and acts, and hears inputs. It knows no byte of a terminal and no pixel.
 mod cells;
 
 pub(crate) use cells::{blank, clip, span};
@@ -14,25 +13,20 @@ use std::{ops::Range, os::fd::BorrowedFd, path::PathBuf};
 
 /// The marks of a [`Style`], which add up.
 pub const BOLD: u16 = 1;
-/// Its ink is weaker.
 pub const DIMMED: u16 = 2;
-/// Its letters lean.
 pub const ITALIC: u16 = 4;
-/// A line stands under it.
 pub const UNDER: u16 = 8;
-/// A line goes through it.
 pub const STRIKE: u16 = 16;
-/// Ink and ground change places.
 pub const REVERSE: u16 = 32;
 /// The caret stands on this cell.
 pub const CARET: u16 = 64;
-/// Set in a process that takes a face over from the window before it, which left it as it stands: the number of the process, and when he last touched its page.
+/// Set in a process that takes a face over as the window before it left it: its number, when he last touched the page, and the numbers of the programs that
+/// ran beside it.
 pub const HANDED: &str = "FURB_LEFT";
 /// Where a terminal that opens its windows again after its own end gives the secret by which it knows their word. Who has it says what begins there, so nothing that a window begins gets it.
 pub const SECRET: &str = "OSC7577_TOKEN";
-/// No ground at all, also inside of a box that has one: what the face has there shows, which can be a picture or a color that nobody told.
+/// No ground, also inside of a box that has one: what the face has there shows, such as a picture or a color that nobody told.
 pub const OPEN: u32 = 1 << 25;
-/// The glyph of an empty cell.
 pub const SPACE: u32 = 32;
 /// A gap, as wide as its cell. No letter has this number.
 pub const GAP: u32 = 0x10_FFFF;
@@ -42,20 +36,16 @@ pub const CLUSTERS: u32 = 0x11_0000;
 /// A color is 0 for that of the face, else red, green and blue under a bit that says so.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Style {
-  /// The color of the letters.
   pub ink: u32,
   /// The color of the ground, or [`OPEN`].
   pub paper: u32,
-  /// Any of [`BOLD`] to [`CARET`].
   pub marks: u16,
 }
 
-/// One sign of the page, with its look.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cell {
   /// A letter by its number, a [`GAP`], or from [`CLUSTERS`] on one of [`Signs`].
   pub glyph: u32,
-  /// How it looks.
   pub style: Style,
   /// Where the name stands that a press here has, or 0.
   pub on: u32,
@@ -66,31 +56,24 @@ pub struct Cell {
 /// Cells beside each other, from this place on. What stands over others is a row of its own.
 #[derive(Clone, Copy, Debug)]
 pub struct Row {
-  /// Its left end, in columns.
   pub x: usize,
-  /// The number of the row of the screen.
   pub y: usize,
-  /// Where its cells stand in those of the page.
   pub from: usize,
-  /// Behind the last one.
   pub to: usize,
 }
 
 /// The signs of several characters.
 pub type Signs = IndexSet<Box<str>>;
 
-/// What stands on the screen now, whole and with its last colors: hover, a selection and what moves by itself are in it.
+/// What stands on the screen now, with hover, a selection and what moves by itself.
 pub struct Page<'a> {
-  /// The cells of all rows.
   pub cells: &'a [Cell],
   /// A later one lies over those before it.
   pub rows: &'a [Row],
-  /// Its width, in columns.
   pub wide: usize,
-  /// So many rows.
   pub high: usize,
-  /// These rows, from the left end up to this width, stood so many rows higher on the last page, or lower below 0: a face can move them before it seeks what changed.
-  pub rolls: (Range<usize>, usize, isize),
+  /// These rows, in these columns, stood so many rows higher on the last page, or lower below 0: a face can move them before it seeks what changed.
+  pub rolls: (Range<usize>, Range<usize>, isize),
   /// What a glyph from [`CLUSTERS`] on stands for.
   pub signs: &'a Signs,
 }
@@ -98,9 +81,7 @@ pub struct Page<'a> {
 /// How much a face can show, in the columns in which the widgets count.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Room {
-  /// So many columns.
   pub wide: usize,
-  /// So many rows.
   pub high: usize,
   /// The width and the height of a cell in pixels, for a face that draws images.
   pub cell: Option<(u16, u16)>,
@@ -121,22 +102,19 @@ pub struct Input<'a> {
 }
 
 /// What a window asks of its face beside a page.
-///
 /// A widget names those that are read from JSON, as `{"title": "furb"}`. The others are for the window alone.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Act {
   /// Tell again what each new sandbox must hear, which comes as inputs: `releases` and `paper`.
   #[serde(skip_deserializing)] Asks,
-  /// Say this until the first page, where nothing else would say why none comes.
+  /// Say this until the first page: nothing else would say why none comes.
   #[serde(skip_deserializing)] Waits(String),
-  /// The shape of the pointer.
   #[serde(skip_deserializing)] Pointer(String),
   /// Put this into the clipboard. It comes in base64.
   Copy(String),
   /// The parts of the window that changed, each under its key, for a face that asks for them.
   Parts(Box<RawValue>),
-  /// The name of the window.
   Title(String),
   /// The session that stands in the window, by its id: what comes back where a face can open the window again.
   Opens(String),
@@ -150,9 +128,7 @@ pub enum Act {
   Image {
     /// The ink of its cells.
     number: usize,
-    /// In columns.
     wide: usize,
-    /// In rows.
     high: usize,
     /// In base64.
     bytes: String,
@@ -169,9 +145,8 @@ pub enum Act {
 
 /// What shows a window and hears its person. It stays with one window at a time.
 pub trait Face: Send {
-  /// Its size now.
   fn room(&self) -> Room;
-  /// Whether it draws the parts of a window by itself, each with its meaning. It then gets them by [`Act::Parts`], and no page.
+  /// Whether it draws the parts of a window by itself. It then gets them by [`Act::Parts`], and no page.
   fn parts(&self) -> bool { false }
   /// Show this page. A face keeps the last one, and finds what changed.
   fn shows(&mut self, page: &Page<'_>) -> Result<()>;
@@ -181,7 +156,6 @@ pub trait Face: Send {
   fn due(&self) -> Option<f64>;
   /// What came, where `came` says that there is more to read. Nothing says that the face is gone or that the window shall end.
   fn read<'a>(&mut self, came: bool, arena: &'a Bump) -> Option<List<'a, Input<'a>>>;
-  /// Do this, or nothing where this face knows no such thing.
   fn does(&mut self, act: Act) -> Result<()>;
 }
 
@@ -190,5 +164,4 @@ impl Page<'_> {
   pub fn line(&self, y: usize, to: &mut Vec<Cell>) { cells::line(self, y, to) }
 }
 
-/// Write what a cell shows.
 pub fn put(signs: &Signs, to: &mut String, glyph: u32) { cells::put(signs, to, glyph) }

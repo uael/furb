@@ -8,8 +8,8 @@ use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHas
 use unicode_segmentation::UnicodeSegmentation as _;
 use unicode_width::UnicodeWidthStr as _;
 
-/// How long the text of the feed must rest before what it brought under a pointer that did not move lights up, and before the widgets hear alone
-/// how tall things are. While a hand goes on, its next input brings that along, so no step runs that changes nothing.
+/// How long the feed rests before what it brought under a still pointer lights up, and before the widgets hear in a step of its own how tall things are:
+/// while a hand goes on, its next input brings that along.
 pub(super) const STILL: f64 = 0.06;
 /// How long the hand of a person is on its way to a thing, which can move meanwhile.
 const AIMS: f64 = 0.4;
@@ -20,19 +20,17 @@ const ON: u16 = 256;
 const SPACED: u16 = 512;
 /// The one light of the page goes over these cells, drawn from the clock with no step of the widgets.
 const GLOW: u16 = 1024;
-/// A spinner turns there.
 const TURNS: u16 = 4096;
-/// What a person seeks stands there, and begins there.
+/// What a person seeks begins there.
 const SOUGHT: u16 = 8192;
 const FIRST: u16 = 1 << 14;
-/// What a spinner shows, one after the other, eight in a second.
+/// Eight in a second.
 const SPINNER: [char; 8] = ['⣇', '⡏', '⠟', '⠻', '⢹', '⣸', '⣴', '⣦'];
 /// The columns that the light goes in a second, and less at both ends of its path.
 const SPEED: f64 = 20.0;
 /// The seconds in which it swells once. It keeps one form for three of them, and the next one comes in over the last half of the third.
 const ROUND: f64 = 2.4;
 const STAYS: f64 = 3.0 * ROUND;
-/// The columns to which it reaches at most.
 const REACH: f64 = 14.0;
 /// How much brighter or darker a cell gets in a second at most, so that a word that comes or goes lets no other one flash.
 const CHANGE: f64 = 7.5;
@@ -40,7 +38,6 @@ const CHANGE: f64 = 7.5;
 const QUIET: f64 = 0.3;
 /// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs from one picture to the next.
 const SHADES: f64 = 16.0;
-/// Each word of a style with its mark.
 const MARKS: [(&str, u16); 10] = [
   ("bold", BOLD), ("dimmed", DIMMED), ("italic", ITALIC), ("under", UNDER), ("strike", STRIKE), ("reverse", REVERSE), ("aside", ASIDE), ("caret", CARET),
   ("glow", GLOW), ("turns", TURNS),
@@ -56,27 +53,26 @@ const LEAST: usize = 3;
 type Line<'a> = List<'a, Cell>;
 type Rows<'a> = List<'a, Line<'a>>;
 
-/// What outlives a frame. Each list keeps its memory from one frame to the next.
+/// What outlives a frame.
 #[derive(Default)]
 pub(crate) struct Painter {
   theme: HashMap<String, Style>,
   /// Each ink as it is on the row where he stands, which the theme calls `mark NAME`.
   stood: HashMap<u32, u32>,
   clusters: Signs,
-  /// The names that a press can have. The number of each is its place here, which it keeps in the next frame, and no name is the first, by 0.
+  /// The names that a press can have. The number of each is its place here, which it keeps in the next frame, and 0 is no name.
   names: Signs,
-  /// What the last frame says of itself, and the memory for what the next one says.
+  /// What the last frame says of itself, and the memory for the next.
   news: Vec<u8>,
   spare: Vec<u8>,
   /// When the widgets hear what is new in it, if no step comes before.
   pub(crate) tells: Option<f64>,
-  /// The cells that stand on the screen, and which of them each row has.
   new: Vec<Cell>,
   rows: Vec<Row>,
   /// The last frame without what the pointer adds to it.
   base: Vec<Cell>,
   room: Room,
-  /// Which row of which item each row of the feed shows, now and in the frame before, and the row of the screen where the feed begins.
+  /// Which row of which item each row of the feed shows, now and in the frame before, and where on the screen the feed begins.
   ids: Vec<Id>,
   before: Vec<Id>,
   /// What each of these rows says, as one number, and 0 for an empty one.
@@ -84,18 +80,18 @@ pub(crate) struct Painter {
   were: Vec<u64>,
   rest: Rest,
   top: usize,
-  /// How wide the feed is. What stands beside it is no part of a mark that goes over the feed.
-  across: usize,
+  /// The columns of the feed. What stands beside it is no part of a mark that goes over it.
+  across: Range<usize>,
   /// By how many rows the feed of the last frame stands lower than in the one before, or higher below 0.
   pub(crate) moved: isize,
   /// Whether rows of it stood below the screen.
   below: bool,
   /// The number of the name under the pointer, or 0.
   pub(crate) over: u32,
-  /// The number of the name at each column of each row of the screen, since when it stands there, and the one before it.
+  /// The number of the name at each column of each row of the screen, since when it stands there, and the one before.
   stands: Vec<(u32, f64, u32)>,
   drag: Option<Drag>,
-  /// The cells of the last frame that change by themselves, the moment for which they are drawn, and the light that goes over them.
+  /// The cells of the last frame that change by themselves, the moment for which they are drawn, and their light.
   alive: Vec<Run>,
   pub(crate) time: f64,
   /// What stands since later he had not seen as he did what is heard now.
@@ -112,7 +108,6 @@ struct Run {
   /// Where their left end lies on the path of the light, and 1 when that goes on to the right in them, or -1.
   left: f64,
   way: f64,
-  /// The sign of each cell, and how bright it is.
   lit: Vec<(u32, f64)>,
 }
 
@@ -146,7 +141,7 @@ struct Rest {
   own: isize,
 }
 
-/// What a drag of the mouse went over. It holds each row that it met, so a text can be longer than the screen.
+/// What a drag of the mouse went over. It holds each row that it met, since a text can be longer than the screen.
 struct Drag {
   from: (Id, usize),
   to: (Id, usize),
@@ -159,10 +154,9 @@ struct Drag {
 struct Frame<'p, 'a> {
   painter: &'p mut Painter,
   arena: &'a Bump,
-  /// How tall each item of the feed is, by its name.
   laid: List<'a, (&'a str, usize)>,
   skip: usize,
-  /// What a person seeks in the feed, in small letters, and how often the item that he is at holds it.
+  /// What a person seeks in the feed, in small letters, and how often the item where he is holds it.
   seek: List<'a, char>,
   hits: usize,
   rows: &'a [usize],
@@ -170,6 +164,8 @@ struct Frame<'p, 'a> {
   bar: &'a [Tree<'a>],
   /// What stands over the frame: a column, a row and its lines.
   floats: List<'a, (usize, usize, Rows<'a>)>,
+  /// The column of the screen where the widget begins that is laid out now, of those side by side.
+  left: usize,
 }
 
 impl Style {
@@ -195,8 +191,7 @@ fn soft(far: f64) -> f64 {
 
 /// How bright the light makes a cell, from 0 to 1, that stands so many columns down the path from its middle, while it goes at a speed from -1 to 1.
 ///
-/// It has six forms, one after the other: a round light, a breath, a light with a tail that grows with its speed, a swell that rolls through it, two that part and meet,
-/// and two swells that pass through each other. The swells read the column of the cell and one clock, and each form comes in through the end of the one before, so nothing jumps.
+/// Its six forms follow each other, and each comes in through the end of the one before, so nothing jumps. The swells read the column of the cell and one clock.
 fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
   let (swell, two) = (|turns: f64| (turns * TAU).sin(), |one: f64, two: f64| 1.0 - (1.0 - one) * (1.0 - two));
   let (round, part, near, body) = (time / ROUND, column / 12.0, 3.6 + 1.8 * speed.abs(), soft(far.abs() / REACH));
@@ -214,7 +209,7 @@ fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
   forms.iter().zip(0..).map(|(form, nth)| form * share(nth)).sum()
 }
 
-/// A color on its way to another one, `part` of 1 at the nearest of the steps, so that a cell keeps its color through several pictures.
+/// A color on its way to another one, `part` of 1 at the nearest step, so that a cell keeps its color through several pictures.
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "what lies between two bytes is a byte")]
 fn mix(from: u32, to: u32, part: f64) -> u32 {
   let part = (part * SHADES).round() / SHADES;
@@ -228,7 +223,6 @@ fn widest(lines: &[Line<'_>]) -> usize {
   lines.iter().map(|line| span(line)).max().unwrap_or(0)
 }
 
-/// One column with nothing in it.
 fn empty() -> Cell { Cell { glyph: GAP, style: Style::default(), on: 0, wide: 1 } }
 fn pad(line: &mut Line<'_>, wide: usize) { line.extend(repeat_n(empty(), wide.saturating_sub(span(line)))); }
 
@@ -302,7 +296,6 @@ impl Painter {
     self.news.clear();
   }
 
-  /// What is seen of a row of the last frame.
   fn line(&self, y: usize) -> Vec<Cell> {
     let mut line = Vec::new();
     Page { cells: &self.base, ..self.page() }.line(y, &mut line);
@@ -313,15 +306,14 @@ impl Painter {
     usize::try_from(on).ok().and_then(|on| self.names.get_index(on)).map_or("", |name| name)
   }
 
-  /// The number of the name that a press at this place has.
   pub(crate) fn at(&self, x: usize, y: usize) -> u32 {
     let part = |row: &Row| self.base.get(row.from..row.to).unwrap_or_default();
     let found = self.rows.iter().rev().filter(|row| row.y == y && row.x <= x).find_map(|row| part(row).get(clip(part(row), x - row.x).len()));
     found.map_or(0, |cell| cell.on)
   }
 
-  /// What a press here means, and for how long it stood here. What stood here before, if the page still has it, was meant where he had not
-  /// seen this page yet, and where nothing stands since just now.
+  /// What a press here means, and for how long it stood here. What stood here before, if the page still has it, was meant where he had not seen this page
+  /// yet.
   pub(crate) fn met(&self, x: usize, y: usize) -> (String, f64) {
     let (on, since, before) = self.stands.get(y * self.room.wide + x).copied().unwrap_or_default();
     let stood = now() - since;
@@ -357,7 +349,7 @@ impl Painter {
   /// What a place of the screen is to a drag: on an empty row of the feed, the end of the last row above that has an item.
   fn spot(&self, y: usize, x: usize) -> (Id, usize) {
     let above = y.checked_sub(self.top).and_then(|at| self.ids.get(..=at)).unwrap_or_default();
-    above.iter().rfind(|id| id.0 > 0).map_or((self.id(y), x), |id| (*id, if *id == self.id(y) { x } else { self.across }))
+    above.iter().rfind(|id| id.0 > 0).map_or((self.id(y), x), |id| (*id, if *id == self.id(y) { x } else { self.across.end }))
   }
 
   pub(crate) fn marked(&self) -> bool {
@@ -366,11 +358,11 @@ impl Painter {
 
   /// Begin to mark at this place, a row and how far it is from the left, or mark nothing.
   pub(crate) fn mark(&mut self, from: Option<(usize, usize)>) {
-    self.drag = from.filter(|(_, x)| *x < self.across).map(|(y, x)| Drag { from: self.spot(y, x), to: self.spot(y, x), at: Some((y, x)), rows: Vec::new() });
+    self.drag = from.filter(|(_, x)| self.across.contains(x)).map(|(y, x)| Drag { from: self.spot(y, x), to: self.spot(y, x), at: Some((y, x)), rows: Vec::new() });
     self.meet();
   }
 
-  /// Mark up to this place. It says how the feed must move when the place is at an edge of it.
+  /// Mark up to this place, and say how the feed must move when that is at an edge of it.
   pub(crate) fn drag(&mut self, y: usize, x: usize) -> i32 {
     let Some(drag) = &mut self.drag else { return 0 };
     drag.at = Some((y, x));
@@ -379,7 +371,7 @@ impl Painter {
     if feed { i32::from(y <= self.top) - i32::from(y + 1 >= self.top + self.ids.len()) } else { 0 }
   }
 
-  /// The next thing under or over a place that takes a press, by where it begins and its row. With no place it is the first of the screen or the last of the room.
+  /// The next thing under or over a place that takes a press. With no place it is the first of the screen or the last of the room.
   pub(crate) fn beside(&self, from: Option<(usize, usize)>, down: bool) -> Option<(usize, usize)> {
     let (x, y) = from.unwrap_or((0, if down { 0 } else { self.top + self.ids.len() }));
     let here = self.at(x, y);
@@ -416,7 +408,7 @@ impl Painter {
     let place = |at: usize| span(row.get(..at).unwrap_or(&row));
     let (mut from, mut to) = ((y, x), (y, x));
     if line {
-      from = (y - (0..y).rev().take_while(goes).count(), 0);
+      from = (y - (0..y).rev().take_while(goes).count(), self.across.start);
       to = (y + (y..self.room.high).take_while(goes).count(), self.room.wide);
     } else if row.get(at).is_some_and(part) {
       from.1 = place(at - row.iter().take(at).rev().take_while(|cell| part(cell)).count());
@@ -428,7 +420,7 @@ impl Painter {
     }
   }
 
-  /// Give a drag the rows that the frame shows now, beside those that it met before.
+  /// Give a drag the rows that the frame shows now too.
   fn meet(&mut self) {
     let Some(mut drag) = self.drag.take() else { return };
     let feed = drag.from.0.0 > 0;
@@ -455,11 +447,11 @@ impl Painter {
     if from == to && self.drag.as_ref().is_some_and(|drag| drag.at.is_some()) || here < from.0 || here > to.0 {
       return 0..0;
     }
-    (if here == from.0 { from.1 } else { 0 })..(if here == to.0 { (to.1 + 1).min(self.across) } else { self.across })
+    (if here == from.0 { from.1 } else { self.across.start })..(if here == to.0 { (to.1 + 1).min(self.across.end) } else { self.across.end })
   }
 
-  /// Each row that is marked: its text without what stands beside it, what joins it to the next one when both are one line, how far in its
-  /// words begin, and where the mark does, both in columns.
+  /// Each row that is marked: its text without what stands beside it, what joins it to the next one when both are one line, and the columns where its words
+  /// and the mark begin.
   pub(crate) fn picked(&self) -> Vec<(String, Option<&'static str>, usize, usize)> {
     self.drag.iter().flat_map(|drag| &drag.rows).filter_map(|(id, line)| {
       let marks = self.marks(*id);
@@ -472,14 +464,15 @@ impl Painter {
         (0..many).for_each(|_| put(&self.clusters, &mut text, if beside { SPACE } else { cell.glyph }));
         on |= cell.style.marks;
       }
-      let lead = line.iter().take_while(|cell| blank(cell) || cell.style.marks & ASIDE != 0).map(|cell| usize::from(cell.wide)).sum::<usize>();
+      let page = line.get(clip(line, self.across.start).len()..).unwrap_or_default();
+      let lead = self.across.start + page.iter().take_while(|cell| blank(cell) || cell.style.marks & ASIDE != 0).map(|cell| usize::from(cell.wide)).sum::<usize>();
       let joined = if on & SPACED != 0 { Some(" ") } else { (on & ON != 0).then_some("") };
       (!(marks.is_empty() || aside && text.trim().is_empty())).then(|| (text.trim_end().to_owned(), joined, lead, marks.start))
     }).collect()
   }
 
-  /// How tall each item of the feed is, how many of its rows are hidden below, where each row of the input begins, how many rows a search found and how
-  /// many the feed has, when it changed.
+  /// How tall each item of the feed is, how many of its rows are hidden below, where each row of the input begins, and how many rows a search found and the
+  /// feed has, when it changed.
   pub(crate) fn news(&mut self) -> Option<&str> {
     self.tells.take().and_then(|_| str::from_utf8(&self.news).ok())
   }
@@ -488,11 +481,11 @@ impl Painter {
     words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
   }
 
-  /// Lays a tree out in a room, and keeps for `tells` how tall each part of it is. When the first row went below the screen, or the last one came back, it gives a page
-  /// only by `again`: the widgets hear of it first, so the way to that row shows with it.
+  /// Lays a tree out in a room. When the first row went below the screen, or the last one came back, it gives a page only by `again`: the widgets hear of it
+  /// first, so the way to that row shows with it.
   pub(crate) fn frame(&mut self, tree: Tree<'_>, room: Room, again: bool, arena: &Bump) -> serde_json::Result<Option<Page<'_>>> {
     let other = Room { cell: room.cell, ..self.room } != room;
-    (self.room, self.across) = (room, room.wide);
+    (self.room, self.across) = (room, 0..room.wide);
     self.top = 0;
     place(&mut self.names, "");
     mem::swap(&mut self.before, &mut self.ids);
@@ -507,11 +500,11 @@ impl Painter {
       // The widgets guess what a new size does to the last news, so they hear it again also when it is the same.
       self.news.clear();
     }
-    let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena) };
+    let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena), left: 0 };
     let lines = frame.block(tree, room.wide, Some(room.high));
     let Frame { laid, skip, hits, rows, bar, floats, .. } = frame;
     self.spare.clear();
-    // The empty rows under an end that got shorter hold none of the list, and `skip` counts them, so the way up to its first row is longer by them.
+    // The empty rows under an end that got shorter hold none of the list, and `skip` counts them, so the way up is longer by them.
     serde_json::to_writer(&mut self.spare, &("laid", laid.as_slice(), skip, rows, hits, self.ids.len().saturating_sub(self.rest.free.unsigned_abs())))?;
     self.tells = (self.spare != self.news).then_some(self.time + STILL);
     mem::swap(&mut self.spare, &mut self.news);
@@ -521,12 +514,11 @@ impl Painter {
     self.place(&lines, bar, &floats);
     self.stand();
     self.meet();
-    let rolls = (self.top..self.top + self.ids.len(), self.across, self.moved);
+    let rolls = (self.top..self.top + self.ids.len(), self.across.clone(), self.moved);
     let turns = (skip > 0) != mem::replace(&mut self.below, skip > 0);
     Ok((again || !turns).then(|| Page { rolls, ..self.again() }))
   }
 
-  /// Put the lines of a frame into its rows, then the bar beside the feed, then what stands over them.
   fn place(&mut self, lines: &[Line<'_>], bar: &[Tree<'_>], floats: &[(usize, usize, Rows<'_>)]) {
     let (Room { wide, high, .. }, gap) = (self.room, empty());
     self.base.clear();
@@ -541,7 +533,7 @@ impl Painter {
       let from = (from.size().saturating_mul(tall) / of).min(tall.saturating_sub(long));
       for at in 0..tall {
         let glyph = if (from..from + long).contains(&at) { BAR } else { GAP };
-        self.lay((self.across.saturating_sub(1), self.top + at), [Cell { glyph, style, on, ..gap }]);
+        self.lay((self.across.end.saturating_sub(1), self.top + at), [Cell { glyph, style, on, ..gap }]);
       }
     }
     for (x, y, lines) in floats {
@@ -573,8 +565,8 @@ impl Painter {
     self.joins(&was);
   }
 
-  /// Join all words that glow into one path, from the top to the bottom. The light goes to and fro through those below each other, so it comes in where it went out.
-  /// It stays in the word where it was, wherever that stands now. Once that is gone it begins anew from above the first one.
+  /// Join all words that glow into one path, to and fro from the top down, so the light comes in where it went out. It stays in its word, wherever that
+  /// stands now, and once that is gone it begins anew above the first one.
   #[expect(clippy::cast_precision_loss, reason = "the cells of one screen stand far inside of the type")]
   fn joins(&mut self, was: &[Run]) {
     let Light { at, way, .. } = self.light;
@@ -620,13 +612,13 @@ impl Painter {
     Some(Cell { glyph, style, on: 0, wide })
   }
 
-  /// Whether the last frame holds something that moves with no word of the widgets.
+  /// Whether something moves with no word of the widgets.
   pub(crate) fn lives(&self) -> bool {
     !self.alive.is_empty()
   }
 
-  /// Draw what moves by itself as it stands at this moment. One light goes over all words that glow: many that move draw the eye away from what is read. Where it is not, a faint swell rolls over the page.
-  /// The light wanders into the accent and back, so the same form never looks the same.
+  /// Draw what moves by itself as it stands now. One light goes over all words that glow, since many draw the eye away from what is read, and wanders into
+  /// the accent and back. Elsewhere a faint swell rolls over the page.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
     let (time, Light { at, path, way, drawn }) = (self.time, self.light);
@@ -657,7 +649,7 @@ impl Painter {
     }
   }
 
-  /// The last page with what the pointer or the time changed alone. No widget of the window runs for it.
+  /// The last page with what the pointer or the time changed alone, with no step of the widgets.
   pub(crate) fn again(&mut self) -> Page<'_> {
     let (mark, over, accent) = (self.look("mark"), self.look("over"), self.look("accent").ink);
     let mut new = mem::take(&mut self.new);
@@ -686,9 +678,8 @@ impl Painter {
     self.page()
   }
 
-  /// The page as it stands.
   pub(crate) fn page(&self) -> Page<'_> {
-    Page { cells: &self.new, rows: &self.rows, wide: self.room.wide, high: self.room.high, rolls: (0..0, 0, 0), signs: &self.clusters }
+    Page { cells: &self.new, rows: &self.rows, wide: self.room.wide, high: self.room.high, rolls: (0..0, 0..0, 0), signs: &self.clusters }
   }
 }
 
@@ -745,7 +736,7 @@ impl<'a> Frame<'_, 'a> {
     let after = self.cells(opts.get("after"));
     let inner = wide.saturating_sub(span(&before) + span(&after) + opts.get("inset").size()).max(1);
     if tag == "f" && high.is_some() {
-      self.painter.across = wide;
+      self.painter.across = self.left..self.left + wide;
     }
     let mut lines = match tag {
       "t" => self.text(node, opts, inner),
@@ -915,7 +906,7 @@ impl<'a> Frame<'_, 'a> {
       self.painter.top = above(&made, at);
     }
     for (at, lines) in lifted.into_iter().filter(|(_, lines)| !lines.is_empty()) {
-      self.floats.push((0, above(&made, at).saturating_sub(lines.len()), lines));
+      self.floats.push((self.left, above(&made, at).saturating_sub(lines.len()), lines));
     }
     self.all(made.into_iter().flatten())
   }
@@ -944,9 +935,14 @@ impl<'a> Frame<'_, 'a> {
       made.push((used, lines));
     }
     let many = nodes.iter().filter(|node| grows(node)).count().max(1);
-    for (node, part) in nodes.iter().zip(&mut made).filter(|(node, _)| grows(node)) {
-      *part = (rest / many, self.block(*node, (rest / many).max(1), high));
+    let left = self.left;
+    for (node, part) in nodes.iter().zip(&mut made) {
+      if grows(node) {
+        *part = (rest / many, self.block(*node, (rest / many).max(1), high));
+      }
+      self.left += part.0;
     }
+    self.left = left;
     let high = made.iter().map(|(_, lines)| lines.len()).max().unwrap_or(0);
     self.all((0..high).map(|at| {
       let (mut line, mut end) = (self.list(), 0);
@@ -959,17 +955,12 @@ impl<'a> Frame<'_, 'a> {
     }))
   }
 
-  /// The end of a list of named widgets, without the rows that `skip` hides. One more screen above is laid out too, so the next scroll knows it.
-  ///
-  /// The rows of the frame before stay where they stood, whatever grows or shrinks around them. Only what a person does moves them: a turn of the wheel by so
-  /// many rows, or what he seeks. Who reads the end sees rows go up alone: what gets shorter there leaves empty rows under it, and what comes next fills them.
-  /// Once it is `calm` nothing comes to fill them, so two are left at most, or those that he made himself when he closed something there. `clear` is the
-  /// widget that lies over the end, with its last row on the one below the page: the end gives way to its other rows.
-  ///
-  /// With `first` it begins at the first row of that widget, or at the end where all from there on fits. `into`, a row and how many it had then, begins as far
-  /// into it as that row was: a page that was left at another size. What is `far` stands below the screen, and is only measured.
-  ///
-  /// With `top` it is a page that is read from its first row on, and hides so many above.
+  /// The end of a list of named widgets, without the rows that `skip` hides. One more screen above is laid out too, so the next scroll knows it. Rows stay
+  /// where they stood: only the wheel or what a person seeks moves them. Who reads the end sees rows go up alone: what gets shorter there leaves empty rows,
+  /// which what comes next fills. Once it is `calm` two are left at most, or those that he made himself when he closed something there. The end gives way to
+  /// `clear`, a widget that lies over it. With `first` it begins at the first row of that widget, or at the end where all from there on fits, and with
+  /// `into`, a row and how many it had then, as far into it: a page that was left at another size. What is `far` stands below the screen, and is only
+  /// measured. With `top` it hides so many rows from the first.
   fn feed(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
     let opts = node.at(1);
     let (skip, high) = (opts.get("skip").size(), high.unwrap_or(usize::MAX / 4));
@@ -1020,7 +1011,7 @@ impl<'a> Frame<'_, 'a> {
     let [most, hidden, rows] = [lines.len().cast_signed() - high.cast_signed(), skip.cast_signed(), high.cast_signed()];
     // Where the first row of the frame before that is still here and that this fits stays in its place.
     let stays = |fits: &dyn Fn(&Id) -> bool| before.iter().enumerate().filter(|(_, id)| fits(id)).find_map(|(y, id)| Some(most - ids.iter().position(|one| one == id)?.cast_signed() + y.cast_signed()));
-    // As many rows as can keep their place do, by their words: an item can grow in its middle, and what an agent wrote goes on as an item of the log.
+    // As many rows as can keep their place do, by their words: an item can grow in its middle.
     let pairs = || were.iter().enumerate().filter(|(_, one)| **one != 0).flat_map(|(y, one)| words.iter().enumerate().filter(move |(_, two)| one == *two).map(move |(row, _)| (y, row)));
     for (y, row) in pairs() {
       if let Some(many) = votes.get_mut(row + were.len() - y) {
@@ -1071,7 +1062,8 @@ impl<'a> Frame<'_, 'a> {
     lines
   }
 
-  /// Of the places in an item where the text that a person seeks stands, light one more than the others: the so many-th from its end. It gives the row where that one begins.
+  /// Of the places in an item where the text that a person seeks stands, light the so many-th from its end more than the others, and give the row where it
+  /// begins.
   fn sought(&mut self, lines: &mut [Line<'a>], hit: Tree<'a>) -> Option<usize> {
     let (own, found) = (item(hit.at(0).text()), self.painter.look("found"));
     let rows = lines.iter_mut().zip(&self.painter.ids).enumerate().filter(|(_, (_, id))| id.0 == own);
@@ -1144,7 +1136,7 @@ impl<'a> Frame<'_, 'a> {
     lines
   }
 
-  /// Put what could follow a text behind it, from the cell of the caret on. It takes free room alone, so it moves nothing.
+  /// Put what could follow a text behind it, from the cell of the caret on, into free room alone, so it moves nothing.
   fn rest(&mut self, line: &mut Line<'a>, rest: &str, wide: usize) {
     let mut told = self.said(rest.split('\n').next().unwrap_or_default(), "faint aside");
     let room = (wide + 1).saturating_sub(span(line));
@@ -1262,8 +1254,7 @@ mod tests {
     json!(["c", {}, words.iter().map(|(at, word)| json!(["t", {}, [[" ".repeat(*at), ""], [word, if word.is_empty() { "" } else { "#000000 glow" }]]])).collect::<Vec<_>>()])
   }
 
-  /// Each word had a light of its own, so nothing on the page belonged together. One light for all goes out of a word and into the next one at the end that is near.
-  /// A word that came or went changed which one had it, so another one flashed.
+  /// Each word had a light of its own, so nothing on the page belonged together, and a word that came or went made another one flash.
   #[test]
   fn all_words_that_glow_share_one_light_that_stays_while_they_come_and_go() {
     let pictures = played(&[glows(&[(2, "payments"), (2, "searches"), (2, ""), (5, "running")])], 400);
@@ -1292,7 +1283,7 @@ mod tests {
     assert!(was[0] != now[0] && was[1..] == now[1..]);
   }
 
-  /// An image went away while the pointer was on it, since the light took the number from its cells. The bar of a box had the color that the terminal had told, and stood in a black cell on a page with a picture behind it.
+  /// An image went away under the pointer, since the light took the number from its cells, and the bar of a box stood in a black cell on a page with a picture behind it.
   #[test]
   fn a_pointer_lights_words_alone_and_a_sign_with_no_ground_stands_on_the_page() {
     let mut painter = Painter { theme: HashMap::from([("over".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
@@ -1348,19 +1339,24 @@ mod tests {
   /// A drag that went past the end of a short talk marked nothing, and one that began there marked what stood above the pointer.
   #[test]
   fn a_drag_over_the_empty_rows_under_a_talk_marks_up_to_its_end() {
-    let talk = json!(["c", {}, [["t", {}, [["top", ""]]], ["f", {}, [["a", ["t", {}, [["said 0\nsaid 1\nsaid 2", ""]]]]]], ["e", {"most": 3}, "me", 2]]]);
-    let (mut painter, rows) = drawn(&talk, 20, 8);
-    assert_eq!(rows, ["top", "said 0", "said 1", "said 2", "", "", "", "me"]);
-    let mut went = |from: (usize, usize), to: (usize, usize)| {
-      painter.mark(Some(from));
-      painter.drag(to.0, to.1);
-      painter.picked().into_iter().map(|(row, ..)| row).collect::<Vec<_>>()
-    };
-    assert_eq!(went((2, 0), (5, 5)), ["said 1", "said 2"]);
-    assert_eq!(went((5, 5), (3, 0)), ["said 2"]);
-    assert_eq!(went((5, 5), (6, 1)), Vec::<String>::new());
-    painter.take(5, 5, true);
-    assert_eq!(painter.picked(), [], "an empty row has no line to take");
+    let talk = json!(["c", {"grow": true}, [["t", {}, [["top", ""]]], ["f", {}, [["a", ["t", {}, [["said 0\nsaid 1\nsaid 2", ""]]]]]], ["e", {"most": 3}, "me", 2]]]);
+    // the side takes no part, wherever it stands
+    for (left, page) in [(0, talk.clone()), (4, json!(["r", {}, [["t", {"w": 4}, [["ab\nab\nab\nab\nab\nab", ""]]], talk]]))] {
+      let (mut painter, rows) = drawn(&page, 20 + left, 8);
+      assert_eq!(rows.iter().map(|row| row.get(left..).unwrap_or_default()).collect::<Vec<_>>(), ["top", "said 0", "said 1", "said 2", "", "", "", "me"]);
+      let mut went = |from: (usize, usize), to: (usize, usize)| {
+        painter.mark(Some((from.0, left + from.1)));
+        painter.drag(to.0, left + to.1);
+        painter.picked().into_iter().map(|(row, ..)| row).collect::<Vec<_>>()
+      };
+      assert_eq!(went((2, 0), (5, 5)), ["said 1", "said 2"]);
+      assert_eq!(went((5, 5), (3, 0)), ["said 2"]);
+      assert_eq!(went((5, 5), (6, 1)), Vec::<String>::new());
+      painter.take(5, left + 5, true);
+      assert_eq!(painter.picked(), [], "an empty row has no line to take");
+      painter.take(1, left + 1, true);
+      assert_eq!(painter.picked().first().map(|row| (row.0.trim(), row.2, row.3)), Some(("said 0", left, left)));
+    }
   }
 
   /// The empty lines of a block of code went out of each copy once their numbers showed.

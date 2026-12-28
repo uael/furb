@@ -1,6 +1,6 @@
 def settings_():
   """Each setting as it is now, the one that he changed too. The folder of a kit stands here only where a file names it."""
-  return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if k["key"][-5:] != ".from" or k.get("file")]
+  return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] != "sidebar" or not me.parts)]  # an app has the side of its system
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
   """So many seconds in the largest unit that holds them whole. One minute stands as 60 seconds."""
@@ -94,7 +94,7 @@ class Config(Values):
     file, wide = k.get("file"), within() - 6
     return column(text((short(k["about"], 3 * wide - 8), "dim"), left=2), None if self.field else text((f"{k['key']}   {k['type']}, default {in_words(k, k['default'])}", "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
   def values(self, k, name):
-    """The rows of a setting, each as its key, depth, name and value, how that looks, a word behind it and what the keys do: itself, and each value of a list or a table below it."""
+    """A setting and each value of its list or table, as its key, depth, name, value, how that looks, a word behind it and what the keys do."""
     value, look_, back = drafted(k), "accent" if k.get("file") else "", [("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts)
     if k["type"][:4] != "list" and k["type"] != "table":
       turns = lambda by: sets(k, (those := k["type"].split(" or "))[(those.index(k["value"]) + by) % len(those)])
@@ -117,7 +117,7 @@ class Config(Values):
     elif k["type"] == "table": self.asks(f"{name}: a name and a value, such as opus = 300000", lambda said: self.puts(k, lambda v: v.__setitem__(*named_value(said)), named_value(said)[0]), text="")
     else: self.asks_for(f"{name}, one more", k, one_of(k), None, lambda got: self.puts(k, lambda v: v.append(got), len(k["value"] or [])))
 @command
-def config_(words_=""):
+def config_(words_: "setting" = ""):
   """Change a setting, or see what each one does."""
   show_view("Config", sought=words_)
 key("f6")(config_)

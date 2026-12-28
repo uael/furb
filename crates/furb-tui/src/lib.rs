@@ -1,7 +1,7 @@
 //! The terminal as a face of a window.
 //!
-//! It turns pages into the bytes that change what stands on the screen, and the bytes of keys, the mouse and the terminal itself into inputs. It
-//! knows no session, no widget and no layout: those stand in [`furb_client`].
+//! It turns pages into the bytes that change what stands on the screen, and the bytes of keys, the mouse and the terminal itself into inputs. It knows no
+//! session, no widget and no layout: those stand in [`furb_client`].
 
 use furb_client::{Here, Result};
 use furb_protocol::Place;

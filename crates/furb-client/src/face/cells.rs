@@ -21,7 +21,6 @@ pub(crate) fn span(line: &[Cell]) -> usize {
   line.iter().map(|cell| usize::from(cell.wide)).sum()
 }
 
-/// The part of a line that is not wider than this.
 pub(crate) fn clip(line: &[Cell], wide: usize) -> &[Cell] {
   let mut used = 0;
   let end = line.iter().position(|cell| {

@@ -7,7 +7,6 @@ use std::fmt;
 
 /// How many levels of lists and tables are read. The parser refuses the whole text from 128 on.
 const LEVELS: usize = 120;
-/// What stands in the place of all that is deeper.
 pub(crate) const DEEP: &str = "nested too deep to show";
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -19,7 +18,7 @@ pub(crate) enum Tree<'a> {
   Text(&'a str),
   List(&'a [Self]),
   Table(&'a [(&'a str, Self)]),
-  /// A value below the last level. It reads as a text, as a list of itself and as each part of itself, so whatever draws it shows [`DEEP`].
+  /// A value below the last level. It reads as a text, as a list of itself and as each part of itself, so it shows as [`DEEP`].
   Deep,
 }
 

@@ -1,7 +1,6 @@
 """Nothing new in a widget or a kit counts on a terminal, so a page, a phone or a desktop can draw it too.
 
-uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT]    each file of the window against HEAD or this commit: a count that rose is told, with its line and what says the same for every face
-uv run -q --no-project -p 3.14 python -B check/faces.py --all       what stands today, by kind and file, the most first
+uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT | --all]    each count that rose since HEAD or this commit, with its line and what says the same for every face, or all that stands today, the most first
 
 What stood before may stay, and its count only falls, so no list holds a number. A file that the commit lacks begins at 0, but for what left another file in the same change. At each run one of each kind is planted in a new kit and must be refused."""
 import ast, collections, io, pathlib, re, subprocess, sys, tarfile

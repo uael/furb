@@ -1,10 +1,10 @@
-title = "Choose"
-about = "A question comes as a card with weighed answers, and one that leads clearly is taken without you."
+title = "Questions"
+about = "The agent asks you on a card that scores each answer. One that is clearly best is taken without asking, and /decisions lets you change it."
 shown = true
 
 [settings.lead]
 title = "Take the best when it leads by"
 type = "number"
 default = 20
-words = { "*" = "* points of 100" }
-about = "An answer with a weight of 70 or more that leads the next one by this is taken without asking. 101 asks always"
+words = { "101" = "never, always ask me", "*" = "* points of 100" }
+about = "An answer with a weight of 70 or more that leads the next one by this is taken without asking"

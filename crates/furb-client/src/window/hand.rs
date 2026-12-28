@@ -1,5 +1,5 @@
-//! hand: what the mouse and the keys mean on the page that stands. It gives the widgets a press by the name of the thing, and moves the light and the mark by
-//! itself, with no step of the widgets.
+//! hand: what the mouse and the keys mean on the page that stands. The widgets get a press by the name of the thing, and the light and the mark move with no
+//! step of theirs.
 use super::{Events, draw::{Painter, STILL, still}};
 use crate::{Result, face::{Act, Face, Input}};
 use furb_machine::now;
@@ -17,15 +17,14 @@ const PULL: f64 = 0.04;
 
 #[derive(Default)]
 pub(super) struct Hand {
-  /// The place of the pointer, once it stands anywhere.
   at: Option<(usize, usize)>,
   /// It goes by keys: alt with up and down take it to each thing that takes a press.
   by_key: bool,
-  /// The shape that the pointer has.
   shape: &'static str,
-  /// Until when its last move with no button down can begin a rest. A tap and a wheel begin none: a phone sends no more than a press, and there a tip would stand for ever.
+  /// Until when its last move with no button down can begin a rest. A tap and a wheel begin none: a phone sends no more than a press, and a tip would stand
+  /// there for ever.
   moves: f64,
-  /// The number of the thing on which it rests, as the widgets heard it, or 0. They hear too when it leaves, whatever a press or a drag did meanwhile.
+  /// The number of the thing on which it rests, as the widgets heard it, or 0. They hear too when it leaves.
   rests: u32,
   /// It stood still since the feed moved under it, and stands on nothing until this moment.
   still: Option<f64>,
@@ -40,13 +39,10 @@ pub(super) struct Hand {
 }
 
 impl Hand {
-  /// When time alone brings something.
   pub(super) fn due(&self) -> Option<f64> { self.still.into_iter().chain(self.later.as_ref().map(|(_, at)| *at)).reduce(f64::min) }
 
-  /// The feed moved under a pointer that did not.
   pub(super) fn slides(&mut self) { self.still = Some(now() + STILL); }
 
-  /// What the widgets hear of an input.
   pub(super) fn said(&mut self, Input { what, text, at }: Input<'_>, painter: &mut Painter, events: &mut Events) -> Result<()> {
     if matches!(what, "key" | "type" | "paste") {
       painter.mark(None);
@@ -79,9 +75,9 @@ impl Hand {
     }
   }
 
-  /// A press that goes nowhere is a click on what it met, also when a hand slips by one cell. One that moves marks a text, and its end
-  /// gives that text. The text that a person types is the exception: there a press sets the caret as the button goes down, and its widgets mark
-  /// what a drag went over. A thing in it is one place, whose press ends where it began.
+  /// A press that goes nowhere is a click on what it met, also when a hand slips by one cell. One that moves marks a text, and its end gives that text. In
+  /// the text that he types a press sets the caret as the button goes down, and the widgets mark what a drag went over. A thing in it is one place, whose
+  /// press ends where it began.
   fn moused(&mut self, what: &str, text: &str, (x, y): (usize, usize), painter: &mut Painter, events: &mut Events) -> Result<()> {
     if what != "wheelup" && what != "wheeldown" {
       self.still = None;
@@ -138,7 +134,6 @@ impl Hand {
     Ok(())
   }
 
-  /// What follows from where the pointer is now: how it looks, what it stands on, and what the widgets hear of it.
   pub(super) fn moved(&mut self, painter: &mut Painter, face: &mut dyn Face, events: &mut Events) -> Result<()> {
     self.still.take_if(|until| *until <= now());
     let over = self.at.filter(|_| self.held.is_none() && self.still.is_none()).map_or(0, |(x, y)| painter.at(x, y));
@@ -163,7 +158,6 @@ impl Hand {
     Ok(())
   }
 
-  /// What time alone brings: the pointer rests on something, or a drag at an edge pulls the feed on.
   pub(super) fn passed(&mut self, painter: &Painter, events: &mut Events) -> Result<()> {
     let now = now();
     let Some((said, at)) = self.later.take_if(|(_, at)| *at <= now) else { return Ok(()) };

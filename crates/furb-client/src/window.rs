@@ -12,7 +12,7 @@ use furb_machine::now;
 use furb_protocol::{Place, at};
 use hand::Hand;
 use link::Link;
-use rustix::{event::{PollFd, PollFlags, Timespec, poll}, fs::fsync, io::Errno};
+use rustix::{event::{PollFd, PollFlags, Timespec, poll}, fs::fsync, io::Errno, process::{Pid, WaitOptions, waitpid}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json, value::RawValue};
 use sha2::{Digest as _, Sha256};
@@ -30,12 +30,12 @@ const CALM: f64 = 30.0;
 /// What the widgets keep in their memory before the name of the kit whose code runs now, which zeros fill up to so many bytes: `runs` in window.py.
 const RUNS: &[u8] = b"\x01kit\x02";
 const NAMED: usize = 64;
-/// What stands in `HANDED` for a furb that a window tries before it goes on in it: that one draws its first page for nobody, and its end says whether it can.
+/// In `HANDED` for a furb that a window tries before it goes on in it: that one draws its first page for nobody, and its end says whether it can.
 const TRIES: &str = "tries";
 /// So many snapshots of widgets stay, those that were used last. Each is some 25 MB.
 const SNAPSHOTS: usize = 3;
 
-/// What the widgets must hear in one step, as the list of JSON that it becomes. It keeps its memory from one step to the next.
+/// What the widgets must hear in one step, as a list of JSON.
 #[derive(Default)]
 struct Events(Vec<u8>);
 
@@ -45,10 +45,8 @@ impl Events {
     Ok(serde_json::to_writer(&mut self.0, event)?)
   }
 
-  /// One that is JSON already.
   fn takes(&mut self, event: &str) { self.0.push(b','); self.0.extend_from_slice(event.as_bytes()); }
 
-  /// Puts one before all others.
   fn first(&mut self, event: &str) { self.0.splice(..0, iter::once(b',').chain(event.bytes())); }
 
   fn whole(&mut self) -> &[u8] {
@@ -59,7 +57,6 @@ impl Events {
   }
 }
 
-/// What the widgets answer to a step.
 #[derive(Deserialize)]
 struct Answer<'a> {
   /// When they want the next step, if nothing comes before.
@@ -84,7 +81,6 @@ struct Window<'a> {
   /// The session that he sees, as the widgets named it last. The next sandbox and the next program begin with it.
   session: String,
   interpreter: Interpreter,
-  /// The text of their kernel and of the widgets.
   texts: [String; 2],
   sandbox: Sandbox,
   face: Box<dyn Face>,
@@ -95,7 +91,6 @@ struct Window<'a> {
   waits: PathBuf,
   room: Room,
   clock: Option<f64>,
-  /// What the window itself has to tell the widgets.
   next: Events,
   /// How many sandboxes failed, how many of them one soon after the other by no fault of a kit, and when the last of these did.
   cuts: u32,
@@ -103,7 +98,7 @@ struct Window<'a> {
   failed: f64,
   /// The kits in whose code a step was cut: each goes off alone.
   off: Vec<String>,
-  /// The line that keeps what he writes and where he stands, as the widgets gave it last. The next sandbox begins with it.
+  /// The line that keeps what he writes and where he stands, as the widgets gave it last, for the next sandbox.
   kept: String,
   /// When what moves by itself is drawn next, and the seconds between two pictures, as the widgets say them.
   picture: f64,
@@ -113,7 +108,7 @@ struct Window<'a> {
   goes: Goes,
 }
 
-/// The kernel of the widgets, and all of them as one text with those of the kits of furb, each behind its name, so that a fault says where it stands.
+/// The kernel of the widgets, and all of them with those of the kits of furb as one text, each behind its name, so that a fault says where it stands.
 fn texts(root: &Path) -> Result<[String; 2]> {
   let folder = root.join("crates/furb-client/widgets");
   let read = |name: &str| fs::read_to_string(folder.join(name)).map_err(Fault::at(folder.join(name)));
@@ -151,8 +146,12 @@ fn snapshot(cache: &Path, interpreter: &str, kernel: &str, engine: &str) -> Path
 /// The program of furb to begin now. An install can have taken away the one by which this window began.
 fn program(place: &Place) -> Result<String> { Ok(place.home.goes_on(&place.program)?.to_string_lossy().into_owned()) }
 
-/// When he last touched the page that this process took over. A shell in a session can bear the word of another window.
-fn handed() -> Option<f64> { env::var(HANDED).ok()?.strip_prefix(&format!("{} ", process::id()))?.parse().ok() }
+/// When he last touched the page that this process took over, and the programs that ran beside it. A shell in a session can bear the word of another window.
+fn handed() -> Option<(f64, Vec<Pid>)> {
+  let said = env::var(HANDED).ok()?;
+  let mut words = said.strip_prefix(&format!("{} ", process::id()))?.split(' ');
+  Some((words.next()?.parse().ok()?, words.filter_map(|id| Pid::from_raw(id.parse().ok()?)).collect()))
+}
 
 pub(crate) fn open(here: &Here<'_>) -> Result<()> {
   let place = here.place;
@@ -162,6 +161,13 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     let mut sandbox = fresh(cache, &Interpreter::new(&place.interpreter, cache)?.with_fuel(FUEL), &texts(&place.root)?)?;
     let open = json!([["open", {"id": TRIES, "folder": place.root, "width": 120, "height": 40, "cell": null}]]);
     return sandbox.hear(now(), 1, open.to_string().as_bytes()).map(drop).map_err(|(Stopped::Cut(why) | Stopped::Raised(why))| Fault(why));
+  }
+  if let Some((_, left)) = handed() {
+    // They are children of this process still, and each one stays as a dead process until it is waited for. The first line takes those of a window that named none.
+    while waitpid(None, WaitOptions::NOHANG).is_ok_and(|one| one.is_some()) {}
+    for id in left {
+      thread::spawn(move || waitpid(Some(id), WaitOptions::empty()));
+    }
   }
   // The terminal first, so that what he types meanwhile comes as it was typed.
   let (mut face, link, texts) = ((here.face)()?, Link::start(here.place)?, texts(&here.place.root)?);
@@ -192,13 +198,14 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
   window.begin()?;
   window.live()?;
   window.link.end();
-  let Window { goes, mut face, session, .. } = window;
+  let Window { goes, mut face, session, link, .. } = window;
   match goes {
     Goes::Anew(touched) => {
       let program = program(place)?;
+      let left = link.runs.iter().map(u32::to_string).collect::<Vec<_>>().join(" ");
       face.does(Act::Over)?;
       drop(face);
-      Err(Fault::at(&program)(Command::new(&program).args(here.words).args(Some(session).filter(|name| !name.is_empty())).env(HANDED, format!("{} {touched}", process::id())).exec()))
+      Err(Fault::at(&program)(Command::new(&program).args(here.words).args(Some(session).filter(|name| !name.is_empty())).env(HANDED, format!("{} {touched} {left}", process::id())).exec()))
     }
     Goes::Out(why) if !why.is_empty() => Err(Fault(why)),
     Goes::Out(_) | Goes::On => Ok(()),
@@ -217,12 +224,12 @@ impl Window<'_> {
     waits.extend(serde_json::from_str::<Value>(&mem::take(&mut self.kept)));
     // When it is no kit, the second fault in a row takes all of them off for a while.
     let bare = if self.faults > 1 { CALM } else { 0.0 };
-    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0)})))?;
+    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0).map(|(touched, _)| touched)})))?;
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
   /// The lines that wait in the files of other windows, killed ones most of all. From here on they stand in that of this one.
-  /// What cannot be read stays beside them, for him to look at, and is named.
+  /// What cannot be read stays beside them, and is named.
   fn waited(&mut self, id: &str) -> (Vec<Value>, Vec<PathBuf>) {
     // What he said to another machine, or as somebody else, is for no other daemon.
     let whose: String = [at(), env::var("FURB_AS").ok()].into_iter().flatten().collect();
@@ -281,7 +288,7 @@ impl Window<'_> {
     self.step(&mut events, &bump)
   }
 
-  /// Waits for a key, for the daemon or for the next moment at which something is due, and gives what the person did.
+  /// Waits until something came or is due, and gives what the person did.
   fn wait(&mut self, events: &mut Events, arena: &Bump) -> Result<()> {
     let at = now();
     let dues = [self.clock, self.painter.tells, self.hand.due(), self.face.due(), (self.link.more || !self.next.0.is_empty()).then_some(at), self.painter.lives().then_some(self.picture)];
@@ -303,7 +310,7 @@ impl Window<'_> {
       return Ok(());
     };
     for (count, input) in inputs.into_iter().enumerate() {
-      // A held key or a flick brings a hundred at once, and each can cost a whole list: a dozen of them share the fuel of one step.
+      // A held key or a flick brings a hundred at once, and each can cost a whole list: a dozen share the fuel of one step.
       if count % 12 == 0 && !events.0.is_empty() {
         self.step(events, arena)?;
       }
@@ -338,7 +345,6 @@ impl Window<'_> {
     Ok(())
   }
 
-  /// Gives the events of one moment to the widgets, does what they ask, and shows what they give.
   fn step(&mut self, events: &mut Events, arena: &Bump) -> Result<()> {
     if let Some(news) = self.painter.news() {
       events.first(news);
@@ -381,8 +387,8 @@ impl Window<'_> {
     names.find(|name| !name.is_empty() && *name != b"furb" && name.iter().all(|sign| sign.is_ascii_alphanumeric() || b"-_".contains(sign))).and_then(|name| String::from_utf8(name.to_vec()).ok())
   }
 
-  /// A step with no answer: the widgets begin again in a new sandbox, and hear the daemon from the start. The page stays until they give another one.
-  /// A kit in whose code it ended goes off alone, and what he typed in that step is heard again, since no other one stumbles over it.
+  /// A step with no answer: the widgets begin again in a new sandbox, and hear the daemon from the start. The page stays until they give another one. A kit
+  /// in whose code it ended goes off alone, and what he typed in that step is heard again.
   fn fails(&mut self, why: &str, events: &mut Events) -> Result<()> {
     let mut typed: Vec<Value> = serde_json::from_slice(&mem::take(&mut events.0)).unwrap_or_default();
     let kit = self.runs().filter(|kit| !self.off.contains(kit));
@@ -408,13 +414,12 @@ impl Window<'_> {
     if alone { Ok(()) } else { self.next.add(&("note", format!("the window failed and began again: {last}"))) }
   }
 
-  /// Keeps a fault in the home, for who looks for its cause later. A furb that does not start seeks its own reason there, and passes over a `note: `.
+  /// Keeps a fault in the home. A furb that does not start seeks its own reason there, and passes over a `note: `.
   fn notes(&self, why: &str) -> Result<()> {
     let faults = self.here.place.home.faults();
     File::options().create(true).append(true).open(&faults).and_then(|mut file| writeln!(file, "note: {:.0} the window of {}{why}", now(), self.here.place.root.display())).map_err(Fault::at(&faults))
   }
 
-  /// Does what a widget asks for.
   fn call(&mut self, kind: &str, one: &str, more: &str, arena: &Bump) -> Result<()> {
     let text = || Tree::of(one, arena).map(Tree::text);
     match kind {

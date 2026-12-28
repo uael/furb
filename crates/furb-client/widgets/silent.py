@@ -24,4 +24,4 @@ def as_told(below):
 def no_answer(below):
   """It stands in place of how the agent stands, and goes with the first word."""
   if not (since := mute()): return below()
-  return [("furb does not answer", "warn"), (f" {seconds(int(me.now - since))}", "faint"), *[("  messages are kept", "dim")] * (me.width >= 70)]
+  return [("furb isn't responding", "warn"), (f" {seconds(int(me.now - since))}", "faint"), *[("  messages are kept", "dim")] * (me.width >= 70)]

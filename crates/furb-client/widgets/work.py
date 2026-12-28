@@ -6,12 +6,12 @@ WHOLE = 400  # rows of an output that he opened
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
 def fault_in(a):
-  """The fault that ended a program, as its line and its reason, or None. What was stopped is no fault, and no words that he gave in place of a choice."""
+  """The fault that ended a program, as its line and its reason, or None. A stop is none, nor his own words in place of a choice."""
   if not a.fault or a.halted or (by := ended_by(a)) and by.halted or any(b.kind == "ask" and told(b.value).split("\n")[-1] == a.fault["why"] for b in a.acts): return None
   return a.fault.get("line") or next((b.line for b in reversed(a.acts) if b.fails), 0), because_of(by) if by else REFUSED.sub("", a.fault["why"])
 REFUSED = re.compile(r"\A(furb\.)?Refused: |[.:] It wrote:$")
 def ended_by(a):
-  """The call whose fault ended a program, or None: the fault ends as its reason or as what it wrote, and came with its end where it wrote nothing."""
+  """The call whose fault ended a program, or None: the fault ends as its reason or what it wrote, or came with its end where it wrote nothing."""
   why_ = REFUSED.sub("", plain(a.fault["why"])).strip() if a.fault else ""
   ends_ = lambda b: any(plain(one).endswith(why_) for one in said) if (said := [one.rstrip() for one in (b.error, str(b.value or "")) if one.strip()]) else b.last == a.fault["cause"]
   return next((b for b in reversed(a.acts) if b.fails and ends_(b)), None) if why_ else None
@@ -19,7 +19,7 @@ NAMES_IT = re.compile(r"^\W{0,8}(?:(?:line )?\S*:\s+)*(?:(?i:(?:\w+ )?[\w.]*(?:e
 ENDS_AS = {124: "ran out of time", 126: "may not be run", 127: "no such command", 130: "interrupted", 137: "killed", 139: "crashed", 143: "ended from outside"}
 def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # without the colors that a command gave it: in an error only the number of each is left
 def reason_in(said, command):
-  """The last line with the form of a fault, or said by a program of the command in its name, or the only one. A word of a fault within a line is no reason."""
+  """The last line with the form of a fault, or said by a program of the command in its name, or the only one. A fault named within a line is no reason."""
   rows = [r.strip() for r in unlit(said[-8000:]).split("\n") if re.search(r"\w", r)]
   return next((r for r in reversed(rows) if NAMES_IT.search(r) or re.search(rf"(?:^|[|;&(/\n])\s*{re.escape(r.partition(': ')[0])}\s", command)), rows[0] if len(rows) == 1 else "")
 def because_of(b):
@@ -41,7 +41,7 @@ def checks(b): return {p for p in ways_of(b)[0] if CHECKS.search(p)}
 def went_well(t, r):
   if (a := t.acts.get(r.get("name"))) and a.exit == 0: t.greens |= {p: max(a.row, t.greens.get(p, 0)) for p in checks(a)}
 def failing(b):
-  """Whether the exit code of a command is a fault. ok= of its program names those that are none, and with ok=None only a check of the work counts that no later run of it mended."""
+  """Whether the exit code of a command is a fault. ok= names those that are none, and with ok=None only a check counts that no later run mended."""
   return bool(b.exit) and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and bool(own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_))
 
 def gave(b, wide):
@@ -85,7 +85,7 @@ def over_words(those, marks_):
 CHANGED = 400  # rows of one change that show
 @functools.lru_cache(60)
 def drawn_change(old, new, ending):
-  """A change of a file: the number of each line, its words in the colors of the language, and those that differ on a stronger ground."""
+  """A change of a file: each line with its number, in the colors of the language, and what differs on a stronger ground."""
   rows = differs(old, new)
   colored = {sign: by_line(code(said, ending)) if len(said) < 100_000 else None for sign, said in (("-", old), ("+", new))}
   marks_, at = {}, 0
@@ -169,7 +169,7 @@ STARTS = re.compile(r"(?:(?:\S*/)?(?:uv run|uvx|npx|python[\d.]*|node|ruby|perl|
 TWO_WORDS = re.compile(r"""(git|gh|cargo|npm|pnpm|yarn|bun|uv|make|docker|kubectl|brew|go|furb)(?:\s+(?:-[cCR]|--(?:repo|prefix|git-dir|work-tree|context|namespace|cwd))[ =](?:"[^"]*"|'[^']*'|[^\s"'])+|\s+-\S+)*\s+([a-z][\w:-]*)(?=[\s)]|\Z)""")  # whose second word says what it does
 @functools.lru_cache(1000)
 def parts_of(command):
-  """The parts of a command that run a program, each with its pipe. Words of the shell are none, and those that only prepare or look count when nothing else is there."""
+  """The parts of a command that run a program, each with its pipe. Those that only prepare or look count when nothing else is there."""
   left, made_ = re.sub(r"(?m)^\s*#.*$", "", GIVEN.sub("", bared(command[:4000]))), []
   for m in itertools.islice(PARTS.finditer(left), 60):  # one line can hold a thousand
     said = left[AROUND.match(left, m.start(), m.end()).end():m.end()].strip()
@@ -185,7 +185,7 @@ def loop_of(command):
   if not (m := LOOP.match(command)) or any(program_of(said) not in PREPARES for said in those): return ""
   return "a loop" + (f" {m[1]}{m[2].rstrip()}" if m[1] != "for" else f" with {program_of(those[0])}" if those else "")
 def started(said):
-  """A part of a command from its program on, with no interpreter and no folder before it. One that is written out there is a script."""
+  """A part of a command from its program on, with no interpreter and no folder before it. One written out there is a script."""
   said = re.sub(r"""\A(['"]?)\S*/([^\s'"]*)\1""", r"\2", said[m.end() if (m := STARTS.match(said)) else 0:])
   return "a script" if said.strip("'\"")[:1] in "-$" else re.sub(r"(?s)\A(curl|wget)\s.*?(https?://[^\s'\"]+).*", r"\1 \2", said)
 def program_of(said):
@@ -193,7 +193,7 @@ def program_of(said):
   m = TWO_WORDS.match(said := started(said))
   return f"{m[1]} {m[2]}" if m else said if said == "a script" else re.match(r"[^\s;|&<>]*", said)[0].strip("\"'(),:")
 def ways_of(b):
-  """The programs of a call and its first two words, worked out once: a loop of days has more calls than a cache holds."""
+  """The programs of a call and its first two words, kept at it: a loop of days has more calls than a cache holds."""
   if b.ways is None: b.ways = programs_of(b.what), " ".join(bared(plain(b.what)).split(None, 2)[:2])
   return b.ways
 def programs_of(command):
@@ -203,7 +203,7 @@ def called_in(code, line): return re.findall(r"\b([a-z_]\w*)\(", (code.split("\n
 @still
 def kit_words(): return {c["name"] for c in commands()}
 def by_command(b):
-  """The command of a kit by which a program made a call, as /recap: what that runs for itself is nothing that a person knows."""
+  """The command of a kit by which a program made a call, as /recap: what that runs for itself no person knows."""
   a = b.talk.acts.get(b.by)
   return next((f"/{name}" for name in (called_in(a.code, b.line) if a and b.line else ()) if name in kit_words()), "")
 FROM_ROOT = re.compile(r"""(?<![^\s<>=('"])~?(?:/[\w.@+*%${}-]+)+/?""")  # a path from its root, in a command
@@ -245,7 +245,7 @@ def whom(names_):
 def comma(those): return [piece for n, some in enumerate(those) for piece in [(", ", "dim")] * bool(n) + some]
 def helper(b): return str((b.words[0].get("name") or "itself") if b.kind == "furb" else b.words[0])
 def summed(those, most=90):
-  """What some calls did, in one line, as pieces: commands by their programs, files that changed and agents by their names, all else with its number, and one alone by its words."""
+  """What some calls did, in one line: commands by their programs, files and agents by their names, all else with its number, and one alone by its words."""
   if len(those) == 1: return lit_words(those[0], most)
   sorts, made_ = {}, []
   for b in those: sorts.setdefault(("Decided for you", "answer") if for_him(b) else ("You answered", "answer") if b.kind == "ask" and b.who == me.who and not b.error else sort_of(b), []).append(b)
@@ -265,7 +265,7 @@ def summed(those, most=90):
 
 @functools.lru_cache(300)
 def remarks(code_):
-  """The words that an agent wrote right above its lines, each with the lines of which they speak: to the next words, the next empty line or the end of the statement."""
+  """The words that an agent wrote above its lines, each with the lines of which they speak: to the next words, an empty line or the end of the statement."""
   try: parts = [*ast.walk(ast.parse(code_))]
   except (SyntaxError, ValueError): return ()
   ends_ = {s.lineno: s.end_lineno for s in parts if isinstance(s, ast.stmt)}
@@ -280,7 +280,7 @@ def remarks(code_):
   return made_
 TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)[ =]?(?:"([^"$\n]+)|'([^'\n]+))""")
 def purpose(those, most=60):
-  """What some programs were for: the title of their commit, else what the agent wrote over the lines that did something. When not all of it fits the end tells more."""
+  """What some programs were for: the title of their commit, else what the agent wrote over the lines that did something. Where not all fits the end tells more."""
   for b in reversed([b for a in those for b in a.shown if b.kind == "bash"]):
     if b.end is not None and not b.error and not b.exit and "commit" in b.what and (m := TITLED.search(b.what)): return short((title := re.sub(r"\A[a-z]+(?:\([^)]*\))?!?: ", "", m[1] or m[2]))[:1].upper() + title[1:], most)
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
@@ -289,7 +289,7 @@ def purpose(those, most=60):
   return made_
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
-  """What the work was for, and behind it in grey the words of its row, of which the first name stays whole. A part behind a comma with no room for eight of its signs goes, and so does a count that has none."""
+  """What the work was for, and in grey the words of its row, whose first name stays whole. A part behind a comma with room for fewer than eight signs goes."""
   name_ = re.split(", | and ", letters(words_[:2]))[0]
   if for_ := purpose(those, min(100, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_))))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
@@ -312,7 +312,7 @@ def outcome(those):
   said = re.sub(r"\A=+ | =+\Z| in [\d.]+ ?m?s\b", "", said)  # its time stands beside it
   return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else []
 def mended(a):
-  """The program that went on after this one failed, with a word for it. After a command that failed only one that runs a command does: words to a person repair nothing."""
+  """The program that went on after this one failed, with a word for it. After a failed command only one that runs a command does: words repair nothing."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or failing(b) or bool(b.exit) and bool(checks(b)))  # also a check that is green by now
   if not fault_in(a) and not any(map(red_, a.acts)): return None
   tried_ = lambda p, those=lambda b: b.kind == "bash": {ways_of(b)[1] for b in p.acts if those(b)}
@@ -340,7 +340,7 @@ def wasted(a):
 
 @functools.lru_cache(200)
 def said_lines(code):
-  """The lines of a program that say words, and those that only wait: the page shows what comes of them, so no row needs them."""
+  """The lines of a program that say words or only wait: the page shows what comes of them, so no row needs them."""
   try: body = ast.parse(code).body
   except SyntaxError: return frozenset(), False
   calls_ = lambda node: {getattr(c.func, "id", getattr(c.func, "attr", "")) for c in ast.walk(node) if isinstance(c, ast.Call)}
@@ -349,14 +349,14 @@ def said_lines(code):
   return frozenset(n for node in says for n in range(node.lineno, node.end_lineno + 1)), quiet
 @draws("empty")
 def empty(below, a):
-  """Whether what ended did nothing that a person can see: a program that only said words or waited, a control of his whose own row tells it, or what a kit asks him or tells the agent."""
+  """Whether what ended did nothing for a person to see: it only said words or waited, it is a control of his with a row of its own, or a kit asks him or tells the agent."""
   if a.lost: return not any(map(shown, a.acts))
   if a.kind == "run": return (for_itself(a) or bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)", a.code.strip()))) and not a.fault
   return not any(map(shown, a.acts)) and not a.fault and (not a.code or said_lines(a.code)[1] or stopped(a)) and not wrong(a)
 
 @draws("programs")
 def ran(below, those):
-  """A stretch of work with no words to him between its steps, each an Act or a Said: one row, and a press opens it to each of them."""
+  """A stretch of work with no words to him between its steps, each an Act or a Said: one row, which a press opens to each."""
   acts_ = [a for a in those if isinstance(a, Act)]
   if len(those) == 1 and not acts_: return show(those[0].sort, those[0])
   if len(those) == 1 or acts_ and unwritten(acts_[-1]): acts_[-1].times = len(acts_); return show("program", acts_[-1])
@@ -451,7 +451,7 @@ def is_ending(name):
   a = view.talk.acts[name]
   return any({"", name} & {*s.names} and s.by != name and (hasattr(s, "got") or a.row < s.row) for s in [*unsent(), *view.talk.log[-50:]] if is_a("stop", s))
 def controls(name, runs_=()):
-  """The two presses at the row of what runs. A pause holds the program, and each command of it that runs stands still."""
+  """The two presses at the row of what runs. A pause holds the program and each command of it that runs."""
   if me.may != "command": return []
   if is_ending(name): return ENDS
   way, those = steered(name, runs_)
@@ -511,14 +511,14 @@ def lines_of(a, those, runs_, bad, whole):
   if before < len(rows) and not whole and any(rows[before:]): gap(len(rows) - before)
   return made_
 def lately(b):
-  """The last three rows that a command wrote which still runs. One that ends at once, or right behind its first word, shows none of them, or the page would jump."""
+  """The last three rows of a command that runs. One that ends at once, or right behind its first word, shows none, or the page would jump."""
   if (early_ := max(QUICK - b.lasted, b.heard + 0.25 - me.now)) > 0: again(early_); return []
   rows = [r for r in rows_of(b.out[-3000:]) if plain(r).strip()][-3:] if b.kind == "bash" and b.end is None else []
   return [text(*r, lead=("     " if k else "  └  ", "faint aside"), role="code", cut=True) for k, r in enumerate(in_inks(rows, "dim"))]
 def came_of(b, lead="  └  ", w=5): return row(text((lead, "faint aside"), w=w), box(detail(b), edge="none", grow=True))
 def going(those): return [b for b in those if b.end is None]
 def lasting(a, those):
-  """How long these calls of a program took or take, and the press that ends the one that runs, while others of it run too."""
+  """How long these calls of a program took or take, and the press that ends the one that runs while others do too."""
   going_, time_ = going(those), max(b.lasted for b in those)
   ends_ = [] if len(going_) != 1 or me.may != "command" or len(going(a.acts)) < 2 or is_ending(a.name) else ENDS if is_ending(going_[0].name) else stopping(f"stop {going_[0].name}", thing_of(going_[0]), "")
   return [*ends_, (f"  {seconds(int(time_) if going_ else time_)}" if time_ >= 1 else "", "accent" if going_ else "dim")]
@@ -537,7 +537,7 @@ OPENS = re.compile(r"""(?m)^[ \t]*(?:(?P<say>(?:await )?say\()|(?P<name>[A-Za-z_
 LITERAL = re.compile(r"""(?s)([rfRF]{0,2})(\"{3}|'{3}|\"|')((?:\\.|(?!\2).)*)(\2)?""")
 LETTERS = {"n": "\n", "t": "  ", "\n": ""}
 def is_prose(said):
-  """Whether a text of a program is one that a person reads, and no file of code: words in rows, with few signs of a language."""
+  """Whether a person reads a text of a program, and it is no file of code: words in rows, with few signs of a language."""
   full = [r for r in said.split("\n") if r.strip()]
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
@@ -578,7 +578,7 @@ def unsaid(a):
   return [t for t in texts_of(a.code) if t[3] != "waits" and key_in(a, t) not in a.said]
 @draws("key")
 def key_said(below, a, said):
-  """The key that these words had while their program was written: that of the text which begins as they do, or of the next one whose beginning nobody knew then."""
+  """The key that these words had while their program was written: that of the text which begins so, or of the next one whose beginning nobody knew then."""
   those = [(re.split("…", t[2])[0].strip()[:60], key_in(a, t)) for t in unsaid(a)]
   return next((key_ for begins_, key_ in those if begins_ and begins_ in said), "") or next((key_ for begins_, key_ in those if not begins_), "")
 def will_say(a, t):
@@ -598,7 +598,7 @@ def again_(below, a, more):
   return next((key_in(a, t) for t in unsaid(a) if t[2].startswith(half_) and len(t[2].rstrip()) >= len(half_) + more), "")
 @draws("lost")
 def lost(below, a, under):
-  """What an answer had said when it was stopped or cut, since no say() brings it any more. Why stands below it, where the row of a stop does not say it."""
+  """What an answer had said when it was stopped or cut, since no say() brings it any more, with why below it where no row of a stop says it."""
   texts_ = [t for t in unsaid(a) if t[2].strip() and not never_sure(a, t)]
   a.lost = a.lost or bool(texts_)
   made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[3] == "quiet", key=key_in(a, t), place=a.last + 0.4) for t in texts_ if not stands_half(a, t)]
@@ -606,7 +606,7 @@ def lost(below, a, under):
   return made_
 @draws("spread")
 def spread(below, a):
-  """The rows of a program that is written or runs. Each text in it for a person has its own from the first letter on, which keeps its place once the log has it."""
+  """The rows of a program that runs. Each text in it for a person has its own from the first letter on, and keeps it once the log has it."""
   if a.end is not None: return [a]
   code_, _ = spoken(a.code)
   lines_, above_, below_, stood = code_.split("\n"), [], [], False
@@ -622,7 +622,7 @@ def reasons(why):
   return [(part_, "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(stuck, all_=True):
-  """Why no reply comes: whether it goes on by itself and when, or what he can press, and at last the reason, which is long."""
+  """Why no reply comes: whether and when it goes on by itself, or what he can press, and last the reason, which is long."""
   until, why = stuck.get("until"), short(stuck["why"], 600)
   parts_ = reasons(why)
   first = f"furb tries again {at_or_in(until)}, and nothing is lost" if until else "Waiting for you" if len(parts_) > 1 or parts_[0][2:] else ""
