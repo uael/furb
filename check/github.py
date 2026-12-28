@@ -17,14 +17,14 @@ import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
 ALL = r"crates/furb-agent/(text/engine|interpreter/\w+)\.py$|kits/providers/(agent|ask)\.py$|check/(maker/|(play|steps|motion|service)\.py$)|apps/(?!.*\.md$)"  # a change of one turns stories of other owners red
-# A changed text asks for a new image of the interpreter: the first play makes it for all
+# A changed text asks for a new image of the interpreter: the first play makes it for all. $SHARE names those of one machine
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
-          plays() { DEAF > "$RUNNER_TEMP/deaf.$1" & uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; wait $! || { cat "$RUNNER_TEMP/deaf.$1"; echo "RED $1"; } >> "$RUNNER_TEMP/$1"; }
-          export -f plays; printf '%s\\n' NAMES | xargs -P SIDE -n 1 bash -c 'plays "$0"'
-          for one in NAMES; do echo "### $one"; cat "$RUNNER_TEMP/$one"; done; echo "### end"
-          for one in BACK; do git checkout -q HEAD^ -- "$one" || rm -f "$one"; done
-          [ -z "BACK" ] || { again() { uv run -q --with pyte python -B check/play.py $1 > /dev/null 2>&1 && echo "### without $1"; }; export -f again
-            again work-day.thin; printf '%s\\n' NAMES | xargs -P 4 -n 1 bash -c 'again "$0"'; } || true
+plays() { DEAF > "$RUNNER_TEMP/deaf.$1" & uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; wait $! || { cat "$RUNNER_TEMP/deaf.$1"; echo "RED $1"; } >> "$RUNNER_TEMP/$1"; }
+export -f plays; printf '%s\\n' $SHARE | xargs -P SIDE -n 1 bash -c 'plays "$0"'
+for one in $SHARE; do echo "### $one"; cat "$RUNNER_TEMP/$one"; done; echo "### end"
+for one in BACK; do git checkout -q HEAD^ -- "$one" || rm -f "$one"; done
+[ -z "BACK" ] || { again() { uv run -q --with pyte python -B check/play.py $1 > /dev/null 2>&1 && echo "### without $1"; }; export -f again
+  again work-day.thin; printf '%s\\n' $SHARE | xargs -P 4 -n 1 bash -c 'again "$0"'; } || true
 """
 
 def ran(*words, stdin=None, fails=False, **env):
@@ -46,8 +46,8 @@ def keeps(**held):
   with open(PLAYED, "a") as file: file.write(json.dumps(held) + "\n")
 
 def reads(yml):
-  """A run whose file GitHub cannot read has no job and says nothing"""
-  got = subprocess.run(["uvx", "-q", "--from", "actionlint-py==1.7.12.24", "actionlint", "-shellcheck=", "-pyflakes=", "-oneline", "-ignore", r"evaluat|constant|matrix row|type \{(\}|app|linux|mac)", "-"], input=yml, capture_output=True, text=True)
+  """A run whose file GitHub cannot read has no job and says nothing. Behind an alias actionlint knows no step, and says `type {}`"""
+  got = subprocess.run(["uvx", "-q", "--from", "actionlint-py==1.7.12.24", "actionlint", "-shellcheck=", "-pyflakes=", "-oneline", "-ignore", r"type \{\}", "-"], input=yml, capture_output=True, text=True)
   if got.returncode: sys.exit(f"REFUSED: GitHub cannot read this workflow: {(got.stdout or got.stderr)[:900]}")
   return yml
 
@@ -78,6 +78,23 @@ def fell(run):
 
 def dealt(names, shares): return [" ".join(names[n::shares]) for n in range(shares)]
 
+def begins(said, tree, head):
+  """The run of a trial, once it ended: the message of its commit is what `plan` says at a push"""
+  branch = f"trial-{time.time_ns()}-{os.getpid()}"  # its own, since its run and its claims are found by it. Two can begin in one microsecond
+  sha = ran("git", "commit-tree", tree, "-p", head, stdin=json.dumps(said))
+  signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
+  ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
+  try:
+    for _ in range(40):
+      if run := reds.gh("run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId").strip(): break
+      time.sleep(3)
+    else: sys.exit("GitHub began no run within two minutes: githubstatus.com says whether it is down")
+  finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit
+  try: reds.ends(run)
+  except BaseException: ran("gh", "run", "cancel", run, "-R", REPO, fails=True); raise  # who waited for it is gone, and its machines are for others
+  if claims := ran("git", "ls-remote", "origin", f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", "origin", "--delete", *claims)
+  return run
+
 def main(words):
   if words == ["--commit"]: sys.exit("\n".join(f"REFUSED: red at GitHub it would stop the commits of everybody, so it plays there first:\n  python3 -B check/github.py {one}" for one in owes()) or 0)
   mac, whole, times = "--mac" in words, "--all" in words, next((one[8:] for one in words if one[:8] == "--times="), "")
@@ -90,43 +107,28 @@ def main(words):
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
   paths = given and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *given).split()[1::2]  # of a folder what is open in it
   if idle := [one for one in given if one != "." and not any((path + "/").startswith(one.rstrip("/") + "/") for path in paths)]: sys.exit(f"Nothing is open at {', '.join(idle)}, so the last commit alone would play")
-  head, branch, asked = ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}-{os.getpid()}", [*paths]  # a branch of its own, since its run and its claims are found by it. Two can begin in one microsecond
+  head, asked = ran("git", "rev-parse", "HEAD"), [*paths]
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
-  yml = pathlib.Path(ROOT, needs.PROVE).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("    needs: plan\n", "").replace("\n  plan:\n", "\n  plan:\n    if: false\n").replace("uv run -q check/bounds.py", "true")  # the hook judges the bounds
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
     ran("git", "read-tree", head, **env)
-    def lays(path, text): ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', *(['--stdin'] if text else ['--', path]), stdin=text)},{path}", **env)
     for one in [one for one in paths if not pathlib.Path(ROOT, one).exists()]: ran("git", "update-index", "--force-remove", one, **env); paths.remove(one)
     for path in paths:
       spans = [commit.spans_of(path, name, {**os.environ, **env}) for one, name in parts if one == path]
-      lays(path, commit.mine(path, spans, {**os.environ, **env}).decode() if spans else None)  # as it stands, since an image is no text
-    own, marks = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}, marked(**env)
+      text = commit.mine(path, spans, {**os.environ, **env}).decode() if spans else None  # else as it stands, since an image is no text
+      ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', *(['--stdin'] if text else ['--', path]), stdin=text)},{path}", **env)
+    if needs.PROVE in paths: reads(pathlib.Path(ROOT, needs.PROVE).read_text())
+    own, marks, tree = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}, marked(**env), ran("git", "write-tree", **env)
     if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
     if whole:
       said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" else {})
-      said = {job: said[job] for job in ("text", "laws", "hand", "linux", "mac", "app")} | {"since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked))}
-      yml = yml.replace("strategy.job-total }}\n", "strategy.job-total }}" + kills + "\n")
-      if any("apps/mac/tests/" in one for one in paths): yml = yml.replace("run: python3 -B apps/mac", "run: for n in 1 2 3; do yes > /dev/null & done; python3 -B apps/mac")  # where a play that holds by chance falls
+      said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked)), "busy": any("apps/mac/tests/" in one for one in paths)}
     else:
       often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and not mac and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
       shares = 1 if mac else min(5, -(-len(names) // int(side[0])))
-      said = {"mac" if mac else "linux": dealt(names, shares)}
-      those = PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true")
-      yml = re.sub(r"uv run .*check/wall\.py .*--part=.*job-total \}\}\n", lambda _: those, yml.replace("timeout-minutes: 45", "timeout-minutes: 20"))  # what takes longer is a search, which begins in parts
-    lays(needs.PROVE, reads("\n".join(row.replace("needs.plan.outputs.all", "'" + json.dumps(said).replace('"', '\\"' if '"${{' in row else '"') + "'") for row in yml.split("\n"))))  # YAML takes \" back only between quotes of its own
-    sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Stories play on a machine of their own")
-  signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
-  ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
-  try:
-    for _ in range(40):
-      if run := reds.gh("run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId").strip(): break
-      time.sleep(3)
-    else: sys.exit("GitHub began no run within two minutes: githubstatus.com says whether it is down")
-  finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit
-  try: reds.ends(run)
-  except BaseException: ran("gh", "run", "cancel", run, "-R", REPO, fails=True); raise  # who waited for it is gone, and its machines are for others
-  if claims := ran("git", "ls-remote", "origin", f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", "origin", "--delete", *claims)
+      deaf = "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true"
+      said = {"mac" if mac else "linux": dealt(names, shares), "plays": PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", deaf)}
+  run = begins(said, tree, head)
   print(f"run {run}, on {head[:9]}", flush=True)
   if whole:
     if (how := reds.gh("api", f"repos/{REPO}/actions/runs/{run}", "-q", ".conclusion").strip()) != "success":

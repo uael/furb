@@ -1,15 +1,16 @@
 # Each push on both systems, as a stranger has it: one machine builds furb for each system, and many play the stories.
 name: prove
 on:
-  push: { branches: [main] }
+  push: { branches: [main, "trial-*"] }  # a trial of check/github.py, whose message says what `plan` says at a push
   pull_request:
   schedule: [{ cron: "23 1 * * *" }]
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: "prove-${{ github.event_name }}-${{ github.ref }}" }  # of the pushes that came during a run the newest plays, with all that the others brought
-env: { UV_NO_PROJECT: "1", UV_PYTHON: "3.14", PYTHONDONTWRITEBYTECODE: "1" }
+env: { UV_NO_PROJECT: "1", UV_PYTHON: "3.14", PYTHONDONTWRITEBYTECODE: "1", GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "30" }  # a fetch that stands still ends, and is tried again: one stood for 20 minutes
 jobs:
   plan:
+    if: "${{ !startsWith(github.ref_name, 'trial-') }}"
     # Which jobs begin and which stories play: what can have turned red since each held last, by check/needs.py
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -23,9 +24,10 @@ jobs:
         run: python3 -B check/needs.py
   text:
     needs: plan
-    if: "${{ fromJSON(needs.plan.outputs.all).text }}"
+    if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).text }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env: &all { ALL: "${{ needs.plan.outputs.all || github.event.head_commit.message }}" }
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
@@ -36,26 +38,28 @@ jobs:
         run: |
           git rev-list --first-parent HEAD | grep -qx "$BEFORE" || BEFORE=HEAD^  # another history, as that of a second parent, is not judged
           uv run -q python check/faces.py "$BEFORE" || red=1
+          [[ "$GITHUB_REF_NAME" != trial-* ]] || exit ${red:-0}  # a trial meets the bounds in the hook
+          uv run -q check/bounds.py || red=1
           for one in $(git rev-list --first-parent --reverse "$BEFORE..HEAD"); do uv run -q check/bounds.py --range "$one^!" || red=1; done; exit ${red:-0}
-      - run: uv run -q check/bounds.py && python3 -B docs/check.py && uv run -q python check/wall.py --laws
+      - run: python3 -B docs/check.py && uv run -q python check/wall.py --laws
       - name: The laws that the change can turn red side by side, the long ones first, or the last one has the machine for itself
-        if: "${{ fromJSON(needs.plan.outputs.all).laws }}"
-        env: { LAWS: "${{ toJSON(fromJSON(needs.plan.outputs.all).laws) }}", PYTHONPATH: check }
+        env: { PYTHONPATH: check }
         run: |
-          echo "$LAWS" | jq -r '.[]' | xargs -P 4 -I {} sh -c 'said=$(mktemp); at=$(date +%s); uv run -q --with python-minifier==3.4.0 python {} > "$said" 2>&1 && echo "holds: {}, $(($(date +%s) - at)) s" || { cat "$said"; echo "RED: {}"; exit 1; }'
+          jq -r '.laws[]?' <<< "$ALL" | xargs -P 4 -I {} sh -c 'said=$(mktemp); at=$(date +%s); uv run -q --with python-minifier==3.4.0 python {} > "$said" 2>&1 && echo "holds: {}, $(($(date +%s) - at)) s" || { cat "$said"; echo "RED: {}"; exit 1; }'
   year:  # it measures time, so nothing runs beside it
     needs: plan
-    if: "${{ fromJSON(needs.plan.outputs.all).year }}"
+    if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).year }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps: [{ uses: actions/checkout@v7 }, *uv, { run: "uv run -q python check/year.py ${{ github.event_name == 'push' && 240 || 365 }}" }]
   plays-linux:  # all begin at once. The first that comes gives furb to the others: from the cache while nothing changed of which it is built, else it builds
     needs: plan
-    if: "${{ fromJSON(needs.plan.outputs.all).linux }}"
+    if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).linux }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions: { contents: write }  # each takes its next plays by a ref below refs/claims
-    strategy: { fail-fast: false, matrix: { share: "${{ fromJSON(needs.plan.outputs.all).linux }}" } }
+    strategy: { fail-fast: false, matrix: { share: "${{ fromJSON(needs.plan.outputs.all || github.event.head_commit.message).linux }}" } }
+    env: *all
     steps: &plays
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }  # a release says what changed since the one before
@@ -77,7 +81,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/registry/index
             target/debug/furb
-          key: &built furb-${{ runner.os }}-1-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'apps/**', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py') }}  # 1 is the opt level below. This file stays out: check/github.py writes it anew for each trial, which then never found the furb of main
+          key: &built furb-${{ runner.os }}-1-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'apps/**', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py') }}  # 1 is the opt level below. This file stays out, or each change of a job builds furb anew
       - &interpreter
         id: interpreter
         if: steps.first.outputs.gives != 'no' && steps.has.outputs.cache-hit != 'true'
@@ -137,9 +141,10 @@ jobs:
           tar xzf "$RUNNER_TEMP/furb.tar.gz" -C ~ .cache .cargo && tar xzf "$RUNNER_TEMP/furb.tar.gz" target
       - env: *played
         run: |
+          export SHARE="${{ matrix.share }}" OF="${{ strategy.job-total }}" SINCE="$(jq -r ".since.$RUNNER_OS" <<< "$ALL")"
           [ -e interpreter ] || ln -s ~/.cache/furb/interpreter interpreter
           [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs -r git push -q origin --delete &
-          uv run -q --with pyte python check/wall.py --since=${{ fromJSON(needs.plan.outputs.all).since[runner.os] }} --part=${{ matrix.share }}/${{ strategy.job-total }}
+          eval "$(jq -r .plays <<< "$ALL")"
       - if: "!cancelled()"
         uses: actions/upload-artifact@v7
         with: { name: "took-${{ runner.os }}-${{ matrix.share }}", path: target/took.json, retention-days: 30, overwrite: true }
@@ -182,18 +187,19 @@ jobs:
         with: { name: packed, path: packed, compression-level: 0, retention-days: 7 }
   plays-mac:
     needs: plan
-    if: "${{ fromJSON(needs.plan.outputs.all).mac }}"
+    if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).mac }}"
     runs-on: macos-15
     timeout-minutes: 45
     permissions: { contents: write }
-    strategy: { fail-fast: false, matrix: { share: "${{ fromJSON(needs.plan.outputs.all).mac }}" } }
+    strategy: { fail-fast: false, matrix: { share: "${{ fromJSON(needs.plan.outputs.all || github.event.head_commit.message).mac }}" } }
+    env: *all
     steps: *plays
   hand:  # what a person feels under it. It measures time, so each has a machine of its own
     needs: plan
-    if: "${{ fromJSON(needs.plan.outputs.all).hand }}"
+    if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).hand }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { judge: "${{ fromJSON(needs.plan.outputs.all).hand }}" } }
+    strategy: { fail-fast: false, matrix: { judge: "${{ fromJSON(needs.plan.outputs.all || github.event.head_commit.message).hand }}" } }
     steps:
       - uses: actions/checkout@v7
       - *uv
@@ -226,7 +232,7 @@ jobs:
       - *keeps
   app:  # beside the crates it waited for them
     needs: plan
-    if: "${{ fromJSON(needs.plan.outputs.all).app }}"
+    if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).app }}"
     runs-on: macos-26
     timeout-minutes: 30
     env: { CARGO_PROFILE_DEV_OPT_LEVEL: "1" }
@@ -237,5 +243,7 @@ jobs:
       - *comes
       - *kept
       - run: cargo build -p furb
-      - run: python3 -B apps/mac/tests/play.py
+      - run: |
+          ! grep -q 'busy\\": true' "$GITHUB_EVENT_PATH" || for n in 1 2 3; do yes > /dev/null & done  # where a new play that holds by chance falls
+          python3 -B apps/mac/tests/play.py
       - *keeps

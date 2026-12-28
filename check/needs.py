@@ -17,6 +17,7 @@ JOBS = {  # by which paths a job turns red. `control` is the judges of `hand` on
   "app": BUILT + r".*(?<!\.py)$|apps/|release/make",  # it speaks to the daemon alone, and reads no widget
   "packs": SHIPS + r"|kits/|apps/|release/|LICENSE|README\.md",
 }
+WALL = "uv run -q --with pyte python check/wall.py --since=$SINCE --part=$SHARE/$OF"  # what a machine plays, but for a trial of single stories
 PLAYER = re.compile(r"check/((play|door)\.py|scripted/|deaf/)")  # each play stands on it
 WINDOW = re.compile(r"crates/furb-(client|tui)/|kits/[\w-]+/window\.py$")  # only a play with a window meets it
 BESIDE = re.compile(r"(docs|\.agents|apps|release|check|\.github)/|kits/[\w-]+/(check\.py$|tests/)|(.*/)?(AGENTS|README|PROVIDER|needs|LICENSE)[\w.]*$|\.git")  # only a play that names its folder meets it
@@ -60,7 +61,7 @@ def asks(paths, reach, night=False):
   said = {job: (those := paths(job)) is None or any(re.match(sign, one) for one in those) for job, sign in JOBS.items()}
   judges = [name + how for how, job in (("", "hand"), (" --control", "control")) if said[job] for name in ("smooth.py", "motion.py")]
   linux = min(5, max(-(-count("linux") // 118), bool(judges)))  # the first one gives furb to a judge too
-  return said | {"text": True, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
+  return said | {"text": True, "plays": WALL, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
 
 def laws(paths):
   """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. A planted fault proves the check, so it plays where that changed, and each night, with None for the paths."""
