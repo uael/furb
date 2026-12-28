@@ -41,7 +41,7 @@ class Window:
     os.close(self.fd)
   def adds(self, data):
     with self.news:
-      self.first, self.wrote, self.at = self.first or data, (self.wrote + data)[-max(MOST, len(data)):], self.at + len(data)
+      self.first, self.wrote, self.at = (self.first + data)[:4096], (self.wrote + data)[-max(MOST, len(data)):], self.at + len(data)
       self.news.notify_all()
   def ends(self):
     windows.pop(self.id, None)
@@ -91,9 +91,8 @@ class Site(http.server.BaseHTTPRequestHandler):
     """A code lets one device in, once. Nobody guesses one of 31 ** 8 in its ten minutes."""
     with lock:
       held, code = kept("code"), re.sub(r"\W", "", body.decode(errors="replace")).upper()
-      right = held.get("until", 0) > time.time() and held["code"] == code
-      if right: (KEPT / "code").unlink(missing_ok=True)
-    if not right: return self.says(403, "This code is wrong or no longer valid. Type /remote in furb to see the current one.")
+      if held.get("until", 0) <= time.time() or held["code"] != code: return self.says(403, "This code is wrong or no longer valid. Type /remote in furb to see the current one.")
+      (KEPT / "code").unlink(missing_ok=True)
     secret, name = secrets.token_urlsafe(32), "unnamed device"
     with contextlib.suppress(OSError, ValueError, KeyError, subprocess.SubprocessError): name = asks("whois", self.headers.get("X-Forwarded-For", ""))["Node"]["ComputedName"]
     puts(f"devices/{hashed(secret)}", {"name": name})
@@ -113,8 +112,8 @@ class Site(http.server.BaseHTTPRequestHandler):
   def file(self, _):
     if one := self.window():
       at = self.said["at"]
-      had = at in one.files and os.path.isfile(at)
-      self.says(200 if had else 404, pathlib.Path(at).read_bytes() if had else b"")
+      if at in one.files and os.path.isfile(at): self.says(200, pathlib.Path(at).read_bytes())
+      else: self.says(404)
   def takes(self, body):
     """What he types: a piece that comes again counts once."""
     if not (one := self.window()): return
@@ -177,7 +176,7 @@ def shows():
   """Tailscale shows the page to his own network as long as this runs."""
   local = f"http://127.0.0.1:{PORT}"
   while not site.over:
-    url = site.url = ""
+    site.url = ""
     try:
       got = asks("status")
       if got["BackendState"] != "Running": raise ValueError

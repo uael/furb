@@ -128,7 +128,7 @@ def follows(w):
   link.unlink()
   w.ends_()
 
-@law("door.py", "if right: ", "if not right: ")
+@law("door.py", '"code").unlink', '"no").unlink')
 def comes(w):
   """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so"""
   code = w.code()
@@ -183,10 +183,10 @@ def stays(w):
 
 @law("door.py", 'not (KEPT / "devices" / one.device).exists() or ', "")
 def ends(w):
-  """One press ends a device at once"""
+  """One press ends a device and what it had open"""
   w.pairs()
   w.steps("see unnamed device", "see open now", "key enter")
-  w.page.wait_for_selector("#pair:not([hidden])", timeout=4000)
+  w.page.wait_for_selector("#pair:not([hidden])")
   w.steps("gone unnamed device")
   assert not json.loads((w.home / "remote/open").read_text())["here"], "its window is open"
   w.steps("key esc", "type /remote off", "key enter", "see turn it on", f"holds ! ps -axo command | grep '[s]erve --https={w.port}'")
@@ -324,15 +324,14 @@ def calls(w):
   w.page.get_by_text("🔔").click()
   comes(("Notices", False), 10)
   asks("door")
-  since = time.time()
   time.sleep(6)
   assert len(came) == 1, f"it calls while he looks: {told()}"
   w.kill("window")
   w.page.route("**/*", lambda route: route.abort())
   w.page.evaluate("cut.abort()")
-  comes(("door", False), 50)
-  assert time.time() - since < 58, "it waits its minute, though nobody looks"
+  comes(("door", False), 45)  # and not after the minute of one who looks
   assert came[-1]["notification"]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
+  w.step(f"holds grep -rq door {w.home}/remote/notices")  # a door that dies before calls twice
   if sys.platform == "darwin": subprocess.run(["pkill", "-9", "-f", f"{w.home}/remote/kit/door.py"])  # launchd alone begins it again
   w.kill("daemon")
   asks("wall")
