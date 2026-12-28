@@ -1,4 +1,3 @@
-# What an app gets, which draws with the parts of its system: parts with their meaning, each under a key, and only those that changed.
 # A part words nothing itself: that comes from the functions that draw it in a terminal.
 
 app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0)  # had: what the app has. most: so many rows of the talk. n: the number that the app gave its last draft. saw: where he stood by his own hand. goes: where furb brought him, by a count. asked: the rows for the session that opens next

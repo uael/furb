@@ -1,5 +1,3 @@
-"""tips: what the foot says of the thing under the pointer: first what it is and how it stands, and behind it what a press does."""
-
 def tipped(said):
   """The words of a tip as pieces. What the thing is stands in full ink. Where both have no room a path stands alone, as whole as it can, and other words lose their end."""
   fact, _, does = said.rpartition("   click to ")

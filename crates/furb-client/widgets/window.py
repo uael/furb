@@ -1,4 +1,4 @@
-"""window: what a person sees of furb, in Python that he and a kit can change while it is open. The page is made from facts: what the daemon says of each session, and what he folded or typed. kits/README.md has the doors by which a kit changes a named part of it, and a kit sees the names of this file alone. What one raises shows as one line, and what stood below it stands in. Here are the nodes, the doors, the sessions and the frame, and nothing is drawn."""
+"""The page is made from facts: what the daemon says of each session, and what he folded or typed."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(heard=0.0, who="", at="", far=False, may="command", people=[], broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
@@ -542,7 +542,7 @@ def guarded(kit, name, f, *x):
 
 beside_it = {}  # the programs that run beside the window, by name
 class Program:
-  """A program of a kit where this person sits, kits/<kit>/<file>, for what only his own machine has. Each side writes one JSON to a line. heard(line) gets them, and heard(None) the end, with the reason in .why."""
+  """A program of a kit where this person sits, kits/<kit>/<file>, for what only his own machine has. heard(line) gets each JSON that it writes, and heard(None) the end, with the reason in .why."""
   why, ends = "", False
   def __init__(self, file, heard, *words):
     kit = heard.__globals__["__name__"]
@@ -834,7 +834,7 @@ class Page(View):
   def ends(self): keys.on = ""
 
 def item(name, left, right="", does=(), below=None, find="", said=""):
-  """A row of a Sheet: its pieces, what stands at its right, what each key does, as [("enter", "open", f), ("d", "delete", g)], and nodes below it while he stands on it. With no name it is a heading. said: what a list over the talk says of it below its field."""
+  """A row of a Sheet: its pieces, what stands at its right, what each key does, as [("enter", "open", f)], and nodes below it while he stands on it. With no name it is a heading. said: what a list over the talk says of it below its field."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
@@ -844,7 +844,7 @@ class Sheet(Page):
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
-    """Ask something under the row where he stands: a text, one of those, each as (value, words), or with neither a yes by enter. then(value) takes it, and its ValueError says what is wrong. What he did not send stands there again, but for a hidden one, as a key."""
+    """Ask under the row where he stands: a text, one of those, each as (value, words), or a yes by enter. then(value) takes it, and its ValueError says what is wrong. What he did not send stands there again, but for a hidden one, as a key."""
     name = f"{self.name} {self.at} {said}" if text is not None and not hidden else ""
     self.field = types.SimpleNamespace(said=said, then=then, text=dialogs.get(name, text), those=[*those], all=[*those], sought="", pick=pick, name=name, hidden=hidden)
   def takes(self, n=None):
@@ -1013,7 +1013,7 @@ class Act:
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times = 1  # so many replies that failed before a word, as one row
-  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: so many tokens a reply read. known: so many letters of its code stand in rows. upto: so many bytes of its output are here, the first since heard. last: the row of its end. cut: what is left out of its words, as left is of its value
+  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: the tokens that a reply read. known: the letters of its code in rows. upto: the bytes of its output that are here, the first since heard. last: the row of its end. cut: what its words leave out, as left does of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
     self.rows, self.ends = [row], {}  # each row of the past that tells of it, and each of its ends: a way back ends what ran at that moment once more
@@ -1239,7 +1239,7 @@ def note(name, value):
   me.notes[name] = value
   send("note", "", name=name, value=value)
 def run(code, to=None, then=None, says="", **values):
-  """Run a program in the session, in the name of this person. Each {name} of values stands there as Python writes it, and a tuple as a command line with each word quoted, so no text of somebody else is code: run("await bash({line})", line=("git", "switch", branch)). then(value, why) hears its end. says="Pause “Read news”" stands in the talk in place of the program."""
+  """Run a program in the session in his name. Each {name} of values stands there as Python writes it, a tuple as a command line, so no text of somebody else is code. then(value, why) hears its end, and says stands in the talk in its place."""
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):

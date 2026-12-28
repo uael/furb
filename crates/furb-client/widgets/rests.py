@@ -1,5 +1,3 @@
-"""rests: what furb says and offers once nothing runs."""
-
 rested = types.SimpleNamespace(had=False, at=0.0, called=False, said="")  # whether something worked, since when nothing does, whether he was called for it since he looked here, and with which words
 def over():
   """That all work here ended while he looks elsewhere, or that none can go on, with what was said last: once, until he looks again."""

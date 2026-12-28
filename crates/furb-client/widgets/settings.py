@@ -1,5 +1,3 @@
-"""The settings of furb and of its kits: /config with a row for each value, the form of one that has parts, and /kits."""
-
 def settings_():
   """Each setting as it is now, the one that he changed too. The folder of a kit stands here only where a file names it."""
   return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if k["key"][-5:] != ".from" or k.get("file")]

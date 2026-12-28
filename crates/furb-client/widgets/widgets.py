@@ -1,4 +1,3 @@
-"""widgets: the page from its top to its foot: its colors, what people and agents said, and the programs that ran or run."""
 def luma(color):
   one = [v / 12.92 if (v := int(color[i:i + 2], 16) / 255) <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for i in (1, 3, 5)]
   return 0.2126 * one[0] + 0.7152 * one[1] + 0.0722 * one[2]

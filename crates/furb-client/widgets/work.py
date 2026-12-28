@@ -1,5 +1,3 @@
-"""work: what an agent did, in the talk: a stretch of it as one row, a program with its lines, what came of each call, and what the second button offers there."""
-
 # The programs of an agent.
 
 QUICK = 0.12
@@ -43,7 +41,7 @@ def checks(b): return {p for p in ways_of(b)[0] if CHECKS.search(p)}
 def went_well(t, r):
   if (a := t.acts.get(r.get("name"))) and a.exit == 0: t.greens |= {p: max(a.row, t.greens.get(p, 0)) for p in checks(a)}
 def failing(b):
-  """Whether the exit code of a command is a fault. ok= of its program names those that are none, and ok=None takes each, so then only a check of the work counts that no later run of it mended."""
+  """Whether the exit code of a command is a fault. ok= of its program names those that are none, and with ok=None only a check of the work counts that no later run of it mended."""
   return bool(b.exit) and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and bool(own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_))
 
 def gave(b, wide):
@@ -544,7 +542,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """The texts in a program that a person can read while it comes, each with its begin and its end there: "said" of a say(), "named" what one says by its name, "quiet" a long text of words before that, and "waits" one of which too little is there."""
+  """What a person can read of a program while it comes, each text with its begin and end there: "said" of a say(), "named" what one says by its name, "quiet" a long text of words before that, and "waits" one of which too little is there."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
     at, said, open_, each, listed = m.end(), "", True, None, "[" in m[0] or m["join"]
@@ -639,7 +637,7 @@ def dry_since(a):
   return at
 @draws("writes")
 def writes(below, a):
-  """A program while its agent writes it: that the agent thinks, then its lines as they come. Its texts have rows of their own, by spread()."""
+  """A program while its agent writes it: that it thinks, then its lines as they come, but for its texts, which spread() draws."""
   each_second()
   stuck, open_ = (a.runs or {}).get("stuck"), folds.get(f"{a.key}|")
   code_, texts_ = spoken(a.code)

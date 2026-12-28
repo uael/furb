@@ -1,5 +1,3 @@
-"""views: what stands over the talk: the sessions, the projects, what he sent, the model, the help, and the list of all that he can do."""
-
 def reads_on(name): return (i := next((i for i in holder().seen or () if i.name == name), None)) and holder().reads and i.below
 @press("sheet", tip=lambda name: "click to read it" if reads_on(name) else "click for what enter does there")
 def _(name):

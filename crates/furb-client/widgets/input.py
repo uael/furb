@@ -1,5 +1,3 @@
-"""input: what this person writes, the question over it that waits for him, and the keys below. In his draft one sign stands for each thing that he pasted, dropped or named, so the caret passes it as one letter."""
-
 draft = state("draft", text="", caret=0, start=None, python=False, things=[], back=0, held=None, aside=None, other=None, beside="", asked="", born=0, turn=0)
 past_ = state("past", said=[])  # what he wrote here, the newest last, with what he let go. A line of Python begins with /run
 hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, halt=0.0, quit=0.0, missed=0.0, twice=0.0, down=None, whom=False)
@@ -42,7 +40,7 @@ def joins(early_):
     change(draft.caret, draft.caret, "".join(chr(ord(sign) + n) if ord(sign) >= SIGN else sign for sign in was["text"]))
 @on("notes")
 def _(told):
-  """His draft stands in each window that is open, and is over in each. Of two that he wrote apart the one that he began after his last act here goes on, else the one that stands here, and the other waits one key up."""
+  """His draft stands in each window that is open, and is over in each. AGENTS.md says which of two goes on."""
   there = told.get(at := f"window.{view.id}") or {}
   past_.said = there.get("past", {}).get("said") or past_.said
   if not (other_ := there.get("draft")) or other_.get("back"): return  # what he sent and only looks at there is no draft

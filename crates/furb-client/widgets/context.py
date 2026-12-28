@@ -1,5 +1,3 @@
-"""context: what the model reads: its share as a bar at the side, what fills it, and each part whole in place of the talk."""
-
 KINDS = {  # each kind of what the model reads, in the order in which it stands there, with its ink and what it is
   "Instructions": ("dim", "how to work in furb"),
   "Engine": ("rose", "the code of furb and of its kits, which runs under it"),
