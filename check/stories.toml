@@ -7166,7 +7166,7 @@ send Build it
 see Running 1 command
 see for sleep
 send /pause
-see ‖ You paused the agent What's running may finish, and nothing new starts
+see ‖ You paused the agent What's running may finish, and nothing new
 see ‖ Paused
 gone Waiting
 send /resume
