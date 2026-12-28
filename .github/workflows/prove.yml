@@ -124,7 +124,7 @@ jobs:
       - if: "!cancelled()"
         uses: actions/upload-artifact@v7
         with: { name: "took-${{ runner.os }}-${{ matrix.share }}", path: target/took.json, retention-days: 30, overwrite: true }
-      - if: "!cancelled() && contains('schedule workflow_dispatch', github.event_name)"  # each night, or by hand
+      - if: "!cancelled() && runner.os == 'Linux' && contains('schedule workflow_dispatch', github.event_name)"  # each night, or by hand. On four of the five Macs each push waited behind it
         env: *played
         run: for how in --kills --deaf; do uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }} $how || red=1; done; exit ${red:-0}
       - if: failure() && hashFiles('target/wall.json') != ''
