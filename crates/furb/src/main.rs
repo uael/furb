@@ -10,17 +10,17 @@ mod page;
 use link::{Link, tells};
 use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, thread};
 
-/// furb: an agent whose every reply is a program that runs at once.
+/// A coding agent that replies in Python.
 #[derive(Parser)]
 // Other programs name the way back to the last session so, and `furb` alone is that way.
 #[command(version, disable_help_subcommand = true, arg = clap::arg!(-c --resume).alias("continue").hide(true))]
 struct Furb {
-  /// The session that the window opens, by its name or its id. With none it is the last one of this folder, or a new one.
+  /// The session to open, by name or ID. Without one, furb opens the last session of this folder or starts a new one.
   name: Option<String>,
-  /// Do it on another machine, as `ssh` names it. furb has to stand there too. A folder is one of that machine, from the home of the person there.
+  /// Run this on another machine over SSH, by a name that `ssh` knows. furb has to be installed there. Folders are those of that machine, from your home there.
   #[arg(long, value_name = "MACHINE", global = true)]
   at: Option<String>,
-  /// The folder in which furb keeps all of you, in the place of `FURB_HOME`.
+  /// Where furb keeps your sessions and settings, instead of `FURB_HOME`.
   #[arg(long, value_name = "FOLDER", global = true)]
   home: Option<PathBuf>,
   #[command(subcommand)]
@@ -30,105 +30,105 @@ struct Furb {
 /// Which sessions a command means.
 #[derive(Args)]
 struct Those {
-  /// Their names or ids.
+  /// The sessions, by name or ID.
   names: Vec<String>,
-  /// All that are open in the project of this folder.
+  /// All open sessions of the project in this folder.
   #[arg(long, value_name = "FOLDER")]
   project: Option<PathBuf>,
 }
 
 #[derive(Subcommand)]
 enum Command {
-  /// Begin a session with no window, and tell its name.
+  /// Start a session without opening the window, and print its name and ID.
   Begin {
-    /// Its name. One that the project has already gets a number.
+    /// A name for the session. If the project already has it, furb adds a number.
     #[arg(default_value = "")]
     name: String,
-    /// The folder in which it works.
+    /// The folder to work in.
     #[arg(long = "in", value_name = "FOLDER", default_value = ".")]
     folder: PathBuf,
-    /// Give it no folder, but a place of its own for its files.
+    /// Work outside of any project, in an empty folder of its own.
     #[arg(long, conflicts_with = "folder")]
     no_folder: bool,
-    /// Its model with its effort, as opus/high.
+    /// The model and its effort, such as opus/high.
     #[arg(long, default_value = "")]
     model: String,
-    /// A file with the first words to it, or - for stdin.
+    /// A file with the first message, or - for stdin.
     #[arg(long, value_name = "FILE")]
     words: Option<PathBuf>,
-    /// Pause it from its birth. The words wait until `furb resume`.
+    /// Start it paused. Messages wait until `furb resume`.
     #[arg(long)]
     paused: bool,
   },
-  /// Say something to a session. It returns once the session has it.
+  /// Send a message to a session, without waiting for an answer.
   Say {
-    /// Its name or id.
+    /// The session, by name or ID.
     name: String,
-    /// The words, or - for stdin.
+    /// The message, or - for stdin.
     words: Vec<String>,
   },
-  /// Ask a session, and print its answer.
+  /// Ask a session something, and print the answer.
   Ask {
-    /// Its name or id.
+    /// The session, by name or ID.
     name: String,
     /// The question, or - for stdin.
     words: Vec<String>,
-    /// The type of the answer, as Python writes it.
+    /// The type of the answer, written as in Python, such as `list[str]`.
     #[arg(long = "type", default_value = "str")]
     kind: String,
   },
-  /// Run a program in a session with no model between, and print what it printed.
+  /// Run Python in a session without asking the model, and print its output.
   Run {
-    /// Its name or id.
+    /// The session, by name or ID.
     name: String,
-    /// The program, or - for stdin.
+    /// The code, or - for stdin.
     code: Vec<String>,
   },
-  /// Pause sessions: what runs may end, and nothing new begins.
+  /// Pause sessions. Running commands finish, and nothing new starts.
   Pause(Those),
-  /// Let sessions go on.
+  /// Resume paused sessions.
   Resume(Those),
-  /// End sessions. A word to one opens it again.
+  /// End sessions. A new message opens one again.
   End(Those),
-  /// List the sessions.
+  /// List the open sessions.
   Sessions {
-    /// Those of the project of this folder alone.
+    /// Only those of the project in this folder.
     #[arg(long = "in", value_name = "FOLDER")]
     folder: Option<PathBuf>,
-    /// Those that ended too.
+    /// Include sessions that ended.
     #[arg(long)]
     all: bool,
-    /// As JSON.
+    /// Print JSON.
     #[arg(long)]
     json: bool,
   },
-  /// Print the past of a session.
+  /// Print the history of a session.
   Log {
-    /// Its name or id.
+    /// The session, by name or ID.
     name: String,
-    /// How many rows, the last ones. A line on stderr says when others stand before them.
+    /// How many of the latest rows to print. If there are earlier ones, stderr says so.
     #[arg(long, default_value_t = 200)]
     last: usize,
-    /// Only the rows that failed: a call, or a program. `--last` counts those.
+    /// Only what failed. `--last` then counts failures.
     #[arg(long)]
     faults: bool,
-    /// As JSON, one row in each line.
+    /// Print JSON, one object per line.
     #[arg(long)]
     json: bool,
   },
-  /// Sign in at a provider of models. Each session has them from then on.
+  /// Sign in to a model provider, for all your sessions.
   Login {
-    /// codex for `ChatGPT`, openrouter, one that a kit brings, or any other service.
+    #[arg(help = "codex for your ChatGPT plan, anthropic, openrouter, a service that a kit adds, or any other by its name")]
     service: String,
-    /// The account, when there are several.
+    /// A name for this account, if you have several.
     #[arg(default_value = "")]
     name: String,
   },
-  /// End the daemon. The next command begins the newest one, and what runs goes on.
+  /// Stop furb's background process. Your next command starts the newest version, and running work continues.
   Restart,
-  /// Repair what keeps furb or a session from starting, and tell what was wrong.
+  /// Find out why furb or a session doesn't start, and fix what it can.
   Repair,
-  /// Pass on what a face says by stdin and what it hears by stdout. `furb --at` runs this on the other machine.
+  /// Connect another program to furb, by lines of JSON on stdin and stdout. `furb --at` runs this on the other machine.
   Link,
   /// Show a window in another program, which draws its pages and says what the person does. The head of `src/page.rs` has its lines.
   #[command(hide = true)]
@@ -159,7 +159,7 @@ impl Link {
       names.extend(self.sessions(Some(whole(&folder)?))?.into_iter().map(|one| one.id));
     }
     if names.is_empty() {
-      return Err(Fault("name a session, or all of a project by --project FOLDER. `furb` opens the last session here, and `furb sessions` lists all".to_owned()));
+      return Err(Fault("name a session, or use --project FOLDER for all of a project. `furb sessions` lists them".to_owned()));
     }
     names.iter().try_for_each(|name| self.asks(name, what.clone()).map(drop))
   }
@@ -187,7 +187,7 @@ fn words(words: &[String]) -> Result<String> {
     let text = io::read_to_string(io::stdin())?;
     return Ok(own.filter(|own| !own.is_empty()).map_or_else(|| text.clone(), |own| format!("{}\n{text}", own.join(" "))));
   }
-  if words.is_empty() { Err(Fault("the words are missing".to_owned())) } else { Ok(words.join(" ")) }
+  if words.is_empty() { Err(Fault("there is no text. Write it after the name, or - to read it from stdin".to_owned())) } else { Ok(words.join(" ")) }
 }
 
 fn main() {
@@ -209,7 +209,7 @@ fn does(furb: Furb) -> Result<()> {
     return Err(Fault::at(&program)(process::Command::new(&program).args(env::args_os().skip(1)).envs(named.into_iter().filter_map(|(name, value)| Some((name, value?)))).exec()));
   }
   if let (Some(name), Some(_)) = (&furb.name, &furb.command) {
-    return Err(Fault(format!("{name} is no command. The session stands behind it, as in `furb say {name} Hello`")));
+    return Err(Fault(format!("{name} is not a command. A session comes after the command, as in `furb say {name} Hello`")));
   }
   let Some(command) = furb.command else { return furb_tui::open(&Place::found()?, furb.name.as_deref().unwrap_or_default()) };
   match command {
@@ -220,7 +220,7 @@ fn does(furb: Furb) -> Result<()> {
       for line in furb_daemon::repair(Place::found()?)? {
         says(line);
       }
-      says(format!("furb serves {} sessions", Link::new()?.sessions(None)?.len()));
+      says(format!("furb is running, with {} open sessions", Link::new()?.sessions(None)?.len()));
     }
     Command::Keep { folder } => job::keep(&folder).at(&folder)?,
     Command::Begin { name, folder, no_folder, model, words: file, paused } => {
@@ -262,7 +262,7 @@ fn does(furb: Furb) -> Result<()> {
       };
       let shown = rows.split_off(rows.len().saturating_sub(last));
       if let (Some(first), Some(end)) = (shown.first(), shown.last()) && !(whole && rows.is_empty()) {
-        tells(format!("the rows before {} are not here. `--last {}` shows them too", first.row, end.row));
+        tells(format!("earlier rows than {} are left out. `--last {}` prints them too", first.row, end.row));
       }
       for row in shown {
         says(if json { serde_json::to_string(&row)? } else { format!("{:>6} {}", row.row, told(&row.did)) });

@@ -10,16 +10,16 @@ use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLik
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
 const OWN: [(&str, &str, &str, &str, &str, &str); 11] = [
   ("model", "Model", "model", "\"\"", "{}", "The model for new sessions, with its effort, such as opus/high. If you set none, furb takes the one that Codex or a similar program uses here"),
-  ("names", "Names for models", "table", "{}", "{}", "Each stands for a model wherever one is named, as cheap = \"haiku\", or for the first one of a list that somebody answers now"),
-  ("agents.most", "Agents that work at once", "number", "0", "{\"0\": \"no bound\"}", "One above it waits until another one has its reply. With 0 all work at once"),
-  ("agents.limits", "Agents of one model at once", "table", "{}", "{}", "Such as opus = 4, for each model whose name begins so"),
-  ("memory", "Memory of one command", "number", "50", "{\"0\": \"no bound\", \"*\": \"* percent\"}", "How many percent of the memory of this machine a command may hold with all that it started. What holds more is ended. With 0 there is no bound"),
-  ("memory_all", "Memory of all commands together", "number", "60", "{\"0\": \"no bound\", \"*\": \"* percent\"}", "How many percent of the memory of this machine all commands of all sessions may hold together. Past it the heaviest one is ended. With 0 there is no bound"),
+  ("names", "Model aliases", "table", "{}", "{}", "Short names for models, such as cheap = \"haiku\". Of a list, furb takes the first model that is available"),
+  ("agents.most", "Agents working at the same time", "number", "0", "{\"0\": \"no limit\"}", "Any more wait for their turn. 0 means no limit"),
+  ("agents.limits", "Agents per model at the same time", "table", "{}", "{}", "Such as opus = 4, which counts every model whose name starts with opus"),
+  ("memory", "Memory for one command", "number", "50", "{\"0\": \"no limit\", \"*\": \"* percent\"}", "How much of this machine's memory a command and everything it started may use. furb stops one that uses more. 0 means no limit"),
+  ("memory_all", "Memory for all commands together", "number", "60", "{\"0\": \"no limit\", \"*\": \"* percent\"}", "How much of this machine's memory the commands of all sessions may use. Above that, furb stops the largest one. 0 means no limit"),
   ("spare", "Folder for backups", "text", "\"\"", "{}", "Each session is also copied there while it works, for example to another disk"),
-  ("goes_on", "Go on after a crash", "yes or no", "true", "{}", "When furb or the machine ended and nobody had asked for it, each agent goes on with its work by itself. Without it each one is paused until you let it go on"),
-  ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The list shows since when nothing came of its work"),
-  ("motion", "Motion", "yes or no", "true", "{}", "A light over what works, and signs that turn. Without it nothing in the window moves by itself"),
-  ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "On which side of the talk it stands in a wide window"),
+  ("goes_on", "Continue after a crash", "yes or no", "true", "{}", "If furb or the machine stops unexpectedly, each agent continues its work by itself afterwards. With no, agents stay paused until you resume them"),
+  ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The session list then shows how long it has gone without one"),
+  ("motion", "Motion", "yes or no", "true", "{}", "Moving lights and spinners show what is working. Without them nothing in the window moves by itself"),
+  ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "The side it takes in a wide window"),
 ];
 
 /// Each setting that there is, with its default: those of furb, and those that the `kit.toml` of a kit names.
@@ -34,7 +34,7 @@ pub(crate) fn known(kits: &BTreeMap<String, (PathBuf, Value)>) -> Vec<Setting> {
       all.push(Setting { words: one.get("words").cloned().unwrap_or_else(|| json!({})), fields: one["fields"].clone(), ..own });
     }
     if folder.join("agent.py").exists() {
-      let about = "An agent reads all that this kit gives it as it begins, and else one line of it until it needs more";
+      let about = "An agent reads everything about this kit when it starts. Otherwise it reads one line until it needs more";
       all.push(unset(format!("kits.{name}.shown"), ["Always tell the agent what this kit can do", "yes or no", about], (kit["shown"] == true).into()));
     }
   }
