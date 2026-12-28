@@ -36,7 +36,7 @@ fn inside(folder: &Path) -> Vec<String> {
 
 /// Each file and folder below one: what git knows and what it does not ignore, or with no repository the first ones that a walk finds.
 fn below(folder: &Path) -> Vec<String> {
-  let listed = runs(Command::new("git").args(["ls-files", "-z", "-co", "--exclude-standard"]).current_dir(folder), "", Duration::from_secs(5));
+  let listed = runs(Command::new("git").arg("-C").arg(folder).args(["ls-files", "-z", "-co", "--exclude-standard"]), "", Duration::from_secs(5));
   let files = listed.map_or_else(|_| walked(folder), |all| all.split('\0').filter(|one| !one.is_empty()).map(str::to_owned).collect());
   let mut all = BTreeSet::new();
   for file in files {

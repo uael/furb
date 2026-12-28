@@ -4,7 +4,7 @@ use crate::{pool::held, core::{Happened, Whom}, looks, settings::{each, text}, s
 use furb_machine::{Fault, Result};
 use furb_protocol::{Scope, Told};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, io::{BufRead as _, BufReader, Write as _}, process::{ChildStdin, Command, Stdio}, sync::Mutex};
+use std::{collections::BTreeMap, io::{BufRead as _, BufReader, Write as _}, process::{ChildStdin, Stdio}, sync::Mutex};
 
 /// The sign-ins that run, by the face and the key that began them. One whose stdin closes gives up.
 #[derive(Default)]
@@ -27,7 +27,7 @@ impl Logins {
   fn talks(&self, site: &Site, of: &(u64, String), (service, name): (&str, &str), say: &impl Fn(Happened)) -> Result<String> {
     let info = Info::default();
     let Asks { by: kit, program, settings, .. } = site.provider(&info, &format!("{service}/"))?;
-    let mut child = Command::new("python3").arg("-B").arg(program).args(["login", service, name]).envs(site.env(&info)).current_dir(&site.home.0)
+    let mut child = site.python(&info).arg(program).args(["login", service, name])
       .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     let (Some(mut gives), Some(takes)) = (child.stdin.take(), child.stdout.take()) else { return Ok(String::new()) };
     writeln!(gives, "{}", json!({"settings": settings}))?;

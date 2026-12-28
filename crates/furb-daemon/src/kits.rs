@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, io::{Read, Write as _}, os::unix::process::CommandExt as _, path::Path, process::{Command, Stdio}, sync::{mpsc::{self, Receiver}}, thread, time::{Duration, Instant}};
 
 /// Calls a function of the `look.py` in a folder. What this prints itself goes before the last line, so it does no harm.
-const LOOK: &str = "import json, sys; folder, name, words = json.load(sys.stdin); sys.path.insert(0, folder); import look; print('\\n' + json.dumps(getattr(look, name)(*words)))";
+const LOOK: &str = "import json, os, sys; folder, name, words, cwd = json.load(sys.stdin); os.path.isdir(cwd) and os.chdir(cwd); sys.path.insert(0, folder); import look; print('\\n' + json.dumps(getattr(look, name)(*words)))";
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Offers {
@@ -102,6 +102,12 @@ fn reason(told: &str) -> String {
 }
 
 impl Site {
+  pub(crate) fn python(&self, info: &Info) -> Command {
+    let mut python = Command::new("python3");
+    python.arg("-B").envs(self.env(info));
+    python
+  }
+
   /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works, and for an agent that of the copy that
   /// it loaded. When it is late an agent reads a fault, and a window gets null, as before its first answer, and asks again.
   pub(crate) fn look(&self, Of { info, cwd, agent, mark, .. }: &Of, kit: &str, name: &str, words: &[Value]) -> Result<Value> {
@@ -111,9 +117,7 @@ impl Site {
     if !folder.join("look.py").exists() {
       return Err(Fault(format!("the kit {kit} has no look.py")));
     }
-    let mut program = Command::new("python3");
-    program.args(["-B", "-c", LOOK]).envs(self.env(info)).current_dir(if cwd.is_dir() { cwd } else { &self.home.0 });
-    let Some(out) = ends(&mut program, &json!([folder, name, words]).to_string(), most).map_err(|why| named(&format!("{name} of the kit {kit}"), why))? else {
+    let Some(out) = ends(self.python(info).args(["-c", LOOK]), &json!([folder, name, words, cwd]).to_string(), most).map_err(|why| named(&format!("{name} of the kit {kit}"), why))? else {
       note(&format!("{name} of the kit {kit}: {}", late(most)));
       return if *agent { Err(late(most)) } else { Ok(Value::Null) };
     };
@@ -167,9 +171,7 @@ impl Site {
         let program = folder.join(kit.pointer("/provider/program")?.as_str()?);
         let given = json!({"settings": counts.given(name, kit)}).to_string();
         Some((name, kit, threads.spawn(move || {
-          let mut ask = Command::new("python3");
-          ask.arg("-B").arg(program).arg("models").envs(self.env(&Info::default())).current_dir(&self.home.0);
-          runs(&mut ask, &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
+          runs(self.python(&Info::default()).arg(program).arg("models"), &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
         })))
       }).collect();
       for (name, kit, told) in asked {

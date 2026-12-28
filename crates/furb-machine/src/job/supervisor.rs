@@ -373,6 +373,7 @@ fn signalled(leader: Option<Leader>, signal: Signal) -> io::Result<bool> {
 fn spawned(folder: &Path, spec: &Spec, claim: File) -> io::Result<Child> {
   let [program, words @ ..] = spec.program.as_slice() else { return Err(io::Error::other("no program is named")) };
   let mut command = Command::new(program);
+  #[expect(clippy::disallowed_methods, reason = "it holds its own locks")]
   command.args(words).current_dir(&spec.cwd).envs(spec.env.iter().map(|(k, v)| (k, v))).env(MARK, folder).process_group(0);
   if !spec.apart { // a program of a kit stays small too
     command.env_remove("MallocSpaceEfficient");
