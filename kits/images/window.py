@@ -35,8 +35,7 @@ def strip(those):
 
 def unseen():
   """The row over his words when the model of this session takes no images, as its provider says. Where nobody knows it there is none."""
-  model = view.talk.state.get("model", "")
-  own = max((m for m in given("models", 60) or [] if f"{model}/".startswith(m["name"] + "/")), key=lambda m: len(m["name"]), default={})
+  own = show("model now")
   return [row(text("", w=2), text((f"{own['name'].rpartition('/')[2]} sees no images and reads only the name   ", "warn"), ("another model", "link", "view model"), grow=True))] if own.get("takes") is not None and "image" not in own["takes"] else []
 
 @draws("input")

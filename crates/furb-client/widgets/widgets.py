@@ -22,7 +22,7 @@ def looks_on(paper, inks_):
   hues = dict(inks_)
   ink = hues.pop("ink")
   panel, quiet, tab = (mix(paper, ink, a if dark else b) for a, b in ((0.09, 0.07), (0.045, 0.035), (0.24, 0.18)))
-  stands_ = "on:" + mix(paper, hues["accent"], 0.3)  # where he stands in a list, and what a press does: of the accent, since grey on grey is hard to see
+  stands_ = "on:" + mix(paper, hues["accent"], 0.3)  # where he stands in a list, and what a press does: grey on grey is hard to see
   hues = {k: seen_on(v, panel, 4.9) for k, v in hues.items()}  # so each keeps 4.5 on a line of a change
   tint = lambda k, share: "on:" + mix(paper, hues[k], share)
   return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.9), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#f4efff" if dark else "#180a38",
@@ -35,11 +35,37 @@ def theme(below):
   looks_ = looks_on(me.paper, tuple(show("inks", luma(me.paper) < 0.18).items()))
   still_ = {} if setting("motion", True) else dict.fromkeys(("glow", "turns"), "")  # with no look of its own such a word stands still
   return looks_ | still_ | {f"chip-{kind}": f"{seen_on(looks_[hue], looks_['float'][3:], 4.5)} {looks_['float']}" for kind, hue in dict(picture="keyword", paste="number", file="call", skill="rose", agent="keyword").items()}
-folded = set()  # by when it goes: what the window says to him that he pressed to one row
-def told_of(said, look_, end):
-  """What the window says to him. A press folds a long one to a row, and the next one opens it."""
-  long_ = "\n" in said or len(said) > within() - 6
-  return text((short(said) if end in folded else said, look_), lead=icon("notice", look_), cut=end in folded, most=6, on=f"notice {end}" if long_ else "")
+def trouble(what, why="", look="bad", right="", acts=(), on="", lead=None, most=6):
+  """What went wrong, in one form everywhere: its sign alone has the color, then what it means for him, and dim why and what he can do."""
+  lead, what, why_, hour = lead or icon({"bad": "failed", "warn": "warns"}.get(look, look if look in ICONS else "notice")), pieces(what), reasons(why), (f"  {right}" * bool(right), "faint")
+  acts_ = [(f"   {word_}", "accent", on_) for word_, on_ in acts]
+  if "\n" not in why and measured([*what, *why_, *acts_, hour]) + 9 <= within(): return text(*what, ("   " * bool(why), ""), *why_, lead=lead, right=[*acts_, hour], on=on)
+  return column(text(*what, lead=lead, right=[*acts_ * (not why), hour], on=on), text(*why_, lead="  ", right=acts_, most=most, on=on) if why else None)
+folded = set()  # by when it goes: what the window says to him that he pressed
+def told_of(said, look_, end, _="", raw=""):
+  """What the window says to him. A press folds a long one, or opens the words of the system behind a short one."""
+  turned, on = end in folded, f"notice {end}" * bool(raw or "\n" in said or len(said) > within() - 6)
+  if look_ == "dim": return text((said, look_), lead=icon("notice", look_), most=1 if turned else 6, on=on)
+  what, why = whys(said)
+  return trouble(what, why + f"\n{raw}" * bool(turned and raw), look_, acts=[("why", on)] * bool(raw), on="" if raw else on, most=1 if turned and not raw else 6)
+def whys(said):
+  """What happened, and why, which stands behind the first colon or sentence."""
+  what, _, why = re.sub(r": |\. ", "\n", said, count=1).partition("\n")
+  return ("That didn't work", said) if re.fullmatch(r"[\w.]*(Error|Exception)", what) else (what, why)
+of_kit = lambda each: each[2][:8] == "the kit "
+def ignored(): return [each for each in me.wrong if json.dumps(each) not in (me.notes.get("hides") or [])]  # the lines of his settings that say nothing, until he repairs or hides them
+def unmended():
+  """What is wrong for as long as it lasts, a row for each cause."""
+  if stops_here(): return []
+  causes = {}
+  for each in ignored(): causes.setdefault(each[2 * of_kit(each)], []).append(each)
+  def row_(those):
+    file, line, why = those[0]
+    what, why, on = (*whys("T" + why[1:]), "orders /kits") if of_kit(those[0]) else ("A setting isn't used", f"{why}. {homed(file)}, line {line}", f"file {file}:{line}") if not those[1:] else (f"{len(those)} settings aren't used", homed(file), "orders /config")
+    return trouble(what, why, "warn", acts=[("open", on), ("hide", f"hides {json.dumps(those)}")])
+  return [trouble("No agent can go on", w["says"], "stuck", acts=[("open", "recalls")]) if w["stops"] and w["why"] else told_of(w["says"], "stuck" if w["stops"] else "warn", -1 - n, raw=w["why"]) for n, w in enumerate(me.faults) if w["of"] != "setting"] + [*map(row_, causes.values())]
+press("recalls", tip="click to see what you can do")(lambda _: setattr(kept_back, "later", ""))
+press("hides", tip="click to put it away")(lambda those_: note("hides", [*(me.notes.get("hides") or []), *map(json.dumps, json.loads(those_))][-50:]))
 @press("notice", tip="click to fold or open it")
 def _(end): folded.symmetric_difference_update({float(end)})
 
@@ -51,7 +77,7 @@ def halts():
 def screen(below):
   """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
-  told_ = [told_of(*each[:3]) for each in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
+  told_ = [*unmended(), *[told_of(*each) for each in [*notices, *[[said, look_, n] for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
   drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
   floats = drawn_(*(v for v in those if v.floats))
@@ -65,7 +91,7 @@ def screen(below):
   if not view.talk.come: sight.low = draft.born
   if not middle_ and is_first(): return opening(over_, told_, floats)
   far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
-  sight.over = None if middle_ else told_
+  sight.over = column("", told_) if told_ and not middle_ else None
   if middle_ and told_ and tall(paged(both_ := column(told_, "", middle_)), me.width) < me.height - len(air): middle_, told_ = both_, None  # above the list, where it hides none of its rows
   told_ = paged(told_, lift=True) if told_ else None
   return column(far(paged(show("top"))), "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
@@ -82,7 +108,7 @@ def opening(over_, told_, floats):
   try:
     list_ = show("list")
     airy = [""] * (me.height >= (30 if list_ else 24))  # a list that he opens leaves its keys on the screen
-    begun_, asks_ = bool(whole().strip() or list_), show("welcome")  # with his first letter all that greets him goes, and the input keeps its place
+    begun_, asks_ = bool(whole().strip() or list_), show("welcome")  # his first letter ends the greeting, and the input keeps its place
     said_ = [""] * (tall(asks_, me.width) + 3) if begun_ else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
     page_ = column(*said_, *over_, show("input"), list_, *airy, show("foot"), *told_, *[] if begun_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
@@ -108,14 +134,14 @@ def is_gone():
 def top(below):
   folder, _, last = homed(rooted()).rpartition("/")
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
-  first, name = is_first(), view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # the only session of a folder needs no name
+  first, name = is_first(), view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
   why = show("newer") or []
   if is_gone() or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
   alone_ = not breadth() and (not why or me.width >= 80)  # with no side beside the talk
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
   room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces([*why, *filled_]))
-  beside_ = counted(those, room_ - len(last) - 2)  # the folder keeps its name: where the agent stands goes first, then who is paused or works
+  beside_ = counted(those, room_ - len(last) - 2)  # the folder keeps its name: where the agent is goes first, then who is paused or works
   if not counted([s for s in those if s["id"] != view.id]): beside_ = [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)
   room_ -= measured(beside_)
   if room_ - min(len(off) + 6, 30) < len(last) + 2: off = ""
@@ -244,7 +270,7 @@ def _(*_):
   settles()
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
-  """Where the painter left the page, said only when that changed: at its end it follows what comes, else it stays at the row that he reads."""
+  """Where the painter left the page, said only when that changed: at its end it follows what comes, else it stays at the row he reads."""
   if (place.key, place.skip) == sight.place:
     place.key, place.skip = ("", 0) if sight.ends and not me.skip else (sight.last, me.skip)
     place.top = begins_at()
@@ -460,7 +486,7 @@ def controlled(below, s):
   his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
   if s.sort == "pause" and [on_ for row, (_, on_) in sorted(s.talk.holds.get(s.text, {}).items()) if way_ or row < s.row][-1:] == [True]: return None  # it was paused already
-  who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
+  who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # a reply bears its account
   of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or b.end is None or stopped(b))]
   if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
   what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("everything" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))

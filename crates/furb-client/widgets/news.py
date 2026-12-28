@@ -38,7 +38,7 @@ def starts(those): return key_of(next(filter(says_it, those), those[0])) if thos
 def ahead():
   """What he has not seen, its rows without the air at its begin, and whether it begins 1 below what he sees or -1 above it."""
   those = unseen()
-  tall_, below_ = [n for each in those if (n := me.laid.get(key_of(each)))], under()  # what no frame has measured yet counts with the next one
+  tall_, below_ = [n for each in those if (n := me.laid.get(key_of(each)))], under()  # what no frame measured yet counts with the next
   been = not those or starts(those) == news.past or starts(those) == place.met and (sum(tall_) > below_ or me.laid.get(place.met, 0) <= place.high)  # what grew below while he reads further up is new again
   return those, sum(tall_) - len(tall_), 0 if been or not tall_ else 1 if sum(tall_) <= below_ else -1 if sum(tall_) > below_ + me.room + 3 else 0
 

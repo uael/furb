@@ -5,7 +5,7 @@ uv run -q --no-project -p 3.14 --with pyte python -B check/play.py work-day.besi
 A play is the lines below the head of a story in check/stories.toml. Each line is a step, /9 behind its verb gives it 9 seconds in place of 20, and `model*5` does it five times:
   model CODE            the next reply of the model, with \n between its lines. A line `pause 2`, `thinks why`, `waits why` as one that is held up, or `done cut: why` is no code. With none left it says "heard: " and the words
   open [120x40]         a window of furb in the folder of the project, beside those that are open, and a second to look at it: with open/0 he types at once, and `go 70x28` sends Go in it. `window 1` takes the first one again. `open 120x40 kitty(0.41.1)` is a terminal that draws images, as raw \\x1b_G sees, `open 120x40 light` one with light paper, and `open 120x40 @bob` that of a guest
-  type, key, press, wheel   TEXT, NAMES as `ctrl+c up`, and `back` for the side button of a mouse, the TEXT under the pointer, `up 3`. `press/0 TEXT` meets it in the moment when it comes. `send TEXT` types it and presses enter. `menu` is the right button, `point` none, `drag` takes TEXT by the mouse, and `paste TEXT` and `size 70x28` are there too
+  type, key, press, wheel   TEXT, NAMES as `ctrl+c up`, and `back` for the side button of a mouse, the TEXT under the pointer, `up 3`. `press/0 TEXT` meets it in the moment when it comes. `send TEXT` types it and presses enter. `menu` is the right button, `point` none, `drag` takes TEXT by the mouse, `drag +6 TEXT` from there to six rows below and `drag -6 TEXT` back up, and `paste TEXT` and `size 70x28` are there too
   quick/0.1 TEXT        types it letter by letter, and the quickest of them shows in so long
   say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `begin NAME in $P/../far` in that one, `from main` behind it as a copy, `in NAME: say Hi` or `run` speaks in it, `set NAME VALUE` is a setting of the person, and `allow @bob "read"` a right
   said, sent TEXT       say or send, and then `see heard: TEXT`, the answer of a model with no step left
@@ -289,7 +289,7 @@ class World:
     return got
   def raises(self):
     """A part of the window that failed is red also where it stood for a moment alone, inside of a long wait."""
-    if self.wary and isinstance(self.face, Window) and (fell := re.search(r"[A-Za-z]\S* of [a-z]\S* failed: .*", self.face.text())): raise Red(f"a part of the window raised: {fell[0]}")
+    if self.wary and isinstance(self.face, Window) and (fell := re.search(r"✗ [A-Za-z]\S* of [a-z]\S* failed.*", self.face.text())): raise Red(f"a part of the window raised: {fell[0]}")
   def asks(self): return [json.loads(one.read_text()) for one in sorted(self.model.glob("ask*.json"))[-1:]]
   def given(self): return " ".join(" ".join(text for _, text in ask["history"]).split()) if (ask := next(iter(self.asks()), None)) else ""
   def clip(self):
@@ -333,6 +333,7 @@ class World:
         for name in rest.split():
           self.face.key(name)
       case "press" | "menu" | "drag" | "point":
+        far, rest = re.match(r"(?:([+-]\d+) )?(.*)", rest).groups()
         where, since = self.until(lambda: self.face.at(rest), seconds or 20, f"nothing to press: {rest}"), time.monotonic()
         vars(self).pop("pace", None)
         slow = max(1, self.pace / 2) if seconds else 0  # so much later a busy machine draws what moves, and press/0 has no time to ask
@@ -342,7 +343,9 @@ class World:
           if (at := self.face.at(rest) or where) != where: where, since = at, time.monotonic()
         x, y = where
         by, half = 2 * (verb == "menu"), len(rest) // 2
-        if verb == "drag": self.face.put(f"\x1b[<0;{x - half};{y}M\x1b[<32;{x};{y}M\x1b[<32;{x - half + len(rest) - 1};{y}M\x1b[<0;{x - half + len(rest) - 1};{y}m")
+        if verb == "drag":
+          (x, y), (to, end) = ends = [(x - half, y), (x - half + len(rest) - 1, y)] if not far else sorted([(x - half, y), (x - half, y + abs(int(far)))], reverse=far[0] == "-")
+          self.face.put(f"\x1b[<0;{x};{y}M" + "".join(f"\x1b[<32;{at};{row}M" for at, row in [((x + to) // 2, (y + end) // 2), ends[1]]) + f"\x1b[<0;{to};{end}m")
         else: self.face.put(f"\x1b[<35;{x};{y}M" if verb == "point" else f"\x1b[<{by};{x};{y}M\x1b[<{by};{x};{y}m")
       case "wheel":
         way, times, *over = rest.split(" ", 2)
@@ -374,7 +377,7 @@ class World:
         except Red:
           self.told.append(f"its last output, with exit {ran[0].returncode}: {ran[0].stdout[-900:]}")
           raise
-      case "clip": self.until(lambda: rest in self.clip(), seconds, f"it lies in no clipboard: {rest}")
+      case "clip": self.until(lambda: rest.replace("\\n", "\n") in self.clip(), seconds, lambda: f"it lies in no clipboard: {rest}, but {self.clip()[-200:]!r}")
       case "raw": self.until(lambda: re.search(rest.encode(), self.face.wrote), seconds, f"the window never writes {rest}")
       case "state": self.until(lambda: rest in " ".join(self.face.now().split()), seconds, f"it is not so now: {rest}")
       case "see": self.until(lambda: rest in shows(), seconds, lambda: f"it never shows: {rest}{folded(rest, self.face.text())}")

@@ -20,8 +20,6 @@ Put a fact into a row that exists before you add a row, and a row beside a part 
 - What a press opens below its row: `on=f"more {KEY}"`, with the key of the row on the page, keeps that row in place, and `folds.get(f"more {KEY}")` says whether it is open. Without it, at the end of the page, what opened lies below the screen.
 - The first page, before any word was said, draws `welcome` and no row of the talk: what must show there too, such as how far a beginning is, goes into both, as the kit `starters` does.
 
-`crates/furb-client/widgets/AGENTS.md` says what holds for the widgets of furb itself.
-
 ## A widget is a function of what is known now
 
 It gets `below` and its item, reads the session, and gives a node. It keeps no copy of the session, for the next frame asks again.

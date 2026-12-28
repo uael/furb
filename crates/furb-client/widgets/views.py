@@ -59,7 +59,7 @@ class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted(near(rooted()))
   def rows(self):
-    """Who waits for him, this project by day, his groups, the other projects, and in each those that he pinned, that work, then the newest."""
+    """Who waits for him, this project by day, his groups, the other projects, and in each what he pinned, what works, then the newest."""
     all_, places, made = [s for s in every_session() if s["id"] != view.id or not fresh()], {}, []
     own, groups = in_view().get("project"), me.notes.get("groups") or {}
     chosen = [s for s in all_ if s["id"] in self.chosen]
@@ -188,6 +188,7 @@ def known_now():
   """All that is known of the model of the session, and no other place seeks it: the list can hold hundreds."""
   name, _ = model_now()
   return next((m for m in models() if m["name"] == name), {})
+draws("model now")(lambda below: known_now())  # for a kit
 def takes_model(name, level="", those=(), new=False, says=""):
   """The next reply takes it, at once after one that failed, and new sessions by new, or while he has set none."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
@@ -351,7 +352,7 @@ def begins_command(c, was=""):
   if any(w["must"] for w in c["words"]): show_view("Words", of=c, was=was)
   else: order(f"/{c['name']}")
 key("f3")(lambda: begins_command(command_of("effort")))
-SIGNS = (("asks", "Waiting for your answer"), ("paused", "Paused"), ("failed", "Failed"), ("stuck", "Stuck, and needs you"), ("stop", "Click to stop"), ("done", "Done"), ("unread", "Has something you haven't read"), ("folded", "Click to open or close a row"), ("close", "Click to close"))
+SIGNS = (("asks", "Waiting for your answer"), ("paused", "Paused"), ("failed", "Failed"), ("stuck", "Stuck, and needs you"), ("warns", "Works, but not as you set it"), ("stop", "Click to stop"), ("done", "Done"), ("unread", "Has something you haven't read"), ("folded", "Click to open or close a row"), ("close", "Click to close"))
 class Help(Sheet):
   title, over, hint, lines = "Help", True, "Search keys and commands", 99
   def rows(self):
@@ -392,7 +393,7 @@ def usable(below, name):
   """Whether a command would do something now, None for one that this window lacks, which no list then names."""
   return at_work() if name == "stop" else bool(held_now()) if name == "resume" else name != "pause" or not is_held("")
 def deed(name, does, slash="", about="", key="", group="Here", now_="", says="run", sign=None, edits=None):
-  """A row of the list of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
+  """A row of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
   return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key="" if me.parts else key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
 def fits_word(word_, each):
   """How well his word fits a thing, 0 for best, with the places in its name that fit, or None."""
@@ -438,7 +439,7 @@ class Palette(Finds):
     for each in those:
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
       sign_ = 2 * bool(each.sign)
-      wide = (44 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with no command its value takes that room
+      wide = (44 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with none its value has it all
       now_ = short(each.now, max(6, wide - len(each.name) - 2)) if each.now else ""
       name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
       slash_ = each.slash + " " * (slashes - len(each.slash))

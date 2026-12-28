@@ -4,7 +4,7 @@ def shows_older(row):
   view.older, me.seq = row, me.seq + 1
   opens("row older", (lambda: shows_older(0)) if row else None)
   to_end()
-def to_older(): return bool(c := hides()) and not (view.was and view.was[-1].since > c.at)  # whether the last step that he took was that /clear
+def to_older(): return bool(c := hides()) and not (view.was and view.was[-1].since > c.at)  # whether his last step was that /clear
 def goes_older():
   shows_older(cleared().row)
   place.key, place.skip = cleared().key, 0
@@ -39,7 +39,7 @@ def _(name, said):
   WAYS[name]()
   return True
 def place_of(each):
-  return called(stands[each.id]) if each.id != view.id and each.id in stands else one(each.name).title or each.name if each.name and one(each.name) else "where you were"
+  return called(stands[each.id]) if each.id != view.id and each.id in stands else getattr(one(each.name), "title", "") or each.name if each.name and one(each.name) else "where you were"
 press("back", tip=lambda _: "click to see what was here before /clear" if to_older() else f"click to go back to {place_of(view.was[-1])}" if view.was else "")(lambda _: goes_back())
 press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}" if view.ahead else "")(lambda _: goes_ahead())
 

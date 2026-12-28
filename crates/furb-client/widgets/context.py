@@ -60,7 +60,7 @@ def inked(texts_, lang):
   for said in (plain(said).strip("\n") for said in texts_):
     if lang is not None and (row_ := ROW.match(said)): words_, *end = row_[4].rpartition(row_[3]); inks_ = [*code(row_[1], "py"), [row_[2], "string"], *code(words_, lang), [end[0], "string"], [end[1], ""]]
     else: inks_ = code(said, "py")
-    made_ += [[[each[0][:2000], *each[1:]] for each in line] for line in by_line(inks_)]  # each a list, so a path stands there as it was written
+    made_ += [[[each[0][:2000], *each[1:]] for each in line] for line in by_line(inks_)]  # each a list, so a path stands there as written
   return made_
 
 def output_of(name, first=""):
@@ -132,6 +132,7 @@ def fresh_cut():
   for x in reversed(view.talk.log):
     if x.row <= view.talk.state.get("read", 0): return None
     if is_a("cut", x) and any(r[0] >= x.row for r in cuts_of()): return x
+def filled(): return sum(filling()[1].values()), most_()
 def most_():
   """How many tokens the past can hold with the next model."""
   s = view.talk.state
@@ -143,7 +144,7 @@ def context_bar(wide, of=None):
   if wide >= 20 and 0 < (at := compacts_at()) < most: signs[int(wide * at / most)] = "┿", "dim"
   return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda each: each[1])]
 def paid_by():
-  s, used = {} if fresh_cut() else view.talk.state, sum(filling()[1].values())
+  s, used = {} if fresh_cut() else view.talk.state, filled()[0]
   cached = min(used, s.get("cached", 0))
   added = min(used - cached, s.get("written", 0))
   return {"From cache": cached, "Added to cache": added, "Not cached": used - cached - added}
@@ -152,10 +153,10 @@ def compacts_at():
 def full(share): return "bad" if share >= 0.9 else "warn" if share >= 0.7 else ""
 @draws("filled")
 def _(below):
-  used = sum(filling()[1].values())
+  used, most = filled()
   if not used: return []
-  if not most_(): return [(f"  {size(used)}", "faint", "context")]
-  return [("  " + "context " * (me.width >= 80), "faint", "context"), *[(*each, "context") for each in context_bar(8 if me.width >= 80 else 5)], (f" {used / most_():.0%}", full(used / most_()) or "dim", "context")]
+  if not most: return [(f"  {size(used)}", "faint", "context")]
+  return [("  " + "context " * (me.width >= 80), "faint", "context"), *[(*each, "context") for each in context_bar(8 if me.width >= 80 else 5)], (f" {used / most:.0%}", full(used / most) or "dim", "context")]
 
 # The panel: what fills the context, at the side or as the head of the page.
 
@@ -176,7 +177,7 @@ def panel(wide):
   right = lambda n: [(size(n and max(1, n)), "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
   rows = v.largest(wide) if here and breadth() else []
   if cuts_:
-    first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the one that is open is always among them
+    first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the open one is always among them
     rows += [text(("Earlier contexts", "dim"), ("  kept for you", "faint"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.tab == name else "dim", f"by {name}")
   rows += [text(way("Parts"), *[way("Cache")] * (not past_)), ""]
@@ -235,7 +236,7 @@ class Context(Page):
     def holds():
       holds_ = lambda said: all(w in said.lower() for w in words_)
       those = [p for p in some if holds_(f"{p.title} {p.name}")] or [p for p in some if holds_(p.said or "")]  # those that are named so, or else those that say it
-      return sorted(by_file(those), key=lambda p: -p.tokens) if self.kind == "Files" else those  # a list of names, so the largest is the first
+      return sorted(by_file(those), key=lambda p: -p.tokens) if self.kind == "Files" else those  # names alone, so the largest is first
     return once((self.kind, self.sought, bool(words_) and sum(p.said is None for p in some)), holds)
   def folded(self): return not (breadth() or me.parts or self.kind or self.sought or self.whole or self.past or self.part is not None)  # a narrow page says first how full it is, and no text
   def items(self):
@@ -254,7 +255,7 @@ class Context(Page):
     return made_
   def says(self, wide):
     """What no side says here: how full it is, what the session cost and how much of each limit is used."""
-    used, whole_ = sum(filling()[1].values()), most_()
+    used, whole_ = filled()
     return [*([text((f"{used / whole_:.0%} full", full(used / whole_)), (f", {size(max(0, whole_ - used))} of {size(whole_)} tokens left", "dim"))] if whole_ else []), costs(wide), "", show("accounts", wide)]
   def largest(self, wide):
     those = once(("largest", self.kind), lambda: sorted(by_file(p for p in parts_read() if self.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6])
@@ -302,7 +303,7 @@ class Context(Page):
   def moves(self, rows):
     """Down by so many rows, to the last one at most, where it stays while more text comes in."""
     if not getattr(self, "shown", None): return
-    last, high = len(self.shown) - 1, lambda n: self.tall(n) or tall(self.shown[n][1](), me.width)  # one that no frame has shown yet is measured here
+    last, high = len(self.shown) - 1, lambda n: self.tall(n) or tall(self.shown[n][1](), me.width)  # one that no frame showed is measured
     if rows: self.low = rows >= 1 << 20
     if self.low: self.at, self.hid, rows = last, high(last), 0
     if rows <= -1 << 20: self.at = self.hid = rows = 0

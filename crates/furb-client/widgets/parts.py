@@ -1,6 +1,6 @@
 # A part words nothing itself: that comes from the functions that draw it in a terminal.
 
-app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his own hand stood. told: the drafts that it can have seen, by a turn that no other window gives. seen: that of which it wrote its last one, wrote. goes: where furb brought him, by a count. asked: the rows for the next session
+app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his hand stood. told: the drafts that it can have seen, by a turn that no other window gives. seen: that of which it wrote its last one, wrote. goes: where furb brought him, counted. asked: rows for the next session
 stands_by = state("stands_by", away="")  # the view that stands beside the talk, also while he writes in the talk
 
 def stands_as(s):
@@ -47,14 +47,14 @@ def head_part():
   yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a.get("limits")} for a in me.accounts]
   yield "heard", app.heard
   yield "newer", show("newer") or []
-  yield "notices", [[homed(said), look_] for said, look_, *_ in notices] + [[said, "warn"] for said in (is_off(), halts()) if said]
+  yield "notices", [[("" if of_kit(each) else "A setting isn't used: ") + f"{each[2]}. {homed(each[0])}, line {each[1]}", "warn"] for each in ignored()] + [[homed(said), look_] for said, look_, *_ in notices] + [[said, "warn"] for said in (is_off(), halts() * (not stops_here())) if said]
 def beside_part():
   all_ = filling()[1]
   yield "beside", {"work": show("work", 60), "used": sum(all_.values()) or view.talk.state.get("used"), "of": most_(), "kinds": [[name, n, KINDS.get(name, ["dim"])[0]] for name, n in all_.items()], "cost": costs(60)}
 def card_part():
   if q := next(iter(on_card()), None):
     hasty(q)
-    yield "card", {"key": q.key, "from": q.talk.id, "who": name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "ways": [["cancel", "", "key esc"]] if q.takes else show("ways", q), "waits": waited(q)[0].strip(), "asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
+    yield "card", {"key": q.key, "from": q.talk.id, "who": q.form.get("stops") or name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "ways": [["cancel", "", "key esc"]] if q.takes else show("ways", q), "waits": waited(q)[0].strip(), "asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
       "answers": [{"name": labelled(o), "says": pieces(inline(str(o.get("said") or ""))), "weighs": str(o.get("weight", "")), "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
   if a := faster(): yield "answered", {"who": a.who[1:], "says": not a.error and told(a.value)}
 def calls_part():

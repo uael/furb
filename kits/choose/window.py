@@ -1,9 +1,9 @@
-"""choose in the window: what speaks for each answer, its weight and how it looks, the questions that he puts off, and what was decided without him."""
-card = state("card", of="", read=0, anew="")  # the answer of which he reads what it shows, how far he read, and the question whose answer he changes
+"""choose in the window: what speaks for each answer, its weight and look, the questions put off, and what was decided without him."""
+card = state("card", of="", read=0, anew="")  # the answer whose preview he reads, how far, and the question whose answer he changes
 parts = {}  # what of the card can be longer than its place, by name, and how high that place is
 
 def ways(b): return b.words[3]["options"] if b.kind == "ask" and b.words[3:] and isinstance(b.words[3], dict) and b.words[3].get("options") else []
-def led(b): return bool(ways(b)) and (b.words[3].get("led", False) or b.printed.endswith("so your best holds\n"))  # as the kit told its agent
+def led(b): return bool(ways(b)) and (b.words[3].get("led", False) or b.printed.endswith("so your best holds\n"))  # as its agent heard
 def taken(b):
   """What was taken without him: the first way, or each one that weighed enough."""
   those = ways(b)
@@ -63,7 +63,7 @@ def long_(name, node, high):
 press("reads", tip="click to read on")(lambda _: reads(me.height // 4))
 
 def beside_it():
-  """The rows of the window that neither the question nor its answers have. The talk keeps some of them, but not on a phone with its keyboard open."""
+  """The rows that neither the question nor its answers have. The talk keeps some of them, but not on a phone with its keyboard open."""
   return (19 if me.height >= 30 else 14) + min(max(3, me.height // 3), rows_of(state("draft").text, me.width - 2 * edge() - 4))
 def asked_high(q): return max(2, min(max(4, me.height // 3), me.height - beside_it() - 5 - len(q.form.get("options") or [])))  # the answers stay in sight below it, with what speaks for one
 @draws("asked")
@@ -117,7 +117,7 @@ def _(below, q):
     return column(head, box(column(markdown(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", said) if n == at else said, 0, "dim"), **{"most": own - longer} if low else {}), edge="none", **{"fill": "mark" if n == on_ else "", "on": "preview"} if low else {}, left=5 + 4 * several) if said and (n == at and own - longer > 1 or not few) else None, fill="mark" if n == on_ else "", on=f"answer {q.key} {n + 1}")
   parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(o_.get("said") for o_ in those)) + [way(n, o)])]
   rows = [no_way_back(q), text("", right=("score out of 100", "faint")) if not low else None, *parts_, *[""] * (len(parts_) > len(those)), own_words(q, len(those), gives(q) == "words") if not low or free else None]
-  if low and own < 0:  # not even all the names fit: those around the one where he stands, and a press on what is left turns to the next ones
+  if low and own < 0:  # not even all the names fit: those around the one where he stands, and a press on what is left turns to the next
     size = max(2, room_ - 1)
     lo = max(0, min(at - size // 2, len(those) - size))
     return column(*rows[:1], *parts_[lo:lo + size], text((f"… {len(those) - size} more answers", "accent"), left=3, on=f"stands {q.key} {(lo + size) % len(those)}"))
@@ -134,7 +134,7 @@ def _(below, q, n):
   those = numbers()
   if len(those) < 2 or q.takes: return below()
   tabs, at = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(unmarked(one_.text), 48 if me.parts else 24) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for k, one_ in those.items()], [*those.values()].index(q)
-  while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one that he sees always has its place
+  while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one in sight has its place
   return column(text(*sum(tabs, []), cut=True), "")
 @draws("ways")
 def _(below, q): return [("later", "", "key ctrl+l")]  # an app has no foot
@@ -170,7 +170,7 @@ def later():
 @draws("hints")
 def _(below):
   those = below()
-  at = next((n for n, k in enumerate(those) if k[0] in ("/", "@")), len(those))  # what the question takes stands before what is always there
+  at = next((n for n, k in enumerate(those) if k[0] in ("/", "@")), len(those))  # what the question takes goes before what is always there
   return [*those[:at], *[("ctrl+l", "later")] * bool(questions() and not card.anew), *those[at:]]
 @press("takeup", tip="click to answer it")
 def takes_up(key_):
@@ -199,7 +199,7 @@ def instead(b, to=None):
 def _(below):
   """The question whose answer he changes stands there as it did."""
   over_ = [b for b in [view.talk.acts.get(card.anew)] if b]
-  return [*[types.SimpleNamespace(talk=b.talk, key=f"{view.id} {b.name}", name=b.name, text=str(b.words[2]), form=b.words[3], at=b.at, holds=", ".join(holds_(b)), takes=functools.partial(instead, b)) for b in over_], *below()]
+  return [*[types.SimpleNamespace(talk=b.talk, key=f"{view.id} {b.name}", name=b.name, text=str(b.words[2]), form=b.words[3], at=b.at, holds=f"{', '.join(holds_(b))} chosen", takes=functools.partial(instead, b)) for b in over_], *below()]
 class Just(View):
   """What he has just answered, for some seconds, and the way to another answer."""
   def of(self): return next((b for b, _ in zip(reversed(view.talk.acts.values()), range(99)) if ways(b) and not led(b) and b.end is not None and not b.error and b.who == me.who and me.now - b.end < 15), None)

@@ -1,4 +1,4 @@
-"""The kernel of a window: it takes the events of one moment in one step, and gives what the person does and the tree of widgets that he sees. It names none."""
+"""The kernel of a window: it takes the events of one moment in one step, and gives what the person does and the tree of widgets."""
 import _furb, ast, base64, collections, difflib, functools, gc, importlib.machinery, importlib.util, itertools, json, re, sys, time, traceback, types
 
 class Library:
@@ -12,7 +12,7 @@ class Library:
   def exec_module(self, module): exec(compile(module.__spec__.loader_state, module.__name__, "exec"), vars(module))
 
 def begin(engine, *_):
-  """The files of furb stand in one text, each behind a line with its name. The first one, window.py, holds the doors."""
+  """The files of furb stand in one text, each behind a line with its name, window.py with the doors first."""
   global furb
   furb = sys.modules["window"] = types.ModuleType("window")
   files = [one.split("\n", 1) for one in engine.split("\f")[1:]]

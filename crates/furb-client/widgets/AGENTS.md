@@ -25,6 +25,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - `hints()` puts `show("standing")` at the left of the foot and always keeps `esc`, the way out. At rest what the input takes stands before what a kit offers.
 - `show("side")` runs first and sets `me.width`. Each screen shows `top` and `foot`, since kits wrap these, and all but a view in place of the talk show `input`.
 - A list over the input lies over each `notice()`: what he must read while it is open stands in the list.
+- What went wrong is drawn by `trouble()`. `whys()` parts a line at its first colon or sentence, so a play waits for `it failed no net`. Of `me.faults`, which the daemon tells whole at each change, one that stops work and has a `why` is the card, each other is a row, and one of a setting draws nothing, since `ignored()` has it.
 - What shall not stand is left out before `show()`. What a `@draws` that raises shows, kits/README.md says.
 - `[words(x)] * bool(x)` works `words(x)` out also when nothing is there: write `[words(x)] if x else []`. `check/hands.py` refuses the form with `x[0]`.
 - What has a name is drawn by `named()`, the one door for the sign and the ink of its kind, wherever it stands. The row where he stands has `fill="mark"`, the one ground of the accent, on which the painter takes each ink from `mark NAME` of `theme()`: so a row says `dim` there as elsewhere, and no widget asks whether it is lit. A mode that is on has `tab`.
@@ -69,20 +70,17 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - The project of a session is its repository, so all worktrees stand under one name (88). A group that he names takes its place, since a session stands at one place only (80). In the side a session of another project takes one row, its name and then its project (86; a heading above it 60).
 - Archive ends what runs in a session and takes it out of the list. `/sessions` finds it, and a word to it opens it again, so it asks nothing first. To remove one asks (90).
 - A session that an agent began takes the same acts, in the same order and words (90), and stands below the one that began it.
-- What he keeps at the top bears `▴` behind its name (78; `⤒` 55 is missing in some fonts). Over a narrow window the list stays through each act that arranges it.
 - `/sessions` begins with who waits for him, wherever that is, then has this project by day (80; under its name 62), his groups, the other projects and the archived last. Grouped by what he can do, as Waits for you, Working and Idle, with the archived as one row, it had 88, and below their projects 60: ten filled 21 rows of a phone. It names no command.
 - One that asks him keeps its row and its heading when the side has no place for all (92).
 - What he sent in the other sessions of the project comes by the line `sent` of the daemon (84), for the arrow up and the grey rest, and no key waits for it.
 - A new talk is a session of its own (88, an agent in the same session 60). It carries his draft, `begins_in()`.
 - A session that an agent of another project began has a row in the side only while it asks him (90; a row for each 20: 37 agents left no room).
-- A dot says that something came since he last looked (82; only what ended while a window was open 60). `unread()` takes `said` and not `last`, which moves by what furb does by itself (90).
-- ctrl+r opens the list of all that he sent, as each shell has it, so the key for Python is ctrl+y (84). A row is named by its hour, since two texts can begin with the same line.
-- Several that he chose by `tab` take one act together, and its word says how many: `pause 3`.
+- A dot says that something came since he last looked (82). `unread()` takes `said` and not `last`, which moves by what furb does by itself (90), so no key, guard or wait hangs on `last`: `held_since()` says since when a reply is held up.
 
 ## See and prove it
 
 - `FURB_ROOT=<your tree> target/debug/furb` shows the widgets of your tree with no build. An open window keeps the widgets with which it began until `f7`, which takes the changed ones and goes on where you were. Leave none open so on the session of a person.
-- `FURB_PLAYED` and `STILL` name a program and its texts that stand still, for a play that makes no copy of its own. Copy a program after an `rm`, as macOS kills one written over.
+- `FURB_PLAYED` names the program of a play, and `STILL` the tree whose texts it plays: that of the installed furb has the old ones.
 - `uv run -q --no-project -p 3.14 python -B check/hands.py` plays keys, presses and drafts on these widgets alone, in half a minute, and `check/lives.py` draws the real sessions of this home, which hold what no `Hand` does: both before each commit, since a row that raises there holds each newer furb back from him. It cuts no row, so whether all fits shows a real window alone, once at each height from 22 to 41. A law there holds with its planted fault: `--once` names in 5 s each whose line you changed, where a run stops at the first. One that is BLIND never did what it says: print `h.page` with the fault in. `No real session was judged`, as where no daemon answers at `$FURB_HOME`, is no green. `no widget draws the screen` in a window is a fault that only a law there names. A card takes back a press of its first 0.7 s, so `h.rest(3)` stands behind `h.asks()`.
 - After a change of a row that stands while work runs, of `page()` or of the feed of the painter run `check/motion.py ends reads streams`: no play and no run of `check/github.py` sees a row that jumps or is gone for one frame. What comes by chance needs no more rounds: a loop over each order of `grows`, `h.lies()` and the end names the moment, and a law steps to it, as `comes` and `no_blink`. A press or a turn of the wheel that meets nothing is mostly a row that moved: judge no bound of a row at one height alone.
 - A law of `check/hands.py` on a widget goes into the commit of the widget: look first for one that it makes needless. For each kit that you changed run `check/look.py` with its folder, a program that runs and a `look`, and read the notices: a widget that raises tells it there.

@@ -37,4 +37,3 @@ Both sides of it change in one commit, since no type holds them together. So pla
 - After eight hours of use a window answers a key and the wheel as fast as a new one on that session, with at most 1.5 times its memory.
 - **What the session says goes to the widgets as it comes** (80; gathered into one step 40: the whole page came no sooner). One step takes 1 MB of them at most, `STEP` in `link.rs`, so a key never waits for all of a long talk.
 - No sign of control in a text reaches a face: `draw.rs` makes no cell of it. A title, a copy and a status go as they are, so the face takes it out of them.
-- A value of one step lives in the arena of that step.

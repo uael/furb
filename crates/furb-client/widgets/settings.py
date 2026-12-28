@@ -54,7 +54,6 @@ def named_value(said):
   if not name or not value: raise ValueError("enter a name and a value, such as opus = 300000")
   try: return name, json.loads(value)
   except ValueError: return name, value
-def title_of(kit): return (me.kits.get(kit) or {}).get("title") or kit
 def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 4) * 5 // 8)  # how wide the names of a list stand, so that all values have one column
 class Values(Sheet):
   over, lines = True, 99
@@ -107,7 +106,7 @@ def config_(words_: "setting" = ""):
   show_view("Config", sought=words_)
 key("f6")(config_)
 
-form = state("form", of="", path=[], drafts={})  # the list or table that he sees, the way down into it, and each one that he changed and did not save
+form = state("form", of="", path=[], drafts={})  # the list or table that he sees, the way down into it, and each one changed and not saved
 class Form(Values):
   """A list or a table, a row for each value. What has parts in its parts waits here until he saves it."""
   hint = "Search its parts"
@@ -154,9 +153,9 @@ class Form(Values):
     if isinstance(self.part(), dict): self.asks("A name and a value, such as opus = 300000", lambda said: self.holds_at(*named_value(said)), text="")
     elif one_of(self.k()) == "table" and not form.path: n = len(self.part()); self.changes(lambda v: v.append({})); form.path = [n]
     else: self.asks_for("One more", {}, "text" if form.path else one_of(self.k()), None, lambda got: self.changes(lambda v: v.append(got)))
+  def closing(self, _): return super().closing("back")
   def keys(self):
     those = super().keys()
-    if not self.field: those = [("esc", "back", self.ends) if each[0] == "esc" else each for each in those]
     if self.field or form.of not in form.drafts: return those
     return [*those[:1], ("ctrl+s", "save", lambda: sets(self.k(), self.whole())), ("ctrl+z", "reset", lambda: (setattr(form, "path", []), undrafts(form.of))), *those[1:]]
   def ends(self):
@@ -193,7 +192,7 @@ class Kits(Values):
     self.more_ = sum(bool(i.name and i.does) for i in others)
     return made + others
   def kit_row(self, name, title, about, wide, look_, right, does, from_=None):
-    """A row. Its first sentence says what a kit is for, and stands alone where all of them have no room. from_: a node below its words while he stands there."""
+    """A row. Its first sentence says what a kit is for. from_: a node below its words while he stands there."""
     room_ = within() - 8 - wide
     return item(name, [cell(short(title, wide - 1), wide), (about if len(about) <= room_ else re.split(r"(?<=[.!?]) ", about)[0], look_)], right, does, find=about, said=(lambda: column(text((short(about, 2 * within() - 20), "dim"), left=2), from_() if callable(from_) else from_)) if from_ else about)
 @command

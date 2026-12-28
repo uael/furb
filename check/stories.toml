@@ -133,7 +133,7 @@ send /login quill
 see Sign in to Quill on this page
 see The code that the page shows
 send wrong
-see not signed in: Invalid code
+see not signed in Invalid code
 key enter
 see The code that the page shows
 send good
@@ -234,7 +234,9 @@ send Also
 see the second
 once goes on with
 send More
-see/20 Waiting for you: /login quill a. a is not signed in
+see/20 quill-small doesn't answer
+see a is not signed in
+see 1 Sign in again quill a
 see Stuck
 gone not asked yet
 send /usage
@@ -242,7 +244,7 @@ see expired
 key esc
 size 70x40
 wait 3
-see Waiting for you: /login quill a
+see Sign in again quill a
 try home a= b=
 send /login quill a
 see/9 The code that the page shows
@@ -250,7 +252,8 @@ send good
 see/9 a is signed in
 key esc
 see/9 It went on after
-gone Waiting for you:'''
+gone Waiting for you
+gone Sign in again'''
 back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
 try home "a=$(yes 'status 529 Overloaded' | head -99)"
 go 120x40
@@ -465,7 +468,7 @@ send $tone $look Go
 see It is two
 see Read the skills tone and look
 gone You rest
-press Ran echo here
+press ran echo here
 see began after the kit agents told it something
 model say("It is three")
 run tell("pay", "The bill is " + "open", "reply")
@@ -840,15 +843,15 @@ sent Hi
 $ mv ../h/kits/bad/agent.py ../kept
 window 1
 wait 3
-gone the kit bad is off
+gone kit bad is off
 $ touch -t 202601010000 ../h/kits/bad
 window 1
-see the kit bad is off, since it lacks its agent.py
-gone the kit dusk is off
-gone the kit crafts is off
+see kit bad is off, since it lacks its agent.py
+gone kit dusk is off
+gone kit crafts is off
 $ mv ../kept ../h/kits/bad/agent.py
 window 1
-gone the kit bad is off
+gone kit bad is off
 $ echo 'title = "Bad' > ../h/kits/bad/kit.toml
 window 1
 see kit.toml
@@ -859,7 +862,7 @@ $ mkdir ../h/kits/late; echo 'def late(): return "in time"' > ../h/kits/late/age
 holds furb run main 'print(late())' | grep 'in time'
 $ echo 'def bad(:' > ../h/kits/bad/agent.py
 window 1
-see the kit bad is off: File "bad", line 1: SyntaxError'''
+see kit bad is off: File "bad", line 1: SyntaxError'''
 kit-fails = '''core real 5 | A kit whose code fails is never told as on: the call for it ends with the fault
 kit bad It fails
 file ../h/kits/bad/agent.py 1/0\n
@@ -930,15 +933,16 @@ see the limit is reached
 begin kid
 in kid: say Hello
 window 1
-see kid, main cannot go on since
+see doesn't answer since
+see kid waits too
 size 70x28
 see 2 stuck
 size 140x42
-press another model for all
+press Choose another model
 see Another model for 2 sessions
 press echo
 see It went on after
-gone cannot go on
+gone doesn't answer
 press kid
 see Message kid
 see Done in'''
@@ -1077,16 +1081,18 @@ repaired = '''client window 5 | A warning goes once its cause is gone, and a new
 open 100x30
 $ cp $FURB_HOME/furb.toml ../good; printf '\n[kits.choose]\nlead = "20\n' >> $FURB_HOME/furb.toml
 window 1
-see counts as not there
+see A setting isn't used
 $ cp ../good $FURB_HOME/furb.toml
 window 1
-gone counts as not there
+gone A setting isn't used
 $ echo '"' >> $FURB_HOME/furb.toml
 window 1
-see counts as not there
-$ kill -9 $DAEMON; cp ../good $FURB_HOME/furb.toml
+see A setting isn't used
+press hide
+gone A setting isn't used
+$ kill -9 $DAEMON; cp ../good $FURB_HOME/furb.toml; echo '[' >> $FURB_HOME/furb.toml
 window 1
-gone counts as not there'''
+see A setting isn't used'''
 
 [calls-me]
 elsewhere = '''client window 9 | When a question waits, or work ends or stands still, and he looks elsewhere, his terminal tells him within a minute
@@ -2754,8 +2760,8 @@ look = '''client eye 1 | He accepts how it looks, on images of a real session'''
 lights = '''client window 2 | Each part that takes a press lights under the pointer, says what it does, and answers to a key and a command too
 model bash("echo one")\nsay("Hi")
 go 100x30
-see Ran echo one
-point Ran echo one
+see ran echo one
+point ran echo one
 see click to open it
 point Python
 see click to write Python
@@ -2887,7 +2893,7 @@ go
 see How many?
 wait 1
 send lots of
-see not taken: it asks for a number
+see not taken it asks for a number
 see lots of
 key ctrl+u
 send 7
@@ -3511,7 +3517,7 @@ see Sign in at codex'''
 version = '''engine real 9 | An answer says once when a name stands for another version
 try home login= && mkdir -p ../h/providers/lists && echo '{"quill-small": {"model": "quill-small-4", "price": [1, 5, 0.1, 1.25]}}' > ../h/providers/lists/quill.json
 go
-see quill-small is quill-small-5 from now on. It was quill-small-4
+see quill-small is quill-small-5 from now on It was quill-small-4
 gone/40 from now on
 send Go on
 see $0.02
@@ -3949,7 +3955,7 @@ see What should we work on
 type a long plan
 wait 1
 type !
-see began again: it computed for too long
+see began again it computed for too long
 type !
 see its kits are off
 type !
@@ -4201,11 +4207,18 @@ key end
 see Row 699 of a long day
 wait 1
 gone more lines'''
-mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter
-open
+mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter, also from or to the empty rows below it
+set sidebar "left"
+begin two
+begin six
+open 120x40
+see six
 sent Hello
-drag heard: Hello
-clip heard: Hello'''
+drag +6 Hello
+clip \n\nheard: Hello
+sent Two
+drag -6 heard: Two
+clip heard: Two'''
 copies = '''client window 2 | /copy takes an answer or the whole talk as Markdown, with who said what
 open
 sent Hello
@@ -4450,7 +4463,7 @@ open 70x40
 send /cd
 see docs/
 key enter enter
-see It wrote nothing
+see in docs
 wait 0.5
 holds $COUNTS 'began bash.*docs') = 1'''
 fits = '''client window 5 | Behind a command stands what fits there and what each choice gives, and a folder by itself shows what it holds
@@ -5144,7 +5157,7 @@ holds furb sessions | grep 'waits.*No account'
 holds test ! -e ran'''
 brought-off = '''engine real 9 | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins. While the kit that asks for it is off it says so
 $ grep ^model ../h/furb.toml | cut -d'"' -f2 > ../model
-try home 'a=text say("begun")\\n | pause 15 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> ../h/furb.toml
+try home 'a=text say("begun")\\n | pause 60 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> ../h/furb.toml
 model await bash("touch ../beside")\nx = 1\npause 12\nawait bash("echo other >> ran")
 say Go
 log main "reply.* wrote"
@@ -5160,10 +5173,10 @@ holds test "$(cat ran)" = other
 open 200x42
 set kits.providers.on false
 window 1
-see the kit maker is off, since providers has to ask for it
+see The kit maker is off, since providers has to ask for it
 set kits.providers.on true
 window 1
-gone the kit maker is off'''
+gone The kit maker is off'''
 brought-torn = '''engine real 9 | A service whose file does not begin says so and which kit it is, and answers as soon as it is mended
 try home 'a=text await bash("echo served > ran")' && echo 'def' >> ../h/kits/maker/quill.py
 say Go
@@ -5511,7 +5524,7 @@ press install
 see Installing furb 0.6.0
 $ touch ~/.local/share/furb/go
 window 1
-see furb is not updated: no room
+see furb is not updated no room
 press install
 see is updated to 0.6.0
 wait 1
@@ -5568,7 +5581,7 @@ send /install them/furb-hail
 see Install it
 wait 1
 press Install it
-see not done: ValueError: no net
+see That didn't work ValueError: no net
 gone is on. /kits'''
 late = '''kits window 6 | On a slow machine /kits shows at once each kit that he has, and what git says as soon as it knows
 $ $HUB
@@ -5646,14 +5659,14 @@ send hi there
 see hi took these words
 send Go
 see hi has drawn red
-press Ran echo one
+press ran echo one
 see hi has drawn this command
-menu Ran echo one
+menu ran echo one
 see Greet it
 press Greet it
 see greeted from the menu
 file ../h/kits/hi/window.py raise ValueError("no")
-see failed: ValueError: no at line 1 of hi/window.py. /kits turns it off
+see failed ValueError: no at line 1 of hi/window.py. /kits turns it off
 gone hi over the input
 sent Still here'''
 asks = '''client model 9 | He asks for a part in his own words, and a real model makes it in the open window within a minute'''
@@ -5721,7 +5734,8 @@ open 140x42
 sent Hi
 $ printf '\n[kits.choose]\nlead = "20\n' >> ../h/furb.toml
 window 1
-see h/furb.toml:6 counts as not there
+see A setting isn't used
+see h/furb.toml, line 6
 sent Still there?
 gone log in'''
 no-key = '''core real 9 | A refusal of a wrong value shows no key that stands in it, and a value that cannot work is refused where it is written
@@ -5858,11 +5872,13 @@ see the red door
 $ touch late
 window 1
 wait 14
-gone/0 cannot look
+gone/0 may be old
 see/1 the red door
 $ mv late bad
 window 1
-see/30 slow cannot look: ValueError: no door
+see/30 What comes from Slow may be old
+press why
+see ValueError: no door
 see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see it had no end after 10 seconds'''
@@ -6347,7 +6363,7 @@ open 100x30 @bob
 see The red door
 see You can only read here
 send Hi there
-see You can only read here, so nothing was sent. @owner can give you more rights
+see You can only read here, so nothing was sent @owner can give you more rights
 key ctrl+u
 send /pause
 wait 1
@@ -6819,7 +6835,8 @@ press bash('sh test.sh')
 see first of it 1 failed
 unlike first of it | 1 failed
 press ▸ Repair it
-see 3 await write(t.replace("x = 1", "x = 3")) +1 −1 4 r = await bash("sh test.sh") 2 passed
+see 3 await write(t.replace("x = 1", "x = 3")) +1 −1
+see 4 r = await bash("sh test.sh") 2 passed
 press await write
 see 1 − x = 1 1 + x = 3
 unlike − x = 1 | + x = 3
@@ -6833,8 +6850,8 @@ send Look around
 see Three went wrong
 see ✗ Failed at line 2 NameError: name 'zed' is not defined
 press ▸ Ran test.sh
-see ✗ Ran test.sh, failed went on
-see exit 1: cat: nowhere: No such file or directory
+see ✗ Ran test.sh, failed
+see went on
 unlike ✗ Failed at line 2 | ▸ Ran cat nowhere .
 press Ran test.sh, failed
 see └ 2 passed cat: nowhere: No such file or directory
@@ -6899,7 +6916,7 @@ key back
 see Waiting for judge
 $LETS
 see They say The red one and It is safe
-see ▸ Asked 2 agents, ran a loop
+see asked 2 agents, ran a loop
 see ✓ scout The red one
 gone working
 # The side says of each what it is, and the second button what he can do with it
@@ -7376,7 +7393,7 @@ type /effort me
 see medium
 key ctrl+u
 send /effort wild
-see wild is no level: default, low, medium, high
+see wild is no level default, low, medium, high
 see ▕ /effort wild
 key ctrl+u
 see Message main
@@ -7412,7 +7429,7 @@ see Message The shed
 send /model nobody/knows
 see to The shed nobody/knows
 send Go on
-see Waiting for you: /login. No account answers for nobody/knows
+see No account answers for nobody/knows
 see Stuck
 key f2
 see Change the model
@@ -7758,7 +7775,7 @@ wait 1
 kill all
 open 120x50
 see half a draft
-see/30 ✗ Ran sleep 59.2, failed
+see/30 ✗ Ran sleep 59.2
 see the process that kept it was killed from outside
 see The machine went down
 key ctrl+u
@@ -8023,7 +8040,7 @@ see It is torn: True
 window 1
 see bob answered yes Tear it down?
 key enter
-see The question you wrote this for is over. enter again sends it to main
+see The question you wrote this for is over enter again sends it to main
 see ▕ no, wait for the rain
 gone/0 heard: no, wait
 key enter
@@ -8075,14 +8092,15 @@ begin one
 begin two
 $ furb say one Go; for n in 1 2 3 4 5 6 7 8 9; do furb log one | grep -q 'a two' && break; sleep 1; done; furb say two Go
 window 1
-see two cannot go on since
+see two can't go on
 see 1 stuck 1 unread
 see a not signed in /login
 send And you
-see Waiting for you: /login quill a. a is not signed in, or its key is wrong
-see two, How furb works
+see quill-small doesn't answer
+see a is not signed in
+see two waits too
 once or its key is wrong
-press another model for all
+press Choose another model
 see Another model for 2 sessions
 key esc
 gone Another model for'''
@@ -8125,7 +8143,7 @@ see ▸ Ran grep -n zebra a.py nothing found
 gone/0 ✗
 model await bash("sh check.sh", ok=None)\nsay("It is red")
 send Six
-see ✗ Ran check.sh exit 1: FAILED (failures=1)
+see ✗ Ran check.sh FAILED (failures=1)
 $ echo 3 >> a.py
 model await bash("sh check.sh", ok=None)\nawait bash("ls nowhere", ok=None)\nsay("It holds")
 send Seven
@@ -8147,7 +8165,7 @@ see ▸ Ran a loop with echo 4 lines
 model await bash("echo half of it; sleep 9", timeout=1)
 model say("It took too long")
 send Ten
-see ✗ Ran sleep 9, failed ran out of time
+see ✗ Ran sleep 9 ran out of time
 see It took too long
 see Done
 press Ran sleep 9
@@ -8253,7 +8271,7 @@ window 1
 see Removed it takes no more messages
 see half a word
 key enter
-see scout was removed. enter again sends this to a new session
+see scout was removed enter again sends this to a new session
 key enter
 see heard: half a word'''
 closes = '''dx window 3 | Each key opens its list over his draft and esc brings back what stood there, of several the last one first, and what he begins once more stands there in grey

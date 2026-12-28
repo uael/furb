@@ -7,7 +7,7 @@ It asks for rows alone, so no session wakes and nothing counts as read. It is pl
 import contextlib, json, os, pathlib, re, socket, subprocess, sys, time
 import hands
 
-MANY, ROWS, MOST = 40, 1000, 1.5  # sessions, rows of each, and the seconds that a step takes at most here
+MANY, ROWS, MOST = 40, 1000, 1.5  # sessions, rows of each, and the seconds of a step at most
 KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ctrl+b", "ctrl+b", "f2", "esc", "f3", "esc", "f4", "pagedown", "pageup", "esc"]
 # By the words that name it.
 PLANTS = {"in his context": ((f"{hands.WIDGETS}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.PARTS, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.PARTS, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}

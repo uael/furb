@@ -4,10 +4,11 @@ WIDE = 24
 wide = lambda name: (f"{name:<12}", "fills")
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 outside = lambda: {name: OUTSIDE[name] for name in look("providers", "here", *OUTSIDE, every=60) or [] if OUTSIDE[name][1] not in me.kits}
-services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if any(a["of"] == of and not a.get("why") for a in me.accounts) else f"Your {OUTSIDE[of][0]}, not signed in yet" if of in OUTSIDE else "not signed in yet"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
+services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if serving(of) else f"Your {OUTSIDE.get(of, [of])[0]} account, not signed in yet"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs"}  # what tells no limits
 NO_LIMIT = {"billed by use": "no limit, each reply is billed"}
+serving = lambda of: any(a["of"] == of and not a.get("why") for a in me.accounts)
 
 def ways(begins):
   """Each way to sign in, for begins(service)."""
@@ -19,6 +20,7 @@ class Accounts(Sheet):
   title, empty, doing = "Accounts, used in this order", "No account yet", None  # doing: the sign-in that runs
   def rows(self):
     if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*[text(one) for one in ((d.page and d.says if self.field else d.says, "dim"), (d.page, "link", "link " + d.page)) if one[0]], ""])]
+    given("models", 10)  # by which the daemon tells how the accounts stand at that moment
     made, own = [], serves()
     able = ables()
     then_ = next((a["name"] for a in able if a["name"] != own and not a.get("why") and any(b["name"] == own and b["of"] == a["of"] for b in able)), "")
@@ -33,7 +35,7 @@ class Accounts(Sheet):
         made.append(item(f"{name} {limit}", [wide(limit), ("━" * full, look_), ("━" * (WIDE - full), "line"), (f" {share:>4.0%} used", look_)], (f"new at {clock(until)}" if until else "", "faint"), does))
     return [*made, item("", ("Sign in", "bold")), *ways(self.adds)]
   def adds(self, service):
-    if any(a["of"] == service and not a.get("why") for a in me.accounts): self.asks("A name for the account beside yours", lambda name: self.begins(service, name.strip()), text="")
+    if serving(service): self.asks("A name for the account beside yours", lambda name: self.begins(service, name.strip()), text="")
     else: self.begins(service)
   def begins(self, service, name=""):
     if service == "another" and not name: return self.asks("Its name, such as mistral", lambda said: self.adds("-".join(re.findall(r"\w+", said.lower())) or service), text="")
@@ -61,14 +63,15 @@ class Accounts(Sheet):
   def ends(self): self.leaves() if self.doing else super().ends()
 
 def first(name, free=""): run("await first_account({name}, {free})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Free reset of {name}: {free}" if free else f"Use {name} first", name=name, free=free)
+draws("way")(lambda below, line: (f"Sign in{' again' * (line.count(' ') > 2)}", line[14:]) if line[:13] == "orders /login" else None)  # an order as a choice of the card
 @draws("tries again")
 def _(below, stuck): return [("  ", ""), ("try again now", "accent", "again")] * bool(re.search("No word from|[(]since", stuck["why"]))
 press("again", acts=True)(lambda _: run("await call('look', 'providers', 'again', [])", says="Try again now"))
 def ables(): return [a for a in his() if a["of"] != "local" and (a.get("until") or not a.get("why"))]
 def use(name, side=False):
   """What enter on an account does, and a press on its name at the side."""
-  a = next((a for a in his() if a["name"] == name), None)
-  if a and "/login" in (a.get("why") or ""): return "sign in", lambda: order(f"/login {a['of']} {name}")
+  a = next((a for a in his() if a["name"] == name), {})
+  if "/login" in (a.get("why") or ""): return "sign in", lambda: order(f"/login {a['of']} {name}")
   if a not in ables() or side and name == serves(): return "see all accounts", lambda: show_view("Accounts")
   if sum(b["of"] == a["of"] for b in ables()) > 1: return "use it first", lambda: first(name)
   now = view.talk.state.get("model", "").partition("/")[0]
@@ -86,9 +89,7 @@ def _(below): return outside()
 @draws("begins")
 def _(below): return [*(below() or []), *[text((f"Use the {title} on this machine", "accent"), lead="  ", on=f"takes {kit}", cut=True) for title, kit in outside().values()]]
 
-def serves():  # the account that answers here
-  model = view.talk.state.get("model", "") + "/"
-  return max(((len(m["name"]), m.get("by") or "") for m in given("models", 10) or [] if model.startswith(m["name"] + "/")), default=(0, ""))[1]
+def serves(): return show("model now").get("by")  # the account that answers here
 def his():
   """The accounts that answer or that he set up. Any other stands only where he signs in."""
   named = [one["name"] for one in setting("kits.providers.accounts") or []]
@@ -103,7 +104,7 @@ def _(below, a, wide):
   if a not in his(): return
   why = a.get("why") or ""
   if "/login" in why: return text(("not signed in", "warn"), right=("  /login", "accent") if wide >= 21 else None, on=f"orders /login {a['of']} {a['name']}", cut=True)
-  if not a["limits"] and (why or a.get("who") and (a["who"] not in NO_LIMIT or a["name"] != serves())): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else ("billed by use" if a["who"] in NO_LIMIT else "limits unknown", "faint"), cut=True)
+  if not a["limits"] and (why or a.get("who") and a["name"] != serves()): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else (a["who"] if a["who"] in NO_LIMIT else "limits unknown", "faint"), cut=True)
 
 @on("signs")
 def _(x):

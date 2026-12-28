@@ -46,7 +46,7 @@ pub(crate) struct Term {
   stdout: Stdout,
   /// The signals that end a window, and the one of another size.
   signals: SignalDelivery<UnixStream, SignalOnly>,
-  /// How it stood before, or how the window finds it that takes this terminal in a moment: with its page, and with the keys that nobody read.
+  /// How it stood before, or how the window finds it that takes this terminal in a moment: with its page and the keys that nobody read.
   was: Termios,
   rest: Rest,
   /// Whether it tells the person itself what a program waits for, by OSC 7501.
@@ -155,7 +155,7 @@ impl Shown {
     to.clear();
     to.push_str("\x1b[?2026h\x1b[?25l");
     let (start, mut pen, mut next) = (to.len(), None, usize::MAX);
-    // macOS gives a terminal 1 KB at a time: all rows anew at a turn of the wheel were 11 KB, and waited 12 times for a core on a busy machine.
+    // macOS gives a terminal 1 KB at a time: all rows anew at a turn of the wheel were 11 KB, so 12 waits for a core on a busy machine.
     let (rows, across, by) = &page.rolls;
     let rolls = self.rolls && !self.cells.is_empty() && (1..rows.len()).contains(&by.unsigned_abs());
     if rolls {
@@ -364,7 +364,7 @@ impl Rest {
     Some(self.since + most)
   }
 
-  /// Each input that is whole with these bytes behind the others. Once its end is overdue a lone escape is the key, a paste what came of it,
+  /// Each input that is whole with these bytes behind the rest. Once its end is overdue a lone escape is the key, a paste what came of it,
   /// since each of its lines would else press enter, and of all else the first byte goes.
   fn read<'a>(&mut self, new: &[u8], now: f64, arena: &'a Bump) -> List<'a, Input<'a>> {
     let late = self.due().is_some_and(|due| due <= now);

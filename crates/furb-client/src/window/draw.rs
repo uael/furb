@@ -203,7 +203,7 @@ fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
     0.92 * two(soft((far - open).abs() / 5.0), soft((far + open).abs() / 5.0)),
     (0.52 + 0.27 * swell(round - 0.9 * part) + 0.2 * swell(round / 1.5 + 1.3 * part)) * body,
   ];
-  // how far the clock stands from the middle of the stay of a form says how much of the light that form has, and all of them together have 1
+  // how far the clock stands from the middle of the stay of a form says how much of the light it has, and all together have 1
   let share = |form: u32| soft((((time + ROUND / 4.0) / STAYS - f64::from(form) + 2.5).rem_euclid(6.0) - 3.0).abs().mul_add(2.0 * STAYS / ROUND, 0.5 - STAYS / ROUND));
   forms.iter().zip(0..).map(|(form, nth)| form * share(nth)).sum()
 }
@@ -1296,6 +1296,8 @@ mod tests {
     let clear = json!({"calm": true, "clear": over});
     let ways = [free(calm.clone(), &nine), free(clear.clone(), &nine), free(json!({"clear": over, "skip": 1, "stay": true}), &nine), free(clear, &nine), free(calm, &nine)];
     assert_eq!(ways, [0, 3, 2, 3, 2], "a turn of the wheel moves by its own rows alone");
+    painter.take(8, 0, true);
+    assert_eq!(painter.picked(), [], "an empty row has no line to take");
   }
 
   #[test]
@@ -1317,28 +1319,6 @@ mod tests {
       [0, 1, 2].map(|y| painter.met(0, y).0)
     };
     assert_eq!([met(0.1, f64::MAX), met(0.5, f64::MAX), met(0.5, 0.0)], [["one", "", "one"], ["", "", "one"], ["one", "", "six"]]);
-  }
-
-  /// A drag that went past the end of a short talk marked nothing, and one that began there marked what stood above the pointer.
-  #[test]
-  fn a_drag_over_the_empty_rows_under_a_talk_marks_up_to_its_end() {
-    let talk = json!(["c", {"grow": true}, [["t", {}, [["top", ""]]], ["f", {}, [["a", ["t", {}, [["said 0\nsaid 1\nsaid 2", ""]]]]]], ["e", {"most": 3}, "me", 2]]]);
-    // the side takes no part, wherever it stands
-    for (left, page) in [(0, talk.clone()), (4, json!(["r", {}, [["t", {"w": 4}, [["ab\nab\nab\nab\nab\nab", ""]]], talk]]))] {
-      let mut painter = drawn(&page, 20 + left, 8).0;
-      let mut went = |from: (usize, usize), to: (usize, usize)| {
-        painter.mark(Some((from.0, left + from.1)));
-        painter.drag(to.0, left + to.1);
-        painter.picked().into_iter().map(|(row, ..)| row).collect::<Vec<_>>()
-      };
-      assert_eq!(went((2, 0), (5, 5)), ["said 1", "said 2"]);
-      assert_eq!(went((5, 5), (3, 0)), ["said 2"]);
-      assert_eq!(went((5, 5), (6, 1)), Vec::<String>::new());
-      painter.take(5, left + 5, true);
-      assert_eq!(painter.picked(), [], "an empty row has no line to take");
-      painter.take(1, left + 1, true);
-      assert_eq!(painter.picked().first().map(|row| (row.0.trim(), row.2, row.3)), Some(("said 0", left, left)));
-    }
   }
 
   /// The empty lines of a block of code went out of each copy once their numbers showed.

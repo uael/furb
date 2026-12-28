@@ -13,12 +13,12 @@ open 150x50 kitty(0.41.1)
 see/30 to main
 wait 3
 gone/0 cannot do
-gone/0 failed:
+gone/0 failed
 send Hello
 see/30 heard: Hello
 wait 1
 gone/0 cannot do
-gone/0 failed:"""
+gone/0 failed"""
 
 def fault(*kits):
   story = play.Story("his-kits", DRAWS.replace("LOGO", str(play.root / "apps/mac/furb.png")).replace("KITS", " ".join(str(pathlib.Path(kit).resolve()) for kit in kits)))
