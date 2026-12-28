@@ -10,12 +10,12 @@ models = ["scripted/*"]   # the names that it answers. If two kits match, the lo
 
 ## One reply
 
-For each reply furb makes a folder, writes `ask.json` into it and starts the program there in a process group of its own, with stdout in the file `out` and stderr in `err`. So a restart of furb cuts no reply: the next daemon reads on in `out`.
+For each reply furb makes a folder, writes `ask.json` into it and starts the program there in a process group of its own, with stdout in `out` and stderr in `err`. That way a reply survives a restart of furb: the next daemon continues with the same `out`.
 
 | `ask.json` | |
 |---|---|
 | `agent` | the id of the session, which never changes |
-| `model` | all of `me.model`, such as `codex/gpt-6.3-astra/high`. Only the program knows its efforts |
+| `model` | all of `me.model`, such as `codex/gpt-6.3-astra/high`. Only your program knows what `high` means |
 | `system` | the engine and the instructions |
 | `history` | the whole context, `[[name, python], ..]`, whose last row is a `turn` |
 | `settings` | the table `kits.<name>` of now, with the defaults of `kit.toml` |
@@ -28,26 +28,33 @@ It prints one JSON object per line:
 | Line | What it says | What furb does |
 |---|---|---|
 | `{"text": "x = 1\n"}` | the next whole lines of the program | runs them |
-| `{"thinks": "First"}` | the next words of a thought, or `""` for one without words | shows them to the user, and to no model |
-| `{"waits": "why", "until": 1766700000}` | why nothing comes, and when it goes on, or null. Give the reason alone: the window adds that furb goes on by itself, or that it waits for the user. If it does, begin with the command that helps, such as `/login codex a. `. A command at its end, such as ` /ask_again`, can be clicked too. Add `"turn": true` while nothing is wrong yet, so that a script waits on. `""` ends the wait | shows the last one until another line comes |
+| `{"thinks": "First"}` | the next words of a thought, or `""` for one without words | shows them to the user alone |
+| `{"waits": "why", "until": 1766700000}` | why nothing comes, and when it goes on, or null. `""` ends the wait | shows the last one until another line comes |
 | `{"used": {..}}` | the cost so far. The last one counts, also for a reply that was stopped | saves it |
 | `{"done": ""}` | the program is whole | ends the reply |
 | `{"done": "class: why"}` | it broke off. What came before stays | ends the reply with this error |
 
-The class is `cut` when the service left in the middle: what ran, ran, and the agent is asked again with that in its context. It is `too long` for the context, `too much` for the reply, and `refused` after a safety check: furb asks once more, then the user decides. Nothing else ends a reply. **The program itself waits** for a limit, a busy server, a lost network or a missing sign-in, and then goes on.
+In `waits`:
+
+- Give the reason alone. The window adds whether furb goes on by itself or waits for the user.
+- If only the user can help, begin with the command for it, such as `/login codex a. `.
+- A command at the end, such as ` /ask_again`, can be clicked too.
+- Add `"turn": true` while nothing is wrong yet, so that a script waits on.
+
+The class is `cut` when the service left in the middle: what ran stays, and the agent is asked again. It is `too long` for the context, `too much` for the reply, and `refused` after a safety check: furb asks once more, then the user decides. Nothing else ends a reply. **The program itself waits** for a limit, a busy server, a lost network or a missing sign-in.
 
 `used` counts the tokens `read` from the cache, `written` into it, `new` (neither) and `out`, and `kept`, those that kept the cache warm meanwhile, counted as `new`. `lasts` is for how many seconds more the cache holds the context, or null. `usd` is the list price, or null, and `plan` whether a subscription covers it. `by` is the account that answered. `model` is the exact name of the model, and `was`, said once, the one that the short name meant before. `reads` is how many tokens it can read, or null. `limits` has each limit's used share and end, as in `{"5 h": [0.42, 1766700000]}`.
 
 The process:
 
 1. **`done` ends the reply, not the process.** It can go on for minutes to keep the cache warm, and ends by itself, at once when the agent's next reply begins. When the agent is paused, its context is cut or its session ends, furb stops it.
-2. **If it's gone without a `done`,** furb starts it again in the same folder when `out` has no `text`, and otherwise ends the reply with `cut: the program stopped`.
+2. **If it exits without a `done`,** furb starts it again in the same folder when `out` has no `text`, and otherwise ends the reply with `cut: the program stopped`.
 3. **If the model or a setting of the kit changes before the first `text`,** furb stops it and starts another one in a new folder.
 4. **To stop it,** furb sends SIGTERM to its group, and SIGKILL two seconds later.
 
 ## From rows to messages
 
-To the model the whole context is one Python program: each row is Python, and you add no word. Between two `turn` rows, all `program ..` rows joined are what the model wrote, and all others are what it reads next, with a newline between them. An image goes right after the row that names it. All agents on a machine begin with the same `first` rows, down to one that is only a comment, and those in one folder share all but the last: set a mark for the cache after both. furb never changes a row that it sent, and the same rows must always give the same bytes, or nothing comes from the cache.
+To the model the whole context is one Python program: each row is Python, and you add no word. Between two `turn` rows, all `program ..` rows joined are what the model wrote, and all others are what it reads next, with a newline between them. An image goes right after the row that names it. All agents on a machine begin with the same `first` rows, up to and including the one that is only a comment, and those in one folder share all but the last: set a mark for the cache after both. furb never changes a row that it sent, and the same rows must always give the same bytes, or nothing comes from the cache.
 
 ## Which models there are
 
