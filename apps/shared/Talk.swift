@@ -153,7 +153,8 @@ struct Ask: View {
       guard !Task.isCancelled, let view else { return }
       if sizes(view) != sized { return leads() }
       if led != nil, more > 0, !places(view) { return rests(more - 1) }
-      if short(view) < (led == nil ? 1 : 40) { follows = true }
+      // An end that comes up to him is no wish of his to go on with it.
+      if short(view) < (led == nil ? 1 - view.sight.minY : 40) { follows = true }
       led = nil
       if lines.isEmpty || lines.contains(where: { $0.paper?.window == nil }) { stands(view) }
       // The last row in his sight. At its end furb hears each one that comes.

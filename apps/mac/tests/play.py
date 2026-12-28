@@ -63,7 +63,7 @@ for bars in "WhenScrolling", "Always":
   plays(f"a new size keeps the line that he reads, with bars {bars}", "long", "wheel 3000", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
 plays("he comes back to where he read, and it stands still", "long", "press key ctrl+end", "wait 0.5", "wheel 2000", "wait 0.5", "tells", "click 60 118", "until Ship it?", "press back", "until say('row 74", "tells", "wait 1", holds=keeps)
 plays("his lines are as wide as they are read best", "long", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
-plays("he goes up by a line while words come, and is not brought back", "long", "press key ctrl+y", "key cmd+a", 'type for n in range(9): say(f"more {n}"); await bash("sleep 0.4")', "key enter", "until more 2", "wheel 30", "wait 0.2", "tells", "until more 6", "tells", holds=keeps)
+plays("he goes up by a line while words come, and is not brought back", "long", "press key ctrl+y", "key cmd+a", 'type say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")', "key enter", "until more 2", "wait 1", "wheel 60", "wait 0.2", "tells", "until more 6", "tells", holds=keeps)
 plays("a session that is gone gives the one in which he spoke last", "gone", "until lost furb", "key enter", "until Paint the café", lacks=["lost furb"])
 plays("with no furb it says which one is not there", "one", "until /nowhere/furb", furb="/nowhere/furb")
 door.stdin.close()

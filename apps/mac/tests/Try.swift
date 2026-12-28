@@ -11,7 +11,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
   func resetSpringLoading() {}
   func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions, for: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any], using: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
 }
-/// Only for a try: windows that look as the one in use and stand behind all others, so nothing comes before his work. Each line of the file TRY_DOES is done, and says what it did.
+/// Only for a try: windows that look as the one in use and stand behind all others. Each line of the file TRY_DOES is done, and says what it did.
 @MainActor enum Posed {
   /// The first press on a window that is not in front only brings it there, unless what stands under it takes that one too.
   static func firsts(_ at: NSPoint, _ window: NSWindow) {
@@ -83,10 +83,10 @@ private final class Dragged: NSObject, NSDraggingInfo {
           if all.inside(Paper.self).allSatisfy(\.visibleRect.isEmpty) { empty += took } else if abs(all.frame.height + page.contentInsets.bottom - page.contentView.bounds.maxY) > 4 { beside += took }
         }
         print("watched", Page.front!.talk.rows.count, "rows, empty", empty, "s, beside the end", beside, "s, what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points, longest stall", Int(stall * 1000), "ms")
-      case "window": nth = Int(rest)!; Page.front = Page.all.allObjects.first { $0.window === self.window }; print("window", NSApp.windows.filter { $0.isVisible && $0.styleMask.contains(.titled) }.map { "\($0.title) \($0.frame.size)" })
+      case "window": nth = Int(rest)!; Page.front = Page.all.allObjects.first { $0.window === self.window }
       case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
       case "answers":
-        // As a press in a notice: `answers Ship it?|Yes`, and other words behind the bar are his own.
+        // As a press in a notice: `answers Ship it?|Yes`. Other words are his own.
         let two = rest.components(separatedBy: "|"), one = Page.front!.calls.first { $0.says == two[0] }!, on = one.answers.first { $0[0] == two[1] }?[1]
         Stays.takes(on ?? "gives \(one.id)", on == nil ? two[1] : nil, of: one.id, in: one.from)
       case "menu":
