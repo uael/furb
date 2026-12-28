@@ -43,7 +43,7 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 
 - `aside` in the style of a `lead` keeps it out of a copy. The text gives way to `right` and can touch it, so begin that with two spaces. Fill the text with blanks by `ljust` where the end matters more.
 - One row can hold several things to press, each a piece of its own. Give code and the output of a command `role="code"`, so what he copies stays whole. All cells with one name light together, so give the whole row one name, and a second name only to a second act, as `■ stop`.
-- Give a column of a table its `w`, or each row has other columns.
+- Give a column of a table its `w`, and the first words of an `item()` their room by `cell(name, wide, look)`, or each row has other columns.
 - `plate(x, "fill", edge="bar", style="you")` is a card, `plate(x, "float", soft=False)` a menu.
 - What `markdown`, `python`, `inline` and `table` give is kept for the next frame, so make a changed copy of such a node. Text from a command goes through `plain()`, which takes out the signs that steer a terminal.
 - A `Page` counts nothing: `me.room` is the rows that its place had in the last frame. A list that fills the screen by itself counts to `me.height - 7`, less its own head, as `draw()` of `Sheet` does. `text("")` holds an empty piece, and `text()` holds none.
@@ -76,7 +76,7 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 | what is computed again | `cache = types.SimpleNamespace(key=None, rows=[])`, and an attribute that you put on an `Act` or a `Said`, which lives as long as the window | until the file changes |
 
 A window of a kit sets one of its settings by `send("set", name="kits.NAME.KEY", value=.., place="person")`. That takes a moment, so what he chose stands by your own state until then.
-What the agent of your kit holds, such as a mode, reaches each window as a name in `held`: `"plan" in view.talk.state.get("held", [])`, as the kit `plan-mode` does. It stays after a compact.
+What the agent of your kit holds, such as a mode, reaches each window by its name in `held` alone: `"plan" in view.talk.state.get("held", [])`, as the kit `plan-mode` does. It stays after a compact, and `printed` keeps only the end of a long print.
 In the first frames after a restart `view.talk.acts` is still empty, so nothing seems to be open: empty no state there. `me.who`, `commands()` and `me.settings` are empty as long, also at a command typed right then, so take them as you draw. `view.talk.come` says that the session is here.
 `state()` holds what JSON can, and none of its fields is called `name`, which is its own argument: that takes the whole `window.py` of the kit off the page. It is kept once an attribute gets another value: `own.shut = [*own.shut, path]` is kept, and `own.shut.append(path)` is not. A field that a new version adds comes with its first value. Whether a view is open is asked of `keys.on`.
 A dict that `@on("row")` fills is empty after each save of the file, since no row comes twice. So take what was said from `view.talk.log` and `view.talk.acts`. One that you fill all the same hears older rows again with a page of the past, so a sign that something runs compares the rows.
