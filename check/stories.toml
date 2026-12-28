@@ -1347,10 +1347,10 @@ see I take that back: by hand, and not as decimals'''
 in-words = '''client window 9 | The list says for which session one waits and what one asks him, and a question of courtesy at the end of an answer is none that waits for him
 model say("Done.")
 say Go
+open 160x40
 begin kid
 begin two
 $ furb run kid 'pause()'; furb run two "ask(str, 'Which file?', 'kid')"
-open 160x40
 press two   waits for kid
 model say("Nine is over." + chr(10) + "Shall I take the next one?")
 say Nine
