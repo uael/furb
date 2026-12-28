@@ -25,7 +25,7 @@ Write what holds now, in plain words of your own, with the day. Keep his measure
 
 He names one fault of a thing today, and the next ones in the days after. So open the thing in the running product before you write, and look for a line that says the opposite.
 
-Then answer him in a few sentences: what you now hold, what you added to his words, and what you left out. He corrects a proposal in a second, where a question costs him a minute. When he cannot put it into words, go on with short questions until he agrees with what you understood.
+Then answer him in a few sentences: what you now hold, what you added to his words, and what you left out. When he cannot put it into words, go on with short questions until he agrees with what you understood.
 
 ## A story
 
@@ -42,7 +42,7 @@ lines = "At a limit the next account answers the same request, and nothing runs 
 - Cut it by what he can do, never by part or layer. Half of a story that he can use beats all of its first layer.
 - A line is one thing that he can see, true or false at a glance. "Accounts are handled well" is none.
 - Say nothing of how. A line that names a file, a function or a widget takes the choice from who knows better.
-- A line of quality has its measure: "within a second", "with no scroll". When he wants it better than others, read first what these do best and what their users hate, then take few lines, each one that a judge answers with yes or no on two images, a film or a number, and say what is left out on purpose.
+- A line of quality has its measure: "within a second", "with no scroll". When he wants it better than others, find who these are by counts and voices of this month, never from memory, read what they do best and what their users hate, then take few lines that a judge answers with yes or no on two images, a film or a number, and say what is left out on purpose.
 - When a story has more than ten lines, it is two. When a line stays open for days while others move, cut it smaller or say what blocks it.
 
 ## The order
@@ -65,18 +65,18 @@ How it looks and feels stands in the first rank of each plan, beside what works.
 - Look unasked for what holds up most others, and give that first, whatever its own weight. Look for the owner with too much and the one with nothing, who gets a number of the person that got worse and that no work holds.
 - Each round holds one work of the long run that somebody builds now. Hold what an agent found against the stories first, where most of it stands already, then make it a step of the work that ends its cause. It is a work of its own only when it has neither.
 - A work has the owner who can build it and steps that end it, from its first hour. One that waits in your own list has nobody, and one with no step, or with `each day` in a step, stays open for ever. While it waits for another work, answer yourself what its first step asks, such as what a maker allows and what that costs.
-- Before an item goes because another one covers it, name for each of its open steps the line that takes it.
+- Before an item goes because another one covers it, name for each of its open steps the line that takes it, and before it goes because nobody asked, seek its subject in all that he ever said.
 - Repair no red, make no release and take over no work of an owner: in that time nobody weighs.
 
 ## Whether it holds
 
-A line holds while its run ends well on the product of now.
+A line holds while its run ends well on the product of now. What was judged on a look that he refused since, or that was built anew, opens again.
 
 - Play each story of now yourself, as a person does: from the first screen, with real data, to the end that he cares about. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
 - Give two verdicts: does it work, and is it good.
 - For the look and the feel ask a fresh agent with the skills of that craft, since you see what you expect. Only a person says that he likes it.
-- Doubt a pass: write down first what would make you say no. A green story stands for its own words alone: five of 13 repairs fell one state beside it, at another agent in between, a new name or an open question.
+- Doubt a pass: write down first what would make you say no. A green story stands for its own words alone, so try one state beside it: another agent in between, a new name, an open question.
 - Tell a fault to the owner of its part: what he did, what he saw, what he should have seen. Then write it as a run that fails, so that nobody plays it by hand again.
 
 ## When you and an owner differ
