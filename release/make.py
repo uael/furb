@@ -31,9 +31,10 @@ def part(target, out):
   (out / "interpreter").mkdir(parents=True)
   shutil.copy2(ROOT / "target" / target / "release/furb", out)
   for name in ("interpreter.wasm", "library.json"): shutil.copy2(pathlib.Path.home() / ".cache/furb/interpreter" / name, out / "interpreter")
-  with tempfile.TemporaryDirectory() as at:  # and its compiled form, or each first start makes it, for seconds and on a full machine for a minute
-    ran(out / "furb", "repair", HOME=at, FURB_HOME=f"{at}/h", FURB_ROOT=str(ROOT), FURB_INTERPRETER=str(out / "interpreter"))
-    shutil.copy2(*pathlib.Path(at).rglob("*.cwasm"), out / "interpreter")
+  at = tempfile.mkdtemp()  # for its compiled form, or each first start makes it
+  ran(out / "furb", "repair", HOME=at, FURB_HOME=f"{at}/h", FURB_ROOT=str(ROOT), FURB_INTERPRETER=str(out / "interpreter"))
+  shutil.copy2(*pathlib.Path(at).rglob("*.cwasm"), out / "interpreter")
+  while os.path.exists(at): shutil.rmtree(at, ignore_errors=True)  # its daemon still writes there
   if target.endswith("-darwin"): app(out)
 
 def version(): return re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1]
@@ -63,7 +64,7 @@ def join(parts, out, at=""):
     return one
   for target in sorted(one for one in parts.iterdir() if one.is_dir()):
     archive = out / f"furb-{target.name}.tar.gz"
-    with tarfile.open(archive, "w:gz", compresslevel=1 if at else 9) as tar:  # what is unpacked here at once need not be small
+    with tarfile.open(archive, "w:gz", compresslevel=1 if at else 9) as tar:  # unpacked at once it need not be small
       for name, path in files.items() | {str(one.relative_to(target)): one for one in target.rglob("*") if one.is_file()}.items(): tar.add(path, name, filter=plain)
     sums.append(f"{hashlib.sha256(archive.read_bytes()).hexdigest()} {target.name}")
     print(f"{archive.name}: {archive.stat().st_size / 1e6:.1f} MB")
@@ -72,7 +73,7 @@ def join(parts, out, at=""):
   for mark, value in {"@FROM@": at or f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{version()}", "@NAME@": f"{version()}-{short}", "@SUMS@": "\n".join(sums)}.items(): script = script.replace(mark, value)
   (out / "install.sh").write_text(script)
 
-what, *words = sys.argv[1:] or [""]  # no match statement here, since the python3 of a Mac is 3.9
+what, *words = sys.argv[1:] or [""]  # no match, since a Mac has Python 3.9
 if what == "app" and words: app(pathlib.Path(words[0]).resolve(), *words[1:])
 elif what == "part" and len(words) == 2: part(words[0], pathlib.Path(words[1]).resolve())
 elif what == "join" and len(words) in (2, 3): join(pathlib.Path(words[0]).resolve(), pathlib.Path(words[1]).resolve(), *words[2:])
