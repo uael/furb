@@ -5764,6 +5764,17 @@ holds ls a && $KEEPS
 kill daemon
 holds/30 furb sessions && ! $KEEPS'''
 
+renamed = '''core real 9 | A kit with a new name keeps what he and his project set under an older one, and a change of his takes the older line away
+file ../h/kits/old/kit.toml name = "new"\nwas = ["older"]\n[settings]\na = { type = "number", default = 1 }\nb = { type = "number", default = 1 }\n
+file ../h/kits/old/agent.py def news(): return 1\n
+file .furb/furb.toml kits.older.a = 4\n
+$ printf '[kits.old]\na = 2\nb = 3\n[kits.new]\nb = 5\n' >> ../h/furb.toml
+do {"do": "set", "name": "trust", "value": true, "place": "project"}
+$ furb begin two && furb run two 'print(*kits["new"]["settings"].values(), "old" in kits)'
+see False 4 5 False
+set kits.new.b null
+$ furb begin three && furb run three 'print(*kits["new"]["settings"].values())'
+see False 4 1'''
 shown = '''core real 9 | A kit says of itself whether its verbs are shown from the start, he sets that for any of them, and its agent has it at once
 file ../h/kits/loud/kit.toml title = "Loud"\nabout = "It hums"\nshown = true\n
 file ../h/kits/loud/agent.py def hums(): return 1\n

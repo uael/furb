@@ -413,17 +413,24 @@ impl Site {
       let path = one.ok()?.path();
       path.join("kit.toml").exists().then(|| Some((path.file_name()?.to_str()?.to_owned(), path.clone())))?
     });
-    let folders: BTreeMap<String, PathBuf> = lie.chain(named(&joined)).collect();
-    let kits = folders.into_iter().map(|(name, folder)| {
+    let (mut kits, mut was) = (BTreeMap::new(), Vec::new());
+    for (lies, folder) in lie.chain(named(&joined)).collect::<BTreeMap<String, PathBuf>>() {
       // What came with the project runs from the copy to which he said yes, so nothing that changed or came since does.
       let folder = copies.get(&folder).cloned().unwrap_or(folder);
-      let says = self.said(&folder.join("kit.toml"), &mut waits).unwrap_or_default();
-      (name, (folder, settings::table(&says)))
-    }).collect();
+      let says = settings::table(&self.said(&folder.join("kit.toml"), &mut waits).unwrap_or_default());
+      let name = Some(settings::text(&says, "name")).filter(|name| names(name)).unwrap_or_else(|| lies.clone());
+      was.extend(says.get("was").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).chain([&*lies]).map(|was| (was.to_owned(), name.clone())));
+      // Of two with one name that one counts whose folder bears it.
+      if lies == name || !kits.contains_key(&name) {
+        kits.insert(name, (folder, says));
+      }
+    }
+    was.retain(|(was, _)| !kits.contains_key(was));
+    joined.renames(&was, &files);
     let known = settings::known(&kits);
     joined.judge(&known);
     joined.wrong.extend(waits);
-    let mut counts = Counts { joined, kits, known, broken: BTreeMap::new() };
+    let mut counts = Counts { joined, kits, was, known, broken: BTreeMap::new() };
     for (name, (file, line, why)) in counts.clashes(&root) {
       let Some((folder, _)) = counts.kits.get(&name) else { continue };
       // Who makes a kit writes one file after the other.
@@ -717,6 +724,8 @@ pub(crate) struct Counts {
   pub(crate) joined: Joined,
   /// Each kit by its name, with its folder and what its `kit.toml` says.
   pub(crate) kits: BTreeMap<String, (PathBuf, Value)>,
+  /// Each name that a kit had before, with the one that it has now.
+  pub(crate) was: Vec<(String, String)>,
   pub(crate) known: Vec<Setting>,
   broken: BTreeMap<String, String>,
 }
@@ -856,10 +865,12 @@ fn named(joined: &Joined) -> BTreeMap<String, PathBuf> {
     let (name, (from, file, _)) = (key.strip_prefix("kits.")?.strip_suffix(".from")?, said.last()?);
     let near = file.parent().map(|near| if near.ends_with(".furb") { near.parent().unwrap_or(near) } else { near })?;
     let folder = near.join(his(from.as_str()?));
-    // The name becomes a folder of its copy, so it is none that leads out of there.
-    (folder.join("kit.toml").exists() && !name.starts_with('.') && !name.contains('/')).then(|| (name.to_owned(), folder.clone()))
+    (folder.join("kit.toml").exists() && names(name)).then(|| (name.to_owned(), folder.clone()))
   }).collect()
 }
+
+/// Whether a kit can have a name. It becomes a folder of its copy, so it is none that leads out of there.
+fn names(name: &str) -> bool { !name.is_empty() && !name.starts_with('.') && !name.contains('/') }
 
 /// Which sessions there are, in one file. What a session is stands in its own log.
 pub(crate) struct Index(Connection);

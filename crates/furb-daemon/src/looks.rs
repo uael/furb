@@ -4,7 +4,7 @@ use crate::{paths::paths, settings::{secret, set as write}, site::{Counts, Info,
 use furb_log::{Fault, Log, Result};
 use furb_machine::At as _;
 use furb_machine::files::digest;
-use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Settings, Spoken, Told, What};
+use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Setting, Settings, Spoken, Told, What};
 use serde_json::{Value, json};
 use std::{fs, path::{Path, PathBuf}};
 
@@ -139,12 +139,17 @@ pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Sc
     site.trust(info, value.as_bool().unwrap_or(false))?;
     return Ok(value.clone());
   }
-  let known = site.counts(info).known;
+  let Counts { known, was, .. } = site.counts(info);
   let setting = known.iter().find(|one| one.key == name).ok_or_else(|| Fault(format!("no setting is named {name}")))?;
   if place == Scope::Project && let Some(file) = site.waits(info) {
     return Err(Fault(format!("{} waits for your yes, since it came with the project, and this would say it unread. Read it and say yes by the setting trust, or set {name} in the place private, for yourself alone", file.display())));
   }
-  site.holds(&path, &write(&path, setting, value)?);
+  let mut text = write(&path, setting, value)?;
+  // The line of an older name goes, or it would count again behind a null.
+  for (was, rest) in was.iter().filter_map(|(was, now)| Some((was, name.strip_prefix(&format!("kits.{now}."))?))) {
+    text = write(&path, &Setting { key: format!("kits.{was}.{rest}"), ..setting.clone() }, &Value::Null)?;
+  }
+  site.holds(&path, &text);
   site.moves_on();
   if place == Scope::Project {
     // All else in it has his yes, and this line he wrote himself.

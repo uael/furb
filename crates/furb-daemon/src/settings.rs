@@ -177,6 +177,19 @@ pub(crate) fn table(text: &str) -> Value { Document::parse(text).map_or_else(|_|
 impl Joined {
   pub(crate) fn get(&self, key: &str) -> Option<Value> { self.keys.get(key)?.last().map(|(value, ..)| value.clone()) }
 
+  /// What a file says of a kit by a name that it had before counts for the one that it has now, whose own line wins in the same file.
+  pub(crate) fn renames(&mut self, was: &[(String, String)], files: &[PathBuf]) {
+    for (was, name) in was {
+      let was = format!("kits.{was}.");
+      for (key, mut said) in self.keys.extract_if(was.clone().., |key, _| key.starts_with(&was)).collect::<Vec<_>>() {
+        let now = self.keys.entry(key.replacen(&was, &format!("kits.{name}."), 1)).or_default();
+        said.append(now);
+        said.sort_by_key(|(_, path, _)| files.iter().position(|one| one == path));
+        *now = said;
+      }
+    }
+  }
+
   /// Takes each line out that says nothing, and keeps why.
   pub(crate) fn judge(&mut self, known: &[Setting]) {
     let Self { keys, wrong } = self;
