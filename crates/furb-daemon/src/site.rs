@@ -703,7 +703,6 @@ pub(crate) struct Counts {
   /// Each kit by its name, with its folder and what its `kit.toml` says.
   pub(crate) kits: BTreeMap<String, (PathBuf, Value)>,
   pub(crate) known: Vec<Setting>,
-  /// The kits that cannot be on, and why.
   broken: BTreeMap<String, String>,
 }
 
@@ -785,7 +784,6 @@ impl Counts {
 /// The digest of the kit in each folder, with the version for which it holds, and its files.
 type Marks = BTreeMap<PathBuf, (u64, String, Vec<PathBuf>)>;
 
-/// What loads a kit in an agent.
 pub(crate) struct Load {
   pub(crate) name: String,
   code: String,
@@ -798,7 +796,6 @@ pub(crate) struct Load {
 }
 
 impl Load {
-  /// The line that loads it whole.
   pub(crate) fn whole(&self) -> String { self.line(&json!(self.code).to_string(), "") }
 
   /// The line that gives other settings to the copy that an agent has. One that a newer text knows no more stays for it.

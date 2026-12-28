@@ -96,7 +96,6 @@ pub(crate) struct On<'a> {
 #[derive(Default)]
 pub(crate) struct Stepped {
   pub(crate) stand: Stand,
-  /// What a face draws of it.
   pub(crate) rows: Vec<Row>,
   /// The key and the row of what has its place in the log, and whether it had it before.
   pub(crate) kept: Vec<(String, i64, bool)>,

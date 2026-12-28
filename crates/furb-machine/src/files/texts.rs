@@ -124,10 +124,9 @@ fn lost(at: &Path) -> String { format!("A text of someone else lost its place th
 #[cfg(test)]
 #[expect(clippy::unwrap_used, reason = "a test ends at the first thing that is not so")]
 mod tests {
-  use super::{Outcome, digest};
+  use super::{Outcome, Put, Write, digest};
   use std::{env, fs, path::{Path, PathBuf}, process};
 
-  /// Where a write notes how far it came.
   fn note(mark: &str) -> PathBuf {
     let notes = env::temp_dir().join(format!("furb-notes-{}", process::id()));
     fs::create_dir_all(&notes).unwrap();
@@ -166,6 +165,10 @@ mod tests {
       assert_eq!(write(&file, "a.txt", "a\nb\nc\n", "A\nb\nc\n", "kill").unwrap().unwrap(), then.replace("\r\n", "\n"));
       assert_eq!((is().as_str(), fs::read_dir(&own).unwrap().count()), (then, 1));
     }
+    // What came meanwhile is found before the two change places, for which a note would stand.
+    fs::write(&file, "z").unwrap();
+    assert!(matches!(Write::new(&file, Some(&digest(b"a")), &digest(b"b"), "late", &note("late")).put("b"), Ok(Put::Other)));
+    assert!(!note("late").exists());
     fs::remove_dir_all(own).unwrap();
   }
 }

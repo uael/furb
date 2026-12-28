@@ -15,7 +15,6 @@ const HANGS: &str = "the daemon has not answered for 5 seconds. One of a new bui
 
 const NOBODY: &str = "Nobody looks at furb now, and a script waits for you. Decide by yourself, or tell it what only a person can decide";
 
-/// What comes while a command waits.
 enum Comes {
   Told(Told),
   Typed(String),

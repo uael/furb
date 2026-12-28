@@ -1875,6 +1875,11 @@ in two: run t = await read("f")\nfor n in range(10, 50): t = await write(t.repla
 kills 12
 holds/60 test $(grep -c new f) = 80
 holds test $(wc -l < f) = 80'''
+renamed = '''core real 9 | A session that gets another name while it begins has it, and who gave it hears no fault, also when furb is killed then
+run for n in range(30):\n  one = await call("furb", {"do": "begin", "folder": me.cwd, "name": f"helper{n}"})\n  await call("furb", {"do": "name", "in": one["name"], "name": f"door{n}"})\nprint("all " + "over")
+kills 20
+holds/60 furb log main | grep -q 'all over'
+holds test $(furb sessions --json | grep -o '"door' | wc -l) = 30'''
 later = '''dx real 9 | A session of a newer furb stays as it is, and the furb of before says why it does not open
 $ furb begin one; furb ask one Hello
 see heard: Hello

@@ -273,7 +273,6 @@ mod system {
   /// The memory that would come back with its end, also what the system pressed together or wrote to the disk.
   pub(super) fn held(id: Pid) -> u64 { used(id).map_or(0, |one| one.ri_phys_footprint) }
 
-  /// How long it ran.
   pub(super) fn ran(id: Pid) -> Option<u64> { used(id).map(|one| one.ri_user_time + one.ri_system_time) }
 
   #[expect(unsafe_code, reason = "no safe call tells what another process used")]

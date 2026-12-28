@@ -25,12 +25,10 @@ pub(crate) fn opened(site: &Site, info: &Info, after: Option<i64>, most: usize, 
   read().unwrap_or_else(|_| (Page { session: info.id.clone(), rows: Vec::new(), first: true }, None))
 }
 
-/// For whom a look is, and where.
 #[derive(Default)]
 pub(crate) struct Of {
   /// The session, or an empty one for the person himself.
   pub(crate) info: Info,
-  /// The folder in which its next command runs.
   pub(crate) cwd: PathBuf,
   pub(crate) row: i64,
   /// Whether a person has it open, or asks himself, so it goes before those of all others.

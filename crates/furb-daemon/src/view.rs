@@ -18,7 +18,6 @@ pub(crate) fn cut(text: &str, end: bool, left: &mut u64, most: usize) -> String 
   if end { text.get(text.ceil_char_boundary(over)..) } else { text.get(..text.floor_char_boundary(most)) }.unwrap_or_default().to_owned()
 }
 
-/// A value with each long text in it cut.
 fn short(value: &Value, left: &mut u64, most: usize) -> Value {
   match value {
     Value::String(text) => Value::String(cut(text, false, left, most)),

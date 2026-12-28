@@ -54,9 +54,13 @@ impl<'a> Write<'a> {
   pub(crate) fn put(&self, text: &str) -> io::Result<Put> {
     self.path.parent().map_or(Ok(()), fs::create_dir_all)?;
     let turn = turn(&self.path)?;
+    // Only another program can change it from here on. Exchanged with no such look, a kill left the lines of another agent beside, and his next write went
+    // on without them.
+    if held(&self.path)?.as_deref() != self.before {
+      return Ok(Put::Other);
+    }
     if self.before == Some(self.after) {
-      let same = held(&self.path)?.as_deref() == self.before;
-      return Ok(if same { Put::Stands } else { Put::Other });
+      return Ok(Put::Stands);
     }
     lay(&self.path, &self.part, text.as_bytes())?;
     if self.note.with_extension("stop").exists() {

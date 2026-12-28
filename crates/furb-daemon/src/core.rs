@@ -63,7 +63,6 @@ pub(crate) enum Happened {
   Begun { whom: Whom, key: String, chosen: String, info: Info, project: PathBuf, copy: bool },
   Answered { whom: Whom, told: Told },
   Watched(Box<Watched>),
-  /// Somebody changed a setting, so a look is due.
   Due,
   Offers(Offers),
   Tick,
@@ -108,7 +107,6 @@ pub(crate) enum Act {
   Spare(String),
   /// Takes away what a session left on the disk for no use. Of one that is `over`, which no thread has meanwhile, its log alone stays.
   Tidy { info: Info, stand: Stand, over: bool },
-  /// Asks the providers how their accounts stand.
   Offers,
   Login { face: u64, key: String, service: String, name: String },
   Types { face: u64, key: String, of: String, text: String },
@@ -211,7 +209,6 @@ pub(crate) struct Limits {
   pub(crate) full: bool,
 }
 
-/// What somebody waits for who sent a line.
 struct Waits {
   whom: Whom,
   key: String,
@@ -232,9 +229,7 @@ pub(crate) struct Core {
   waits: BTreeMap<String, Waits>,
   /// When it looked last whether a setting or a kit changed.
   looked: f64,
-  /// When it asked last how the accounts stand.
   offered: f64,
-  /// When it looked last for what nobody uses.
   tidied: f64,
   kits: Vec<Kit>,
   accounts: Vec<Account>,
@@ -244,7 +239,6 @@ pub(crate) struct Core {
   gone: BTreeMap<String, f64>,
   /// The program that a restart would take, when it is another one.
   newer: Option<String>,
-  /// The people as the faces know them.
   shown: Vec<Person>,
   acts: Vec<Act>,
 }
@@ -754,7 +748,9 @@ impl Core {
     let looks = one.faces.keys().filter_map(|face| self.faces.get(face)).any(|face| now < face.here + HERE);
     let (later, until) = (one.later.take(), now + if looks { HERE } else { STAYS });
     let heard: BTreeSet<String> = one.stand.words.symmetric_difference(&stand.words).map(|(from, _)| from.clone()).collect();
-    one.stand = stand;
+    if mem::replace(&mut one.stand, stand).row == 0 {
+      self.acts.push(Act::Put(one.info.clone()));
+    }
     if let Some(kits) = kits {
       one.commands = commands(&kits);
     }
@@ -1336,12 +1332,15 @@ impl Core {
         let name = self.free(&name, &project, &id);
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
         // A window sends the name of its place at each start, and a kit that hears it sends it back: once 107 times in ten seconds.
-        if one.info.name == name {
+        if one.info.name == name && one.stand.name == name {
           self.took(whom, key);
           return Ok(());
         }
         one.info.name.clone_from(&name);
-        self.acts.push(Act::Put(one.info.clone()));
+        // Until its birth is whole no log says how it was called, so the index does, for who asks again after a kill.
+        if one.stand.row > 0 {
+          self.acts.push(Act::Put(one.info.clone()));
+        }
         self.speaks(&id, whom, key, full, json!(["set", format!("me.name = {}", json!(name))]), false, false);
       }
       What::End => {

@@ -246,5 +246,4 @@ impl Joined {
 /// The text under a key of this, or an empty one.
 pub(crate) fn text(of: &Value, key: impl Index) -> String { of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned() }
 
-/// What stands under a key of this, by name.
 pub(crate) fn each<'a>(of: &'a Value, key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> { of.get(key).and_then(Value::as_object).into_iter().flatten() }
