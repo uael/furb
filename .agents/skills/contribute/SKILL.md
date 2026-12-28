@@ -5,7 +5,7 @@ description: Use before you commit, build or play a long check in the folder of 
 
 # A change of furb beside the open work of others
 
-All owners edit one folder on `main`, so what you change is open for all at once, and a half edit of yours stops their builds. The root `AGENTS.md` says the way of a change, the pages of the owners who has what, `testing` which check answers what, `where-it-stands` what to tell a person.
+All owners edit one folder on `main`, so a half edit of yours stops their builds. The root `AGENTS.md` says the way of a change, the pages of the owners who has what, `testing` which check answers what, `where-it-stands` what to tell a person.
 
 ## Commit
 
@@ -13,7 +13,7 @@ All owners edit one folder on `main`, so what you change is open for all at once
 - `git commit -m '<title>' -- <path>..` commits these paths alone, as they stand at that moment, with the open lines of others in them. Read `git diff HEAD -- <path>` first: he may build the very same thing.
 - **When another has open lines in your file**, commit yours alone: `python3 -B .agents/skills/contribute/commit.py '<title>' <path>:<from>-<to> <path>:<name> <path>`, where a name is a definition of a Python file, or a story as `sessions.folds`. It has an index of its own and tries again when somebody was first. Put a new row three unchanged lines away from his, leave out each cut that you do not need, and look for the other half of his change: a key that he renamed in a list broke the program that reads it. When both changed the same lines, he commits first and leaves the file closed until he sees your commit.
 - What no build reads is committed apart from Rust, but both sides of a contract go in one commit. A story of `check/stories.toml` goes right after the Rust that it speaks of.
-- Above a bound the hook refuses a commit that adds, and never one that takes away. Ask before a long proof: `uv run -q check/bounds.py`, or for some paths `export GIT_INDEX_FILE=$TMPDIR/idx; git read-tree HEAD; git add -- <paths>; sh check/hooks/pre-commit`. Free lines are gone within minutes, so let one program play the proof, ask the hook and commit.
+- Above a bound, where a row counts once for each 140 signs, the hook refuses a commit that adds, and never one that takes away. Ask before a long proof: `uv run -q check/bounds.py`, or for some paths `export GIT_INDEX_FILE=$TMPDIR/idx; git read-tree HEAD; git add -- <paths>; sh check/hooks/pre-commit`. Free lines are gone within minutes, so let one program play the proof, ask the hook and commit.
 - Write what others write too by `write()` right after a read, and never by a script that holds an older text.
 - A new file needs `git add` first. While another commit holds `.git/index.lock`, or git says `cannot lock ref`, try again after some seconds, and never take that file away, though git says to. A file that is there and that `git status` calls deleted was committed by an index of its own: `git reset -q -- <it>`, or the next commit deletes it.
 
