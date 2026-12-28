@@ -3708,8 +3708,7 @@ see What should we work on
 press commands
 see /find'''
 claude-code = '''engine window 9 | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
-$ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile; echo '#!/bin/sh' > ../claude; chmod +x ../claude
-holds test -x ../python3
+$ echo '#!/bin/sh' > ../claude; chmod +x ../claude; $HUB
 $ mkdir ../them/uael && cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
 $ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > ../h/furb.toml
 open 100x40
@@ -5468,8 +5467,7 @@ gone/3 a new version
 see keep this
 see wrong'''
 store = '''kits window 9 | He finds the kits of others in one list, installs one, and a newer one comes only after his yes with his own change kept
-$ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
-holds/20 test -x ../python3
+$ $HUB
 $ printf '[kits.hail]\non = false\n' >> ../h/furb.toml
 open 120x40
 wait 1
@@ -5491,8 +5489,7 @@ type /store
 key enter
 see Installed'''
 cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
-$ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
-holds test -x ../python3
+$ $HUB
 $ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
 open 90x30
 wait 1
@@ -5503,8 +5500,7 @@ press Install it
 see not done: ValueError: no net
 gone is on. /uninstall'''
 late = '''kits window 6 | On a slow machine his list says that it still looks for what he installed, and shows it as soon as it knows
-$ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
-holds/40 test -x ../python3
+$ $HUB
 $ git init -q ../h/kits/rain; echo 'title = "Rain"' > ../h/kits/rain/kit.toml; git -C ../h/kits/rain remote add origin https://github.com/them/furb-rain
 $ mv ../python3 ../real; printf '%s\n' '#!/bin/sh' 'd=$(dirname "$0")' 'case "$*" in *json.load*) said=$(cat); case "$said" in *\"here\"*) mkdir "$d/once" 2>/dev/null && until test -e "$d/go"; do sleep 0.2; done;; esac; printf %s "$said" | "$d/real" "$@";; *) exec "$d/real" "$@";; esac' > ../python3; chmod +x ../python3
 open 100x40

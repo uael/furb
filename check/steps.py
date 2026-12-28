@@ -2,6 +2,7 @@
 import re
 
 LONG = {  # what several stories say in the same words
+  "$HUB": "python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile\nholds/40 test -x ../python3",
   "$TAKEN": r'''(python3 -c 'import fcntl, os, time; open("asks", "w"); fcntl.flock(os.open("../h/lock", os.O_RDWR), 2); open("held", "w"); [time.sleep(0.1) for _ in iter(lambda: os.path.exists("go"), True)]' > /dev/null 2>&1 &); until test -e asks; do sleep 0.1; done; for n in $(seq 99); do kill -9 $DAEMON; sleep 0.2; test ! -e held || break; done''',
   "$TORN": r'''printf '\ndef unpack(*_): raise ValueError("torn state")\nvars(furb).update(unpack=unpack)\n' >> $text\nsleep 3\nfurb run one 'forget([], "all of it")'\nsleep 3\nfurb run one 'print("kept is", kept + 1)'\nfurb ask one "Still there?"\nsleep 1; furb log one''',
   "$FAR": r'''$BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"''',
