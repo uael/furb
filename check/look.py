@@ -3,10 +3,10 @@ behind `open` and in front of the steps judges how it goes from one image to the
 
 uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py [KIT] 'open 70x28' 'wait 1' look 'type /branches' 'key enter' 'png /tmp/a.png' past
 KIT is a folder with a kit.toml, wherever it lies: it is on beside the kits of furb. `past` prints what the model read last. The steps stand at the top of check/play.py, and the model says "heard: .." unless a step `model` gives its program."""
-import functools, os, pathlib, re, sys, time
+import functools, os, pathlib, pwd, re, sys, time
 import motion, play
 
-FONTS = "~/.cache/furb-v2/fonts/JetBrainsMono-{}.ttf ~/Library/Fonts/JetBrainsMono-{}.ttf /Library/Fonts/JetBrainsMono-{}.ttf /System/Library/Fonts/Menlo.ttc /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf".split()
+FONTS = "~/.cache/furb/fonts/JetBrainsMono-{}.ttf ~/Library/Fonts/JetBrainsMono-{}.ttf /Library/Fonts/JetBrainsMono-{}.ttf /System/Library/Fonts/Menlo.ttc /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf".split()
 REST = ["/System/Library/Fonts/Menlo.ttc", "/System/Library/Fonts/Apple Symbols.ttf", "/System/Library/Fonts/Hiragino Sans GB.ttc", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"]
 EMOJI = "/System/Library/Fonts/Apple Color Emoji.ttc"
 NAMED = dict(zip("black red green brown blue magenta cyan white".split(), "1d1f21 cc6666 b5bd68 f0c674 81a2be b294bb 8abeb7 c5c8c6".split()))
@@ -16,7 +16,7 @@ def font(at, size=50, weight=0):
   """The first font of the machine for at=0, and those that lend it a sign after it. 50 gives JetBrains Mono cells of whole pixels, so its boxes meet."""
   from PIL import ImageFont
   if at: return ImageFont.truetype(REST[at - 1], size)
-  path = next(one for one in (os.path.expanduser(one).format(("Regular", "Bold", "Italic")[weight]) for one in FONTS) if os.path.exists(one))
+  path = next(one for one in (one.replace("~", pwd.getpwuid(os.getuid()).pw_dir).format(("Regular", "Bold", "Italic")[weight]) for one in FONTS) if os.path.exists(one))  # the home of the person, since that behind the door is new
   return ImageFont.truetype(path, size, index=weight if path.endswith("ttc") else 0)
 
 @functools.cache
