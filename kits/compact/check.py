@@ -38,7 +38,7 @@ def goes_on(w):
   w.go(f"answer(42, {w.state['asks'][0]!r})")
   assert "is no answer" in w.past()
   chosen(w)
-  assert w.replies() and "again more" in w.read and "a person a word" in w.read and "is no answer" not in w.past()
+  assert w.replies() and "again more" in w.read and "a person a say()" in w.read and "is no answer" not in w.past()
 
 def finds(w):
   """After /clear nothing of before is in the past, and what it seeks there is not hidden by the question about it, nor by its own search"""

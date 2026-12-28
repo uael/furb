@@ -25,7 +25,7 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 | A fault of a hook that comes at each event | It is told once, while it stands in the past | 90. Each time (0): one name that a kit bound twice stood 98 times in two short sessions |
 | A statement that raises before it waited | Each call that it made is taken back, since the host starts none before the step is over | 88. Only names are looked up first (60): a value of a wrong type raises just as late |
 | The name of a call | It is bound to the call, until the next compact | 85. Only a call that the program named (50): what a later reply wants to await has no name there |
-| Words of a person that wait while the agent owes an ask | The turn says `a person a word`, and a `say()` of the reply that read them answers all of them | 88. The turn names none (45): Haiku lost a question in 9 of 14 runs, and in 2 of 20 with them |
+| Words of a person that wait while the agent owes an ask | The turn says `a person a say()`, and a `say()` of the reply that read them answers all of them | 88. The turn names none (45): Haiku lost a question in 9 of 14 runs, and in 2 of 20 with them |
 | Which exit codes are no failure | A rule of the folder says it once, in words, and each agent writes `ok=` | 84. A setting for a command (45): the program that one reads then says nothing of a failure that it passes over |
 
 What the model must see of this, beside the code itself:
@@ -61,7 +61,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | Its `FIRST` names each value and the def that gives it | 84. A setting (50): each agent then has to be told |
 
-It stands there for the cache, for the origin of each text and for the form of a reply: with a look, with a solved task and with none, haiku and sonnet took 17 to 24 replies alike. Haiku put its thoughts before the program somewhat more often, so the text of the engine says that a thought is a comment.
+It stands there for the cache, for the origin of each text and for the form of a reply: with a look, with a solved task and with none, haiku and sonnet took 17 to 24 replies alike. Haiku put its thoughts before the program somewhat more often, so the text of the engine says what a comment is for: what a step does. Until 29 December it asked for the thought itself there, and Claude stopped 48 of 5,659 replies that began with 200 letters of one, and 30 of 24,983 with less.
 
 ## Compaction
 
@@ -95,7 +95,7 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | `create_task()` of a call | It is the fault of Python, `a coroutine was expected`, and the call is taken back | It gives the call, which runs already (90) |
 | A reply in words alone | `ask.py` makes it a `say()` | A fault (60): a plain question is paid twice |
 | What tells the date and the time that passed | The line of each turn, and the kit memory after an hour in which nobody spoke | The system text (0): the cache is lost |
-| Replies that do nothing | After each fourth in a row that brought nothing new the people are asked, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came. One that reached no model is not tried again. What a maker refuses goes out once more, with the refusal in the past, since 8 of 11 went through so, and a second time in a row it ends, 90 | Never again (40) stops the 8, four times (30) helped one |
+| Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one |
 
 The kit memory keeps a text only to compare the next change with it, beside the row of the past that has it, and what stands there at a new start is not told again.
 

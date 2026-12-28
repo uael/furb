@@ -8,14 +8,14 @@ from kernel import literal, names, share, source
 MARK = sys._getframe().f_code.co_filename
 PLACES = "__builtins__", "names", "verbs", "transcript", "history", "seen", "running", "kits", "more_kits", "texts", "hooks", "asks", "news", "held", "calls"  # the last four cross
 
-def place(at): return furb.kits.get(at) or vars(importlib.import_module(at))
+def place(at, name="__name__"): return kit if name in (kit := furb.kits.get(at, ())) else vars(importlib.import_module(at))
 
 def found(at, path):
   first, *rest = path.split(".")
-  return functools.reduce(getattr, rest, place(at)[first])
+  return functools.reduce(getattr, rest, place(at, first)[first])
 
 def stands(x, name=""):
-  """Where a def or a class is found by its name, when it is no one of the agent."""
+  """The place of a def or a class that is no one of the agent."""
   at = getattr(x, "__module__", None) or "builtins", name or getattr(x, "__qualname__", "")
   try: return at if at[0] != "__main__" and found(*at) is x else None
   except Exception: return None
@@ -37,7 +37,7 @@ def matched(how, text, lo, hi, regs): return next(m for f, at in ((how.search, l
 def variable(kind, name, limits=(), more={}): return eval("kind(name, *limits, **more)", names, locals())  # which takes the module that calls it
 
 def ends(one, value, fault):
-  if isinstance(fault, asyncio.CancelledError): asyncio.Future.cancel(one)
+  if isinstance(fault, asyncio.CancelledError): furb.Future.cancel(one)
   else: one.set_exception(fault) if fault else one.set_result(value)
   one.cancelled() or one.exception()  # which reads it, or its end is told as a fault
   return one
@@ -89,7 +89,7 @@ def grows(one, state):
   for k, v in (slots or {}).items(): object.__setattr__(one, k, v)
 
 class Place:
-  """One of PLACES, for the new memory to have its own there. It goes through the stream, since an unpickler forgets a memo that is given to it."""
+  """One of PLACES, for the new memory to have its own. It goes through the stream, since an unpickler forgets a memo given to it."""
   def __init__(self, name): self.name = name
   def __reduce__(self): return found, ("furb", self.name)
 
@@ -99,7 +99,8 @@ def of_def(x):
   if at := stands(x): return found, at
   space, state = x.__globals__, {k: getattr(x, k) for k in ("__defaults__", "__kwdefaults__", "__doc__", "__module__", "__qualname__", "__type_params__", "__annotate__")} | {"__dict__": vars(x)}
   if not x.__annotate__ and x.__annotations__: state["__annotations__"] = x.__annotations__
-  try: space = at if place(at := space.get("__name__")) is space else space
+  at = space.get("__name__")
+  try: space = at if "below" in space or place(at) is space else space  # of a kit
   except Exception: pass
   return function, (x.__code__, space, x.__name__, x.__closure__), state, None, None, fills
 
@@ -142,11 +143,10 @@ HOW = {
   types.MappingProxyType: lambda x: (types.MappingProxyType, (gc.get_referents(x)[0],)),
   functools._lru_cache_wrapper: lambda x: (cached, (x.__wrapped__, *x.cache_parameters().values())),
   weakref.ref: lambda x: (weakref.ref, (set() if x() is None else x(), x.__callback__)),
-  weakref.WeakSet: lambda x: (weakref.WeakSet, (list(x),)),
   re.Match: lambda x: (matched, (x.re, x.string, x.pos, x.endpos, x.regs)),
   itertools.count: lambda x: (itertools.count, at if isinstance(at := ast.literal_eval(repr(x)[5:]), tuple) else (at,)),
-} | dict.fromkeys((classmethod, staticmethod), lambda x: (type(x), (x.__func__,))) | dict.fromkeys((weakref.WeakKeyDictionary, weakref.WeakValueDictionary), lambda x: (type(x), (dict(x),))
-) | dict.fromkeys(map(type, ({}.keys(), {}.values(), {}.items())), of_view) | dict.fromkeys((typing.TypeVar, typing.ParamSpec, typing.TypeVarTuple), of_mark)
+  typing.TypeVar: of_mark,
+} | dict.fromkeys((classmethod, staticmethod), lambda x: (type(x), (x.__func__,))) | dict.fromkeys(map(type, ({}.keys(), {}.values(), {}.items())), of_view)
 
 class Pickler(pickle.Pickler):
   def __init__(self, to):
@@ -178,7 +178,7 @@ class Pickler(pickle.Pickler):
 
   def other(self, x):
     kind = type(x)
-    if isinstance(x, asyncio.Future):
+    if asyncio.isfuture(x):
       if not isinstance(x, furb.Call) and not x.done(): return self.gone(x)
       fault = x.done() and (asyncio.CancelledError() if x.cancelled() else x.exception())
       end = (None if fault else x.result(), fault) if x.done() else ()
@@ -208,12 +208,12 @@ def head(k, v):
 def tells(k, v):
   try:
     if isinstance(v, (type, types.FunctionType)) and v.__module__ == "__main__" and v.__qualname__ == k: return head(k, v)
-    if plain(v) and len(text := repr(v)) < 300: return f"{k} = {literal(v)}"
+    if plain(v) and len(repr(v)) < 300: return f"{k} = {literal(v)}"
     return f"{k}: {type(v).__name__}  # {len(v)} long"
   except Exception: return f"{k}: {type(v).__name__}"
 
 def pack():
-  """All names as one graph: its head, and the part of each. They are empty when one cannot cross."""
+  """All names as one graph: its head, and the part of each, all empty when one cannot cross."""
   own = {k: v for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())] if k[:2] != "__" and k != "_" and not (isinstance(v, furb.Call) and v.done() and k == v.id)}
   p = Pickler(f := io.BytesIO())
   p.dump((importlib.util.MAGIC_NUMBER, [type(all := vars(furb)[k])(all) for k in PLACES[-4:]]))
@@ -222,10 +222,11 @@ def pack():
     try: p.dump(v)
     except Exception as why: p.lost[p.name] = repr(why)
     ends.append(f.tell())
-  if p.lost: furb.tell("furb", f"You go on in the memory of before with all that you had, since a new one cannot take these: {', '.join(f'{k} ({why})' for k, why in p.lost.items())}. Once you `del` them, the next cut brings the newest furb")
+  if p.lost: furb.tell("furb", f"You go on in the memory of before, since a new one cannot take these: {', '.join(f'{k} ({why})' for k, why in p.lost.items())}. Once you `del` them, the next cut brings the newest furb")
   told = [k for k, v in own.items() if k[:3] != "me." and not isinstance(v, furb.Call)] if not furb.me.sent else []  # a past that was not cut holds them
-  old = told[:-60]
-  lines = [f"# {len(old)} older names are bound too: {', '.join(old[-300:])}"] * bool(old) + [tells(k, own[k]) for k in told[-60:]]
+  read = [{*re.findall(r"\w+", source(id))} for id in linecache.cache if id[:5] == "reply"]
+  late = [k for n, k in enumerate(told, 60) if n >= len(told) or sum(k in one for one in read) > 1]
+  lines = bool(n := len(told) - len(late)) * [f"# {n} older names are in globals()"] + [tells(k, own[k]) for k in late]
   head, *parts = ("" if p.lost else base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
   return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or t[0] != "first"])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK  # kits read it
 

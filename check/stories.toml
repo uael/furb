@@ -4,12 +4,6 @@
 # Who holds a story owns that part, and any other name is a kit outside. An owner who sees a play that is wrong, or has a smaller one, tells dx.
 
 [work-day]
-two-folders = '''engine real 3 | A folder that the agent sets starts where it stands, as cd does, so it works in two projects from one session
-file shop/a.txt first\n
-file clock/b.txt second\n
-model me.cwd = "shop"\none = await read("a.txt")\nme.cwd = "../clock"\nsay(str(one) + str(await read("b.txt")) + "from " + me.cwd.split("/")[-1])
-say Go
-see first second from clock'''
 answers-whole = '''engine model 9 | A text that he asks for stands in the answer whole, and no word says that it stands elsewhere'''
 ask = '''client window 1 | He asks for a change, reads what was done, and opens the command that failed
 model await bash("echo fine; ls not-there", ok=None)\nawait bash("exit 3")
@@ -33,20 +27,17 @@ send /rename blue moon
 log main 'heard: Hello'
 holds furb sessions | grep "blue moon"'''
 repair = '''engine model 9 | A real model repairs a fault, runs its test and a slow command, and three kills on the way cost nothing'''
-beside = '''engine real 1 | What he says while a command or a program runs is answered at once, and that work goes on
-model await bash("sleep 4; echo x")\nsay("long over")
-say Begin
-state sleep 4
-say Quick
-see/3 heard: Quick
-see long over'''
-goes-on = '''engine real 1 | What he adds while the agent has thought for long is answered at once, and that thought goes on
-model pause 20\nsay("the long thought")
+beside = '''engine real 1 | What he says while the agent has thought for long, or while its program runs, is answered at once, and that thought and that program go on
+model pause 20\nsay("the long thought")\nawait bash("sleep 4; echo x")\nsay("long over")
 say Paint the roof
 read Paint the roof
 wait 11
 said Quick
-see the long thought'''
+see the long thought
+state sleep 4
+say Twice
+see/3 heard: Twice
+see long over'''
 not-that = '''engine real 1 | A word that comes while the agent thinks is read before that thought does anything, so a not yet comes in time
 model pause 18\nbash("touch pushed")
 say Push it
@@ -270,14 +261,6 @@ key esc
 see/9 It went on after
 gone Waiting for you
 gone Sign in again'''
-back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
-try home "a=$(yes 'status 529 Overloaded' | head -99)"
-go
-see no reply
-$ echo 'text say("it is back")' > ../h/plays/a
-window 1
-see/40 it is back
-gone no reply'''
 safe = '''engine real 9 | Nothing that furb does puts his account at risk with its provider
 try home 'a=text say("heard")\n'
 say Go
@@ -440,12 +423,12 @@ unasked = '''engine window 9 | When no model could be asked he reads why, and ea
 model*2 done no such account
 model say("It goes on")
 go
-see/20 No model answers: no such account. How do I go on?
+see/20 No model answers: no such account. How do I go on
 wait 1
 send yes
 wait 2
 gone It goes on
-see No model answers: no such account. How do I go on?
+see no such account. How do I go on
 send yes
 see/20 It goes on'''
 cause = '''client window 1 | At each reply he can see what made the model be asked, and what is still open
@@ -500,7 +483,7 @@ see say("never")
 raw say\("never"\)'''
 
 [pauses]
-more = '''engine engine 3 | After a pause his agent knows that a program which still waits goes on, and from where, so it does not write it again
+more = '''engine engine 3 | /pause holds the agent: what runs may end, and nothing begins until /resume. Then it knows that a program which still waits goes on, and from where, so it does not write it again
 model await bash("sleep 6.3")\nx = 1\nsay("through")
 model say("soon")
 say Go
@@ -514,14 +497,6 @@ run resume()
 see soon
 read (goes on from line 1), bash
 see/20 through'''
-agent = '''engine real 3 | /pause holds the agent: what runs may end, its result waits, and nothing begins until /resume
-run pause()
-state paused
-say While
-wait 1
-unread While
-run resume()
-see heard: While'''
 any = '''engine engine 3 | /pause holds by its name a program before its next statement, an ask here or there, or a job of a kit
 model for n in "ab": await bash(f"sleep 1; echo {n} >> ran")\nsay("through")
 say Go
@@ -919,16 +894,6 @@ name payments\s+(\w{3} \d\d:\d\d)\s
 size 70x42
 see furb tries again at
 see b is at its'''
-asks-now = '''engine window 9 | A model that is silent, or out of reach, has a press beside the reason that asks it again at once
-try home 'a=pause 60\ntext say("now it answers")\n'
-set kits.providers.quiet 6
-go
-see/30 furb tries again
-press furb tries again
-see word from a
-see for 6 seconds
-press try again now
-see now it answers'''
 asks-now-half = '''client window 9 | A model that falls silent in the middle of its program says so where the program stands, with the same press
 try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it goes on")\n'
 set kits.providers.quiet 6
@@ -971,17 +936,19 @@ gone doesn't answer
 press kid
 see Message kid
 see Done in'''
-service = '''engine window 9 | When a service answers nobody one row says since when and when it is asked again, however many agents wait
-try home 'a=status 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\n'
-open
+service = '''engine window 9 | When a service answers nobody one row says since when and when it is asked again, however many agents wait, and the side names the account until it answers
+try home "a=$(yes 'status 503 busy' | head -12)"
+go
 begin two
 in two: say Also
-window 1
-send Go
 press furb tries again in
 see a is not answering (since
+see a no reply
 gone not asked yet
-see/40 It went on after'''
+try home a=
+gone/60 a is not answering
+gone no reply
+log/20 two -F 'say("a''''
 
 [work-in-sight]
 changed = '''client window 9 | The files that changed say in their head how many lines came and went in all, and a press there shows each of many
@@ -1591,7 +1558,7 @@ see I did it
 kill daemon
 run print("it was", source([text for who, text in history if who == "turn"][0].split(",")[0]))
 see it was quiet = 41'''
-rules = '''engine real 3 | The agent files of a person, a project and each folder reach an agent before its first work there, and again when they change
+rules = '''engine real 3 | The agent files of a person, a project and each folder reach an agent before its first change there, which waits for them with its program, and again when they change
 file AGENTS.md Always whisper.\n
 file sub/.claude/CLAUDE.md Only down here.\n
 file .claude/rules/c.md ---\npaths: "*.c"\n---\nOnly for c.\n
@@ -1600,9 +1567,10 @@ said Hi
 read Always whisper.
 read work on such paths
 unread Only for c.
-model for at in "abc": await write(f"sub/{at}/b.py", "b = 2")
+model for at in "abc": await write(f"sub/{at}/b.py", "b = 2")\nsay("it is" + " written")
 say Go
 read Only down here.
+log main -F "it is written"
 holds ls sub/c/b.py
 file AGENTS.md Always shout.\n
 said More
@@ -2400,7 +2368,7 @@ $ furb sessions
 holds/20 for one in ../h/spares/*; do sqlite3 $one "select kind from log where said like '%echo ran%'"; done | grep .
 holds/20 grep ran ran
 kill link
-model say(f"owed {'a person a word' in [text for who, text in history if who == 'turn'][-1]}")
+model say(f"owed {'a person a say()' in [text for who, text in history if who == 'turn'][-1]}")
 $ rm -rf $TWO; furb run two pass
 log/20 two "owed True"
 holds test $(wc -l < ran) = 1'''
@@ -4903,15 +4871,6 @@ see two
 see heard: Which color?'''
 
 [strong-hands]
-write-waits = '''engine real 8 | The first change in a folder with rules waits until the agent has read them, then it goes by itself, and its program goes on
-file sub/AGENTS.md Only blue doors here.
-model await write("sub/a.txt", "red")\nsay("it is" + " written")
-model say("I read" + " them")
-say Go
-log main -F "I read them"
-holds grep red sub/a.txt
-log main -F "Only blue doors here"
-log main -F "it is written"'''
 never-ran = '''engine real 4 | When he speaks while a program waits, the agent knows all that it wrote there, and what of it has not run yet
 model await bash("sleep 60")\nx = 1\npause 2\nprint("never" + "more")\npass
 say Go
@@ -4929,21 +4888,24 @@ say Go on
 read Two is blue.
 read Five is white.
 unread Three is green.'''
-prose = '''engine real 6 | An agent whose model writes prose in place of programs stops soon and asks him, whatever that prose says
-model I think that one is right
-model I think that two is right
-model I think that three is right
-model I think that four is right
-model I think that five is right
+prose = '''engine real 6 | An agent whose model writes prose and no program stops and asks him, whatever it says, so no reply is paid for nothing
+model I think one is right
+model I think two is right
+model I think three is right
+model I think four is right
+model I think five is right
 say Go
-see/60 My last replies brought nothing new. How do I go on?
+see/60 My last replies brought nothing new. How do I go on
 unread five is right'''
-twice = '''engine real 3 | What an agent has read already is named to it and not given again, so its past stays small
-$ seq 1000 1400 > long.txt
-model*2 await bash("cat long.txt", show=span())
+twice = '''engine real 3 | What an agent has read already is named to it and not given again, and of what it prints the picked part comes once, so its past stays small
+$ seq -f line%g 1000 1400 > long.txt
+model print(await read("long.txt", span(40, 42)))\nprint(await bash("cat long.txt", show=span(1, 2)))
+model*2 await bash("cat long.txt", show=span(1, 99))
 say Go
-read/30 401 of 401 lines
-read/30 It stands in reply'''
+read/30 It stands in reply
+read line1041
+read $ cat long.txt, 401 lines
+unread line1300'''
 shows-alone = '''engine real 9 | A value that a loop leaves standing stays out of what the model reads, and one that stands alone is there
 model for one in "xz": one * 9\n"w" * 9\nsay("All " + "gone")
 say Go
@@ -4951,14 +4913,6 @@ see All gone
 say More
 read wwwwwwwww
 unread xxxxxxxxx'''
-part-printed = '''engine real 9 | When it prints a file of which it just read a part, that part comes once and the rest stays out
-$ seq -f line%g 1000 1400 > long.txt
-model print(await read("long.txt", span(40, 42)))\nprint(await bash("cat long.txt", show=span(1, 2)))
-say Go
-read/30 line1041
-read/30 $ cat long.txt, 401 lines
-read long.txt, 401 lines
-unread line1300'''
 same = '''engine real 9 | What a person can do an agent can do, and the other way round
 model one = $DOES "begin", "folder": me.cwd, "name": "helper"})\n$DOES "name", "in": one["name"], "name": "red-door"})\nsay("it is " + max(s["name"] for s in $DOES "sessions"})))
 say Go
@@ -4969,12 +4923,13 @@ command = '''engine real 9 | It gives a command its input, a bound of time and t
 model o = await bash('cat; ls nowhere 2>"$TMPDIR/err"; exit 3', "given", ok=[3])\nerrors = await bash('cat "$TMPDIR/err"')\ntry: await bash("sleep 9", timeout=1)\nexcept Exception as x: late = str(x)\nsay(f"{o} {o.code}, apart {'nowhere' in errors and 'nowhere' not in o}, cut {bool(late)}")
 say Go
 see/6 given 3, apart True, cut True'''
-picks = '''engine real 9 | It works in another folder from there on, and reads of a file there the one definition that it names
-$ mkdir sub; printf 'def red():\n  return 1\n\ndef blue():\n  return 2\n' > sub/door.py
-model me.cwd += "/sub"\nawait read("door.py", defined("blue"))
-model say("here lies " + await bash("ls"))
+picks = '''engine real 3 | It works in two projects from one session: a folder that it sets starts where it stands, as cd does, and of a file there it reads the one definition that it names
+file shop/a.txt first\n
+$ mkdir clock; printf 'def red():\n  return 1\n\ndef blue():\n  return 2\n' > clock/door.py
+model me.cwd = "shop"\none = await read("a.txt")\nme.cwd = "../clock"\nawait read("door.py", defined("blue"))
+model say(str(one) + "from " + await bash("ls"))
 say Go
-see here lies door.py
+see first from door.py
 read return 2
 unread return 1'''
 knows = '''engine real 9 | It knows from its start its system, folder, day, model and effort, and which models it can ask
@@ -5180,15 +5135,22 @@ say Go
 see/20 It is done, and all holds.
 wait 2
 holds test $(cat $(find $FURB_HOME -name asked) | wc -l) = 1'''
-network = '''engine window 9 | While the network is gone he reads since when, and the work goes on alone once it is back
-try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\n'
+network = '''engine window 9 | While the network is gone he reads since when, and the work goes on alone once it is back. A model that is silent has a press that asks it again at once
+try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\npause 60\ntext say("now it answers")\n'
+set kits.providers.quiet 6
 go
 see/20 furb tries again
 press furb tries again
 see doesn't answer
-see/30 and on it goes'''
-safety = '''engine window 9 | What a safety check refuses goes out once more. Refused again he and an agent that asked read why and what each can do, also after a word that changes nothing
-try home 'a=refused\ntext say("another way")\ntext await consult(str, "Which door?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\nrefused\nrefused\nrefused\ntext say("a fifth time")'
+see/30 and on it goes
+send More
+see/30 furb tries again
+press furb tries again
+see for 6 seconds
+press try again now
+see now it answers'''
+safety = '''engine window 9 | What a safety check refuses goes out once more. Refused again he and an agent that asked read why, for which work and what each can do, also when that reply had begun, or after a word that changes nothing
+try home 'a=refused\ntext say("another way")\ntext await consult(str, "Which door?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\ntext x = 1\\n | refused\nrefused\nrefused\ntext say("a fifth time")'
 say Go
 see another way
 say Ask
@@ -5196,7 +5158,7 @@ see Refused: No model answers: refused: cyber_policy
 see it was refused
 open
 send More
-see in another agent. How do I go on?
+see in another agent. How do I go on with "More"?
 send idk
 holds $COUNTS "in another agent. How do I go on") = 2
 wait 1
@@ -5313,9 +5275,6 @@ small = '''engine count 8 | Before the first word stand 6,000 tokens of engine a
 $ uv run -q check/bounds.py | grep whole
 see engine whole
 gone ABOVE'''
-nothing = '''engine count 9 | No reply is paid that brings nothing, and after a few a person is asked
-$ $UV check/engine.py 50
-see holds: Replies with nothing new end in a question'''
 day = '''engine model 9 | One or two agents at work all day stay well inside a subscription'''
 whole = '''dx count 8 | All files that somebody writes have 1,000,000 tokens at most and the code 25,000 lines without the apps, and the bounds see each way around them
 $ uv run -q check/bounds.py | grep all
@@ -6082,32 +6041,33 @@ do {"do": "sessions"}
 state quill-large/medium'''
 
 [own-tools]
-entry = '''engine real 3 | A kit that is not shown stands as one entry, and its verb works. An agent reads that verb once it asks for the kit and once anew when it changes, and other words of the kit alone tell it nothing. It is there as soon as its files stand, a change acts at once, and all of it holds after a compact and a restart, until the kit is off
-kit low It waits
-file ../h/kits/low/agent.py "low: rests a while."\ndef rests():\n  "It dozes."\n  return 41\n
+entry = '''engine real 3 | A kit that is not shown stands as one entry. An agent reads its verb once it asks for the kit and once anew when it changes, and other words of the kit alone tell it nothing. Its files act at once, and all of it holds after a compact and a restart, also when Python has a module of that name, until it is off
+kit inspect It waits
+file ../h/kits/inspect/agent.py "inspect: rests a while."\ndef rests():\n  "It dozes."\n  return 41\n
 say Hello
 see/30 heard: Hello
-run def told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", more_kits["low"], told(), rests())
+run from inspect import signature\ndef told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", more_kits["inspect"], told(), rests())
 see entry rests a while. 0 41
-run await kit("low"); print("asked", told())
+run await kit("inspect"); print("asked", told())
 see asked 1
-$ sed -i.old 's/rests()/naps()/; s/dozes/dozes softly/' ../h/kits/low/agent.py
+$ sed -i.old 's/rests()/naps()/; s/dozes/dozes softly/' ../h/kits/inspect/agent.py
 log/30 main 'dozes softly'
 said Again?
 read dozes softly
 run print("rows", told(), naps())
 see rows 2 41
-$ sed -i.old 's/a while/for long/' ../h/kits/low/agent.py
-holds/30 furb run main 'print("still", told(), kits["low"]["__doc__"])' | grep 'still 2 low: rests for long.'
+$ sed -i.old 's/a while/for long/' ../h/kits/inspect/agent.py
+holds/30 furb run main 'print("still", told(), kits["inspect"]["__doc__"])' | grep 'still 2 inspect: rests for long.'
 run forget([], "A cut")
 said Still there?
-run print("kept", told(), "low" in more_kits)
+unread memory of before
+run print("kept", told(), "inspect" in more_kits)
 see kept 1 False
 kill daemon
 run print("again", told(), naps())
 see again 1 41
-set kits.low.on false
-holds furb run main 'print("off", "low" in more_kits, "naps" in verbs)' | grep "off False False"'''
+set kits.inspect.on false
+holds furb run main 'print("off", "inspect" in more_kits, "naps" in verbs)' | grep "off False False"'''
 offers = '''engine real 9 | The skills, commands, prompts, plugins and rules that he has in Claude Code and Codex are offered
 file ../u/.claude/skills/tone/SKILL.md $TONE softly.\n
 say $tone Hello
@@ -7589,7 +7549,7 @@ model t = await read("shed.txt")\nawait write(t.replace("plink 7", "door"))
 model say("Mended")
 say Mend
 see Mended
-read furb.Refused: shed.txt: this stands there 0 times: 'plink 7'. The nearest lines: ['plank 7'
+read furb.Refused: shed.txt holds this 0 times: 'plink 7'. The nearest lines: ['plank 7'
 # What it did not wait for wakes it when it fails, a command and a task
 model c = bash("echo quite wrong | tr a-z A-Z; exit 4")\nsay("I go on")
 model say("Seventh")
@@ -7621,15 +7581,16 @@ say Print
 see Eleventh
 holds/1 test $(wc -c < $(ls ../m/ask* | tail -1)) -lt 200000'''
 hears = '''dx real 9 | People speak, stop, pause and run beside an agent at work: each word is answered once, what broke off is asked for again, and nobody waits for a reply that never comes
-model await bash("sleep 4.1")\nsay("The roof is done")
+model await bash("until [ -e go ]; do sleep 0.1; done")\nsay("The roof is done")
 say Paint the roof
-state sleep 4.1
+state until [ -e go ]
 # He is answered beside the work, and that reads what runs
 model say("The door is red")
 say And the door?
 see The door is red
-read You owe: a person a word. What runs: reply
+read You owe: a person a say(). What runs: reply
 read (goes on from line 1), bash
+file go 1
 see The roof is done
 # Two words that come before a reply began have one answer
 model pause 4\nsay("Never")

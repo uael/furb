@@ -1,6 +1,6 @@
 # Write a kit
 
-A kit is a folder with a little Python that adds one thing to furb: something the agent can do, a command, a page in the window, or a job that goes on by itself. Your agent can write one for you: it reads this page first.
+A kit is a folder with a little Python that adds one thing to furb: something the agent can do, a command, a page in the window, or a job that goes on by itself. Your agent can write one: it reads this page first.
 
 | File | What goes in it |
 |---|---|
@@ -31,7 +31,7 @@ default = 60
 about = "How long a watch waits before its next run"
 ```
 
-`/config` shows the 60 as `1 minute`, so leave the unit out of the title. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too, and `*` stands for every other number. The other types are `text`, `number`, `yes or no`, `model`, `secret`, `table`, `list`, and a choice such as `left or right`.
+`/config` shows the 60 as `1 minute`, so the title names no unit. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too, and `*` is every other number. The other types are `text`, `number`, `yes or no`, `model`, `secret`, `table`, `list`, and a choice such as `left or right`.
 
 `kits/watch/agent.py`
 
@@ -84,7 +84,7 @@ At its start an agent reads one entry for your kit, `more_kits = {'watch': 'runs
 |---|---|
 | a def | becomes a verb for the agent and for every other kit |
 | `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, `async` or not, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py`, where it costs the agent nothing |
-| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. Empty values are left out. They all run before the model is asked |
+| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. Empty values are left out. They run before the model is asked |
 | `HERE = "watched_now"` | a pattern for the lines of `FIRST` that differ between sessions on this machine. They go last, so that the rest stays in the cache |
 | `BEFORE` | a def without arguments, whose text the Compact kit adds to its question of what to keep |
 | a def named like one in `engine.py`, such as `write` | replaces it for programs. `return below["write"](path, text)` calls the one before it, and `raise Refused(why)` forbids the call. A def `call(kind, *words, **k)` gets everything before it begins, including `bash()` and replies. The name of another kit's verb is refused |
@@ -114,7 +114,7 @@ Your code also has `settings`, the current values, and `folder`, a copy of your 
 
 | Event | Arguments |
 |---|---|
-| `"begin"` | none. The agent has started, and its saved values are back |
+| `"begin"` | none. Saved values are back |
 | `"say"` | `who, text`, and a type when the message is an `ask`. A name with `@` is a person |
 | `"call"` | `kind, *words` of each call that a program makes, including `say`, `answer`, `stop`, `pause` and `resume` |
 | `"done"` | `id, value, error` of each call that ended |
@@ -128,9 +128,9 @@ Users and agents control a job by its name: `/pause watch1`, `stop("watch1")`. P
 
 A compact, `/clear` and an update of furb each put the agent into a new memory. `agent.py` runs there from its top, then the saved values come back, and then `"begin"` fires. Agents share what the top of the file sets up, so don't make calls there or read `me.name`, `me.model`, `me.cwd` or `loop.time()`.
 
-- Plain values on `me`, such as `me.watch`, are saved. Read them from `me` each time, from `"begin"` on.
+- Plain values on `me` are saved. Read them there each time, from `"begin"` on.
 - Jobs end. Start them again, as `_again` does above.
-- An open command or question goes on, and `calls["ask12"]` is it. Keep its name on `me` to await it again, or nobody gets its result.
+- An open command or question goes on, and `calls["ask12"]` is it. Keep its name on `me` to await it again.
 
 ## Try it
 
@@ -138,7 +138,7 @@ A compact, `/clear` and an update of furb each put the agent into a new memory. 
 uv run -q --no-project -p 3.14 python -B check/kit.py kits/watch 'watch("date", 5)' +60 '/watch("ls")'
 ```
 
-This prints what the agent reads, and `"forget()"` is a compact. The top of `check/kit.py` lists the other steps. Without a clone of furb an agent runs `python3.14 -B $FURB_ROOT/check/kit.py $FURB_HOME/kits/watch ..`.
+This prints what the agent reads, and `"forget()"` is a compact. The top of `check/kit.py` lists the rest. Without a clone of furb an agent runs `python3.14 -B $FURB_ROOT/check/kit.py $FURB_HOME/kits/watch ..`.
 
 Tests go in `check.py`. Each one has to pass on your kit and fail once `prove` has planted its bug, a pair (old, new):
 
@@ -222,7 +222,7 @@ key("f6")(lambda: show_view("Branches"))
 | `@key("f6")` | runs on a key that nothing else uses at that moment. `/help` shows its docstring |
 | `@on("row")` | `f(talk, row)` gets each row of a session. There is also `"view"` for a switch to another session, `"says"` with the user's message, `"strikes"` with each key as `f(name, said)`, and each kind of `Told` in the protocol, such as `"notes"` or `"state"`. Return True to keep a message from the agent or a key from the view. `said` can hold several letters that were typed fast |
 
-If your function raises, one line shows the error and its place in your file, and the window draws what was there without you. A name that the window uses already for clicks, such as `changed`, comes to your function first. Choose your own, or return `False` for what isn't yours.
+If your function raises, one line shows the error and its place in your file, and the window draws what was there without you.
 
 ## The parts that you can draw
 
@@ -254,7 +254,7 @@ After a comma stand the arguments that your function gets behind `below`.
 
 `text("plain", ("bold one", "bold"), ("press me", "accent", "branch"))` is a row of pieces, each with its words, its look and what a click on it does. `text(.., lead=, right=, cut=True, fill="mark", on="branch")` adds a sign in front, a right end, a cut after one line, a background, and a click for the whole row. `column(..)` puts widgets below each other and `row(..)` next to each other, where `w=20` is a width and `grow=True` takes the rest. There are also `markdown(x)`, `text(*code(x, "rust"))`, `table([[[("a cell", "")]]])`, `plate(x)`, `icon("done")`, `seconds(75)`, `clock(at)`, `many(3, "file")`, `size(12_000)` for tokens and `short(text, 60)`.
 
-A look is one or more of these words: `bold`, `dim`, `faint`, `accent`, `good`, `bad`, `warn`, `you`, `link`, `keyword`, `number`, `string`, `call`. Use no colors of your own: none can be read on every theme. Never make a text wider than its `wide`: a phone has 70 columns.
+A look is one or more of these words: `bold`, `dim`, `faint`, `accent`, `good`, `bad`, `warn`, `you`, `link`, `keyword`, `number`, `string`, `call`. No color of your own can be read on every theme. No text is wider than its `wide`: a phone has 70 columns.
 
 ## What `window.py` can read and do
 
@@ -282,9 +282,9 @@ Only the names in [`window.py`](../crates/furb-client/widgets/window.py), such a
 uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py kits/branch 'open 120x24' 'wait 1' look 'type /branches' 'key enter' 'wait 1' 'png /tmp/a.png'
 ```
 
-After `cargo build` this opens the real window with your kit, does the steps of `check/play.py`, and prints the screen at each `look` and at the end. Look at the image before you call a page good, and at `open 70x28` too.
+After `cargo build` this opens the real window with your kit, does the steps of `check/play.py`, and prints the screen at each `look` and the end. Look at the image before you call a page good, and at `open 70x28`.
 
-The same steps make a test of your window in `check.py`, again with a bug to plant:
+They also make a test of your window in `check.py`:
 
 ```python
 import play

@@ -1,7 +1,7 @@
 """kernel: the Python under furb, which no model reads.
 
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
-import _furb, ast, asyncio, builtins, collections, gc, inspect, itertools, json, linecache, re, sys, types, typing
+import _furb, ast, asyncio, builtins, collections, gc, inspect, itertools, json, linecache, re, sys, traceback, types, typing
 
 out, verbs, turns = [], {}, itertools.count()
 main = sys.modules["__main__"] = types.ModuleType("__main__")
@@ -25,7 +25,7 @@ def source(name, code=None):
 def define(name, code, space): exec(compile(source(name, code), name, "exec"), space)
 
 class Sure(set):
-  """The names of a program of a person or furb: what it bound, then the verbs, then those of the agent."""
+  """The names of a program by hand: what it bound, the verbs, then those of the agent."""
   def __getitem__(self, k): return (names if k in self or k not in verbs else verbs)[k]
   def __setitem__(self, k, v):
     self.add(k)
@@ -69,7 +69,7 @@ def shown(node):
   return node
 
 def share():
-  """Where Python looks for a name that no program or kit binds."""
+  """Where Python looks for a name that nobody binds."""
   verbs.clear()
   verbs.update(vars(builtins) | vars(furb) | {"call": own, "shows ": shows})  # with a space no program can bind it
   for kit in furb.kits.values():
@@ -104,6 +104,8 @@ def written(a, text):
   if not text: a.parts.put_nowait("")
   a.rest = a.rest[at:]
 
+def fault(x): return "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t)) + "Only bash(), read() and write() reach files" * ("[Errno" in str(x))
+
 async def came(value): return await value if inspect.iscoroutine(value) else value
 
 async def shows(value): isinstance(value := await came(value), furb.Call | None) or furb.tell(furb.program.get(), value)
@@ -116,11 +118,11 @@ def statements(text, id):
     yield ast.fix_missing_locations(node)
 
 def turn(self):
-  """A hash that gives a set of what can be awaited one order."""
+  """One order for a set of what can be awaited."""
   if not hasattr(self, "turn"): self.turn = next(turns)
   return self.turn
 
-class Future(asyncio.Future): __hash__ = turn
+class Future(asyncio.futures._PyFuture): __hash__ = turn
 class Task(asyncio.Task): __hash__ = turn
 class Ready(collections.deque): popleft = lambda self: _furb.library(f" {self[0]._context.get(furb.program)}") or super().popleft()
 asyncio.tasks._GatheringFuture.__hash__ = turn
@@ -138,7 +140,7 @@ class Loop(asyncio.BaseEventLoop):
     (t := Task(coro, **k)).add_done_callback(lambda _: self.call_soon(t.__del__), context=t.get_context())
     return t
   def call_exception_handler(self, context):
-    row = [furb.program.get() or "fault", furb.fault(context["exception"]) if "exception" in context else context["message"]]
+    row = [furb.program.get() or "fault", fault(context["exception"]) if "exception" in context else context["message"]]
     "no end after" in row[1] or row in furb.history or furb.tell(*row)  # a late look of a hook, which asks again
   def drain(self):
     while True:
@@ -166,7 +168,7 @@ def step(data):
 
 def begin(engine, kits, *_):
   global furb, own
-  source("kernel", sys._getframe(1).f_locals.get("text", ""))  # boot() of interpreter.c holds it, so a program can read each def that the engine takes from here
+  source("kernel", sys._getframe(1).f_locals.get("text", ""))  # boot() of interpreter.c holds it, so read() finds each def of it
   furb = sys.modules["furb"] = types.ModuleType("furb")
   define("furb", engine, vars(furb))
   own = furb.call
