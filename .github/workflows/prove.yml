@@ -193,7 +193,7 @@ jobs:
       - run: uv run -q python check/test_door.py
       - run: cargo build --workspace --all-targets
       - run: |
-          uv run -q --with python-minifier==3.4.0 python check/year.py --disk ${{ github.event_name == 'schedule' && 100 || 40 }} & year=$!  # behind its 25th day no number of it moved any more
+          uv run -q --with python-minifier==3.4.0 python check/year.py --disk ${{ github.event_name == 'schedule' && 100 || 30 }} & year=$!  # behind its 25th day no number of it moved any more
           cargo clippy --workspace --all-targets || red=1
           python3 -B check/door.py cargo test --workspace || red=1
           wait $year && exit ${red:-0}
