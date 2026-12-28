@@ -54,7 +54,7 @@ def slower():
 
 @contextlib.contextmanager
 def opened(turns, kit="", crowd=False):
-  steps = ("$ mkfifo hold", "window 1", "send go", "holds/60 furb log main | grep 'began say.*ALL IS SAID'", "window 1", "key end", "wait 0.5", "key end", "see/20 ALL IS SAID", *([f"holds/20 test $(pgrep -f 'cat hold' | wc -l) -ge {RUNS}"] if crowd else []), "wait 1.5")  # each command of the crowd waits at the pipe, and ends with the play
+  steps = ("$ mkfifo hold", "window 1", "send go", "holds/60 furb log main | grep 'began say.*ALL IS SAID'", "window 1", "key end", "wait 0.5", "key end", "wait 0.1", "see/20 ALL IS SAID", *([f"holds/20 test $(pgrep -f 'cat hold' | wc -l) -ge {RUNS}"] if crowd else []), "wait 1.5")  # each command of the crowd waits at the pipe, and ends with the play
   with motion.opened(TURNS % turns + CROWD * crowd + ENDS, kit=kit, size=f"{SIZE[0]}x{SIZE[1]}", steps=steps) as (world, w): yield world, w
 
 def turned(w, many, key):

@@ -7,7 +7,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   open [120x40]         a window of furb in the folder of the project, beside those that are open, and a second to look at it: with open/0 he types at once, and `go 70x28` sends Go in it. `window 1` takes the first one again. `open 120x40 kitty(0.41.1)` is a terminal that draws images, as raw \\x1b_G sees, `open 120x40 light` one with light paper, and `open 120x40 @bob` that of a guest
   type, key, press, wheel   TEXT, NAMES as `ctrl+c up`, and `back` for the side button of a mouse, the TEXT under the pointer, `up 3`. `press/0 TEXT` meets it in the moment when it comes. `send TEXT` types it and presses enter. `menu` is the right button, `point` none, `drag` takes TEXT by the mouse, and `paste TEXT` and `size 70x28` are there too
   quick/0.1 TEXT        types it letter by letter, and the quickest of them shows in so long
-  say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `in NAME: say Hi` or `run` speaks in it, `set NAME VALUE` is a setting of the person, and `allow @bob "read"` a right
+  say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `begin NAME in $P/../far` in that one, `from main` behind it as a copy, `in NAME: say Hi` or `run` speaks in it, `set NAME VALUE` is a setting of the person, and `allow @bob "read"` a right
   said, sent TEXT       say or send, and then `see heard: TEXT`, the answer of a model with no step left
   $ COMMAND             in a shell of that folder. `try WORDS` runs kits/providers/check.py there, the stand-in of a provider
   see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows but the code of a reply and the state, or in what the command wrote, whichever acted last
@@ -24,7 +24,7 @@ After `kill daemon` the link of the play starts the next one at once. `kill link
 A play of the part `days` is a day of a person, from outside alone: it names no file of furb, so it holds whatever changes inside.
 The steps of the way `wire` stand in the head of check/service.py: what the service of a model answers, what time goes by, and what the cache costs.
 Wait for what shows that it is so, never for a time: a session reads its kits before its first reply, so after `wait 1` on a full machine the second message joins the first, and the play judges something else.
-$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $GO waits until `$ touch go`, $ASLEEP 41 finds a `sleep 41`, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $NEWER behind it lets these begin while the window stands still until `kill -CONT $(cat ../w)`, $TONE a skill, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
+$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $GO waits until `$ touch go`, $ASLEEP 41 finds a `sleep 41`, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $NEWER behind it lets these begin while the window stands still until `kill -CONT $(cat ../w)`, $TONE a skill, $TAKEN lets another program hold the lock of furb until a file `go`, $TORN makes a past fail on its way into the next memory, $FAR begins a session on the machine `box`, $MARKED waits for the first saved memory, $DOORS calls the verb of a kit, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
 """
 import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
 import door, service, touched
@@ -304,6 +304,9 @@ class World:
     if self.windows and not isinstance(self.face, Window) and verb in ("type", "send", "paste", "key", "press", "menu", "drag", "point", "wheel", "size"): self.face = self.windows[-1]  # what he does he does in a window, also behind a step by another face
     seconds, shows = float(seconds or (5 if verb in ("still", "calm", "moves") else 20)), lambda: " ".join(self.face.text().replace("▐", " ").split())  # the bar of a long page stands between its rows
     if hasattr(self, "killer") and verb in ("see", "holds", "raw", "read"): seconds = max(seconds, 20)  # no bound of a promise holds where furb dies by chance
+    if verb in ("key", "press", "menu", "drag", "wheel") and isinstance(self.face, Window): self.before = " ".join(self.face.text().replace("▐", " ").split())
+    elif verb == "see" and rest in getattr(self, "before", ""): raise Red(f"STALE before its act: {rest}")
+    elif verb not in ("model", "file"): self.before = ""
     match verb:
       case "model":
         self.programs += 1
@@ -318,7 +321,9 @@ class World:
         took = []
         for n, letter in enumerate(rest, 1): self.step(f"gone/0 {rest[:n]}"); took.append(-time.monotonic()); self.step(f"type {letter}"); self.step(f"see {rest[:n]}"); took[-1] += time.monotonic()
         if min(took) > seconds * self.pace: raise Red(f"no letter of {rest} shows within {seconds} s, but after {' '.join(f'{one:.2f}' for one in took)}")
-      case "send": self.step(f"type {rest}"), time.sleep(0.06), self.step("key enter")  # in one read with the words it is no key
+      case "send":
+        was = self.face.text(); self.step(f"type {rest}"); self.until(lambda: self.face.text() != was, seconds, f"nothing shows what he types: {rest}")  # what stands there before the enter must not hang on a moment
+        time.sleep(0.06); self.step("key enter")  # in one read with the words it is no key
       case "begin": self.step(f"do {json.dumps({'do': 'begin', 'folder': str(self.folder), 'name': rest})}")
       case "in" | "set":
         name, _, rest = rest.partition(": " if verb == "in" else " ")
@@ -488,6 +493,13 @@ def tells(name, says, why="", as_="RED"):
   """Says how a story of a kit stands, in the one form that the wall counts: `holds: NAME | WORDS`, or RED, BLIND or `not played:` with why below it."""
   print(f"{as_ if why else 'holds:'} {name} | {says}" + f"\n{why}" * bool(why), flush=True)
 
+def which_furb():
+  """The program that plays and from when it is, with what was committed since in what it is built of: of that it shows nothing."""
+  built = FURB.stat().st_mtime
+  since = subprocess.run(["git", "log", f"--since=@{built:.0f}", "--format=", "--name-only", "--", "crates", ":!*.md", ":!crates/*/tests", ":!crates/furb-client/widgets"], cwd=root, capture_output=True, text=True).stdout.split()
+  later = [one for one in dict.fromkeys(since) if (root / one).exists() and (root / one).stat().st_mtime > built]  # one that was built before its commit is in it
+  return f"played on {FURB}, of {time.strftime('%d %B, %H:%M', time.localtime(built))}" + (f"\nIt is OLDER than {later[0]}{f' and {len(later) - 1} more' * (len(later) > 1)}, of which it shows nothing: `cargo build` first" if later else "")
+
 def stills():
   """Plays what stands now, whatever others write or build meanwhile."""
   global FURB
@@ -521,7 +533,7 @@ def prove(kit, laws):
 
 if __name__ == "__main__":
   asked, all_, bad = [one for one in sys.argv[1:] if one[0] != "-"], stories(), 0
-  if "FURB_PLAYED" in os.environ: print("played on", FURB)
+  print(which_furb())
   stills()
   for word in asked or [""]:
     if not (those := [one for one in all_ if one.name.startswith(word)] if word else []): sys.exit(f"no story is named {word!r}. Near it: {', '.join(difflib.get_close_matches(word, [one.name for one in all_], 5, 0.3))}")

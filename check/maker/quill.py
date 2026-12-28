@@ -3,7 +3,12 @@ import json, os, sys, time
 from check import steps
 from common import Fault, classed, listed, lists, load, say, secret
 
-KEEPS, OWN = 300, {}  # as kits/providers/ask.py says
+OWN = {}  # as kits/providers/ask.py says
+
+def __getattr__(name):
+  """KEEPS: five minutes where a story of the way `wire` moves the clock, and else longer than any play, since the ask that keeps a past warm would take a line of its script."""
+  if name == "KEEPS": return 300 if os.path.exists(os.path.join(OWN.get("plays", ""), "service.py")) else 3600
+  raise AttributeError(name)
 
 
 def there(name): return os.path.join(OWN["plays"], name)

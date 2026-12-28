@@ -113,6 +113,7 @@ def shown(world): return "\n".join(f"{n:>3} {row}" for n, row in enumerate(world
 
 def main(steps):
   kits = [one for one in steps[:1] if (pathlib.Path(one).expanduser() / "kit.toml").exists()]
+  print(play.which_furb())
   world, bad, films, was = play.World(kits=kits), False, [], None
   try:
     for step in [*steps[len(kits):], "wait 0.3", "look"]:
