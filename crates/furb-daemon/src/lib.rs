@@ -271,11 +271,13 @@ impl Shell {
         }
       }
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
-      Act::Remove { info, whom, key } => apart("remove", move || {
-        say(Happened::Answered { whom, told: match site.remove(&info) {
-          Ok(()) => Told::Kept { key, row: 0 },
-          Err(why) => Told::refused(key, why.0),
-        } });
+      Act::Remove { info, top, whom, key } => apart("remove", move || {
+        let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
+        say(Happened::Answered { whom, told });
+        // The disk refused it, so it comes back as a copy does.
+        if site.folder(&info.id).exists() {
+          say(Happened::Begun { whom: Whom::Gone(String::new()), key, chosen: String::new(), info, project: top, copy: true });
+        }
       })?,
       Act::Hold { id, name, on } => {
         let steps = self.steps.clone();

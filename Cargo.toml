@@ -30,7 +30,7 @@ similar = { version = "3", default-features = false }
 foldhash = { version = "0.2", default-features = false }
 
 # Each lint stands at `warn`, and `.cargo/config.toml` makes each warning fail the build. A lint is here only when no
-# group below holds it. A crate takes the set by `[lints] workspace = true`.
+# group below holds it.
 [workspace.lints.rust]
 async_fn_in_trait = "allow"
 let_underscore_drop = "warn"
@@ -95,7 +95,7 @@ mod_module_files = "warn"
 module_name_repetitions = "warn"
 use_self = "warn"
 
-# With what a debugger reads each edit left 770 more files, since macOS keeps every object for it. A target grew to 134,000, and a copy or an end of one took minutes. A panic still names its line.
+# With what a debugger reads macOS keeps each object of each edit: a target grew to 134,000 files. A panic still names its line.
 [profile.dev]
 debug = false
 

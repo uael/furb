@@ -3292,6 +3292,8 @@ trash = '''core real 5 | A session that he removes goes with all its files to th
 said Hello
 $ (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/sessions)\", \"value\": \"Hello\"}"; sleep 1) | furb link > /dev/null
 kill daemon
+$ chmod 500 ../h/sessions; (echo '{"key": "1", "do": "remove", "in": "main"}'; sleep 1) | furb link > /dev/null; chmod 700 ../h/sessions; furb log main
+see heard: Hello
 do {"do": "remove"}
 do {"do": "sessions", "in": "", "ended": true}
 holds ! grep -rqs --exclude-dir=before "Hello" ../h
@@ -6090,7 +6092,12 @@ $ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run h
 see 42
 see @bob may not do that here
 see "1","why":"this line has more than 16 MB
-see "2","why":"this line says nothing that furb knows'''
+see "2","why":"this line says nothing that furb knows
+$ furb run his 'await call("furb", {"do": "begin", "folder": me.cwd, "name": "kid"})'
+do {"do": "remove", "in": "his"}
+kill daemon
+$ furb run kid 'await call("furb", {"do": "allow", "who": "@eve", "may": "read"})'
+see @bob may not do that here'''
 moved = '''core real 9 | What he began goes on when furb begins anew without knowing his name
 run pass
 $ furb run main "bash('sleep 4329')"

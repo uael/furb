@@ -36,46 +36,45 @@ pub struct Line {
   pub what: What,
 }
 
-/// What a face wants. Beside each stands the right that it takes, and what [`Told::Given`] holds for it.
+/// What a face wants, and what [`Told::Given`] holds for it. [`What::takes`] says the right to each.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum What {
-  /// Read. Follows a session: its state, the rows after `after` or else the last `most`, then all that comes. A face can follow several.
+  /// Follows a session: its state, the rows after `after` or else the last `most`, then all that comes. A face can follow several.
   Open {
     after: Option<i64>,
     #[serde(default)]
     most: usize,
   },
-  /// Of the owner alone, as the first line of a link: from here on it is another person, with his rights, his drafts and his name, and
+  /// The first line of a link: from here on it is another person, with his rights, his drafts and his name, and
   /// never the owner again. So a door that lets others in, as to a phone, passes on what he says as it is. After [`Told::Kept`] comes a
   /// second [`Told::Hello`], for him, and what came before is for no other eyes.
   As {
     who: String,
   },
-  Close,
-  /// Read. Gives a [`Page`] of the rows before one.
+  /// Gives a [`Page`] of the rows before one.
   Past {
     before: i64,
     most: usize,
     /// A row that has to be among them, however many that takes, for a jump to what [`What::Find`] gave.
     until: Option<i64>,
   },
-  /// Read. Gives a list of [`Spoken`], the newest first: what this person said in the project of the session.
+  /// Gives a list of [`Spoken`], the newest first: what this person said in the project of the session.
   Sent {
     most: usize,
   },
-  /// Read. Gives a [`Row`] with nothing left out.
+  /// Gives a [`Row`] with nothing left out.
   Whole {
     row: i64,
   },
-  /// Read. Gives a [`Page`] of the last rows before one that hold these words.
+  /// Gives a [`Page`] of the last rows before one that hold these words.
   Find {
     /// The words, in any case.
     text: String,
     before: Option<i64>,
     most: usize,
   },
-  /// Read. Gives a list of [`Part`]: all that the model read at its last request, in this order. The first, `furb`, holds the instructions
+  /// Gives a list of [`Part`]: all that the model read at its last request, in this order. The first, `furb`, holds the instructions
   /// and the engine. Right after a cut it is what stayed, with what each past begins with, since the next request sends that.
   Context {
     /// The number of the one part whose text is wanted. Without it each part comes with its size alone.
@@ -83,21 +82,21 @@ pub enum What {
     /// The row at which they are wanted, such as one of [`State::cuts`] for what stood before it. Without it those of now.
     upto: Option<i64>,
   },
-  /// Speak. Says something to the agent. Words that begin with another one of its project, as `@judge stop that`, are for that one.
+  /// Says something to the agent. Words that begin with another one of its project, as `@judge stop that`, are for that one.
   Say {
     text: String,
     /// What they are about, as `src/log.rs:12` or `bash12`.
     #[serde(default)]
     about: String,
   },
-  /// Speak. Asks the agent, and gives its answer once it comes. A refusal is [`Told::Refused`].
+  /// Asks the agent, and gives its answer once it comes. A refusal is [`Told::Refused`].
   Ask {
     text: String,
     /// The type of the answer, as Python writes it: `str`, `bool`, `list[str]`.
     #[serde(rename = "type")]
     kind: String,
   },
-  /// Speak. Answers a question that the agent asked of people.
+  /// Answers a question that the agent asked of people.
   Answer {
     name: String,
     #[serde(default)]
@@ -106,7 +105,7 @@ pub enum What {
     #[serde(default)]
     refused: String,
   },
-  /// Command. Runs a program in the agent, with no model between, and gives what it printed. One that raises or is stopped is refused with that. Each command that reaches an agent is one: `stop("bash12")`, `me.cwd = "src"`.
+  /// Runs a program in the agent, with no model between, and gives what it printed. One that raises or is stopped is refused with that. Each command that reaches an agent is one: `stop("bash12")`, `me.cwd = "src"`.
   Run {
     code: String,
     /// What a press of his does by it, in the words of that press.
@@ -116,7 +115,7 @@ pub enum What {
     #[serde(default)]
     stays: bool,
   },
-  /// Command. Begins a session, and gives its [`Stands`].
+  /// Begins a session, and gives its [`Stands`].
   Begin {
     /// The folder in which it works, which says its project. With an empty one it gets a place of its own for its files, named `no-folder`.
     #[serde(default)]
@@ -130,32 +129,32 @@ pub enum What {
     /// The session of which it is a copy, with the row up to which it knows the past, or null for all of it.
     copy: Option<(String, Option<i64>)>,
   },
-  /// Command. Takes the agent back to before a row. Its later rows stay readable, and the same with the row that this gives undoes it.
+  /// Takes the agent back to before a row. Its later rows stay readable, and the same with the row that this gives undoes it.
   Back {
     row: i64,
   },
-  /// Command. Gives the session another name. Its id stays.
+  /// Gives the session another name. Its id stays.
   Name {
     name: String,
   },
-  /// Command. Ends the session: what runs in it stops, and it leaves the list of those that are open. A word to it opens it again.
+  /// Ends the session: what runs in it stops, and it leaves the list of those that are open. A word to it opens it again.
   End,
-  /// Command. Ends the session and puts its files into the trash of the system.
+  /// Ends the session and puts its files into the trash of the system.
   Remove,
-  /// Read. Lists the [`Stands`] of a project, or of all without a folder. From here on each that changes comes by [`Told::Sessions`].
+  /// Lists the [`Stands`] of a project, or of all without a folder. From here on each that changes comes by [`Told::Sessions`].
   Sessions {
     /// Any folder of that project.
     folder: Option<PathBuf>,
     #[serde(default)]
     ended: bool,
   },
-  /// Read. Gives at most 100 paths that a word can mean, the best first, each folder with a slash at its end.
+  /// Gives at most 100 paths that a word can mean, the best first, each folder with a slash at its end.
   Paths {
     word: String,
     #[serde(default)]
     folders: bool,
   },
-  /// Read. Gives a file of any kind up to 4 MiB as [`Bytes`], as an image.
+  /// Gives a file of any kind up to 4 MiB as [`Bytes`], as an image.
   Bytes {
     /// Its path, from the folder of the session.
     path: String,
@@ -163,9 +162,9 @@ pub enum What {
     #[serde(default)]
     known: String,
   },
-  /// Read. Gives [`Settings`], for the session or, without one, for the person.
+  /// Gives [`Settings`], for the session or, without one, for the person.
   Settings,
-  /// Command. Changes a setting in one of the four files, and gives the [`Setting`] as it is then. `trust` in the place of the project says
+  /// Changes a setting in one of the four files, and gives the [`Setting`] as it is then. `trust` in the place of the project says
   /// yes to what its repository brings, as it stands now: before that nothing of it counts.
   Set {
     /// Its key, as `model` or `kits.git.on`.
@@ -174,9 +173,9 @@ pub enum What {
     value: Value,
     place: Scope,
   },
-  /// Read. Gives the models that the providers have, as a list of [`Model`].
+  /// Gives the models that the providers have, as a list of [`Model`].
   Models,
-  /// Of the owner alone. Signs in at a provider, and gives in words how that ended. What he has to do meanwhile comes by [`Told::Signs`].
+  /// Signs in at a provider, and gives in words how that ended. What he has to do meanwhile comes by [`Told::Signs`].
   Login {
     /// The service, as `codex` or `openrouter`, or one that a kit brings.
     service: String,
@@ -184,16 +183,16 @@ pub enum What {
     #[serde(default)]
     name: String,
   },
-  /// Of the owner alone. Answers what a sign-in asks. It can be a key, so nobody keeps it.
+  /// Answers what a sign-in asks. It can be a key, so nobody keeps it.
   Types {
     /// The key of the line that began the sign-in.
     of: String,
     /// What he typed, or an empty one to give the sign-in up.
     text: String,
   },
-  /// Read. Gives the list of each [`Person`] who has a right here.
+  /// Gives the list of each [`Person`] who has a right here.
   People,
-  /// Of the owner alone. Changes what somebody may do.
+  /// Changes what somebody may do.
   Allow {
     who: String,
     may: Option<May>,
@@ -201,7 +200,7 @@ pub enum What {
     #[serde(default)]
     project: bool,
   },
-  /// Command. Calls a function of the `look.py` of a kit, with no agent and no row, and gives the JSON that it returns. It has 10 seconds.
+  /// Calls a function of the `look.py` of a kit, with no agent and no row, and gives the JSON that it returns. It has 10 seconds.
   Look {
     kit: String,
     name: String,
@@ -214,7 +213,7 @@ pub enum What {
     name: String,
     value: Value,
   },
-  /// Of the owner alone. Ends the daemon. The next face begins the newest one. What runs goes on.
+  /// Ends the daemon. The next face begins the newest one. What runs goes on.
   Restart,
   /// The face is there, and a person looks at it. Without a line for 35 seconds he counts as gone.
   Here,
@@ -740,7 +739,7 @@ impl What {
   /// The right that it takes, or none where the owner alone may do it, whatever right somebody else has.
   pub const fn takes(&self) -> Option<May> {
     match self {
-      Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
+      Self::Open { .. } | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
       | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
       Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } => Some(May::Command),

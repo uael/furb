@@ -230,8 +230,7 @@ impl Joined {
         if !into.is_object() {
           *into = json!({});
         }
-        let Value::Object(table) = into else { return file };
-        into = table.entry(part).or_insert(Value::Null);
+        into = &mut into[part];
       }
       *into = new.clone();
       file = Some((path.clone(), *line));

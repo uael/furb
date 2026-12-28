@@ -953,7 +953,7 @@ impl Index {
 
   /// Keeps what a session is, and with which state it is `born`: until its log has a row, that alone says whether its model was given to it.
   pub(crate) fn put(&self, info: &Info, born: Option<&Stand>) -> Result<()> {
-    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, ended = ?8",
+    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, by = ?6, ended = ?8",
       params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended, born.map(serde_json::to_string).transpose()?])
   }
 

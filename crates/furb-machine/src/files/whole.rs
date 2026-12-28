@@ -77,7 +77,8 @@ impl<'a> Write<'a> {
       return Err(io::ErrorKind::AlreadyExists.into());
     }
     let put = match swapped(&self.new, &self.path) {
-      Ok(()) if holds(&self.new, self.before) => Ok(self.stands()),
+      // On a FAT disk macOS calls a move an exchange, so nothing stands beside.
+      Ok(()) if [self.before, None].iter().any(|was| holds(&self.new, *was)) => Ok(self.stands()),
       Ok(()) => return self.back(),
       Err(_) if !holds(&self.path, self.before) => Ok(Put::Other),
       Err(why) if lacks(why) => fs::rename(&self.new, &self.path).map(|()| self.stands()),

@@ -96,7 +96,7 @@ pub(crate) enum Act {
   Recall { whom: Whom, key: String, info: Info, row: i64 },
   /// Finds the project of a new session, and copies the past of another one, which has this model, up to a row.
   Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)> },
-  Remove { info: Info, whom: Whom, key: String },
+  Remove { info: Info, top: PathBuf, whom: Whom, key: String },
   /// Looks whether a file changed that these sessions read from, or one of these projects has another folder.
   Watch { all: Vec<Info>, projects: BTreeMap<String, PathBuf> },
   Settings(Info),
@@ -484,6 +484,10 @@ impl Core {
         self.acts.extend(first.into_iter().chain(wrote).chain(later).map(|told| Act::Tell { face, told }));
       }
       Happened::Begun { whom, key, chosen, mut info, project, copy } => {
+        // Who began it was removed meanwhile, and one of nobody has the rights of the owner.
+        if !info.by.starts_with('@') && !self.sessions.contains_key(&info.by) {
+          return self.acts.push(Act::Remove { info, top: project, whom, key });
+        }
         let id = info.id.clone();
         self.moves(&info.project, &project);
         info.name = self.free(&info.name, &info.project, &id);
@@ -1012,7 +1016,7 @@ impl Core {
     if !self.sessions.get(id).is_some_and(|one| one.leaves.is_some() && !matches!(one.phase, Phase::Busy(_))) {
       return;
     }
-    let Some(Session { info, stand, faces, inbox, prints, leaves: Some((whom, key)), .. }) = self.sessions.remove(id) else { return };
+    let Some(Session { info, top, stand, faces, inbox, prints, leaves: Some((whom, key)), .. }) = self.sessions.remove(id) else { return };
     for came in &inbox {
       self.unheard(&info.name, came, "its session was removed");
     }
@@ -1029,7 +1033,7 @@ impl Core {
       one.info.by.clone_from(&info.by);
       self.acts.push(Act::Put(one.info.clone(), None));
     }
-    self.acts.push(Act::Remove { info, whom, key });
+    self.acts.push(Act::Remove { info, top, whom, key });
   }
 
   fn holds(&mut self, id: &str, kind: &str, name: &str) {
@@ -1249,12 +1253,6 @@ impl Core {
         self.acts.extend([Act::First(id), Act::Open { face: *face, info: one.info.clone(), after, most, row, commands: one.stand.commands, runs }]);
         self.warns();
         self.tell(whom, Told::Kept { key, row });
-      }
-      What::Close => {
-        if let (Some(one), Whom::Face(face)) = (self.sessions.get_mut(&own()?), whom) {
-          one.faces.remove(face);
-        }
-        self.took(whom, key);
       }
       What::Say { text, about } => {
         // Words that begin with the name of a person who has a right here are for him, and no agent answers them.
