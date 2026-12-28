@@ -59,7 +59,7 @@ jobs:
 
 The answer is in the log of the job. A fresh runner has no older `review`, so the name is enough here.
 
-If no model can answer, for example because the key is wrong, the reason appears on stderr right away. furb keeps trying, and `furb ask` exits after five minutes. Once a model works on your question there is no limit, so limit the job with `timeout-minutes`, and set a spending limit for the key at your provider.
+If no model can answer, for example because the key is wrong, the reason appears on stderr right away, but furb keeps trying. It doesn't limit how long a model works on your question either. So limit the job with `timeout-minutes`, and set a spending limit for the key at your provider.
 
 `latest` installs the newest release. To stay on one, put its number into the address, such as `https://github.com/uael/furb/releases/download/v0.5.0/install.sh`. That file installs this one release and refuses an archive whose SHA-256 isn't the one written in it.
 
