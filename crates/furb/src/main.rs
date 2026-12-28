@@ -159,7 +159,7 @@ impl Link {
       names.extend(self.sessions(Some(whole(&folder)?))?.into_iter().map(|one| one.id));
     }
     if names.is_empty() {
-      return Err(Fault("name a session, or use --project FOLDER for all of a project. `furb sessions` lists them".to_owned()));
+      return Err(Fault("name a session, or use --project FOLDER for all of a project. `furb` opens the last session here, and `furb sessions` lists all".to_owned()));
     }
     names.iter().try_for_each(|name| self.asks(name, what.clone()).map(drop))
   }
@@ -262,7 +262,7 @@ fn does(furb: Furb) -> Result<()> {
       };
       let shown = rows.split_off(rows.len().saturating_sub(last));
       if let (Some(first), Some(end)) = (shown.first(), shown.last()) && !(whole && rows.is_empty()) {
-        tells(format!("earlier rows than {} are left out. `--last {}` prints them too", first.row, end.row));
+        tells(format!("the rows before {} are left out. `--last {}` prints them too", first.row, end.row));
       }
       for row in shown {
         says(if json { serde_json::to_string(&row)? } else { format!("{:>6} {}", row.row, told(&row.did)) });
