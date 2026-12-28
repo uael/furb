@@ -153,7 +153,7 @@ struct Menus: Commands {
     CommandMenu("Session") {
       says("Go to…", "key", "ctrl+p", "k"); says("Back", "click", "back", "["); says("Forward", "click", "ahead", "]"); Divider()
       says("Change Model…", "click", "view model", "m", [.command, .shift]); says("Think More or Less", "key", "f3", "e", [.command, .shift]); Divider()
-      order("Rename…", "/rename"); order("Pin", "/pin"); order("Pause", "/pause"); order("Shorten Its Context", "/compact"); says("Write Python", "key", "ctrl+y"); Divider()
+      order("Rename…", "/rename"); order("Pause", "/pause"); order("Shorten Its Context", "/compact"); says("Write Python", "key", "ctrl+y"); Divider()
       order("Stop", "/stop", ".")
     }
   }

@@ -24,11 +24,11 @@ def archives(those):
 def pins_(those):
   ids, pins = [s["id"] for s in those], pinned()
   note("pins", [id for id in pins if id not in ids] + ids * (ids[0] not in pins))
-def groups_(those, name=None):
+def groups_(those):
   """Put sessions under a name of his own, or with no name back under their projects."""
-  had = me.notes.get("groups") or {}
-  if name is not None: return note("groups", {**{k: v for k, v in had.items() if k not in [s["id"] for s in those]}, **({s["id"]: name.strip() for s in those} if name.strip() else {})})
-  asks_at(those[0]["id"], f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), lambda said: groups_(those, said), text=had.get(those[0]["id"], ""))
+  had, ids = me.notes.get("groups") or {}, [s["id"] for s in those]
+  puts = lambda said: note("groups", {k: v for k, v in {**(me.notes.get("groups") or {}), **dict.fromkeys(ids, said.strip())}.items() if v})
+  asks_at(those[0]["id"], f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), puts, text=had.get(ids[0], ""))
 def acts_on(s, chosen=()):
   """What he can do with a session, or with all that he chose."""
   those = [*chosen] or [s]
@@ -104,14 +104,6 @@ def new_(name=""):
   """Start a new session in this folder. The current one stays as it is."""
   begins(name)
 key("ctrl+n")(lambda: begins())
-@command
-def pin_():
-  """Pin this session to the top of its list, or unpin it."""
-  pins_([view.talk.state])
-@command
-def group_(name: "group" = ""):
-  """Move this session into a group. Without a name it leaves its group."""
-  groups_([view.talk.state], name)
 
 # Where a new session works.
 

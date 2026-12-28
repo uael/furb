@@ -159,7 +159,7 @@ def switch():
   draft.python, draft.back = not draft.python, 0
   fills(was or "")
   opens("row python", switch if draft.python else None)
-press("python", tip="click to write Python that runs here")(lambda _: None if draft.python else switch())
+press("python", tip="click to write Python")(lambda _: None if draft.python else switch())
 press("prompt", tip="click to write to the agent")(lambda _: switch() if draft.python else None)
 press("aside", tip="click to bring it back")(lambda _: lays_by())
 press("writes", tip="click to write it")(puts_here)
@@ -193,7 +193,6 @@ def values(w, low):
     case "since": return [["2h", "the last two hours"], ["1d", "the last day"], ["7d", "the last week"]]
     case "title": return [[short(said, 40), "its first words"]] if (said := in_view().get("first")) else []
     case "setting": return [[k["key"], k["title"]] for k in settings_() if k["key"][-3:] != ".on"]
-    case "group": return [[name, many(n, "session")] for name, n in collections.Counter((me.notes.get("groups") or {}).values()).items()]
     case "kit": return [[k["name"], k["about"]] for k in me.kits.values()]
   return [pair for kit_, f, _ in doors.get(("completes", kind), []) for got in [guarded(kit_, kind, f, low)] if got and got is not FAILED for pair in got]
 def efforts(): return ["default", *those] if (those := known_now().get("efforts")) else []
@@ -210,8 +209,9 @@ def addressed(said):
 def named_first(said):
   if m := re.match(r"@([^()\n]+) \(session (\w+) of [^()]+\)[\s,:]*", said): return {"name": m[1], "id": m[2]}, said[m.end():]
   if said[:1] == "@" and re.split(r"[\s,:]", said)[0] not in [p["name"] for p in me.people]:
+    ends_ = r" +(?=[^\s#]|$)" if draft.python else r"[\s,:]+"  # alone in its row it is a decorator
     for s in sorted(sessions_named(), key=lambda s: -len(s["name"])):
-      if m := re.match(rf"@{re.escape(s['name'])}(?:[\s,:]+|$)", said): return s, said[m.end():]
+      if m := re.match(rf"@{re.escape(s['name'])}(?:{ends_}|$)", said): return s, said[m.end():]
   return None, said
 def callable_():
   """Each session behind @, as [its name, what it is, its id], with its project where two have one name."""
@@ -223,10 +223,10 @@ def changed_():
 def rows_(): return max(3, min(8, me.height // 2 - (9 if is_first() else 4)))  # of the list over the input: eight, so that the talk stays in sight
 def word():
   """What he writes now that can be completed: a sign or a word of a command, its letters and where they begin."""
-  if draft.python: return None
   said = draft.text[:draft.caret]
-  if m := re.search(r"(?:^|(?<=\s))([@$])([^\s]*)$", said): return m[1], m[2], m.start(2)
-  if m := re.match(r"/([^\s]*)$", said): return "/", m[1], 1
+  if draft.python: return (m := re.match(r"@(\S*)$", said)) and ("@", m[1], 1)
+  if m := re.search(r"(?:^|(?<=\s))([@$])(\S*)$", said): return m[1], m[2], m.start(2)
+  if m := re.match(r"/(\S*)$", said): return "/", m[1], 1
   if (m := re.match(r"/([\w-]+) +(.*)$", said)) and (c := command_of(m[1])) and c["words"]:
     parts = m[2].split(" ", len(c["words"]) - 1)  # the last one takes all that is left, as the command does
     return c["words"][len(parts) - 1], parts[-1], len(said) - len(parts[-1])
@@ -252,8 +252,8 @@ def found(whole_=False):
   low, of_rows = low.lower(), False
   if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (99 if low else nth([*used.used[:3], *FIRST], c["name"], 99), c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
   elif sign == "@":
-    those, paths = callable_(), as_files(files_for(at[1]))
-    if not low: paths = [[path, "file"] for path in changed_()] + sorted((one for one in paths if one[0] not in changed_()), key=lambda one: (one[1] != "folder", one[0].lower()))  # what the agent changed last, then as in a folder
+    those, paths = callable_(), [] if draft.python else as_files(files_for(at[1]))
+    if not low and not draft.python: paths = [[path, "file"] for path in changed_()] + sorted((one for one in paths if one[0] not in changed_()), key=lambda one: (one[1] != "folder", one[0].lower()))  # what the agent changed last, then as in a folder
     few = len(those) if low or hand.whom else 0  # of a bare @ the files are seen first, but when he asked for whom
     those = [*those[:few], *paths, *those[few:]]
   elif sign == "$": those = show("skills") or []
@@ -303,7 +303,7 @@ def unsure(most=1.5):
 def nobody():
   """The name behind a sign that he writes now and that nobody has, or nothing."""
   sign, low, _ = word() or ("", "", 0)
-  return f"{sign}{low}" if isinstance(sign, str) and re.fullmatch(r"[\w:-]+" if sign == "/" else r"[a-z][\w:-]{2,}" if sign == "$" else r"[\w.~/-]+", low) and not hand.shut and not found(True) and not unsure(1e9) else ""
+  return f"{sign}{low}" if isinstance(sign, str) and not draft.python and re.fullmatch(r"[\w:-]+" if sign == "/" else r"[a-z][\w:-]{2,}" if sign == "$" else r"[\w.~/-]+", low) and not hand.shut and not found(True) and not unsure(1e9) else ""
 draws("brings")(lambda below, name: None)  # what a kit says of a command that nothing here has, as [the words, the line that gets it]
 def fits_none():
   """Why nothing fits what he writes, as pieces, with what he can do."""
@@ -389,8 +389,8 @@ def aims(below=None, q=None):
   """What enter does with his draft, and who else gets it. The card, the foot and the row under the input ask here too."""
   said, q = whole() if ord(draft.text[:1] or " ") >= SIGN else draft.text, q or asked_here()
   to, rest_ = addressed(said)
+  if to and [*to["says"]] != [view.id]: return "goes" if not rest_ else "run" if draft.python else "says", to
   if draft.python or an_order(said): return "run" if draft.python else "order", None
-  if to and [*to["says"]] != [view.id]: return "says" if rest_ else "goes", to
   if is_removed(): return "begins", {"name": "a new session"}
   if not q or not has_keys(q): return "message", None
   if his_own(q): return "words", None
@@ -509,7 +509,6 @@ def _(rest_):
 
 def sends(took=False):
   """Enter does what aims() says. The one right behind one that ran a choice of the list was meant for that too."""
-  if draft.python: return runs_it()
   (left_, at), hand.ran = hand.ran or ("", 0.0), None
   if draft.text == left_ and me.now < at + 1.5: return
   got, at, q, said = found(), word(), asked_here(), whole().strip()
@@ -521,6 +520,7 @@ def sends(took=False):
     if not guess and not (isinstance(w, dict) and w["must"]) if at[0] == "/" else isinstance(at[0], dict) and (low[-1:] == " " or w["type"].strip("'\"") == "folder"): sends(True); hand.ran = draft.text, me.now
     return
   does_, to = aims()
+  if draft.python and does_ != "goes": return runs_it(to)
   if q and (hasty(q) or does_ not in ("answer", "words")): q = None  # what he had begun before it came is a message
   goes_on()
   if not said: return chosen(q) if q and picks(q) else None
@@ -565,16 +565,16 @@ def why_not(line):
     if does_ and not names_: return f"nothing {does_} here"
     if w.get("type") == "effort" and known_now() and not names_: return NO_LEVELS
     if names_ and said_ not in (*names_, "yes", "no", "on", "off") and "=" not in said_: return (f"nothing that {does_} is called {said_}" if does_ else f"{said_} is no {w['name']}") + f": {', '.join(' '.join(each).strip() if does_ else each[0] for each in names_.items())}"
-def runs_it():
+def runs_it(to):
   """Run the Python of the draft. What is not whole yet gets a new line."""
-  said = whole()
-  last = said[:draft.caret].rpartition("\n")[2]
+  said, last = addressed(whole())[1], draft.text[:draft.caret].rpartition("\n")[2]
   try: ast.parse(said); opens_ = last[:1] == " " and bool(last.strip())
   except SyntaxError as why: opens_ = any(w in str(why) for w in ("never closed", "expected an indented block", "unterminated triple", "unexpected EOF"))
   if opens_: return change(draft.caret, draft.caret, "\n" + " " * (len(last) - len(last.lstrip()) + 2 * (last.rstrip()[-1:] == ":")))
   if not said.strip(): return
-  keeps(f"/run {said.strip()}")
+  keeps(f"/run {whole().strip()}")
   empties()
+  if to: [run(said.strip(), id, lambda _, why: why and notice(f"failed in {to['name']}: {why}", "bad", 30)) for id in to["says"]]; return notice(f"runs in {to['name']}")
   place.key, place.skip = "", 0
   run(said.strip())
 @on("not taken")
@@ -644,7 +644,7 @@ def at_place(at_):
   return next(((*m.span(), "skill" if m[0][0] == "$" else "session", m[0][1:]) for m in named_in(draft.text) if m.start() <= to < m.end()), None)
 def named_in(said):
   names = {each["name"] for each in stands.values()}
-  return [] if draft.python else [m for m in NAMED.finditer(said[:20000]) if m[0][0] == "$" or m[0][1:] in names]
+  return [m for m in NAMED.finditer(said[:len(said) - len(addressed(said)[1]) if draft.python else 20000]) if m[0][0] == "$" or m[0][1:] in names]
 def presses_on(thing):
   lo, hi, kind, what = thing
   if kind in ("paste", "skill"): change(lo, hi, what if kind == "paste" else "$")  # behind $ the list of all skills opens
@@ -690,7 +690,7 @@ class Input(View):
     several = [("space", "mark", None), (" ", "", lambda: ticks(q, max(stands_at(q), 0)))] if q and not draft.text and is_many(q) and not his_own(q) else []
     go = several + ([("right", "", lambda: change(draft.caret, draft.caret, rest())), ("alt+right", "", lambda: change(draft.caret, draft.caret, rest()[:jump(rest(), 0, 1)]))] if rest() else [])
     return [("esc", "keep it" if q and q.takes else "back" if q and q.talk.id != view.id else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not at_work() else "", leaves_off),
-      ("enter", ({"run": "run", "answer": "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" to {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if draft.text else takes_keys)(far_.key)) if over_ else None), *go,
+      ("enter", ({"run": "run", "answer": "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if draft.text else takes_keys)(far_.key)) if over_ else None), *go,
       *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
       ("ctrl+c", "", lets_go), ("ctrl+d", "", (lambda: change(draft.caret, beside(draft.text, draft.caret, 1))) if draft.text else quit),
@@ -730,26 +730,27 @@ def typed(below):
     those, open_ = picks(q), does_ not in ("answer", "words")
     which = ", ".join(labelled(those[n]) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if n >= 0) if draft.text and does_ == "answer" else ""
     under = text(("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint"), right=quiet(), cut=True)
-  else: goes_ = [] if draft.python else goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
+  else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, at[min(draft.caret, len(at) - 1)] if keys.on != "Search" else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if asked_here() else "accent"))
 def goes_out(name, to):
-  """Who reads what he types and how. Where not all fit, the account goes first, then the name is cut."""
+  """Who gets what he types. Where not all fit, the account goes first, then the name is cut."""
   (model, level), gap_ = model_now(), 6 if me.width >= 90 else 3
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(efforts())
   name = to["name"] if to else name
   behind_ = [*show("model"), *[("  ", ""), (level, "dim", "key f3")] * bool(level)]
   behind_ += show("place", beside_ways() - gap_ - min(16, len(model.rpartition("/")[2])) - measured(pieces(behind_)))
+  if draft.python: model, behind_ = "", []
   room_ = beside_ways() - gap_ - measured(pieces(behind_)) - measured(pieces(quiet()))
   if len(model) + len(name) + 6 > room_: model = model.rpartition("/")[2]
   left_ = room_ - len(model) - 6  # what the name can have
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or left_ >= min(8, len(name)) else []
-  return [(" " * gap_, ""), *who_, (short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_]
+  return [(" " * gap_, ""), *who_, *[(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_] * (not draft.python)]
 def beside_ways(): return within() - 27  # what the row under the input has beside the two ways to write and their key
-@press("others", tip="click to send this to somebody else")
+@press("others", tip="click to pick somebody else")
 def _(_):
   if not callable_(): return notice("There's no other session yet. /new starts one", "dim")
   to, rest_ = addressed(draft.text)
-  if to or draft.text[:1] != "@": change(0, len(draft.text) - len(rest_), "@" + " " * bool(rest_)); draft.caret = 1
+  if to or not re.match(r"@(\s|$)", draft.text): change(0, len(draft.text) - len(rest_), "@" + " " * bool(rest_)); draft.caret = 1
   hand.whom = True
 def pays():
   name = known_now().get("by")

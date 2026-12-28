@@ -40,10 +40,7 @@ def read_as(sort, said):
     return int(n) if n == int(n) else n
   if sort == "yes or no": return said.lower() in ("yes", "true", "on")
   if sort == "secret" and said[:1] == "{": return json.loads(re.sub(r"(\w+)\s*=", r'"\1":', said))  # where it stands, as { env = "NAME" }
-  if sort[:4] != "list" and sort != "table": return said
-  if sort[:4] == "list" and said[:1] != "[": return [each.strip() for each in said.split(",") if each.strip()]
-  try: return json.loads(said)
-  except ValueError: raise ValueError("enter a value as JSON") from None
+  return said
 def type_of(value): return "yes or no" if type(value) is bool else "number" if type(value) in (int, float) else "list" if isinstance(value, list) else "table" if isinstance(value, dict) else "text"
 def one_of(k):
   return k["type"].removeprefix("list of ").removesuffix("s") if k["type"] != "list" else "text"

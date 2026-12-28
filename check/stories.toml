@@ -2718,7 +2718,7 @@ see Ran echo one
 point Ran echo one
 see click to open it
 point Python
-see click to write Python that runs here
+see click to write Python
 press Python
 see Python that runs in main
 key ctrl+y
@@ -4192,15 +4192,21 @@ see 9 lines
 gone cccc
 key enter
 read LAST'''
-python = '''client window 2 | The input takes words or Python, and Python runs at once with its result below and a history of its own
+python = '''client window 2 | The input takes words or Python, and Python runs at once, here or where he picks
 open
 key ctrl+y
 send print(70 * 70)
 see 4900
 size 70x55
-send names = dict(first="which name should it take", second="and which place has it", third="and since when"); print(len(names), "names are here")
-see 3 names are here
+send names = dict(first="which name should it take", second="and which place has it"); print(len(names), "names are here")
+see 2 names are here
 see second="and which place has it"
+begin judge
+press to main
+key enter
+send print(6 * 817)
+see runs in judge
+log judge 4902
 key ctrl+y
 sent Hello'''
 stash = '''client window 2 | ctrl+s puts the draft away with its files and brings it back whole, and one that he let go comes back by the key up
