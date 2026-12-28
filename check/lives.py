@@ -4,7 +4,7 @@ uv run -q --no-project -p 3.14 python -B check/lives.py [WORD ..]    the MANY th
 When all hold it plants a widget that raises, there and in the context, and one that computes too long, and names each.
 
 It asks for rows alone, so no session wakes and nothing counts as read. It is played before a new furb comes to a person of this tree."""
-import json, os, pathlib, socket, sys, time
+import contextlib, json, os, pathlib, re, socket, subprocess, sys, time
 import hands
 
 MANY, ROWS, MOST = 40, 1000, 1.5  # sessions, rows of each, and the seconds that a step takes at most here
@@ -13,6 +13,8 @@ KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ct
 PLANTS = {"in his context": ((f"{hands.WIDGETS}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.PARTS, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.PARTS, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
 VIEWS = "changes", "kits", "config", "usage", "tasks", "context", "doctor", "skills", "decisions"
 LONG = []
+HOME = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser()
+LOOK = json.loads(re.search(r'const LOOK: &str = (".*");', (hands.ROOT / "crates/furb-daemon/src/kits.rs").read_text())[1])
 
 def nothing(why): sys.exit(print(f"No real session was judged: {why}"))
 
@@ -21,7 +23,7 @@ def asked(*lines):
   link, got = socket.socket(socket.AF_UNIX), {}
   link.settimeout(60)
   try:
-    link.connect(str(pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser() / "socket"))
+    link.connect(str(HOME / "socket"))
     link.sendall("".join(json.dumps({**line, "key": f"lives.{n}"}) + "\n" for n, line in enumerate(lines)).encode())
     for line in link.makefile():
       (kind, x), = json.loads(line).items()
@@ -45,15 +47,23 @@ def lives(page, change=(), kits=()):
       if took > MOST: return f"{act} {'its rows' if act == 'told' else what or 'a window'} took {took:.1f} s of the processor"
   except AssertionError as why: return str(why)
 
+def look(kit, name, words, folder):
+  """By the kit beside these widgets, as both come to him: the daemon that runs has that of the furb before, whose rows can have another form."""
+  at = next((root for root in (hands.ROOT, HOME) if (root / "kits" / kit / "look.py").exists()), HOME) / "kits" / kit
+  with contextlib.suppress(subprocess.TimeoutExpired, IndexError):  # late, or it raised
+    got = subprocess.run(["python3", "-B", "-c", LOOK], input=json.dumps([str(at), name, words, folder]), stdout=-1, stderr=-3, text=True, timeout=10, env=os.environ | {"FURB_HOME": str(HOME), "FURB_ROOT": str(hands.ROOT)})
+    return json.loads(got.stdout.splitlines()[-1])
+
 class Real(hands.Hand):
-  def hears(self, line): return [{"given": {"key": line["key"], "value": asked({**line, "in": self.real})[0]}}] if line["do"] in ("look", "settings") else super().hears(line)
+  def hears(self, line):
+    if line["do"] not in ("look", "settings"): return super().hears(line)
+    return [{"given": {"key": line["key"], "value": look(line["kit"], line["name"], line["words"], self.at) if line["do"] == "look" else asked({**line, "in": self.real})[0]}}]
 
 def views(one, page, change=()):
   """The view of a command that fails with all kits of this person, or does not open."""
-  Real.real, name = one["id"], "the first page"
-  home = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser()
+  Real.real, Real.at, name = one["id"], one["folder"], "the first page"
   try:
-    h = Real(change, [str(at.parent) for root in (hands.ROOT, home) for at in sorted(root.glob("kits/*/window.py"))])
+    h = Real(change, [str(at.parent) for root in (hands.ROOT, HOME) for at in sorted(root.glob("kits/*/window.py"))])
     h.state(cwd=one["folder"]); h.step(["told", {"rows": {**page, "in": "main"}}])
     h.row = max((row["row"] for row in page["rows"]), default=0)  # what he sends here comes behind them
     for name in VIEWS:
