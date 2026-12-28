@@ -1,7 +1,7 @@
 """Brings what is committed into the furb of this person, as a stranger gets it. A job with no model runs it every five minutes.
 
 run="uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py"
-$run                       the newest commit that was green at GitHub, as the job `packs` of prove.yml packed and played it
+$run                       the newest commit that was green at GitHub, as the job `packs` of prove.yml packed and played it, and one that changes only what the window draws with no run
 $run --open                a trial of what lies open in the tree, built, packed and played here, until a green commit holds it
 $run --plays NEW [OLD]     what that job and release.yml play: FIRST on a release of release/make.py, and OVER from OLD and from each release that people can have
 
@@ -18,7 +18,7 @@ TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-dar
 FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried"  # else he stands before a closed door
 OVER = """daemon real 1 | Who works in OLD goes on in this one, with each name that his session holds
 $ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'def twice(n): return 2 * n'; $old run one 'text = await read("AGENTS.md"); many = {"a": [1, {2: 3}]}; kept = 41; b = bash("sleep 6; echo $((42 + 1))")'; furb restart; echo Shout >> AGENTS.md; { furb run one 'forget([], "cut")'; furb ask one "What is it?"; furb run one 'print("it kept", twice(kept), text.path[-9:], many["a"][1], await b)'; furb log one; } 2>&1
-see it kept 82 AGENTS.md {2: 3} 43
+see/1 it kept 82 AGENTS.md {2: 3} 43
 see heard: What is it?
 gone Traceback
 
@@ -55,6 +55,14 @@ def ran(*words, **more): return subprocess.run([*map(str, words)], capture_outpu
 def green():
   """The newest green commit of main, and its run."""
   return asks("api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&branch=main&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
+
+def drawn(was):
+  """The last commit of main, where since his furb only texts that the window draws changed. The hook let each in once every story held with it, and nothing has to be built, so it waits for no run."""
+  git(AT, "fetch", "-q", f"https://github.com/{REPO}.git", "main")
+  texts = (changed(was, "FETCH_HEAD") or "").split()
+  if not any("/widgets/" in one for one in texts) or not all(re.fullmatch(r"crates/furb-client/widgets/\w+\.py|.+\.md", one) for one in texts): return
+  reds = asks("api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&branch=main&status=failure&per_page=20", "-q", ".workflow_runs[].head_sha")
+  return not {*reds} & {*git(AT, "rev-list", f"{was}..FETCH_HEAD").split()} and [git(AT, "rev-parse", "FETCH_HEAD"), ""]
 
 def published():
   """The archive of each release that people can have, since none may lose a session."""
@@ -96,13 +104,14 @@ def plays(at, still, olds=(), first=FIRST):
 
 def packed(run, now, kits):
   """Lays the furb of AT into OUT, with its installer, and unpacked into STILL, or says what is red."""
+  shutil.rmtree(OUT, ignore_errors=True); shutil.rmtree(READY / "parts", ignore_errors=True)
+  make, parts = ("nice", sys.executable, "-B", AT / "release/make.py"), READY / "parts" / TARGET
+  join = *make, "join", READY / "parts", OUT, f"file://{OUT}"
+  for words in [(*make, "part", TARGET, parts), join] if OPEN else [("gh", "run", "download", run, "-R", REPO, "-n", "packed", "-D", OUT)] if run else [("mkdir", "-p", parts), ("cp", "-R", *(now.parent / one for one in ("furb", "interpreter", "furb.app") if (now.parent / one).exists()), parts), join]:
+    if (made := ran(*words)).returncode: return made.stderr.strip()[-3000:]
   page = ran(sys.executable, "-B", AT / "check/lives.py")
   if page.returncode: return (page.stdout + page.stderr).strip()[-3000:]
   print(page.stdout.strip(), flush=True)
-  shutil.rmtree(OUT, ignore_errors=True); shutil.rmtree(READY / "parts", ignore_errors=True)
-  make = "nice", sys.executable, "-B", AT / "release/make.py"
-  for words in [(*make, "part", TARGET, READY / "parts" / TARGET), (*make, "join", READY / "parts", OUT, f"file://{OUT}")] if OPEN else [("gh", "run", "download", run, "-R", REPO, "-n", "packed", "-D", OUT)]:
-    if (made := ran(*words)).returncode: return made.stderr.strip()[-3000:]
   script = OUT / "install.sh"
   text = re.sub("(?m)^FROM='[^']*'", f"FROM='file://{OUT}'", script.read_text())
   script.write_text(re.sub("(NEW='[^']+)", r"\1-open", text, count=1) if OPEN else text)
@@ -132,11 +141,12 @@ def main():
     if was_[0] != head + sha or time.time() - was_[1] > 3600 or OPEN: was_ = [head + sha, time.time(), why()]
     if was_[2]: reds[name], bad[f"{name} {head[:9]}"] = was_, was_[2]; page.write_text(json.dumps(reds))
     return was_[2]
-  sha, run = (lies(), "") if OPEN else green()
-  if git(AT, "rev-parse", "HEAD", fails=True) != sha: takes(str(TREE) if OPEN else f"https://github.com/{REPO}.git", AT, sha)
   now = (pathlib.Path.home() / ".local/bin/furb").resolve()
   has = now.parent.name if now.parents[1].name == "furb" else ""
   was = has.removesuffix("-open").rpartition("-")[2] or "none"
+  first = [lies(), ""] if OPEN else green()
+  sha, run = not OPEN and AT.exists() and drawn(was) or first
+  if git(AT, "rev-parse", "HEAD", fails=True) != sha: takes(str(TREE) if OPEN else f"https://github.com/{REPO}.git", AT, sha)
   core = changed(was, "HEAD") != "" and git(AT, "merge-base", "--is-ancestor", "HEAD", was, fails=True) is None  # he can have a newer one, by a trial
   if core and not OPEN and has[-5:] == "-open" and (lost := {one for one in changed(f"{was}^", was).split() if (TREE / one).exists()} - {*git(AT, "log", "--format=", "--name-only", f"{was}^..HEAD").split()}):
     core, bad[f"furb {sha[:9]}"] = False, f"he has a trial, and this one would take from him what no commit holds: commit it, or bring it by --open. {' '.join(sorted(lost))}"
@@ -153,7 +163,7 @@ def main():
   for at in shipped if core else (): bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: end it by /uninstall {at.name}"
   for kit, head in kits.items():
     if {*(git(READY / f"furb-{kit}", "diff", "--name-only", git(KITS / kit, "rev-parse", "HEAD"), "HEAD", fails=True) or "?").split()} - {"README.md", "LICENSE"}:  # furb reads neither of them, and a check takes a minute
-      if not OPEN and green()[0] != sha: print("A newer furb goes before the other kits"); break
+      if not OPEN and (drawn(was) or green()) != [sha, run]: print("A newer furb goes before the other kits"); break
       if red(f"the kit {kit}", head, lambda: holds(kit, still) and holds(kit, still)): continue
     git(KITS / kit, "fetch", "-q", READY / f"furb-{kit}", "HEAD")
     if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {head[:9]}"] = f"somebody changed it in {KITS / kit}, and /upgrade {kit} brings both together"

@@ -3564,10 +3564,16 @@ install = '''product real 9 | One command installs it from a release on a Mac or
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
 see his sessions stay, and nothing else'''
-follows = '''product real 9 | A commit that is green at GitHub comes into his furb by itself, a red one does not, and one that cannot come says why
-$/240 FURB_PLAYED=$(command -v furb) sh $R/release/follows.sh
+follows = '''product real 9 | A commit that is green at GitHub comes into his furb by itself, and a red one does not
+$/120 FURB_PLAYED=$(command -v furb) sh $R/release/follows.sh runs
 see a green commit comes, and says what is new
 see a red commit does not come
+see a furb that turns green meanwhile goes before the next kit'''
+draws = '''dx real 9 | What the window alone draws comes into his furb before its run has ended, a red one does not, and what cannot come says why
+$/120 FURB_PLAYED=$(command -v furb) sh $R/release/follows.sh texts
+see stays away once its run is red
+see it comes before its run has ended
+see a change of the window goes before the next kit
 see with no answer from GitHub nothing changes'''
 screen = '''client window 1 | The first screen shows what furb can do, and the first useful thing
 open
