@@ -37,14 +37,13 @@ Write no unit test where such a test can see the fault, also when it is slower, 
 The random walks held while each verb of a new kit raised: so each verb has a scene that asserts what it changed, and each new kind of call plays once on the real program.
 
 ## 3. Which command answers your question?
-`AGENTS.md` has those for a story, an open change, the window and a whole part. `trial.py` and `mutants.py` stand in `.agents/skills/testing/`, work on a copy that goes with its command, and say their words when you call them with none.
+`AGENTS.md` has those for a story, an open change, the window and a whole part. `trial.py` stands in `.agents/skills/testing/`, works on a copy that goes with its command, and says its words when you call it with none.
 
 | You ask | Run |
 | --- | --- |
 | Does it hold with my files on main, whatever others have open? | `trial.py <path>.. -- <command>`, and `--and <command>` plays one more beside it. Without a word before `--` it takes all that is open. With Rust among these files: `--build` |
 | Does my case fail without my repair? | `trial.py <path>.. --without <file> -- <command>` |
 | Does a check see this fault? | `trial.py <path>.. --plant <file> <old> <new> -- <command>` |
-| What in this function does no check see? | `mutants.py <file> <function>... -- <command>` |
 | Is this red mine or main's? | `trial.py HEAD -- <command>`, three times each, since one play of each decides nothing |
 | What happens in this walk? | `walk(seed)` in `check/engine.py` plays one by its number, and `w.log` holds each event with its calls |
 | What did this session do, and what does it wait for? | `furb log NAME` |
@@ -60,7 +59,7 @@ The random walks held while each verb of a new kit raised: so each verb has a sc
 - **A race says that it came**, by a law such as "a stop stood in the log and no mark in the folder at the kill". A random run counts what each kind of fault met, and fails when it never met one.
 - **A planted fault is judged by the first thing that it does**, plays only the part whose law it breaks, and has a scene, since a random walk changes with each new kit.
 - `CARGO_BUILD_WARNINGS=warn` lets a fault that also warns reach the test.
-- The faults that an author plants show what his check sees, never what it misses: that is what `mutants.py` is for.
+- The faults that an author plants show what his check sees, never what it misses: change single signs of the function, and see which of them no check notices.
 
 ## 5. Keep it quick, and quiet on a busy machine
 - Your shell is no measure of the machine of a person: one here allows 1,048,576 open files, and a program that he starts from his desktop 256. Set such a bound for the child alone.
