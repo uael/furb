@@ -136,3 +136,16 @@ fn a_log_that_went_gives_no_second_copy_and_none_comes_in_its_place() {
   assert!(Log::open(&spare).unwrap().follow(&path).is_err() && !path.exists());
   assert_eq!(Log::reads(&spare).unwrap().last().unwrap(), 1);
 }
+
+/// A second copy took the right to write in the log as long as it read there, so a session with a long past could not hear the first question to it.
+#[test]
+fn a_second_copy_takes_no_right_to_write_in_the_log_of_its_session() {
+  let folder = place("beside");
+  let (path, spare) = (folder.join("log"), folder.join("spare"));
+  keeps(&mut Log::open(&path).unwrap(), &[step(1, &json!(["say", "@ada", "Hi"]), &[])]);
+  let session = Connection::open(&path).unwrap();
+  session.execute_batch("begin immediate").unwrap();
+  Log::open(&spare).unwrap().follow(&path).unwrap();
+  assert_eq!(Log::reads(&spare).unwrap().last().unwrap(), 1);
+  fs::remove_dir_all(folder).unwrap();
+}
