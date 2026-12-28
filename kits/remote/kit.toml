@@ -1,0 +1,8 @@
+title = "Your phone"
+about = "Opens your sessions on your phone or another computer, over your own Tailscale network. Nothing runs until you type /remote."
+
+[settings.port]
+title = "Port for your devices"
+type = "number"
+default = 7791
+about = "Open on this machine alone. Tailscale passes it on to your devices"

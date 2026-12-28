@@ -1,0 +1,92 @@
+"""remote: turns the way in on and off, and says who comes by it. door.py is that way."""
+import itertools, json, os, pathlib, plistlib, re, secrets, subprocess, sys, time
+
+KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
+LABEL = "furb" + re.sub(r"\W+", ".", str(KEPT))
+AGENT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist"
+def qr(said):
+  """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 5, level L, mask 0."""
+  raw, size, at = said.encode(), 37, {}
+  if len(raw) > 106: return ""
+  def times(a, b):
+    out = 0
+    while b: out, a, b = out ^ a * (b & 1), a << 1 ^ 0x11D * (a >> 7), b >> 1
+    return out
+  data = [*(4 << 8 * len(raw) + 12 | int.from_bytes(bytes([len(raw)]) + raw, "big") << 4).to_bytes(len(raw) + 2, "big"), *[0xEC, 0x11] * 54][:108]
+  by, root, rest = [1], 1, data + [0] * 26
+  for _ in range(26): by, root = [a ^ times(b, root) for a, b in zip(by + [0], [0] + by)], times(root, 2)
+  for n in range(108):
+    for k, one in reversed([*enumerate(by)]): rest[n + k] ^= times(one, rest[n])
+  for r, c in itertools.product(range(-1, 8), repeat=2):
+    for y, x in (r, c), (r, size - 7 + c), (size - 7 + r, c): at[y, x] = max(abs(r - 3), abs(c - 3)) not in (2, 4)
+  for r, c in itertools.product(range(-2, 3), repeat=2): at[size - 7 + r, size - 7 + c] = max(abs(r), abs(c)) != 1
+  for n in range(8, size - 8): at[6, n] = at[n, 6] = n % 2 == 0
+  for n in range(15): at[(n + (n > 5), 8) if n < 8 else (8, 15 - n - (n > 8))] = at[(8, size - 1 - n) if n < 8 else (size - 15 + n, 8)] = 0b111011111000100 >> n & 1
+  at[size - 8, 8] = 1
+  left = iter("".join(f"{one:08b}" for one in data + rest[108:]))
+  for n, right in enumerate(one - (one < 7) for one in range(size - 1, 0, -2)):
+    for y in range(size)[::1 if n % 2 else -1]:
+      for x in right, right - 1:
+        if (y, x) not in at: at[y, x] = int(next(left, 0)) ^ (y + x + 1) % 2
+  return "\n".join("".join(" ▀▄█"[(not at.get((y, x))) + 2 * (not at.get((y + 1, x)))] for x in range(-2, size + 2)) for y in range(-2, size + 2, 2))
+
+def kept(name):
+  try: return json.loads((KEPT / name).read_text())
+  except (OSError, ValueError): return {}
+def puts(name, value):
+  new = (KEPT / name).with_suffix(".new")
+  new.write_text(json.dumps(value))
+  new.replace(KEPT / name)
+def age(name):
+  try: return time.time() - (KEPT / name).stat().st_mtime
+  except OSError: return 1e9
+
+def turns(on, port=0):
+  """Open the way, also after a restart of this machine, or end it for each device."""
+  if on:
+    for one in KEPT, KEPT / "devices": one.mkdir(0o700, True, True)  # here alone, so the door never brings a deleted home back
+    puts("on", {"port": port, "furb": os.environ["FURB"]})
+    if age("open") > 5: begins()
+  else:
+    (KEPT / "on").unlink(missing_ok=True)
+    while age("open") < 5: time.sleep(0.1)  # door.py ends what Tailscale shows, and then itself
+
+def boots(*words): return subprocess.run(["launchctl", *words], capture_output=True, text=True)
+def leaves():
+  """The door says this once its way, this kit or his furb is gone: else launchd begins it again for ever."""
+  for name in "on", "code": (KEPT / name).unlink(missing_ok=True)  # so no view that still stands opens it again
+  if AGENT.exists(): AGENT.unlink(); boots("bootout", f"gui/{os.getuid()}/{LABEL}")
+
+def place():
+  """Where this kit lies: a copy of his own goes before the one of the furb in use."""
+  furb = pathlib.Path(kept("on")["furb"]).resolve(True)
+  return next(at for at in (KEPT.parent / "kits/remote", *(up / "kits/remote" for up in furb.parents)) if (at / "door.py").exists())
+def points():
+  """One path leads to the door of now, so what begins it at each login stays true. It gives the words and the variables for that."""
+  new, env = KEPT / "kit.new", {name: os.environ[name] for name in ("HOME", "USER", "PATH", "SHELL", "LANG", "FURB_HOME", "FURB_ROOT", "FURB_INTERPRETER") if name in os.environ}
+  new.unlink(missing_ok=True); new.symlink_to(place()); new.replace(KEPT / "kit")
+  words = [sys.executable, "-B", str(KEPT / "kit/door.py")]
+  if sys.platform == "darwin":
+    AGENT.parent.mkdir(parents=True, exist_ok=True)
+    AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": words, "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "AbandonProcessGroup": True, "StandardErrorPath": str(KEPT / "faults")}))
+  return words, env
+def begins():
+  words, env = points()
+  if sys.platform != "darwin": return subprocess.Popen(words, env=env, stdin=-3, stdout=-3, stderr=(KEPT / "faults").open("w"), start_new_session=True) and None
+  boots("bootout", f"gui/{os.getuid()}/{LABEL}")
+  for _ in range(20):  # the one before may still end
+    if not (got := boots("bootstrap", f"gui/{os.getuid()}", str(AGENT))).returncode: return
+    time.sleep(0.3)
+  raise OSError(got.stderr)
+
+def ends(id): (KEPT / "devices" / pathlib.Path(id).name).unlink(missing_ok=True)
+
+def stands():
+  if not (on := kept("on")): return {"on": False}
+  if min(age("open"), age("on")) > 20: puts("on", on); begins()
+  way, code = kept("open"), kept("code")
+  if way.get("url") and code.get("until", 0) < time.time():
+    code = {"code": "".join(secrets.choice("23456789ABCDEFGHJKMNPQRSTUVWXYZ") for _ in range(8)), "until": time.time() + 600}
+    code["qr"] = qr(f"{way['url']}/#{code['code']}")
+    puts("code", code)
+  return {"on": True, **way, "code": code if way.get("url") else {}, "devices": [{"id": one.name, "name": kept(f"devices/{one.name}").get("name"), "seen": one.stat().st_mtime} for one in sorted((KEPT / "devices").glob("*")) if not one.suffix]}

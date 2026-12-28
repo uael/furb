@@ -3480,6 +3480,9 @@ tasks = '''dx model 9 | It solves as many real tasks as Claude Code and Pi, with
 cache = '''engine model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache'''
 
 [any-client]
+remote = '''kits count 9 | He goes on from his phone and other machines. A cut line loses nothing. Nobody else enters
+$ uv run -q --no-project -p 3.14 --with pyte,playwright python -B $T/kits/remote/tests/devices.py
+see holds: remote'''
 page = '''core real 5 | An app shows his session by the parts of its own system: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
 file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Palette"))\none = parts["calls"][0]["answers"][1][1]; says("click", one); until(lambda: len(parts["calls"]) == 1)\nsays("click", one); until(lambda: parts["notices"]); print("too late,", parts["notices"][0][0])\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Palette"))["view Palette"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "orders /reload")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
 said Hello
@@ -3565,9 +3568,10 @@ see Rules
 see Providers
 see Skills
 see Starters
-see 11 on
-$ ls $R/kits | grep -v '[.]md$' | tr '\n' ' '
-see agents choose compact images import memory providers skills starters store'''
+see Your phone
+see 12 on
+$ ls -d $R/kits/*/ | wc -l
+see 11'''
 offers = '''engine window 9 | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work
 $ git init -q . && git config user.email a@b.c && git config user.name Ada && echo one > door.py && git add . && git commit -qm 'A door' && echo two > door.py
 $ perl -pi -e 's|^model = .*|model = "haiku"|' $FURB_HOME/furb.toml
@@ -3709,12 +3713,12 @@ see a draft
 # The folder gets what the model and the kits leave, to the last column, and goes where that is too little
 size 62x40
 gone beside ▾
-see 11 kits ▾
+see 12 kits ▾
 press beside?
 see Start in
 key esc
 size 63x40
-see model.py beside ▾ 11 kits ▾'''
+see model.py beside ▾ 12 kits ▾'''
 shell = '''core real 9 | A command finds each program that his own shell finds, also when an app or ssh started furb, and whatever his profile prints, ends with or goes on in
 file ../u/bin/mine #!/bin/sh\necho my own tool\n
 file ../u/.profile export PATH="$P/../u/bin:$PATH"\ntrap 'echo bye; exit 3' EXIT\ncase $- in *i*) exec true ;; esac\n
@@ -6898,7 +6902,7 @@ key ctrl+u
 key f1
 see Help esc × Write enter Send, or answer the question above
 see ⌃P Search commands, sessions and settings
-type before you
+type what you
 see Help
 see ⌃R Search what you sent
 gone Search commands, sessions and settings
@@ -6931,12 +6935,12 @@ gone Settings
 # The kits
 type /kits
 key enter
-see Kits 11 on
+see Kits 12 on
 type image
 see Kits 1 found
 see On Images
 key enter
-see 10 on
+see 11 on
 see Off Images
 see enter turn on
 key enter
@@ -6966,7 +6970,7 @@ see Each stands for a model wherever one is named
 see $1
 key end
 gone $1
-see kits.skills.shown yes or no
+see kits.remote.port number
 key esc
 gone Search settings'''
 answers = '''dx window 3 | He answers questions: three at once in any order, several of one, one that he puts off, one with his own words standing there, and one that he takes back

@@ -1,0 +1,35 @@
+"""remote: /remote, the way in for his phone and his other machines."""
+here = types.SimpleNamespace(on=False)
+def known(): return look("remote", "stands", every=2) or {}
+def does(name, *words): send("look", kit="remote", name=name, words=[*words], then=lambda _, why: why and notice(why, "bad", 20))
+def turns(on): does("turns", on, int(settings["port"]))
+
+def code():
+  """The code for the camera, where the window has room for it."""
+  rows = known().get("code", {}).get("qr", "").rstrip("\n").split("\n")
+  return [*rows, ""] if 1 < len(rows) < me.height - 16 and len(rows[0]) < me.width - 6 else []
+
+class Remote(Sheet):
+  title, empty = "Your devices", "Looking"
+  def stands(self): return here.on and super().stands()  # a device that comes in begins with the talk, and not with this view
+  heads = property(lambda _: 5 + len(code()))
+  def head(self):
+    s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
+    if not s.get("on"): return above
+    if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Opening", "dim"), "", says("Only devices signed in to your Tailscale account can connect, each with a code that shows up here. A connected device can do everything that you can do on this machine, until you disconnect it here.", "dim"))
+    said = s["code"]["code"]
+    return column(above, "", *[text(one, left=2) for one in code()], says(f"On a device signed in to Tailscale as {s['owner']}, {'point the camera at the code, or ' * bool(code())}open {s['url']} and type **{said[:4]} {said[4:]}**"))
+  def rows(self):
+    s = known()
+    if not s: return []
+    if not s["on"]: return [item("on", "Open your sessions on your phone and your other machines", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))])]
+    return [*[item(one["id"], one["name"], ("open now", "good") if one["id"] in s.get("here", []) else (f"last used {clock(one['seen'])}", "dim"), [("enter", "disconnect it", lambda id=one["id"]: does("ends", id))]) for one in s["devices"]],
+            item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))])]
+
+@command
+def remote(off: "remote" = ""):
+  """Open your sessions from your phone and your other machines"""
+  here.on = True
+  turns(off != "off")
+  show_view("Remote")
+completes("remote")(lambda word: [["off", "no device comes in any more"]])

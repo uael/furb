@@ -1,6 +1,6 @@
 # Kits
 
-A kit adds one thing to furb: a command, a page in the window, or something that your agents can do. Ten come with furb and are on from the start. Each of the others has a repository of its own, and the end of its address installs it. For https://github.com/uael/furb-git that is:
+A kit adds one thing to furb: a command, a page in the window, or something that your agents can do. Eleven come with furb and are on from the start. Each of the others has a repository of its own, and the end of its address installs it. For https://github.com/uael/furb-git that is:
 
 ```
 /install uael/furb-git
@@ -22,6 +22,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Import | Brings in what you have in Claude Code, Cursor and others: rules, MCP servers and whole sessions. Type /import. |
 | Starters | Suggests what to do next in a new session, fixes setup problems with /doctor, and shows furb at work without an account by /demo. |
 | Kit store | Finds, installs and updates kits from GitHub. You read what a kit can do before you say yes, and an update keeps your own changes. |
+| Your phone | Opens your sessions on your phone or another computer, over your own Tailscale network. Nothing runs until you type /remote. |
 
 ## Your code
 
@@ -57,7 +58,6 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | --- | --- |
 | [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and speak: your words appear in the message, in the language that you choose. It needs an OpenRouter account, or a Mac with Apple silicon. |
 | [Voice](https://github.com/uael/furb-voice) | Talk with a session out loud from your phone, and hear its answers while the work goes on. |
-| [Your phone](https://github.com/uael/furb-remote) | Open your sessions of this machine on your phone or another computer, through your own Tailscale network. Nothing of it runs until you say /remote. |
 | [Shortcuts](https://github.com/uael/furb-shortcuts) | Keys for what you do often: send a message when the work is done, open the last output, run a command with !, insert an emoji with : and quote an answer. |
 | [Charts](https://github.com/uael/furb-visuals) | Lets agents answer with charts, tables that you sort with a click, and buttons that send your answer. |
 | [Inspect](https://github.com/uael/furb-reader) | See what the model thinks, what each name in its programs held, where it made something up, and the file behind a link. |

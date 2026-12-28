@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>furb</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/css/xterm.css" integrity="sha384-n2n7twoohnW+d3myBKaUgl7DSiwidw6MkQy9oesGzkPpMjejKRR3XlnD+5yCdtBD" crossorigin>
+<style>
+  :root { color-scheme: light dark; --paper: light-dark(#f8f8f8, #101010); --ink: light-dark(#181818, #d4d4d4) }
+  body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 16px system-ui }
+  #term { flex: 1; min-height: 0; overflow: hidden }
+  nav { display: none; padding-bottom: env(safe-area-inset-bottom) }
+  @media (pointer: coarse) { nav { display: flex } }
+  nav button { flex: 1; padding: 10px 0; border: 0; background: none; color: inherit; font: 15px system-ui; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+  nav .on { background: var(--ink); color: var(--paper) }
+  #lost, #link { position: absolute; top: 0; right: 0; margin: 4px; padding: 2px 8px; background: var(--ink); color: var(--paper); font-size: 13px }
+  #link { top: 40%; left: 0; padding: 16px; font-size: 16px; overflow-wrap: anywhere }
+  form { margin: 20vh auto 0; padding: 20px; max-width: 320px }
+  input, form button { box-sizing: border-box; width: 100%; padding: 12px; font: 20px ui-monospace, monospace; margin-top: 12px }
+  [hidden] { display: none !important }
+</style>
+<body>
+<form id="pair" hidden>This device needs a code. Type /remote in furb on your machine to see one.
+  <input id="code" aria-label="Code" autocapitalize="characters" autocomplete="off" autocorrect="off"><button>Connect</button><p id="why" role="alert"></p></form>
+<div id="term"></div>
+<nav id="keys"></nav>
+<div id="lost" role="status" hidden>No connection, trying again</div>
+<a id="link" target="_blank" rel="noopener" onclick="this.hidden = true" hidden></a>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.js" integrity="sha384-f/1U6Z9wM4D71a5eRXEZnyOTMOvjqxr2XLwh+Go1OvIl3L3tOcvUrzudnhbECwl4" crossorigin></script>
+<script>
+const q = id => document.getElementById(id), wait = ms => new Promise(go => setTimeout(go, ms))
+const { backgroundColor: background, color: foreground } = getComputedStyle(document.body)
+const term = new Terminal({ fontSize: 10, fontFamily: "ui-monospace, Menlo, monospace", scrollback: 0, theme: { background, foreground, cursor: foreground } })
+term.open(q("term"))
+const screen_ = q("term").querySelector(".xterm-screen"), wide = screen_.getBoundingClientRect().width / term.cols / 10
+
+// What he types goes in pieces that this page numbers, one at a time, so none is lost or comes twice, however often the line is cut.
+const page = crypto.randomUUID()
+let id = sessionStorage.furb || "", at = 0, done = 0, flight = null, queue = "", want = "", sized = "", busy = false, ctrl = false, cut, heard = 0
+function types(said) {
+  if (ctrl && said.length == 1) { said = String.fromCharCode(said.charCodeAt(0) & 31); holds(false) }
+  queue += said
+  sends()
+}
+async function sends() {
+  if (busy) return
+  busy = true
+  while (id && (flight !== null || queue || want != sized)) {
+    if (flight === null) { flight = queue; queue = "" }
+    const n = done + 1, size = want
+    try {
+      const got = await fetch(`in?w=${id}&page=${page}&n=${n}&size=${size}`, { method: "POST", body: flight, signal: AbortSignal.timeout(8000) })
+      if (got.ok && n == done + 1) { done = n; flight = null; sized = size }
+      if (!got.ok) await wait(500)
+    } catch { await wait(500) }
+  }
+  busy = false
+}
+
+// What furb draws comes as one stream, which goes on at the byte where it was cut.
+async function streams() {
+  for (let pause = 200; ; pause = Date.now() - began > 3000 ? 200 : Math.min(2 * pause, 4000)) {
+    var began = heard = Date.now()
+    cut = new AbortController()
+    try {
+      const got = await fetch(`out?w=${id}&at=${at}&size=${want}`, { signal: cut.signal })
+      if (got.status == 401) { await pairs(); continue }
+      if (!got.ok) throw 0
+      const from = +got.headers.get("X-At"), now = got.headers.get("X-Window"), reader = got.body.getReader()
+      if (id && id != now) { flight = null; queue = "" }  // it was for a window that is gone
+      id = sessionStorage.furb = now
+      if (from != at) term.reset()
+      at = from
+      q("lost").hidden = true
+      sends()
+      for (let one; !(one = await reader.read()).done;) { at += one.value.length; heard = Date.now(); term.write(one.value) }
+    } catch {}
+    q("lost").hidden = false
+    await wait(pause)
+  }
+}
+setInterval(() => { if (!document.hidden && Date.now() - heard > 12000) cut.abort() }, 1000)
+document.addEventListener("visibilitychange", () => document.hidden || cut.abort())
+addEventListener("online", () => cut.abort())
+
+let came
+function pairs() {
+  id = ""
+  q("lost").hidden = q("term").hidden = q("keys").hidden = true
+  q("pair").hidden = false
+  if (q("code").value) comes()
+  return new Promise(go => came = go)
+}
+async function comes() {
+  const got = await fetch("pair", { method: "POST", body: q("code").value }).catch(() => null)
+  q("code").value = ""
+  if (!got?.ok) return q("why").textContent = got ? await got.text() : "No connection to your machine."
+  q("why").textContent = ""
+  q("term").hidden = q("keys").hidden = false
+  q("pair").hidden = true
+  fits()
+  came()
+}
+q("pair").onsubmit = e => { e.preventDefault(); comes() }
+q("code").value = location.hash.slice(1)
+history.replaceState(0, "", "/")
+
+function fits() {
+  const view = visualViewport
+  Object.assign(document.body.style, { height: view.height + "px", top: view.offsetTop + "px", bottom: "auto" })
+  term.options.fontSize = Math.min(14, innerWidth / 70.1 / wide)  // a phone has 70 columns
+  const room = q("term"), all = screen_.getBoundingClientRect()
+  if (room.hidden) return
+  term.resize(Math.floor(room.clientWidth / all.width * term.cols), Math.floor(room.clientHeight / all.height * term.rows))
+  want = `${term.cols}x${term.rows}`
+  sends()
+}
+visualViewport.addEventListener("resize", fits)
+
+term.onData(types)
+term.parser.registerOscHandler(52, said => { navigator.clipboard?.writeText(new TextDecoder().decode(Uint8Array.from(atob(said.split(";")[1]), one => one.charCodeAt(0)))).catch(() => {}); return true })
+term.parser.registerOscHandler(7791, said => {
+  const web = /^https?:/.test(said)
+  Object.assign(q("link"), { hidden: false, href: web ? said : "#", target: web ? "_blank" : "", textContent: web ? "Open " + said : said + " stands on your machine" })
+  return true
+})
+
+// A finger is a mouse: it presses, a long press is the right button, a move turns the wheel. The keyboard opens where the cursor stands.
+let touch
+const over = one => { const box = screen_.getBoundingClientRect(); return [(one.clientX - box.left) / box.width * term.cols, (one.clientY - box.top) / box.height * term.rows].map(n => Math.floor(n) + 1) }
+const mouse = (button, [x, y], end = "M") => types(`\x1b[<${button};${x};${y}${end}`)
+const hears = (name, does) => q("term").addEventListener(name, e => { e.preventDefault(); e.stopPropagation(); does(e.changedTouches[0]) }, { capture: true, passive: false })
+hears("touchstart", one => touch = { row: over(one)[1], at: Date.now(), moved: false })
+hears("touchmove", one => {
+  for (const to = over(one); touch.row != to[1]; touch.moved = true) { mouse(to[1] > touch.row ? 64 : 65, to); touch.row += Math.sign(to[1] - touch.row) }
+})
+hears("touchend", one => {
+  if (touch.moved) return
+  const button = Date.now() - touch.at > 500 ? 2 : 0, to = over(one)
+  mouse(button, to); mouse(button, to, "m")
+  if (Math.abs(to[1] - 1 - term.buffer.active.cursorY) < 2) term.focus()
+})
+const holds = on => q("ctrl").className = (ctrl = on) ? "on" : ""
+const KEYS = { esc: "\x1b", tab: "\t", ctrl: () => holds(!ctrl), "←": "\x1b[D", "↑": "\x1b[A", "↓": "\x1b[B", "→": "\x1b[C", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)), "⌨": () => document.activeElement == term.textarea ? term.blur() : term.focus() }
+for (const [name, does] of Object.entries(KEYS)) {
+  q("keys").append(Object.assign(document.createElement("button"), { id: name, textContent: name, onmousedown: e => e.preventDefault(), onclick: () => does.call ? does() : types(does) }))
+}
+fits()
+streams()
+</script>
