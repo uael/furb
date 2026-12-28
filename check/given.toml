@@ -2,7 +2,7 @@
 # An area begins with some 3 % of room, which its owner spends without asking. Whose area is full takes something out first: none goes up without a word of the owner of furb that knows what it is for.
 # A why says what the size holds today, so a new weighing takes the place of its words and adds none: `git log -p check/given.toml` tells how it came.
 [models]
-tokens = 18500
+tokens = 18700
 why = "One program asks every model. The rest is the view of the accounts, what all agents share in the cache, how a service or an account fails, and the laws that hold them"
 
 [engine]
@@ -11,16 +11,16 @@ lines = 907
 why = "The engine, with engine.min.py, which is made from it, the interpreter, what brings each name of an agent into a new memory, the four kits that make an agent, their laws, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
 [tui]
-tokens = 77470
-lines = 2645
+tokens = 77770
+lines = 2660
 why = "The owner of furb gave 5,000 lines more so that the best of the window before comes back, and what is not needed for that goes back to the reserve. 1,700 came from daemon for the parts that the apps draw"
 
 [texts]
-tokens = -109553
+tokens = -112523
 why = "An agent reads the pages and skills, so they are to become shorter and not longer"
 
 [proofs]
-tokens = 43718
+tokens = 44498
 why = "The plays of the stories, with the many that the owner of furb wants for sessions that never end, the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
 
 [apps]
@@ -29,8 +29,8 @@ lines = 100
 why = "The owner of furb gave 46,500 and 2,400 lines for the native app on the Mac and for the code that it shares with the app on the iPhone, which stands in a repository of its own"
 
 [daemon]
-tokens = -8354
-lines = 613
+tokens = -7664
+lines = 598
 why = "What 125 laws of the furb before this one held: on whose right each running thing stands, how much of a request went into the cache, the past from before a compact, and who answers a question at a terminal"
 
 [sizes]
