@@ -2,7 +2,7 @@
 # An area begins with some 3 % of room, which its owner spends without asking. Whose area is full takes something out first: none goes up without a word of the owner of furb that knows what it is for.
 # A why says what the size holds today, so a new weighing takes the place of its words and adds none: `git log -p check/given.toml` tells how it came.
 [models]
-tokens = 18563
+tokens = 18948
 why = "One program asks every model. The rest is the view of the accounts, what all agents share in the cache, how a service or an account fails, and the laws that hold them"
 
 [engine]
@@ -16,7 +16,7 @@ lines = 2683
 why = "The owner of furb gave 5,000 lines more so that the best of the window before comes back, and what is not needed for that goes back to the reserve. 1,700 came from daemon for the parts that the apps draw"
 
 [texts]
-tokens = -117772
+tokens = -118157
 why = "An agent reads the pages and skills, so they are to become shorter and not longer"
 
 [proofs]
