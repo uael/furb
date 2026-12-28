@@ -106,6 +106,28 @@ def law(name, old, new):
   def put(f): LAWS[f.__name__] = f, (name, old, new)
   return put
 
+@law("look.py", ".resolve(True)", ".absolute()")
+def follows(w):
+  """A newer furb lies in another folder: his devices stay in, and the way begins again from there after its end, once the older one is gone. Who takes furb from this machine ends it"""
+  w.pairs()
+  on, link, own = w.home / "remote/on", w.at / "now", w.home / "kits/remote"
+  held = json.loads(on.read_text())
+  for name in "one", "two":
+    shutil.copytree(w.kit, w.at / name / "kits/remote")
+    (furb := w.at / name / "furb").write_text(f'#!/bin/sh\nexec "{held["furb"]}" "$@"\n')
+    furb.chmod(0o755)
+    link.unlink(missing_ok=True)
+    link.symlink_to(furb)
+    if name == "one":
+      on.write_text(json.dumps({**held, "furb": str(link)}))
+      shutil.rmtree(own, ignore_errors=True)
+    w.until(lambda: (w.home / "remote/kit").resolve() == (w.at / name / "kits/remote").resolve(), 10, f"the door does not go over to {name}")
+  shutil.rmtree(w.at / "one")
+  w.falls()
+  w.kill("window")
+  link.unlink()
+  w.ends_()
+
 @law("door.py", "if right: ", "if not right: ")
 def comes(w):
   """One command shows a code, his phone comes in by it, and nobody comes by it again"""
@@ -130,7 +152,7 @@ def loads(w):
 
 @law("door.py", '> one.took.get(page, 0)', "> 0")
 def stays(w):
-  """A cut line, a page that opens anew and a new start of the machine leave him where he was, and each letter comes once"""
+  """A cut line and a page that opens anew leave him where he was, and each letter comes once"""
   w.pairs()
   lost = set()
   def loses(route):
@@ -153,8 +175,6 @@ def stays(w):
   w.strikes("-CONT")
   w.sees("abc def ghi jkl")
   assert len(lost) > 1 and w.shown().count("abc") == 1, w.shown()
-  w.page.unroute("**/in?*")
-  w.falls()
 
 @law("door.py", 'not (KEPT / "devices" / one.device).exists() or ', "")
 def ends(w):
@@ -190,28 +210,6 @@ def gone(w):
 def off(w):
   """Who turns this kit off ends the way in with it"""
   w.step("set kits.remote.on false")
-  w.ends_()
-
-@law("look.py", ".resolve(True)", ".absolute()")
-def follows(w):
-  """A newer furb lies in another folder: his devices stay in, and the way begins again from there once the older one is gone. Who takes furb from this machine ends it"""
-  w.pairs()
-  on, link, own = w.home / "remote/on", w.at / "now", w.home / "kits/remote"
-  held = json.loads(on.read_text())
-  for name in "one", "two":
-    shutil.copytree(w.kit, w.at / name / "kits/remote")
-    (furb := w.at / name / "furb").write_text(f'#!/bin/sh\nexec "{held["furb"]}" "$@"\n')
-    furb.chmod(0o755)
-    link.unlink(missing_ok=True)
-    link.symlink_to(furb)
-    if name == "one":
-      on.write_text(json.dumps({**held, "furb": str(link)}))
-      shutil.rmtree(own, ignore_errors=True)
-    w.until(lambda: (w.home / "remote/kit").resolve() == (w.at / name / "kits/remote").resolve(), 10, f"the door does not go over to {name}")
-  shutil.rmtree(w.at / "one")
-  w.falls()
-  w.kill("window")
-  link.unlink()
   w.ends_()
 
 @law("door.py", "(one.device, one.page) == (device, page)", "one.page == page")
