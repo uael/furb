@@ -13,10 +13,13 @@ New since 0.5.0:
 
 - `/remote` opens your sessions on your phone or on another computer, over your own Tailscale network. Both devices need [Tailscale](https://tailscale.com/download), signed in to the same account. You can send photos and files from there too.
 - `/onboard` sets up furb with you: your accounts, the model, the sidebar and your kits, which are furb's extensions. You can leave it and go on later.
+- `/import` makes a project ready for furb. The agent reads how you work there, and makes the skills and kits that you pick. It still brings over rules, MCP servers and sessions from Claude Code, Cursor and others.
 - `/login` takes API keys from Anthropic, Azure and Amazon Bedrock. A key can also be a command that prints it, so it can stay in your password manager. `/logout` signs you out.
 - furb tells you when there is a newer release. `/update` installs it together with newer versions of your kits, and your running work continues.
 - There are fewer commands to learn. `/kits` now does what `/store`, `/uninstall` and `/publish` did, and `/update` does what `/upgrade` and `/reload` did. If you type an old name, you get the new command.
+- Kits from the makers of furb are now official. `/kits` lists them first, and they install at once. Only the one for Claude first tells you what Anthropic's terms leave open. A kit from anyone else still shows you what it can do and asks.
 - The sidebar can stand on the left. You choose it in `/config`.
+- `furb ask` ends with an error when no model can answer. Before, a script waited until something stopped it.
 - The kit for Claude is now called furb-claude-cli. The install line renames it for you and keeps your settings.
 
 Before you try it:
