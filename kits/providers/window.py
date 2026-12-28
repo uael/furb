@@ -1,11 +1,12 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
-KNOWN = [["codex", "Your ChatGPT plan. The usual choice, which shows your limits"], ["chatgpt", "Your ChatGPT plan by the sign-in for open source tools. Shows no limits"], ["anthropic", "Claude with an Anthropic API key, billed by use"], ["openrouter", "Models of many providers with one account, billed by use"]]
+KNOWN = [["codex", "Your ChatGPT plan, with its limits shown"], ["chatgpt", "The same plan, if codex doesn't work for you"], ["anthropic", "Claude with an Anthropic API key, billed by use"], ["openrouter", "Many providers with one account, billed by use"]]
 WIDE = 24
 wide = lambda name: (f"{name:<11}", "fills")
-outside = lambda: {name: (title, kit) for name, title, kit in look("providers", "outside", every=60) or [] if kit.partition("/furb-")[2] not in me.kits}  # programs of this machine whose kit he lacks
-services = lambda: KNOWN + [[name, f"Your {title} on this machine, with the kit {kit.partition('/')[2]}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in dict(KNOWN) and of != "local"]
+OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
+outside = lambda: {name: OUTSIDE[name] for name in look("providers", "here", *OUTSIDE, every=60) or [] if OUTSIDE[name][1] not in me.kits}
+services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if any(a["of"] == of and not a.get("why") for a in me.accounts) else f"Your {OUTSIDE[of][0]}, not signed in yet" if of in OUTSIDE else "not signed in yet"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in dict(KNOWN) and of != "local"]
 
-QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "the models of Ollama, LM Studio or llama.cpp while one runs here"}  # what tells no limits
+QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs"}  # what tells no limits
 
 class Accounts(Sheet):
   title, empty, doing = "Accounts, used in this order", "No account yet", None  # doing: the sign-in that runs
@@ -21,12 +22,15 @@ class Accounts(Sheet):
         if limit == "free reset": made.append(item(f"{name} {limit}", [wide(limit), (f"until {clock(until)}", "good")], does=does)); continue
         made.append(item(f"{name} {limit}", [wide(limit), ("━" * full, look_), ("━" * (WIDE - full), "line"), (f" {share:>4.0%} used", look_)], (f"new at {clock(until)}" if until else "", "faint"), does))
     return [*made, item("", ("Sign in", "bold")), *[item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: self.adds(name))]) for name, about in services()],
-      item("at", ("Any other service with an API key: type /login and its name, such as /login groq", "faint"))]
+      item("at", ("Any other service with an API key: type /login and its name", "faint"))]
   def adds(self, service):
     if any(a["of"] == service and not a.get("why") for a in me.accounts): self.asks("A name for the account beside yours", lambda name: self.begins(service, name.strip()), text="")
     else: self.begins(service)
   def begins(self, service, name=""):
-    if service in outside(): return takes(outside()[service][1])
+    if service in OUTSIDE:
+      _, kit = OUTSIDE[service]
+      if kit not in me.kits: return takes(kit)
+      if not me.kits[kit]["on"]: return order(f"/kits {kit}")
     self.leaves()
     self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", says="Asking for the page")
     send("login", "", then=lambda value, why: self.came(d, value, why), service=service, name=name)
@@ -50,8 +54,10 @@ class Accounts(Sheet):
 def takes(kit):
   """The same as his command, so its question stands at his input."""
   keys.on = ""
-  run("await install({kit})", kit=kit)
+  run("await install({kit})", then=lambda got, why: (why and notice(why, "bad", 30), emit("took")), says=f"Add the kit {kit}", kit=f"uael/furb-{kit}")
 
+@draws("outside")
+def _(below): return outside()
 @draws("begins")
 def _(below): return [*(below() or []), *[text((f"Use the {title} on this machine", "accent"), lead="  ", on=f"takes {kit}", cut=True) for title, kit in outside().values()]]
 

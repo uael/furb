@@ -349,7 +349,7 @@ def stays(hand):
   h = hand(opens={"parts": True}); h.step(["told", {"newer": "b"}])
   for n in range(40): h.step(["draft", "a" * n, n, n + 1]); h.rest(1)
   assert not goes(), goes()  # what he types in an app is his hand too
-  h = hand(); h.gives["store newest"] = {"got": "/v2"}; h.rest(20); h.press("take it"); h.step(["told", {"newer": "b"}]); h.rest(); assert goes() == [True], goes()
+  h = hand(); h.gives["store newest"] = {"got": "/v2"}; h.rest(20); h.press("install"); h.step(["told", {"newer": "b"}]); h.rest(); assert goes() == [True], goes()
 
 @law((WINDOW, "not_yet(): ", "0: "), (WINDOW, "=me.now + 0.6 ", "=0.0 "), (WINDOW, ", 0.0,", ", me.held,"))
 def one_page(hand):

@@ -163,10 +163,16 @@ see the first
 try home 'b=text say("the other")\n' a=
 say Again
 see the other'''
-first = '''engine window 9 | One command puts an account first and tries it at once, and says until when it has a free reset, which is then used up before
+first = '''engine window 9 | One command puts an account first and tries it at once, and says until when it has a free reset, which is then used up before. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
 try home 'a=limit 3600\ntext say("a again")\n' 'b=text say("b goes on")\n'
 go
 see/9 b goes on
+send /usage
+see used in this order
+see/15 100%
+see back at
+see new at
+key esc
 send /first_account a
 see/9 a answers first
 send More
@@ -182,15 +188,6 @@ state a: at its
 wait 11
 say Again
 see lifted'''
-bars = '''engine window 9 | /usage has each account with a bar for each limit, their order, which one serves and when each comes back
-try home 'a=limit 3600' 'b=text say("served by b")\n'
-go
-see/9 served by b
-send /usage
-see used in this order
-see/15 100%
-see back at
-see new at'''
 own-side = '''engine window 9 | The sidebar lists only the accounts that he set up. With none one quiet row leads to the sign-in
 try home a=
 open 140x42
@@ -202,7 +199,7 @@ see Sessions Usage
 key tab
 see a in use
 gone not signed in
-$ printf 'model = "haiku"\n' > $FURB_HOME/furb.toml
+$ printf 'model = "haiku"\n' > ../h/furb.toml
 window 1
 size 140x42
 see/20 none yet /login
@@ -3453,7 +3450,7 @@ see furb/python/3'''
 
 [newest-models]
 list = '''engine window 2 | The list of models is current, by maker, the one in use first, with version and size, and what needs a sign-in last beside the way to it
-try home login= && mkdir -p $FURB_HOME/providers/lists && echo '{"quill-small": {"model": "quill-small-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}}' > $FURB_HOME/providers/lists/quill.json
+try home login= && mkdir -p ../h/providers/lists && echo '{"quill-small": {"model": "quill-small-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}}' > ../h/providers/lists/quill.json
 open 100x40
 send /model
 see current
@@ -3462,7 +3459,7 @@ see codex not ready: not signed in to ChatGPT
 send codex
 see Sign in at codex'''
 version = '''engine real 9 | An answer says once when a name stands for another version
-try home login= && mkdir -p $FURB_HOME/providers/lists && echo '{"quill-small": {"model": "quill-small-4", "price": [1, 5, 0.1, 1.25]}}' > $FURB_HOME/providers/lists/quill.json
+try home login= && mkdir -p ../h/providers/lists && echo '{"quill-small": {"model": "quill-small-4", "price": [1, 5, 0.1, 1.25]}}' > ../h/providers/lists/quill.json
 go
 see quill-small is quill-small-5 from now on. It was quill-small-4
 gone/40 from now on
@@ -3566,28 +3563,79 @@ see Your phone
 see 12 on
 $ ls -d $R/kits/*/ | wc -l
 see 11'''
-offers = '''engine window 9 | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work
+offers = '''engine window 9 | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work. There /onboard begins with the sign-in, and his first word closes it
 $ git init -q . && git config user.email a@b.c && git config user.name Ada && echo one > door.py && git add . && git commit -qm 'A door' && echo two > door.py
-$ perl -pi -e 's|^model = .*|model = "haiku"|' $FURB_HOME/furb.toml
+$ perl -pi -e 's|^model = .*|model = "haiku"|' ../h/furb.toml
 open 100x40
 see/20 Commit my changes
-see Describe a task
+press Set up furb
+see no account yet
+key enter
+see furb found no account that it can use
+press Go on, and sign in later
+see No model answers yet
+key enter
+see 3 of 4
+key enter
+see 4 of 4
+key enter
+see No account answers yet
+type Hello
+gone No account answers yet
+see Hello
+key ctrl+u
 press Review my changes in door.py
 gone Describe a task
 press Watch furb fix a program
 see/60 a percentage of the price
-$ cat $FURB_HOME/starters/shop/cart.py
+$ cat ../h/starters/shop/cart.py
 see 1 - percent / 100'''
+onboard = '''engine window 9 | Who is new goes by /onboard through his accounts, the model, the sidebar, the kits and what he had elsewhere, each in its own view, leaves in the middle and goes on later
+file .cursorrules Use tabs
+try home a= b=
+open 110x40
+see/20 Set up furb
+press Set up furb
+see Start working
+key enter
+see Keep these accounts
+key enter
+see quill-large
+key down down enter
+see sidebar on the left or on the right
+key esc
+see Start working
+key esc
+see Go on with the setup
+wait 2
+kill window
+open 110x40
+see/20 Go on with the setup
+press Go on with the setup
+see Start working
+key enter
+see 3 of 5
+key down enter
+see 4 of 5
+holds grep -q 'sidebar = "left"' ../h/furb.toml
+key enter
+see Rules in .cursorrules
+key down enter
+see imported
+key enter
+see furb is set up
+key enter
+gone Go on with the setup'''
 names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
-$ cp $FURB_HOME/furb.toml ../all && echo > $FURB_HOME/furb.toml
+$ cp ../h/furb.toml ../all && echo > ../h/furb.toml
 open 120x40
 see No model is chosen yet
-$ grep -v '^model' ../all > $FURB_HOME/furb.toml
+$ grep -v '^model' ../all > ../h/furb.toml
 window 1
 see/20 scripted/echo'''
 doctor = '''engine window 9 | /doctor says what does not work here and repairs it by a press
-$ printf 'colour = 1\n' | cat - $FURB_HOME/furb.toml > x && mv x $FURB_HOME/furb.toml
-$ for one in bad:window worse:agent; do d=$FURB_HOME/kits/${one%:*}; mkdir -p $d; printf 'title = "x"\nabout = "x"\n' > $d/kit.toml; echo 'x = 1 / 0' > $d/${one#*:}.py; done
+$ printf 'colour = 1\n' | cat - ../h/furb.toml > x && mv x ../h/furb.toml
+$ for one in bad:window worse:agent; do d=../h/kits/${one%:*}; mkdir -p $d; printf 'title = "x"\nabout = "x"\n' > $d/kit.toml; echo 'x = 1 / 0' > $d/${one#*:}.py; done
 open 100x40
 see window.py of bad failed
 type Hello
@@ -3604,11 +3652,11 @@ key enter
 gone/20 The kit worse
 key enter
 see/20 All kits work
-$ head -1 $FURB_HOME/furb.toml
+$ head -1 ../h/furb.toml
 see # colour = 1'''
 import = '''engine real 9 | /import brings in what another program holds in a project, a session of Claude Code too, and can be undone
 file .cursorrules Use tabs
-file talk.jsonl {"type": "user", "uuid": "a", "timestamp": "2026-12-20T10:00:00Z", "message": {"role": "user", "content": "Add up my invoices"}}\n{"type": "user", "uuid": "b", "parentUuid": "a", "timestamp": "2026-12-20T10:01:00Z", "message": {"role": "user", "content": "They are numbered from 7301 on"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "b", "timestamp": "2026-12-20T10:02:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header, and I have not repaired that yet"}]}}\n
+file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "content": "Add up my invoices"}}\n{"type": "user", "uuid": "b", "parentUuid": "a", "message": {"role": "user", "content": "They are numbered from 7301 on"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "b", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header, and I have not repaired that yet"}]}}\n
 $ d=$HOME/.claude/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p $d && mv talk.jsonl $d/3f2a.jsonl
 open 100x40
 type /import
@@ -3617,7 +3665,7 @@ see Rules in .cursorrules
 see Add up my invoices
 key enter
 see undo
-holds grep -q .cursorrules $FURB_HOME/projects/*/furb.toml
+holds grep -q .cursorrules ../h/projects/*/furb.toml
 key enter
 gone undo
 key down enter
@@ -3657,10 +3705,14 @@ claude-code = '''engine window 9 | Who has only Claude Code on his machine takes
 $ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile; echo '#!/bin/sh' > ../claude; chmod +x ../claude
 holds test -x ../python3
 $ mkdir ../them/uael && cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
-$ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $FURB_HOME/furb.toml
+$ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > ../h/furb.toml
 open 100x40
 see Use the Claude Code on this machine
 press Use the Claude Code on this machine
+see Install it
+wait 1
+press Not now
+send /login claude
 see Install it
 wait 1
 press Install it
@@ -3668,7 +3720,7 @@ see is on
 send Hello
 see served'''
 no-model = '''engine window 9 | With no kit that asks models he reads once how to turn one on, and then his message is answered
-try home login= && echo 'on = false' >> $FURB_HOME/furb.toml
+try home login= && echo 'on = false' >> ../h/furb.toml
 open
 send Hello
 see /kits turns one on
@@ -5024,8 +5076,8 @@ wait 8
 holds furb sessions | grep 'waits.*No account'
 holds test ! -e ran'''
 brought-off = '''engine real 9 | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins. While the kit that asks for it is off it says so
-$ grep ^model $FURB_HOME/furb.toml | cut -d'"' -f2 > ../model
-try home 'a=text say("begun")\\n | pause 15 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $FURB_HOME/furb.toml
+$ grep ^model ../h/furb.toml | cut -d'"' -f2 > ../model
+try home 'a=text say("begun")\\n | pause 15 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> ../h/furb.toml
 model await bash("touch ../beside")\nx = 1\npause 12\nawait bash("echo other >> ran")
 say Go
 log main "reply.* wrote"
@@ -5046,10 +5098,10 @@ set kits.providers.on true
 window 1
 gone the kit maker is off'''
 brought-torn = '''engine real 9 | A service whose file does not begin says so and which kit it is, and answers as soon as it is mended
-try home 'a=text await bash("echo served > ran")' && echo 'def' >> $FURB_HOME/kits/maker/quill.py
+try home 'a=text await bash("echo served > ran")' && echo 'def' >> ../h/kits/maker/quill.py
 say Go
 state the kit maker does not begin (SyntaxError
-$ kill -STOP $DAEMON; cp $R/check/maker/quill.py $FURB_HOME/kits/maker/quill.py; kill -9 $DAEMON
+$ kill -STOP $DAEMON; cp $R/check/maker/quill.py ../h/kits/maker/quill.py; kill -9 $DAEMON
 holds grep served ran'''
 brought-anew = '''engine real 9 | Each kit of furb can come from a folder of his, a maker takes the place of the service whose name it bears, and one laid down anew cuts nothing of a reply
 try home 'a=text say("begun")\\n | pause 9 | text await bash("echo quill >> ran")'
@@ -5156,10 +5208,7 @@ see There are 90 shelves
 grows'''
 rest = '''engine wire 9 | After a short break nothing is paid twice, and after a long one the past is written once
 service first
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see It counts 2000 rows
+fills
 passes 12 min
 answers says There are 90 shelves.
 say And shelves?
@@ -5227,7 +5276,7 @@ see/30 There are 900 labels
 grows'''
 cut = '''engine wire 9 | A reply that breaks off in the middle of its program is gone on with, and the past before it is read
 service first
-answers run seq -f %020g 2000
+fills
 answers cut run seq -f 'label %g' 900 then run seq -f 'door %g' 9
 answers says There are 900 labels.
 say How many labels are there?
@@ -5239,11 +5288,11 @@ see/20 There are 8 windows
 grows'''
 busy = '''engine wire 9 | A service that is busy is asked again, and what it holds is read
 service first
-answers run seq -f %020g 2000
+fills
 answers busy
-answers says It counts 2000 rows.
-say How many rows are there?
-see/40 It counts 2000 rows
+answers says They are long.
+say Are they long?
+see/40 They are long
 grows'''
 copies = '''engine wire 9 | Two copies of an agent begin with its past, which the service holds already
 service first
@@ -5387,17 +5436,17 @@ $ d=~/.local/share/furb; mkdir -p $d/0.5.0-a ~/.local/bin; ln -s $R/* $d/0.5.0-a
 file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; $GO; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac
 $ chmod +x ../curl
 open
-see furb 0.6.0 is out take it
+see furb 0.6.0 is out install
 type keep this
 $ furb run main 'print(await bash("sleep 9; printf wr%s ong"))' > /dev/null 2>&1 &
 window 1
-press take it
-see furb 0.6.0 comes
+press install
+see Installing furb 0.6.0
 $ touch ~/.local/share/furb/go
 window 1
 see not done: furb: no room
-press take it
-see runs at 0.6.0
+press install
+see is updated to 0.6.0
 wait 1
 gone/3 a new version
 see keep this
@@ -5412,7 +5461,7 @@ type /store
 key enter
 see Hail
 see 42
-see names nothing
+see It runs its own code: hail.py.
 gone furb-old
 key enter
 see Not now
@@ -5444,7 +5493,7 @@ open 100x40
 wait 1
 type /store
 key enter
-see Installed Looking there
+see Installed checking
 see/40 Hail
 $ touch ../go
 window 1
@@ -5868,21 +5917,21 @@ state quill-large/medium'''
 [own-tools]
 entry = '''engine real 3 | A kit that is not shown stands as one entry, and its verb works. An agent reads that verb once it asks for the kit and once anew when it changes, and other words of the kit alone tell it nothing. It is there as soon as its files stand, a change acts at once, and all of it holds after a compact and a restart, until the kit is off
 kit low It waits
-file ../h/kits/low/agent.py "low: rests a while."\ndef rests():\n  "A rest of its own."\n  return 41\n
+file ../h/kits/low/agent.py "low: rests a while."\ndef rests():\n  "It dozes."\n  return 41\n
 say Hello
 see/30 heard: Hello
-run def told(): return len([who for who, text in transcript if "A rest of its own" in text and "def told" not in text])\nprint("entry", more_kits["low"], told(), rests())
+run def told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", more_kits["low"], told(), rests())
 see entry rests a while. 0 41
 run await kit("low"); print("asked", told())
 see asked 1
-$ sed -i.old 's/rests()/naps()/; s/its own\./its own, softly./' ../h/kits/low/agent.py
-log/30 main 'its own, softly'
+$ sed -i.old 's/rests()/naps()/; s/dozes/dozes softly/' ../h/kits/low/agent.py
+log/30 main 'dozes softly'
 said Again?
-read its own, softly.
-run last = [text for who, text in transcript if who == "kit low"]; print("rows", len(last), "rests()" in last[-1], naps())
-see rows 2 False 41
+read dozes softly
+run print("rows", told(), naps())
+see rows 2 41
 $ sed -i.old 's/a while/for long/' ../h/kits/low/agent.py
-holds/30 furb run main 'print("still", len([text for who, text in transcript if who == "kit low"]), kits["low"]["__doc__"])' | grep 'still 2 low: rests for long.'
+holds/30 furb run main 'print("still", told(), kits["low"]["__doc__"])' | grep 'still 2 low: rests for long.'
 run forget([], "A cut")
 said Still there?
 run print("kept", told(), "low" in more_kits)

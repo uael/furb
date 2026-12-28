@@ -41,7 +41,7 @@ title = "Keep the cache warm while idle"
 words = { "0" = "never", "*" = "* times" }
 type = "number"
 default = 2
-about = "Some providers keep the context cached for only a few minutes. Each time adds about 4 minutes and costs a twentieth of the input price. Caching it anew costs 25 times as much"
+about = "Some providers keep the context cached for only a few minutes. Each time adds about 4 minutes and costs a tenth of the input price at most. Caching it anew costs over 12 times as much"
 
 [settings.quiet]
 title = "Warn if a model is silent for"

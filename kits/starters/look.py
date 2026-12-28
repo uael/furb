@@ -16,6 +16,10 @@ def _lacks_git():
   if not at: return "it is not on this machine", next((line for name, line in BRINGS.items() if shutil.which(name)), "")
   return ("", "") if _said(at, "--version") else ("%s does not run" % at, "")
 
+def found():
+  """Whether furb answers by the sign-in of the program codex here, and by none of its own."""
+  return os.path.exists(os.path.expanduser(os.environ.get("CODEX_HOME") or "~/.codex") + "/auth.json") and not os.path.exists(os.environ["FURB_HOME"] + "/providers/keys/codex.json")
+
 def machine():
   """What does not work on this machine, as [what, why, a command that repairs it]."""
   home, (why, brings), rows = os.environ["FURB_HOME"], _lacks_git(), []

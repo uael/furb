@@ -29,10 +29,10 @@ def fresh():
   (theirs / "them/furb-hail").mkdir(parents=True)
   owner["id"] = 7
   git("init", "-q")
-  commits("Hail", kit_toml='title = "Hail"\nabout = "Says hello"\n', agent_py='def hail():\n  """Greets."""\n  say("hello")\n\ndef bye():\n  """Parts."""\n  say("bye")\n')
+  commits("Hail", kit_toml='title = "Hail"\nabout = "Says hello"\n', agent_py='def hail():\n  """Greets."""\n  say("hello")\n\ndef bye():\n  """Parts."""\n  say("bye")\n', hail_py="print('hello')\n")
 
 def installs(w):
-  """A kit stands there once he read what it can do and said yes, and not before"""
+  """A kit stands there once he read what it can do and said yes, and not before. The list says the same of it as the question"""
   fresh()
   mine = w.folder / "home/kits/hail/agent.py"
   w.sets, stands = [], ["/a/.furb/furb.toml", "/h/projects/2d4010cf0a42/furb.toml", "/projects/h/furb.toml"]  # each that holds a line of it, the nearest first
@@ -44,7 +44,8 @@ def installs(w):
   assert "Refused" in w.go('="Not now"')
   for said in "Not now", "Install it":
     w.go("/# @ada\ninstall('them/furb-hail')")
-    assert "**Hail** of them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
+    assert "runs its own code: hail.py" in (row := w.do_look("", "store", "about", ["them/furb-hail"])[0]["got"]) and row in w.asked[-1][2], (row, w.asked)
+    assert "**Hail** from them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
     got = w.go(f'="{said}"')
     assert "Refused" not in got and not (w.folder / "home/store/hail").exists(), got
   assert mine.exists() and [one["place"] for one in w.sets] == ["project", "private", "person"] and "is on" in got, (w.sets, got)
@@ -59,9 +60,9 @@ def upgrades(w):
   assert "stays as it is" in w.go('="Not now"')
   w.go("/upgrade()")
   said = w.asked[-1][2]
-  assert "- Hail by a command" in said and "+  bash(" in said and "What it did not before: it runs commands." in said and "bash" not in mine.read_text(), said
-  got = w.go('="Take it"')
-  assert "from now on" in got and "bash" in mine.read_text() and "see you" in mine.read_text(), (got, mine.read_text())
+  assert "- Hail by a command" in said and "+  bash(" in said and "New in what it can do: it runs commands." in said and "bash" not in mine.read_text(), said
+  got = w.go('="Update it"')
+  assert "is updated to" in got and "bash" in mine.read_text() and "see you" in mine.read_text(), (got, mine.read_text())
 
 def clashes(w):
   """Where both changed one line nothing moves, and he reads which file"""
@@ -69,7 +70,7 @@ def clashes(w):
   mine.write_text(mine.read_text().replace("hello", "good day"))
   commits("Shorter", agent_py=mine.read_text().replace("good day", "hi"))
   w.go("/upgrade()")
-  got = w.go('="Take it"')
+  got = w.go('="Update it"')
   assert "changed the same lines of agent.py" in got and "good day" in mine.read_text() and "<<<" not in mine.read_text(), (got, mine.read_text())
 
 def sold(w):
@@ -79,7 +80,7 @@ def sold(w):
   owner["id"] = 8
   before = len(w.asked)
   got = w.go("/upgrade()")
-  assert "another owner" in got and len(w.asked) == before, got
+  assert "another repository or owner" in got and len(w.asked) == before, got
 
 def gone(w):
   """One whose repository is gone is named, and holds up no other"""
@@ -88,23 +89,23 @@ def gone(w):
   (at := kits / "drop/.git/config").write_text(at.read_text().replace("furb-hail", "furb-lost"))
   commits("Louder", agent_py="def hail(): say('HELLO')\n")
   w.go("/upgrade()")
-  got = w.go('="Take it"')
-  assert "drop could not be checked" in got and "hail runs at" in got, got
+  got = w.go('="Update it"')
+  assert "drop could not be checked" in got and "hail is updated to" in got, got
 
 def leaves(w):
   """A kit that he takes away goes with its settings and leaves what he changed. One of no repository keeps all"""
   installs(w)
   commits("Louder", agent_py="def hail(): say('HELLO')\n")
   w.go("/upgrade()")
-  w.go('="Take it"')
-  assert "stands in" not in (got := w.go("/uninstall('hail')")), got
+  w.go('="Update it"')
+  assert "Your changes" not in (got := w.go("/uninstall('hail')")), got
   (mine := installs(w)).write_text("1")
   for words in ("switch", "-qc", "mine"), ("commit", "-qam", "Mine"): git("-C", str(mine.parent), *words)  # on a branch of his own
   w.sets.clear()
   w.stands.append("/a/.furb/furb.toml")
-  assert "no kit own" in w.go("/uninstall('own')") and not w.sets, w.sets
+  assert "own was not installed" in w.go("/uninstall('own')") and not w.sets, w.sets
   got = w.go("/uninstall('hail')")
-  assert not mine.parent.exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "stands in" in got and w.sets[-1]["place"] == "project" and "others of this project" in got, (got, w.sets)
+  assert not mine.parent.exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "Your changes" in got and w.sets[-1]["place"] == "project" and "others in this project" in got, (got, w.sets)
 
 def gives(w):
   """A kit of his goes out as one commit with what he read, once nothing private stands in it"""
@@ -160,12 +161,12 @@ def furbs(w):
   assert "**furb 0.10.0** is out" in w.asked[-1][2] and "stays as it is" in w.go('="Not now"') and not (theirs / "came").exists(), w.asked
   before = len(w.asked)
   got = w.go("/# @ada\nupgrade('furb')")
-  assert "furb runs at 0.10.0" in got and (theirs / "came").read_text() == "/x\n" and len(w.asked) == before, (got, w.asked)
+  assert "furb is updated to 0.10.0" in got and (theirs / "came").read_text() == "/x\n" and len(w.asked) == before, (got, w.asked)
   (theirs / "install.sh").write_text("echo furb: no room on the disk >&2; exit 1")
   got = w.go("/# @ada\nupgrade('furb')")
-  assert "no room on the disk" in got and "furb runs at" not in got, got
+  assert "no room on the disk" in got and "furb is updated to" not in got, got
   w.env["FURB_ROOT"] = "/src/furb"
-  assert "came by no installer" in w.go("/upgrade('furb')")
+  assert "not installed by the installer" in w.go("/upgrade('furb')")
 
 (theirs / "bin").mkdir()
 (theirs / "bin/curl").write_text(f"""#!/bin/sh
@@ -198,7 +199,7 @@ if stands_in:
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
 prove(str(here), {
-  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
+  installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
   upgrades: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("else: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(origin(at))[0]", '== "no"'),

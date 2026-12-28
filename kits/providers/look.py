@@ -1,10 +1,8 @@
-"""providers: puts an account first, or keeps until when it has a free reset. And which kit outside asks a program of this machine."""
+"""providers: puts an account first, or keeps until when it has a free reset. And which programs are on this machine."""
 import shutil, sys, time
 import ask
 
-OUTSIDE = {"claude": ("Claude Code", "uael/furb-claude-cli")}  # it comes by his press alone, since he has to know its terms
-
-def outside(): return [[name, *kit] for name, kit in OUTSIDE.items() if shutil.which(name)]
+def here(*programs): return [one for one in programs if shutil.which(one)]
 
 def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
 
