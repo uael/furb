@@ -3918,12 +3918,14 @@ see My first words'''
 terminal = '''client year 9 | After months of rows what furb draws makes his terminal hold no more memory
 $ echo iVBORw0KGgoAAAANSUhEUgAAAFAAAAA8CAAAAADUTGJQAAAAG0lEQVR42u3BAQ0AAADCoPdPbQ8HFAAAAAB8GhL8AAFOICKkAAAAAElFTkSuQmCC | base64 -d > shot.png
 model say("""![the door](shot.png)""")\nfor n in range(100): say(f"row {n}")
+file ../h/kits/soon/kit.toml title = "Soon"\nabout = "An image goes early"\ndefault = true\n
+file ../h/kits/soon/window.py held_for.images = 2\n
 go 100x30 kitty(0.41.1)
 see the door
 raw a=T
 wheel down 160
 see row 99
-wait 62
+wait 4
 type a
 raw (?s)a=T[^\x1b]*i=(\d+).*a=d,d=I,i=\1,q=2\x1b\\(?!\x1b_Ga=T)'''
 twenty = '''core window 9 | While twenty agents work and compact, what he types shows at once and what he says is answered as with one
