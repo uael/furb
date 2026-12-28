@@ -78,4 +78,4 @@ models = ["quill-*"]      # the names that it answers. With no `/` in any of the
 
 The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply says it, and waits until the file is mended.
 
-Its `check.py` adds a small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, with a stand-in for its service: the plays there that name no maker then play it, as in https://github.com/uael/furb-subscription.
+Its `check.py` adds a small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, with a stand-in for its service: the plays there that name no maker then play it, as in https://github.com/uael/furb-claude-cli.

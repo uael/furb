@@ -11,7 +11,7 @@ class GitHub(http.server.BaseHTTPRequestHandler):
   def do_GET(self):
     way = self.path.split("?")[0].split("/")[1:]
     if way[0] == "search": said = json.dumps({"items": [{"full_name": "them/furb-hail", "stargazers_count": 42, "pushed_at": "2026-12-01T10:00:00Z"}, {"full_name": "them/furb-old"}]})
-    elif way[0] == "repos": said = json.dumps({"id": 1, "owner": owner})
+    elif way[0] == "repos": said = json.dumps({"id": 1, "owner": owner, "full_name": "/".join(way[1:3]).replace("gale", "hail")})
     else: said = file.read_text() if (file := theirs / "/".join([*way[:2], *way[3:]])).exists() else ""
     self.send_response(200 if said else 404)
     self.end_headers()
@@ -36,7 +36,7 @@ def installs(w):
   fresh()
   mine = w.folder / "home/kits/hail/agent.py"
   w.furb, w.sets = lambda line: w.sets.append(line) or {"keys": [{"key": "kits.hail.on", "file": ["furb.toml", 1]}]}, []
-  w.go("await install('them/furb-hail')")
+  w.go("await install('them/furb-gale')")  # as it was called before
   assert "Refused" in w.go('="Not now"')
   for said in "Not now", "Install it":
     w.go("/# @ada\ninstall('them/furb-hail')")
@@ -140,10 +140,10 @@ if stands_in:
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
 prove(str(here), {
-  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said")],
+  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said"), ('url.replace(found[1], got["full_name"])', "url")],
   upgrades: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("else: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
-  sold: ("!= owned(at)", '== "no"'),
+  sold: ("!= owned(origin(at))[0]", '== "no"'),
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('await _default(one["key"])', "pass")],
   gives: ("if wrong: raise", "if False: raise"),
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],

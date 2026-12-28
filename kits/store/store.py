@@ -58,23 +58,24 @@ def origin(at):
   try: its = (at / ".git/config").read_text().partition('[remote "origin"]')[2].partition("\n[")[0]
   except OSError: return ""
   return (re.search(r"(?m)^\s*url = (.+)$", its) or ["", ""])[1]
-def owned(at):
-  """The numbers that GitHub gave to a repository and to its owner. A name can go to somebody else, and they cannot."""
-  found = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", origin(at))
+def owned(url):
+  """The numbers that GitHub gave to a repository and to its owner, and its address by the name that it has now. A name can go to somebody else, and they cannot."""
+  found = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", url)
   got = json.loads(web("%s/repos/%s" % (API, found[1])) or "{}") if found else {}
-  return "%s %s" % (got["id"], got["owner"]["id"]) if got else ""
+  return ("%s %s" % (got["id"], got["owner"]["id"]), url.replace(found[1], got["full_name"])) if got else ("", url)
 
 def asks(repository):
   """Bring a repository where nothing of it runs, and say what a person has to know of it."""
-  name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", repository.rstrip("/"))[-1])
+  whose, url = owned(address(repository))
+  name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.rstrip("/"))[-1])
   at = COMING / name
   if not re.fullmatch(r"[\w-]+", name): raise Fault("%s names no kit. Say owner/furb-name, or an address of git" % repository)
   if (KITS / name).exists(): raise Fault("a kit %s stands here already. /upgrade %s takes what is newer, and /uninstall %s takes it away" % ((name,) * 3))
   shutil.rmtree(at, ignore_errors=True)
-  git(COMING, "clone", "-q", address(repository), name)
+  git(COMING, "clone", "-q", url, name)
   files = files_of(at)
   if "kit.toml" not in files: raise Fault("%s holds no kit of this furb: no kit.toml stands in it" % repository)
-  git(at, "config", "furb.owner", owned(at))
+  git(at, "config", "furb.owner", whose)
   return {"name": name, "verbs": "agent.py" in files, "said": "**%s** of %s, at %s\n\n%s\n\nIt %s. It runs as you, on this machine." % (says(files["kit.toml"], "title") or name, repository, git(at, "log", "-1", "--format=%h of %cs by %an"), says(files["kit.toml"], "about"), ", ".join(may(files)) or "names nothing outside of the agent")}
 
 def install(name):
@@ -92,7 +93,7 @@ def news(name=""):
   for at in clones(name):
     git(at, "fetch", "-q", "origin", "HEAD")
     if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): continue
-    if git(at, "config", "furb.owner", fails=True) != owned(at): raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
+    if git(at, "config", "furb.owner", fails=True) != owned(origin(at))[0]: raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
     base = git(at, "merge-base", "HEAD", new)
     had, files = may(files_of(at, base)), files_of(at, new)
     more = [one for one in may(files) if one not in had]

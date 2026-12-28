@@ -2,7 +2,7 @@
 import shutil, sys, time
 import ask
 
-OUTSIDE = {"claude": ("Claude Code", "uael/furb-subscription")}  # it comes by his press alone, since he has to know its terms
+OUTSIDE = {"claude": ("Claude Code", "uael/furb-claude-cli")}  # it comes by his press alone, since he has to know its terms
 
 def outside(): return [[name, *kit] for name, kit in OUTSIDE.items() if shutil.which(name)]
 

@@ -3547,8 +3547,8 @@ see /find'''
 claude-code = '''engine window 9 | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
 $ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile; echo '#!/bin/sh' > ../claude; chmod +x ../claude
 holds test -x ../python3
-$ mkdir ../them/uael && cp -R $R/check/maker ../them/uael/furb-subscription && cd ../them/uael/furb-subscription && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
-$ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.subscription]\nplays = "%s"\n' $P/../plays > $FURB_HOME/furb.toml
+$ mkdir ../them/uael && cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
+$ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $FURB_HOME/furb.toml
 open 100x40
 see Let Claude Code answer
 press Let Claude Code answer
