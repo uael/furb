@@ -62,7 +62,7 @@ How it looks and feels stands in the first rank of each plan, beside what works.
 ## Who has it
 
 - Each owner has an item of now and one of next. One whose steps only count days is neither: the hours after a change say already whether it helped, so he goes on with the next cause. You give it by its name alone, and he reads it on the list, since each second telling drifts away from what was said. While the person still speaks you derive and give nothing yet: his next words often move it to another. Where two meet in one, it says who begins, and what he gives the other.
-- Look unasked for what holds up most others, and give that first, whatever its own weight. Look for the owner with too much and the one with nothing, who gets a number of the person that got worse and that no work holds.
+- Look unasked for what holds up most others, and give that first, whatever its own weight. When it is words alone, write all of it as a patch that you tried, and ask its owner to apply it: that takes him a minute. Look for the owner with too much and the one with nothing, who gets a number of the person that got worse and that no work holds.
 - Each round holds one work of the long run that somebody builds now. Hold what an agent found against the stories first, where most of it stands already, then make it a step of the work that ends its cause. It is a work of its own only when it has neither.
 - A work has the owner who can build it and steps that end it, from its first hour. One that waits in your own list has nobody, and one with no step, or with `each day` in a step, stays open for ever. While it waits for another work, answer yourself what its first step asks, such as what a maker allows and what that costs.
 - Before an item goes because another one covers it, name for each of its open steps the line that takes it, and before it goes because nobody asked, seek its subject in all that he ever said.
@@ -85,7 +85,7 @@ When an owner says that a line cannot hold or costs too much, he gives the reaso
 
 ## Between two calls
 
-You rest once each work of yours waits for somebody in all its parts: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you. When a person, an owner or a job does, play that story, weigh anew, change the list and give what comes next. No round of status.
+You rest once each work of yours waits for somebody in all its parts: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you. When it does, play that story, weigh anew and give what comes next.
 
 After a day on which he said much, read the list and the rules that took it in whole: lines that say one thing become one, with no claim or measure lost.
 
