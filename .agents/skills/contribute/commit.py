@@ -59,8 +59,9 @@ def main():
         git("update-index", "--cacheinfo", f"{mode},{blob},{path}", env=env)
       if (tree := git("write-tree", env=env)) == git("rev-parse", head + "^{tree}"): sys.exit("nothing of this is open")
       (message := pathlib.Path(folder, "message")).write_text(title + "\n")
-      for hook in [hooks / "pre-commit"], [hooks / "commit-msg", message]:
-        if hook[0].exists() and (got := subprocess.run(hook, env=env)).returncode: sys.exit(got.returncode)
+      code = next((code for hook in ([hooks / "pre-commit"], [hooks / "commit-msg", message]) if hook[0].exists() and (code := subprocess.run(hook, env=env).returncode)), 0)
+      if code and git("rev-parse", "HEAD") == head: sys.exit(code)
+      if code: print("Others committed while the hooks judged this against the commit before, so they judge it again", file=sys.stderr); continue
       new = git("commit-tree", tree, "-p", head, "-m", title)
     if not git("update-ref", "-m", f"commit: {title}", "HEAD", new, head, fails=True).returncode:
       git("reset", "-q", "--", *{path for path, *_ in those}, fails=True)  # the shared index alone: it ends with 1 when something else is open
