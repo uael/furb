@@ -82,7 +82,7 @@ _kept = {}                                          # bad: empty after each comp
 vars(me).update({"green": {}} | vars(me))           # good
 ```
 
-Keep there what is true of the agent, in plain values. What stands in `calls`, `asks` or `history` is read from there each time: a note beside them says something else after a copy or a compaction.
+Keep there what is true of the agent, in plain values. What stands in `calls`, `asks` or `history` is read from there each time: a note beside them says something else after a copy or a compaction. In the window a press sets itself what it asked for: `draws()` runs once for each frame, and what `running()` shows there can begin and end between two.
 A new value of a setting runs `agent.py` anew from its top, so `settings` is always that of now, and each job of yours ends by it: begin it again at the end of the file, as `_again()` in `kits/README.md`.
 
 ## 5. Calls: all that is outside
@@ -157,7 +157,7 @@ Load `kits-scenes` before you write it: it holds what a law can do and what fool
 
 - Write one law for each row of the table above that touches your kit, and for each refusal. What must never be, such as two runs of one command at once, is a law of its own, over the orders that you can think of.
 - Plant the mistakes that you could make next month: the check of the person dropped, the old run believed, the setting read once.
-- A story in the window is a play: `play.prove("kits/NAME", {"key": (steps, (old, new))})`, whose first line has its size, its worth and the words of the story. `check.py key` plays that one alone, when `check.py` hands on its words as the ten kits outside do. The head of `check/play.py` says each step.
+- A story in the window is a play: `play.prove("kits/NAME", {"key": (steps, (old, new))})`, whose first line has its size, its worth and the words of the story. `check.py key` plays that one alone, where `check.py` hands on its words. The head of `check/play.py` says each step. An order that no play can force takes a law of `check/hands.py` with `kits=("NAME",)`, which `client` applies.
 - `check/wall.py` calls `check.py` with no word and counts its lines `holds: NAME | WORDS`. All laws run before the stories, so one law that breaks makes each story behind it unseen.
 
 ## 11. Before you commit
