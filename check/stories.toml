@@ -138,6 +138,7 @@ key enter
 see The code that the page shows
 send good
 see quill is signed in
+see Accounts used quill
 see ada@example.com
 key esc
 send Go
@@ -5030,7 +5031,7 @@ by_key = '''engine count 9 | By a key of OpenAI or of Anthropic a model thinks w
 try by_responses by_messages cache.openai cache.anthropic
 see exit 0'''
 half = '''engine window 9 | What an answer had said stays on the page, and nothing of it runs twice: one that the network cuts five times comes whole and once after it, and one that he stops stays as far as it came
-try home 'a=text say("""The first half,\\n | pause 1 | cut\ntext await bash("echo x >> ran")\\nsay("""The first half,\\n | pause 1 | cut\ntext await bash("echo y >> ran")\\nsay("""The first half,\\n | pause 1 | cut\ntext await bash("echo z >> ran")\\nsay("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\nand the second""")\\n\ntext say("""A third\\nand a fourth\\n | pause 60'
+try home "a=$(printf 'text %ssay("""The first half,\\\\n | pause 1 | cut\\n' '' 'await bash("echo x >> ran")\\n' 'await bash("echo y >> ran")\\n' 'await bash("echo z >> ran")\\n' '')"'text say("""The first half,\\nand the second""")\\n\ntext say("""A third\\nand a fourth\\n | pause 60'
 go
 see The first half
 see ✗ Cut
