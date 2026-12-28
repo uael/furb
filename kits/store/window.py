@@ -52,3 +52,9 @@ def _(below):
 def store(name=""):
   """Find kits that others made, and update those that you have"""
   show_view("Store", sought=name)
+
+@draws("brings")
+def _(below, name):
+  """Which kit at GitHub has this command, by its name or by its own words."""
+  one = next((one for one in asks("others", 600)["got"] or [] if one["repository"].endswith(f"/furb-{name}") or re.search(rf"/{re.escape(name)}\b", one["about"])), None)
+  return below() or one and [f"/{name} needs the kit {one['title']}. ", f"/install {one['repository']}"]

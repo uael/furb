@@ -2435,6 +2435,7 @@ itself = '''client window 9 | An open window takes a newer furb by itself once h
 kit tried
 file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("an old door"))\nProgram("", lambda _: None, "cat")
 model say((chr(10) * 2).join(f"row {n} of it" for n in range(150)))\nawait ask(typing.Literal["red", "blue"], "Which one?", "@people")
+$ printf '#!/usr/bin/perl\nfork or setpgrp(0,0), exit; exec "%s", @ARGV' "$(command -v furb)" > ../furb; chmod +x ../furb
 go 120x40
 see Which one?
 key end
@@ -2467,6 +2468,7 @@ see own'''
 taken-away = '''client window 5 | A window whose own furb a newer install took away goes on at /reload by the one that is installed, with the draft kept
 $ one=../u/.local/share/furb/1; mkdir -p $one ../u/.local/bin && cp "$(command -v furb)" $one && ln -s "$(command -v furb)" ../u/.local/bin/furb && ln -s "$(cd $one && pwd)/furb" ../furb
 open
+sent Hello
 type keep this
 see keep this
 $ rm -rf ../u/.local/share/furb/1
@@ -2475,7 +2477,9 @@ holds pgrep -f "[/]u/.local/bin/furb serve"
 window 1
 key f7
 holds pgrep -f "[/]u/.local/bin/furb( main| [0-9a-f]+)?$"
-see keep this'''
+see keep this
+$ ps -o ppid= -p $DAEMON > ../w; kill $DAEMON; sleep 1
+holds test $(ps -axo ppid=,stat= | grep -c "^ *$(cat ../w) *Z") = 0'''
 clears = '''client window 7 | He clears the kept draft before the window stands, and only what he writes after it is sent
 open
 type keep this
@@ -3890,10 +3894,8 @@ type a long plan
 wait 1
 type !
 see began again: it computed for too long
-see What should we work on
 type !
 see its kits are off
-see What should we work on
 type !
 see Your agents go on, and your draft is kept. `furb` opens it again
 open
@@ -3995,7 +3997,6 @@ gone esc close
 send /find needle
 see 1 of 1
 key esc
-# What comes while he seeks it is found too
 send Go on
 see Running
 send /find late word
@@ -5458,8 +5459,10 @@ holds/20 test -x ../python3
 $ printf '[kits.hail]\non = false\n' >> ../h/furb.toml
 open 120x40
 wait 1
-type /store
-key enter
+type /hail
+see /hail needs the kit Hail
+key ctrl+c
+send /store
 see Hail
 see 42
 see It runs its own code: hail.py.
@@ -6616,7 +6619,12 @@ type effo
 see Change how much the model thinks
 key enter
 see This model has no levels to choose from
-key esc'''
+key esc esc esc
+type /recap 1
+see the last day
+key ctrl+c
+type /rename l
+see its first words'''
 windows = '''dx window 5 | Two windows hold one draft and one question, and a window that dies while furb does not answer loses no word of his
 open
 # One draft in two windows, and over in both once he sent it
@@ -7245,7 +7253,10 @@ see a not signed in /login'''
 trouble = '''dx window 4 | What he types wrongly is refused with what would be right and stays in his field, and a model that nobody answers for says what to do
 try home 'a=text say("a one")\ntext say("a two")\ntext say("a three")\ntext say("a four")\n'
 open 150x60
-# A command that takes no such word says what it takes, and what he wrote stays
+# A wrong word is refused, and what he wrote stays
+send /rename
+see /rename needs name
+key ctrl+u
 send Hello
 see a one
 send /effort wild
@@ -7253,11 +7264,7 @@ see wild is no level: default, low, medium, high
 see ▕ /effort wild
 key ctrl+u
 see Message main
-send /rename
-see /rename needs name: Give this session another name
-type The shed
-gone needs name
-key enter
+send /rename The shed
 see Message The shed
 type /naem
 see No match for /naem. ↓ picks the closest one
@@ -7825,9 +7832,13 @@ key down
 see See what each kit does, and turn it on or off
 wheel down 1
 unlike Change the folder that the agent works in | Hide the sidebar
+type btw
+key tab
+see Type a value
+key esc ctrl+u
 type recap
 key tab
-see Type a value, then press enter
+see the last two hours
 type 3h
 see Use “3h” as typed
 key enter

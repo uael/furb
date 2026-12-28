@@ -187,6 +187,9 @@ def values(w, low):
     case "model": return [[m["name"], about_model(m)] for m in models()]
     case "effort": return [[each, THINKS.get(each, "")] for each in efforts()]
     case "copied": return [w for w in (["answer", "The last answer"], ["all", "The whole conversation as Markdown"]) if w[0].startswith(low)]  # any other words go too
+    case "image": return as_files({path: 0 for end in (".png", ".jpg", "") for path in given("paths", word=as_path(low) + end, folders=False) or [] if path[-1:] == "/" and "/" in as_path(low) or IMAGE.search(path)})  # it gives the best hundred, which can hold no image
+    case "since": return [["2h", "the last two hours"], ["1d", "the last day"], ["7d", "the last week"]]
+    case "title": return [[short(said, 40), "its first words"]] if (said := in_view().get("first")) else []
     case "setting": return [[k["key"], k["title"]] for k in settings_() if k["key"][-3:] != ".on"]
     case "group": return [[name, many(n, "session")] for name, n in collections.Counter((me.notes.get("groups") or {}).values()).items()]
     case "kit": return [[k["name"], k["about"]] for k in me.kits.values()]
@@ -303,7 +306,7 @@ draws("brings")(lambda below, name: None)  # what a kit says of a command that n
 def fits_none():
   """Why nothing fits what he writes, as pieces, with what he can do."""
   at, name = word(), nobody()
-  if at and not isinstance(at[0], str): return [(NO_LEVELS, "warn")] * (at[0].get("type") == "effort" and bool(known_now()) and not efforts())
+  if at and not isinstance(at[0], str): return [(NO_LEVELS, "warn")] if at[0].get("type") == "effort" and known_now() and not efforts() else [(command_of(draft.text[1:].split()[0])["about"], "dim")] * (not (at[1] or notices or unsure(1e9)))  # a refusal stands in the same row
   if name[:1] == "/" and (off := is_off(name[1:])): return [(off, "warn")]
   if name[:1] == "/" and (from_ := show("brings", name[1:])): return [(from_[0], "warn"), (from_[1], "accent", f"writes {from_[1]}")]
   return [(f"No match for {name}", "warn")] if name else []
@@ -331,7 +334,7 @@ def listed(below):
   if (seeks_ := at_ and at_[1:] == ("@", "") and unsure(1e9)): again(0.3)
   named_so.open = seeks_ and hand.pick < 0  # files that come late still go before all others
   if not got and unsure(1e9) and word()[1]: return plate(column(text(*looks_for(word()[1]), lead="  ", cut=True), *[""] * (named_so.rows - 1) * (me.now - named_so.at < 2)), "fill", soft=False, edge="level")
-  if not got: return plate(text(*why_, lead="  ", cut=True), "fill", soft=False, edge="level") if (why_ := fits_none()) else None
+  if not got: return plate(text(*why_, lead="  "), "fill", soft=False, edge="level") if (why_ := fits_none()) else None
   lit_, (sign, low, _), room_ = lit_name(), word(), within() - 4
   at = max(lit_, 0) % len(got)
   sign = sign if sign in ("/", "$") else ""

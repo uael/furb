@@ -22,7 +22,7 @@ def lands(path, words, why):
   if why: notice(f"no image: {why.strip().split(chr(10))[-1]}", "warn", 12)
 
 @command
-def image(path: "path" = ""):
+def image(path: "image" = ""):
   """Put an image into the message: the copied one, or the file at a path"""
   if not path: return pastes()
   path = path.removeprefix("@")

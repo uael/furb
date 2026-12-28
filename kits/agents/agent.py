@@ -63,10 +63,10 @@ async def agents(find=""):
   rows = await _furb("sessions", **({"ended": True} if find else {"folder": me.cwd}))
   return _told(one for one in rows if all(word in json.dumps(one).lower() for word in find.lower().split())) or "None"
 
-def rename(name: str):
+def rename(name: "title"):
   return _furb("name", name=name)
 
-async def recap(since=""):
+async def recap(since: "since"=""):
   n = re.fullmatch(r"(\d+) ?([mhd])(ins?|inutes?|rs?|ours?|ays?)?", since)
   if since and not n: return (await agents(since)).replace("None", "No session is about that. For a time say 30m, 2h or 3d")
   at, me.looked = loop.time() - int(n[1]) * {"m": 60, "h": 3600, "d": 86400}[n[2]] if n else me.looked, loop.time()

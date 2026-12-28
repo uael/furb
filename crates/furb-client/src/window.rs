@@ -12,7 +12,7 @@ use furb_machine::now;
 use furb_protocol::{Place, at};
 use hand::Hand;
 use link::Link;
-use rustix::{event::{PollFd, PollFlags, Timespec, poll}, fs::fsync, io::Errno, process::{Pid, WaitOptions, waitpid}};
+use rustix::{event::{PollFd, PollFlags, Timespec, poll}, fs::fsync, io::Errno, process::{Pid, WaitOptions, wait, waitpid}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json, value::RawValue};
 use sha2::{Digest as _, Sha256};
@@ -163,9 +163,10 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     return sandbox.hear(now(), 1, open.to_string().as_bytes()).map(drop).map_err(|(Stopped::Cut(why) | Stopped::Raised(why))| Fault(why));
   }
   if let Some((_, left)) = handed() {
-    // They stay children of this process, each a dead one until it is waited for. The first line takes those of a window that named none.
-    while waitpid(None, WaitOptions::NOHANG).is_ok_and(|one| one.is_some()) {}
-    for id in left {
+    // They stay children of this process, each a dead one until it is waited for, and so does the daemon when this window began it. A wait for what is no child ends at once.
+    let serves = fs::read(place.home.lock()).ok().and_then(|says| Pid::from_raw(i32::from_le_bytes(*says.first_chunk()?)));
+    while wait(WaitOptions::NOHANG).is_ok_and(|one| one.is_some()) {}
+    for id in left.into_iter().chain(serves) {
       thread::spawn(move || waitpid(Some(id), WaitOptions::empty()));
     }
   }
