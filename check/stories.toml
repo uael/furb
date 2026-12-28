@@ -7960,7 +7960,7 @@ key f3
 see default current The model decides
 key esc
 key f2
-see quill-small current by a default low medium high
+see default low medium high
 key esc
 # However long a name is, the row under the input says which model answers
 send /rename How furb works in all of its parts and in more of them
@@ -7971,6 +7971,7 @@ key f2
 see quill-small current
 key esc
 size 150x60
+see How furb works in all of i… now
 # An account whose sign-in is over is one row at the side, and what stops several agents stands once, with one press for all
 begin one
 begin two
