@@ -194,9 +194,9 @@ def goes(name, seen=""):
     return {"tree": tree, "said": "\n\n".join(["Publish **%s** for everyone, as [%s](%s)? Nobody takes back what was public once." % (says(toml, "title") or name, repository, url), what, "No key, private path or name of yours stands in them, by the usual forms alone."] + ["Look at %s yourself: nobody reads what an image shows." % ", ".join(images)] * bool(images))}
   if seen != tree: raise Fault("%s is not what he read any more, so nothing went out." % name)
   commit = its("commit-tree", tree, *["-p", tip] * bool(tip), "-m", ("Change " if tip else "Publish ") + name)
-  if stands is None: gh("repo", "create", repository, "--public", "--description", says(toml, "about")[:350])
+  if stands is None: gh("repo", "create", repository, "--public")
   its("push", "-q", url, commit + ":refs/heads/" + branch)
-  gh("repo", "edit", repository, "--add-topic", "furb-kit")
+  gh("repo", "edit", repository, "--description", says(toml, "about")[:350], "--add-topic", "furb-kit")
   shutil.rmtree(own)
   return {"said": "%s is public: %s. Anyone installs it by `/install %s`." % (name, url, repository)}
 

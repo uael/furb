@@ -99,6 +99,10 @@ def gives(w):
   got = w.go('="Publish it"')
   out = subprocess.run(["git", "-C", str(theirs / "ada/furb-own"), "log", "--format=%an %ae %s", "--name-only", "main"], capture_output=True, text=True).stdout
   assert out.startswith("ada 77+ada@users.noreply.github.com Publish own\n") and "agent.py" in out and "notes" not in out and "is public" in got, (out, got)
+  w.put("home/kits/own/kit.toml", 'title = "Own"\nabout = "Sums up"\n')
+  w.go("/publish('own')")
+  w.go('="Publish it"')
+  assert "Sums up" in (theirs / "edited").read_text(), "GitHub still says of it what was true at first"
 
 def slow(w):
   """Where git is slow a look still ends and says which kits it has not seen yet. The next one goes on from there, and asks for none again that did not change"""
@@ -153,6 +157,7 @@ case "$*" in *install.sh) cat {theirs}/install.sh;; *) cat {theirs}/latest;; esa
 case "$1 $2" in
   "api user") echo '{{"login": "ada", "id": 77, "name": "Ada Lovelace", "company": null}}';;
   "repo create") git init -q --bare -b main "{theirs}/$3";;
+  "repo edit") echo "$*" > "{theirs}/edited";;
 esac
 """)
 (theirs / "bin/gh").chmod(0o755)
@@ -177,7 +182,7 @@ prove(str(here), {
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(origin(at))[0]", '== "no"'),
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('await _default(one["key"])', "pass")],
-  gives: ("if wrong: raise", "if False: raise"),
+  gives: [("if wrong: raise", "if False: raise"), ('"--description", says(toml, "about")[:350], ', "")],
   furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('kit == "furb" and hand.get()[:1] == "@"', 'kit == "furb"'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })
