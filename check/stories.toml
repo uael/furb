@@ -7070,7 +7070,7 @@ see esc to the end
 see Said 190'''
 limits = '''dx window 9 | Two accounts reach their limits: the other one goes on, he reads when the work goes on by itself, and a limit that was lifted is seen at his next word
 # Two accounts: at the limit of one the other goes on, at that of both he reads when it goes on by itself
-try home "a=limit 3600\ntext say(\"a again\")\n$(yes 'status 401 invalid bearer token' | head -9)" 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
+try home "a=limit 3600\ntext say(\"a again\")\ntext say(\"a once more\")\n$(yes 'status 401 invalid bearer token' | head -9)" 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
 go 150x60
 see b goes on
 see b goes on with
@@ -7094,6 +7094,8 @@ gone Change the model
 wait 11
 send Are you there?
 see a again
+# What waited since both were at their limits is answered too
+see a once more
 gone furb tries again at
 gone Sessions 1 waiting
 send /usage
