@@ -32,11 +32,9 @@ Nothing formats this code. Write as its neighbors do: two spaces, and a line tha
 7. **Plant the fault** that step 1 forbids and see the test, the lint or the compiler refuse it for that reason.
 8. **Read the diff as a stranger**, by the list at the end.
 
-To judge a claim about the language, a crate or a lint, compile it. A case answers in seconds and waits for no lock of cargo:
+To judge a claim about the language, a crate or a lint, compile it in a file of its own. What a crate offers, in the version of `Cargo.lock`, says `api.py`:
 ```sh
-uv run .agents/skills/rust/case.py run /tmp/case.rs rustix serde_json       # compiles it and runs its `main` or its tests
-uv run .agents/skills/rust/case.py lints /tmp/case.rs                     # what clippy says by the rules of this workspace
-uv run .agents/skills/rust/api.py rustix 'fn (kill|wait)'                  # what a crate offers, in the version of Cargo.lock
+uv run .agents/skills/rust/api.py rustix 'fn (kill|wait)'
 ```
 A commit checks Rust but plays no clippy, so play it first on each crate that you changed or that calls it: `cargo clippy --no-deps -p CRATE --all-targets`. `cargo clippy -p furb --all-targets` reads the tests of `furb` alone, and none on a Mac reads a line under `cfg(target_os = "linux")`: of furb-machine `python3 -B check/quick.py PATH` does. A test module that unwraps has the `#[expect(..)]` of its neighbors. Clippy refuses more than seven arguments, `self` among them, a function of more than 100 lines, and an index into an index of a `Value` of serde_json: `kit["a"]["b"]` is `kit.pointer("/a/b")?`, while `kit["a"]` alone passes. Look for the name of each new method by `git grep -nP 'fn NAME\b'` too: the `impl` of one type stands in several files.
 A program of several files of your own, as for a measure, stands outside of this tree, where the default toolchain of the machine can lack `cargo`. Build it by `cargo +$(rustup show active-toolchain | cut -d' ' -f1)`, with the part in `$(..)` run here.
