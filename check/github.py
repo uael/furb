@@ -35,11 +35,11 @@ def ran(*words, stdin=None, fails=False, **env):
   return got.stdout.strip()
 
 def plays(text, tree=""):
-  """Each play of check/stories.toml by its name, with a mark of its steps and of what they run. The python3 of a Mac reads no TOML."""
+  """Each play of check/stories.toml by its name, with a mark of its steps, then of each program that they run. The python3 of a Mac reads no TOML."""
   marks, blobs = {}, {path: blob for blob, path in re.findall(r"(\w{40})(?: 0)?\t(.+)", tree)}
   for part, rows in re.findall(r"(?ms)^\[([\w-]+)\]$(.*?)(?=^\[[\w-]+\]$|\Z)", text):
     for name, play in re.findall(r"(?ms)^([\w-]+) = (.*?)(?=^[\w-]+ = |\Z)", rows):
-      if steps := steps_of(play.strip().strip("'"))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join([*steps, *(blobs.get(one, "") for one in sorted({*re.findall(RUNS, "\n".join(steps))}))]).encode()).hexdigest()
+      if steps := steps_of(play.strip().strip("'"))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest() + "".join(blobs.get(one, "") for one in sorted({*re.findall(RUNS, "\n".join(steps))}))
   return marks
 
 def marked(rev="", **env):  # one way for the trial and for the hook, or what held is asked for again
@@ -56,7 +56,7 @@ def owes():
   other = [name for name, mark in now.items() if mark not in was.values()]
   new = [name for name in other if now[name] not in {one.get("play") for one in held if one.get("times", 0) > 11}]
   own = {path: ran("git", "rev-parse", ":" + path) for path in paths if re.match(ALL, path)}
-  paths = [one for path in paths for one in ([f"{path}:{name}" for name in other] if other and path == "check/stories.toml" else [path])]
+  paths = [one for path in paths for one in ([f"{path}:{name}" for name in other if now[name][:40] not in "".join(was.values())] * (path == "check/stories.toml") or [path])]
   if new: yield f"--times=12 {'--alone ' * any(re.match('kits/.*/tests/', one) for one in paths)}{' '.join(new)} -- {' '.join(paths)}"
   if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
