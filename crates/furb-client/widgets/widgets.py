@@ -296,7 +296,7 @@ def lets_go_of(*_):
     if t.id not in near_ and t.come and t.state.get("does") != "asks" and not any(q["to"] in ("@people", me.who) for q in t.state.get("asks", ())): leaves(t.id)
     elif (t.id != view.id or not place.key and sight.seek is None) and (gone := t.lets_go(lets.most, sight.top if t.id == view.id else 1 << 60)):
       for key_ in gone if t.id == view.id else (): me.laid.pop(key_, None)
-      sight.drawn.clear()
+      sight.drawn.clear(); me.seq += 1  # else the kept page holds them
   for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda key_: seen[key_].get("used", 0))[:-200]: del seen[key_]
 
 def scroll(rows):

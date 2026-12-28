@@ -107,7 +107,7 @@ def aged(s):
   if (said := since(s))[:5] == "quiet": again(60); return " ".join(said.split(" ")[:2])
   how, at = now_of(s)
   past = max(0, me.now - at)
-  if how != "rests" or past < 3600: again(1 - past % 1 if past < 60 and how != "rests" else 60 - past % 60)
+  if how != "rests" or past < 3600: again(1 - me.now % 1 if past < 60 and how != "rests" else 60 - past % 60)
   return "now" if how == "rests" and past < 60 else "" if past < 1 else seconds(int(past)).split(" ")[0] if past < 86400 else f"{past // 86400:.0f}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
 def counted(those, wide=999):

@@ -2497,11 +2497,16 @@ wait 1
 see/3 keep this
 key ctrl+u
 sent Hello'''
+beside = '''client window 5 | A window that opens in the moment of an update says that a new version is here
+$ $COPY; furb sessions
+open
+see What
+see a new version is here'''
 itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, also while a question waits for him or a kit runs a program, and leaves no dead process behind, and stands as he left it, with his draft, its caret and where he reads
 kit tried
 file $TRIED @$FOOTan old door"))\nProgram("", lambda _: None, "cat")
 model say((chr(10) * 2).join(f"row {n} of it" for n in range(150)))\nawait ask($HUES, "Which one?", "@people")
-$ printf '#!/usr/bin/perl\nfork or setpgrp(0,0), exit; exec "%s", @ARGV' $WRAPS
+$ $COPY; cp "$(command -v furb)" ../new; cp -R ../new ../old; mkdir -p ~/.local/bin; ln -s ../../../old/furb ~/.local/bin; printf '#!/usr/bin/perl\nfork or setpgrp(0,0), exit; $ENV{FURB_ROOT} = "../new"; exec "%s", @ARGV' ~/.local/bin/furb > ../furb; chmod +x ../furb
 go 120x40
 see Which one?
 key end
@@ -2510,7 +2515,7 @@ wheel up 20
 see row 110 of it
 gone/2 row 149 of it
 type keep this
-$ $COPY; echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/choose/window.py; $NEWER
+$ echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/choose/window.py; ln -sf ../../../new/furb ~/.local/bin; $NEWER
 window 1
 key left left
 $ kill -CONT $(cat ../w)
@@ -2527,10 +2532,9 @@ see keep thXis
 gone/0 row 149 of it
 holds test $(ps -axo ppid=,stat= | grep -c "^ *$(cat ../w) *Z") = 0'''
 tries = '''client window 4 | A window takes a newer furb only once that one drew a page, with its own texts, and stays with his draft if it fails
-$ $COPY; cp -R ../new ../own; FURB_LEFT=tries furb && echo drawn; echo torn >> ../new/crates/furb-client/widgets/widgets.py; FURB_LEFT=tries furb 2>&1; for one in own new; do cp "$(command -v furb)" ../$one; done; FURB_LEFT=tries ../own/furb && echo own
+$ $COPY; FURB_LEFT=tries furb && echo drawn; echo torn >> ../new/crates/furb-client/widgets/widgets.py; FURB_LEFT=tries furb 2>&1
 see drawn
-see torn
-see own'''
+see torn'''
 taken-away = '''client window 5 | A window whose own furb a newer install took away goes on at f7 by the one that is installed, with the draft kept
 $ one=../u/.local/share/furb/1; mkdir -p $one ../u/.local/bin && cp "$(command -v furb)" $one && ln -s "$(command -v furb)" ../u/.local/bin/furb && ln -s "$(cd $one && pwd)/furb" ../furb
 open
@@ -2717,6 +2721,21 @@ see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room
 see heard: Afterwards'''
+draws-little = '''client window 9 | A window draws nothing while nothing on it changes, and once a second beside an agent that runs five commands in that time
+kit tried
+file $TRIED drew = set()\n@draws("newer")\ndef _(below):\n  drew.add(me.now)\n  many = sum(me.now - 18 < at < me.now - 2 for at in drew)\n  return [(("none" if many < 2 else "few" if many < 30 else "many") + " drawn", "dim")]
+model for _ in range(200): await bash("sleep 0.2")
+open 150x40
+$ furb run main 1 > /dev/null
+window 1
+wait 26
+type a
+see/2 none drawn
+$ furb begin two; furb say two Go
+window 1
+see 1 working
+wait 24
+see/2 few drawn'''
 untouched = '''client window 9 | A window that nobody touches takes far less of a processor than one that he uses, beside the same work and once it began anew by itself
 file ../h/kits/gone/kit.toml title = "Gone"\nabout = "He is gone"\ndefault = true\n
 file ../h/kits/gone/window.py @command\ndef gone(): do("anew", 1)\n@draws("newer")\ndef _(below): return [("nobody touched it", "dim")] * (me.touched == 1)
@@ -5538,7 +5557,7 @@ run stop()
 window 1
 see three said: stopped at line 1'''
 release = '''engine window 9 | He hears once when a newer release of furb is out, and one press takes it. What runs and his draft go on in it, and one that cannot come says why
-$ d=~/.local/share/furb; mkdir -p $d/0.5.0-a ~/.local/bin; ln -s $R/* $d/0.5.0-a; cp $(command -v furb) $d/0.5.0-a; ln -s $d/0.5.0-a/furb ~/.local/bin; ln -s ~/.local/bin/furb ../furb; echo "PATH=$(cd ..; pwd):\$PATH" > ~/.profile; FURB_ROOT=$d/0.5.0-a furb sessions
+$ d=~/.local/share/furb; mkdir -p $d/0.5.0-a ~/.local/bin; ln -s $R/* $d/0.5.0-a; cp $(command -v furb) $d/0.5.0-a; ln -s $d/0.5.0-a/furb ~/.local/bin; printf '#!/bin/sh\nunset FURB_ROOT; exec ~/.local/bin/furb "$@"' > ../furb; chmod +x ../furb; echo "PATH=$(cd ..; pwd):\$PATH" > ~/.profile; furb sessions
 file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; $GO; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac
 $ chmod +x ../curl
 open

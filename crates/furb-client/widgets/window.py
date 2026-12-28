@@ -1,7 +1,7 @@
 """The page is made from facts: what the daemon says of each session, and what he folded or typed."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
-me = types.SimpleNamespace(heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
+me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
   status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
@@ -66,16 +66,14 @@ def pieces(x):
   return made
 SPIN = "⣇⡏⠟⠻⢹⣸⣴⣦"
 def spin():
-  """The sign in place of the number of a line that runs. The window turns it where its look says `turns`."""
-  each_second()
+  """The sign in place of the number of a line that runs. The window turns it where its look says `turns`, with no page."""
   return SPIN[0]
 def mix(one, two, share):
   """A color between two others, so each shade follows the paper of the terminal."""
   a, b = ([int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (one, two))
   return "#" + "".join(f"{round(x + (y - x) * share):02x}" for x, y in zip(a, b))
 def shine(word, look_="ember"):
-  """A word that says what goes on, under the light of the page, which the window draws by itself."""
-  each_second()
+  """A word that says what goes on, under the light of the page, which the window moves with no page."""
   return [(word, f"{look_} glow")]
 def spaced(*x): return [("  ", ""), *x]
 def waits_for(name): me.late = [me.now, (name, "")]
@@ -1253,17 +1251,27 @@ def run(code, to=None, then=None, says="", **values):
 def given(do_, every=10, **words_):
   """What the daemon answers to a line that reads, or None before the first answer. While it shows it is asked again so many seconds after that, so a slow one rests too."""
   had = seen.setdefault(json.dumps([do_, view.id, words_]), {"at": -99, "took": 0, "of": words_.get("kit"), "got": None, "way": False, "why": ""})
+  had["every"] = min(every, had["every"]) if had.get("used") == me.now else every
   had["used"] = me.now
   def takes(got, why):
     known = why == had["why"]
     me.seq -= got in (None, had["got"]) or do_ == "context"  # what no row shows makes none of them new
     if "came" not in had: me.near = me.now  # what was never known shows at once
+    elif known and got in (None, had["got"]) and do_ != "context": me.next = me.was  # no page is drawn for an answer that is the same
     had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"] + min(10 - every, 0) * (got is None and not why))  # one that had no end in its time says nothing
     if do_ == "look" and not known and why: notice(f"What comes from {some_of(sorted({title_of(each['of']) for each in seen.values() if each['of'] and each['why'] == why}), 3)} may be old. furb tries again", "warn", 20, f"look {why}", why)  # once for each cause, whoever meets it
-  due = had["at"] + had["took"] + (2 if me.did > had["at"] else every)
-  if me.linked and not had["way"] and me.now > due: had.update(at=me.now, way=True); send(do_, then=takes, **words_)
-  if not had["way"] and due < me.now + 3600: again(due - me.now)  # what shows it may have no other reason to be drawn
+  had["asks"] = lambda: send(do_, then=takes, **words_)
+  asks_anew(had)
+  if every < 3600: again(1e300)  # a row that shows it is never kept, since only a drawn one asks again
   return had["got"]
+def asks_anew(had):
+  """Ask for something again once its time is there, and give when that is."""
+  due = had["at"] + had["took"] + (2 if me.did > had["at"] else had["every"])
+  if me.linked and not had["way"] and me.now > due: had.update(at=me.now, way=True); had["asks"]()
+  return due if me.linked and not had["way"] else 1e300
+def asks_on():
+  """Ask again for what the last page showed, which draws no page."""
+  me.due = min([me.next, *[asks_anew(had) for had in seen.values() if had["used"] == me.drawn]])
 def look(kit, name, *words_, every=10):
   """What a function in look.py of a kit gives, as given() does it."""
   return given("look", every, kit=kit, name=name, words=[*words_]) if view.id and not is_removed() else None
@@ -1431,7 +1439,7 @@ def hears(said):
   match kind:
     case "hello":
       me.who, me.home, me.root, me.offset = x["you"], x["home"].rstrip("/"), x["root"], x["zone"]
-      me.own = me.own or me.root
+      me.own = me.own or not me.at and me.built or me.root
       me.newer = me.root if me.root != me.own else me.newer  # installed below this window. The daemon names it only after the kits
       me.folder = me.folder or me.home  # on another machine he begins at his home there
       marked.had.clear()
@@ -1484,7 +1492,7 @@ def answered(key_, value, why=""):
   elif why: emit("not taken", s.line, why); s.got and s.line["do"] == "run" and s.line.get("in", view.id) == view.id or why[:10] == "stopped at" or notice(f"That didn't work: {why}", "bad", 30)  # else the row of his command says it
 def lists(those):
   """How sessions stand that changed. One that asks him is followed, whatever project is open, so its question stands here whole."""
-  me.seq -= all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "said", "used", "cached", "written", "lasts", "cost"))
+  if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost")): me.seq, me.next = me.seq - 1, min(me.was, me.now // 1 + 1)  # no row is new, and what one shows of these waits for the page of the next second
   for x in those:
     if x["id"] not in talks or x["id"] not in stands: stands[x["id"]] = x
     else: stands[x["id"]] = {**stands[x["id"]], **x}
@@ -1519,6 +1527,7 @@ def begins(name="", model="", folder="", then=None):
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)
 
 def receive(kind, *x):
+  me.was, me.next = me.next, 0.0  # when the page is due: now, unless what came brings nothing new
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
   if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
@@ -1568,6 +1577,7 @@ def draw():
     if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
   alone_ = not acts_here()
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
+  if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
   if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not me.dirty): me.due = min(me.due or 1e300, me.drawn + rest_); return None
   keeps_notices(lambda n: n[2] > me.now)
@@ -1595,5 +1605,6 @@ def draw():
     do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": kept_now()})  # window.rs has it at once, for a step that is cut before the daemon has it
     if me.now - me.saved >= 0.3: keeps_state()
     else: again(0.3)
-  me.drawn = me.now
+  me.drawn, me.next = me.now, me.due or 1e300
+  asks_on()
   return tree
