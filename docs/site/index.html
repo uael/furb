@@ -103,7 +103,7 @@ footer span { margin-right: auto }
 <h1>A coding agent that replies in Python</h1>
 <p class="lead">Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.</p>
 <div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" id="copy">Copy</button></div>
-<p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first.</b> <a href="https://github.com/uael/furb#install">How to limit that</a><br>Sign in with ChatGPT, or use OpenRouter, any OpenAI-compatible API or a local model. <a href="https://github.com/uael/furb#claude">Claude needs a separate kit</a>.</p>
+<p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first.</b> <a href="https://github.com/uael/furb#install">How to limit that</a><br>Sign in with ChatGPT, or use OpenRouter, any OpenAI-compatible API or a local model. <a href="https://github.com/uael/furb#claude">Claude needs an extension</a>.</p>
 
 <div class="run">
   <div class="top"><b>One reply<span class="wide"> from Claude Sonnet</span></b><span class="clock" id="clock">4.4 s</span><button type="button" id="play">Play again</button></div>
@@ -133,8 +133,8 @@ footer span { margin-right: auto }
 <section>
 <h2>Ask for what's missing</h2>
 <blockquote>Show my test results in the top row, and run them again after every change.</blockquote>
-<p>furb has no setting for that. So the model writes a kit, which is a folder with a little Python in it, and the row appears in the window that's already open.</p>
-<a href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes a kit, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
+<p>furb has no setting for that. So the model writes an extension, and the row appears in the window that's already open. furb calls its extensions kits, and each one is a folder with a little Python in it.</p>
+<a href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
 <p class="cap">Recorded with Claude Sonnet. Building the row took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
 </section>
 
@@ -154,7 +154,7 @@ footer span { margin-right: auto }
 <div class="side">
 <p>These are averages over ten feature requests from <a href="https://github.com/datacurve-ai/deep-swe">DeepSWE</a>, at list price. On these tasks furb cost 32 to 43% less than Claude Code and Codex, and 11 to 12% less than Pi. Ten tasks are too few to say which agent solves more. <a href="https://github.com/uael/furb#numbers">How it was measured</a></p>
 <table class="cost">
-<thead><tr><th></th><th>cost per task</th><th>solved</th><th>requests</th></tr></thead>
+<thead><tr><th></th><th>cost per task</th><th>solved</th><th>replies</th></tr></thead>
 <tr class="of"><th colspan="4">Claude Sonnet 5.6</th></tr>
 <tr class=furb><th>furb</th><td><i style="--v:0.48"></i>$0.48</td><td>8 of 10</td><td>11</td></tr>
 <tr><th>Claude Code</th><td><i style="--v:0.74"></i>$0.74</td><td>8 of 10</td><td>11</td></tr>

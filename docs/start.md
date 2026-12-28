@@ -56,7 +56,7 @@ Tell furb what you miss, for example:
 
 > Put the state of CI in the top row of my window.
 
-The model writes a [kit](../kits/README.md) for it, a folder with a little Python in `~/.furb/home/kits`, and the window you have open shows it within seconds. `/store` lists kits that already exist, such as a browser, voice or git, and Enter installs one.
+The model writes an extension for it, and the window you have open shows it within seconds. furb calls its extensions [kits](../kits/README.md), and each one is a folder with a little Python in `~/.furb/home/kits`. `/store` lists kits that already exist, such as a browser, voice or git, and Enter installs one.
 
 ## More to try
 

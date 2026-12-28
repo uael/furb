@@ -62,7 +62,7 @@ A model with tool calls can send several at once, or chain commands in one shell
 
 Related work: in [CodeAct](https://arxiv.org/abs/2402.01030) a model acts through code instead of JSON, and [Eager](https://arxiv.org/abs/2604.00491) runs that code while the model is generating it.
 
-A new session starts with about 8,600 tokens of context as Claude counts them, or 6,000 by OpenAI's tokenizer. Most of that is [the source of the engine](crates/furb-agent/text/engine.py) that runs the replies, and the rest is a few lines for each kit.
+A new session starts with about 8,600 tokens of context as Claude counts them, or 6,000 by OpenAI's tokenizer. Most of that is [the source of the engine](crates/furb-agent/text/engine.py) that runs the replies, and the rest is a few lines for each extension.
 
 If you depend on hooks, or you're on Windows without WSL, Claude Code is the better choice today.
 
@@ -78,7 +78,7 @@ Ten tasks are too few to say which agent solves more, and the Mac they ran on wa
 
 > Show my test results in the top row, and run them again after every change.
 
-That's the first request in the recording. furb has no setting for it, so Sonnet wrote a kit, which is a folder with a little Python in it. It took 2 minutes 25 seconds, and the row appeared in the window that was already open.
+That's the first request in the recording. furb has no setting for it, so Sonnet wrote an extension. It took 2 minutes 25 seconds, and the row appeared in the window that was already open. furb calls its extensions kits, and each one is a folder with a little Python in it.
 
 A kit can add a command, change the window, or give the agent something to do on its own. `/store` installs more of them, for example [a browser](https://github.com/uael/furb-browser), [your MCP servers](https://github.com/uael/furb-mcp), [voice](https://github.com/uael/furb-voice) and [rewind](https://github.com/uael/furb-rewind), which restores the conversation and your files to how they were before any message you pick. You can also [write one yourself](kits/README.md).
 
@@ -101,7 +101,7 @@ git diff | furb ask review "Find the worst problem in this change." -
 
 ## Claude
 
-Claude needs a separate kit, [furb-claude-cli](https://github.com/uael/furb-claude-cli), which uses the official `claude` program on your machine. If you have that program, furb offers you the kit on its first screen. It's unclear whether [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) allow this with a subscription, and Anthropic could restrict your account.
+Claude needs an extension, [furb-claude-cli](https://github.com/uael/furb-claude-cli), which uses the official `claude` program on your machine. If you have that program, furb offers you the kit on its first screen. It's unclear whether [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) allow this with a subscription, and Anthropic could restrict your account.
 
 furb reads your `CLAUDE.md` and `AGENTS.md`, and the rules, skills and commands in `.claude`. It ignores hooks and permission rules, so your deny rules don't apply here.
 
