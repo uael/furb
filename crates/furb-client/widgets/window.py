@@ -812,7 +812,6 @@ class View:
     """What stands in it, for an app: of each part its name, its head and its rows."""
     return []
   def fills(self, said):
-    """What he wrote in its field, in an app."""
     if self.field: self.field.text = said
   def spans(self, first, last):
     """He pressed the number of a line in an app, or drew over some."""
@@ -1024,7 +1023,7 @@ def presses(name, *how):
 
 class Act:
   """What a session did or does: a program, whose kind is reply or run, or a call that one made. end is None while it runs."""
-  end = wrote = value = fault = exit = left = None
+  end = wrote = value = fault = exit = left = ways = None
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times = 1  # so many replies that failed before a word, as one row
@@ -1035,7 +1034,6 @@ class Act:
   def question(self, most=80): return short(unmarked(str(self.words[2])), most)
   @property
   def stood(self):
-    """How long it stood still, since somebody paused it."""
     all_, since, end = 0, None, self.end or me.now
     for _, (at, held_) in sorted(self.talk.holds.get(self.name, {}).items()):
       if held_: since = since or at
@@ -1068,7 +1066,7 @@ class Talk:
     self.first = self.last = self.ordered = 0  # ordered: so many things of its log stand in their order
     self.whole = self.asking = self.come = False
     self.half, self.kept = None, {}  # the text that the network cut last, and by the key of one that said it again the key that it took over
-    self.orders, self.holds = [], {}  # commands from before it knew any, and by its name each pause and resume of what runs
+    self.orders, self.holds, self.greens = [], {}, {}  # commands from before it knew any, by its name each pause and resume of what runs, and by its program the last check that went well
   @property
   def name(self): return self.state.get("name") or stands.get(self.id, {}).get("name", "")
   def itself(self, ask_):

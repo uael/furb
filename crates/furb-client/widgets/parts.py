@@ -118,7 +118,6 @@ def _(said):
   elif said != sight.seek: sight.seek, sight.hit = said, None; find(1)
 @on("holds")
 def _(name):
-  """In which of its fields he writes now."""
   keys.on = "" if name == "Input" else name
 @on("fills")
 def _(said): holder().fills(said)

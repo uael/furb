@@ -59,7 +59,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - A file is read once, into an image that each window with the same texts begins from: no session, no size and no state stand then, and `me.now` is 0. So nothing at its top is worked out from `kept`, and what needs them waits for `@on("open")`.
 - `keys.on` names the view that has the keys, and `holder()` gives it, or the input. One that stands without the keys, as the card of a question, is in `views()` too.
 - What the widgets may hold stands in `check/bounds.py`, which tells your count too. Room comes from something whole that no story names, never from the words that explain a line. What is new goes into a kit, and a function here that takes only names of `window.py` can go there.
-- What is worked out from a text of the session has a bound by its size and is kept, as `differs()`. Lines go through `aligned()`, since `difflib` computes in the product of its input.
+- What is worked out from a text of the session has a bound by its size and is kept, as `differs()`. That of each call stays on the call, as `ways_of()`: a session has more of them than a list of the last thousand holds, which then works out all anew at each frame, and a step that computes too long ends the window. Lines go through `aligned()`, since `difflib` computes in the product of its input.
 - What a past held is what the last reply before its cut read, `read_around()`, in the row of the talk and under Earlier contexts alike. A size worked out from its letters stood a third beside it after another model, so where no reply of it is here none stands.
 
 ## The sessions of a person, in the side and in `/sessions`

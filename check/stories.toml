@@ -3726,6 +3726,14 @@ see/20 row 9 of the talk
 key end
 see row 3999 of the talk
 quick/0.1 éèùàçœ'''
+thousands = '''client window 9 | His window opens on a session that made hundreds of long commands while nobody looked, and stays open
+model await asyncio.gather(*[bash("true;" * 700 + f": {n}") for n in range(500)])\nawait bash("make nothing", ok=None)\nsay(f"All {6 * 7} are over")
+$ furb begin main; furb say main Go
+holds/100 furb log main | grep 'All 42 are over'
+open
+see/30 All 42 are over
+wait 2
+holds/1 ! grep 'too long' $FURB_HOME/faults'''
 still = '''client window 1 | Nothing flickers or jumps while text streams or the size changes
 model say("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)
 open

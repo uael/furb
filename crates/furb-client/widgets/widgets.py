@@ -142,7 +142,7 @@ def typed_as(code_, did=""):
   code_ = re.sub(r"\A\s*__builtins__\['(\w+)'\]\(", r"\1(", code_)
   try: node = ast.parse(code_.strip(), mode="eval").body
   except SyntaxError: return code_
-  if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name) or node.func.id not in [c["name"] for c in commands()]: return code_
+  if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name) or node.func.id not in kit_words(): return code_
   as_word = lambda x: {True: "yes", False: "no"}.get(value, str(value)) if isinstance(value := ast.literal_eval(x), bool) else str(value)
   try: words_ = [as_word(x) for x in node.args] + [f"{k.arg}={as_word(k.value)}" for k in node.keywords]
   except ValueError: return code_
@@ -318,7 +318,6 @@ def titled(what):
   sort = "fault " if "Traceback (most recent call last)" in what else "JSON " if what.lstrip()[:1] in ("{", "[") and what.rstrip()[-1:] in ("}", "]") else ""
   return f"{sort}{len(rows):,} lines"
 def label(kind, what, name=""):
-  """The words of a chip, which none of its rows breaks."""
   return {"picture": f"⊡ {name or what.rpartition('/')[2]}", "paste": f"≡ {titled(what)}"}.get(kind, f"≡{what}").replace(" ", "\u00a0")
 
 @functools.lru_cache(200)

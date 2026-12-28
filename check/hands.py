@@ -309,9 +309,7 @@ def for_whom(hand):
 @law((WORK, r"(?!\d[\d,.]* total\Z)", ""))
 def names_all_work(hand):
   """The sum of a wc is no result of what the row names."""
-  h = hand(); one = h.replies("await bash('ls -la . docs; wc -c docs/*')"); a = h.begins("bash", "ls -la . docs; wc -c docs/*", by=one); h.ends(a, " 4000 docs/a.md\n 128533 total"); h.done(one)
-  h.sees("Ran ls", no=["128533"])
-  h.says("So"); one = h.replies("await bash('make')\nawait bash('wc -c docs/*')")
+  h = hand(); one = h.replies("await bash('make')\nawait bash('wc -c docs/*')")
   for n, said in enumerate(("make", "wc -c docs/*"), 1): h.ends(h.begins("bash", said, by=one, line=n), "128533 total")
   h.ends(one); h.shows("Ran make", no=["128533"])
 

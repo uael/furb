@@ -38,13 +38,13 @@ def halted_by(b):
   return "stopped" + f" by {'you' if who == me.who else who}" * (who is not True)
 def wrong(b): return b.fails and not b.halted
 CHECKS = re.compile(r"(?i)test|spec|check|lint|clippy|build|mypy|pyright|ruff|tsc|make|verify|prove")
-def checks(b): return {p for p in programs_of(b.what) if CHECKS.search(p)}
-@still
-def greens():
-  return {p: x.row for x in sorted(view.talk.acts.values(), key=lambda x: x.row) if x.exit == 0 for p in checks(x)}
+def checks(b): return {p for p in ways_of(b) if CHECKS.search(p)}
+@on("row")
+def went_well(t, r):
+  if (a := t.acts.get(r.get("name"))) and a.exit == 0: t.greens |= {p: max(a.row, t.greens.get(p, 0)) for p in checks(a)}
 def still_red(b):
   """Whether a command that its program let fail is a check of the work that no later run of it mended. All else that may fail was only a try."""
-  return bool(own_ := checks(b)) and all(greens().get(p, 0) < b.row for p in own_)
+  return bool(own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_)
 def failing(b):
   """Whether the exit code of a command is a fault. ok= of its program names those that are none, and ok=None takes each, so then only a check counts that stayed red."""
   return bool(b.exit) and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and still_red(b))
@@ -177,7 +177,7 @@ TWO_WORDS = re.compile(r"""(git|gh|cargo|npm|pnpm|yarn|bun|uv|make|docker|kubect
 def parts_of(command):
   """The parts of a command that run a program, each with its pipe. Words of the shell are none, and those that only prepare or look count when nothing else is there."""
   left, made_ = re.sub(r"(?m)^\s*#.*$", "", GIVEN.sub("", bared(command[:4000]))), []
-  for m in PARTS.finditer(left):
+  for m in itertools.islice(PARTS.finditer(left), 60):  # one line can hold a thousand
     said = left[AROUND.match(left, m.start(), m.end()).end():m.end()].strip()
     name = re.match(r"[^\s;]*", said)[0].rpartition("/")[2]
     if name[:1] not in ("", "\\") and "=" not in name and name not in SHELL: made_.append((said, name in PREPARES))
@@ -198,19 +198,23 @@ def program_of(said):
   """A part of a command in one or two words: its program, and what that does."""
   m = TWO_WORDS.match(said := started(said))
   return f"{m[1]} {m[2]}" if m else said if said == "a script" else re.match(r"[^\s;|&<>]*", said)[0].strip("\"'(),:")
-@functools.lru_cache(4000)
+def ways_of(b):
+  """The programs of a call, worked out once: a loop of days has more calls than any list of the last ones holds."""
+  if b.ways is None: b.ways = programs_of(b.what)
+  return b.ways
 def programs_of(command):
   return [loop] if (loop := loop_of(command)) else [*dict.fromkeys(map(program_of, parts_of(plain(command))))]
 @functools.lru_cache(4000)
 def called_in(code, line): return re.findall(r"\b([a-z_]\w*)\(", (code.split("\n")[line - 1:] or [""])[0])
+@still
+def kit_words(): return {c["name"] for c in commands()}
 def by_command(b):
   """The command of a kit by which a program made a call, as /recap: what that runs for itself is nothing that a person knows."""
   a = b.talk.acts.get(b.by)
-  return next((f"/{name}" for name in (called_in(a.code, b.line) if a and b.line else ()) if any(c["name"] == name for c in commands())), "")
+  return next((f"/{name}" for name in (called_in(a.code, b.line) if a and b.line else ()) if name in kit_words()), "")
 FROM_ROOT = re.compile(r"""(?<![^\s<>=('"])~?(?:/[\w.@+*%${}-]+)+/?""")  # a path from its root, in a command
 def brief(said): return FROM_ROOT.sub(lambda m: tailed(m[0], 26), untemp(said))
 def done_by(command, failed=False):
-  """What a command does, and not how it got there."""
   those = parts_of(command)
   if those and (failed or program_of(those[0]) in PREPARES): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])]  # what failed is the last one that is no look at what came
   return loop_of(command) or (brief(started(those[0])) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
@@ -236,7 +240,7 @@ def lines_changed(those):
   return [(f" +{more}" * bool(more), "good"), (f" −{less}" * bool(less), "bad")]
 def commands_of(those):
   """Some commands by the programs that they ran, or by the command of a kit that ran them."""
-  ways = [[by_command(b)] if by_command(b) else programs_of(b.what) for b in those]
+  ways = [[by] if (by := by_command(b)) else ways_of(b) for b in those]
   names_ = [*dict.fromkeys(n for some in ways for n in some)]
   loud = [n for n in names_ if n not in PREPARES] or names_
   if not loud: return many(len(those), "command")
@@ -284,7 +288,7 @@ TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)
 def purpose(those, most=60):
   """What some programs were for: the title of their commit, else what the agent wrote over the lines that did something. When not all of it fits the end tells more."""
   for b in reversed([b for a in those for b in a.shown if b.kind == "bash"]):
-    if b.end is not None and not b.error and not b.exit and (m := TITLED.search(b.what)): return short((title := re.sub(r"\A[a-z]+(?:\([^)]*\))?!?: ", "", m[1] or m[2]))[:1].upper() + title[1:], most)
+    if b.end is not None and not b.error and not b.exit and "commit" in b.what and (m := TITLED.search(b.what)): return short((title := re.sub(r"\A[a-z]+(?:\([^)]*\))?!?: ", "", m[1] or m[2]))[:1].upper() + title[1:], most)
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
   made_ = short(said.pop(), most) if said else ""
   while said and len(said[-1]) + len(made_) + 7 <= most: made_ = f"{said.pop()}, then {made_[:1].lower() if made_[1:2].islower() else made_[:1]}{made_[1:]}"
@@ -317,7 +321,7 @@ def mended(a):
   """The program that went on after this one failed, with a word for it. After a command that failed only one that runs a command does: words to a person repair nothing."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or failing(b) or bool(b.exit) and bool(checks(b)))  # also a check that is green by now
   if not fault_in(a) and not any(map(red_, a.acts)): return None
-  tried_ = lambda p, bad=False: {" ".join(bared(plain(b.what)).split()[:2]) for b in p.acts if b.kind == "bash" and (not bad or red_(b))}
+  tried_ = lambda p, bad=False: {" ".join(bared(plain(b.what)).split(None, 2)[:2]) for b in p.acts if b.kind == "bash" and (not bad or red_(b))}
   broke = tried_(a, True)
   rest = a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):]
   later = [*itertools.islice((p for p in rest if is_a("reply", p) and p.end is not None and p.code and not fault_in(p)), 30)]
@@ -325,7 +329,7 @@ def mended(a):
   asks_ = next((s.row for s in rest if isinstance(s, Said) and s.who[:1] == "@"), 1 << 60)  # from there on it did what he asked next
   next_ = same or next((p for p in later if p.row < asks_ and (tried_(p) if broke else any(map(shown, p.acts)) or not any(map(wrong, a.acts)) and not show("empty", p))), None)  # what its own code got wrong is mended by code alone
   return (next_.key, "retried" if same else "went on") if next_ else None
-def leads_on(a): return [(f"  {word_}", "dim", f"leads {key_}") for key_, word_ in [mended(a) or ()] if key_] if mended(a) else []
+def leads_on(a): return [(f"  {got[1]}", "dim", f"leads {got[0]}")] if (got := mended(a)) and got[0] else []
 @press("leads", tip="click to go to the program that did it")
 def leads(name):
   if not (row_ := on_page(name)): return
@@ -390,7 +394,6 @@ def alone(a):
   """Whether a program did one thing and ended, so that its line stands open with no press."""
   return [b.end is None for b in a.shown] == [False]
 def asked_of(those):
-  """Whom some questions ask, and what holds each of them up."""
   def each(who):
     s = session_of(who)
     holds_ = {"asks": "asks", "waits": "waits for", "halted": "is stuck:", "paused": "is"}.get(s and does(s))
