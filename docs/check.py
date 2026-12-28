@@ -50,7 +50,7 @@ def doubles(texts):
   many = collections.Counter(word for one in said for word in one[0])
   for words, place, one in said:
     if len(words) < 11: continue
-    rare = frozenset(word for word in words if many[word] <= 100)
+    rare = frozenset(word for word in words if many[word] <= max(2, len(said) // 104))  # a share, or each cut of the pages makes more words rare
     for theirs, few, where in {two for word in rare for two in holds[word]}:
       if where != place and len(rare & few) >= max(3, len(rare | few) / 2) and len(words & theirs) >= .4 * len(words | theirs): yield f"{place}: {where} says it already: {one[:90]}"
     for word in rare: holds[word].append((words, rare, place))
