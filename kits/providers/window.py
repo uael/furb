@@ -4,15 +4,14 @@ WIDE = 24
 wide = lambda name: (f"{name:<12}", "fills")
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 outside = lambda: {name: OUTSIDE[name] for name in look("providers", "here", *OUTSIDE, every=60) or [] if OUTSIDE[name][1] not in me.kits}
-services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if any(a["of"] == of and not a.get("why") for a in me.accounts) else f"Your {OUTSIDE[of][0]}, not signed in yet" if of in OUTSIDE else "not signed in yet"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in dict(KNOWN) and of != "local"]
+services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if any(a["of"] == of and not a.get("why") for a in me.accounts) else f"Your {OUTSIDE[of][0]}, not signed in yet" if of in OUTSIDE else "not signed in yet"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs"}  # what tells no limits
 NO_LIMIT = {"billed by use": "no limit, each reply is billed"}
 
 def ways(begins):
   """Each way to sign in, for begins(service)."""
-  def types(): keys.on = ""; one("Input").type("type", "/login ")
-  return [*[item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, about in services()], item("at", [wide("another"), ("Any other service with an API key", "faint")], does=[("enter", "type its name", types)])]
+  return [item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, about in services()]
 @draws("no model")
 def _(below): return [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))]
 
@@ -37,6 +36,7 @@ class Accounts(Sheet):
     if any(a["of"] == service and not a.get("why") for a in me.accounts): self.asks("A name for the account beside yours", lambda name: self.begins(service, name.strip()), text="")
     else: self.begins(service)
   def begins(self, service, name=""):
+    if service == "another" and not name: return self.asks("Its name, such as mistral", lambda said: self.adds("-".join(re.findall(r"\w+", said.lower())) or service), text="")
     if service in OUTSIDE:
       _, kit = OUTSIDE[service]
       if kit not in me.kits: return takes(kit)

@@ -5143,9 +5143,9 @@ see/30 Make a key on this page
 see deepseek.com
 key esc
 see Any other service
-key esc
-gone Any other service
-send /login none-such
+press another
+see Its name, such as
+send None Such
 see/30 The address of none-such
 gone Asking for the page
 send http://127.0.0.1:9/v1
