@@ -11,14 +11,15 @@ struct Tree: View {
     case .fence(let lines): Code(lines: lines, fence: true)
     case .line(let line): Row(line: line)
     case .parting(let line): Parting(line: line)
-    case .column(let nodes): VStack(alignment: .leading, spacing: letters.words * (plated ? 0.6 : 0.8)) { each(nodes) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])) } }.frame(maxWidth: .infinity, alignment: .leading)
-    case .row(let nodes): HStack(alignment: .firstTextBaseline, spacing: 10) { each(nodes) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])) } }
+    case .column(let nodes): VStack(alignment: .leading, spacing: letters.words * (plated ? 0.6 : 0.8)) { all(nodes) }.frame(maxWidth: .infinity, alignment: .leading)
+    case .row(let nodes): HStack(alignment: .firstTextBaseline, spacing: 10) { all(nodes) }
     case .plate(let how, let node): Plate(how: how, node: node)
     case .cells(let rows): Cells(rows: rows)
     case .field(let hint, let said): Fills(hint: hint, said: said)
     case .picture(let sha, let name, let on, let size): Shot(sha: sha, name: name, on: on, size: size)
     }
   }
+  private func all(_ nodes: [Node]) -> some View { each(nodes) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])) } }
 }
 
 struct Row: View {
@@ -29,12 +30,12 @@ struct Row: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       ForEach(line.how.lead.signs, id: \.self) { sign in
-        if sign.icon == "folded" || sign.icon == "open" { Image(systemName: "chevron.right").font(.system(size: size * 0.75, weight: .semibold)).rotationEffect(.degrees(sign.icon == "open" ? 90 : 0)).foregroundStyle(over ? .secondary : .tertiary).frame(width: size + 2).accessibilityLabel(sign.icon == "open" ? "open" : "folded") }
+        if sign.icon == "folded" || sign.icon == "open" { Image(systemName: "chevron.right").font(.system(size: size * 0.75, weight: .semibold)).rotationEffect(.degrees(sign.icon == "open" ? 90 : 0)).foregroundStyle(over ? .secondary : .tertiary).frame(width: size + 2).accessibilityLabel(sign.icon!) }
         else { Sign(piece: sign).font(.system(size: size)).frame(width: size + 2) }
       }
       Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? 1 : nil).truncationMode(.tail).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
       Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
-    }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).padding(.horizontal, -6).padding(.vertical, -3) } }
+    }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).pad(-6, -3) } }
       .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
       .modifier(Pressed(name: line.how.on))
   }
@@ -127,9 +128,9 @@ struct Code: View {
   /// What came of a line leaves it more than half.
   private var most: CGFloat { phone ? 150 : min(340, wide * 0.45) }
   private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
-  /// No pointer comes over it on a phone, so the button that copies an example always stands there, at the end of its first line, where the name of its language would cover code.
+  /// No pointer comes over it on a phone, so the button that copies an example always stands there, at the end of its first line.
   private var copy: Bool { phone && fence }
-  /// Where the code shows: each line fades out before what came of it. A ground of its own there would show, since the system tints a dark window by the desktop.
+  /// Where the code shows: each line fades out before what came of it.
   private var free: some View {
     VStack(spacing: 0) {
       each(lines) { n, line in
@@ -208,7 +209,7 @@ struct Sections: View {
             if let box = page.sections["\(over.id) \(key)"], case let one = box.it {
               Section {
                 each(one.rows) { n, node in
-                  if case .code = node { Tree(node: node).id("\(key)\n\(n)") } else { Tree(node: node).pad(14, 5).id("\(key)\n\(n)") }
+                  Group { if case .code = node { Tree(node: node) } else { Tree(node: node).pad(14, 5) } }.id("\(key)\n\(n)")
                 }
                 if one.head != nil, !one.rows.isEmpty { Color.clear.frame(height: 14) }
               } header: { if let head = one.head { Tree(node: head).pad(14, 8).background(.bar) } }
@@ -369,7 +370,7 @@ extension Paper {
     }
     return those
   }
-  /// Whether the line that is marked stands on the screen, to which it goes. Nothing when none is.
+  /// Whether the line that is marked stands on the screen, to which it goes.
   func lit() -> Bool? {
     guard window != nil, let n = gutter?.rows.firstIndex(where: { $0.fill == "mark" }), begins.indices.contains(n) else { return nil }
     return shows(NSRange(location: begins[n], length: 0))

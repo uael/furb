@@ -47,7 +47,7 @@ nonisolated struct Card: Hashable, Sendable {
   var lit: Int, ready: Bool, marked: Set<Int>
   init(_ said: Said) {
     key = said.key; from = said.from; who = said.who; final = said.final; lit = said.lit; tabs = said.tabs; ways = said.ways
-    many = said.many; free = said.free; ready = said.ready; submits = said.submits; waits = said.waits; asks = said.asks; marked = Set(said["marked"].all.map(\.count))
+    many = said.many; free = said.free; ready = said.ready; submits = said.submits; waits = said.waits; asks = said.asks; marked = Set(said.marked as [Int])
     answers = said["answers"].all.map { Answer(name: $0.name, weighs: $0.weighs, says: $0.says, shows: $0.shows) }
   }
 }
@@ -78,7 +78,7 @@ nonisolated struct Over: Hashable, Sendable {
     those = said["those"].stands ? said["those"].all.map { Choice(says: $0[0].words, can: $0[1].yes) } : nil; list = said["sought"].stands
     sought = said.sought; hint = said.hint; empty = said.empty; at = said.at; counts = said.counts; head = [Piece](said["head"]).trimmed; under = said.under; body = said.body
     finds = said["finds"].stands ? said.finds : nil
-    let f = said["field"]; field = f.stands ? Asked(says: f.says, text: f.text, those: f["those"].all.map(\.words), pick: f.pick, hidden: f.hidden) : nil
+    let f = said["field"]; field = f.stands ? Asked(says: f.says, text: f.text, those: f.those, pick: f.pick, hidden: f.hidden) : nil
   }
 }
 nonisolated struct Draft: Hashable, Sendable {
@@ -150,7 +150,7 @@ extension Dictionary where Key == String {
   var beside = Beside()
   var accounts: [Account] = []
   var notices: [[Piece]] = []
-  /// That a newer furb is out, with the press that takes it. It can stand for days.
+  /// That a newer furb is out, with the press that takes it.
   var newer: [Piece] = []
   var talk = Talk()
   var card: Card?
@@ -184,7 +184,8 @@ extension Dictionary where Key == String {
   /// What stood in the talk before a newer furb came, which gets its rows a few at a time: they stay until it has them. And where that one leads first, which is no act of his.
   @ObservationIgnored private var older: (rows: [String], goes: Talk.Goes, first: Talk.Goes?)?
   @ObservationIgnored private var marked: Card?
-  var wrote: Int { draft.n }
+  /// How often he changed the draft. It counts before the change, since SwiftUI can draw in the middle of one.
+  @ObservationIgnored private(set) var wrote = 0
   /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back, as a command that it does not know.
   private(set) var leaves: Draft?
   /// That furb has not heard his last press, and what is done once it has.
@@ -241,7 +242,7 @@ extension Dictionary where Key == String {
     if !over.contains(where: { $0.list || $0.writes }) { lets() }
     settled?()
   }
-  func writes(_ text: String, _ at: Int) { draft.text = text; draft.at = at; draft.n += 1; if leaves == nil { drafts() } }
+  func writes(_ text: String, _ at: Int) { wrote += 1; draft.text = text; draft.at = at; draft.n = wrote; if leaves == nil { drafts() } }
   private func drafts() { says("draft", draft.text, draft.at, draft.n) }
   func leave() { leaves = draft; says("key", "enter"); waits() }
 
@@ -266,11 +267,12 @@ extension Dictionary where Key == String {
   /// What he wrote since stays. Once furb took what he sent, only what he wrote behind that does.
   fileprivate func takes(_ one: Draft) {
     let mine = draft, was = one.text.isEmpty && one.n == leaves?.n ? leaves : nil
-    draft = one
+    var new = one
     if one.n < mine.n {
       let rest = was.flatMap { mine.text.hasPrefix($0.text) ? String(mine.text.dropFirst($0.text.count).drop(while: \.isWhitespace)) : nil } ?? mine.text
-      draft.text = rest; draft.at = max(0, mine.at - mine.text.unicodeScalars.count + rest.unicodeScalars.count); draft.n = mine.n
+      new.text = rest; new.at = max(0, mine.at - mine.text.unicodeScalars.count + rest.unicodeScalars.count); new.n = mine.n
     }
+    wrote = new.n; draft = new
     if was != nil { leaves = nil; if one.n < mine.n { drafts() } }
   }
   /// A newer furb knows nothing of what he marked before it came, so it hears that once more.
@@ -304,3 +306,7 @@ extension Dictionary where Key == String {
     if again { fresh?(); if wrote > 0 { drafts() }; if behind { waits() } }
   }
 }
+#if TRY
+/// Draws in the middle of each change of the draft, as a slow machine does.
+func draws(_ page: Page, _ view: Seen) { withObservationTracking { _ = page.draft } onChange: { MainActor.assumeIsolated { view.settles(); draws(page, view) } } }
+#endif

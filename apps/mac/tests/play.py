@@ -34,7 +34,7 @@ def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kill
 
 door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 home = door.stdout.readline().strip() or sys.exit("no furb began behind the door")
-plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "type Paint the café", "key enter", "until Done", wants=['AXTextArea "Paint the café"', "Message one"])
+plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "draws", "type Paint the café", "key enter", "until Done", wants=['AXTextArea "Paint the café"', "Message one"])
 plays("what an input method composes is his once it is whole", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", wants=['"日本"'], lacks=["にほ"])
 plays("cmd+q keeps what he wrote", "one", "until 日本", "type  and more", "until and more", "menu Quit furb")
 plays("the next start shows it, and cmd+z brings it back once he wrote over it", "one", "until and more", "key cmd+a", "type Else", 'until "Else', "key cmd+z", "until and more", "key cmd+z", "wait 0.5", wants=["日本 and more"])

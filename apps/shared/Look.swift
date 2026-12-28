@@ -27,7 +27,7 @@ extension Ink {
   #else
   nonisolated static let words = Ink.label, dim = Ink.secondaryLabel
   #endif
-  static let faint = each(0x8E8E93, 0x8E8E93)
+  static let faint = Ink(0x8E8E93)
   static let accent = each(0x6D3FDC, 0xA78BFA), filled = each(0x6D3FDC, 0x7C5CE0), good = each(0x1F8A4C, 0x5CCB86), bad = each(0xC4362F, 0xFF7B72), warn = each(0x9A6500, 0xF2C14E)
 }
 extension Color {
@@ -75,9 +75,7 @@ struct Letters: Equatable {
       }
       var how: [NSAttributedString.Key: Any] = [.font: face, .foregroundColor: looks.compactMap { (code ? coded : prose)[$0] }.first ?? ink]
       if looks.contains("strike") { how[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
-      if looks.contains("found") { how[.backgroundColor] = Ink.systemYellow.withAlphaComponent(0.45) }
-      if looks.contains("plusword") { how[.backgroundColor] = Ink.good.withAlphaComponent(0.25) }
-      if looks.contains("minusword") { how[.backgroundColor] = Ink.bad.withAlphaComponent(0.25) }
+      for (look, ink, deep) in [("found", Ink.systemYellow, 0.45), ("plusword", .good, 0.25), ("minusword", .bad, 0.25)] as [(Substring, Ink, CGFloat)] where looks.contains(look) { how[.backgroundColor] = ink.withAlphaComponent(deep) }
       if let icon = one.icon {
         let sign = NSTextAttachment(), ink = how[.foregroundColor] as! Ink
         #if os(macOS)

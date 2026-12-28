@@ -49,6 +49,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
       case "shot":
         let shot = Process(); shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); shot.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", rest]
         try? shot.run(); while shot.isRunning { try? await Task.sleep(for: .milliseconds(20)) }
+      case "draws": draws(Page.front!, window.contentView!)
       case "type": for one in rest { press(String(one), 0, [], window) }
       case "key":
         let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "tab": (48, "\t"), "up": (126, "\u{f700}"), "down": (125, "\u{f701}"), "left": (123, "\u{f702}"), "right": (124, "\u{f703}"), "delete": (51, "\u{7f}"), "pageup": (116, "\u{f72c}")]

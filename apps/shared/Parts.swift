@@ -41,7 +41,7 @@ nonisolated extension [Piece] {
   var signs: [Piece] { filter { $0.icon != nil } }
   var words: [Piece] { filter { $0.icon == nil } }
   var text: String { map(\.text).joined() }
-  /// With one gap between what stands in columns, which only rows of letters need.
+  /// With one gap between what stands in columns.
   var close: [Piece] {
     var all: [Piece] = [], open = false
     for one in trimmed {
