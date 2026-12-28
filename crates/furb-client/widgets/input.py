@@ -42,19 +42,20 @@ def joins(early_):
     change(draft.caret, draft.caret, "".join(chr(ord(sign) + n) if ord(sign) >= SIGN else sign for sign in was["text"]))
 @on("notes")
 def _(told):
-  """A draft that stands in two windows goes on in both, and is over in both. What he writes in another one apart from this is kept too, one key up from here."""
+  """His draft stands in each window that is open, and is over in each. Of two that he wrote apart the one that he began after his last act here goes on, else the one that stands here, and the other waits one key up."""
   there = told.get(at := f"window.{view.id}") or {}
   past_.said = there.get("past", {}).get("said") or past_.said
-  if not (other_ := there.get("draft")): return
+  if not (other_ := there.get("draft")) or other_.get("back"): return  # what he sent and only looks at there is no draft
   if other_.get("born") == draft.born:
     if other_["turn"] <= draft.turn: return
     if me.notes[at] is there: return dict.update(draft, other_)  # else what he wrote here with no link is not told yet, and stays
+  if other_["text"] and (not draft.text or (other_.get("born") or 0) > max(draft.born, me.touched)): was = {**draft}; dict.update(draft, other_); return was["text"] and keeps_too(draft, was)
   keeps_too(draft, other_)  # it is no change of his here: a window that said it would put its own draft over the newer one
   if draft.text and (other_.get("born") or 0) < draft.born: keeps_state()  # the newer one says both at once, or a kill leaves only what was told last
 def keeps_too(mine, was):
   """Keep the other draft one key up from mine, but when mine begins with it."""
   said_ = "".join(sign for sign in was["text"] or was["beside"] if ord(sign) < SIGN)
-  dict.__setitem__(mine, "beside", said_ * (not mine["text"].startswith(said_)))
+  if not mine["text"].startswith(said_): dict.__setitem__(mine, "beside", said_)
 @on("open")
 def _(_):
   """What he wrote in several windows with no link waits as a line of each, and only the last one stands in the end: so that one gets the others too."""
@@ -269,7 +270,6 @@ def apart(low, name):
   rest_ = iter(name)
   return all(each in rest_ for each in low)
 def takes(to=None):
-  """Put the name that he chose in the place of the letters."""
   got, at = found(), word()
   if not got: return
   if not to and hand.pick < 0 and is_guess(*got[0]): hand.pick = 0; return  # a tab lights it first
@@ -459,12 +459,10 @@ def question(below, q, n):
   return plate(whole_, "fill", soft=False, edge="bar", style="warn") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on="" if those else f"tocard {q.key}"), "")  # the plate of the input goes on from it with an empty row of its own
 @draws("asked")
 def asked(below, q):
-  """What is asked in one bold line, and what is known below it."""
   first, _, rest_ = q.text.partition("\n")
   return markdown(f"**{first.strip()}**\n{rest_}" if re.match(r"\w", first) and "*" not in first and "`" not in first else q.text)
 @draws("choices")
 def choices(below, q):
-  """Each choice as a row that takes a press, with what it means beside it."""
   at, several, those = lit(q), is_many(q), picks(q)
   names = [*map(labelled, those)]
   wide = max(map(measured, names), default=0) + 5 + 4 * several + 3

@@ -3391,9 +3391,19 @@ $ echo {} | furb page
 see this window is older than furb'''
 draft = '''core window 9 | What he began to write in one client stands in the next one within a second, and nobody else reads it
 open
-type begun in one
+see What
 open
-see/2 begun in one'''
+see What
+window 1
+type begun in one
+window 2
+see/2 begun in one
+key ctrl+u
+type afresh
+window 1
+see/2 afresh
+open
+see/2 afresh'''
 words = '''core real 7 | The command line has the same acts as words: it begins a session and the daemon, speaks with it, also in a long text by a pipe, and brings the answer however often the daemon begins anew
 $ python3 -c "print('a' * 200000, 'the', 'end')" > long; furb begin one && furb say one Hello && furb ask one - < long
 see the end
@@ -6403,6 +6413,10 @@ see heard: one plan, and more
 see Message main
 key up
 see esc your draft
+wait 1
+window 1
+see Message main
+window 2
 key ctrl+c
 kill window
 # With no answer from furb what he sends waits, esc takes back the last, and a window that dies loses none of it

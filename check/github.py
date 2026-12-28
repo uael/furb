@@ -60,7 +60,6 @@ def owes():
     if not any(one.get("whole", 0) > since and {*drawn} <= one["all"].keys() for one in held): yield f"--all -- {' '.join(paths)}"  # its words stand in stories of each owner, and of four that fell in a day the days saw two
 
 def fell(run):
-  """The names of what is red in a run."""
   return {row.partition(":")[0] for rows in reds.reds(reds.gh("run", "view", run, "-R", REPO, "--log-failed"), "").values() for row in rows if row}
 
 def main(words):

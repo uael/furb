@@ -18,7 +18,6 @@ def bar(parts, wide, of=1.0):
 def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new session"
 def project_name(s): return top_of(s).rstrip("/").rpartition("/")[2] or "/"
 def name_of(id):
-  """A session by its name, and by its project where that is another one."""
   s = stands.get(id); return called(s) + f" of {project_name(s)}" * (project_name(s) != project_name(stands.get(view.id, s))) if s else "you" if id == me.who else id
 def awake(s): return s.get("does") != "ended"
 def begun(s):
@@ -50,7 +49,7 @@ def _(*_):
   at = (in_view().get("said") or {}).get("at", 0)
   if me.focused and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
 def now_of(s):
-  """How a session stands and since when. The foot, its row and each count ask this alone. furb says it, but what he sent has no answer yet: his words are work from that key on, and so is his answer, and his pause holds. What this window knows of its calls says how long they ran, without a pause."""
+  """How a session stands and since when. furb says it, but what he sent has no answer yet: his words are work from that key on, and so is his answer, and his pause holds. What this window knows of its calls says how long they ran, without a pause."""
   how, at, began, t = s.get("does", "rests"), s.get("since") or me.now, s.get("began") or s.get("since") or me.now, talks.get(s.get("id"))
   if s.get("id") == view.id and how not in ("ended", "opens"):
     held_ = held_of(s)

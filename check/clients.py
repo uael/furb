@@ -185,7 +185,6 @@ class Program:
   def gone(self, client): return self.runs("other", client, "told\n", "/no/such/furb")
 
 def judge(language):
-  """What is wrong with one language."""
   place, client = Program(language), (root / f"clients/furb.{PROGRAMS[language][0]}").read_text()
   try:
     if wrong := [told for told in (place.example(client), place.other(client), place.gone(client)) if told]: return wrong

@@ -63,7 +63,6 @@ def risen(before, now):
         yield f"{path}:{lines[0][0]}  {more} more of {kind} than before: {', '.join(dict.fromkeys(words[:60] for _, words in lines[:4]))}. Instead, {KINDS[kind]}"
 
 def held(rev):
-  """The files of the window as that commit has them."""
   whole = subprocess.run(["git", "archive", "--format=tar", rev, "crates", "kits"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
   with tarfile.open(fileobj=io.BytesIO(whole)) as tar: return {one.name: tar.extractfile(one).read().decode() for one in tar if one.isfile() and any(pathlib.PurePath(one.name).full_match(place) for place in PLACES)}
 

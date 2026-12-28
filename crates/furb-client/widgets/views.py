@@ -407,7 +407,6 @@ def fits_word(word_, each):
   if re.search(rf"\b{own_}", f"{each.about} {each.now}".lower()): return 3, ()
   if len(word_) > 1 and (m := re.search(r"\b" + "(?:.*?)".join(f"({re.escape(c)})" for c in word_), low)): return 4 + (m.end() - m.start()) / 100, [m.start(k) for k in range(1, len(word_) + 1)]
 class Palette(Finds):
-  """All that he can do, found by a few letters: enter or a press does the thing."""
   title, over, hint = "Go to", True, "Search commands, sessions and settings"
   def arrives(self, those): self.places = {}  # its heads come from his letters, so no row moves
   def found(self):
@@ -435,7 +434,6 @@ class Palette(Finds):
       got[-1].lit = {*places_of(said, got[-1].name)}
     return self.drawn_rows(got)
   def drawn_rows(self, those):
-    """Each thing as a row, under the head of its group: what it does, its command and its key in columns."""
     room_, made, group = within() - 4, [], None
     slashes = min(20 if room_ >= 86 else 15, max((len(each.slash) for each in those), default=0) + 2)
     for each in those:

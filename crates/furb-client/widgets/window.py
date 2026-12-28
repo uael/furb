@@ -1,16 +1,4 @@
-"""window: what a person sees of furb, in Python that he and a kit can change while it is open.
-
-The page is made from facts: what the daemon says of each session, and what he folded or typed. A kit changes a named part of it by these doors:
-  @draws("foot")        def f(below, *x) gives what stands there, and below() is what stands there without it
-  @press("word")        does what a press on a thing does whose `on` begins with that word. tip= is what the foot tells of it, and acts=True is for one that sends, stops or answers
-  @key("ctrl+f")        a key of the page, for all that the view with the keys does not take
-  @command              def name(words) is /name
-  @menu("issue")        def f(rest) gives what the right button offers on a thing whose `on` begins with that word, each as [its words, what it does]
-  @completes("issue")   def f(word) gives what an argument of that kind can be, each as [name, what it is]
-  @on("row")            hears each event of that kind
-  class Mine(Sheet)     a view that can have the keys: a list in the place of the talk. Page scrolls one text, and View stands over the input
-A fault of a kit shows as one line, and what stood below it stands in. This file holds the nodes, the doors, the sessions and the frame, and draws
-nothing itself. A kit sees its names alone."""
+"""window: what a person sees of furb, in Python that he and a kit can change while it is open. The page is made from facts: what the daemon says of each session, and what he folded or typed. kits/README.md has the doors by which a kit changes a named part of it, and a kit sees the names of this file alone. What one raises shows as one line, and what stood below it stands in. Here are the nodes, the doors, the sessions and the frame, and nothing is drawn."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(heard=0.0, who="", at="", far=False, may="command", people=[], broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
@@ -589,7 +577,7 @@ class State(dict):
   __getattr__ = dict.get
   def __setitem__(self, k, v):
     if self.get(k) == v: return
-    if k == "text": self.update(turn=(self.turn or 0) + 1, born=self.born if self.text else me.now)  # each window of his knows a draft by when it began, and by the count of its changes which is the newer one
+    if k == "text": self.update(turn=(self.turn or 0) + 1, born=self.born if self.text else me.now); me.saved *= bool(v)  # one that is over is told at once. Each window of his knows a draft by when it began, and by the count of its changes which is the newer one
     super().__setitem__(k, v); me.dirty = True; me.seq += any(kept.get(name) is self for name in of_kits)  # what a row of a kit draws from it shows at once
   __setattr__ = __setitem__
 kept, firsts, of_kits = {}, {}, set()  # what the view of a session keeps, what each state holds when nothing was kept, and which ones a kit brought

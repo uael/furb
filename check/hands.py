@@ -32,7 +32,6 @@ def drawn(node, on=""):
   return []
 
 def nodes(node, of="t"):
-  """Each text of a tree of widgets, or each node of these kinds."""
   own = [node] if isinstance(node, list) and len(node) > 1 and node[0] in [*of] and isinstance(node[1], dict) else []
   return own if own and node[0] == "t" else own + [x for one in (node if isinstance(node, list) else node.values() if isinstance(node, dict) else ()) for x in nodes(one, of)]
 
@@ -61,7 +60,6 @@ class Hand:
     self.deaf = False
     self.step(["linked"], *(["told", one] for one in ({"hello": {"you": "@ada", "owner": True, "build": "b", "root": "/furb", "home": "/home/ada", "now": self.now, "zone": 0}}, {"notes": self.notes}, {"people": [{"name": "@ada", "may": "command", "here": True, "faces": 1, "gone": 0}]}, *told)))
   def brings(self, **kits):
-    """Kits of a law, each by its code."""
     self.links({"kits": [self.kit(*each) for each in kits.items()]}); self.rest()
   def text(self, path):
     text = (ROOT / path).read_text()
@@ -70,7 +68,6 @@ class Hand:
       text = text.replace(old, new)
     return text
   def step(self, *events, far=0.12):
-    """Give events to the widgets, and to them what the daemon answers."""
     while True:
       self.now, self.n = self.now + far, self.n + 1
       made = json.loads(self.kernel.step(json.dumps([self.now, self.n, events])))
@@ -92,11 +89,9 @@ class Hand:
     assert len(those) > n, f"{said!r} stands nowhere:\n{self.page}"
     return those[n]
   def sees(self, *words, no=()):
-    """The page has each of these words, and none of those."""
     page = self.page; wrong = [w for w in words if w not in page] + [w for w in no if w in page]; assert not wrong, f"{wrong}\n{page}"
   def shows(self, *words, no=()): self.rest(); self.sees(*words, no=no)
   def goes(self, name):
-    """He goes to a session, a new one too."""
     if name not in self.sessions: self.stands(name); self.state(name)
     self.own["goes_to"](name); self.rest()
   def clicks(self, on, since=1): self.step(["click", on, 1, 1, since])
@@ -120,7 +115,6 @@ class Hand:
   @property
   def foot(self): return self.page.rstrip().rpartition("\n")[2]
   def lit(self):
-    """The press of the row that is lit, since he leapt to it."""
     return next((node[1].get("on") for node in nodes(self.tree, "tcr") if node[1].get("fill") == "mark"), None)
   @property
   def draft(self): return self.own["whole"]()
@@ -131,18 +125,15 @@ class Hand:
   def knows(self, far=0): self.step(["told", {"sessions": [self.brief(name) for name in self.sessions]}]); far and self.rest(far)
   def brief(self, name): return {k: v for k, v in self.sessions[name].items() if k not in ("cwd", "runs", "asks", "owes", "held", "clock", "commands", "row", "read", "unread", "cuts")}
   def state(self, name="main", **words):
-    """How a session stands from now on."""
     if "asks" in words: words["question"] = "".join(q["text"] for q in words["asks"][:1])
     self.sessions[name].update(words, row=self.row)
     self.step(["told", {"state": self.sessions[name]}], ["told", {"sessions": [self.brief(name)]}])
   def makes(self, did, to="main", **words):
-    """A row of the past of a session, and its number."""
     self.row += 1
     self.rows.setdefault(to, []).append({"row": self.row, "at": self.now, "cause": self.row, "key": "", "left": 0, "did": did, **{k: v.replace("#", str(self.row)) if k == "name" else v for k, v in words.items()}})
     return self.row
   def tells(self, to="main", last=1): self.step(["told", {"rows": {"in": to, "rows": self.rows[to][-last:]}}])
   def begin(self, kind, *words, by="", line=1, to="main", text=""):
-    """A program or a call that runs from now on: its name."""
     row = self.makes("call", to, name=f"{kind}#", kind=kind, by=by, line=line if by else None, words=[*words])
     self.tells(to)
     self.state(to, does="works", since=self.now, began=self.now if self.sessions[to]["does"] == "rests" else self.sessions[to]["began"], runs=[*self.sessions[to]["runs"], {"name": f"{kind}{row}", "by": by, "since": self.now, "line": line, "text": text or str([*words, ""][0])[:200], "to": "", "limit": None, "usual": None, "stuck": None}])
@@ -173,7 +164,6 @@ class Hand:
     self.state(to, does="asks", asks=[*self.sessions[to]["asks"], {"name": one, "to": "@people", "text": text, "at": self.now, "form": form}])
     return one
   def hears(self, line):
-    """What the daemon answers to a line of the window."""
     do, key, name = line["do"], line["key"], line.get("in") or "main"
     given = lambda value: [{"given": {"key": key, "value": value}}]
     if do in ("say", "answer", "run", "ask", "set", "back", "begin", "end", "remove", "name", "restart"): self.said.append({k: v for k, v in line.items() if k != "key"})
@@ -208,7 +198,6 @@ class Hand:
   def of(self, do): return [line for line in self.said if line["do"] == do]
   def asked(self, what): return [one for kind, one, _ in self.did if kind == what]
   def parts(self):
-    """What an app holds by now, of all the parts that came."""
     all_ = {}
     for one in self.asked("act"): all_ |= one.get("parts", {}) if isinstance(one, dict) else {}
     return {key: said for key, said in all_.items() if said is not None}
@@ -327,19 +316,19 @@ def says_why(hand):
   h.state(does="halted", why=why); h.shows("out of ~/h", no=["What shall we do"])
   h = hand(); h.furb.view.talk.come = False; h.step(["lost", why]); h.deaf = True; h.rest(3); h.sees("out of ~/h", no=["Loading"])
 
-@law((WINDOW, "do_ in SPEAKS and me.dirty: keeps_state()", "0: pass"), (INPUT, 'if other_["turn"] <= draft.turn: return', "pass"), (INPUT, '* (not mine["text"].startswith(said_))', 'or mine["beside"]'), (INPUT, 'dict.__setitem__(mine, "', 'mine.__setitem__("'), (INPUT, "if me.notes[at] is there: ", ""), (INPUT, "draft.text and (", "0 and ("))
+@law((INPUT, 'if other_["turn"] <= draft.turn: return', "pass"), (INPUT, 'if not mine["text"].startswith(said_): ', ""), (INPUT, 'dict.__setitem__(mine, "', 'mine.__setitem__("'), (INPUT, "if me.notes[at] is there: ", ""), (INPUT, "draft.text and (", "0 and ("), (INPUT, "not draft.text or (other", "(other"), (INPUT, ", me.touched)", ", 0)"), (INPUT, "max(draft.born, ", "max(0, "), (WINDOW, "; me.saved *= bool(v)", ""))
 def elsewhere(hand):
-  """A draft that stands in two windows goes on in both, and is over in both before the words arrive that it became, or once he deleted it. What he wrote in one alone, or with no link, stays there."""
-  same = lambda notes: json.loads(json.dumps(notes))
-  tells = lambda notes, *to: [one.step(["told", {"notes": same(notes)}]) for one in to]
-  h, o = hand(), hand(); h.types("one plan"); h.rest(); was = same(h.notes); tells(was, o)
-  n = hand(notes=same(was)); assert (n.draft, o.draft) == ("one plan", "")
+  """His draft stands in each open window and is over in each, before the words arrive that it became. Of two apart the one that he began after his last act in a window goes on there, and the other waits one key up."""
+  tells = lambda notes, *to: [one.step(["told", {"notes": notes}]) for one in to]
+  h, o, p = hand(), hand(), hand(); h.types("one plan"); h.rest(); was = {**h.notes}; o.now = h.now; o.key("left"); tells(was, o)
+  n = hand(notes={**was}); assert n.draft == o.draft == "one plan"
   n.types(", and more"); n.rest(); tells(n.notes, h); tells(was, h); assert h.draft == "one plan, and more", h.draft
   h.types("!"); h.key("enter"); tells(h.notes, n, o); o.key("up"); assert (n.draft, o.draft) == ("", "one plan, and more!"), (n.draft, o.draft)
-  n.rest(); n.types("my own"); n.rest(); was = same(n.notes); h.now = n.now; h.types("another"); h.rest(); tells(h.notes, n); n.rest(); assert n.draft == "my own" and n.notes == was
-  tells(was, h); h.rest(); assert "my own" in str(h.notes), h.notes
-  n.key("up"); assert n.draft == "another", n.draft
-  n = hand(notes=same(h.notes)); n.types("??"); n.rest(); h.deaf = True; h.types("!"); h.rest(); tells(n.notes, h); assert h.draft == "another!"
+  n.rest(); n.types("my own"); n.rest(); was = {**n.notes}; h.now = n.now; h.types("another"); h.rest(); tells(h.notes, n, o); n.rest(); assert n.draft == "another" and n.notes == was
+  tells(was, h, o); h.rest(); assert "my own" in str(h.notes) and o.draft == "another", h.notes
+  p.types("an"); p.rest(); tells(p.notes, n); n.key("up"); assert n.draft == "my own", n.draft
+  n.types("!"); h.types("?"); h.key("ctrl+u"); assert not h.notes["window.main"]["draft"]["text"]; h.types("late"); h.rest(); n.now = h.now; n.types("?"); tells(h.notes, n); assert n.draft == "my own!?", n.draft
+  n = hand(notes={**h.notes}); n.types("??"); n.rest(); h.deaf = True; h.types("!"); h.rest(); tells(n.notes, h); assert h.draft == "late!"
 
 @law((INPUT, "why and whole() == said", "0"))
 def late(hand):
@@ -876,7 +865,6 @@ def writes_on(hand):
 SETTINGS = f"{WIDGETS}/settings.py"
 def setting(key, title, sort, value, **more): return {"key": key, "title": title, "type": sort, "value": value, "default": value, "about": f"About {title}", "words": {}, "fields": None, "file": None} | more
 def settled(hand, *those, **how):
-  """A window whose /config stands open with these settings."""
   h = hand(**how); h.settings = [*those]; h.sends("/config"); h.rest()
   return h
 
@@ -981,7 +969,7 @@ def what_changed(hand):
   writes("gone.py"); writes("/tmp/scratch.txt"); writes("/home/ada/far.py"); writes("a.py", old[:9], old[:9]).cut = 1; h.rest(5)
   h.sees("Changed  2 files", "far.py", no=["gone.py  ", "scratch"]); h.press("≡ a.py"); h.shows("at ~/room/a.py:92")
 
-@law((WINDOW, "); waits(", ""), (WINDOW, "line in (me.waits or ())", "0"))
+@law((WINDOW, "); waits(", ""), (WINDOW, "line in (me.waits or ())", "0"), (WINDOW, "do_ in SPEAKS and me.dirty: keeps_state()", "0: pass"))
 def draft_on_disk(hand):
   """A draft stands on this disk before furb has it, while a message has no answer or the link was cut: else the window after a kill says the older one over it."""
   two = lambda x: '"text": "two"' in json.dumps(x)
@@ -989,7 +977,8 @@ def draft_on_disk(hand):
     h, those = hand(), []
     def hears(line, heard=h.hears):
       if line["do"] == "note" and two(line): those.append(two(h.asked("waits")[-1:]))
-      return [] if line["do"] == "say" else heard(line)
+      if line["do"] == "say": assert not h.notes["window.main"]["draft"]["text"]; return []
+      return heard(line)
     h.hears = hears; h.step(["lost", ""]) if cut else h.sends("One"); h.types("two"); h.rest(); cut and h.links(); assert those and those[0], (those, h.asked("waits"))
 
 @law((WINDOW, '] + had["took"', ""), (WINDOW, "not known and ", ""), (WINDOW, "min(10 - every, 0)", "0"), (WINDOW, ', f"look {why}"', ""))

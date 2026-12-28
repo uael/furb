@@ -44,7 +44,6 @@ def ahead():
   return those, sum(tall_) - len(tall_), 0 if been or not tall_ else 1 if sum(tall_) <= below_ else -1 if sum(tall_) > below_ + me.room + 3 else 0
 
 def to_end():
-  """To the newest row, which he follows from here on."""
   place.key, place.skip = "", 0
   news.past, news.opens = next((key_of(each) for each in reversed(page()) if says_it(each)), ""), False
   sees(page())

@@ -39,7 +39,6 @@ class Film:
     self.keys.append((time.monotonic(), text))
     self.puts(text)
   def looks(self):
-    """Draw what lies on the tape, for all frames until now."""
     while self.tape:
       at, got = self.tape.popleft()
       self.loose += got.count(b"\x1b[2J")  # a screen that is emptied shows nothing until all of it is drawn again

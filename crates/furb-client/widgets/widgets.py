@@ -186,7 +186,7 @@ def afar(node, name, low, high, parts):
   return [kind, how, made[::-1]]
 
 def rows_now():
-  """The rows of the page with what he sent and no row holds yet, as it will stand once the log has it, and the key of each."""
+  """The rows of the page with those of unsent(), and the key of each."""
   new = unsent()
   return [*page(), *new], [*page_keys(), *map(key_of, new)]
 @draws("room")

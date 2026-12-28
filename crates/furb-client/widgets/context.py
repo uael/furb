@@ -20,10 +20,8 @@ known = types.SimpleNamespace(got=None, of=None, parts=[], at=None, rate=1 / 3) 
 
 def cuts_of(): return view.talk.state.get("cuts") or []
 def past_of():
-  """The row at which the past ended that he has open, or 0 for that of now."""
   return one("Context").past if one("Context").stands() else cut_at(view.older)
 def cut_at(row_):
-  """The row of the first cut of the past behind a row, or 0 where none is yet."""
   return next((at for at, _ in cuts_of() if at >= row_), 0) if row_ else 0
 def up_to(row_): return {"upto": row_ - 1} if row_ else {}  # a cut stands at the first row of what comes after it
 def text_at(n, size_, head_=""):
@@ -167,7 +165,6 @@ def _(below):
 
 FILED = "Files", "Memory files"
 def by_file(those):
-  """The same with each file once, where it was first read, however often it was read or changed."""
   got = {}
   for p in those: got.setdefault((p.kind, p.title) if p.kind in FILED else p.at, []).append(p)
   return [types.SimpleNamespace(**{**vars(ps[0]), "tokens": sum(p.tokens for p in ps), "how": f"  {len(ps)} times" * (len(ps) > 1)}) for ps in got.values()]

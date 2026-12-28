@@ -62,7 +62,6 @@ def named_value(said):
 def title_of(kit): return (me.kits.get(kit) or {}).get("title") or kit or "furb"
 def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 4) * 5 // 8)  # how wide the names of a list stand, so that all values have one column
 class Values(Sheet):
-  """A list of names, each with its value in one column behind them. What he seeks stands under the heading of its group."""
   over, lines = True, 99
   def edits(self, those, n, sort, drops, takes, puts):
     """What the keys do with one value of a list or a table. puts changes them all, and stands on a row then."""
@@ -188,7 +187,6 @@ def _(below):
   """Each kit that is on and failed, here or for the agent, with the reason."""
   return {name: why for name, why in [*((name, "It computed too long, so it is off in this window. /reload brings it back") for name in me.off), *((name, why) for name, (_, why) in loads.last.items()), *me.broken.items()] if why and (me.kits.get(name) or {}).get("on")}
 class Kits(Values):
-  """Each kit in the group of what it is now. One that he turns goes there at once, and he with it."""
   hint, on_ = "Search kits by name or by what they are for", 0
   def counts(self): return [(f"{self.on_} on", "dim")]
   def rows(self):

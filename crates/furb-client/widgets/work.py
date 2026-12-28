@@ -141,7 +141,6 @@ def in_inks(rows, base=""):
   return made_
 
 def detail(b):
-  """What stands below the row of a call that he opened, or that runs beside others: all that it gave."""
   if made_ := show(f"call {b.kind}", b): return made_
   why_ = text((plain(b.error), "bad"), most=TAIL) if wrong(b) and b.error else None
   if why_ and b.kind != "bash": return why_
@@ -663,7 +662,6 @@ def writes(below, a):
 
 @draws("command")
 def commanded(below, a):
-  """What a person ran in the session: his line as he wrote it, and what came of it."""
   if a.who == "furb": return column("", text((short(a.printed, 400), "dim"), lead=icon("came"), **INSET)) if a.printed.strip() else None  # where a copy begins
   line, mine, bad = typed_as(a.code, a.did), a.who == me.who, fault_in(a)
   body = [text((line, "bold" if line[:1] == "/" else "dim"))] if line[:1] == "/" or a.did else [text(*(row_ or [""]), role="code") for row_ in by_line(python(line))]

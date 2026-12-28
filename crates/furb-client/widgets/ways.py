@@ -8,7 +8,6 @@ def shows_older(row):
   to_end()
 def to_older(): return bool(c := hides()) and not (view.was and view.was[-1].since > c.at)  # whether the last step that he took was that /clear
 def goes_older():
-  """To the talk before the last /clear, as it stood then."""
   shows_older(cleared().row)
   place.key, place.skip = cleared().key, 0
 def goes_back():
