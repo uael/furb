@@ -1,6 +1,6 @@
 """The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
-uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law]     It wants Google Chrome. `--real both` goes through the Tailscale of this machine."""
+uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome. `--real both` goes through the Tailscale of this machine."""
 import concurrent.futures, contextlib, faulthandler, filecmp, http.client, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, time, traceback
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS, REAL = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--real" in sys.argv
@@ -209,7 +209,7 @@ def gone(w):
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
   with contextlib.suppress(Red): w.ends_(str(w.at))
   time.sleep(2)
-  assert not w.left(str(w.at)) and not w.home.exists(), (w.left(str(w.at)), w.home.exists())
+  assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
 
 @law("door.py", "if not (said.exists() and ", "if not (0 and ")
 def off(w):
@@ -316,15 +316,20 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
+PARTS = {"enters": "closed comes loads ends", "together": "both stays app", "lasts": "gone off follows lacks"}  # each a story of its own
+
 if __name__ == "__main__":
-  if asked := [one for one in sys.argv[1:] if one[:2] != "--"]:
+  if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")
+  flags = [one for one in sys.argv[1:] if one[:2] == "--"]
+  those = " ".join(PARTS.get(one, one) for one in sys.argv[1:] if one not in flags).split() or [*LAWS]
+  if len(those) == 1:
     signal.signal(signal.SIGALRM, stands); signal.alarm(150)  # one wait of a slow machine alone can take 160 s
     faulthandler.dump_traceback_later(180, exit=True)
-    sys.exit(play(asked[0]))
+    sys.exit(play(those[0]))
   def plays(name):
-    got = subprocess.run([sys.executable, "-B", __file__, *sys.argv[1:], name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    got = subprocess.run([sys.executable, "-B", __file__, *flags, name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(got.stdout, end="", flush=True)
     return got.returncode and f"{got.returncode}, {got.stdout[:400]}"
-  with concurrent.futures.ThreadPoolExecutor(min(4, os.process_cpu_count())) as pool: fell = {name: why for name, why in zip(LAWS, pool.map(plays, LAWS)) if why}
+  with concurrent.futures.ThreadPoolExecutor(min(4, os.process_cpu_count())) as pool: fell = {name: why for name, why in zip(those, pool.map(plays, those)) if why}
   print("\n".join(f"RED remote, {name}: {why}" for name, why in fell.items()) or "holds: remote" + ", each law with its fault" * FAULTS)  # last, since who reads a red sees its end alone
   sys.exit(bool(fell))
