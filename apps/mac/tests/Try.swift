@@ -19,7 +19,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
     var under = window.contentView?.superview?.hitTest(at)
     while let view = under { gives(type(of: view), ["acceptsFirstMouse:"], yes); under = view.superview }
   }
-  /// What a class says from here on when it is asked for one of these.
+  /// What a class says from here on to these.
   static func gives(_ kind: AnyClass, _ names: [String], _ says: Any) { for name in names { if let one = class_getInstanceMethod(kind, Selector(name)) { method_setImplementation(one, imp_implementationWithBlock(says)) } } }
   static func begins() {
     let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
@@ -48,7 +48,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
       case "size": window.setContentSize(NSSize(width: those[0], height: those[1]))
       case "shot":
         let shot = Process(); shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); shot.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", rest]
-        try? shot.run(); while shot.isRunning { try? await Task.sleep(for: .milliseconds(20)) }
+        try? shot.run(); shot.waitUntilExit()
       case "draws": draws(Page.front!, window.contentView!)
       case "type": for one in rest { press(String(one), 0, [], window) }
       case "key":
@@ -90,7 +90,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
         Board.copied = own; Board.dragged = own
       case "drop":
         let info = Dragged(place(0), window)
-        // As the system does it: the one on top that takes such a thing, by what each kind is.
+        // As the system does: the one on top that takes such a thing, by its kind.
         func takes(_ view: NSView) -> NSView? {
           guard !view.isHidden, view.bounds.contains(view.convert(info.draggingLocation, from: nil)) else { return nil }
           for one in view.subviews.reversed() { if let got = takes(one) { return got } }
@@ -102,7 +102,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
         let yes = under?.draggingEntered(info) ?? []; _ = under?.draggingUpdated(info)
         print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)
         under?.concludeDragOperation(info)
-      case "tells": print(told().joined(separator: "\n"))
+      case "tells": while told().count < 2 { try? await Task.sleep(for: .milliseconds(50)) }; print(told().joined(separator: "\n"))
       case "until":
         let ends = Date().addingTimeInterval(20)
         while !told().contains(where: { $0.contains(rest) }) { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); exit(3) }; try? await Task.sleep(for: .milliseconds(50)) }
