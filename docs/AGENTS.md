@@ -49,7 +49,7 @@ Each was corrected more than once. Ask them of each line.
 - **Nothing stands still in silence.** It says what it waits for, since when, and what he can do, where he looks.
 - **His words are safe**: never lost, sent twice or overwritten, whatever breaks. The same session goes on, and a new one with a summary is no answer.
 - **He says it once.** An old fault that comes back costs more trust than the fault.
-- **Simple to look at, deep to use.** Crowded is a fault, and so is power that he cannot find.
+- **Simple to look at, deep to use.** Crowded is a fault, and so is power that he cannot find: a row of switches, each one press away, stays in sight when a judge calls it full.
 - **What he sees he can press**, and reach by a key and a command. A number is shown as what it means.
 - **What is on the screen is about what he looks at**, also its context, cost and model.
 - **News comes to him**, for each thing that he asked for.
