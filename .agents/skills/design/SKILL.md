@@ -1,6 +1,6 @@
 ---
 name: design
-description: Use before you design, change or judge any part of furb, name something that others will read, weigh one way against another, or when a criterion fails. It says which skill holds the decisions on that part.
+description: Use before you design, change or judge any part of furb, name something that others will read, weigh one way against another, or when a criterion fails. It says where the decisions on each part stand.
 ---
 # The design of furb
 
@@ -21,22 +21,14 @@ Each play of them goes through what a person or a program can reach from outside
 ## Where each decision stands
 
 What one folder alone needs stands in the `AGENTS.md` of that folder, with its decisions. furb gives it to an agent at the first `read()` or `write()` there. Elsewhere, and before you decide on a folder that you did not open yet, read it by its path.
-What several folders share stands in a skill. Load it before you change that part. `docs/design.md` has the whole on one page, each decision with its weight and the strongest other: read it first, and change its line in the same commit when a decision falls.
+What several folders share stands in a skill whose name begins with `design-`, and its description says which part it holds: load it before you change that part. `docs/design.md` has the whole on one page, each decision with its weight and the strongest other: read it first, and change its line in the same commit when a decision falls.
 
 | You change or judge | It stands in |
 |---|---|
-| The log and what plays it, the saved memory, a step and its undo, the name of a call, time, chance, a session that does not open | `design-log` |
-| `crates/furb-agent/text/engine.py` and the kernel: who is asked next, when a reply runs, what a stop or an answer does, `forget()`, the words that a model reads | `design-agent` |
-| How an agent reads, shows and writes files, exit codes, how much one output holds | `design-files` |
-| What a kit is and may do, kits beside each other, what other harnesses have | `design-kits` |
-| The socket, who may do what, an invitation, a message between people, a command that a person types | `design-people` |
-| Any program that asks a model: its cache, its limits, the effort, what a reply costs | `design-providers` |
-| What the window is made of, what a kit can do in it, its link to a session | `design-window` |
-| A check, a bound, a commit, what proves that it is ready | `design-work`. How furb could repair itself: `git show 88b1c8a28:docs/not-built.md` |
+| How furb could repair itself | `git show 88b1c8a28:docs/not-built.md` |
 | The crates and their order, an error, where memory comes from | `crates/AGENTS.md` |
 | The tables of the log, a spare, a lost log | `crates/furb-log/AGENTS.md` |
 | A command, its supervisor, a stop, the scratch folder, a full disk | `crates/furb-machine/AGENTS.md` |
-| A setting, its file, a secret, what a cloned folder brings | `design-settings` |
 | Which Python runs the programs, and how it is built | `crates/furb-agent/interpreter/AGENTS.md` |
 | One kit | `kits/<name>/AGENTS.md`, where it has one |
 
@@ -64,7 +56,7 @@ How to write the thing stands in the skill of its craft, such as `rust`, `window
 **A cut**, such as a crate, a kit, a function or a verb, is judged by what its caller must know, and not by its length. A good one hides much behind little: its format, its order of steps, its odd cases.
 Take it away in your head: when its work comes back in many callers it earned its place, and when nothing comes back it only passed on. One user of an opening is a guess, so make it when a second one stands.
 To find what to make simpler begin with the files that changed most, since a better cut pays there: `git log --since='1 month' --name-only --format= | sort | uniq -c | sort -rn | head`.
-Then count ideas, and lines only after: what must a reader know here, as a state, a mode, a copy or a second way to one end? What would nobody build if this began today goes, and who holds a state says it, so that nobody works it out again from outside. A port to another language, or the same written tighter, keeps every idea, so it is no cut (0): 563 lines of Rust that became 520 of Python left as much to know. A sketch gives no number: one enum in place of 34 fields was told as 89 lines less and gave 23, and a run that ends itself was told as 26 less and needed 9 more, so build it before a person reads a count. In a table of 21 cuts ten were told as some 900 lines and gave 4: half of them stood already, or freed what something else needs. Who owns the code counts it before anybody plans on it.
+Then count ideas, and lines only after: what must a reader know here, as a state, a mode, a copy or a second way to one end? What would nobody build if this began today goes, and who holds a state says it, so that nobody works it out again from outside. A port to another language, or the same written tighter, keeps every idea, so it is no cut (0). A sketch gives no number: ten cuts were told as some 900 lines and gave 4, since half of them stood already or freed what something else needs. So who owns the code builds and counts it before a person reads a count or anybody plans on it.
 For one that many will call let three agents design it at once, each under another bound: the fewest calls, the most uses, the commonest caller in one line. Each writes the calls as a user would. Then compare what a caller must know.
 
 ## When to write a part again
@@ -89,11 +81,7 @@ Good, since who doubts it knows what he must show:
 |---|---|---|
 | Where a rule about commands acts | At the event `call`, in the step that made it, so the command never began | 90. A wrapper of `bash()` (48): `call("bash")` passes it |
 
-Bad, since it can neither be checked nor taken back:
-
-| Question | Decision | Weight |
-|---|---|---|
-| Where a rule about commands acts | In a robust hook | 90 |
+Bad is "In a robust hook, 90": it can neither be checked nor taken back.
 
 - Keep the refused ways. One that is not named comes back as a new idea.
 - Give the number that was measured, with what it was measured on. Say [inferred] where nobody measured.
@@ -121,7 +109,6 @@ agent (55), since it is one more truth.
 
 **The awareness rule** decides where each piece of code lives. Code that helps a model to understand itself, and that can run in the sandbox,
 is Python in the text that the model reads. The kernel and Rust keep only what cannot run there, or what would teach a model nothing.
-What code can say, no prose says again: the instructions hold only the habits that no code can hold.
 
 ## What stays out
 
@@ -138,19 +125,13 @@ A law is held at the first of these steps that can hold it:
 4. A check of each order of events up to a bound, with no process, disk or clock.
 5. The real program with real kills, after the push.
 
+`check/laws.toml` says of each law that broke once what holds it now. These stand here alone:
+
 | Law | Held by | Step |
 |---|---|---|
-| A past program reads nothing of the present | The interpreter links to no clock, chance or file | 1 |
 | No call starts before it is committed | The daemon begins a call only once `Log::record` returned with `sync`. The test `a_step_stands_whole_and_an_open_call_ends_once` | 3 |
-| An event and its calls stand whole or not at all | `Log::record` keeps both in one transaction, after the step and before any call | 3 |
 | One daemon writes the logs of a session | It holds the file `lock` of its home as long as it lives. `furb-log` does not check it, so who opens a log to write elsewhere breaks this | 3 |
 | Nobody speaks for another | The daemon writes the author from the login of the connection, and takes `by` of its owner alone | 3 |
-| The past that a model read only grows | The law `The past grows only at its end` of `check/engine.py`: one function, `forget()`, cuts a past | 4 |
-| An event counts once | A unique key of the log | 3 |
-| No open ask rests in silence | The law `A wait for nothing is told` of `check/engine.py` | 4 |
-| An agent is asked when it owes, and never twice for the same | The random walks of `check/engine.py`, and its law `Replies with nothing new end in a question` | 4 |
-| A saved memory equals its events | `check/year.py --disk` kills an agent each ten days and plays it on from its log, and the law `The same events make the same agent` of `check/engine.py` | 4 |
-| A newer engine reaches an agent at a compact, and all that it made comes along | The law `What an agent made is the same behind each cut, and no line of it ran again` of `check/engine.py` | 4 |
 | A command runs once, and its stop reaches it | `check/wall.py --kills`, and the tests of `crates/furb-machine` | 5 |
 | A loss of power loses no committed event | A full sync of each commit. No check cuts the power, so this rests on SQLite and the disk | none |
 
