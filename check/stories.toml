@@ -1698,15 +1698,15 @@ hand = '''client window 3 | /context shows each part as the Python that the mode
 open 120x40
 sent Hello
 key ctrl+y
-send print(6 * 7)
-see 42
+send print(70 * 70)
+see 4900
 key ctrl+y
 sent More
 send /context
 press Messages
 see := 'Hello'])
 see @owner ran
-see print(6 * 7)'''
+see print(70 * 70)'''
 full = '''client window 3 | /context says how full the past is and which parts fill it, in tokens, each file once however often it changed, and how much came from the cache. The largest parts stand by their names on his phone too
 model await read("a.py", span())\nsay("Got it")\nfor n in "23":\n  me.checked = -99\n  await bash(f"echo x = {n} > a.py")\n  while f"+x = {n}" not in str(history): await asyncio.sleep(.1)
 file a.py x = 1\n
