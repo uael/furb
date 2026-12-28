@@ -2631,8 +2631,8 @@ holds test $(ls -d $TWO/jobs/bash* | wc -l) -gt 64 && ! furb sessions | grep -E 
 kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 log/20 two "for 7 days: old. Delete"'''
-told = '''core real 9 | When the disk gets full he is told once, long before anything has to stop
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; dd if=/dev/zero of=../h2/fill bs=1048576 count=$(($(df -k ../h2 | awk 'END { print $4 }') / 1024 - 25)) 2> /dev/null; sleep 4; furb say one "Meanwhile"; rm ../h2/fill; sleep 4; furb ask one "Afterwards"
+told = '''core real 9 | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 9 furb ask one "Afterwards"
 see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room

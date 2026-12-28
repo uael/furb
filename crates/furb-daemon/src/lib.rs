@@ -11,7 +11,7 @@ use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, 
 use furb_machine::{At as _, Fault, Result, files::there, goes_first, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
-use std::{collections::BTreeMap, env, fs, io, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 mod before;
 mod core;
@@ -364,5 +364,5 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
   }
 }
 
-#[expect(clippy::print_stderr, reason = "stderr of the daemon is its file of faults")]
-fn note(text: &str) { eprintln!("{:.0} {text}", now()) }
+#[expect(clippy::let_underscore_must_use, let_underscore_drop, reason = "on a full disk `eprintln!` would end the work that says this")]
+fn note(text: &str) { let _ = writeln!(io::stderr(), "{:.0} {text}", now()); }
