@@ -17,17 +17,16 @@
 - Load the skill `prose` before you change a page for strangers, and give `README.md` as GitHub draws it to readers who use other agents. They leave at a number that differs from its table or from what the film shows, and at a claim with no figure or no raw run behind it.
 - `README.md` is a shop window: it shows by real runs what differs from other harnesses, and says nothing of how furb is built. First one plain line on what furb is, the film and the line that installs it, then a small table beside Pi, Claude Code and code modes. The numbers are drawn as svg, a large warning says that nothing asks for approval and why, the license stands in a quote, and the word "people" nowhere.
 - Claim no "first" and no "only", and name who came before: no tool calls stand in TauRLM, code that runs while it is written in Eager, an agent that changes itself in Autolith.
-- The film is one real run, drawn from its cells as `window.webp`, 1,860 wide for 120 columns, so that a page shows its letters large enough (90; as text in an svg 60, which filled the room of an app). Its first picture shows work already, since a stranger judges by that one before the rest has loaded. A new one asks a real model: once a rehearsal with the stand-in is right, record it and ask nobody, once a week at most, since each stays in the history for ever.
+- The film is one real run, drawn from its cells as `window.webp`, 1,860 wide for 120 columns, so that a page shows its letters large enough. Its first picture shows work already, since a stranger judges by that one before the rest has loaded. A new one asks a real model: once a rehearsal with the stand-in is right, record it and ask nobody, once a week at most, since each stays in the history for ever.
 - **License**: AGPL-3.0-only, with `KITS-EXCEPTION` for kits under any license, and `CONTRIBUTING.md` gives the owner other terms (84, chosen by the owner). FSL-1.1 (74) is no open source. Apache-2.0 (62) cannot be taken back.
 
 ## Hold the direction until all criteria hold
 
 - What is red, then what he meets first, and nothing new of later.
-- Play a criterion at GitHub first: `gh workflow run prove.yml`. 1,000 kills took three minutes there on four machines. What needs a session of his or macOS stays here.
 - A judge of images gets the names of the files by code that fails at none.
 - A check that only reads files plays on what is committed and never in the tree, which holds the open edits of others: `git clone -q --shared . $TMPDIR/docs-try`, copy your files in, play it there, and delete it.
 - The candidate is one commit, and what judges it plays at GitHub by its hash, so nobody holds still for it (85; a stop of all commits before the end 30).
-- Before you tell a person a number of another owner, play it on the session that he uses: 2 to 8 s were over 60 s an hour later. With a share say what the whole is: 198 of 225 were of points picked as weak before.
+- Before you tell a person a number of another owner, play it on the session that he uses: 2 to 8 s were over 60 s an hour later. With a share say what the whole is.
 - Of many rows that a reader found, seek the one cause and send that, with the rows as examples.
 - A wish that became a rule of a skill is half done: ask in the same go which of them the product does not follow yet, with the place that has to change, and give these to builders at once.
 - A large reading: one fresh agent of the best model reads whole, on a clone, and writes each find as a record: the exact words, the line of code or text that refutes them, which of both is newer by `git log -S'WORDS'`, who acts wrongly, the new words, a weight. Code checks that each quote stands once, and applies what you take. Hold twenty against the code yourself: when more than one is weak, a second reader of another maker judges all.
