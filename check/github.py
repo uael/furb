@@ -45,8 +45,15 @@ def waits(paths):
 def keeps(**held):
   with open(PLAYED, "a") as file: file.write(json.dumps(held) + "\n")
 
+def reads(yml):
+  """A run whose file GitHub cannot read has no job and says nothing"""
+  got = subprocess.run(["uvx", "-q", "--from", "actionlint-py==1.7.12.24", "actionlint", "-shellcheck=", "-pyflakes=", "-oneline", "-ignore", r"evaluat|constant|matrix row|type \{(\}|app|linux|mac)", "-"], input=yml, capture_output=True, text=True)
+  if got.returncode: sys.exit(f"REFUSED: GitHub cannot read this workflow: {(got.stdout or got.stderr)[:900]}")
+  return yml
+
 def owes():
   paths = ran("git", "diff", "--cached", "--name-only", "--diff-filter=d", "HEAD").split()
+  for one in paths: one.startswith(".github/workflows/") and reads(ran("git", "show", ":" + one))
   held = [json.loads(row) for row in PLAYED.read_text().splitlines()] if PLAYED.exists() else []
   some = any(re.fullmatch(RUNS + r"|check/stories\.toml", one) for one in paths)
   now, was = (marked(rev) if some else {} for rev in ("", "HEAD"))
@@ -106,7 +113,7 @@ def main(words):
       said = {"mac" if mac else "linux": dealt(names, shares)}
       those = PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true")
       yml = re.sub(r"uv run .*check/wall\.py .*--part=.*job-total \}\}\n", lambda _: those, yml.replace("timeout-minutes: 45", "timeout-minutes: 20"))  # what takes longer is a search, which begins in parts
-    lays(needs.PROVE, "\n".join(row.replace("needs.plan.outputs.all", "'" + json.dumps(said).replace('"', '\\"' if '"${{' in row else '"') + "'") for row in yml.split("\n")))  # YAML takes \" back only between quotes of its own
+    lays(needs.PROVE, reads("\n".join(row.replace("needs.plan.outputs.all", "'" + json.dumps(said).replace('"', '\\"' if '"${{' in row else '"') + "'") for row in yml.split("\n"))))  # YAML takes \" back only between quotes of its own
     sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Stories play on a machine of their own")
   signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
   ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
