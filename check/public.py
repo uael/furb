@@ -76,6 +76,8 @@ def control():
     sees("a message", ["the message of"], ("about the red door", {"old.txt": "three\n"}))
     sees("a name", ["the name of reddoor.txt"], ("a file", {"reddoor.txt": "x\n"}))
     sees("taken away again", ["d.txt:1 holds a key"], ("in", {"d.txt": keys[0] + "\n"}), ("out", {"d.txt": "\n"}))
+    sees("an image", ["a.png holds an image"], ("a picture", {"a.png": "\0"}))
+    sees("an image that is named", [], ("b.png shows the page", {"b.png": "\0"}))
     sees("what only goes away", [], ("less", {"c.txt": "", "b.txt": "1\n"}))
   for one in wrong: print(f"FAULT {one}")
   if not wrong: print(f"{len(keys)} keys, a home, a word, a message, a name and a key that went away again are seen, and two commits with none hold")

@@ -17,8 +17,8 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 
 ## When a check runs, and who hears of it
 
-- All of it runs at each push, at GitHub on Linux, 92. In rounds on this machine (45) it held the machine for 300 minutes of a day.
-- A Mac plays then what asks the system, 96 of 603 stories, and each night all, 86. What macOS itself turned red in 115 red runs is among them. All there at each push (62) took three of the five Macs, and each run waited for the one before.
+- A push plays what its paths can have turned red since each job held last, by the table in `check/needs.py`, and each night all plays, 88. It takes 33 minutes of a machine where all of it at each push (45) took 49, and no wait for a machine is cured by more of them. By what each play ran when it was last seen (45) a change that brings a new way goes unplayed.
+- A Mac plays of these what asks the system, 96 of 603 stories, 86: what macOS itself turned red in 115 red runs is among them. All there at each push (62) took three of the five Macs, and each run waited for the one before.
 - What takes many machines runs there each night, 85, as the wall with `--kills`. At each push the plays of all stood in line behind it for 20 minutes.
 - A check is declared in one place with what it proves, 92: a story with its play, the laws of a kit in its `check.py`. A list of all beside them (40): nine of fourteen open branches had edited it.
 - The owner of its story hears of a red, by `check/reds.py`. All who changed what it reads (30): one that was only too slow was told to eight agents, and each read it whole.

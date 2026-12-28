@@ -1,6 +1,6 @@
 """Nothing new in a widget or a kit counts on a terminal, so a page, a phone or a desktop can draw it too.
 
-uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT | --all]    each count that rose since HEAD or this commit, with its line and what says the same for every face, or all that stands today, the most first
+uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT]    each count that rose since HEAD or this commit, with its line and what says the same for every face
 
 What stood before may stay, and its count only falls, so no list holds a number. A file that the commit lacks begins at 0, but for what left another file in the same change. At each run one of each kind is planted in a new kit and must be refused."""
 import ast, collections, io, pathlib, re, subprocess, sys, tarfile
@@ -67,12 +67,6 @@ def held(rev):
 def main():
   now = {str(path.relative_to(ROOT)): path.read_text() for place in PLACES for path in sorted(ROOT.glob(place))}
   if len(now) < 8: sys.exit(f"FAULT only {len(now)} files were found, so this judges nothing")
-  if "--all" in sys.argv:
-    counts = {path: collections.Counter(kind for kind, *_ in found(text)) for path, text in now.items()}
-    whole = sum(counts.values(), collections.Counter())
-    print(f"{whole.total()} things in {len(now)} files")
-    for kind, n in whole.most_common(): print(f"{n:5}  {kind}: " + ", ".join(f"{path.split('/')[1] if path[:4] == 'kits' else path.split('/')[-1]} {one[kind]}" for path, one in sorted(counts.items(), key=lambda it: -it[1][kind]) if one[kind]))
-    return
   before = held(next(iter(sys.argv[1:]), "HEAD"))
   bad, kit = [*risen(*({path: text for path, text in one.items() if before.get(path) != now.get(path)} for one in (before, now)))], {"kits/planted/window.py": PLANT}
   if missed := [kind for kind in KINDS if not any(f" of {kind} than" in one for one in risen({}, kit))]: bad.append(f"NOT SEEN: {', '.join(missed)} in a new kit")

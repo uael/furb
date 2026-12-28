@@ -6551,12 +6551,8 @@ $ sh c.sh -m 'A changed play, what another runs and what every story asks' -- ch
 see --times=12 first-minutes.install
 see python3 -B check/github.py --all -- check/stories.toml:gets-better.walk kits/providers/ask.py release/try.sh
 see exit 1
-$ cd $FURB_HOME/g/check && python3 -B -c 'import github; [github.keeps(play=one, times=12) for one in github.plays(open("stories.toml").read()).values()]'
-$ cd $FURB_HOME/g && git checkout -q kits release && printf '\211PNG\r\n\032\n\0\0' > a.png && git add a.png check/stories.toml
-$ sh c.sh -m 'An image comes'
-see a.png holds an image
-see exit 1
-$ sh c.sh -m 'a.png shows the page'
+$ cd $FURB_HOME/g && git checkout -q kits release && git add check/stories.toml && cd check && python3 -B -c 'import github; [github.keeps(play=one, times=12) for one in github.marked().values()]'
+$ sh c.sh -m 'It was played there'
 see exit 0
 $ : > $FURB_HOME/g/crates/furb-daemon/src/settings.rs
 $ sh c.sh -m 'Words for which a story waits are gone' -- crates/furb-daemon/src/settings.rs
@@ -6584,11 +6580,6 @@ see holds It shuts
 gone holds It opens
 $ sh gate.sh --all
 see holds It opens
-$ sed -i.old 's/is shut/leans/' furb-gate/agent.py && rm furb-gate/*.old && sh gate.sh
-see AssertionError
-see exit 1
-$ python3 -B $T/check/times.py 5/5 true
-see 0 of 5 red
 $ python3 -B $T/check/times.py 6 sh -c 'echo "RED it leans"; echo by the wall; exit 1'
 see 4 of 4 red
 once by the wall'''

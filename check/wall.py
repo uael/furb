@@ -6,11 +6,10 @@ It builds furb, and plays the check.py of each kit outside too. What was not red
 --red plays what was red there, --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, --part=2/8 is the share of the second of eight machines, and --laws asks alone who holds each law, as the hook does of a commit."""
 import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
-import door, play
+import door, needs, play
 
 EXPERTS = "product", "engine", "core", "client", "kits", "dx"
 PLACES = int(os.environ.get("WALL", 9))  # how many plays and checks of kits run at once on a machine of 14 cores, for all walls together
-SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -|tests/")  # what each system does its own way. `packs` plays an install
 FIRST = {"real": "work-day.thin", "window": "work-day.window"}  # without these no other play of that kind can hold, and each would wait for its time
 
 def owner(story): return story.who if story.who in EXPERTS or (play.root / "kits" / story.who).is_dir() else "kits outside"
@@ -88,16 +87,17 @@ def told(kit):
   if ran.returncode and not any(why for _, why in those): those.append((play.Story(f"{name}.laws", f"{name} real 9 | Each law of its check.py holds"), (f"{ended}: {' '.join(said.split())[-90:]}", said[-4000:])))
   return those
 
-def laws():
-  """Which laws of check/laws.toml, uses of check/uses.toml and criteria of check/criteria.toml nothing holds, and which name a holder that is gone. What a kit outside holds is looked up where its repository lies beside this one."""
+def laws(*files):
+  """Which laws of check/laws.toml and criteria of check/criteria.toml nothing holds, and which name a holder that is gone. What a kit outside holds is looked up where its repository lies beside this one."""
   plays, says = {one.name for one in play.stories() if one.steps}, []
   tests = "".join(one.read_text() for where in ("check/engine.py", "kits/*/check.py", "crates/*/src/**/*.rs", "crates/*/tests/**/*.*", "apps/*/tests/*.py") for one in play.root.glob(where))
   outside = {f"furb-{play.named(kit)}": (kit / "check.py").read_text() for kit in play.beside() if (kit / "check.py").exists()}
-  for file in ("laws", "uses", "criteria"):
+  for file in files or ("laws", "criteria"):
     held = [by for part in tomllib.loads((play.root / f"check/{file}.toml").read_text()).values() for by in part.values()]
     gone = [by for by, (how, _, words) in ((by, by.partition(": ")) for by in held) if words not in (plays if how == "story" else tests if how in ("engine", "kit", "rust") else outside.get(how, words))]
     says.append(f"{len(held)} {file}, {held.count('')} that nothing holds yet" + f"\nRED: a holder is gone: {gone}" * bool(gone))
   return "\n".join(says)
+
 def main():
   if "--laws" in sys.argv: sys.exit("RED" in (said := laws()) and said)
   with contextlib.suppress(PermissionError): os.nice(10)  # a command of an agent stands at the lowest place already
@@ -112,7 +112,8 @@ def main():
   plays.sort(key=lambda one: (-weight(one), one.name))
   if kills: plays = [one for one in plays if not any(re.search(r"\$DAEMON|/lock|/socket|furb link|\"link\"", step) for step in one.steps)]  # these promise something of one daemon or one link, and a kill ends both
   if part := next(([*map(int, one[7:].split("/"))] for one in sys.argv if one[:7] == "--part="), None): plays = [one for one in plays if not any(re.search(r"check/(engine|year|test_bounds)\.py", step) for step in one.steps)]  # prove.yml plays the engine, the year and the bounds beside it, since they say the same on each machine
-  if part and sys.platform == "darwin" and os.environ.get("GITHUB_EVENT_NAME") == "push": plays = [one for one in plays if SYSTEM.search("\n".join(one.steps))]  # a Mac plays all each night
+  if part and sys.platform == "darwin" and os.environ.get("GITHUB_EVENT_NAME") == "push": plays = [one for one in plays if needs.SYSTEM.search("\n".join(one.steps))]  # a Mac plays all each night
+  if since := next((one[8:] for one in sys.argv if one[:8] == "--since="), ""): its = needs.touched(since); plays = [one for one in plays if one.name in its]; print(f"{len(plays)} plays can have turned red since {since[:9]}")
   if "--red" not in sys.argv and (idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]):
     sys.exit(f"RED: nothing plays for {', '.join(idle)}. It is no owner, no story and no kit whose folder stands beside this one, or none of its stories has a play here")
   while built := "FURB_PLAYED" not in os.environ and subprocess.run(["cargo", "build", "-q", "-p", "furb"], cwd=play.root, env={**os.environ, "CARGO_BUILD_WARNINGS": "warn"}, capture_output=True, text=True):
@@ -163,7 +164,7 @@ def main():
   for name, row in sorted(counts.items(), key=lambda one: EXPERTS.index(one[0]) if one[0] in EXPERTS else 9): print(f"{name:14}{row[0]:>6}{row[1]:>6}{row[2]:>9}")
   print(f"{'all':14}" + "".join(f"{sum(column):>{wide}}" for column, wide in zip(zip(*counts.values()), (6, 6, 9))))
   print("The longest, in seconds:", ", ".join(f"{name} {took[name]:.0f}" for name in sorted(took, key=took.get, reverse=True)[:None if part else 12]))
-  print(held := "" if asked or part and part[0] > 1 else laws())
+  print(held := "" if asked or part else laws())  # the job `text` asks it
   reds = [one for one in those if why.get(one.name)]
   for one in reds[:22]: print(f"{one.hour} {one.who} {one.name}: {'with kills, ' * bool(kills)}{why[one.name][0][:150]}")
   fcntl.flock(turn := open(kept.with_suffix(".lock"), "w"), fcntl.LOCK_EX)

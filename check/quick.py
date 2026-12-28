@@ -9,22 +9,21 @@ import collections, concurrent.futures, contextlib, importlib.util, inspect, mat
 ROOT, SECONDS = pathlib.Path(__file__).resolve().parents[1], 28
 if not importlib.util.find_spec("pyte"): os.execvp("uv", ["uv", "run", "-q", "--no-project", "-p", "3.14", "--with", "pyte", "--with", "python-minifier==3.4.0", "python", "-B", __file__, *sys.argv[1:]])  # the python3 of a Mac is 3.9
 sys.path[:0] = [str(ROOT / "check"), str(ROOT / ".agents/skills/testing")]
-import trial
+import needs, trial
 
-OWNERS = [("crates/furb-agent", "engine"), ("crates/furb-client", "client"), ("crates/furb-tui", "client"), ("crates", "core"), ("kits/providers", "engine"), ("kits/starters", "engine"), ("kits/import", "engine"), ("kits/store", "kits"), ("kits/images", "kits"), ("kits/choose", "client"), ("kits/remote", "kits"), ("kits", "engine client"), ("apps", "kits"), ("release", "dx")]
 LONG = re.compile(r"check/|wait \d\d|/\d{3} ")  # a play that begins a whole check, or waits for minutes
 
 def words(text): return re.findall(r"[a-z]{3,}", re.sub(r"([a-z])([A-Z])", r"\1 \2", text).lower())
 
 def nearest(stories, diff, files):
-  """The stories whose words are most like those of the change, a rare word more than a common one, and those of its owner before all others."""
+  """Those of the stories that these files can turn red whose words are most like those of the change, a rare word more than a common one."""
+  stories = [one for one in stories if any(needs.reaches(file, one.way, "\n".join(one.steps)) for file in files)]
   bags = {one.name: collections.Counter(words(" ".join([one.name, one.says, *one.steps]))) for one in stories}
   known, changed = collections.Counter(word for bag in bags.values() for word in bag), collections.Counter(words(diff))
-  own = {who for file in files for who in next((who for at, who in OWNERS if file.startswith(at)), "").split()}
   def like(one):
     bag = bags[one.name]
     size = sum(bag.values())
-    return sum(math.log(len(bags) / known[word]) ** 2 * min(1 + math.log(n), 3) * bag[word] / (bag[word] + 0.5 + size / 120) for word, n in changed.items() if word in bag) * (3 if one.who in own else 1) + 1000 * any(file in step for file in files for step in one.steps)  # what plays the changed file itself comes first
+    return sum(math.log(len(bags) / known[word]) ** 2 * min(1 + math.log(n), 3) * bag[word] / (bag[word] + 0.5 + size / 120) for word, n in changed.items() if word in bag) + 1000 * any(file in step for file in files for step in one.steps)  # what plays the changed file itself comes first
   return sorted(stories, key=like, reverse=True)
 
 def planned(files, to):

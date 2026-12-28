@@ -9,7 +9,21 @@ permissions: { contents: read }
 concurrency: { group: "prove-${{ github.event_name }}-${{ github.ref }}" }  # of the pushes that came during a run the newest plays, with all that the others brought
 env: { UV_NO_PROJECT: "1", UV_PYTHON: "3.14", PYTHONDONTWRITEBYTECODE: "1" }
 jobs:
+  plan:
+    # Which jobs begin and which stories play: what can have turned red since each held last, by check/needs.py
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write, actions: read }  # it notes what held by a ref below refs/held
+    outputs: { all: "${{ steps.asks.outputs.all }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, filter: "blob:none" }
+      - id: asks
+        env: { GH_TOKEN: "${{ github.token }}", BASE: "${{ github.event.pull_request.base.sha }}" }
+        run: python3 -B check/needs.py
   text:
+    needs: plan
+    if: "${{ fromJSON(needs.plan.outputs.all).text }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -23,20 +37,25 @@ jobs:
           git rev-list --first-parent HEAD | grep -qx "$BEFORE" || BEFORE=HEAD^  # another history, as that of a second parent, is not judged
           uv run -q python check/faces.py "$BEFORE" || red=1
           for one in $(git rev-list --first-parent --reverse "$BEFORE..HEAD"); do uv run -q check/bounds.py --range "$one^!" || red=1; done; exit ${red:-0}
-      - run: uv run -q check/bounds.py && python3 -B docs/check.py
+      - run: uv run -q check/bounds.py && python3 -B docs/check.py && uv run -q python check/wall.py --laws
       - name: All laws side by side, the long ones first, or the last one has the machine for itself
+        if: "${{ fromJSON(needs.plan.outputs.all).laws }}"
         run: |
           printf '%s\n' 'uv run -q --with python-minifier==3.4.0 python check/engine.py '{0:500,500:1000,1000:1500,1500:2000,2000:2500,2500:3000} $(ls -S kits/*/check.py | head -1) 'uv run -q python check/'{hands,test_bounds,patterns,inks}.py $(ls -S kits/*/check.py | tail -n +2) |
             sed 's|^kits/.*|ALL_LAWS=1 PYTHONPATH=check uv run -q python &|' | xargs -P 4 -I {} sh -c 'said=$(mktemp); at=$(date +%s); {} > "$said" 2>&1 && echo "holds: {}, $(($(date +%s) - at)) s" || { cat "$said"; echo "RED: {}"; exit 1; }'
   year:  # it measures time, so nothing runs beside it
+    needs: plan
+    if: "${{ fromJSON(needs.plan.outputs.all).year }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps: [{ uses: actions/checkout@v7 }, *uv, { run: uv run -q python check/year.py }]
   plays-linux:  # all begin at once. The first that comes gives furb to the others: from the cache while nothing changed of which it is built, else it builds
+    needs: plan
+    if: "${{ fromJSON(needs.plan.outputs.all).linux }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions: { contents: write }  # each takes its next plays by a ref below refs/claims
-    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4, 5] } }
+    strategy: { fail-fast: false, matrix: { share: "${{ fromJSON(needs.plan.outputs.all).linux }}" } }
     steps: &plays
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }  # a release says what changed since the one before
@@ -96,11 +115,11 @@ jobs:
         if: always() && github.ref_name == 'main' && steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true'  # before a play, so a red one compiles nothing again
         uses: actions/cache/save@v6
         with: *target
-      - name: What each play took at the last three green runs, by which they are put in a row, goes to the others with furb
+      - name: What each play took at the last nine green runs, by which they are put in a row, goes to the others with furb
         if: "!cancelled() && steps.first.outputs.gives != 'no'"  # also with no furb in it, or they would wait for ever
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          for id in $(gh run list -w prove -b main -e push -s success -L 3 --json databaseId -q '.[].databaseId'); do gh run download $id -p "took-$RUNNER_OS-*" -D took/$id & done; wait
+          for id in $(gh run list -w prove -b main -e push -s success -L 9 --json databaseId -q '.[].databaseId'); do gh run download $id -p "took-$RUNNER_OS-*" -D took/$id & done; wait
           jq -s '[.[] | to_entries[]] | group_by(.key) | map({key: .[0].key, value: (map(.value) | sort | .[length / 2 | floor])}) | from_entries' took/*/*/took.json > target/took.json || echo '{}' > target/took.json
           tar c -C ~ .cache/furb .cargo/registry/cache .cargo/registry/index -C "$PWD" target/took.json target/debug/furb | gzip -1 > "$RUNNER_TEMP/furb.tar.gz"
       - if: "!cancelled() && steps.first.outputs.gives != 'no'"
@@ -119,8 +138,8 @@ jobs:
       - env: *played
         run: |
           [ -e interpreter ] || ln -s ~/.cache/furb/interpreter interpreter
-          [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs git push -q origin --delete &
-          uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }}
+          [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs -r git push -q origin --delete &
+          uv run -q --with pyte python check/wall.py --since=${{ fromJSON(needs.plan.outputs.all).since[runner.os] }} --part=${{ matrix.share }}/${{ strategy.job-total }}
       - if: "!cancelled()"
         uses: actions/upload-artifact@v7
         with: { name: "took-${{ runner.os }}-${{ matrix.share }}", path: target/took.json, retention-days: 30, overwrite: true }
@@ -130,7 +149,8 @@ jobs:
       - if: failure() && hashFiles('target/wall.json') != ''
         run: jq -r 'to_entries[] | "### \(.key)\n\(.value[0])\n````\n\(.value[1])\n````"' target/wall.json | tee -a "$GITHUB_STEP_SUMMARY"
   packs:  # furb as it is installed. It begins with the first, since a run waits for its five Macs: the plays share what is left
-    if: github.event_name == 'push' && github.ref_name == 'main'
+    needs: plan
+    if: "${{ github.event_name == 'push' && github.ref_name == 'main' && fromJSON(needs.plan.outputs.all).packs }}"
     runs-on: macos-26
     timeout-minutes: 30
     env: { GH_TOKEN: "${{ github.token }}" }
@@ -156,20 +176,24 @@ jobs:
       - run: python3 -B release/make.py join parts packed "https://github.com/$GITHUB_REPOSITORY" && sh release/try.sh packed
       - name: Its first plays hold, and who works in the last green one or in a release goes on in it
         run: |
-          gh run download "$(gh run list -w prove -b main -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
+          for id in $(gh run list -w prove -b main -e push -s success -L 30 --json databaseId -q '.[].databaseId'); do gh run download $id -n packed -D was 2> /dev/null && break; done; ls was  # a run that changes nothing of it packs none
           uv run -q --with pyte python -B release/tests/over.py packed was
       - uses: actions/upload-artifact@v7
         with: { name: packed, path: packed, compression-level: 0, retention-days: 7 }
   plays-mac:
+    needs: plan
+    if: "${{ fromJSON(needs.plan.outputs.all).mac }}"
     runs-on: macos-15
     timeout-minutes: 45
     permissions: { contents: write }
-    strategy: { fail-fast: false, matrix: { share: "${{ fromJSON(github.event_name == 'push' && '[1]' || '[1, 2, 3]') }}" } }
+    strategy: { fail-fast: false, matrix: { share: "${{ fromJSON(needs.plan.outputs.all).mac }}" } }
     steps: *plays
   hand:  # what a person feels under it. It measures time, so each has a machine of its own
+    needs: plan
+    if: "${{ fromJSON(needs.plan.outputs.all).hand }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { judge: [smooth.py, smooth.py --control, motion.py, motion.py --control] } }
+    strategy: { fail-fast: false, matrix: { judge: "${{ fromJSON(needs.plan.outputs.all).hand }}" } }
     steps:
       - uses: actions/checkout@v7
       - *uv
@@ -180,6 +204,8 @@ jobs:
           uv run -q --with pyte python check/play.py work-day.thin  # the first one compiles the interpreter
           uv run -q --with pyte python check/${{ matrix.judge }}
   crates:
+    needs: plan
+    if: "${{ fromJSON(needs.plan.outputs.all).crates }}"
     strategy: { fail-fast: false, matrix: { machine: [macos-26, ubuntu-latest] } }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
@@ -199,6 +225,8 @@ jobs:
           wait $year && exit ${red:-0}
       - *keeps
   app:  # beside the crates it waited for them
+    needs: plan
+    if: "${{ fromJSON(needs.plan.outputs.all).app }}"
     runs-on: macos-26
     timeout-minutes: 30
     env: { CARGO_PROFILE_DEV_OPT_LEVEL: "1" }

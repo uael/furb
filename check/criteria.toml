@@ -94,7 +94,7 @@
 "Each key acts within 1 s* with no restart: by saying it, in the window, by a command and in the file" = ""
 
 [takes-over]
-"Each thing that the owner did in a week of real work has a check here" = "uses: check/uses.toml"
+"Each thing that the owner did in a week of real work has a check here" = "shape: each of the 55 uses that were counted from 16 to 23 December names its story, and a program outside of this repository holds these names against check/stories.toml each week"
 "He works a day here with no need of another harness" = ""
 
 [amazes]
