@@ -26,7 +26,7 @@ KINDS = {  # what a page names, and whether it is there
   "link": (r"(?<!\")\]\((?!https?:|#)([^)#\s]+)|(?:src|srcset)=\"(?!https?:)([^\"]+)", lambda page, word: (page.parent / word).resolve() in here),
   "heading": (r"\]\((?!https?:)([^)\s]*#[^)\s]+)", anchored),
   "path": (r"`(?!kits/watch/)((?:crates|kits|check|docs|\.agents|\.github)/[\w./-]+)(?: [^`\n]*)?`", lambda page, word: (root / word).resolve() in here),
-  "name": (r"`(?:\w+::)*(\w+)(?:\(\))?` (?:in|of) `((?:crates|kits|check|docs|release)/[\w./-]+)`", lambda page, word: not (at := root / word.split(" in ")[1]).is_file() or re.search(rf"\b{word.split(' in ')[0]}\b", at.read_text())),
+  "name": (r"`(?:\w+::)*([A-Z][\w ,]+|\w+)(?:\(\))?` (?:in|of) `((?:crates|kits|check|docs|release)/[\w./-]+)`", lambda page, word: not (at := root / word.rpartition(" in ")[2]).is_file() or re.search(rf"\b{re.escape(word.rpartition(' in ')[0])}(?!\w)", at.read_text())),  # a law too
   "command": (r"`/([a-z]+)`", lambda page, word: re.search(rf"[\"'/]{word}\b|\b{word}=\"[a-z]+\"", code)),
   "program": (r"(?:`|\w \| )furb ([a-z]+)\b", lambda page, word: re.search(rf"(?m)^  {word.capitalize()}\b", (root / "crates/furb/src/main.rs").read_text())),
   "setting": (r"`kits\.(\w+\.\w+)`", lambda page, word: word.endswith((".on", ".from", ".shown")) or f"[settings.{word.split('.')[1]}]" in ((root / "kits" / word.split(".")[0] / "kit.toml").read_text() if (root / "kits" / word.split(".")[0] / "kit.toml").exists() else "")),
