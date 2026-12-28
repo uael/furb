@@ -96,7 +96,6 @@ impl Load {
 /// What an ended command left running.
 struct Left {
   ended: SystemTime,
-  /// Whether its agent knows of it.
   told: bool,
   claim: File,
   spec: Spec,
@@ -153,7 +152,9 @@ pub(crate) fn guard(folders: &Receiver<PathBuf>, tells: impl Fn(&Path, &str)) {
     // Those that are due soon go along, so a machine at rest wakes once for all of them.
     let soon = Instant::now() + WATCH;
     all.retain(|folder, one| one.load.next > soon || one.runs(folder, &tells).unwrap_or_else(|why| {
-      tells(folder, &format!("furb holds it to no bound any more: {why}"));
+      if folder.exists() { // else nothing of it ran any more, and it went between two looks
+        tells(folder, &format!("furb holds it to no bound any more: {why}"));
+      }
       false
     }));
   }
@@ -196,7 +197,6 @@ fn gone(folder: &Path, claim: &File) -> io::Result<bool> {
   Ok(fs::metadata(folder.join("claim")).map_or(true, |now| (now.dev(), now.ino()) != (own.dev(), own.ino())))
 }
 
-/// Run the command to its end.
 fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   let out = open(folder, "out")?;
   let mut child = match spawned(folder, spec, &out, claim.try_clone()?) {
