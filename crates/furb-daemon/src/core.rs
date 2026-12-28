@@ -1,7 +1,7 @@
 //! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened
 //! comes in, and what is to be done goes out.
 
-use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
+use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Stands, State, Stuck, Told, What, Word};
@@ -309,7 +309,7 @@ impl Session {
         Some(clock.map_or(rests, |clock| clock.min(rests)))
       }
       Phase::Halted { at, .. } => (!self.inbox.is_empty()).then_some(at + AGAIN),
-      Phase::Apart { until, .. } => until.is_finite().then_some(*until),
+      Phase::Apart { until, .. } => Some(*until),
     }
   }
 }
@@ -340,21 +340,21 @@ fn word(text: &str) -> Word {
 
 impl Core {
   /// The sessions as the index holds them. Those that were at work go on at once, but those in `still` are paused.
-  pub(crate) fn new(hello: Hello, sessions: Vec<(Info, Stand, u32)>, projects: BTreeMap<String, PathBuf>, people: Vec<(String, String, Option<May>)>, seen: Option<Watched>, roots: Places, still: BTreeSet<String>) -> Self {
+  pub(crate) fn new(hello: Hello, mut sessions: Vec<(Info, Stand, u32)>, projects: BTreeMap<String, PathBuf>, people: Vec<(String, String, Option<May>)>, seen: Option<Watched>, roots: Places, still: BTreeSet<String>) -> Self {
     let (now, busy): (f64, Vec<String>) = (hello.now, sessions.iter().filter(|(.., opens)| (1..=TWICE).contains(opens)).map(|(info, ..)| info.id.clone()).collect());
+    // One of those that were opening ended furb, and nobody knows which. So they open one after the other, and each try is twice as far apart.
+    sessions.sort_by_key(|(.., opens)| *opens);
+    let mut place = 0.0;
     let sessions = sessions.into_iter().map(|(info, stand, opens)| {
-      let why = format!("furb ended {opens} times in a row as it opened");
-      let phase = match opens {
-        0..=TWICE => Phase::Away,
-        // Somebody else ended furb perhaps, so each try waits twice as long as the one before.
-        3..=OPENS => {
-          let waits = f64::from(1_u32 << (opens - TWICE - 1));
-          Phase::Apart { why: format!("{why}, so it opens again in {waits:.0} s"), until: now + waits }
-        }
-        _ => Phase::Apart { why: format!("{why}, so it stands aside and all others go on"), until: f64::INFINITY },
+      let phase = if opens > TWICE {
+        place += 1.0;
+        let waits = place * f64::from(1_u32 << (opens - TWICE - 1).min(11));
+        Phase::Apart { why: format!("furb ended {opens} times in a row as it opened, so it opens again in {}", if waits < 100.0 { format!("{waits:.0} s") } else { format!("{:.0} min", waits / 60.0) }), until: now + waits }
+      } else {
+        Phase::Away
       };
       let top = projects.get(&info.project).cloned().unwrap_or_default();
-      (info.id.clone(), Session { later: ((1..=OPENS).contains(&opens) && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
+      (info.id.clone(), Session { later: (opens > 0 && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
     }).collect();
     let mut core = Self { hello, roots, still: still.clone(), sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
     if let Some(seen) = seen {
@@ -1445,8 +1445,8 @@ impl Core {
   /// Brings the words of a line to a session, and remembers who waits for what comes of them.
   #[expect(clippy::too_many_arguments, reason = "each is a part of one line")]
   fn speaks(&mut self, id: &str, whom: &Whom, key: String, full: String, said: Value, ask: bool, run: bool) {
-    if let Some(one) = self.sessions.get(id).filter(|one| matches!(one.phase, Phase::Apart { until, .. } if until.is_infinite())) {
-      let why = format!("{} stands aside, since furb ended again and again as it opened. `furb repair` lets it open again", one.info.name);
+    if let Some(one) = self.sessions.get(id).filter(|one| matches!(one.phase, Phase::Apart { until, .. } if until > self.looked + 30.0)) {
+      let why = format!("{} waits for its next try, since furb ended again and again as it opened. `furb repair` opens it now", one.info.name);
       return self.tell(whom, Told::refused(key, why));
     }
     // The links of one person are read in any order, and a word that he said on the old one can come behind the same word on the new one, which alone still waits.

@@ -774,23 +774,22 @@ see/20 it is back
 log/20 main "say.*heard: Hi"
 holds test $(furb log main | grep -cE "began say.*crossed|owner: Hi$") = 2
 holds test $(wc -l < ran) = 1'''
-wakes = '''core real 7 | A program or a kit that wakes itself again and again with nothing new is stopped alone within a second, by name
-model while True: await asyncio.sleep(0)
-say Go
-log/15 main "reply.* wrote"
-say Hi
-see/15 heard: Hi'''
 kit-waits = '''core real 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
 kit k It waits
 file ../h/kits/k/agent.py @on("done")\ndef hears(name, value, error, *_):\n  while name == vars(me).get("hot") and not error: pass\n@on("say")\nasync def begins(*_):\n  if "hot" in vars(me): return\n  one = bash("true")\n  me.hot = one.id\n  try: await one\n  except Refused: await bash("touch ended")\n
 say Go
 holds/40 [ -e ended ]'''
-endless = '''core real 7 | A program that computes without end is stopped alone, and its agent reads why
+endless = '''core real 7 | A program that computes without end, or wakes itself again and again with nothing new, is stopped alone within a second, by name, and its agent reads why
 model while True: pass
 say Go
 log/15 main "reply.* wrote"
 say Hi
-see heard: Hi'''
+see heard: Hi
+model while True: await asyncio.sleep(0)
+say Go
+holds/15 test $(furb log main --last 999 | grep -c "its step was cut") -gt 1
+say And you?
+see/15 heard: And you?'''
 down = '''core real 7 | After the machine went down the agent of each command that was cut reads so, and he reads once for how long and what
 model await bash("sleep 64.9")\nsay("never said")
 say Go
@@ -1830,16 +1829,6 @@ gone RED'''
 same = '''engine count 9 | The same events give the same agent, also from a memory that is made anew
 $ $UV check/engine.py 50
 see holds: The same events make the same agent'''
-spare = '''core real 9 | By a setting sessions are copied to a second disk or machine while they work
-set spare "$P/../disk"
-begin two
-in two: say Hello
-holds/20 cat ../disk/* | grep -a "heard: Hello"
-kill link
-$ rm -rf $TWO; furb ask two "What is it?"; furb log two
-see heard: What is it?
-see heard: Hello
-see You go on from its second copy'''
 files-gone = '''core real 7 | When the files of furb go away under an open session each kit goes on, and one line says what is gone
 $ $ALONE; $COPY; furb begin one && furb ask one Hello && $MARKED; rm -rf ../new; sleep 3; (furb begin two; furb ask one "What is it?"; furb ask two "And now?"; furb run one "print('skills' in kits)"; sleep 1; furb log one) 2>/dev/null; furb sessions
 see heard: What is it?
@@ -2227,31 +2216,39 @@ log main "no fault"
 log main -F "$ false | grep FAILED, exit 1"'''
 
 [gets-it-back]
-damaged = '''core real 7 | A log that is lost, damaged or written over comes back from its spare and says so, and with no spare the session begins anew and its agent reads what is missing
+damaged = '''core real 7 | A log that is lost, damaged or written over comes back from its spare and says so. With no spare the session begins anew, its agent reads what is missing, and no new call bears the name of one of before
 begin two
 in two: say Hello
 holds cat $(find ../h/spares -type f) | grep -a "heard: Hello"
 wait 2
 kill link
-$ log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; furb ask two "What is it?"; furb log two
+$ rm -rf $TWO; furb ask two "What is it?"; furb log two
 see heard: What is it?
 see heard: Hello
 see You go on from its second copy
+$ furb run two 'bash("sleep 60")'
+holds ls ../h/sessions/*/jobs | grep bash
 kill link
-$ log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; rm -r ../h/spares; furb ask two "What now?"; furb log two
+$ log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; rm -r ../h/spares; furb ask two "What now?"; furb run two 'bash("true")'; furb log two
 see heard: What now?
 see It had no second copy, so you begin anew
-gone heard: Hello'''
-aside = '''core real 7 | One session that ends the daemon at each start is set aside by name, and all others work
+gone heard: Hello
+log two bash2000'''
+aside = '''core real 7 | While one session ends the daemon each time it opens, those that were at work open one after the other and work. That one waits by name, longer each time
 begin two
+begin three
 in two: say Hello
 said Hello
 wait 1
-$ sqlite3 "$FURB_HOME/index" "update session set busy = 9 where name = 'two'"
+$ sqlite3 "$FURB_HOME/index" "update session set busy = case name when 'two' then 20 else 5 end"
 kill daemon
+$ furb sessions
+see opens again in 4 s
+see opens again in 8 s
+see opens again in 102 min
 said Again
 $ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; $WITHIN 200 furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
-see two stands aside
+see two waits for its next try
 see it ended with 0
 see may open again
 see heard: What is it?'''
@@ -2293,15 +2290,6 @@ see heard: What is it?
 see heard: Hello
 see The furb of now does not start
 see So the one of before serves'''
-numbers = '''core real 9 | However a log is lost, no new call bears the name of one of before, and the agent reads that it begins anew
-begin two
-$ furb run two 'bash("sleep 60")'
-holds ls ../h/sessions/*/jobs | grep bash
-kill link
-$ rm -rf $TWO/log* ../h/spares; furb ask two "What now?"; furb run two 'bash("true")'; furb log two
-see heard: What now?
-see It had no second copy, so you begin anew
-log two bash1000'''
 once = '''core real 9 | A command that ran as its session was lost does not run a second time, and its agent reads that nobody knows
 begin two
 $ furb run two 'bash("echo ran >> ran; sleep 60")'
@@ -2339,31 +2327,23 @@ see heard: And now?
 see heard: Hello
 see nothing is set aside
 gone You go on from its second copy'''
-away = '''core real 9 | While the disk of the second copies is away a damaged log waits for it, and begins nothing anew
+away = '''core real 9 | By a setting sessions are copied to a second disk while they work. While it is away a damaged log waits for it, and when the first disk is gone each session opens from there with all that it knew
 set spare "$P/../disk"
 begin two
 in two: say Hello
 holds/20 cat ../disk/* | grep -a "heard: Hello"
-wait 2
 kill link
 $ log=$TWO/log; mv ../disk ../away; rm -f $log-*; yes | head -c 8192 > $log; furb ask two "What is it?"; furb ask main "And you?"; sleep 2; mv ../away ../disk; furb ask two "And now?"; furb log two
 see that folder is not there
 see heard: And you?
 see heard: And now?
 see heard: Hello
-see You go on from its second copy'''
-disk = '''core real 9 | When the whole disk of the sessions is gone each one opens from its second copy with all that it knew
-set spare "$P/../disk"
-begin two
-in two: say Hello
-holds/20 cat ../disk/* | grep -a "heard: Hello"
-wait 2
-kill link
+see You go on from its second copy
+holds/20 cat ../disk/* | grep -a "heard: And now?"
 $ mkdir ../h2 && export FURB_HOME=$(cd ../h2 && pwd) && furb begin new && cp ../h/furb.toml ../h2 && furb repair; furb ask two "What is it?"; furb log two
 see stood only as a second copy
 see heard: What is it?
-see heard: Hello
-see You go on from its second copy'''
+see heard: And now?'''
 copied-home = '''core real 3 | A copy of his home opens at once while furb runs in the first one, and neither a repair nor a stop there ends anything of that one
 said Hello
 run b = bash("sleep 901.3")
@@ -2722,6 +2702,11 @@ holds furb log main | grep -c "left running: furb ended" | grep 2'''
 floods = '''core real 9 | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
 see/60 wrote more than 1 GB'''
+own-heap = '''core real 9 | A command of an agent gets the heap of its machine, and not the small one of furb
+model say("heap " + await bash('echo "${MallocSpaceEfficient-as ever}"'))
+$ kill -9 $DAEMON; sleep 1; furb sessions
+say Go
+holds furb log main | grep "| heap as ever"'''
 
 [feels-finished]
 look = '''client eye 1 | He accepts how it looks, on images of a real session'''
@@ -3445,6 +3430,12 @@ see Pause: finish
 press End the session
 raw \x1b\[\?1049l
 holds ! kill -0 $(cat pid)'''
+reads = '''core real 9 | A session works, says the list, while a kit reads what its next reply needs
+kit low It reads
+file ../h/kits/low/agent.py @on("say")\nasync def _(*_):\n  running["first low"] = asyncio.current_task()\n  await asyncio.sleep(600)\n
+say Go
+$ sleep 1; furb sessions
+see main works'''
 
 [first-page]
 why = '''product eye 9 | The README says in its first lines why furb and not another, by one real run, in words of its own, with images, a film and its mark'''

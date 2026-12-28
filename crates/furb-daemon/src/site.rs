@@ -21,8 +21,6 @@ const OWNER: &str = "owner";
 const ASKED: &str = "asked";
 /// Under this name the index keeps each folder of the setting `spare` that furb made.
 const SPARE: &str = "spare";
-/// A session at whose opening the daemon ended more often than this in a row stands aside, until `furb repair`.
-pub(crate) const OPENS: u32 = 8;
 /// So often in a row the daemon can end while one opens, and the next one still opens it at once.
 pub(crate) const TWICE: u32 = 2;
 /// So long a folder may take to answer, and for so long an answer counts.
