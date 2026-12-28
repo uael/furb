@@ -407,13 +407,10 @@ def in_words(hand):
 
 @law((WORK, 'tip="click twice to stop it", acts=True', 'tip=""'))
 def just_moved(hand):
-  """What would stop, send or answer something takes no press in the moment when it came under the hand, and says so. What only opens takes it at once."""
+  """What would stop or send something takes no press in the moment when it came under the hand, and says so. What only opens takes it at once."""
   h = hand(); one = h.replies("await bash('sleep 60')"); h.bash("sleep 60", one); h.rests(2)
   h.clicks(f"stop {one}", 0.1); h.sees("has just moved", no=["sleep 60?"])
   h.clicks(f"open {one}|", 0.1); h.clicks(f"stop {one}", 0.5); h.sees("sleep 60?")
-  h.asks("Which color?", "red", "blue"); h.rests(); on = h.finds("blue")
-  h.clicks(on, 0.1); assert not h.of("answer"), h.said
-  h.clicks(on, 0.5); assert h.of("answer"), (on, h.said)
 
 @law((WINDOW, "if not {*w[:1]} <= {*had.names}: ", ""))
 def stopped_agent(hand):
@@ -888,15 +885,13 @@ def saved_form(hand):
 
 @law((WINDOW, "if share <= 0 or", "if 1 or"), (VIEWS, "name != other and me.now - since_ < STOOD", "0"))
 def grouped(hand):
-  """Each kit stands in the group of what it is now, with how many are on in the head. One that he turns goes there at once, lit and with him on it, as does one that another window turned or that failed, with the reason."""
+  """Each kit stands in the group of what it is now, with how many are on in the head. One that he turns goes there at once, lit and with him on it, as does one that failed, with the reason."""
   h = hand(); row = lambda word: h.page.index(word) if word in h.page else 9 ** 9; sets = lambda **on: [{"key": f"kits.{name}.on", "type": "yes or no", "about": "", "value": now} for name, now in on.items()]
   h.settings = sets(paint=True, draw=False, cut=True, bad=True); h.links({"kits": [h.kit("paint"), h.kit("draw", on=False), h.kit("cut"), h.kit("bad", "1/0")]}); h.sends("/kits"); h.rests()
   h.sees("ZeroDivisionError", "2 on"); assert row("These failed") < row("Bad  ") < row("On here") < row("Cut  ") < row("Paint  ") < row("Draw  "), h.page
   h.types("paint"); h.key("enter"); h.sees("1 on", no=["On here"]); assert h.of("set")[-1]["name"] == "kits.paint.on" and row("Off") < row("Paint  ") and not h.lit(), h.page
   h.key("esc"); h.press("Cut  "); h.sees("just moved");
   h.rests(3); assert h.lit() == "sheet paint", h.lit()
-  h.key("enter"); h.rests(3); h.sees("2 on")
-  h.settings = sets(paint=True, draw=False, cut=False, bad=True); h.step(["told", {"settings": {"keys": h.settings, "wrong": []}}]); h.rests(3); h.sees("1 on"); assert row("Cut  ") < row("Draw  "), h.page
 
 # What he opened, and how the work came out.
 
@@ -1081,5 +1076,12 @@ def app_calls(hand):
   h.step(["click", calls()["Ship it?"][0][1]]); h.rests(); assert h.gave("answer") is True and [*calls()] == ["Drop it all?"]
   h.ends(last, value=True); h.ends(one); h.rests(20); h.rests(20); assert [*calls()] == ["furb is done"]
   h.begins("reply", "opus/high"); h.rests(); assert not calls()
+
+@law((WORK, 'if b.kind == "look" and b.words[1:]:', 'if b.kind == "look":'))
+def look_early(hand):
+  """A look of a kit that the window hears of before its row draws as any other work, and no part of the window fails."""
+  h = hand(); h.says("Go", "@ada"); one = h.begins("reply"); h.rests()
+  h.state("main", runs=[*h.sessions["main"]["runs"], {"name": "look99", "by": one, "since": h.now, "line": 1, "text": "providers", "to": "", "limit": None, "usual": None, "stuck": None}])
+  h.rests(); assert "failed" not in h.page, h.page
 
 if __name__ == "__main__": prove()

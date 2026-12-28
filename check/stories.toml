@@ -3652,6 +3652,22 @@ open
 see/30 All 42 are over
 wait 2
 holds/1 ! grep 'too long' $FURB_HOME/faults'''
+gives-up = '''client window 1 | A window that cannot go on closes with words on what he can do now, and his draft stands in the next one
+$ $COPY; printf '\n@on("type")\ndef _(said):\n  while said == "!": pass\n' >> ../new/crates/furb-client/widgets/ways.py; printf '#!/bin/sh\nexec env FURB_ROOT=%s %s\n' "$FURB_ROOT" "$(command -v furb)" > ../furb; chmod +x ../furb
+open
+see What shall we do
+type a long plan
+wait 1
+type !
+see began again: it computed for too long
+see What shall we do
+type !
+see its kits are off
+see What shall we do
+type !
+see Your agents go on, and your draft is kept. `furb` opens it again
+open
+see a long plan'''
 still = '''client window 1 | Nothing flickers or jumps while text streams or the size changes
 model say("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)
 open

@@ -225,7 +225,7 @@ def worded(b, most=90):
   if b.kind == "bash":
     if by_ := by_command(b): return f"{verb} {by_}"
     first = done_by(plain(first), (b.exit or b.error) and not stopped(b))
-  if b.kind == "look": return f"{verb} {b.words[0]}: {short(brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
+  if b.kind == "look" and b.words[1:]: return f"{verb} {b.words[0]}: {short(brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
   if b.kind == "ask": return f"{verb} {'' if first[:1] == '@' else first + '  '}{b.question(most)}"
   return f"{verb} {short(untemp(first), most) if b.kind == 'bash' else tailed(untemp(inside(file_of(b))) if b.kind in ("read", "write") else inside(untemp(first)), most)}"
 def lit_words(b, most=90):

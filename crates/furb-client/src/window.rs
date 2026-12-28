@@ -392,9 +392,9 @@ impl Window<'_> {
     }
     let place = kit.as_ref().map_or_default(|kit| format!(", in the kit {kit}"));
     self.notes(&format!("{place}: {why}"))?;
-    let last = why.lines().last().unwrap_or_default();
+    let last = why.lines().last().unwrap_or_default().split(" with no `await`").next().unwrap_or_default();
     if self.faults >= FAULTS {
-      return Err(Fault(format!("the window failed {FAULTS} times in a row: {last}\nAll of it stands in {}", self.here.place.home.faults().display())));
+      return Err(Fault(format!("the window closed, since it failed {FAULTS} times in a row: {last}\nYour agents go on, and your draft is kept. `furb` opens it again, and `furb NAME` another session. What failed stands in {}", self.here.place.home.faults().display())));
     }
     self.next.0.clear();
     self.sandbox = fresh(&self.here.place.cache, &self.interpreter, &self.texts)?;

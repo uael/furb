@@ -94,7 +94,6 @@ def before_clear():
 draws("offers")(lambda below: None)  # what a kit offers to begin with, below the input of the first screen
 @draws("welcome")
 def welcome(below):
-  """What a new session asks, and which model answers as whom."""
   name, each, at = model_now()[0], known_now(), homed(rooted())
   who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name} answers as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""

@@ -635,7 +635,6 @@ def takes_state(first=False):
   if first: emit("joins", early_)
 COPIES = """tr -d '"' | base64 --decode | if [ "$SSH_CONNECTION" ]; then [ "$TMUX" ] && tmux load-buffer -w -; else LC_CTYPE=UTF-8 pbcopy || wl-copy || xclip -sel c || xsel -ib; fi >/dev/null 2>&1"""
 def copy(text):
-  """Put a text on the clipboard of this person, also over ssh."""
   do("act", {"copy": (said := base64.b64encode(text.encode()).decode())})
   each = Program("", lambda _: None, "/bin/sh", "-c", COPIES)  # half of all terminals take none from a program
   each.ends = True
@@ -1048,7 +1047,6 @@ class Act:
   @property
   def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb") else max(self.fault["row"] if self.fault else self.last * (not self.said), self.row, *[b.last for b in self.acts if b.kind != "furb"])
 class Said:
-  """What somebody said, or one line that tells what happened."""
   sort, about, to, ask, by, sign, more, on, why, left, cause, names, plain, own, writes, quiet = "talk", "", "", "", "", "notice", "", "", "", 0, 0, (), False, False, False, False  # why: what cut it. writes: its agent still writes it. quiet: and says it to nobody yet
   def __init__(self, talk, row, at, who, text, **more):
     self.talk, self.key, self.row, self.place, self.at, self.who, self.text = talk, str(row), row, row, at, who, text
