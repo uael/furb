@@ -78,7 +78,7 @@ def main(words):
   if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   if whole: job = "|".join([job, *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run and its claims are found by it
-  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]").replace("${red:-0}", "0", 1))  # the hook judges the bounds
+  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]").replace("uv run -q check/bounds.py", "true"))  # the hook judges the bounds
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if whole: yml = yml.replace("strategy.job-total }}\n", "strategy.job-total }}" + kills + "\n")
   else:

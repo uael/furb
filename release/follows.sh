@@ -1,7 +1,7 @@
 #!/bin/sh
 # What of release/ready.py comes into a furb by itself, and what stays away and says why. `gh` answers from files here.
 #   python3 -B check/door.py sh release/follows.sh runs     what a run at GitHub decides
-#   python3 -B check/door.py sh release/follows.sh texts    what comes with no run, and what fails here
+#   the same with texts    what comes with no run, and what fails here
 set -eu
 [ -n "${DOOR:-}" ] || { echo "It installs into \$HOME: run it behind check/door.py" >&2; exit 1; }
 root=$(cd "$(dirname "$0")/.." && pwd) at=$HOME/at; tree=$at/tree k=$at/furb-k furb=$HOME/.local/bin/furb
@@ -14,7 +14,7 @@ packs() { python3 -B "$tree/release/make.py" join "$at/parts" "$at/run$1" "file:
 mkdir -p "$at/bin" "$k" "$HOME/.furb/home/kits"
 git config --global user.name a; git config --global user.email a@b.c; git config --global url."$tree".insteadOf https://github.com/uael/furb.git
 git clone -q --shared "$root" "$tree"; git -C "$tree" checkout -q -B main; cp "$root"/release/*.* "$tree/release"
-sed -i.bak 's/^twice = .*/twice = play.play/; s/OVER\.replace/OVER.split("\\n\\n")[0].replace/' "$tree/release/ready.py"  # one story, once, shows it as well as four
+sed -i.bak 's/^twice = .*/twice = play.play/; s/OVER\.replace/OVER.split("\\n\\n")[0].replace/; s/sleep 6;/sleep 2;/' "$tree/release/ready.py"  # one story shows it as well as four
 commits "$tree" "What lies open"
 parts
 printf '%s\n' '#!/bin/sh' "cd $at" 'case "$*" in *status=success*) cat green ;; api*) cat reds 2> /dev/null || : ;; *) cp -R "run$3" tree/target/ready/out ;; esac' > "$at/bin/gh"; chmod +x "$at/bin/gh"
