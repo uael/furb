@@ -1284,6 +1284,7 @@ def goes_to(id, back=False):
   """Show another session. back says that he goes one of the ways of ways.py."""
   if id == view.id or not id: return
   first, words_ = not view.id, show("left") if is_removed() else ""
+  if keys.on == "Sessions": keys.on = ""  # it led him there, by a press beside it too
   if not first: keeps_state()
   if is_removed(): drops(view.id)
   elif not back and not first: view.was.append(stood())

@@ -457,7 +457,7 @@ def on_its_way(hand):
   """The key up brings back a message on its way, and a pause counts until its program ends."""
   h = hand(); h.state(read=0); h.deaf = True; h.sends("Later"); h.key("up", "up"); assert not h.draft; h.links(); assert h.draft == "Later" and len(h.of("back")) == 1, h.said
   for late in (True, False):
-    h = hand(); h.deaf = late; h.key("ctrl+z"); late or h.begin("run", "pause()", "@ada"); h.key("ctrl+z"); late and h.links(); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"], h.said
+    h = hand(); h.deaf = late; h.key("ctrl+z"); late or h.begin("run", "pause()", "@ada"); h.key("ctrl+z"); late and h.links() or h.begin("run", "resume()", "@ada"); late or h.key("ctrl+z"); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"] + ["pause()"] * (not late), h.said
 
 @law((INPUT, "* (long_so or unsure())", "* unsure()"), (INPUT, "(named_so.rows if low or long_so else fit + 1)", "0"), (INPUT, "or named_so.open ", ""))
 def held_open(hand):
@@ -937,6 +937,11 @@ def no_kit_pause(hand):
   acts("pause", h.begin("run", "pause()", "@ada", "")); assert h.page.count("You paused") == 1, h.page
   h = hand(); acts("stop", h.begin("run", "stop()", "furb", "")); h.sees(no=["stopped"])
 
+@law((INPUT, 'those += [""] * any(', "those += [] * any("))
+def still_pauses(hand):
+  """The program of a pause can outlive the furb that began it, and the session then names nothing that is held: it is paused all the same, and /resume lets it go on."""
+  h = hand(); h.begin("run", "pause()", "@ada", ""); h.rest(); h.sends("/resume"); assert [one["code"] for one in h.of("run")] == ["resume()"], (h.of("run"), h.page)
+
 @law((INPUT, ' " * (len("Preparing") - len(word_))', '"'), (INPUT, ' " ", "', ' "", "'))
 def foot_still(hand):
   """What the foot offers keeps its place while the word before it goes from Thinking to Working and gets its seconds."""
@@ -944,7 +949,7 @@ def foot_still(hand):
   one = h.begin("reply"); h.rest(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); h.rest(0.1); works = keys_(); h.rest(3); counts = keys_()
   assert "Thinking" in thinks[0] and "Working" in works[0] and re.search(r"\d+s", counts[0]) and len({thinks[1], works[1], counts[1]}) == 1, (thinks, works, counts)
 
-@law((WORK, " and (b.lasted >= 0.3 or again(0.3))", ""), (PARTS, " and (b := awaited(s.talk)) and (me.now - b.at >= 0.5 or again(0.5))", ""), (SIDE, 'is_his(x) and x.row > s["row"]', "False"))
+@law((WORK, " and (b.lasted >= 0.3 or again(0.3))", ""), (PARTS, ' if (b := awaited(s.talk)) and (me.now - b.at >= 0.5 or again(0.5)) else ""', ""), (SIDE, 'is_his(x) and x.row > s["row"]', "False"))
 def no_blink(hand):
   """What is over in a moment lights no line and puts no word over a draft. What he said is work before the state of the session knows of it."""
   lit = lambda: "live" in [one[1].get("fill") for one in nodes(h.tree, "t")]
@@ -1007,6 +1012,24 @@ def calls_him(hand):
   h.begin("bash", "make"); h.ends(h.sessions["main"]["runs"][-1]["name"]); h.rest(6); assert len(called()) == 1, called()
   works("It is open"); h.rest(); h.step(["focused", "1"]); works("It is shut"); h.rest(6); assert called()[1:] == ["furb is done: It is shut"], called()
   h.step(["focused", "1"]); h.step(["focused", ""]); h.state(does="works", last=h.now, why="Not logged in"); h.rest(6); h.rest(6); assert "main cannot go on: Not logged in" in called()[-1], called()
+
+@law((RESTS, "(unsent() or ", "("), (RESTS, " or not held_now() and (", " or ("), (RESTS, " or unheard()", ""), (RESTS, 'a.kind == "reply" and ', ""))
+def calls_late(hand):
+  """What he sent is work until its answer, though the window never saw it run: he is called for its end once a cut link stands again, and not before a slow reply began. A word to a paused session is none."""
+  for held, quick in ([], True), ([], False), ([""], True):
+    h = hand(); h.state(held=held, does="paused" if held else "rests"); hears = h.hears; h.step(["lost", ""]); h.deaf = True; h.sends("Paint it"); h.step(["focused", ""]); h.rest(3)
+    called = lambda: [one["notify"] for one in h.asked("act") if "notify" in one]; h.makes("said", who="@ada", about="", text="Paint it", ask="", key=h.own["on_way"]("say")[0]["key"])
+    h.hears = lambda line: [{"kept": {"key": line["key"], "row": h.row - quick}}] if line["do"] == "say" else hears(line)
+    if not quick: h.links(); h.ends(h.begin("bash", "ls"), []); h.makes("told", name="first", text="# This folder"); h.tells(); h.rest(6); h.rest(6); assert not called(), called()
+    h.makes("call", name="reply#", kind="reply", by="", line=None, words=["", 0, ""]); h.speaks("The roof is blue", by=f"reply{h.row}"); h.makes("ended", name=f"reply{h.row - 1}", error="", value=None, code=None, fails=False, stopped="", lines=0, gone=0, who=""); h.sessions["main"]["said"] = {"who": "main", "text": "The roof is blue", "at": h.now}
+    if quick: h.links()
+    else: h.tells(last=3); h.state()
+    h.rest(6); h.rest(6); assert called() == ["furb is done: The roof is blue"] * (not held), (held, quick, called())
+
+@law((WINDOW, 'if keys.on == "Sessions"', "if 0"))
+def leaves_the_list(hand):
+  """The list of the sessions is over once he goes to one of them by a press beside it too: it lies over no talk to which he comes back."""
+  h = hand(); h.goes("blue"); h.sends("/sessions"); h.shows("Search sessions"); h.goes("main"); h.goes("blue"); h.sees(no=["Search sessions"])
 
 @law((RESTS, " offered[1]()", ""), (RESTS, " draft.text or", ""), (INPUT, 'or now_of(in_view())[0] == "works"', ""))
 def twice_esc(hand):

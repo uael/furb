@@ -894,6 +894,7 @@ def held_now(): return held_of(in_view())
 def held_of(s):
   """What he paused in a session, once all that he sent has come: `""` is all of it. A mode of a kit stands in `held` too, with no number."""
   those = [name for name in (talks[s["id"]].state.get("held", ()) if s.get("id") in talks else ()) if not name or name[-1].isdigit()]
+  those += [""] * any(a.code == "pause()" for a in running(talks.get(s.get("id"))) if a.kind == "run")  # its program can outlive the furb that began it
   for one in unsent() if s.get("id") == view.id else ():
     if one.sort in ("pause", "resume"): those = [each for each in those if each not in (one.names or [""])] + (one.names or [""]) * (one.sort == "pause")
   return those

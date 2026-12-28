@@ -264,7 +264,8 @@ last = '''client window 1 | What runs and what waits for him stands last with th
 model say("""row\n""" * 90)
 model await bash("sleep 61.6")
 go
-see row
+see row row row
+see Done
 send Paint it
 see sleep 61.6
 sent Two
@@ -295,11 +296,20 @@ read Later or now
 once heard: Later'''
 chain = '''client window 5 | When an agent waits for one that waits, its row names what holds it up at the end of the chain, and a press leads there
 begin two
+model await bash("sleep 367.1")
+in two: say Count the doors
+log two 'began bash.*sleep 367.1'
 model v = await ask(str, "Which color?", "two")
-model await bash("sleep 67.1")
-go
-see two
-see sleep 67.1'''
+in main: say Go
+# Asked beside its command, it runs one more in place of an answer
+model await bash("sleep 368.1")
+# So narrow no side shows, where a press on a name leads there too
+open 80x40
+holds/40 furb log two | grep 'began bash.*sleep 368.1'
+see two, which waits for sleep 367.1
+press two
+see Count the doors
+see sleep 367.1'''
 
 [sees-why]
 below = '''client window 1 | Where the agent works below the folder of the session each file that it changed counts once, what waited for its rules has no row, and a test that failed before the repair is no failure
@@ -557,16 +567,19 @@ holds test $(furb log main | grep -c "began reply") = 1
 say Well
 read/30 It is paused, so'''
 key = '''client window 3 | One key holds the agent that he looks at and lets it go on, and a row beside the input names what that key brings back
-model await bash("sleep 2.1")\nsay("went " + "on")
+model await bash("while [ ! -e go ]; do sleep 0.1; done")\nsay("went " + "on")
 go
-see sleep 2.1
+see while
 key ctrl+z
 see paused
 see go on
-wait 2.5
+holds furb log main | grep 'pause()' && touch go
+# What its program would say next is no word of the agent yet
+see said once you resume the agent
 holds/1 ! furb log main | grep "went on"
 key ctrl+z
-see went on'''
+see went on
+gone A draft'''
 
 [stops]
 compact = '''engine real 8 | A stop of a person ends also what furb itself asks the agent, such as what stays of its past, and no reply is paid before he speaks
@@ -1218,7 +1231,8 @@ names = '''choose window 2 | A number that he types lights the answer that it na
 model v = await choose("Which door?", {"red": [50, "It is warm", "a red door"], "green": [40, "It is calm", "a green door"]})\nsay("so " + v)
 model v = await choose("Which one goes?", {"blue": [50, "It is old", "a blue door"], "pink": [40, "It is new", "a pink door"]}, his="It is gone for good")\nsay("then " + v)
 go 100x45
-see Which door?
+# Its words stand in the program before the question comes
+see Type your own answer
 wait 1
 type 2
 see with “green”
@@ -1925,42 +1939,48 @@ kill link
 $ log=$(ls ../h/sessions/*/log | head -1); for one in ../h/sessions/*/log; do sqlite3 $one "pragma wal_checkpoint(truncate); pragma user_version = 99"; done; cat ../h/sessions/*/log | cksum > was; furb ask one "What is it?"; furb log one; sqlite3 $log "pragma wal_checkpoint(truncate)"; cat ../h/sessions/*/log | cksum | diff - was && echo "it is as it was"
 see version 99
 see it is as it was'''
-drafts = '''client window 9 | Two windows of one person keep both drafts
+drafts = '''client window 9 | Two windows of one person keep both drafts, each for its session
+begin blue
+begin red
 open
-see kits ▾
-open
-see kits ▾
-window 1
+see blue
+wait 1
+press blue
+see to blue
 type first words
-see first words
-window 2
+open
+see to red
 type second
 see second
 wait 1
 kill all
 open
-see kits ▾
-wait 2
 see second
-key up
-see first words'''
+gone first words
+press blue
+see first words
+gone second'''
 drafts-apart = '''client window 9 | What he wrote in two windows while neither had a link is all there in the next one: the newer draft, and the other one key up from it
 open
 see kits ▾
 open
 see kits ▾
-kill link
+$ (python3 -c 'import fcntl, os, time; open("asks", "w"); fcntl.flock(os.open("../h/lock", os.O_RDWR), 2); open("held", "w"); [time.sleep(0.1) for _ in iter(lambda: os.path.exists("go"), True)]' > /dev/null 2>&1 &); until test -e asks; do sleep 0.1; done; for n in $(seq 99); do kill -9 $DAEMON; sleep 0.2; test ! -e held || break; done
+holds/1 test -e held
 window 1
 type first words
 see first words
 window 2
+gone first words
 type second
 see second
 wait 1
 kill all
+$ touch go
 open
 see kits ▾
 see second
+gone first words
 key up
 see first words'''
 closes = '''core real 9 | What a client says before he closes is heard to its end, also by a session that still opens
