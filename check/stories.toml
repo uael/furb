@@ -578,8 +578,8 @@ holds furb log main | grep 'pause()' && touch go
 see said once you resume the agent
 holds/1 ! furb log main | grep "went on"
 key ctrl+z
-see went on
-gone A draft'''
+gone A draft
+see went on'''
 
 [stops]
 compact = '''engine real 8 | A stop of a person ends also what furb itself asks the agent, such as what stays of its past, and no reply is paid before he speaks
@@ -3270,8 +3270,9 @@ kill daemon
 said Still one'''
 rename = '''engine window 5 | /rename gives a session a name that stands through each restart, and none made by itself takes its place
 open
+see What
 send /rename blue moon
-see blue moon
+see to blue moon
 kill daemon
 holds/9 furb sessions | grep "blue moon"'''
 no-folder = '''core real 7 | A session begun with no folder has a place of its own for its files, and he can open it
@@ -4907,7 +4908,7 @@ type echo
 see/2 echo 200k context
 press echo
 send Bare words
-see Done
+holds/20 furb log main | grep 'began say.*Bare words'
 gone heard: Bare words
 holds grep '^model = .*echo' $FURB_HOME/furb.toml'''
 fault = '''client window 9 | At a fault that no new try mends a press beside it leads to another model, and the agent goes on
@@ -6443,11 +6444,12 @@ see scripted/echo
 see ▕ /model
 key esc
 key ctrl+c
+gone scripted/echo
 type /mdl
 see /model
 key down enter
-see ▕ /model
 see scripted/echo
+see ▕ /model
 key enter
 see Type to filter
 key esc
@@ -7618,7 +7620,7 @@ open 150x50
 # Behind a bare @ the file that the agent changed last stands first
 model await write("docs/a.md", "a door")\nrecap = 3\nsay("Written")
 send Write it
-see/9 Done
+see Done
 type @
 see ≡ docs/a.md ◧ docs/ ◧ src/ ≡ a.py ≡ door.png
 key down
@@ -7701,7 +7703,7 @@ see Opens it in $EDITOR
 key down
 see See what each kit does, and turn it on or off
 wheel down 1
-see Change the folder that the agent works in
+unlike Change the folder that the agent works in | Hide the sidebar
 type recap
 key tab
 see Type a value, then press enter
