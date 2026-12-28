@@ -44,7 +44,7 @@ the kit that says so once more (40) was a second answer to where it stands. A ki
 person turned off stays off, also when another one asks for it. A provider of models
 answers only while its kit is on.
 
-**A kit of a release goes on working** (85). A version of the interface that a kit names (40): the old one then lives beside the new one for ever. Kits of nine hours and 500 commits before lost 3 of 115 scenes, each by what the scene itself took from the inside of another kit. Nothing plays the kits of an older release on the engine of now yet: once there is a release, that check is wanted again.
+**A kit of a release goes on working** (85). A version of the interface that a kit names (40): the old one then lives beside the new one for ever. Nothing plays the kits of an older release on the engine of now yet: once there is a release, that check is wanted again.
 
 ## What comes from elsewhere
 
@@ -59,9 +59,6 @@ What other harnesses have, by the lists of pages of Claude Code and Codex, and w
 
 | They have | Here | Weight |
 |---|---|---|
-| Work on a schedule, such as `/loop` | The kit `schedule`. What needs no model is a def, which costs none | done |
-| A goal, which goes on until a judge says that it is met | The kit `tasks`: `/goal cargo test` goes on until that command ends well, and no model judges it | done |
-| A plan mode, in which nothing is changed before a person agrees | The kit `plan-mode`: ctrl+t or `/plan`, and the agent thinks and answers alone until he takes it back | done |
 | Errors of a language server after an edit | A command of the project, which the agent runs | 45 |
 | A library | `furb ask` and `furb say` in a script, the socket whose lines `crates/furb-protocol` holds, or ACP from any other language through `editor.py` of the kit `acp`. A file of `uael/furb-clients` runs `furb` and links nothing | done |
 | Bots on pull requests, and machines in a cloud | Nothing: they are services of a company | 15 |

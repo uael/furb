@@ -12,7 +12,7 @@
 | A kit adds its own by `@draws("begins")`, each a row, and it stands only for who is alone. So `providers` offers the kit that asks a program of this machine | 88. Each kit adds to `welcome` (50): it does not know who is alone, and the row stood there for who works |
 
 - The rows stand right below the question, above the sessions to go on with: a session that came into that list, such as the demo itself, pushed them down between his look and his press, and the press went to a sign-in.
-- What a kit adds to `welcome` pushes the input down: at 30 rows one too many folded the top into `2 more rows`, and only a scene of another kit was red for it. Look at the page at 70x28 after a change of its height.
+- What a kit adds to `welcome` pushes the input down: look at the page at 70x28 after a change of its height.
 - A kit that goes on or off begins what each window knows anew, so what a page says of the accounts can be wrong for a second: `alone()` says nothing before `given("models", 60)` came.
 - A command and its answer are rows of the talk too: once somebody chose a model first, the offers are away, since they stand only while `page()` is empty. What furb tells the agent alone, as `You are main`, is in `view.talk.log` and no row of the page: a test on that log hid the offers from everybody.
 

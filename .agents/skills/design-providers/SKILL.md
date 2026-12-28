@@ -18,13 +18,12 @@ Where the effort of a model stands, such as `high` in `opus/high`:
 |---|---|---|
 | **At the end of the name, with the efforts of each model in what `ask.py models` tells, and `named` of `kits/providers/ask.py` splits both for every maker** | 88 | One truth for `/model`, `/effort`, a task and a setting. A wrong one is refused before the ask, with those that fit, and the window offers them. |
 | A state of its own beside the model | 64 | Each place that names a model, such as a copy, a task and a record, needs a second word. |
-| Each program parses the name, as before | 40 | Three programs held three rules, no window could offer an effort, and a wrong one failed only at the provider. |
 
 What fails begins with its class. The program itself waits for a reset, a busy host, a lost network, a hung reply, a login or a Claude Code
 that updates itself, so a kill of the daemon cuts no wait, and another model ends it. `too long`, `too much` and `refused` end the ask. What only a person can end, the class `person` in `kits/providers/common.py`, is a wait too: its line says what is missing and what ends that, such as `/login`, and it goes on once that is there or another model is taken. Refused: a question to a person (20), as `design-agent` says.
 A silent link and a host that is gone end their reason in `/ask_again`. That press writes one file, at which each ask of the machine looks while it waits (86). That the agent cancels its reply (60) loses the half that came, and that only a new word of his ends the wait (50) makes him say something. A network that comes back or another address of the machine does the same with no press. For its first sign a link has 4 times `quiet`: of 754 replies none took over 43 s. A thought has the time of `stall`, and once words came the link has twice `quiet`: of 11,206 replies none was silent there for over 30 s. A server of his own can think with no sign, so `openai.py` gives an empty line before it asks.
 A reply that was cut before its first line is asked again by the program too. One that was cut after it ends with the class `cut`: what ran, ran, and the agent is asked again with that in its past, and with the half that never ran as a comment, so no text is taken back and no statement runs twice. Three cuts in a row once stopped a task and asked a person, so a change here is played with three.
-A wait because a host gives no answer at all says `down` in its line, the moment since when, one and the same for all asks of this machine (88): by it one row can stand for all agents, with the next try. The program keeps that moment in `$FURB_HOME/providers/down` until an answer comes, and names it in the words of the line, which is what the window shows now. A reply that was cut says none, since the host did answer. A limit says its end there, rounded to ten minutes (85), since two answers of one host name it a second apart and made two rows.
+A wait because a host gives no answer at all says `down` in its line, the moment since when, one and the same for all asks of this machine (88): by it one row can stand for all agents, with the next try. The program keeps that moment in `$FURB_HOME/providers/down` until an answer comes. A reply that was cut says none, since the host did answer. A limit says its end there, rounded to ten minutes (85), since two answers of one host name it a second apart and made two rows.
 When the accounts, their order, the credits or the fallback change, a reply that waits is asked again with them (80), since an ask holds the settings of its start.
 **One program holds these rules, and a maker beside it only translates** (84, against a whole program for each maker, 40): of eight faults that a reader found in the three programs of before, six stood repaired in one and not in another. `kits/providers/check.py` plays each of its cases with a stand-in for each maker that can meet it.
 
@@ -61,7 +60,7 @@ A task that cannot be done ends with `answer(Refused(why))`:
 
 | Option | Weight | Why |
 |---|---|---|
-| **The call `answer` holds the reason in place of a value** | 85 | Who asked raises it, as each call that fails. An older engine sends none, and nothing changes. |
+| **The call `answer` holds the reason in place of a value** | 85 | Who asked raises it, as each call that fails. |
 | A call of its own | 60 | Each reader of `answer` would need a second one. |
 | The reason inside the value | 0 | A value can look like it. |
 
@@ -77,5 +76,4 @@ length of the text (45), since the thinking stands in no text.
 
 - A reply that its provider lost after a statement ran ends there, and the model hears that what stands above did run (92). To run the new text too (0) made one program of two. To hold back each statement until the reply is whole (35)
   gives up streaming for a rare fault.
-- A play of `kits/providers/check.py` cuts a path from its end: `path.replace("_a", "_d")` also changed the random name of the folder, and one of some 200 runs was red for nothing.
 - Where a reply is the call of a tool, only what the program gave is its result. What a person says and what somebody asks follow as a message of the user (95): a model takes a result as data, and gpt-6-luna went on as before in 8 of 8 tries when a person changed the plan there, and followed him in 7 of 8 behind it.
