@@ -27,7 +27,7 @@ A struct with many fields that each method may change is one large variable. Cut
 ## 3. Who may change it, and when?
 
 - Let the value itself be the permission, and no flag. A session steps once at a time, since `Act::Step` takes its `Body` along and `Happened::Stepped` brings it back.
-- A change is one plain `fn` that waits for nothing. It takes what happened and the time as values, and gives what must follow as values, as `Core::happens` and `Core::acts` do. So a test plays any order of events with no process and no clock.
+- A change is one plain `fn` that waits for nothing. It takes what happened and the time as values, and gives what must follow as values, as `Core::happens` and `Core::acts` do.
 - What can fail comes first, then the commit, then the fields, then the effects, as in `commit` of `crates/furb-daemon/src/work.rs`. A kill behind the commit loses nothing, since the next start finds the calls open.
 - A thread that must ask whether it may still go on gets no shared flag. The owner holds an `Arc<()>` and lends a `Weak` of it: to drop the first is the stop, and `strong_count() == 0` hears it.
 - A stop is two facts: that it was asked, and that nothing of the work runs any more. With one fact, a stop that a kill meets half way is either lost or told too early.
