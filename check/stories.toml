@@ -1352,6 +1352,7 @@ in-words = '''client window 9 | The list says for which session one waits and wh
 model say("Done.")
 say Go
 open 160x40
+see Done
 begin kid
 begin two
 $ furb run kid 'pause()'; furb run two "ask(str, 'Which file?', 'kid')"
