@@ -31,7 +31,7 @@ No text of someone else is ever removed: it goes back to its place, or gets the 
 ## What a session owes a machine that fails
 
 - **The texts with which an agent began** stand in its log, and a snapshot is only a cache that is made again (92; 30).
-- **A disk that is nearly full**: under 1 GiB people are told, and again only after it had twice that. Under 64 MiB nothing new begins, and all goes on by itself once there is room (`room` in `crates/furb-daemon/src/site.rs`; 88; to end the daemon 35). A supervisor waits for room to write the end of its command (85).
+- **A disk that is nearly full**: under 1 GiB people are told, and again only after it had twice that. Under 64 MiB nothing new begins, and all goes on by itself once there is room (`room` in `crates/furb-daemon/src/site.rs`; 88; to end the daemon 35). A supervisor waits for room to begin its command and to write its end, and a step waits for room to go into the log (85). macOS refuses even an empty new file there and Linux gives it, so only a Mac shows such a fault.
 - **A command that fills it** ends past 1 GiB, or past 16 MiB with under 128 MiB left (86; no look at the disk 55).
 - **Folders of ended jobs** go once the log holds their end, but the last 64 of a session with 256 MB together, the last 4 whatever they hold, and one of which a part still runs (`crates/furb-daemon/src/tidy.rs`; 85; none kept 30: nobody finds a fault afterwards).
 - **A home that was moved or deleted** ends its daemon, and the next start serves what stands there (88; to write its log out again 40).

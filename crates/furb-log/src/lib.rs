@@ -10,10 +10,10 @@
 
 pub use furb_machine::{Fault, Result};
 
-use furb_machine::{At as _, files::{digest, there}};
+use furb_machine::{At as _, files::{digest, room, there}};
 use rusqlite::{CachedStatement, Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params};
 use serde_json::{Value, json};
-use std::{fs, ops::RangeInclusive, path::{Path, PathBuf}};
+use std::{fs, mem, ops::RangeInclusive, path::{Path, PathBuf}, thread, time::Duration};
 
 /// The letters `furb`, as the `application_id` of the file, so no file of another program is taken for a log.
 const FURB: i32 = i32::from_be_bytes(*b"furb");
@@ -124,20 +124,33 @@ impl Log {
   /// Keeps some steps at once, with what the session is and how it stands after them, so that a log alone is enough to have it back.
   ///
   /// With `sync` it returns once the disk itself holds them, so whatever follows from them can begin. Without it a loss of power can take them, and a kill not.
+  ///
+  /// While the disk is full it waits for room.
   pub fn record(&mut self, steps: &[Step], stands: &str, sync: bool) -> Result<()> {
+    let mut full = true;
+    loop {
+      match self.puts(steps, stands, sync) {
+        // A step whose last page was written, and whose sync failed, can stand once the log is opened anew. Only the same step over it is sure.
+        Err(why) if mem::replace(&mut full, room(&self.path)? < 64 << 20) && matches!(why.sqlite_error_code(), Some(ErrorCode::DiskFull | ErrorCode::SystemIoFailure)) => thread::sleep(Duration::from_millis(500)),
+        got => return Ok(got?),
+      }
+    }
+  }
+
+  fn puts(&mut self, steps: &[Step], stands: &str, sync: bool) -> rusqlite::Result<()> {
     self.db.pragma_update(None, "synchronous", if sync { "full" } else { "normal" })?;
     let to = self.db.transaction()?;
     {
       let mut put = to.prepare_cached("insert into log(row, at, cause, key, by, line, kind, said) values(?, ?, ?, ?, ?, ?, ?, ?)")?;
       for step in steps {
         for one in [&step.event].into_iter().chain(&step.calls) {
-          let said = if one.kind() == "begin" { one.said.iter().map(|word| apart(word, &to)).collect::<Result<Vec<_>>>()? } else { one.said.clone() };
-          put.execute(params![one.row, one.at, one.cause, one.key, one.by, one.line, one.kind(), serde_json::to_string(&said)?])?;
+          let said = if one.kind() == "begin" { one.said.iter().map(|word| apart(word, &to)).collect::<rusqlite::Result<_>>()? } else { one.said.clone() };
+          put.execute(params![one.row, one.at, one.cause, one.key, one.by, one.line, one.kind(), Value::Array(said).to_string()])?;
         }
       }
       to.prepare_cached("insert or replace into stands(one, said) values(1, ?)")?.execute([stands])?;
     }
-    Ok(to.commit()?)
+    to.commit()
   }
 
   /// What [`Self::record`] was given last for the session.
@@ -266,7 +279,7 @@ impl Log {
   }
 
   /// Keeps a text of furb by its digest, which it gives, so that a past plays on the text with which it was lived.
-  pub fn keep(&self, text: &str) -> Result<String> { keep(&self.db, text) }
+  pub fn keep(&self, text: &str) -> Result<String> { Ok(keep(&self.db, text)?) }
 
   /// A text that [`Self::keep`] kept.
   pub fn text(&self, sha: &str) -> Result<String> {
@@ -342,18 +355,18 @@ pub fn damage(path: &Path) -> Result<Option<String>> {
 /// The row of a call by its name, as 12 for `bash12`.
 pub fn row_of(name: &str) -> Option<i64> { name.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().ok() }
 
-fn keep(db: &Connection, text: &str) -> Result<String> {
+fn keep(db: &Connection, text: &str) -> rusqlite::Result<String> {
   let sha = digest(text.as_bytes());
   db.prepare_cached("insert or ignore into text(sha, text) values(?, ?)")?.execute([&sha, text])?;
   Ok(sha)
 }
 
 /// A word in which each long text is named by its digest.
-fn apart(word: &Value, to: &Connection) -> Result<Value> {
+fn apart(word: &Value, to: &Connection) -> rusqlite::Result<Value> {
   Ok(match word {
     Value::String(text) if text.len() > LONG => json!({ APART: keep(to, text)? }),
-    Value::Array(all) => all.iter().map(|one| apart(one, to)).collect::<Result<_>>()?,
-    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((format!("{name}{}", if name.starts_with(APART) { " " } else { "" }), apart(one, to)?))).collect::<Result<_>>()?),
+    Value::Array(all) => all.iter().map(|one| apart(one, to)).collect::<rusqlite::Result<_>>()?,
+    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((format!("{name}{}", if name.starts_with(APART) { " " } else { "" }), apart(one, to)?))).collect::<rusqlite::Result<_>>()?),
     word => word.clone(),
   })
 }

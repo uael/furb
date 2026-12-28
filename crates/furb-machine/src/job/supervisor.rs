@@ -1,6 +1,6 @@
 //! The supervisor: the whole life of the process that runs one command and writes down how it ended.
 
-use crate::{files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}};
+use crate::{base::opened, files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}};
 use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Signal, kill_process_group, setsid}};
 use std::{collections::BTreeMap, fs::{self, File}, io::{self, Write as _}, os::unix::{fs::{FileExt as _, MetadataExt as _}, process::{CommandExt as _, ExitStatusExt as _}}};
 use std::{path::{Path, PathBuf}, process::{self, Child, Command, Stdio}, sync::mpsc::{self, Receiver, RecvTimeoutError}, thread::{self, JoinHandle, sleep}, time::{Duration, Instant, SystemTime}};
@@ -30,15 +30,13 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
   goes_first();
   let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
   let began = folder.join("claim").exists();
-  let claim = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(folder.join("claim"))?;
+  let claim = roomy(|| opened(&folder.join("claim")))?;
   roomy(|| claim.write_all_at(&process::id().to_le_bytes(), SUPERVISOR))?;
   if !began {
     roomy(|| claim.write_all_at(&claim.metadata()?.ino().to_le_bytes(), OWN))?;
   }
   let (how, code) = if began {
     adopted(folder, &claim, &spec)?
-  } else if folder.join("stop").exists() {
-    (How::Stopped, 0)
   } else {
     started(folder, &claim, &spec)?
   };
@@ -192,7 +190,7 @@ fn full(folder: &Path) -> io::Result<bool> {
 }
 
 /// Does it again while the disk has no room.
-pub fn roomy(work: impl Fn() -> io::Result<()>) -> io::Result<()> {
+pub fn roomy<T>(work: impl Fn() -> io::Result<T>) -> io::Result<T> {
   loop {
     match work() {
       Err(why) if why.kind() == io::ErrorKind::StorageFull => sleep(GRACE),
@@ -208,9 +206,10 @@ fn gone(folder: &Path, claim: &File) -> io::Result<bool> {
 }
 
 fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
-  let out = open(folder, "out")?;
-  let mut child = match spawned(folder, spec, &out, claim.try_clone()?) {
-    Ok(child) => child,
+  // It can wait long for room, so each try looks for a stop first.
+  let mut child = match roomy(|| if folder.join("stop").exists() { Ok(None) } else { spawned(folder, spec, claim.try_clone()?).map(Some) }) {
+    Ok(Some(child)) => child,
+    Ok(None) => return Ok((How::Stopped, 0)),
     Err(why) => {
       // The system says of neither the program nor the folder which of them is missing.
       let program = spec.program.first().map_or("", String::as_str);
@@ -221,8 +220,7 @@ fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
       } else {
         format!("{program}: {why}\n")
       };
-      let said = if spec.apart { open(folder, "err")? } else { out };
-      roomy(|| (&said).write_all(why.as_bytes()))?;
+      roomy(|| open(folder, if spec.apart { "err" } else { "out" })?.write_all(why.as_bytes()))?;
       return Ok((How::Failed, 127));
     }
   };
@@ -372,16 +370,17 @@ fn signalled(leader: Option<Leader>, signal: Signal) -> io::Result<bool> {
 }
 
 /// Starts the command. It writes its own id into the claim before its program begins, so no kill leaves a command that nobody can find.
-fn spawned(folder: &Path, spec: &Spec, out: &File, claim: File) -> io::Result<Child> {
+fn spawned(folder: &Path, spec: &Spec, claim: File) -> io::Result<Child> {
   let [program, words @ ..] = spec.program.as_slice() else { return Err(io::Error::other("no program is named")) };
   let mut command = Command::new(program);
   command.args(words).current_dir(&spec.cwd).envs(spec.env.iter().map(|(k, v)| (k, v))).env(MARK, folder).process_group(0);
   if !spec.apart { // a program of a kit stays small too
     command.env_remove("MallocSpaceEfficient");
   }
+  let out = open(folder, "out")?;
   let said = if spec.apart { open(folder, "err")? } else { out.try_clone()? };
   let given = there(File::open(folder.join("stdin")))?.map_or_else(Stdio::null, Into::into);
-  command.stdin(given).stdout(out.try_clone()?).stderr(said);
+  command.stdin(given).stdout(out).stderr(said);
   let own = move || claim.write_all_at(&process::id().to_le_bytes(), GROUP).map(|()| drop(fs::write(FIRST.0, FIRST.1)));
   #[expect(unsafe_code, reason = "no safe call does anything between the birth of a process and its program")]
   // SAFETY: it asks for its id and writes some bytes into two files, by system calls alone that take no lock and no memory.

@@ -14,7 +14,7 @@
 //! Beside the folder a file with the name of the job and `.held` says that somebody paused it: its processes are halted, and its time
 //! stands still. It can stand there before the folder does.
 
-use crate::{files::there, held, job::{End, Peak, Supervisor, Spec, output::output, processes::{Kin, Leader, gb}}};
+use crate::{files::there, held, job::{End, Peak, Supervisor, Spec, output::output, supervisor::roomy, processes::{Kin, Leader, gb}}};
 use rustix::process::test_kill_process_group;
 use std::{fs::{self, File}, io::{self, Write as _}, os::unix::fs::FileExt as _, path::Path, process, sync::{Mutex, PoisonError}};
 
@@ -135,7 +135,7 @@ pub(crate) fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> {
 /// Waits for the end of a job. When its supervisor was killed, the next one goes on.
 fn ended(folder: &Path, supervisor: &Supervisor) -> io::Result<End> {
   for _ in 0..SUPERVISORS {
-    if let Some(end) = waited(folder, supervisor)? {
+    if let Some(end) = roomy(|| waited(folder, supervisor))? {
       return Ok(end);
     }
   }
