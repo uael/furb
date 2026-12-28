@@ -388,8 +388,9 @@ mod tests {
   #[cfg(target_os = "linux")]
   #[test]
   fn a_process_with_the_birth_of_another_start_of_the_machine_is_a_stranger() {
-    let own = Leader::of(rustix::process::getpid());
-    let since_start: u64 = std::fs::read_to_string("/proc/self/stat").unwrap().rsplit_once(") ").unwrap().1.split(' ').nth(19).unwrap().parse().unwrap();
+    use std::fs;
+    let own = Leader::of(super::getpid());
+    let since_start: u64 = fs::read_to_string("/proc/self/stat").unwrap().rsplit_once(") ").unwrap().1.split(' ').nth(19).unwrap().parse().unwrap();
     assert!(own.lives());
     assert!(!Leader { born: since_start, ..own }.lives());
   }
