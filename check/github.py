@@ -69,6 +69,7 @@ def main(words):
   words = [one for one in words if one[:6] not in ("--mac", "--all", "--time", "--alon", "--kill")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if bool(names) == whole: sys.exit(__doc__)
+  if not re.search(rf"github\.com[/:]{REPO}(\.git)?$", at := ran("git", "remote", "get-url", "origin").strip()): sys.exit(f"origin names {at}, where GitHub sees no push: git remote set-url origin https://github.com/{REPO}")
   if whole and not (paths or kills): sys.exit("No open file is named, so the last commit alone would play: name yours, as --all -- PATH ..")
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
   paths = given and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *given).split()[1::2]  # of a folder what is open in it
