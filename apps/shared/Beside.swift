@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// What stands beside the talk: the work as kits tell it, the accounts, and what fills the context.
 struct Aside: View {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters

@@ -47,13 +47,11 @@ struct Stands: View {
     }
   }
 }
-/// How long ago, in as few letters as a list has room for.
 func ago(_ at: Double, _ now: Date) -> String {
   let past = max(0, now.timeIntervalSince1970 - at)
   return past < 60 ? "now" : past < 3600 ? "\(Int(past / 60))m" : past < 86400 ? "\(Int(past / 3600))h" : "\(Int(past / 86400))d"
 }
 
-/// A question with its answers, each with what speaks for it and against it.
 struct Ask: View {
   let card: Card
   @Environment(Page.self) private var page
@@ -65,7 +63,6 @@ struct Ask: View {
       if !card.answers.isEmpty { VStack(spacing: 8) { each(card.answers) { row($0, $1) } } }
     }
   }
-  /// What speaks for it and against it, by the sign at the head of its line.
   private func sides(_ all: AttributedString) -> AttributedString {
     var all = all
     for (sign, ink) in [("\n+ ", Ink.good), ("\n- ", .bad)] {
@@ -76,8 +73,8 @@ struct Ask: View {
   }
   private func row(_ n: Int, _ answer: Card.Answer) -> some View {
     // A finger that scrolls or reads could answer: a phone marks a weighed one first, and a button below sends it. With no weights the answer is the button.
-    let plain = phone && !card.submits, on = !plain && (card.many ? card.marked.contains(n) : card.lit == n), sign = card.many ? (on ? "checkmark.square.fill" : "square") : (on ? "checkmark.circle.fill" : "circle")
-    return Button { if !phone || card.many || !on { page.says("click", "answer \(card.key) \(n + 1)") } } label: {
+    let on = card.many ? card.marked.contains(n) : card.lit == n && (page.behind || !phone || card.submits), plain = phone && !card.submits && !on, sign = card.many ? (on ? "checkmark.square.fill" : "square") : (on ? "checkmark.circle.fill" : "circle")
+    return Button { if !phone || card.many || !on { page.answers(n) } } label: {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
         if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).font(.system(size: letters.words + 2)) }
         VStack(alignment: .leading, spacing: 5) {
@@ -86,7 +83,7 @@ struct Ask: View {
           if on, let shows = answer.shows { Tree(node: shows) }
         }.font(.system(size: letters.words)).frame(maxWidth: .infinity, alignment: .leading)
       }.padding(12).contentShape(.rect)
-    }.buttonStyle(.plain)
+    }.buttonStyle(.plain).accessibilityValue(on ? "chosen" : "")
       .background(on ? Color.accent.opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
       .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.accent : .clear, lineWidth: 1.5) }
   }
@@ -94,7 +91,6 @@ struct Ask: View {
 
 /// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand, however he makes it.
 @MainActor final class Reads: NSObject {
-  /// Whether he reads the end, which then stays in sight.
   private(set) var follows = true
   /// Where furb brings him, until the page rests there. Then the first line at its upper edge that is still there keeps its place, whatever changes above it, and at another width. No row can lead: one can be taller than the window.
   private var led: Talk.Goes?
@@ -183,7 +179,6 @@ struct Ask: View {
     }
   }
   private func sizes(_ view: Scrolls) -> [CGSize] { [view.whole, view.sight.size] }
-  /// How far below what he sees the end is.
   private func short(_ view: Scrolls) -> CGFloat { view.whole.height - view.sight.maxY }
   private func stands(_ view: Scrolls) {
     let edge = view.sight.minY, all = view.inner

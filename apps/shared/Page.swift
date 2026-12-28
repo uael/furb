@@ -17,12 +17,10 @@ nonisolated struct Head: Hashable, Sendable {
     stands = .init(said["stands"]); first = said["first"].all.compactMap(Node.of)
   }
 }
-/// What stands beside the talk: what kits say of the work, and what fills the context of the session.
 nonisolated struct Beside: Hashable, Sendable {
   struct Kind: Hashable, Sendable { let name: String, size: Double, look: String }
   let work, cost: Node?, used, of: Double, kinds: [Kind]
   init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; kinds = said["kinds"].all.map { Kind(name: $0[0].words, size: $0[1].number, look: $0[2].words) }; cost = said.cost }
-  /// How much of it is used, from 0 to 1.
   var full: Double? { of > 0 && used > 0 ? used / of : nil }
 }
 nonisolated struct Account: Hashable, Sendable {
@@ -45,7 +43,8 @@ nonisolated struct Talk: Hashable, Sendable {
 }
 nonisolated struct Card: Hashable, Sendable {
   struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], shows: Node? }
-  let key, from, who, final, waits: String, lit: Int, many, free, ready, submits: Bool, ways: [Piece], tabs, asks: Node?, marked: Set<Int>, answers: [Answer]
+  let key, from, who, final, waits: String, many, free, submits: Bool, ways: [Piece], tabs, asks: Node?, answers: [Answer]
+  var lit: Int, ready: Bool, marked: Set<Int>
   init(_ said: Said) {
     key = said.key; from = said.from; who = said.who; final = said.final; lit = said.lit; tabs = said.tabs; ways = said.ways
     many = said.many; free = said.free; ready = said.ready; submits = said.submits; waits = said.waits; asks = said.asks; marked = Set(said["marked"].all.map(\.count))
@@ -61,7 +60,6 @@ nonisolated struct Item: Hashable, Sendable {
   let name, says: String, left, right: [Piece]
   init(_ said: Said) { name = said[0].words; left = .init(said[1]); right = .init(said[2]); says = said[3].words }
 }
-/// A part of a view: what stays at the top while its rows pass, and these.
 nonisolated struct Sect: Hashable, Sendable {
   let head: Node?, rows: [Node]
   init(_ said: Said) { head = Node(said[0]); rows = Node.merged(said[1].all.compactMap { Node($0) }) }
@@ -95,7 +93,6 @@ nonisolated struct Draft: Hashable, Sendable {
 
 /// One part of a line, read on the thread that reads lines, and what it then sets in the page.
 nonisolated struct Part: Sendable {
-  /// Its word, and the name behind it: of the head that of its session.
   let word, name: String, sets: @MainActor @Sendable (Page) -> Void
   init?(_ key: String, _ said: Said) {
     word = String(key.prefix { $0 != " " })
@@ -113,7 +110,7 @@ nonisolated struct Part: Sendable {
     case "newer": let one = [Piece](said); sets = { $0.newer = one }
     case "talk": let one = Talk(said); sets = { $0.takes(one) }
     case "row": let one: Node?? = said.stands ? .some(Node.of(said)) : nil; sets = { $0.rows.puts(one, id) }
-    case "card": let one = said.stands ? Card(said) : nil; sets = { $0.card = one }
+    case "card": let one = said.stands ? Card(said) : nil; sets = { $0.takes(one) }
     case "answered": let one = said.stands ? [Piece(said.who, "bold"), Piece(" answered first: ", "dim"), Piece(said.says)] : []; sets = { $0.answered = one }
     case "view":
       let one = said.stands ? Over(id, said) : nil
@@ -147,7 +144,6 @@ extension Dictionary where Key == String {
 
 /// What stands in one window. Each row of the talk and each session has a box of its own, so a change draws that one alone.
 @Observable final class Page {
-  /// The one in front, to which the menus speak.
   @ObservationIgnored static weak var front: Page?
   var projects: [Project] = []
   var head = Head()
@@ -187,9 +183,15 @@ extension Dictionary where Key == String {
   @ObservationIgnored private var late: [Part] = []
   /// What stood in the talk before a newer furb came, which gets its rows a few at a time: they stay until it has them. And where that one leads first, which is no act of his.
   @ObservationIgnored private var older: (rows: [String], goes: Talk.Goes, first: Talk.Goes?)?
-  @ObservationIgnored private var kept: (String, Int)?
-  /// How often he wrote. A draft that came back for an older one says nothing about what stands in the field now.
-  @ObservationIgnored private(set) var wrote = 0
+  @ObservationIgnored private var marked: Card?
+  var wrote: Int { draft.n }
+  /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back, as a command that it does not know.
+  private(set) var leaves: Draft?
+  /// That furb has not heard his last press, and what is done once it has.
+  private(set) var behind = false
+  @ObservationIgnored var settled: (() -> Void)?
+  /// What a newer furb hears before the draft that he wrote.
+  @ObservationIgnored var fresh: (() -> Void)?
   /// Where what a person types goes when nothing else has the keys.
   @ObservationIgnored var takesKeys: (() -> Void)?
   /// The place of what he seeks and looks at, once its words stand on the screen.
@@ -203,10 +205,16 @@ extension Dictionary where Key == String {
   @ObservationIgnored var held: String?
   var drops = false
   func holds(_ id: String?) { held = id; if let id = id ?? (pane != nil || finds != nil ? "Input" : nil) { says("holds", id) } }
-  /// Files that he dropped, pasted or chose, each as a thing of its own in his draft.
   func brings(_ files: [String]) { holds(nil); says("paste", files.map { $0.replacing(/[\s'"\\]/) { "\\" + $0.output } }.joined(separator: " ")) }
   func presses(_ name: String, in place: String?) { if place != nil { holds(place) }; says("click", name) }
-  /// To the next one that he seeks, wherever he writes.
+  /// A press on an answer, which shows at once, over a line that is away too. One that only marks he still sends.
+  func answers(_ n: Int) {
+    guard var one = card else { return }
+    if one.many { one.marked.formSymmetricDifference([n]); one.ready = !one.marked.isEmpty } else { one.lit = n; one.ready = true }
+    card = one
+    let line = ["click", "answer \(one.key) \(n + 1)"]
+    if one.submits { tells(line) } else { says(line[0], line[1]) }
+  }
   func seeks(older: Bool) { if let finds { says("holds", finds.id); says("key", older ? "enter" : "shift+enter") } }
 
   func says(_ words: Any...) { tells(words); if let what = words[0] as? String, what == "click" || what == "spans" { waits() } }
@@ -216,17 +224,26 @@ extension Dictionary where Key == String {
     if var line = try? JSONSerialization.data(withJSONObject: words) { line.append(10); sends?(line) }
   }
   /// How often he pressed something. What he strikes next waits until furb has heard it, and the field that it opens has the keys: for a second at most.
-  @ObservationIgnored private var pressed = 0
+  /// It begins at the time of now, since the window that a phone had before still tells the count of then.
+  @ObservationIgnored private var pressed = Int(Date.now.timeIntervalSince1970)
   @ObservationIgnored var holdsKeys = false
   @ObservationIgnored var letsKeys: (() -> Void)?
   @ObservationIgnored var again: (() -> Void)?
   func waits() {
-    pressed += 1; holdsKeys = true; tells(["heard", pressed])
+    pressed += 1; behind = true; holdsKeys = true; tells(["heard", pressed])
     Task { [n = pressed] in try? await Task.sleep(for: .seconds(1)); if n == pressed { lets() } }
   }
   func lets() { if holdsKeys { holdsKeys = false; letsKeys?() } }
-  fileprivate func heard(_ n: Int) { if n == pressed, !over.contains(where: { $0.list || $0.writes }) { lets() } }
-  func writes(_ text: String, _ at: Int) { wrote += 1; kept = (text, at); says("draft", text, at, wrote) }
+  fileprivate func heard(_ n: Int) {
+    if n != pressed { return }
+    behind = false
+    if let one = leaves { leaves = nil; if one.n < draft.n { drafts() } }
+    if !over.contains(where: { $0.list || $0.writes }) { lets() }
+    settled?()
+  }
+  func writes(_ text: String, _ at: Int) { draft.text = text; draft.at = at; draft.n += 1; if leaves == nil { drafts() } }
+  private func drafts() { says("draft", draft.text, draft.at, draft.n) }
+  func leave() { leaves = draft; says("key", "enter"); waits() }
 
   func hears(_ act: Act) {
     switch act {
@@ -246,7 +263,23 @@ extension Dictionary where Key == String {
     }
   }
   /// A page that comes to a window of before, as on a phone, goes on behind what was written there.
-  fileprivate func takes(_ one: Draft) { draft = one; if one.n >= wrote { wrote = one.n; kept = (one.text, one.at) } }
+  /// What he wrote since stays. Once furb took what he sent, only what he wrote behind that does.
+  fileprivate func takes(_ one: Draft) {
+    let mine = draft, was = one.text.isEmpty && one.n == leaves?.n ? leaves : nil
+    draft = one
+    if one.n < mine.n {
+      let rest = was.flatMap { mine.text.hasPrefix($0.text) ? String(mine.text.dropFirst($0.text.count).drop(while: \.isWhitespace)) : nil } ?? mine.text
+      draft.text = rest; draft.at = max(0, mine.at - mine.text.unicodeScalars.count + rest.unicodeScalars.count); draft.n = mine.n
+    }
+    if was != nil { leaves = nil; if one.n < mine.n { drafts() } }
+  }
+  /// A newer furb knows nothing of what he marked before it came, so it hears that once more.
+  fileprivate func takes(_ new: Card?) {
+    card = new
+    guard let was = marked, let new, new.submits, was.key == new.key else { return }
+    marked = nil
+    for n in new.many ? was.marked.symmetricDifference(new.marked).sorted() : was.lit < 0 || was.lit == new.lit ? [] : [was.lit] { answers(n) }
+  }
   fileprivate func takes(_ new: Talk) {
     let was = talk
     var one = new
@@ -265,9 +298,9 @@ extension Dictionary where Key == String {
     if again {
       let stay = Set(parts.filter { ["row", "session"].contains($0.word) }.map(\.name)), stood = talk.rows
       if !stood.isEmpty { older = (stood, talk.goes, nil) }
-      rows = rows.filter { stay.contains($0.key) || stood.contains($0.key) }; sessions = sessions.filter { stay.contains($0.key) }; over = []; sections = [:]; lists = [:]; card = nil; answered = []
+      rows = rows.filter { stay.contains($0.key) || stood.contains($0.key) }; sessions = sessions.filter { stay.contains($0.key) }; over = []; sections = [:]; lists = [:]; marked = card; card = nil; answered = []
     }
     for one in parts { one.sets(self) }
-    if again, wrote > 0, let kept { says("draft", kept.0, kept.1, wrote) }
+    if again { fresh?(); if wrote > 0 { drafts() }; if behind { waits() } }
   }
 }

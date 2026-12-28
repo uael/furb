@@ -44,10 +44,8 @@ struct Letters: Equatable {
   var words: CGFloat = phone ? 17 : 14, code: CGFloat = phone ? 13.5 : 12.5
   /// 96 letters, as eight of ten readers chose. Code and tables take the whole page.
   var line: CGFloat { words * 45 }
-  /// What he seeks, and the how manieth of it in what is drawn here he looks at.
   var seeks = "", hit: Int?
   var smaller: Letters { var one = self; one.words -= 1; one.code -= 0.5; return one }
-  /// For what stands behind so many of them.
   func past(_ n: () -> Int) -> Letters { guard let hit else { return self }; var one = self; one.hit = hit - n(); return one }
   func past(_ nodes: ArraySlice<Node>) -> Letters { past { nodes.reduce(0) { $0 + $1.count(seeks) } } }
   /// Marks what he seeks, and most of all the one that he looks at. It gives how many stood there.
@@ -96,7 +94,6 @@ struct Letters: Equatable {
   }
   func text(_ pieces: [Piece], size: CGFloat? = nil, bold: Bool = false, ink: Ink = .words) -> AttributedString { AttributedString(said(pieces, size: size, bold: bold, ink: ink)) }
 
-  /// Words of the talk itself, in which he can seek.
   func read(_ pieces: [Piece], size: CGFloat? = nil, bold: Bool = false, code: Bool = false, ink: Ink = .words) -> AttributedString { let all = said(pieces, size: size, bold: bold, code: code, ink: ink); marks(all); return AttributedString(all) }
 
   /// Paragraphs under each other as one text, so that a person marks and copies over all of them.
@@ -147,7 +144,6 @@ extension NSAttributedString.Key { static let hit = Self("hit") }
 extension Color { init(look: String) { self.init(look.split(separator: " ").compactMap { coded[$0] }.first ?? .dim) } }
 extension EnvironmentValues { @Entry var letters = Letters(); @Entry var plated = false }
 extension URL {
-  /// What a press on these words says to furb.
   static func press(_ name: String) -> URL? { var one = URLComponents(); one.scheme = "furb"; one.path = name; return one.url }
   var press: String? { scheme == "furb" ? URLComponents(url: self, resolvingAgainstBaseURL: false)?.path : nil }
 }

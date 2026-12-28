@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Draws what a widget says, each form with the part of the system that a person knows for it.
 struct Tree: View {
   let node: Node
   @Environment(\.letters) private var letters
@@ -22,7 +21,6 @@ struct Tree: View {
   }
 }
 
-/// One row that a press opens or that says when it was, with its sign at the left and its facts at the right.
 struct Row: View {
   let line: Line
   @Environment(\.letters) private var letters
@@ -99,7 +97,6 @@ struct Plate: View {
         .modifier(Pressed(name: how.on))
     }
   }
-  /// What a person said: a plate at the right, as in Messages, with its hour beside it, or below it on a phone.
   private var his: some View {
     let said = Hugs { Tree(node: node) }.environment(\.plated, true).pad(14, 9).background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 18)), facts = HStack(spacing: 8) { Facts(pieces: how.right, size: letters.words - 1) }
     return Group {
@@ -108,7 +105,6 @@ struct Plate: View {
     }.padding(.vertical, 4)
   }
 }
-/// As wide as its words need, and no wider than it may be.
 struct Hugs: Layout {
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let one = subviews[0], wide = one.sizeThatFits(.unspecified).width
@@ -126,7 +122,6 @@ struct Code: View {
   @Environment(\.wraps) private var wraps
   @State private var over = false
   @State private var facts: CGFloat = 0
-  /// The lines of a program that he opened on a phone.
   @State private var open: Set<Int> = []
   @State private var wide: CGFloat = 0
   /// What came of a line leaves it more than half.
@@ -183,7 +178,6 @@ struct Code: View {
     }
   }
 }
-/// What stands before lines of code, the ground behind each, and what a press on its number does.
 struct Gutter: Equatable {
   struct Row: Equatable { let sign: NSAttributedString, fill, on: String }
   let rows: [Row], wide, trail: CGFloat, wraps: Bool
@@ -238,7 +232,6 @@ struct Sections: View {
     }
   }
 }
-/// A field inside of a view, with what its keys do beside it.
 struct Fills: View {
   let hint, said: String
   @Environment(Page.self) private var page
@@ -282,7 +275,6 @@ struct Cells: View {
   let rows: [[[Piece]]]
   @Environment(\.letters) private var letters
   @State private var wide: CGFloat?
-  /// A column takes 16 letters, or its longest text.
   private var needs: CGFloat { rows[0].indices.reduce(0) { sum, at in sum + 20 + letters.words / 2 * CGFloat(min(16, rows.map { at < $0.count ? $0[at].text.count : 0 }.max()!)) } }
   private func small(_ n: Int) -> Bool { rows.allSatisfy { n >= $0.count || $0[n].text.count < 14 } }
   var body: some View {
@@ -301,7 +293,6 @@ struct Cells: View {
       }
     }
   }
-  /// A cell behind the name of its column, where more than one could be meant.
   private func named(_ at: Int, _ cell: [Piece]) -> [Piece] { rows[0].count > 2 && at < rows[0].count ? [Piece(rows[0][at].text + "  ", "faint")] + cell : cell }
   private var stacked: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -320,7 +311,6 @@ struct Cells: View {
   }
 }
 
-/// Each of them with its place among them.
 func each<One, Drawn: View>(_ all: [One], @ViewBuilder _ draws: @escaping (Int, One) -> Drawn) -> some View { ForEach(Array(all.enumerated()), id: \.offset) { draws($0, $1) } }
 extension View {
   func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) }
@@ -352,7 +342,6 @@ extension Paper {
     if new != nil { for (n, sign) in words.string.utf16.enumerated() where sign == 10 { begins.append(n + 1) } }
     words.enumerateAttribute(.hit, in: NSRange(location: 0, length: words.length)) { yes, at, _ in if yes != nil { page?.shows = { [weak self] in self?.shows(at) ?? false } } }
   }
-  /// Where a line stands, with all the rows into which it breaks.
   private func place(_ n: Int) -> CGRect {
     let ends = n + 1 < begins.count ? begins[n + 1] : signs.length
     if ends <= begins[n] { let last = lays.extraLineFragmentRect; return CGRect(x: 0, y: last.minY, width: bounds.width, height: last.height) }
@@ -366,7 +355,6 @@ extension Paper {
     let sign = lays.characterIndexForGlyph(at: lays.glyphIndex(for: CGPoint(x: 0, y: y), in: room))
     return max((begins.firstIndex { $0 > sign } ?? begins.count) - 1, 0)
   }
-  /// The line whose number stands at this place, where a press on it does something.
   func number(_ at: CGPoint) -> Int? {
     guard let gutter, at.x >= 0, at.x < gutter.wide, bounds.contains(at), case let n = line(at.y), gutter.rows.indices.contains(n), !gutter.rows[n].on.isEmpty else { return nil }
     return n
@@ -386,7 +374,6 @@ extension Paper {
     guard window != nil, let n = gutter?.rows.firstIndex(where: { $0.fill == "mark" }), begins.indices.contains(n) else { return nil }
     return shows(NSRange(location: begins[n], length: 0))
   }
-  /// Brings some of its words onto the screen, with room around them.
   func shows(_ at: NSRange) -> Bool {
     guard window != nil, NSMaxRange(at) <= signs.length else { return false }
     let place = lays.boundingRect(forGlyphRange: lays.glyphRange(forCharacterRange: at, actualCharacterRange: nil), in: room).offsetBy(dx: gutter?.wide ?? 0, dy: 0)

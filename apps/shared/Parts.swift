@@ -24,7 +24,6 @@ nonisolated extension Bool: Told { init(_ said: Said) { self = said.yes } }
 nonisolated extension Array: Told where Element: Told { init(_ said: Said) { self = said.all.map(Element.init) } }
 nonisolated extension Node?: Told { init(_ said: Said) { self = Node.of(said) } }
 
-/// Some words with their look, and what a press on them does.
 nonisolated struct Piece: Hashable, Sendable, Told {
   var text: String, look = "", on = ""
   init(_ said: Said) { text = said[0].words; look = said[1].words; on = said[2].words }
