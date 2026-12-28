@@ -24,21 +24,22 @@ curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 
 This works on Macs with Apple silicon, on Linux, and on Windows with WSL 2. The script checks the SHA-256 of what it downloads, installs into your home folder and needs no root. You can [read it](release/install.sh) first. Once it's installed, open a new terminal, go to your project and run `furb`.
 
-Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any OpenAI-compatible API. Local models from Ollama, LM Studio and llama.cpp are already listed there. Claude works through [a separate kit, with a catch](#claude).
+To uninstall, end the same line with `sh -s -- --remove`. That keeps your sessions and settings in `~/.furb`. For a particular version, take the script from [its release](https://github.com/uael/furb/releases).
+
+Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any OpenAI-compatible API. Local models from Ollama, LM Studio and llama.cpp are already listed there. Claude needs an extension, which furb calls a kit, and [it's unclear whether Anthropic's terms allow that with a subscription](#claude).
 
 > [!WARNING]
 > **furb runs commands without asking you first.** It's built to keep working while you're away, which it couldn't do if it stopped to ask before every command. Everything runs as your user, and nothing in furb stops a harmful command. If you're unsure, start in a container or a VM. You can also add [furb-guard](https://github.com/uael/furb-guard), which waits for your yes before commands such as `git push` and `sudo`.
 
 ## What a reply looks like
 
-For the second request in the recording, "Ship for free from 50 euros instead of 60, and add a test for a mixed basket", Sonnet sent this program. The edit of the tests and two long strings are cut short here:
+For the second request in the recording, "Ship for free from 50 euros instead of 60, and add a test for a mixed basket", Sonnet sent this program. It's shortened here, and [the website plays the whole one](https://uael.github.io/furb/) line by line:
 
 ```python
 b, t = await asyncio.gather(read("shop/basket.py"), read("tests/test_basket.py"))
 await write(b.replace("FREE_FROM = 6000", "FREE_FROM = 5000"))
-t = t.replace("...", "...")
-await write(t)
-r = await bash("python3 -B -m unittest 2>&1; git diff --stat; ...", ok=None, show=span())
+await write(t.replace(...))  # the new tests
+r = await bash("python3 -B -m unittest 2>&1")
 if "Ran 5 tests" in r and "\nOK" in r:
     say("Orders now ship free from 50 euros, and I added a test for a mixed basket ...")
 ```
@@ -69,7 +70,7 @@ If you depend on hooks, or you're on Windows without WSL, Claude Code is the bet
 
 These are averages over ten feature requests from [DeepSWE](https://github.com/datacurve-ai/deep-swe), each in a different open source repository. Costs are at list price. The tasks were chosen before the first run, every agent had one try per task at medium effort, and hidden tests decided whether a task was solved.
 
-On these tasks furb cost 34 to 43% less than Claude Code and Codex, and 19 to 22% less than Pi. Ten tasks are too few to say which agent solves more. With Opus, five of Pi's runs hit the 30-minute limit. The Claude runs of furb used a build older than 0.5.0.
+On these tasks furb cost 34 to 43% less than Claude Code and Codex, and about a fifth less than Pi. Ten tasks are too few to say which agent solves more. With Opus, five of Pi's runs hit the 30-minute limit. The Claude runs of furb used a build older than 0.5.0.
 
 ## Extending furb
 
