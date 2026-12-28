@@ -11,9 +11,6 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 - For what would stop all others, as `check/hooks/pre-commit` lists it, 92. For each short check (30): a dozen commits waited so. For all checks of each change on this machine (45).
 - A change on which stories of every owner stand plays all of them at GitHub first, 88, as `check/github.py --commit` asks. The plays of the days alone (60) showed two of four changes of the window that turned `main` red in a day.
 - A commit that adds above a bound is refused, 88. A warning alone (30) stopped nobody: `main` grew by 5,000 lines in 17 hours. A word that lets one through (40) would stand in each title.
-- Two refusals were worth their place, and nothing refuses these commits now:
-  - one that undoes in a file what a commit of the last day changed there, unless its title names that commit, 90.
-  - one that is no repair, from who broke a check that is still red, 80. It never held for one that chance or its own bound broke.
 - Before you take a wait away, say what it proves. One that proves nothing goes. One that guards an open session stays, and goes on beside the work.
 - The checks and what runs them are Python, 84. Rust (55): they play the texts of the agent, which are Python, and the bound on lines of Rust is for what a person runs.
 - Cargo builds with no store beside it. With one (40) a build after an edit took 12.2 s in place of 6.4.
@@ -44,11 +41,7 @@ What brings it onto the machine of one person is no part of this repository. `re
 - A furb that opens a session of the one before, or of a release that people can have, with a fault stays away, 92: `OVER` changes a rule in such a session and says a word. A word alone let one through that hit ten sessions at once. Ask there for no kits of a new session (30): an open one keeps its older kits whole until its past is cut.
 - No newer build is tried on a copy of each agent first. That took 15 to 35 minutes, so people met each repair that late.
 - A program reads the texts of its own commit, which stand beside it, 88. With those of the tree (0) one half-written engine stopped each new agent.
-- Nothing holds the speed of a new window against the one before now, as `852188e4a:xtask/check/judged.py` did. `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. Who builds it again:
-  - judges before anybody gets the window, on the life of the largest session, 88. A made up session held while a real one stood at 450 ms for each frame.
-  - counts the instructions of a real window, 92, which stay within 2 % while the clock doubles.
-  - refuses by a bound and by the build before, 88. The bound alone stops all once the session outgrows it, and the build before alone lets many small steps pass.
-  - lets a judge that cannot run stop nobody, 85.
+- Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. `852188e4a:xtask/check/judged.py` did, on the life of the largest session and before anybody got the window: a made up session held while a real one stood at 450 ms for each frame.
 
 ## How furb reaches a stranger
 
