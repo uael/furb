@@ -3,7 +3,7 @@
 use crate::{pool::held, site::{Info, Site}, stand::Stand};
 use furb_log::row_of;
 use furb_machine::{At as _, Result, files::{replace, there}, job};
-use std::{collections::BTreeMap, ffi::OsStr, fs, path::{Path, PathBuf}, time::{Duration, SystemTime}};
+use std::{collections::BTreeMap, ffi::OsStr, fs, path::{Path, PathBuf}, sync::mpsc::Sender, time::{Duration, SystemTime}};
 
 /// So many ended calls of a session keep their whole output, the newest first.
 const CALLS: usize = 64;
@@ -32,7 +32,7 @@ fn weighs(path: &Path) -> (u64, SystemTime) {
 fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).at(path) }
 
 /// Takes away what a session has no use for, and names what goes tomorrow. Of one that is `over` its log alone stays, from which all else can come back.
-pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Result<Vec<String>> {
+pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool, left: &Sender<PathBuf>) -> Result<Vec<String>> {
   let own = site.folder(&info.id);
   let past = |call: Option<&OsStr>| row_of(call?.to_str()?).filter(|row| *row <= stand.row && !stand.open.contains_key(row));
   let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter_map(|path| Some((past(path.file_name())?, path))).collect();
@@ -43,6 +43,7 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
     if job.file_name().is_some_and(|name| name.to_string_lossy().starts_with("bash")) {
       job::stop(job).at(job)?;
     }
+    drop(left.send(job.clone()));
     bytes += weighs(job).0;
     if over || n >= CALLS || n >= LAST && bytes > BYTES {
       // A stop waits for this lock, so it is held for one folder and not for all.

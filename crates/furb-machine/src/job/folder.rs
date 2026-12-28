@@ -29,13 +29,19 @@ pub(crate) const PEAK: u64 = 16;
 /// The number of the file itself on its disk, which no copy has.
 pub(crate) const OWN: u64 = 32;
 
-/// What still runs of a command that ended, in its group or elsewhere, each by its name and number. It is empty while that is not sure.
+/// What still runs of a command that ended, in its group or elsewhere, each by its name and number.
 pub(crate) fn left(folder: &Path) -> io::Result<Option<String>> {
-  let group = File::open(folder.join("claim")).ok().and_then(|claim| Leader::read(&claim, GROUP));
+  let group = leader(folder);
   let kin = group.and_then(|one| Kin::left(folder, one));
+  Ok(if kin.is_none() && runs(folder, group)? { Some("one that hides its name".to_owned()) } else { kin })
+}
+
+fn leader(folder: &Path) -> Option<Leader> { Leader::read(&File::open(folder.join("claim")).ok()?, GROUP) }
+
+/// Whether something of a command runs, also what hides its name.
+pub(crate) fn runs(folder: &Path, leader: Option<Leader>) -> io::Result<bool> {
   // The system gives the number to nobody else while the group has a member, so another process with it says that none is left.
-  let runs = group.is_some_and(|one| one.lives() || test_kill_process_group(one.id).is_ok() && !one.replaced()) || held(&folder.join("alive"))?.is_none();
-  Ok(if runs && kin.as_deref().is_none_or(str::is_empty) { Some("one that hides its name".to_owned()) } else { kin })
+  Ok(leader.is_some_and(|one| one.lives() || test_kill_process_group(one.id).is_ok() && !one.replaced()) || held(&folder.join("alive"))?.is_none())
 }
 
 pub(crate) fn open(folder: &Path, name: &str) -> io::Result<File> {
@@ -45,7 +51,7 @@ pub(crate) fn open(folder: &Path, name: &str) -> io::Result<File> {
 static MAKES: Mutex<()> = Mutex::new(());
 
 pub(crate) fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::Result<()> {
-  // One at a time: 300 threads that did this at once made each open of the whole process wait, that of its loop too, for 20 s.
+  // One at a time: 300 threads at once made each open of the whole process wait for 20 s.
   let _one = MAKES.lock().unwrap_or_else(PoisonError::into_inner);
   // A stop can make it in the moment in which it begins, and the first of them holds.
   if folder.exists() {
@@ -73,7 +79,7 @@ pub(crate) fn peak(folder: &Path) -> Option<Peak> {
 fn stands(folder: &Path) -> bool { folder.join("job.json").exists() }
 
 pub(crate) fn stop(folder: &Path) -> io::Result<()> {
-  if !stands(folder) || folder.join("end").exists() {
+  if !stands(folder) {
     return Ok(());
   }
   // The loop of a session calls this, so it waits for no disk: the log holds each stop, and a loss of power ends the command too.
@@ -88,7 +94,7 @@ pub(crate) fn hold(folder: &Path, on: bool) -> io::Result<()> {
 pub(crate) fn halts(folder: &Path) -> bool { folder.with_added_extension("held").exists() && !folder.join("stop").exists() }
 
 pub(crate) fn settle(folder: &Path) {
-  if let Some(leader) = File::open(folder.join("claim")).ok().and_then(|claim| Leader::read(&claim, GROUP)).filter(|one| one.lives()) {
+  if let Some(leader) = leader(folder).filter(|one| one.lives()) {
     Kin::settle(folder, leader, || halts(folder));
   }
 }

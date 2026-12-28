@@ -1,9 +1,9 @@
 //! The supervisor: the whole life of the process that runs one command and writes down how it ended.
 
-use crate::{files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, settle}, processes::{Kin, Leader, MARK}, together::Together}};
+use crate::{files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}};
 use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Signal, kill_process_group, setsid}};
-use std::{env, fs::{self, File}, io::{self, Write as _}, os::unix::{fs::{FileExt as _, MetadataExt as _}, process::{CommandExt as _, ExitStatusExt as _}}};
-use std::{path::Path, process::{self, Child, Command, Stdio}, sync::mpsc::{self, Receiver, RecvTimeoutError}, thread::{self, JoinHandle, sleep}, time::{Duration, Instant}};
+use std::{collections::BTreeMap, fs::{self, File}, io::{self, Write as _}, os::unix::{fs::{FileExt as _, MetadataExt as _}, process::{CommandExt as _, ExitStatusExt as _}}};
+use std::{path::{Path, PathBuf}, process::{self, Child, Command, Stdio}, sync::mpsc::{self, Receiver, RecvTimeoutError}, thread::{self, JoinHandle, sleep}, time::{Duration, Instant, SystemTime}};
 
 /// What a command gets to end itself after it was told to.
 const GRACE: Duration = Duration::from_secs(2);
@@ -23,15 +23,12 @@ const KEPT: u64 = 16 << 20;
 /// What Linux ends first when it has no memory left, from 0 to 1000: a process of a command, and never furb or another program.
 const FIRST: (&str, &str) = ("/proc/self/oom_score_adj", "500");
 
-/// A claim that stands already is that of a supervisor that was killed, and an end that of one that left something running.
+/// A claim that stands already is that of a supervisor that was killed.
 pub(crate) fn keep(folder: &Path) -> io::Result<()> {
   setsid()?;
   // On a full machine its look at the memory would come too late.
   goes_first();
   let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
-  if folder.join("end").exists() {
-    return stayed(folder, &spec);
-  }
   let began = folder.join("claim").exists();
   let claim = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(folder.join("claim"))?;
   roomy(|| claim.write_all_at(&process::id().to_le_bytes(), SUPERVISOR))?;
@@ -49,7 +46,7 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
     cut(folder)?;
   }
   let left = stays(folder)?;
-  if let Some(names) = left.as_ref().filter(|names| !spec.apart && !names.is_empty()) {
+  if let Some(names) = left.as_ref().filter(|_| !spec.apart) {
     told(folder, &spec, &format!("[A part of it still runs after its end: {names}]"))?;
   }
   if how == How::Late && let Some(limit) = spec.timeout {
@@ -59,47 +56,106 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
   if gone(folder, &claim)? {
     return Ok(());
   }
-  roomy(|| replace(&folder.join("end"), puns::as_bytes(&End { how, left: left.is_some(), code: code.into() })))?;
-  if left.is_some() {
-    // Whoever waits for the end waits for this process and its lock, so another one stays with what is left, and takes no lock.
-    Command::new(env::current_exe()?).arg("keep").arg(folder).stdin(Stdio::null()).stdout(Stdio::null()).spawn()?;
-  }
-  Ok(())
+  roomy(|| replace(&folder.join("end"), puns::as_bytes(&End { how, left: left.is_some(), code: code.into() })))
 }
 
-/// Hold what a command left behind to the same bounds of memory and output, until none of it runs or the folder is gone.
-fn stayed(folder: &Path, spec: &Spec) -> io::Result<()> {
-  let claim = File::open(folder.join("claim"))?;
-  let leader = Leader::read(&claim, GROUP);
-  let (place, own) = (folder.to_owned(), claim.try_clone()?);
-  let over = ends(move || {
-    while !gone(&place, &own)? && left(&place)?.is_some() {
-      // Each look asks all processes that are younger than the command, and nobody waits for this.
-      sleep(GRACE * 5);
+/// What a command holds, beside what it may hold.
+struct Load {
+  leader: Leader,
+  kin: Kin,
+  all: Option<Together>,
+  next: Instant,
+}
+
+impl Load {
+  fn of(folder: &Path, leader: Leader) -> Self { Self { leader, kin: Kin::of(folder), all: None, next: Instant::now() } }
+
+  /// What it holds now, or why all of it was ended.
+  fn look(&mut self, spec: &Spec) -> io::Result<Result<Weight, String>> {
+    let began = Instant::now();
+    let weight = self.kin.weigh(self.leader).ok_or_else(|| io::Error::other("the system does not tell its memory"))?;
+    if let Some((path, _)) = &spec.together && self.all.is_none() {
+      self.all = Together::open(path).ok();
     }
-    Ok(())
-  });
-  let mut full = false;
-  loop {
-    match due(folder, &claim, (spec, None), leader, &over)?.0 {
-      How::Stopped | How::Ended => return Ok(()),
-      How::Full => {
-        for _ in 0..SETTLES {
-          if !signalled(leader, Signal::KILL)? {
-            break;
-          }
-          sleep(LOOK);
-        }
-        cut(folder)?;
-        if !full {
-          told(folder, spec, "[what it left running was ended, since it wrote more than 1 GB or left the disk with no room]")?;
-        }
-        full = true;
+    let others = self.all.as_mut().and_then(|all| all.says(weight.sum).ok()).zip(spec.together.as_ref()).map(|(others, (_, share))| (*share, others));
+    Ok(match weight.fits(spec.memory, others) {
+      Ok(wait) => {
+        self.all.as_ref().map_or(Ok(()), Together::free)?;
+        // One look that takes long, as at many pages, is no reason to do nothing else.
+        self.next = began + Duration::from_secs_f64(wait).max(began.elapsed() * 2);
+        Ok(weight)
       }
-      // What was too much is ended and told by now.
-      How::Memory | How::Late | How::Failed | How::Lost => {}
+      Err(why) => {
+        self.all = None;
+        Err(self.kin.end(self.leader, &why))
+      }
+    })
+  }
+}
+
+/// What an ended command left running.
+struct Left {
+  ended: SystemTime,
+  /// Whether its agent knows of it.
+  told: bool,
+  claim: File,
+  spec: Spec,
+  load: Load,
+}
+
+impl Left {
+  fn of(folder: &Path) -> Option<Self> {
+    let (end, claim) = (folder.join("end"), File::open(folder.join("claim")).ok()?);
+    let ended = fs::metadata(&end).and_then(|one| one.modified()).ok()?;
+    let told = puns::from_bytes::<End>(&fs::read(end).ok()?).ok()?.left;
+    (told || young(ended)).then_some(())?;
+    Some(Self { ended, told, load: Load::of(folder, Leader::read(&claim, GROUP)?), claim, spec: serde_json::from_slice(&fs::read(folder.join("job.json")).ok()?).ok()? })
+  }
+
+  /// Whether some of it still runs, which `tells` hears once, and why it was ended.
+  fn runs(&mut self, folder: &Path, tells: &impl Fn(&Path, &str)) -> io::Result<bool> {
+    if gone(folder, &self.claim)? {
+      return Ok(false);
     }
-    sleep(GRACE);
+    let mut ended = self.load.look(&self.spec)?.err();
+    let names = self.load.kin.names();
+    let runs = !names.is_empty() || runs(folder, Some(self.load.leader))?;
+    if runs && ended.is_none() && full(folder)? {
+      ended = Some(self.load.kin.end(self.load.leader, "it wrote more than 1 GB or left the disk with no room"));
+      cut(folder)?;
+    }
+    if runs && !self.told && !young(self.ended) {
+      self.told = true;
+      ended = ended.or_else(|| Some(format!("{names} still runs after its end")));
+    }
+    if let Some(why) = ended.filter(|_| !self.spec.apart) {
+      tells(folder, &why);
+    }
+    Ok(runs || young(self.ended))
+  }
+}
+
+/// Whether what a command left can hide yet: macOS shows the variables of none that is becoming another program.
+fn young(ended: SystemTime) -> bool { ended.elapsed().is_ok_and(|since| since < GRACE * 5) }
+
+pub(crate) fn guard(folders: &Receiver<PathBuf>, tells: impl Fn(&Path, &str)) {
+  goes_first();
+  let mut all = BTreeMap::<PathBuf, Left>::new();
+  loop {
+    let wait = all.values().map(|one| one.load.next).min().map_or(Duration::MAX, |next| next.saturating_duration_since(Instant::now()));
+    match folders.recv_timeout(wait) {
+      Ok(folder) => if !all.contains_key(&folder) && let Some(one) = Left::of(&folder) {
+        all.insert(folder, one);
+      },
+      Err(RecvTimeoutError::Timeout) => {}
+      Err(RecvTimeoutError::Disconnected) => return,
+    }
+    // Those that are due soon go along, so a machine at rest wakes once for all of them.
+    let soon = Instant::now() + WATCH;
+    all.retain(|folder, one| one.load.next > soon || one.runs(folder, &tells).unwrap_or_else(|why| {
+      tells(folder, &format!("furb holds it to no bound any more: {why}"));
+      false
+    }));
   }
 }
 
@@ -113,15 +169,15 @@ fn cut(folder: &Path) -> io::Result<()> {
   Ok(())
 }
 
-/// Say why it was ended, as the last line of what it wrote. Once the command itself is over nobody reads that, so [`Spec::tells`] says it.
+/// Say why it was ended, as the last line of what it wrote.
 fn told(folder: &Path, spec: &Spec, why: &str) -> io::Result<()> {
   let to = open(folder, if spec.apart { "err" } else { "out" })?;
-  roomy(|| (&to).write_all(format!("\n{why}\n").as_bytes()))?;
-  if folder.join("end").exists() && !spec.tells.is_empty() {
-    let words = format!("What {} left running: {why}", folder.file_name().unwrap_or_default().display());
-    Command::new(env::current_exe()?).args(&spec.tells).arg(words).envs(spec.env.iter().map(|(k, v)| (k, v))).stdin(Stdio::null()).stdout(Stdio::null()).spawn()?;
-  }
-  Ok(())
+  roomy(|| (&to).write_all(format!("\n{why}\n").as_bytes()))
+}
+
+fn full(folder: &Path) -> io::Result<bool> {
+  let wrote: u64 = ["out", "err"].iter().filter_map(|name| fs::metadata(folder.join(name)).ok()).map(|one| one.len()).sum();
+  Ok(wrote > MOST || wrote > KEPT && room(folder)? < ROOM)
 }
 
 /// Do it once the disk has room for it.
@@ -189,10 +245,9 @@ fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   Ok((if how == How::Ended { How::Lost } else { how }, 0))
 }
 
-/// What still runs of a command that just ended, as [`left`] says it.
+/// What still runs of a command that just ended.
 fn stays(folder: &Path) -> io::Result<Option<String>> {
-  // macOS can tell its end before a process frees its locks, and one that got KILL still stands in its group for a moment. What
-  // hides its variables counts for a second.
+  // macOS can tell its end before a process frees its locks, and one that got KILL still stands in its group for a moment.
   for _ in 0..SETTLES {
     if left(folder)?.is_none() {
       return Ok(None);
@@ -222,35 +277,25 @@ fn ends<T: Send + 'static>(wait: impl FnOnce() -> io::Result<T> + Send + 'static
 
 /// Waits for the end of a command, which gives what `over` said, or for a reason to end it. Its time stands still while it is paused.
 fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), leader: Option<Leader>, over: &Receiver<io::Result<T>>) -> io::Result<(How, Option<T>)> {
-  let (mut kin, mut most, mut writes) = (Kin::of(folder), NOTED, None::<JoinHandle<()>>);
+  let (mut load, mut most, mut writes) = (leader.map(|leader| Load::of(folder, leader)), NOTED, None::<JoinHandle<()>>);
   let (mut rest, mut last) = (Duration::from_secs_f64(limit.unwrap_or(1e9).clamp(0.0, 1e9)), Instant::now());
   // What it holds and what stands in its folder have a time each: the first can be due fifty times a second.
-  let (mut all, mut next, mut watch) = (None, last, last);
+  let mut watch = last;
   loop {
-    let look = if leader.is_some() { next.min(watch) } else { watch };
+    let look = load.as_ref().map_or(watch, |load| load.next.min(watch));
     match over.recv_timeout(look.saturating_duration_since(Instant::now())) {
       Ok(end) => return Ok((How::Ended, Some(end?))),
       Err(RecvTimeoutError::Timeout) => {}
       Err(RecvTimeoutError::Disconnected) => return Err(io::Error::other("the wait for its end broke")),
     }
-    if let Some(leader) = leader && next <= Instant::now() {
-      let began = Instant::now();
-      let Some(weight) = kin.weigh(leader) else { return Err(io::Error::other("the system does not tell its memory")) };
-      if let Some((path, _)) = &spec.together && all.is_none() {
-        all = Together::open(path).ok();
-      }
-      let others = all.as_mut().and_then(|all| all.says(weight.sum).ok()).zip(spec.together.as_ref()).map(|(others, (_, share))| (*share, others));
-      match weight.fits(spec.memory, others) {
-        // One look that takes long, as at many pages, is no reason to do nothing else.
-        Ok(wait) => next = began + Duration::from_secs_f64(wait).max(began.elapsed() * 2),
+    if let Some(load) = &mut load && load.next <= Instant::now() {
+      let weight = match load.look(spec)? {
+        Ok(weight) => weight,
         Err(why) => {
-          // What it holds counts no more from here on: else one that was lighter a moment ago takes it for one that stays, and ends too.
-          let _untold = all.map(|mut all| all.says(0));
-          let why = kin.end(leader, weight.sum, &why);
           told(folder, spec, &why)?;
           return Ok((How::Memory, None));
         }
-      }
+      };
       // The claim names what it holds once that is a tenth more than what stands there, so it is known after the machine went down. A machine that is
       // short of memory can take seconds for it, and the next look must not wait for that. What fails is lost with no harm.
       if weight.sum > most && writes.as_ref().is_none_or(JoinHandle::is_finished) {
@@ -263,8 +308,7 @@ fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), lead
       if folder.join("stop").exists() || gone(folder, claim)? {
         return Ok((How::Stopped, None));
       }
-      let wrote: u64 = ["out", "err"].iter().filter_map(|name| fs::metadata(folder.join(name)).ok()).map(|one| one.len()).sum();
-      if wrote > MOST || wrote > KEPT && room(folder)? < ROOM {
+      if full(folder)? {
         return Ok((How::Full, None));
       }
       let went = last.elapsed();

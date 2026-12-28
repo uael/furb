@@ -8,7 +8,6 @@ pub(crate) fn interpreter(why: impl fmt::Debug) -> Fault {
   Fault(format!("the interpreter: {why:?}"))
 }
 
-/// In words for a person.
 impl fmt::Display for Stopped {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self {

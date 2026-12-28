@@ -2552,34 +2552,35 @@ holds/60 test $(pgrep -f "^sleep 30[0-9]*.5" | wc -l) -ge 100
 wait 22
 $ k=$(pgrep -f "[f]urb keep .*$(dirname "$P" | sed 's#^/private##')"); s() { for p in $k; do awk '{ print "0:0:" $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p; done | awk -F'[:.]' '{ t += $1 * 6000 + $2 * 100 + $3 } END { print t }'; }; a=$(s); sleep 10; t=$(($(s) - a)); echo "$(echo $k | wc -w) take $((t / 333)) thirds: $t"
 see 100 take 0 thirds'''
-together = '''core real 9 | All commands of all sessions share one bound of memory: the heaviest end first and their agents read why, and what has room goes on
+together = '''core real 9 | All commands of all sessions, and what they left running, share one bound of memory: the heaviest end first and their agents read why, and what has room goes on
 file eat.py import os, time\nheld = b"1" * int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * 0.0075)\nwhile not os.path.exists("go"): time.sleep(0.1)\nprint("whole")\n
 set memory 3
 set memory_all 2
 begin two
-run for one in range(2): bash("python3 eat.py", ok=None)
-in two: run for one in range(2): bash("python3 eat.py", ok=None)
-holds/30 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c "together held.*setting memory_all") = 2
+run bash("python3 eat.py", ok=None)
+in two: run for one in range(3): bash("python3 eat.py & echo")
+holds/30 test $({ cat ../h/sessions/*/jobs/bash*/out; furb log two; } | grep -c "together held.*setting memory_all") = 2
 $ touch go
 holds test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
 away = '''core real 9 | What leaves its command keeps the bound of memory too, also once that command is over
-file away.py import os, subprocess\nsubprocess.Popen(["python3", "-c", "import os, sys, time; any(time.sleep(0.1) for _ in iter(lambda: os.getppid() == int(sys.argv[1]), False)); x = b'1' * (1200 << 20); time.sleep(77.5)", str(os.getpid())], start_new_session=True)
+file away.py import os, subprocess\nsubprocess.Popen(["python3", "-c", "import os, sys, time; any(time.sleep(0.1) for _ in iter(lambda: os.getppid() == int(sys.argv[1]), False)); time.sleep(12); x = b'1' * (1200 << 20); time.sleep(77.5)", str(os.getpid())], start_new_session=True)
 set memory 1
 run print(await bash("python3 away.py > /dev/null 2>&1"))
 see still runs after its end
 see GB of memory
 holds ! pgrep -f "[s]leep.77.5"'''
-left = '''core real 9 | What a command leaves running is told by its name, keeps the bound of memory, and its end for that is told too
+left = '''core real 9 | What a command leaves running is told by its name, keeps the bound of memory past a restart too, with no process beside it, and its end is told
 set memory 1
 run print(await bash("(sleep 3; python3 -c 'import time; open(\"began\", \"w\"); x = b\"1\" * (1200 << 20); time.sleep(77.4)') > /dev/null 2>&1 & echo begun"))
 see bash (pid
-holds test -e began
+holds ! pgrep -f "keep $FURB_HOME/"
+kill daemon
+holds test -e began && furb sessions
 holds ! pgrep -f "[s]leep.77.4"
 see GB of memory'''
-strangers = '''core real 9 | A command that left nothing is not told to run on, whatever others begin at its end
-$ (while test -e ../h; do (sleep 2 &); sleep 0.4; done) > /dev/null 2>&1 &
-run print("it is", "still runs" in await bash("sleep 1"))
-see it is False'''
+floods = '''core real 9 | What a command left running is ended before it fills the disk
+run await bash("(sleep 3; yes a red door) & echo")
+see/60 wrote more than 1 GB'''
 
 [feels-finished]
 look = '''client eye 1 | He accepts how it looks, on images of a real session'''

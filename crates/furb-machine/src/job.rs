@@ -36,8 +36,7 @@
 //!
 //! # When a command takes the memory of the machine
 //!
-//! The supervisor adds up what the command holds with all that it started, also what left its process group: once a second, and up to fifty times a second as
-//! it comes near a bound, since a command can take 11 GB in one second. Past [`Spec::memory`] all of that is killed at once, since a machine that is out of memory
+//! The supervisor adds up what the command holds with all that it started, also what left its process group: once a second, and more often near a bound. Past [`Spec::memory`] all of that is killed at once, since a machine that is out of memory
 //! has no time for a kind end. So are the heaviest of all that share a [`Spec::together`], until the others have room, and that needs no daemon. What it held at
 //! most goes to the disk as it grows, so [`peak`] tells it also after the machine went down.
 //!
@@ -60,7 +59,7 @@
 
 use puns::{Pun, num::i32le};
 use serde::{Deserialize, Serialize};
-use std::{fs, io, path::{Path, PathBuf}};
+use std::{fs, io, path::{Path, PathBuf}, sync::mpsc::Receiver};
 
 mod folder;
 pub(crate) mod processes;
@@ -88,8 +87,6 @@ pub struct Spec {
   pub together: Option<(PathBuf, f64)>,
   /// Whether stderr goes to a file of its own, `err`, and not to `out`.
   pub apart: bool,
-  /// The words with which the program of [`Supervisor`] is started when something is ended that the command left running. What it was and why comes behind them.
-  pub tells: Vec<String>,
 }
 
 /// The program that is started as a supervisor, with the words `keep <folder>`. It must answer them with a call of [`keep`].
@@ -125,8 +122,8 @@ pub enum How {
 pub struct End {
   /// What brought it about.
   pub how: How,
-  /// Whether something that it started, or the command of another user, can still run. When that is sure, a line at the end of `out` names it, but not with
-  /// [`Spec::apart`]. Nobody waits for it or stops it, but [`Spec::memory`] and the bound of [`How::Full`] hold what is left of its process group until that ends or the folder is gone.
+  /// Whether something that it started, or the command of another user, still runs. A line at the end of `out` names it, but not with [`Spec::apart`]. Nobody
+  /// waits for it, and [`guard`] holds it to its bounds.
   pub left: bool,
   /// The exit code, or 128 and the number of the signal that ended the command. It is 127 for [`How::Failed`]. Only [`How::Ended`]
   /// and [`How::Failed`] give it a meaning.
@@ -158,7 +155,13 @@ pub fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::Result<(
 /// person, with what they wrote.
 pub fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> { folder::run(folder, supervisor) }
 
-/// Asks a job to end, and returns at once. A job that has ended, or that has no folder, is left alone.
+/// Holds what ended commands left running to the bounds that each of them had, until none of it runs or its folder is gone.
+///
+/// It gets the folder of each job that ended, once or more often, and ends with the sender. The thread that calls it serves all, so nothing holds them while
+/// no furb runs. When it ends something, or finds what [`End::left`] did not know, `tells` gets that folder and the words, but not with [`Spec::apart`].
+pub fn guard(folders: &Receiver<PathBuf>, tells: impl Fn(&Path, &str)) { supervisor::guard(folders, tells); }
+
+/// Asks a job to end, and returns at once. For one that has ended, or that has no folder, it changes nothing.
 ///
 /// The wish is a file, so no kill loses it, and a command that has not begun never runs. Within 250 ms the command and what it
 /// started in its process group get the signal TERM. What is left of them gets KILL as soon as the command itself has ended, and after two

@@ -99,7 +99,6 @@ pub(crate) enum Act {
   Recall { whom: Whom, key: String, info: Info, row: i64 },
   /// Finds the project of a new session, and copies the past of another one, which has this model, up to a row.
   Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)> },
-  /// Puts all files of a session into the trash.
   Remove { info: Info, whom: Whom, key: String },
   /// Looks whether a file changed that these sessions read from, or one of these projects has another folder.
   Watch { all: Vec<Info>, projects: BTreeMap<String, PathBuf> },
@@ -574,7 +573,6 @@ impl Core {
     }
   }
 
-  /// Lets go of what nobody uses.
   fn tidies(&mut self, now: f64) {
     if now < self.tidied + HOUR {
       return;
@@ -642,7 +640,6 @@ impl Core {
     all.into_iter().collect()
   }
 
-  /// Says something to every face.
   fn tells(&mut self, told: &Told) { self.acts.extend(self.faces.keys().map(|face| Act::Tell { face: *face, told: told.clone() })); }
 
   /// Each one who has a right here.
@@ -878,7 +875,6 @@ impl Core {
     }
   }
 
-  /// Says something to each face that follows a session.
   fn follow(&mut self, id: &str, told: &Told) {
     let Some(one) = self.sessions.get_mut(id) else { return };
     for (face, waits) in &mut one.faces {

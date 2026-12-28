@@ -14,6 +14,7 @@ pub(crate) struct Job {
   /// The model that a reply asks when its program has not begun.
   pub(crate) model: String,
   pub(crate) says: Sender<Happened>,
+  pub(crate) left: Sender<PathBuf>,
 }
 
 /// So often a program that asks a model begins again when it is gone with no word.
@@ -34,6 +35,16 @@ pub(crate) fn wrote(site: &Site, id: &str, runs: Vec<String>) -> Vec<Told> {
 }
 
 pub(crate) fn place(site: &Site, id: &str, name: &str) -> PathBuf { site.folder(id).join("jobs").join(name) }
+
+/// Guards what commands left running, and tells their agents of it.
+pub(crate) fn guards(says: Sender<Happened>) -> io::Result<Sender<PathBuf>> {
+  let (left, hears) = mpsc::channel();
+  apart("left", move || job::guard(&hears, |job, why| {
+    let part = |up| job.iter().rev().nth(up).unwrap_or_default().to_string_lossy();
+    drop(says.send(Happened::Came { id: part(2).into_owned(), came: Came::new(json!(["say", "furb", format!("What {} left running: {why}", part(0))])) }));
+  }))?;
+  Ok(left)
+}
 
 /// Stops a job. One with no folder yet gets an empty one, so its thread finds it stopped. With `anew` a reply begins again, on that model.
 pub(crate) fn stop(site: &Site, id: &str, name: &str, anew: Option<&str>) -> io::Result<()> {
@@ -91,7 +102,7 @@ impl Job {
     let folder = place(&self.site, &self.info.id, &call.name());
     let (program, mut env) = (shell(call.text(1)), self.site.env(&self.info));
     env.push(("FURB_CALL".to_owned(), call.name()));
-    let spec = Spec { program, cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false, tells: vec!["say".to_owned(), self.info.id.clone()] };
+    let spec = Spec { program, cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
     job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())]).at(&folder)?;
     let mut from = 0;
     let end = self.watch(&folder, Duration::from_millis(200), |tail| {
@@ -107,8 +118,8 @@ impl Job {
 
   /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough.
   fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
-    let (supervisor, place, (says, ends)) = (Supervisor(self.site.program()?), folder.to_owned(), mpsc::channel());
-    apart("waits", move || says.send(job::run(&place, &supervisor)))?;
+    let (supervisor, place, left, (says, ends)) = (Supervisor(self.site.program()?), folder.to_owned(), self.left.clone(), mpsc::channel());
+    apart("waits", move || (says.send(job::run(&place, &supervisor)), left.send(place)))?;
     let (path, mut tail) = (folder.join("out"), None);
     loop {
       let end = ends.recv_timeout(every);
@@ -260,7 +271,6 @@ impl Job {
   }
 }
 
-/// What the program of a reply wrote.
 #[derive(Default)]
 struct Writes {
   /// The bytes of its text.

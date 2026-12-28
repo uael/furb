@@ -100,8 +100,9 @@ pub fn serve(place: Place) -> Result<()> {
       }
     }
   })?;
+  let left = jobs::guards(says.clone())?;
   let cores = thread::available_parallelism().map_or(4, usize::from);
-  let shell = Shell { site, says, steps: Pool::new("step", (cores / 2).max(2), MOST)?, reads: Pool::new("look", 4, 0)?, asks: Pool::new("ask", 8, 2)?, spares: Pool::new("spare", 1, 0)?, stops: Pool::new("stop", 1, 0)?, logins: Arc::default() };
+  let shell = Shell { site, says, steps: Pool::new("step", (cores / 2).max(2), MOST)?, reads: Pool::new("look", 4, 0)?, asks: Pool::new("ask", 8, 2)?, spares: Pool::new("spare", 1, 0)?, stops: Pool::new("stop", 1, 0)?, logins: Arc::default(), left };
   let (mut mouths, mut newer) = (BTreeMap::<u64, Mouth>::new(), None);
   loop {
     for act in core.acts() {
@@ -201,11 +202,11 @@ struct Shell {
   reads: Pool,
   /// What waits for a program of a kit.
   asks: Pool,
-  /// Second copies, one after the other.
   spares: Pool,
   /// Stops and pauses, in their order. They wait for the disk, and for a reply that begins anew.
   stops: Pool,
   logins: Arc<login::Logins>,
+  left: Sender<PathBuf>,
 }
 
 impl Shell {
@@ -266,7 +267,7 @@ impl Shell {
       }
       Act::Start { info, name, model } => {
         let (id, call) = (info.id.clone(), name.clone());
-        if let Err(why) = (jobs::Job { site, info, name, model, says: self.says.clone() }).start() {
+        if let Err(why) = (jobs::Job { site, info, name, model, says: self.says.clone(), left: self.left.clone() }).start() {
           say(Happened::Came { id, came: work::Came::fails(&call, format!("it could not begin: {why}")) });
         }
       }
@@ -306,8 +307,9 @@ impl Shell {
         });
       }
       Act::Tidy { info, stand, over } => {
+        let left = self.left.clone();
         self.spares.does(&info.id.clone(), false, move || {
-          match tidy::session(&site, &info, &stand, over) {
+          match tidy::session(&site, &info, &stand, over, &left) {
             Ok(new) if new.is_empty() => {}
             Ok(new) => {
               let text = format!("These in your $TMPDIR are large, or nobody used them for 7 days: {}. Delete what you need no more. What nobody changes goes by itself, so `touch` what you only read", new.join(", "));
@@ -364,6 +366,5 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
   }
 }
 
-/// Writes a line for who repairs furb.
 #[expect(clippy::print_stderr, reason = "stderr of the daemon is its file of faults")]
 fn note(text: &str) { eprintln!("{:.0} {text}", now()) }
