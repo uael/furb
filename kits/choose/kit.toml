@@ -3,8 +3,8 @@ about = "The agent asks you on a card that scores each answer. One that is clear
 shown = true
 
 [settings.lead]
-title = "Take the best when it leads by"
+title = "Decide without asking when the best leads by"
 type = "number"
 default = 20
 words = { "101" = "never, always ask me", "*" = "* points of 100" }
-about = "An answer with a weight of 70 or more that leads the next one by this is taken without asking"
+about = "The best answer is taken without asking you when it scores 70 or more and leads the next one by this much"

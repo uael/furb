@@ -22,11 +22,14 @@ def _(below, those):
   return [q for q in those if q.key not in off()]
 nums = state("numbers")  # by the key of a question its number and its words: it keeps it until none is open, also when it comes again
 def numbers():
-  those = sorted(questions(), key=lambda q: (q.at, q.key))
+  those, held = sorted(questions(), key=lambda q: (q.at, q.key)), {}
+  [held.setdefault(nums[q.key][0], q) for q in those if q.key in nums]
   for q in those:
-    again_ = [n for key_, (n, said) in nums.items() if said == q.text and key_ not in [o.key for o in those]]
-    if q.key not in nums: nums[q.key] = [(again_ or [max([n for n, _ in nums.values()], default=0) + 1])[0], q.text]
-  return dict(sorted((nums[q.key][0], q) for q in those))
+    if held.get(nums.get(q.key, [0])[0]) is q: continue
+    was = sorted(nums.items(), key=lambda one_: one_[0].split(" ")[0] != q.talk.id)  # several can ask the same words, so first that of its own session, and none that an open question holds
+    again_ = [n for _, (n, said) in was if said == q.text and n not in held]
+    nums[q.key] = [(again_ or [max([n for n, _ in nums.values()], default=0) + 1])[0], q.text]; held[nums[q.key][0]] = q
+  return dict(sorted(held.items()))
 
 # The card.
 
@@ -160,7 +163,7 @@ def _(said):
 
 @key("ctrl+l")
 def later():
-  """Answer this question later. The same key brings it back."""
+  """Answer this question later, or bring it back."""
   if (those := questions()) and not card.anew: puts_off([*off(), those[0].key])
   elif those := one("Later").those(): takes_up(f"{those[0][0].id} {those[0][1]['name']}")
   else: notice("no question is waiting for you", "dim")
@@ -242,5 +245,5 @@ class Decisions(Sheet):
   def told(self, b): return [text((o["label"], "bold" if o["label"] in holds_(b) else ""), (f"  {short(unmarked(o['said']), 160)}", "dim"), right=(weight_of(o), "dim"), cut=True) for o in ways(b)]
 @command
 def decisions():
-  """See what was decided without you, with the options and their weights, and take one back."""
+  """See what was decided without you and why, and take one back."""
   show_view("Decisions")

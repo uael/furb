@@ -1,6 +1,6 @@
 """choose: a person decides on a card with your weights."""
 import furb
-COMMANDS = {"away": "Work on and ask me nothing: each choice takes its best answer until I write again"}
+COMMANDS = {"away": "Work on without asking me, until I write again. Each choice takes its best answer"}
 FIRST, HERE = {"away_now": lambda: me.away and f"{me.away} wants to be asked nothing now"}, "away_now"
 vars(me).update({"away": "", "took": []} | vars(me))
 

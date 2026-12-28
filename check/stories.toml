@@ -1534,18 +1534,23 @@ wait 1
 send stop all agents now
 see nobody works on
 see Which door?'''
-numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words
+numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words. Equal ones of several agents have a number each
 model a = choose("Which color?", $WAYS)\nb = ask(str, "How many?", "@people")\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
-model a = choose("Which door?", $WAYS)\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nsay("then " + " ".join(await asyncio.gather(a, b)))
 go 120x40
 see 3 Now?
 send 1. the second 2. neither, leave 3 of it 3. yes
 see so blue neither, leave 3 of it True
 see You answered blue, neither, leave 3 of it, yes
-send On
-see 2 How many?
-send 1 blue, 2 one
-see then blue one'''
+$ for n in x y z; do furb begin $n; furb run $n 'for _ in "ab": await bash("echo " + await ask(str, "Go on?", "@people") + " >> got")' > /dev/null 2>&1 & done
+window 1
+see 3 Go on?
+wait 1
+send 1 a, 2 b
+holds/20 test $(grep -c . got) = 2
+see 1 Go on? 2 Go on? 3 Go on?
+wait 1
+send 1 c, 2 d, 3 e
+holds/20 test $(sort got | tr -d '\n') = abcde'''
 file = '''engine model 9 | When an agent cannot reach a file that he can, it asks him for it at once and goes on with the rest'''
 
 [remembers]
