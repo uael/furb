@@ -118,7 +118,7 @@ SLOW = """
 whole = reply
 def reply(ask):
   slow = False
-  yield 0.5  # no real one begins sooner, and a block that goes as the next one comes would be a flash
+  yield 2.4  # `Thinking` gets its clock within the second second, and what goes right behind that would be a flash
   for one in whole(ask):
     slow = slow or str(one).startswith("# slowly")
     for at in range(0, len(one), 9) if slow and isinstance(one, str) else (): yield one[at:at + 9]; yield 0.02
