@@ -17,15 +17,13 @@ You can watch a session before you sign in. Click **Watch furb fix a program, no
 |---|---|
 | a ChatGPT plan | `/login codex` |
 | an OpenRouter account | `/login openrouter` |
-| an API key | `/login` and the name of the service, such as `/login anthropic` or `/login groq` |
+| an API key | `/login` and the name of the service, such as `/login groq` |
 | Ollama, LM Studio or llama.cpp | nothing, their models are listed |
-| a Claude subscription | `/login claude`, which first offers a separate kit, an add-on for furb. [Read first](../README.md#claude) why Anthropic could restrict your account |
+| a Claude subscription | `/login`, then Enter on `claude`, which installs a separate kit, an add-on for furb. [Read first](../README.md#claude) why Anthropic could restrict your account |
 
 furb also finds a sign-in of Codex and a key such as `OPENROUTER_API_KEY` by itself. `/login` lists your accounts in the order it uses them.
 
 Then press F2 or type `/model`. ↑ and ↓ pick a model, ← and → set how much it thinks, and Enter takes it.
-
-`/onboard` leads you through both, then through the side of the sidebar, the kits, and what other agents left in this project. Esc leaves it, and `/onboard` goes on where you stopped.
 
 ## Give it a task
 
