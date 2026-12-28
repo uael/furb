@@ -10,7 +10,7 @@ check/lives.py holds it against his last sessions, and OVER against his furb. Ea
 What is red says why, and is tried again after an hour or once it or furb is newer."""
 import fcntl, json, os, pathlib, platform, re, shutil, subprocess, sys, tarfile, time
 
-OPEN, REPO = "--open" in sys.argv, "uael/furb2"  # a clone can have no remote
+OPEN, REPO = "--open" in sys.argv, "uael/furb"  # a clone can have no remote
 TREE = pathlib.Path(__file__).resolve().parents[1]
 READY, AT, OUT, STILL = (TREE / "target/ready" / name for name in ("", "tree", "out", "still"))
 KITS = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser() / "kits"

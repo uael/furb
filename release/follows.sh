@@ -11,7 +11,7 @@ commits() { echo "$2" >> "$1/README.md"; git -C "$1" add -A; git -C "$1" commit 
 packs() { python3 -B "$tree/release/make.py" join "$at/parts" "$at/run$1" "file://$at/run$1" > /dev/null; git -C "$tree" log -1 --format="%H $1"; }
 
 mkdir -p "$at/bin" "$k" "$HOME/.furb/home/kits"
-git config --global user.name a; git config --global user.email a@b.c; git config --global url."$tree".insteadOf https://github.com/uael/furb2.git
+git config --global user.name a; git config --global user.email a@b.c; git config --global url."$tree".insteadOf https://github.com/uael/furb.git
 git clone -q --shared "$root" "$tree"; cp "$root"/release/*.* "$tree/release"; commits "$tree" "What lies open"
 parts
 printf '%s\n' '#!/bin/sh' "cd $at" 'case "$*" in *status=success*) cat green ;; api*) cat newest 2> /dev/null || cat green ;; *) cp -R "run$3" tree/target/ready/out ;; esac' > "$at/bin/gh"; chmod +x "$at/bin/gh"
