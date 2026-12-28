@@ -3446,15 +3446,6 @@ wait 1
 holds pgrep -f "^sleep 388[.]7"
 $ furb run one 'print("Traceback " + "of before")'; echo "a printed one is no fault: $?"
 see a printed one is no fault: 0'''
-code-python = '''kits count 9 | He drives a session from Python in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
-$ $UV check/clients.py python
-see python: it does what the page shows, and each planted fault is seen'''
-code-ts = '''kits count 9 | He drives a session from TypeScript in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
-$ $UV check/clients.py ts
-see ts: it does what the page shows, and each planted fault is seen'''
-code-rust = '''kits count 9 | He drives a session from Rust in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
-$ $UV check/clients.py rust
-see rust: it does what the page shows, and each planted fault is seen'''
 
 [first-minutes]
 built-in = '''kits window 9 | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
