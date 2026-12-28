@@ -40,7 +40,7 @@ jobs:
       - run: uv run -q check/bounds.py && python3 -B docs/check.py && uv run -q python check/wall.py --laws
       - name: The laws that the change can turn red side by side, the long ones first, or the last one has the machine for itself
         if: "${{ fromJSON(needs.plan.outputs.all).laws }}"
-        env: { LAWS: "${{ toJSON(fromJSON(needs.plan.outputs.all).laws) }}", ALL_LAWS: "1", PYTHONPATH: check }
+        env: { LAWS: "${{ toJSON(fromJSON(needs.plan.outputs.all).laws) }}", PYTHONPATH: check }
         run: |
           echo "$LAWS" | jq -r '.[]' | xargs -P 4 -I {} sh -c 'said=$(mktemp); at=$(date +%s); uv run -q --with python-minifier==3.4.0 python {} > "$said" 2>&1 && echo "holds: {}, $(($(date +%s) - at)) s" || { cat "$said"; echo "RED: {}"; exit 1; }'
   year:  # it measures time, so nothing runs beside it
@@ -48,7 +48,7 @@ jobs:
     if: "${{ fromJSON(needs.plan.outputs.all).year }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    steps: [{ uses: actions/checkout@v7 }, *uv, { run: uv run -q python check/year.py }]
+    steps: [{ uses: actions/checkout@v7 }, *uv, { run: "uv run -q python check/year.py ${{ github.event_name == 'push' && 240 || 365 }}" }]
   plays-linux:  # all begin at once. The first that comes gives furb to the others: from the cache while nothing changed of which it is built, else it builds
     needs: plan
     if: "${{ fromJSON(needs.plan.outputs.all).linux }}"

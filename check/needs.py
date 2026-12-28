@@ -65,7 +65,7 @@ def asks(paths, reach, night=False):
   return said | {"text": True, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
 
 def laws(paths):
-  """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. With None for the paths it is all."""
+  """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. A planted fault proves the check, so it plays where that changed, and each night, with None for the paths."""
   agent, view = r"crates/furb-agent/(text|interpreter)/|check/(engine\.py|scripted/)", r"crates/furb-client/widgets/|kits/[\w-]+/window\.py"
   those = {f"check/engine.py {n}:{n + 500}": agent + r"|kits/README" for n in range(0, 3000, 500)}
   those |= {"check/hands.py": view + r"|kits/[\w-]+/kit\.toml|check/hands", "check/test_bounds.py": r"check/(hooks/|\w*bounds|public|kept|door)|docs/check\.py"}
@@ -73,7 +73,8 @@ def laws(paths):
     beside = "|".join(sorted({one.parent.name, *re.findall(r"(?:kits|parent) ?/ ?'?([\w-]+)", one.read_text())}))  # a law can need a second kit
     those[f"kits/{one.parent.name}/check.py"] = rf"kits/({beside})/|{agent}|check/(kit|door|kept|touched)\.py|check/maker/"
   those |= {"check/patterns.py": view + r"|check/(patterns|inks)", "check/inks.py": ""}  # the last one reads each file
-  return [judge for judge, sign in those.items() if paths is None or any(re.match(rf"{PROVE}$|{sign}", one) for one in paths)]
+  met = {judge: [one for one in paths or () if re.match(rf"{PROVE}$|{sign}", one)] for judge, sign in those.items()}
+  return [judge + " --once" * all([its, "check" not in str(its), re.search("kits|hands", judge)]) for judge, its in met.items() if its or paths is None]
 
 def held(branch):
   """The commit at which each job held last on this branch, once the run before this one is counted."""

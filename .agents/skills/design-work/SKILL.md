@@ -18,8 +18,9 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 ## When a check runs, and who hears of it
 
 - A push plays what its paths can have turned red since each job held last, by the table in `check/needs.py`, and each night all plays, 88. It takes 33 minutes of a machine where all of it at each push (45) took 49, and no wait for a machine is cured by more of them. By what each play ran when it was last seen (45) a change that brings a new way goes unplayed.
+- A planted fault proves the check and not furb, so it plays where that check changed and each night. A push asks only whether its place stands, 87. All at each push (50) took two to four times as long. Not to ask (60): one with no place proves nothing until the night.
 - A Mac plays of these what asks the system, 96 of 603 stories, 86: what macOS itself turned red in 115 red runs is among them. All there at each push (62) took three of the five Macs, and each run waited for the one before.
-- What takes many machines runs there each night, 85, as the wall with `--kills`. At each push the plays of all stood in line behind it for 20 minutes.
+- What takes many machines, as the wall with `--kills`, runs each night, 85. At each push all plays stood behind it for 20 minutes.
 - A check is declared in one place with what it proves, 92: a story with its play, the laws of a kit in its `check.py`. A list of all beside them (40): nine of fourteen open branches had edited it.
 - The owner of its story hears of a red, by `check/reds.py`. All who changed what it reads (30): one that was only too slow was told to eight agents, and each read it whole.
 - A play that fell and then held alone is told too, by `check/reds.py --chance`. Taken out (35), nobody would see its fault.
@@ -41,7 +42,7 @@ What brings it onto the machine of one person is no part of this repository. `re
 - A furb that opens a session of the one before, or of a release that people can have, with a fault stays away, 92: `OVER` changes a rule in such a session and says a word. A word alone let one through that hit ten sessions at once. Ask there for no kits of a new session (30): an open one keeps its older kits whole until its past is cut.
 - No newer build is tried on a copy of each agent first. That took 15 to 35 minutes, so people met each repair that late.
 - A program reads the texts of its own commit, which stand beside it, 88. With those of the tree (0) one half-written engine stopped each new agent.
-- Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. `852188e4a:xtask/check/judged.py` did, on the life of the largest session and before anybody got the window: a made up session held while a real one stood at 450 ms for each frame.
+- Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. `852188e4a:xtask/check/judged.py` did, on the largest real session: that one stood at 450 ms for each frame while a made up one held.
 
 ## How furb reaches a stranger
 

@@ -3,12 +3,12 @@
   check.py            the laws that the open diff of the kit touches, and what it left out. All of them where nothing is open, as at GitHub and in an install
   check.py --all      all, whatever is open, as check/wall.py plays them
   check.py LAW ..     these alone
-  ALL_LAWS=once       each law once and none of its faults, which prove the check and not the kit: for a commit that comes into a furb in use
+  check.py --once     each law once, and of its faults only that their place stands: for a push
 
 A definition that changed touches each law that calls it or plants its fault in it, else those of who calls it, and a line of check.py the law in which it stands."""
 import ast, os, pathlib, re, subprocess, sys
 
-if "--all" in sys.argv: sys.argv.remove("--all"); os.environ["ALL_LAWS"] = "1"  # before a check.py reads its own words, and for each process that it begins
+for how in {"--all", "--once"} & {*sys.argv}: sys.argv.remove(how); os.environ["ALL_LAWS"] = how[2:]  # before a check.py reads its own words, and for each process that it begins
 if "--help" in sys.argv: sys.exit(sys.modules["__main__"].__doc__)  # for each program that plays, since all of them come by here
 KNOWN, ONCE = set(), os.environ.get("ALL_LAWS") == "once"
 
@@ -34,7 +34,10 @@ def chosen(kit, laws):
   kit, asked = pathlib.Path(kit).expanduser().resolve(), [one for one in sys.argv[1:] if one[0] != "-"]
   KNOWN.update(laws)
   if asked and not KNOWN & {*asked} and laws and (sys._getframe(1).f_globals["__name__"] == "play" or "play" not in sys.modules): sys.exit(f"no law here has the name {' '.join(asked)}: {', '.join(laws)}")
-  if ONCE and not asked: return [*{words: name for name, (words, _) in laws.items()}.values()]  # a story stands there once for each of its faults
+  if ONCE and not asked:
+    said = "\0".join(one.read_text(errors="replace") for one in {*kit.rglob("*.py"), *kit.parent.glob("*/*.py")} if one.name != "check.py")
+    if gone := [old for _, faults in laws.values() for old, _ in faults if old not in said]: sys.exit(f"No fault can be planted where these stood: {gone}")
+    return [*{words: name for name, (words, _) in laws.items()}.values()]  # a story stands there once for each of its faults
   if asked or "ALL_LAWS" in os.environ or not (files := opened(kit)): return [name for name in laws if not asked or name in asked]
   those, loose = set(), []
   for file, (was, lines) in files.items():
