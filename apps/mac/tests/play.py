@@ -29,12 +29,12 @@ def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kill
   end = told.rpartition("does tells")[2]
   wrong = [f"no {one}" for one in wants if one not in end] + [f"still {one}" for one in lacks if one in end] + [f"its end was {app.returncode}"] * (app.returncode != 0)
   if holds and not wrong and (why := holds(told)): wrong.append(f"wrong is {why}")
-  if wrong: red.append(f"1 kits app.{what}: {wrong}")  # so check/reds.py knows whose it is
+  if wrong: red.append(f"1 client app.{what}: {wrong}")  # so check/reds.py knows whose it is
   print("RED:" if wrong else "holds:", what, *[f"\n{wrong}, and there stood\n{told}"] * bool(wrong), flush=True)
 
 door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 home = door.stdout.readline().strip() or sys.exit("no furb began behind the door")
-plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "draws", "type Paint the café", "key enter", "until Done", wants=['AXTextArea "Paint the café"', "Message one"])
+plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "draws", "type Paint the café", "key enter", "until heard: Paint the café", "until Message one", wants=['AXTextArea "Paint the café"'])
 plays("what an input method composes is his once it is whole", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", wants=['"日本"'], lacks=["にほ"])
 plays("cmd+q keeps what he wrote", "one", "until 日本", "type  and more", "until and more", "menu Quit furb")
 plays("the next start shows it, and cmd+z brings it back once he wrote over it", "one", "until and more", "key cmd+a", "type Else", 'until "Else', "key cmd+z", "until and more", "key cmd+z", "wait 0.5", wants=["日本 and more"])
