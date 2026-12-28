@@ -33,11 +33,14 @@ def _(below):
   """A release that is newer than this furb. Once he took it here the window goes over with no other press."""
   if me.newer and goes_over.soon: goes_over.soon = False; order("/reload")
   if below() or not settings["looks"] or me.may != "command" or not (out := asks("newest", 3600, me.root)["got"]): return below()
-  goes_over.soon = any("upgrade('furb')" in (a.code or "") for a in running())
+  comes = any("upgrade('furb')" in (a.code or "") for a in running())
+  goes_over.soon |= comes
   out = f"furb {out.rpartition('/v')[2]}"
-  return shine(out + " comes", "dim") if goes_over.soon else [(out + " is out  ", "dim"), ("take it", "accent", "release")]
+  return shine(out + " comes", "dim") if comes else [(out + " is out  ", "dim"), ("take it", "accent", "release")]
 @press("release", tip="click to install it. What runs goes on in it", acts=True)
-def _(_): run("await upgrade({what})", what="furb", says="/upgrade furb")
+def _(_):
+  goes_over.soon = True  # a quick one ends before any row is drawn
+  run("await upgrade({what})", what="furb", says="/upgrade furb")
 
 @draws("kits of others")
 def _(below):

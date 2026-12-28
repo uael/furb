@@ -5260,7 +5260,7 @@ window 1
 see three said: stopped at line 1'''
 release = '''engine window 9 | He hears once when a newer release of furb is out, and one press takes it. What runs and his draft go on in it, and one that cannot come says why
 $ d=~/.local/share/furb; mkdir -p $d/0.5.0-a ~/.local/bin; ln -s $R/* $d/0.5.0-a; cp $(command -v furb) $d/0.5.0-a; ln -s $d/0.5.0-a/furb ~/.local/bin; ln -s ~/.local/bin/furb ../furb; echo "PATH=$(cd ..; pwd):\$PATH" > ~/.profile; FURB_ROOT=$d/0.5.0-a furb sessions
-file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac
+file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; $GO; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac
 $ chmod +x ../curl
 open
 see furb 0.6.0 is out take it
@@ -5268,11 +5268,12 @@ type keep this
 $ furb run main 'print(await bash("sleep 9; printf wr%s ong"))' > /dev/null 2>&1 &
 window 1
 press take it
+see furb 0.6.0 comes
+$ touch ~/.local/share/furb/go
+window 1
 see not done: furb: no room
 press take it
-see furb 0.6.0 comes
 see runs at 0.6.0
-gone furb 0.6.0 comes
 wait 1
 gone/3 a newer furb
 see keep this
