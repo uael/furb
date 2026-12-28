@@ -347,7 +347,10 @@ class World:
         words = json.loads(rest) if verb == "do" else {"do": verb, {"say": "text", "run": "code"}[verb]: rest.replace("\\n", "\n")}
         self.link.ask(**words)
       case "$":
-        got = subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, capture_output=True, text=True, errors="replace", timeout=400)
+        try: got = subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, capture_output=True, text=True, errors="replace", timeout=400)
+        except subprocess.TimeoutExpired as slow:
+          self.told.append("it had written: " + b"".join(filter(None, (slow.stdout, slow.stderr)))[-900:].decode(errors="replace"))
+          raise
         wrote = f"{got.stdout}{got.stderr}\nexit {got.returncode}"
         self.face = type("Shell", (), {"text": lambda _: wrote, "now": lambda _: wrote, "once": lambda _, text: wrote.count(text)})()
       case "try": self.step(f"$ python3 -B $R/kits/providers/check.py {rest}")

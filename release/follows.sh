@@ -38,6 +38,7 @@ wants "$ready" "- A kit that plays for long
 A newer furb goes before the other kits" "a furb that turns green meanwhile goes before the next kit"
 commits "$tree" "A door that nobody packed"; git -C "$tree" log -1 --format="%H 4" > "$at/green"
 wants "$ready" "stays away: cp: " "one with no archive says so"
+sed -i.bak 's/^twice = .*/twice = play.play/; s/OVER\.replace/OVER.split("\\n\\n")[0].replace/' "$tree/release/ready.py"  # one story, once, shows it as well as four
 sed -i.bak 's/^    mine = re.match(.*/&; code = "raise" if mine else code/' "$tree/crates/furb-agent/interpreter/kernel.py"; commits "$tree" "A door that forgets"; packs 5 > "$at/green"
 wants "$ready" "with each name that his session holds" "one that loses a def of a session stays away, and says so"
 rm "$at/green"
