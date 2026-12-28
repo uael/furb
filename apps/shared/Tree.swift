@@ -128,9 +128,9 @@ struct Code: View {
   /// What came of a line leaves it more than half.
   private var most: CGFloat { phone ? 150 : min(340, wide * 0.45) }
   private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
-  /// No pointer comes over it on a phone, so the button that copies an example always stands there, beside its lines.
+  /// No pointer comes over it on a phone, so the button that copies an example always stands beside it.
   private var copy: Bool { phone && fence }
-  /// Where the code shows: each line fades out before what came of it.
+  /// Each line fades out before what came of it.
   private var free: some View {
     VStack(spacing: 0) {
       each(lines) { n, line in
@@ -171,7 +171,7 @@ struct Code: View {
           ScrollView(.horizontal) { Words(words: words, hugs: true, gutter: gutter) }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal).contentMargins(.trailing, min(facts, most), for: .scrollContent).frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
             .mask { if gives { free } else { Rectangle() } }.overlay(alignment: .topTrailing) { if gives { beside } }
         }
-      }.padding(.trailing, copy ? 24 : 0).padding(.horizontal, plated ? 0 : 14)
+      }.padding(.trailing, copy && gutter == nil ? 24 : 0).padding(.horizontal, plated ? 0 : 14)
         .background(alignment: .top) { if !whole, !phone, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
         .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : Color.wash, in: .rect(cornerRadius: 10))
         .overlay(alignment: .topTrailing) { if over || copy { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).small(11, 12).foregroundStyle(.secondary).padding(plated ? 0 : 9).help("Copy") } }
@@ -181,7 +181,7 @@ struct Code: View {
 }
 struct Gutter: Equatable {
   struct Row: Equatable { let sign: NSAttributedString, fill, on: String }
-  let rows: [Row], wide, trail: CGFloat, wraps: Bool
+  let rows: [Row], wide, pad, trail: CGFloat, wraps: Bool
   init?(_ lines: [Line], _ letters: Letters, wraps: Bool, pad: CGFloat) {
     guard lines.contains(where: { !$0.how.lead.blank || Gutter.ground($0.how.fill) != nil }) else { return nil }
     let leads = lines.map(\.how.lead), bare = pad > 0 ? 0 : leads.filter { !$0.blank }.map { $0.text.prefix { $0 == " " }.count }.min() ?? 0
@@ -190,7 +190,7 @@ struct Gutter: Equatable {
       if !lead.blank { sign.deleteCharacters(in: NSRange(location: 0, length: bare)) }
       return Row(sign: sign, fill: line.how.fill, on: line.how.on)
     }
-    wide = ceil(rows.map { $0.sign.size().width }.max() ?? 0) + pad; trail = pad; self.wraps = wraps
+    wide = ceil(rows.map { $0.sign.size().width }.max() ?? 0) + pad; self.pad = pad; trail = phone && pad == 0 ? 24 : pad; self.wraps = wraps
   }
   static func ground(_ fill: String) -> Ink? { ["plus": Ink.good.withAlphaComponent(0.14), "minus": .bad.withAlphaComponent(0.14), "mark": .accent.withAlphaComponent(0.16), "live": .accent.withAlphaComponent(0.08)][fill] }
 }
@@ -359,7 +359,7 @@ extension Paper {
     let those = Dictionary(uniqueKeysWithValues: (first...max(line(dirty.maxY), first)).map { ($0, place($0)) })
     for (n, at) in those {
       if gutter.wraps, let ink = picks?.contains(n) == true ? Ink.accent.withAlphaComponent(0.22) : Gutter.ground(gutter.rows[n].fill) { ink.setFill(); Outline(rect: at).fill() }
-      gutter.rows[n].sign.draw(at: CGPoint(x: gutter.trail, y: at.minY))
+      gutter.rows[n].sign.draw(at: CGPoint(x: gutter.pad, y: at.minY))
     }
     return those
   }
