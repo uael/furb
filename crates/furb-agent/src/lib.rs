@@ -112,4 +112,7 @@ impl Sandbox {
   pub fn spent(&self) -> u64 { self.0.spent() }
 
   pub fn memory(&self) -> &[u8] { self.0.memory() }
+
+  /// The program that went on last in this step, so the one that a [`Stopped::Cut`] met: it can be over by then. Nothing where none went on, and with a kernel that does not say it.
+  pub fn runs(&self) -> &str { &self.0.store.data().runs }
 }

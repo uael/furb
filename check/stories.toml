@@ -806,6 +806,15 @@ see/20 it is back
 log/20 main "say.*heard: Hi"
 holds $COUNTSE "began say.*crossed|owner: Hi$") = 2
 holds test $(wc -l < ran) = 1'''
+computes = '''core real 9 | Only the program that computes too long is stopped, also while its session is made
+$ furb begin one; (furb run one 'while 1: pass' > ../why 2>&1 &); furb ask one Hello
+see heard: Hello
+holds/9 grep long ../why
+$ furb run one 'go = asyncio.Event()'; (furb run one 'await go.wait(); any(iter(int, 1))' > ../why 2>&1 &); (furb run one 'await go.wait(); print("went")' > ../on 2>&1 &)
+log one wait.*any
+log one wait.*went
+$ furb run one 'await asyncio.sleep(1); go.set()'
+holds/9 grep long ../why && grep went ../on'''
 kit-waits = '''core real 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
 kit k It waits
 file ../h/kits/k/agent.py @on("done")\ndef hears(name, value, error, *_):\n  while name == vars(me).get("hot") and not error: pass\n@on("say")\nasync def begins(*_):\n  if "hot" in vars(me): return\n  one = bash("true")\n  me.hot = one.id\n  try: await one\n  except Refused: await bash("touch ended")\n

@@ -1,4 +1,4 @@
-//! What the interpreter can ask of furb while it runs: the text of a module, the time and random numbers. It has no other way out.
+//! What the interpreter can ask of furb while it runs: the text of a module, the time and random numbers. It says which program goes on, and has no other way out.
 
 use serde_json::value::RawValue;
 use std::{collections::HashMap, sync::{Arc, OnceLock}};
@@ -29,6 +29,8 @@ pub(crate) struct Host {
   pub(crate) own: u64,
   pub(crate) chance: u64,
   pub(crate) limits: StoreLimits,
+  /// The program that went on last in this step, also behind its turn, or nothing where the kernel says none.
+  pub(crate) runs: String,
 }
 
 pub(crate) fn linker(engine: &Engine) -> wasmtime::Result<Linker<Host>> {
@@ -68,7 +70,12 @@ fn draw(chance: &mut u64) -> u64 {
 
 async fn library(mut caller: Caller<'_, Host>, name: i32, size: i32) -> wasmtime::Result<i32> {
   let (name, host) = part(&mut caller, name, size)?;
-  let Some(text) = host.library.get(str::from_utf8(name)?)? else { return Ok(0) };
+  let name = str::from_utf8(name)?;
+  if let Some(runs) = name.strip_prefix(' ') {
+    runs.clone_into(&mut host.runs);
+    return Ok(0);
+  }
+  let Some(text) = host.library.get(name)? else { return Ok(0) };
   let text: String = serde_json::from_str(text.get())?;
   let size = i32::try_from(text.len())?;
   let room = caller.get_export("room").and_then(Extern::into_func).ok_or_else(|| wasmtime::Error::msg("no room"))?;

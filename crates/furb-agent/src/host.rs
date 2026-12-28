@@ -101,7 +101,7 @@ impl Interpreter {
 
   async fn fresh(&self) -> Result<Sandbox> {
     let limits = StoreLimitsBuilder::new().memory_size(MOST).build();
-    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, limits };
+    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, limits, runs: String::new() };
     let mut store = Store::new(&self.engine, host);
     store.limiter(|host| &mut host.limits);
     store.set_fuel(self.fuel).map_err(interpreter)?;

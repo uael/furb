@@ -41,7 +41,7 @@ pub struct Places {
 pub struct Kind {
   /// One word, such as `snapshot`.
   pub name: &'static str,
-  /// The version of its form. A furb that knows another one sets the file aside.
+  /// The version of its form. For a furb that knows another one the file is not there.
   pub version: u32,
 }
 
@@ -66,10 +66,10 @@ impl Kept {
   pub fn size(&self) -> usize { self.size }
 }
 
-/// Opens a file that furb keeps for itself, or gives nothing when none is there. Something else, and a part of a text, gets another name.
+/// Opens a file that furb keeps for itself, or gives nothing when none is there, as for something else and a part of a text.
 pub fn kept(path: &Path, kind: Kind) -> io::Result<Option<Kept>> { kept::kept(path, kind) }
 
-/// Keeps `text` and one line about it at `path` for furb itself, as [`replace`] does. Something else that stands there is set aside first.
+/// Keeps `text` and one line about it at `path` for furb itself, as [`replace`] does, over whatever stands there.
 pub fn keep(path: &Path, kind: Kind, note: &str, text: &[u8]) -> io::Result<()> { kept::keep(path, kind, note, text) }
 
 /// What came of a look at a path, or nothing where nothing stands. Each other fault stays one, so a disk that fails never looks empty.

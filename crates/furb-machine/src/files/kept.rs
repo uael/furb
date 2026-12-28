@@ -1,6 +1,6 @@
 //! The files that furb makes for itself alone: how one says what it is, and what happens to another file in its place.
 
-use crate::files::{FRONT, Kept, Kind, whole::{aside, replace, there}};
+use crate::files::{FRONT, Kept, Kind, whole::{replace, there}};
 use memmap2::MmapMut;
 use std::{fs, io::{self, Read as _}, path::Path};
 
@@ -19,13 +19,10 @@ pub(crate) fn kept(path: &Path, kind: Kind) -> io::Result<Option<Kept>> {
     let note = rest.split(|byte| *byte == b'\n').next().unwrap_or_default();
     return Ok(Some(Kept { note: String::from_utf8_lossy(note).into_owned(), file, size }));
   }
-  // A second furb that begins at the same moment can have set it aside already.
-  there(aside(path, path))?;
   Ok(None)
 }
 
 pub(crate) fn keep(path: &Path, kind: Kind, note: &str, text: &[u8]) -> io::Result<()> {
-  kept(path, kind)?;
   let front = format!("{}{note}\n", head(kind, FRONT + text.len() - head(kind, 0).len()));
   assert!(front.len() <= FRONT && !note.contains('\n'), "a note is one line that fits before the text");
   // It is mapped, since macOS counts a large buffer that was freed as held for good.

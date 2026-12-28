@@ -2,7 +2,7 @@
 
 ## The image
 
-The builder runs `kernel.py` as the module `kernel`, imports what each heap shall have at hand (`json`, `pathlib`, ..), and calls `kernel.begin(engine, kits)`, then `kernel.seal()`. `kits` has the text `load("web", ..)` of each kit that is on, so all with the same ones share an image. One that calls something or reads `me` as it loads raises: then the image has no kit, and each comes by a `set`. Its one door is `_furb.library(name) -> bytes`: `p` or `m`, then the text of a module that the image lacks, or nothing. Then `kernel.step(data) -> bytes` takes each event, and gives what `Said` in `lib.rs` names.
+The builder runs `kernel.py` as the module `kernel`, imports what each heap shall have at hand (`json`, `pathlib`, ..), and calls `kernel.begin(engine, kits)`, then `kernel.seal()`. `kits` has the text `load("web", ..)` of each kit that is on, so all with the same ones share an image. One that calls something or reads `me` as it loads raises: then the image has no kit, and each comes by a `set`. Its one door is `_furb.library(name) -> bytes`: `p` or `m`, then the text of a module that the image lacks, or nothing. Behind a space stands the program that goes on now. Then `kernel.step(data) -> bytes` takes each event, and gives what `Said` in `lib.rs` names.
 
 ## Events, each as `[now, row, [kind, ..]]`
 
@@ -40,8 +40,8 @@ The builder runs `kernel.py` as the module `kernel`, imports what each heap shal
 
 ## The host
 
-- **A new heap** is birth, /clear, a compact and a release, which sets `me.anew` once `running` holds no `first`, as /clear does. It comes once nothing runs. What a reply has read since the cut stays until the next cut, and what is new of the start stands behind it.
+- **A new heap** is birth, /clear, a compact and a release, which sets `me.anew` once `running` holds no `first`, as /clear does. It comes once nothing runs.
 - **A copy, a way back, a restart** are a log that is opened at a row, in the engine that wrote it. In a copy the host ends each open call by `done` with an error that names the source, and says who the copy is, and in `me.of` of whom. After a way back comes `["went", to, row]`, from `row` to `to`.
-- **A step without an end:** it takes the heap from before, runs `stop(name)`, with the id of a `wrote`, the program of the call of a `done`, or none, and says why by `say`.
+- **A step without an end:** it takes the heap from before, stops the program that went on last, says why by `say`, and brings the event again. With none named, a `wrote` stops its program and a `done` comes as an error.
 - **A call whose stop stands in the same step never starts**, and one that is paused there starts at its `resume`.
 - **Rows to messages:** those named `program ..` are the words of the model, all others what it reads.

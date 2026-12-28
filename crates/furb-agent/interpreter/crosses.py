@@ -199,7 +199,7 @@ class Pickler(pickle.Pickler):
 def plain(v, deep=3): return type(v) in (int, float, complex, bool, str, bytes, type(None)) or deep and type(v) in (list, tuple, set, dict) and len(v) < 60 and all(plain(one, deep - 1) for one in [*v, *(v.values() if type(v) is dict else ())])
 
 def head(k, v):
-  """A def or a class with its words, and with all in it that has some."""
+  """As shown() of the kernel, of what lives."""
   kind = isinstance(v, type)
   rows = [literal(v.__doc__)] * bool(v.__doc__) + [head(name, one) for name, one in vars(v).items() if kind and isinstance(one, (type, types.FunctionType)) and name[0] != "_" and one.__doc__]
   line = f"class {k}" if kind else "async " * inspect.iscoroutinefunction(v) + f"def {k}" + (all if len(all := str(inspect.signature(v))) < 300 else f"({', '.join(inspect.signature(v).parameters)})")

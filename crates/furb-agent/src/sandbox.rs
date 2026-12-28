@@ -32,6 +32,7 @@ impl Sandbox {
   pub(crate) async fn hear(&mut self, now: f64, row: i64, event: &[u8]) -> Result<(), Stopped> {
     let host = self.store.data_mut();
     (host.now, host.chance) = (now, row.unsigned_abs() ^ host.own ^ now.to_bits());
+    host.runs.clear();
     let mut head = Cursor::new([0; 64]);
     write!(head, "[{now:?},{row},").map_err(|why| Stopped::Raised(why.to_string()))?;
     let size = usize::try_from(head.position()).unwrap_or(0);

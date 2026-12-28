@@ -1,7 +1,7 @@
 """kernel: the Python under furb, which no model reads.
 
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
-import ast, asyncio, base64, builtins, collections, gc, importlib, inspect, io, itertools, json, linecache, pickle, re, sys, types, typing
+import _furb, ast, asyncio, builtins, collections, gc, inspect, itertools, json, linecache, re, sys, types, typing
 
 out, verbs, turns = [], {}, itertools.count()
 main = sys.modules["__main__"] = types.ModuleType("__main__")
@@ -22,7 +22,7 @@ def source(name, code=None):
   if code is not None: linecache.cache[name] = 0, None, code.splitlines(True), name
   return "".join(linecache.getlines(name))
 
-def define(name, code, space, own=None): exec(compile(source(name, code), name, "exec"), space, own)
+def define(name, code, space): exec(compile(source(name, code), name, "exec"), space)
 
 class Sure(set):
   """The names of a program of a person or furb: what it bound, then the verbs, then those of the agent."""
@@ -122,6 +122,7 @@ def turn(self):
 
 class Future(asyncio.Future): __hash__ = turn
 class Task(asyncio.Task): __hash__ = turn
+class Ready(collections.deque): popleft = lambda self: _furb.library(f" {self[0]._context.get(furb.program)}") or super().popleft()
 asyncio.tasks._GatheringFuture.__hash__ = turn
 
 def paused(name):
@@ -143,7 +144,7 @@ class Loop(asyncio.BaseEventLoop):
     while True:
       ready = [*self.waits, *self._ready]
       self.waits = [h for h in ready if paused(h._context.get(furb.program) or None)]
-      self._ready = collections.deque(h for h in ready if h not in self.waits)
+      self._ready = Ready(h for h in ready if h not in self.waits)
       if not self._ready and (sleeps(True) or 1e99) > self.now: return
       self._run_once()
 
@@ -156,7 +157,6 @@ def sleeps(kits=False):
   return min((h._when for h in loop._scheduled if not h.cancelled() and (kits or h._context.get(furb.program))), default=None)
 
 def step(data):
-  """One event in, its effects out."""
   loop.now, loop.row, event = json.loads(data)
   exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
@@ -164,7 +164,7 @@ def step(data):
   out.clear()
   return text.encode()
 
-def begin(engine, kits=(), *_):
+def begin(engine, kits, *_):
   global furb, own
   source("kernel", sys._getframe(1).f_locals.get("text", ""))  # boot() of interpreter.c holds it, so a program can read each def that the engine takes from here
   furb = sys.modules["furb"] = types.ModuleType("furb")

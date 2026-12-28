@@ -40,6 +40,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - Who deletes a furb leaves the one before, and each whose files a process has open: `install` in `release/install.sh`.
 - While the system begins no program a command waits as a reply does, and `programs` says why (90; it fails 40: its agent asks a person how to go on). `watch` in `src/jobs.rs` tries again.
 - A damaged log comes back as its session opens, and by nothing else (88; by `furb repair` too 45).
+- Who computed for too long at an event says the kernel, before each turn, by the door for modules (`runs` in `furb-agent`; 90; who waited for that event 40: it stopped another one, the event was lost, and a birth hung for ever). That program alone is stopped, by a `set`, and the event comes again.
 - An engine that hears nothing, since a program broke a module below it, gets its modules back (`mends` in `src/work.rs`; 92), then a new memory (82), and is halted only after both.
 - A kit that fails as it is loaded is off for that session, and its agent reads why (`blame` in `src/work.rs`), so one bad text stops no other session.
 - Of a new text an agent reads the lines that changed, as a turn, so the cache holds (90). A new field of what stays needs a value on its class, since `__init__` runs no second time (82).

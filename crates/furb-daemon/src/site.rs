@@ -243,7 +243,7 @@ impl Site {
       let model = offers.named(&counts.joined, &info.model);
       // It would wait for ever. The model of a source is not judged: a way back opens also while its kit is off.
       if counts.answers(&model).is_none_or(|(long, _)| long < 2 && !offers.serves(&model)) {
-        return Err(Fault(format!("nobody here answers for the model {model:?}. models() and /model name those that do. /login brings more")));
+        return Err(Fault(format!("nobody here answers for the model {model:?}. models() and /model name those that do. /login or `furb login SERVICE` brings more")));
       }
     }
     if let Some((of, row, _)) = copy {
