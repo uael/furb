@@ -116,7 +116,6 @@ fn merged(before: &str, new: &str, now: &str) -> Result<String, String> {
   Ok(both)
 }
 
-/// A text as an agent reads it.
 fn plain(text: String) -> String { if windows(&text) { text.replace("\r\n", "\n") } else { text } }
 
 fn lost(at: &Path) -> String { format!("A text of someone else lost its place there meanwhile, and stands in {} now", at.display()) }

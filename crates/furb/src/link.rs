@@ -189,7 +189,6 @@ struct Waits {
   all: BTreeMap<String, State>,
   /// The questions to people, each with its session and whether furb itself asks since that agent cannot go on.
   open: Vec<(String, bool, Asked)>,
-  /// The calls that it knows, each by its session.
   seen: BTreeSet<String>,
   /// Why no model answers, and since when.
   stuck: Option<(Instant, Stuck)>,
