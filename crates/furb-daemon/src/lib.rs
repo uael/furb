@@ -35,7 +35,7 @@ const GOOD: Duration = Duration::from_secs(10);
 const PROVED: Duration = Duration::from_secs(3600);
 /// So long a repair waits for the daemon to end.
 const ENDS: Duration = Duration::from_secs(20);
-/// So many seconds the loop sleeps at most before it looks whether its home still stands.
+/// So many seconds the loop sleeps at most, then it looks for its home.
 const LOOKS: f64 = 20.0;
 
 /// Serves until [`furb_protocol::What::Restart`] or a kill. It gives nothing back when another daemon serves this home already.
@@ -65,10 +65,10 @@ pub fn serve(place: Place) -> Result<()> {
   };
   let seen = site.watch(&[], &projects);
   let mut roots = site.roots();
-  // The folder of a project has its real name, so the home of the person that is compared with it needs its own.
+  // A project has its real name, so the home that is compared with it needs its own.
   roots.home = fs::canonicalize(&roots.home).unwrap_or(roots.home);
   let mut core = Core::new(hello, sessions, projects, people, seen, roots, still);
-  // The old socket goes once this one can serve, and nobody else can: the lock says so.
+  // By the lock nobody else can serve now.
   there(fs::remove_file(&socket)).at(&socket)?;
   let listener = UnixListener::bind(&socket).at(&socket)?;
   let (says, hears) = mpsc::channel::<Happened>();
@@ -258,11 +258,11 @@ impl Shell {
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
       Act::Remove { info, top, whom, key } => apart("remove", move || {
         let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
-        say(Happened::Answered { whom, told });
-        // The disk refused it, so it comes back as a copy does.
+        // The disk refused it. It is back before he hears so, or his next word finds nothing.
         if site.folder(&info.id).exists() {
           say(Happened::Begun { whom: Whom::Gone(String::new()), key, chosen: String::new(), info, project: top, copy: true });
         }
+        say(Happened::Answered { whom, told });
       })?,
       Act::Hold { id, name, on } => {
         let steps = self.steps.clone();

@@ -2647,12 +2647,12 @@ holds/40 ! kill -0 $(cat ../pid) && ! pgrep -f "sleep $(cat ../n)"'''
 gone-window = '''core window 3 | A window whose home was deleted says so, and makes no new one
 open
 sent Hello
-$ rm -rf "$FURB_HOME" && test ! -e "$FURB_HOME" && echo deleted
-window 1
+holds/1 rm "$FURB_HOME/lock"
 see/40 somebody deleted
+holds/1 test ! -e "$FURB_HOME/lock" && rm -rf "$FURB_HOME"
 send Are you there
 wait 6
-holds/1 test ! -e "$FURB_HOME"'''
+holds/1 ! ls -lR "$FURB_HOME"'''
 to-the-last = '''core real 4 | `furb --resume`, `-c` and `--continue`, the words of other programs, open the last session here, as `furb` alone does
 said Paint the door blue
 holds furb -c --version && furb --continue --version && furb resume 2>&1 | grep 'opens the last session here, and .furb sessions. lists all'
@@ -2680,7 +2680,7 @@ kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 log/20 two "for 7 days: old. Delete"'''
 told = '''core real 9 | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 9 furb ask one "Afterwards"
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"
 see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room

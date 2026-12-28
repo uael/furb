@@ -808,7 +808,7 @@ pub struct Place {
   pub program: PathBuf,
   /// The folder of the interpreter: `interpreter.wasm` and `library.json`.
   pub interpreter: PathBuf,
-  /// What can be made again: the compiled interpreter and the snapshots. All homes share it, since each file is named by what made it.
+  /// What can be made again, as the compiled interpreter. All homes share it, since what made a file names it.
   pub cache: PathBuf,
 }
 
@@ -833,6 +833,8 @@ impl Place {
     let interpreter = named("FURB_INTERPRETER").unwrap_or_else(|| root.join("interpreter"));
     let cache = env::home_dir().unwrap_or_else(|| home.0.clone()).join(".cache/furb/made");
     fs::create_dir_all(&home.0).at(&home.0)?;
+    // One with no lock is being deleted: its daemon ends, and no window begins another one there.
+    File::options().create(true).append(true).open(home.lock()).at(home.lock())?;
     Ok(Self { home, root, program, interpreter, cache })
   }
 }
@@ -892,7 +894,7 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
   loop {
     let why = match UnixStream::connect(home.socket()) {
       Ok(link) => {
-        // It can end long before this window does, and stays in the list of the machine until somebody asks for its end.
+        // Else it stays in the list of the machine once it ended.
         if let Some(mut daemon) = started {
           thread::spawn(move || daemon.wait());
         }
@@ -901,17 +903,17 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       Err(why) => why,
     };
     let Some(daemon) = &mut started else {
-      if !home.0.exists() {
+      if !home.lock().exists() {
         return Err(Fault(format!("somebody deleted {}, with all that furb kept there. A new start of furb makes it again, with nothing in it", home.0.display())));
       }
       let faults = File::options().create(true).append(true).open(home.faults()).at(home.faults())?;
-      // A build that somebody tries in the home of a person never serves it in place of the one that is installed.
+      // A build that somebody tries never serves the home of a person in place of the installed one.
       let own = env::home_dir().unwrap_or_default();
       let installed = Some(own.join(".local/bin/furb")).filter(|one| home.0 == own.join(".furb/home") && one.exists());
       let serves = if failed.is_some() { before.clone() } else { installed.clone().map_or_else(|| home.goes_on(program), Ok)? };
       let mut serve = process::Command::new(&serves);
-      // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that begins
-      // again in place of the window, and each shell looks at the folder in PWD first, which never answers on a disk that is away.
+      // It is no part of the command that begins it. By the token of a terminal each agent could say what that begins again, and each
+      // shell looks at PWD first, which never answers on a disk that is away.
       for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
         serve.env_remove(own);
       }
