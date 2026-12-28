@@ -52,7 +52,7 @@ def reads(yml):
   return yml
 
 def owes():
-  paths = ran("git", "diff", "--cached", "--name-only", "--diff-filter=d", "HEAD").split()
+  paths, gone = (ran("git", "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=" + how, "HEAD").split() for how in "dD")
   for one in paths: one.startswith(".github/workflows/") and reads(ran("git", "show", ":" + one))
   held = [json.loads(row) for row in PLAYED.read_text().splitlines()] if PLAYED.exists() else []
   some = any(re.fullmatch(RUNS + r"|check/stories\.toml", one) for one in paths)
@@ -61,16 +61,17 @@ def owes():
   new = [name for name in other if now[name] not in {one.get("play") for one in held if one.get("times", 0) > 11}]
   own = {path: ran("git", "rev-parse", ":" + path) for path in paths if re.match(ALL, path)}
   paths = [one for path in paths for one in ([f"{path}:{name}" for name in other if now[name][:40] not in "".join(was.values())] * (path == "check/stories.toml") or [path])]
+  into = " ".join(["--", *paths, *gone])
   steps = needs.stories() if new else {}
   slow = [name for name in new if re.search(r"/tests/|check/test_", steps[name][1])]  # a program of tests takes a minute alone, so twelve on one core met their end
   for how, those in ("--alone ", slow), ("", [name for name in new if name not in slow]):
-    if those: yield f"--times=12 {how}{' '.join(those)} -- {' '.join(paths)}"
-  if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
+    if those: yield f"--times=12 {how}{' '.join(those)} {into}"
+  if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all {into}"
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
     since = max(time.time() - 1800, int(ran("git", "log", "-1", "--format=%ct", "--", *drawn) or 0))  # he may go on with his last lines while they play
-    if not any(one.get("whole", 0) > since and {*drawn} <= one["all"].keys() for one in held): yield f"--all -- {' '.join(paths)}"  # its words stand in stories of each owner
+    if not any(one.get("whole", 0) > since and {*drawn} <= one["all"].keys() for one in held): yield f"--all {into}"  # its words stand in stories of each owner
   elif not own and (texts := {path: ran("git", "rev-parse", ":" + path) for path in paths if re.match(r"(crates|kits|release)/.*\.(rs|py|sh)$", path)}):
-    if lost := {*waits(texts)} - {one.get("name") for one in held if texts.items() <= one.get("beside", {}).items()}: yield f"{' '.join(sorted(lost))} -- {' '.join(paths)}"
+    if lost := {*waits(texts)} - {one.get("name") for one in held if texts.items() <= one.get("beside", {}).items()}: yield f"{' '.join(sorted(lost))} {into}"
 
 def fell(run):
   return {row.partition(":")[0] for rows in reds.reds(reds.gh("run", "view", run, "-R", REPO, "--log-failed"), "").values() for row in rows if row}
