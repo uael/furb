@@ -8,7 +8,6 @@ pub(crate) fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> { lock.lock().unwrap
 type Work = Box<dyn FnOnce() + Send>;
 
 struct Waits {
-  /// For which session it is.
   of: String,
   /// Whether a person waits for it.
   first: bool,

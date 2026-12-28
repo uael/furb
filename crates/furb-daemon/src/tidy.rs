@@ -3,7 +3,7 @@
 use crate::{pool::held, site::{Info, Site}, stand::Stand};
 use furb_log::row_of;
 use furb_machine::{At as _, Result, files::{replace, there}, job};
-use std::{collections::BTreeMap, ffi::OsStr, fs, path::{Path, PathBuf}, sync::mpsc::Sender, time::{Duration, SystemTime}};
+use std::{collections::BTreeMap, ffi::OsStr, fs, os::unix::fs::MetadataExt as _, path::{Path, PathBuf}, sync::mpsc::Sender, time::{Duration, SystemTime}};
 
 /// So many ended calls of a session keep their whole output, the newest first.
 const CALLS: usize = 64;
@@ -20,13 +20,13 @@ const LARGE: Duration = Duration::from_hours(3 * 24);
 /// All that lies in a folder, and nothing for one that is not there.
 fn inside(folder: &Path) -> Vec<PathBuf> { fs::read_dir(folder).into_iter().flatten().filter_map(|one| Some(one.ok()?.path())).collect() }
 
-/// The bytes of a path with all below it, and when somebody used any of it last. A look into a folder is no use of it, and a change of what lies there is one.
+/// The bytes that a path takes on the disk with all below it, and when somebody used any of it last. A look into a folder is no use of it, and a change of what lies there is one.
 fn weighs(path: &Path) -> (u64, SystemTime) {
   let Ok(own) = fs::symlink_metadata(path) else { return (0, SystemTime::UNIX_EPOCH) };
   let read = own.accessed().ok().filter(|_| !own.is_dir());
   let last = own.modified().into_iter().chain(read).max().unwrap_or(SystemTime::UNIX_EPOCH);
   let below = if own.is_dir() { inside(path) } else { Vec::new() };
-  below.iter().map(|one| weighs(one)).fold((own.len(), last), |(bytes, last), one| (bytes + one.0, last.max(one.1)))
+  below.iter().map(|one| weighs(one)).fold((own.blocks() * 512, last), |(bytes, last), one| (bytes + one.0, last.max(one.1)))
 }
 
 fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).at(path) }
@@ -103,6 +103,7 @@ pub(crate) fn cache(folder: &Path, interpreter: &str) -> Result<()> {
 #[expect(clippy::unwrap_used, reason = "a test ends at the first thing that is not so")]
 mod tests {
   use super::{DAY, LARGE, STARTS, UNUSED, cache, unused};
+  use rustix::fs::{FallocateFlags, fallocate};
   use std::{env, fs, os::unix::fs::symlink, process, time::SystemTime};
 
   #[test]
@@ -112,7 +113,8 @@ mod tests {
     fs::write(own.join("tmp/old/a"), "a").unwrap();
     fs::create_dir_all(own.join("tmp/empty")).unwrap();
     fs::create_dir_all(own.join("out")).unwrap();
-    fs::File::create(own.join("out/large")).unwrap().set_len(5 << 30).unwrap();
+    let large = fs::File::create(own.join("out/large")).unwrap();
+    fallocate(&large, FallocateFlags::empty(), 0, 1 << 30).unwrap();
     symlink(own.join("out"), own.join("tmp/link")).unwrap();
     let now = SystemTime::now();
     assert_eq!(unused(&own, now).unwrap(), [""; 0], "somebody used them");
@@ -128,9 +130,9 @@ mod tests {
     assert!(!own.join("tmp/link").is_symlink() && own.join("out/large").exists(), "what a link leads to stays");
     fs::create_dir(own.join("tmp/work")).unwrap();
     fs::rename(own.join("tmp/new"), own.join("tmp/work/new")).unwrap();
-    let large = fs::File::create(own.join("tmp/work/large")).unwrap();
-    for (size, name) in [(3, "work/large (over 1 GB)"), (5, "work/large (over 4 GB)")] {
-      large.set_len(size << 30).unwrap();
+    fs::rename(own.join("out/large"), own.join("tmp/work/large")).unwrap();
+    for (size, name) in [(1, "work/large (over 1 GB)"), (4, "work/large (over 4 GB)")] {
+      fallocate(&large, FallocateFlags::empty(), 0, size << 30).unwrap();
       large.set_modified(later).unwrap();
       assert_eq!(unused(&own, later).unwrap(), [name], "he hears at once of what is large, and again");
     }

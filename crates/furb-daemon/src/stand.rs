@@ -54,7 +54,6 @@ pub(crate) struct Stand {
   pub(crate) lasts: f64,
   pub(crate) window: u64,
   pub(crate) cost: f64,
-  /// Since when it does what it does.
   pub(crate) since: f64,
   /// When its last work began, as [`furb_protocol::Stands::began`] says it.
   #[serde(default)]

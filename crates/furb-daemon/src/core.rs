@@ -92,7 +92,6 @@ pub(crate) enum Act {
   Stop { id: String, name: String, anew: Option<String> },
   Hold { id: String, name: String, on: bool },
   Open { face: u64, info: Info, after: Option<i64>, most: usize, row: i64, commands: i64, runs: Vec<String> },
-  /// Answers what only the disk knows.
   Look { whom: Whom, line: Line, of: Box<Of> },
   /// Tells what came of a word by now, under the key with which it was said.
   Recall { whom: Whom, key: String, info: Info, row: i64 },
@@ -169,7 +168,6 @@ struct Session {
   /// Who follows it. One that still waits for the past keeps here what came meanwhile.
   faces: BTreeMap<u64, Option<Vec<Told>>>,
   commands: Vec<Command>,
-  /// Who waits for what a program of his prints.
   prints: BTreeMap<String, (Whom, String)>,
   /// The last number that an ask of a person got.
   asks: i64,
@@ -192,7 +190,6 @@ struct Face {
   here: f64,
   /// The projects whose list it follows: all for an empty name.
   list: Option<String>,
-  /// The lines of what is wrong that it has.
   warned: BTreeSet<String>,
 }
 
@@ -235,7 +232,6 @@ pub(crate) struct Core {
   accounts: Vec<Account>,
   limits: Limits,
   wrong: Wrong,
-  /// When each person left his last face.
   gone: BTreeMap<String, f64>,
   /// The program that a restart would take, when it is another one.
   newer: Option<String>,
@@ -244,7 +240,6 @@ pub(crate) struct Core {
 }
 
 impl Session {
-  /// Whether somebody has an open call already.
   fn works(&self, row: i64) -> bool { matches!(self.calls.get(&row), Some(Goes::Runs(_))) }
 
   fn stands(&self) -> Stands {

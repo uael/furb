@@ -33,7 +33,6 @@ pub(crate) struct Of {
   pub(crate) row: i64,
   /// Whether a person has it open, or asks himself, so it goes before those of all others.
   pub(crate) first: bool,
-  /// Whether an agent asks, and no face.
   pub(crate) agent: bool,
   /// The digest of the kit that it asks, as it loaded that.
   pub(crate) mark: Option<String>,

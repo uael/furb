@@ -2515,11 +2515,11 @@ see it is 42
 holds/1 test $(ps -o rss= -p $DAEMON) -lt 300000'''
 disk = '''core real 9 | What agents leave on the disk has a bound and goes by itself, and who lives is told before
 begin two
-in two: run await asyncio.gather(*[bash('mkdir -p $TMPDIR/old $TMPDIR/work; touch -t 202001010000 $TMPDIR/old/a $TMPDIR/old; dd if=/dev/null of=$TMPDIR/work/copy bs=1 seek=6442450944') for _ in range(80)])
+in two: run await asyncio.gather(*[bash('mkdir -p $TMPDIR/old $TMPDIR/work; touch -t 202001010000 $TMPDIR/old/a $TMPDIR/old; dd if=/dev/null of=$TMPDIR/work/holes bs=1 seek=6442450944') for _ in range(80)])
 holds test $(ls -d $TWO/jobs/bash* | wc -l) -gt 64 && ! furb sessions | grep -E "two +works"
 kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
-log/20 two "for 7 days: old, work/copy (over 4 GB)"'''
+log/20 two "for 7 days: old. Delete"'''
 told = '''core real 9 | When the disk gets full he is told once, long before anything has to stop
 $ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; dd if=/dev/zero of=../h2/fill bs=1048576 count=$(($(df -k ../h2 | awk 'END { print $4 }') / 1024 - 25)) 2> /dev/null; sleep 4; furb say one "Meanwhile"; rm ../h2/fill; sleep 4; furb ask one "Afterwards"
 see heard: Before

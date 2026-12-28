@@ -181,7 +181,6 @@ fn full(folder: &Path) -> io::Result<bool> {
   Ok(wrote > MOST || wrote > KEPT && room(folder)? < ROOM)
 }
 
-/// Do it once the disk has room for it.
 fn roomy(work: impl Fn() -> io::Result<()>) -> io::Result<()> {
   loop {
     match work() {
@@ -365,7 +364,7 @@ fn signalled(leader: Option<Leader>, signal: Signal) -> io::Result<bool> {
 fn spawned(folder: &Path, spec: &Spec, out: &File, claim: File) -> io::Result<Child> {
   let [program, words @ ..] = spec.program.as_slice() else { return Err(io::Error::other("no program is named")) };
   let mut command = Command::new(program);
-  command.args(words).current_dir(&spec.cwd).envs(spec.env.iter().map(|(k, v)| (k, v))).env(MARK, folder).process_group(0);
+  command.args(words).current_dir(&spec.cwd).envs(spec.env.iter().map(|(k, v)| (k, v))).env(MARK, folder).env_remove("MallocSpaceEfficient").process_group(0);
   let said = if spec.apart { open(folder, "err")? } else { out.try_clone()? };
   let given = there(File::open(folder.join("stdin")))?.map_or_else(Stdio::null, Into::into);
   command.stdin(given).stdout(out.try_clone()?).stderr(said);

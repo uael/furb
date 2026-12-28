@@ -44,7 +44,6 @@ impl Came {
 
 fn word(said: &[Value], at: usize) -> &str { said.get(at).and_then(Value::as_str).unwrap_or_default() }
 
-/// The living part of a session.
 pub(crate) struct Body {
   sandbox: Sandbox,
   log: Log,

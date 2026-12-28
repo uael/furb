@@ -1030,7 +1030,8 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       if let Some(why) = &failed {
         serve.env("FURB_WHY", why);
       }
-      serve.arg("serve").env("FURB_HOME", &home.0).current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
+      // By it macOS takes back what is free within a heap: 14 MB at rest, and 120 without.
+      serve.arg("serve").env("MallocSpaceEfficient", "1").env("FURB_HOME", &home.0).current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
       started = Some(serve.spawn().at(&serves)?);
       continue;
     };
