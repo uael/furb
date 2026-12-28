@@ -19,9 +19,9 @@
 "One place asks a model, and an open ask with nothing that runs is asked" = "story: arrives-once.typed"
 "A program that waits for itself, or a ring of them, is told" = "story: days.hears"
 "A result that nobody awaited wakes the agent" = "story: strong-hands.prose"
-"An agent that gets nowhere asks a person" = "engine: Replies with nothing new end in a question"
+"An agent that gets nowhere asks a person, and who asked it hears why" = "story: arrives-once.vain-behind"
 "What waits is no fault: a reply whose model thinks without a word goes on, whatever changes beside it" = "story: never-lost.thought"
-"What reached no model is not tried again and again: a person reads the error" = "story: sees-why.unasked"
+"What reached no model, or was refused twice, is not tried again and again: a person reads the error" = "story: any-model.safety"
 "The clock of an agent that rests moves, and nothing asks for the same moment twice" = "year"
 
 [older-and-newer]

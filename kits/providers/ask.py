@@ -16,7 +16,7 @@ import base64, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os,
 import anthropic, chatgpt, openai
 from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, stands, tidy, touched
 
-FINAL = "too long", "too much", "refused"  # what the same ask would only meet again
+FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
@@ -423,11 +423,11 @@ def main():
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
     if program.text or no.kind in FINAL:
       others = [one for one in all_ if one.rank > way.rank]
-      if no.kind == "refused" and not program.text and others:  # these words would be stopped again, so a model that he named replies once
+      if no.kind == "refused" and not program.text and others:  # a model that he named replies once
         all_ = others
         continue
       say(used=t.cost())
-      return say(done="%s: %s" % (no.kind if no.kind in FINAL else "cut", no))
+      return say(done="%s: %s%s" % (no.kind if no.kind in FINAL else "cut", no, FINAL.get(no.kind, "")))
     if no.kind in ("limit", "person", "shut"): continue
     tries += 1
     until, path = time.time() + min(60, 2 ** tries), stands("down", way.service)

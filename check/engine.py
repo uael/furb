@@ -373,27 +373,34 @@ law("What a person holds or stopped stays so over a cut of the past", '"news", "
 def _():
   w, _ = start()
   w.say("Do it", "judge.ask7", "bool")
+  w.say("And this", "@ada.ask8", "bool")
   for _ in range(9): w.replies() and w.reply("print('same')\n")
   assert w.open[w.last("ask")][3] == "My last replies brought nothing new. How do I go on?" and not w.replies(), w.open
-  assert '["ask", "reply", "@people"' in str(w.log), "who asks"
+  assert '["ask", "reply", "@people"' in str(w.log)
+  assert w.state["asks"] == ["@ada.ask8"] and '"judge.ask7", null, "My last replies' in str(w.log)
   w.end(w.last("ask"), "Try b")
   assert w.replies()
+law("What a person asked stays while its agent is stuck", 'id[0] == "@" or ', "")(LAWS[-1][1])
 
 @law("A program that shows something behind its own cut had a model", "me.anew = me.reply = 0", "me.anew = 0")
 def _():
   w, _ = start()
   for word in ["yes", "yes", "yes", ""]:
     w.end(w.last(), None, "no such program: python3")
-    assert w.open[w.last("ask")][3] == "No model answers: no such program: python3. Try again?" and not w.replies()
+    assert w.open[w.last("ask")][3] == "No model answers: no such program: python3. How do I go on?" and not w.replies()
     word and w.end(w.last("ask"), word)
   w.say("Well?")
   assert w.replies() and not w.all("ask")
   for why in ["cut: the maker left", "refused: by a safety check"]:
     w.end(w.last(), None, why)
     assert w.replies() and not w.all("ask"), "what the model did it hears itself"
+  w.end(w.last(), None, why)
+  assert "No model answers: refused: by a safety check. How" in str(w.open) and not w.replies()
+  w.end(w.last("ask"), "yes")
   w.reply("say('Well')\nforget()\n41\n")
   w.done()
   assert w.replies() and not w.all("ask")
+law("What was refused twice in a row goes out no third time", '"ref": 2', '"ref": 1')(LAWS[-1][1])
 
 @law("The row at which a program was stopped says so", '"", "", "stopped"', '"", ""')
 def _():
@@ -411,7 +418,10 @@ def _():
   assert id in w.open and w.replies() == 2, "of a reply that writes already nothing is taken back"
   w.reply("say('Later')\n")
   w.step("run", f"stop('{id}')")
+  w.step("wrote", w.last(), "x = (")
+  w.step("run", f"stop('{w.last()}')")
   assert '# say("""1. Salt\n# 2. Ro\n' in w.read and f"stopped at line 0 by run" in w.read and "No model answers" not in str(w.log) and w.said == ["Later"]
+law("A reply that was stopped is no model that does not answer", '"sto": 1, ', "")(LAWS[-1][1])
 
 @law("Each name of the engine is bound there, as a model reads it, or by Python", "difflib, ", "")
 def _():
@@ -494,7 +504,7 @@ def walk(seed, moment=-1):
 def many(): return [walk(seed) for seed in range(20)]
 law("The past grows only at its end", "me.sent, me.reply = len(transcript)", "me.sent, me.reply = len(transcript) - 1")(many)
 law("The same events make the same agent", "strftime('%c %z')", "time_ns()")(many)
-law("A person is heard at each moment", "  me.idle += last", "  transcript[:] = [t for t in transcript if 'word 1;' not in t[1]]; me.idle += last")(lambda: [walk(3, moment) for moment in range(40)])
+law("A person is heard at each moment", "  me.idle += {", "  transcript[:] = [t for t in transcript if 'word 1;' not in t[1]]; me.idle += {")(lambda: [walk(3, moment) for moment in range(40)])
 
 def shows(scene):
   """A red one says what stood there."""

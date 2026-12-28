@@ -87,7 +87,7 @@ def begin(t, held=None):
   """All agents with the same instructions share one session, since OpenAI looks for its cache there alone. The system text is the first message, since the field `instructions` is not cached."""
   t.held, t.beside_it, session = held or credential(t.account, getattr(t.way, "refused", None)), "", hashlib.sha256(t.system.encode()).hexdigest()[:32]
   said = [name for _, read in t.turns for name, _ in read if name[:1] == "@"]
-  if t.held.get("client") and said and said[-1] != HIM: raise Fault("refused", "%s said the last word, and OpenAI lets this plan answer %s alone. He can say it himself, or take another model by /model" % (said[-1], HIM))
+  if t.held.get("client") and said and said[-1] != HIM: raise Fault("refused", "%s said the last word, and OpenAI lets this plan answer %s alone. He can say it himself" % (said[-1], HIM))
   parts = lambda rows: [{"type": "input_text", "text": one} if isinstance(one, str) else {"type": "input_image", "image_url": "data:image/%s;base64,%s" % one} for one in t.pieces(rows)]
   said = [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": t.system}]}]
   for n, (words, read) in enumerate(t.turns):

@@ -1,4 +1,4 @@
-"""furb: you, with a living Python. This is the code that runs under you.
+"""furb: you, with a living Python. This code runs under you.
 
 Your reply is one Python program, with no fence and no prose: a thought is a comment. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
 
@@ -36,7 +36,7 @@ class Text(str):
   @property
   def lines(self): return self.removesuffix("\n").split("\n") if self else []
   def replace(self, old, new, count=1):
-    """old must stand there count times. count=0 takes each."""
+    """count=0 takes each."""
     if not (n := self.count(old)) or count not in (0, n):
       raise Refused(f"{self.path}: this stands there {n} times: {old[:200]!r}. The nearest lines: {difflib.get_close_matches(min(old.split('\n'), key=self.count), self.lines)}")
     return Text(self.path, super().replace(old, new), self.disk)
@@ -48,13 +48,13 @@ class Text(str):
   def insert(self, line, text): return self.edit(line, line - 1, text)
   def append(self, text): return self.insert(len(self.lines) + 1, text)
   def show(self, how):
-    """The lines whose numbers how gives, as span or your own. @12 says that line 12 is next."""
+    """The lines whose numbers how gives, as span or your own. @12: line 12 is next."""
     here = {0, *how(rows := self.lines)}
     lines = [f"@{n}\n" * (n - 1 not in here) + row for n, row in enumerate(rows, 1) if n in here]
     return "\n".join([f"{self.path}, {len(lines)} of {len(rows)} lines", *lines])
 
 def span(lo=1, hi=-1):
-  """The lines lo to hi, or -40 to the end."""
+  """Lines lo to hi, or -40 to the end."""
   return lambda rows: range(1, len(rows) + 1)[lo - (lo > 0):hi if hi > 0 else hi + 1 or None]
 
 def grep(pattern, around=0):
@@ -70,12 +70,12 @@ def defined(*names):
   return how
 
 class Out(Text):
-  """What a command wrote, stderr too, with its exit code."""
+  """What a command wrote, stderr too."""
   code = property(lambda self: self.disk)
   def __repr__(self): return super().__repr__() if self.shown else f"{self.path}\n{shorten(self, 4000) or 'It wrote nothing'}"
 
 class Call(Future):
-  """What runs outside: no restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote."""
+  """No restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote."""
   heard, rest, line = False, "", 0
   def __init__(self, id, made=None, show=None):
     super().__init__()
@@ -106,7 +106,7 @@ def read(path, show=None):
   return call("read", path, me.cwd, code, made=Text, show=show)
 
 def write(path, text=None):
-  """write(text) puts a changed Text in place, also that of a def, and write(path, text) makes a file."""
+  """write(text) puts a changed Text in place, a def too, and write(path, text) makes a file."""
   text = path if text is None else Text(path, text)
   old, code = {*text.disk.split("\n")}, source(program.get())
   return call("write", text.path, text, me.cwd, text.disk, made=Text, show=lambda rows: [n for n, row in enumerate(rows, 1) if row not in old and row not in code])
@@ -116,21 +116,21 @@ def ask(answer_type, message, to=""):
   return call("ask", to or me.name, typed(answer_type), message)
 
 def answer(value, id):
-  """End an ask that you owe. What runs goes on."""
+  """End an ask that you owe."""
   if id not in asks or not fits(value, asks[id]): raise Refused(f"You owe {asks}, and {value!r:.200} is no answer to {id}")
   del asks[id]
   news.discard(program.get())
   send("answer", id, value)
 
 def say(text, to="", about=""):
-  """To your project, or to one, about a call or a place like "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again."""
+  """To your project or one, about a call or a place like "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again."""
   settled()
   send("say", to, about, str(text))
 
 def settled(): news.difference_update({who := program.get(), "@" + who})
 
 def stop(name=""):
-  """End a program, call or ask by its name, or all else that runs."""
+  """End a program, call or ask, or all else that runs."""
   name, own = str(name), program.get()
   if his := name[:5] in "reply" and hand.get()[:1] == "@": held.add("@")  # a person, who speaks next
   asks.pop(name, None)
@@ -144,7 +144,7 @@ def stop(name=""):
   name in calls.keys() - running or send("stop", name)  # an open call says it itself
 
 def pause(name=""):
-  """Hold a program, call, ask or yourself until resume(name)."""
+  """Hold one of these or yourself until resume()."""
   held.add(str(name))
   send("pause", str(name))
 
@@ -291,14 +291,16 @@ def ask_model():
   me.why = new
   for a in outside.values(): a.program == "reply" and a.cancel()  # the question of before
   who, last = history[-1]
-  mute = who == me.reply and not source(who) and last[:3] not in "cut too refused stopped"  # nothing reached a model
-  me.idle += last[:3] != "cut" or 0.2
-  if mute or me.idle >= 4:
+  mute = who == me.reply and not source(who)
+  me.idle += {"cut": 0.2, "sto": 1, "too": 2, "ref": 2}.get(last[:3], 4 * mute or 1)  # of 11 refusals 8 went through at the second try, and 1 later
+  if me.idle >= 4:
     me.idle = 0
     program.set("reply")  # which is who asks
-    ask(str, f"No model answers: {last}. Try again?" if mute else "My last replies brought nothing new. How do I go on?", "@people")
+    why = f"No model answers: {last}" if mute else "My last replies brought nothing new"
+    for id in [*asks]: id[0] == "@" or id in calls or answer(Refused(why), id)  # an agent who asked can go another way
+    ask(str, why + ". How do I go on?", "@people")
     return program.set("")
-  loop.create_task(run(a := call("reply", f"{time.strftime('%c %z')}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a word'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks: stop it if a new word changes its work)') * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")))
+  loop.create_task(run(a := call("reply", f"{time.strftime('%c %z')}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a word'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks: stop it if new words change its work)') * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")))
   if owes: news.add("@" + a.id)
   me.sent, me.reply = len(transcript), a.id
 

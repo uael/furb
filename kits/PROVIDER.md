@@ -34,7 +34,7 @@ The host makes a folder for the reply, writes `ask.json` there, and begins the p
 | `{"done": ""}` | the program is whole | `["done", id, used, null]` |
 | `{"done": "class: why"}` | it broke off, and what came stands | `["done", id, used, "class: why"]` |
 
-The classes: `cut` (the maker left in the middle: what ran, ran, and the agent is asked again with that in its past), `too long` (the past), `too much` (the reply), `refused` (by a safety check). Nothing else ends a reply: **the program itself waits** for a limit, a busy host, a lost network and a missing sign-in, and goes on by itself.
+The classes: `cut` (the maker left in the middle: what ran, ran, and the agent is asked again with that in its past), `too long` (the past), `too much` (the reply), `refused` (by a safety check: it goes out once more, then he is asked). Nothing else ends a reply: **the program itself waits** for a limit, a busy host, a lost network and a missing sign-in, and goes on by itself.
 
 `used`: the tokens `read` (from the cache), `written` (into it), `new` (neither), `out`, and `kept` (to keep it warm meanwhile, counted as `new`). `lasts`, for how many seconds more the past stays in the cache with nobody at work, or null. `usd`, what that costs by the list, or null. `plan`, whether a subscription covers it. `by`, the account that answered. `model`, the exact name of what answered, and `was`, said once, the one for which the name stood before. `reads`, how many tokens it can read, or null. `limits`, by the name of each limit its used share and its end, as `{"5 h": [0.42, 1766700000]}`.
 

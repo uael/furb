@@ -203,30 +203,29 @@ see exit 0'''
 maker = '''engine count 9 | A model of another maker steps in last
 try maker
 see exit 0'''
-signed-out = '''engine window 9 | When nobody is signed in to any account the talk says within seconds which one to sign in and how, and goes on by itself once he did
-try home 'a=status 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired' 'b=text say("fine")\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired'
-go 70x40
-see/20 fine
+signed-out = '''engine window 9 | While one account is signed out the other answers, and he is told once. With none left he reads within seconds which one to sign in and how, and then it goes on by itself, with only what had held it above the answer
+try home "a=$(yes 'status 401 expired' | head -6)" "b=$(printf 'text say("the first")\ntext say("the second")\n'; yes 'status 401 expired' | head -5)"
+go 140x42
+see the first
+name a\s+(not signed in)\s+/login
+send Also
+see the second
+once goes on with
 send More
-see/20 It waits for you: /login quill a
+see/20 It waits for you: /login quill a. a: expired
+see Stuck
+gone not asked yet
+size 70x40
 wait 3
 see It waits for you: /login quill a
-once goes on with
 try home a= b=
 send /login quill a
 see/9 The code that the page shows
 send good
 see/9 a is signed in
 key esc
-see/9 What had held it'''
-one-out = '''engine window 9 | Of two accounts the one that is signed out is told once, the other one answers from then on, and the side says how to sign in
-try home 'a=status 401 expired\nstatus 401 expired' 'b=text say("the first")\ntext say("the second")'
-go 120x40
-see the first
-see not signed
-send More
-see the second
-once goes on with'''
+see/9 What had held it
+gone It waits for you'''
 back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
 try home "a=$(yes 'status 529 Overloaded' | head -99)"
 go 120x40
@@ -384,12 +383,12 @@ unasked = '''engine window 9 | When no model could be asked he reads why, and ea
 model*2 done no such account
 model say("It goes on")
 go
-see/20 No model answers: no such account. Try again?
+see/20 No model answers: no such account. How do I go on?
 wait 1
 send yes
 wait 2
 gone It goes on
-see No model answers: no such account. Try again?
+see No model answers: no such account. How do I go on?
 send yes
 see/20 It goes on'''
 cause = '''client window 1 | At each reply he can see what made the model be asked, and what is still open
@@ -870,18 +869,6 @@ see It went on after
 gone cannot go on
 press kid
 see It went on after'''
-sign-in = '''engine window 9 | When a sign-in ends in the work he reads what to do as a word that he presses, and once it goes on only what had held it, above the answer
-try home "a=$(printf 'status 401 OAuth token has expired\nstatus 401 OAuth token has expired\nstatus 401 OAuth token has expired\ntext say("I am here")')"
-go 140x42
-see It waits for you: /login quill a. a: OAuth token has expired
-see Stuck
-name a\s+(not signed in)\s+/login
-gone not asked yet
-send Are you there?
-see/40 It went on after
-see What had held it: a: OAuth token has expired
-gone It waits for you
-see I am here'''
 service = '''engine window 9 | When a service answers nobody one row says since when and when it is asked again, however many agents wait
 try home 'a=status 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\n'
 open
@@ -2068,13 +2055,13 @@ $ d=$DAEMON; kill -STOP $d; FURB_AS=@bob $WITHIN 9 furb sessions; kill -CONT $d
 see has not answered for 5 seconds'''
 vain-behind = '''core real 9 | A script ends with its reason when an agent that its own one asks brings nothing new, also for a program that it runs itself
 model answer(await consult(str, "Which door?"), [*asks][0])
-$ for n in $(seq 12); do echo 'say("so")' > ../m/next2$n; done
+model*12 say("so")
 $ furb begin one; $WITHIN 60 furb ask one "What is it?" < /dev/null
 see nobody is there to answer
 see exit 1
-$ for n in $(seq 12); do echo 'say("so")' > ../m/next2$n; done
+model*12 say("so")
 $ furb begin two; $WITHIN 60 furb run one 'await ask(str, "Which way?", "two")' < /dev/null
-see nobody is there to answer
+see Refused: My last replies brought nothing new
 see exit 1'''
 terminal = '''core real 9 | Who sits at the terminal of a script answers its agent there, by the number of an option or by its words
 model door = await ask(typing.Literal["red", "blue"], "Which door?", "@people")\nanswer("through " + door, [*asks][0])
@@ -4551,7 +4538,6 @@ model I think that two is right
 model I think that three is right
 model I think that four is right
 model I think that five is right
-model I think that six is right
 say Go
 see/60 My last replies brought nothing new. How do I go on?
 unread five is right'''
@@ -4784,14 +4770,15 @@ see exit 0'''
 by_key = '''engine count 9 | By a key of OpenAI or of Anthropic a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
 try by_responses by_messages cache.openai cache.anthropic
 see exit 0'''
-half = '''engine window 9 | What an answer had said stays on the page: one that the network cuts five times comes whole and once after it, and one that he stops stays as far as it came
-try home 'a=text say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\nand the second""")\\n\ntext say("""A third\\nand a fourth\\n | pause 60'
+half = '''engine window 9 | What an answer had said stays on the page, and nothing of it runs twice: one that the network cuts five times comes whole and once after it, and one that he stops stays as far as it came
+try home 'a=text say("""The first half,\\n | pause 1 | cut\ntext await bash("echo x >> ran")\\nsay("""The first half,\\n | pause 1 | cut\ntext await bash("echo y >> ran")\\nsay("""The first half,\\n | pause 1 | cut\ntext await bash("echo z >> ran")\\nsay("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\nand the second""")\\n\ntext say("""A third\\nand a fourth\\n | pause 60'
 go
 see/9 The first half
 see ✗ Cut
 see/40 and the second
 gone ✗ Cut
 once The first half
+holds test "$(paste -sd , ran)" = x,y,z
 send More
 see and a fourth
 key esc esc
@@ -4806,22 +4793,26 @@ say Go
 see/20 It is done, and all holds.
 wait 2
 holds test $(cat $(find $FURB_HOME -name asked) | wc -l) = 1'''
-cut = '''engine real 9 | A reply that the network cuts is asked again by itself, and nothing of it runs twice
-try home 'a=cut\nstatus 503 busy\ntext await bash("echo x >> ran")\\none = 1\\n | pause 1 | cut\ntext await bash("echo y >> ran")\\none = 2\\n | pause 1 | cut\ntext await bash("echo z >> ran")\\none = 3\\n | pause 1 | cut\ntext say("whole again")'
-say Go
-see/30 whole again
-holds test "$(paste -sd , ran)" = x,y,z'''
 network = '''engine window 9 | While the network is gone he reads since when, and the work goes on alone once it is back
 try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\n'
 go
 see/20 No network
 see asks again by itself
 see/30 and on it goes'''
-safety = '''engine real 9 | When a safety check refuses the same words again he is told so once, with a way on
-try home 'a=refused\ntext say("another way")\n'
+safety = '''engine window 9 | What a safety check refuses goes out once more. Refused again he and an agent that asked read why and what each can do, also after a word that changes nothing
+try home 'a=refused\ntext say("another way")\ntext await consult(str, "Which door?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\nrefused\nrefused\nrefused\ntext say("a fifth time")'
 say Go
-see refused
-see another way'''
+see another way
+say Ask
+see Refused: No model answers: refused: cyber_policy
+see it was refused
+open
+send More
+see in another agent. How do I go on?
+send idk
+holds test $(furb log main | grep -c "in another agent. How do I go on") = 2
+wait 1
+gone a fifth time'''
 off = '''core real 9 | A provider that he turns off writes nothing more from that moment, and furb sessions says so
 model say("begun")\npause 2\nawait bash("echo x >> ran")
 say Go
@@ -4830,7 +4821,7 @@ set kits.scripted.on false
 wait 4
 holds furb sessions | grep 'waits.*No account'
 holds test ! -e ran'''
-brought-off = '''engine real 9 | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins
+brought-off = '''engine real 9 | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins. While the kit that asks for it is off it says so
 $ grep ^model $FURB_HOME/furb.toml | cut -d'"' -f2 > ../model
 try home 'a=text say("begun")\\n | pause 15 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $FURB_HOME/furb.toml
 model await bash("touch ../beside")\nx = 1\npause 12\nawait bash("echo other >> ran")
@@ -4844,19 +4835,14 @@ state No kit that is on answers for quill-small
 holds grep other ran
 set kits.maker.on true
 see it is back
-holds test "$(cat ran)" = other'''
-brought-with = '''engine real 9 | A kit that brings a service says why it is off while the one that asks for it is off, and is on again with it
-try home 'a=text say("served")\ntext say("it is back")'
-go 200x42
-see served
+holds test "$(cat ran)" = other
+open 200x42
 set kits.providers.on false
 window 1
 see the kit maker is off, since providers has to ask for it
 set kits.providers.on true
 window 1
-gone the kit maker is off
-send Again
-see it is back'''
+gone the kit maker is off'''
 brought-torn = '''engine real 9 | A service whose file does not begin says so and which kit it is, and answers as soon as it is mended
 try home 'a=text await bash("echo served > ran")' && echo 'def' >> $FURB_HOME/kits/maker/quill.py
 say Go
