@@ -131,7 +131,7 @@ def newest(w):
   assert "fresh work" in w.past() and rows and not any(who.startswith("program") for who in rows) and "is cut now" not in w.past()
 
 def small(w):
-  """A model that reads less than the limit is asked at 0.6 of that, a past begins with half of what it may have, and the longest name in the limits counts. One that begins over it is cut once it grew by a sixth"""
+  """A model that reads less than the limit is asked at 0.6 of that, a past begins with half of what it may have, less work where rules and skills fill it, and the longest name in the limits counts. One that begins over it is cut once it grew by a sixth"""
   for n, cut in (40000, 1), (40000, 0), (46000, 0), (48000, 1):
     used(w, n, 60000)
     assert len(w.state["asks"]) == cut, n
@@ -139,7 +139,11 @@ def small(w):
   used(w, 100)
   w.load("compact", engine.KITS["compact"], limits={"scripted": 300000, "scripted/echo": 40000})
   used(w, 41000)
-  assert "newest 6,667 tokens" in w.past("ask")
+  assert "newest 11," in w.past("ask")
+  chosen(w), w.go("later = 1")
+  w.load("compact", engine.KITS["compact"], start=150)
+  used(w, 260000)
+  assert "newest 17 tokens" in w.past("ask")
 
 def stays(w):
   """While a program holds the new start back, the rules and the skills that come with it stay as they stand, and one that the cut does not name is off and gone"""
@@ -189,8 +193,8 @@ prove("kits/compact", {
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n")],
   newest: [("work > 0 and", "0 and"), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
-  small: [("min(me.tried, me.used)", "0"), ("(one)), key=len, ", "(one)), key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9")],
-  lost: ("if name in sizes and", "if 0 and"),
+  small: [("min(me.tried, me.used)", "0"), ("(one)), key=len, ", "(one)), key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9"), ("start * 0.6 - sum", "start * 0.6 - 0 * sum")],
+  lost: [("if name in sizes and", "if 0 and"), ("<= room if", "if")],
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/memory", {

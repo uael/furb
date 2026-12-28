@@ -34,15 +34,15 @@ def holds(w):
   assert there() == {w.folder.name, "deep", "er", "a", "c"} and not w.state["held"] and [past.count(one) for one in ("Deep rule", "Deeper rule", "Rule 119.", "Rule 0.")] == [1] * 4
 
 def stays(w):
-  """After a compact the rules stand there once and as they are now, also of a folder where the agent wrote and where it works. A program that writes on behind the cut waits for them once"""
-  w.go("forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')")
+  """After a compact the rules stand there once and as they are now, also of the two folders where the agent wrote last and where it works. A program that writes on behind the cut waits for them once"""
+  for one in "await write('deep/x', 'x')", "later = 1", "forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')": w.go(one)
   w.go("later = 1")
   assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 1
   w.put("AGENTS.md", "New rule")
-  for step in "forget()", f"me.cwd = {str(w.folder / 'deep/er')!r}\nforget()":
+  for deep, step in enumerate(("forget()", f"me.cwd = {str(w.folder / 'deep/er')!r}\nforget()")):
     w.go(step)
     past = w.past()
-    assert "New rule" in past and "Root rule" not in past and past.count("Deeper rule") == 1
+    assert "New rule" in past and "Root rule" not in past and past.count("Deeper rule") == 1 and past.count("Deep rule") == deep
 
 def changes(w):
   """What others change in a file that the agent read comes with the next word, before a model is asked, and its own change does not"""
@@ -140,7 +140,7 @@ prove("kits/memory", {
   whole: ('if "first" in running: return', "pass"),
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   holds: [("      pause(a.id)\n", ""), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
-  stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("not in [one", "!= [one"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
+  stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("not in [one", "!= [one"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
   rule: [("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],

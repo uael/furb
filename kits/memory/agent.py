@@ -14,7 +14,7 @@ async def _first():  # one that came behind the cut stays
   return {at: text for path, (text, *_) in me.read_rules.items() if line(at := _short(path), text) not in [one for _, one in transcript]}
 
 async def _rules():
-  me.near = dict([*me.near.items()][-6:])  # their rules come with these after a cut
+  me.near = dict([*me.near.items()][-2:])  # their rules come with these after a cut
   me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in (await _look({}))[0].items()}
 
 async def _look(rules):

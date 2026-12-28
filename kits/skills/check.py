@@ -16,18 +16,6 @@ def lists(w):
   for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "ship:beta: Ship to some", "hail: How to greet", "torn: --- (broken: its head has no end)": assert one in past, one
   assert "Another" not in past
 
-def turns(w):
-  """A skill that is on is read, its code runs after a yes, and both are there after a compact, as the file is by then"""
-  w.go("await skill('tone')")
-  assert w.asked and "low" not in w.heap.furb.kits.get("skill tone", {})
-  assert "Speak low" in w.go("=true")
-  w.go("print(low('ABC'))")
-  assert "abc" in w.past()
-  w.put(".agents/skills/tone/SKILL.md", skill("tone", "How to speak", "Speak high", CODE))
-  w.go("forget()")
-  past = w.past()
-  assert "Speak high" in past and "Speak low" not in past and "def low" in past and len(w.asked) == 1
-
 def stands(w):
   """A skill that came behind a cut while a program ran stands there once when the new start comes"""
   w.do_bash = lambda *_: None
@@ -43,8 +31,9 @@ def asks(w):
   for step in change.format("lower", "upper"), "=true", "me.trusts.clear()\n" + change.format("upper", "title"): w.go(step)
   assert "now AB C" in w.past() and "now Ab C" in w.past() and len(w.asked) == 1, w.asked
   w.put(".agents/skills/tone/tone.py", "def high(text): return text.upper()\n")
+  w.put(".agents/skills/tone/SKILL.md", skill("tone", "How to speak", "Speak high", CODE))
   w.go("forget()")
-  assert "Speak low" in w.past("first") and len(w.asked) == 1
+  assert "Speak high" in w.past("first") and "Speak low" not in w.past() and len(w.asked) == 1
   w.go("await skill('tone')")
   assert "no person said yes" in w.go("=false") and len(w.asked) == 2 and "skill tone" not in w.heap.furb.kits
 
@@ -105,8 +94,7 @@ prove("kits/skills", {
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}"), ('tell(program.get() or f"skill {name}", said) or ', "")],
   lists: [("found.setdefault(", "found.__setitem__("), ('.replace("/", ":")', "")],
   stands: ("if any(text in said", "if 0 and any(text in said"),
-  turns: ("and foreign and", "and not foreign and"),
-  asks: [('("", "first")', '("",)'), ("sign(first) in load(ALLOWED)", "load(ALLOWED)"), ('for that", ""', 'for that", code'), ("me.trusts.pop(old, old)", '""'), ("me.trusts.pop(old, old)", "old"), ("; await look()", ""), ('and "/skills/" in', 'and "/nowhere/" in')],
+  asks: [("and foreign and", "and not foreign and"), ('("", "first")', '("",)'), ("sign(first) in load(ALLOWED)", "load(ALLOWED)"), ('for that", ""', 'for that", code'), ("me.trusts.pop(old, old)", '""'), ("me.trusts.pop(old, old)", "old"), ("; await look()", ""), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('running["first skills"] =', 'running["skills"] ='), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
   heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass"), ("if name not in found}", "if 0}")],

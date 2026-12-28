@@ -49,10 +49,10 @@ def _sizes(rows=None):
   for who, text in rows or _rows(): sizes[who.split()[-1]] += len(text) / 2.5 + 1200 * ("[image " in text and len(_IMAGE.findall(text)))
   return sizes
 
-def _rooms(sizes):
-  """The tokens for the newest work and for the parts that are named, of what a past may begin with."""
+def _room(sizes):
+  """The tokens for the newest work, and as many for the parts that are named, of what a past may begin with."""
   start = min(settings["start"], _most() / 2)
-  return start / 3, max(start / 4.5, start * 0.8 - sum(sizes[name] for name in ("first", *asks)))
+  return max(start / 9, start * 0.6 - sum(sizes[name] for name in ("first", *asks)) / 2)
 
 def _parts(names, mine=""):
   """What stays: the newest work in any case, named parts that fit, some 8,000 tokens of the words of people and the newest six images."""
@@ -62,9 +62,9 @@ def _parts(names, mine=""):
     if t[1][:10] == "The skill ": t[0] = "first" if t[1][10:].partition(",")[0] in vars(me).get("skills", ()) else "gone"  # the next start brings anew what is on
     elif t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"
   sizes, stay, said, six = _sizes(rows), [], 24000, itertools.count()
-  work, room = _rooms(sizes)
+  work = room = _room(sizes)
   for name in dict.fromkeys(t[0].split()[-1] for t in rows[::-1] if t[0][0] != "@"):
-    if name not in (*asks, mine) and (work > 0 and re.search(r"(?<!ask)(?<=[a-z])\d+$", name) or name in names and sizes[name] <= room) and not (mine and mine in source(name)):
+    if name not in (*asks, mine) and (sizes[name] <= room if name in names else work > 0 and re.search(r"(?<!ask)(?<=[a-z])\d+$", name)) and not (mine and mine in source(name)):
       stay.append(name)
       work, room = work - sizes[name], room - sizes[name]
   for t in rows[::-1]:
@@ -85,11 +85,11 @@ async def _shrink():
     for name, kit in [*kits.items()]:
       try: more.append(kit.get("BEFORE", str)())
       except Exception as x: tell(f"kit {name}", fault(x))
-    work, room = _rooms(sizes)
+    room = _room(sizes)
     a = ask(str, f"""Your past has {me.used or sizes.total():,.0f} tokens and is cut now.{" This must stay: " * any(_must)}{"; ".join(filter(None, _must))}
 {"".join(f"{one}{chr(10)}" for one in more if one)}Do no other work before that, and answer with one text. Its first line names the parts that you need word for word, as "keep: reply12 bash7", {room:,.0f} tokens at most, and a line such as "on: NAME" the skills that your next work needs: the others go off. The largest: {", ".join(f"{name} {size:,.0f}" for name, size in sizes.most_common(12))}
 Below it stands what you must know of all else: what is under way and its next step, which words of people are still open, each rule that somebody gave, exact paths, numbers and errors, what is not proved yet and what failed. Later past("words") finds the rest.
-By themselves stay the newest {work:,.0f} tokens of work, what you owe, the last words of people, and your defs, plain values and Texts.
+By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last words of people, and your defs, plain values and Texts.
 """, me.name)
     got, late, mine = await a, _must[1:], [k for k, v in names.items() if k[0] != "_" and not isinstance(v, Call)][-40:] * any(a.id not in source(one) for one in running)
     news.update(who for who in _why | me.why if not re.match("ask|@", who) and a.id not in source(who))  # a try to answer this wakes nobody
