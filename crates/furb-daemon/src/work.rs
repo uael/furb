@@ -36,7 +36,6 @@ impl Came {
   pub(crate) fn keyed(key: String, said: Value) -> Self { Self { key: Some(key), ..Self::new(said) } }
   /// A word of furb that the agent reads with its next reply, and that wakes it for none.
   pub(crate) fn tells(text: &str) -> Self { Self::set(format!("tell('furb', {})", json!(text))) }
-  /// A line of furb that runs in the agent.
   pub(crate) fn set(code: impl Into<Value>) -> Self { Self::new(Value::Array(vec!["set".into(), code.into()])) }
   pub(crate) fn kind(&self) -> &str { self.text(0) }
   pub(crate) fn text(&self, at: usize) -> &str { word(&self.said, at) }
@@ -102,7 +101,6 @@ pub(crate) struct Stepped {
   pub(crate) refused: Vec<(String, String)>,
   /// Whether it went back, so what it began since then is to be stopped.
   pub(crate) back: bool,
-  /// The calls that others have to hear.
   pub(crate) todo: Vec<Entry>,
   /// What has no place in the log, since it could not be written.
   pub(crate) unheard: Vec<Came>,
@@ -141,7 +139,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
       continue;
     }
     // What ended is over: a job that was stopped can still say something.
-    if matches!(came.kind(), "done" | "wrote") && stand.named(came.text(1)).is_none() {
+    if matches!(came.kind(), "done" | "wrote" | "kit") && stand.named(came.text(1)).is_none() {
       gives.kept.extend(came.key.map(|key| (key, 0, true)));
       continue;
     }
@@ -149,6 +147,10 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
       commit(info, &mut body, gives, &mut steps, &stand, &mut taken)?;
       body = goes_back(on, body, gives, came, queue)?;
       stand = gives.stand.clone();
+      continue;
+    }
+    if came.kind() == "kit" {
+      ahead(queue, turns_on(site, info, &body, &mut stand, &came));
       continue;
     }
     // What carried a stop out does not know whose it was: the row `stop` says so.
@@ -287,6 +289,23 @@ fn commit(info: &Info, body: &mut Body, gives: &mut Stepped, steps: &mut Vec<Ste
   Ok(())
 }
 
+/// Turns on the kit of an open call. Its end comes behind what loads, so one that a kill cut is still open, and a start does it again.
+fn turns_on(site: &Site, info: &Info, body: &Body, stand: &mut Stand, came: &Came) -> Vec<Came> {
+  let (name, kit, mut all) = (came.text(1), came.text(2), Vec::new());
+  let told = site.kit(info, kit).and_then(|has| {
+    if !has {
+      return Ok(format!("{kit} is on. It has no verbs"));
+    }
+    looks::set(site, info, &format!("kits.{kit}.shown"), &true.into(), Scope::Session)?; // the session shows them from now on
+    let old = body.old(site)?;
+    stand.loaded.retain(|one, _| old || one != kit); // whole, so one that failed says why again
+    all = loads(site, info, stand, body.now, old);
+    Ok(format!("{kit} is on"))
+  });
+  all.push(told.map_or_else(|why| Came::fails(name, why.0), |on| Came::new(json!(["done", name, on, null]))));
+  all
+}
+
 /// What the engine leaves to the host and what needs nothing from outside, so it follows in the same moment.
 fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step, queue: &mut VecDeque<Came>) -> Result<()> {
   let mut next = Vec::new();
@@ -298,26 +317,6 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
       "answer" if stand.named(call.text(1)).is_some() => {
         stand.outbox.remove(&call.row);
         next.push(Came::new(json!(["done", call.text(1), call.said.get(2), call.said.get(3)])));
-      }
-      "kit" => {
-        let kit = call.text(1);
-        let has = site.kit(info, kit).and_then(|has| {
-          if has { // the session shows them from now on
-            looks::set(site, info, &format!("kits.{kit}.shown"), &true.into(), Scope::Session)?;
-          }
-          Ok(has)
-        });
-        let told = match has {
-          Ok(true) => {
-            let old = body.old(site)?;
-            stand.loaded.retain(|one, _| old || one != kit); // whole, so one that failed says why again
-            next.extend(loads(site, info, stand, step.event.at, old));
-            json!(["done", name, format!("{kit} is on"), null])
-          }
-          Ok(false) => json!(["done", name, format!("{kit} is on. It has no verbs"), null]),
-          Err(why) => json!(["done", name, null, why.0]),
-        };
-        next.push(Came::new(told));
       }
       "write" if call.text(1).starts_with("furb://__main__/") => {
         let (path, text) = (json!(call.text(1)), json!(call.text(2)));

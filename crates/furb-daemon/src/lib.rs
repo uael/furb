@@ -322,7 +322,7 @@ impl Shell {
           }
         });
       }
-      Act::Put(info) => site.index().put(&info)?,
+      Act::Put(info, born) => site.index().put(&info, born.as_deref())?,
       Act::Note { who, name, value } => site.index().note(&who, &name, &value)?,
       Act::Allow { who, project, may } => site.index().allow(&who, &project, may)?,
       Act::Tell { .. } | Act::Notes { .. } | Act::End { .. } => {}

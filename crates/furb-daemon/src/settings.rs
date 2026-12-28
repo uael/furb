@@ -121,7 +121,6 @@ fn toml(value: &Value) -> toml_edit::Value {
 pub(crate) struct Joined {
   /// Each key with what the files say of it, the last one in front of the others, and where.
   pub(crate) keys: BTreeMap<String, Vec<(Value, PathBuf, usize)>>,
-  /// Each line that counts as not there, and why.
   pub(crate) wrong: Vec<(PathBuf, usize, String)>,
 }
 

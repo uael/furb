@@ -91,7 +91,6 @@ pub(crate) struct Info {
 }
 
 impl Info {
-  /// The number from which its random numbers come.
   pub(crate) fn chance(&self) -> i64 { i64::from_str_radix(self.id.get(..15).unwrap_or(&self.id), 16).unwrap_or(1) }
 
   /// Where the paths of its agent lie, by those that all agents share.
@@ -265,7 +264,7 @@ impl Site {
       if *opens > 0 {
         let said = || Some(serde_json::from_str::<(Info, _)>(&Log::reads(&self.folder(&info.id).join("log")).ok()?.stands().ok()??).ok()?.1);
         // Its last known row outlives its log, or a call to come would bear the name of one of before.
-        *stand = said().unwrap_or_else(|| Stand { row: stand.row, name: info.name.clone(), model: info.model.clone(), ..Stand::default() });
+        *stand = said().unwrap_or_else(|| Stand { row: stand.row, name: info.name.clone(), model: info.model.clone(), chosen: mem::take(&mut stand.chosen), ..Stand::default() });
       }
     }
     Ok(all)
@@ -878,7 +877,7 @@ impl Index {
     // A folder is one project. After the disk of all went it can have a new one already, and then the session goes there.
     let it = "select id from project where id = ?1 or folder = ?2 order by id != ?1";
     info.project = self.0.query_row(it, params![info.project, top.to_string_lossy()], |r| r.get(0))?;
-    self.put(&info)?;
+    self.put(&info, None)?;
     Ok(true)
   }
 
@@ -932,9 +931,10 @@ impl Index {
     self.does("update or replace project set folder = ? where id = ?", params![to.to_string_lossy(), project])
   }
 
-  pub(crate) fn put(&self, info: &Info) -> Result<()> {
-    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, ended = ?8",
-      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended])
+  /// Keeps what a session is, and with which state it is `born`: until its log has a row, that alone says whether its model was given to it.
+  pub(crate) fn put(&self, info: &Info, born: Option<&Stand>) -> Result<()> {
+    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, ended = ?8",
+      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended, born.map(serde_json::to_string).transpose()?])
   }
 
   pub(crate) fn remove(&self, id: &str) -> Result<()> {
@@ -959,9 +959,9 @@ impl Index {
   fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
     self.asks("select id, name, model, project, folder, by, born, ended, stand, busy from session order by born", [], |r| {
       let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };
-      let stand = r.get::<_, Option<String>>(8)?.and_then(|text| serde_json::from_str(&text).ok());
-      let busy = r.get::<_, u32>(9)?.max(u32::from(stand.is_none()));
-      Ok((info, stand.unwrap_or_default(), busy))
+      let stand = r.get::<_, Option<String>>(8)?.and_then(|text| serde_json::from_str::<Stand>(&text).ok()).unwrap_or_default();
+      let busy = r.get::<_, u32>(9)?.max(u32::from(stand.row == 0));
+      Ok((info, stand, busy))
     })
   }
 

@@ -59,7 +59,6 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
   roomy(|| replace(&folder.join("end"), puns::as_bytes(&End { how, left: left.is_some(), code: code.into() })))
 }
 
-/// What a command holds, beside what it may hold.
 struct Load {
   leader: Leader,
   kin: Kin,
@@ -93,7 +92,6 @@ impl Load {
   }
 }
 
-/// What an ended command left running.
 struct Left {
   ended: SystemTime,
   told: bool,

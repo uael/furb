@@ -14,7 +14,6 @@ pub(crate) struct Stand {
   pub(crate) at: f64,
   /// When somebody spoke or something ended last. What its clock and its settings do counts for nobody.
   pub(crate) last: f64,
-  /// The last row that a reply has read.
   pub(crate) read: i64,
   pub(crate) name: String,
   /// The names that it bore before. Each still finds it while nobody else bears it.
@@ -83,7 +82,6 @@ pub(crate) struct Open {
   /// What an answer to it is, or the line of a face that it stands for.
   pub(crate) form: Value,
   pub(crate) limit: Option<f64>,
-  /// Whether something of a reply came.
   pub(crate) began: bool,
   /// Whether it was paused before it began, as one for which somebody has to say yes. It begins with its `resume`.
   pub(crate) waits: bool,
@@ -264,7 +262,6 @@ impl Stand {
     self.said = Some(Spoken { who, text: line(text, 200), at, session: String::new() });
   }
 
-  /// Keeps who stopped a call, which its end says.
   fn stops(&mut self, call: &Entry) {
     let by = call.by.as_deref().filter(|by| !by.is_empty()).unwrap_or("furb");
     let by = self.hands.get(by).map_or(by, String::as_str).to_owned();

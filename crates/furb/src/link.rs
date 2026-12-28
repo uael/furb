@@ -26,7 +26,6 @@ pub(crate) struct Link {
   place: Place,
   mouth: Mouth,
   comes: (Sender<Comes>, Receiver<Comes>),
-  /// Whether it hears what a person types.
   types: bool,
 }
 
@@ -184,7 +183,6 @@ struct Waits {
   asks: bool,
   /// The row of its line. What began before has nothing to do with it.
   row: i64,
-  /// Whether a person looks at furb.
   here: bool,
   /// Its session, and how each stands that it waits for: one that was asked can ask another one, and that one a person.
   first: Option<String>,
