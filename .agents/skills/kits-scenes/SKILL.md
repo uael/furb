@@ -48,7 +48,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - The clock begins at 0 and stands until you move it, so a law on a time begins with "+1". `+60` goes to each moment on the way at which something is due, and to no other. So hold a bound on time by both sides: nothing yet at `+89`, and there at `+2` more.
 - What a kit does at rest comes after the agent has answered: give a program that ends with `say()`, then `+60`. While words of a person wait, nothing rests.
 - A law on one kit knows nothing of the others. What an agent is told at a start or at a compact is played once with all: a play of the way `all` turns on each kit, those outside too.
-- Before a kit leaves `kits/`, or a command changes its name, seek who uses it: `git grep -n '/NAME' -- check/stories.toml 'kits/*/check.py'`.
+- Before a kit comes into `kits/` or leaves it, or a command changes its name, seek who uses it, `git grep -n '/NAME' -- check/stories.toml 'kits/*/check.py'`, and each number of kits that a story names, also the one behind a kit that a play turns off: `grep -nE '[0-9]+ (on|kits)' check/stories.toml`.
 
 ## A play on the real program
 
@@ -61,10 +61,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - The first line of the window names the session by the first message, so `once` counts those words there too: say something else first.
 - What moves by the clock, such as a film or a notice, lasts longer than a slow machine takes to look: frames of 0.2 s had ended before the scene saw the second one, at GitHub too, and it held once they stayed 0.5 s. A wait for its end grows with it.
 - A step loses a blank at its end, so `key space` types one. One that raised is asked again, so give it a next reply. A reply goes to whichever agent is asked first: before you queue those of a second session, give the first one a reply for its last wake, such as that of an open task, and see it.
-- What a person changes in a kit while it runs is played from the kit with an older text of its command first, as `server` in `852188e4a:kits/voice/check.py`.
-- After one `child.stdout.readline()` read the rest by `child.stdout.read()`: `communicate()` loses the lines that came in the same moment as the first.
 - A stand-in of a server ends by itself: `python3` with no argument reads its stdin for ever. What holds much, such as a model of 2 GB, ends when its play is killed too, where no `finally` runs: let it read a stdin that nobody writes to, and end with that. One that closes a socket on bytes that it never read takes away what it had sent: let it end its side by `shutdown(SHUT_WR)` and stay.
-- What a kit really sent stands in the log: `furb log NAME`.
 - A probe by hand in a new `FURB_HOME` with no `furb.toml` asks a real model by the login of this machine, as soon as its agent has something to answer: one word cost two replies. Set the model to a script there, as `World` of `check/play.py` does.
 
 ## A planted fault
@@ -72,7 +69,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - `BLIND` says that the law holds with the fault too. First ask whether the law comes to that code at all: put a `raise` there.
 - A law that stands in no table is played by nobody, and its fault neither. A second `def` with the name of one further up replaces it: search `def NAME(` before you name one.
 - One that plants by a text that was written anew plants nothing. `prove` and `one.py` say so. When you plant by `replace` yourself, look for the old words first.
-- A second way that comes after some seconds, such as a timer, hides a planted fault: the law then has to bound the time, as `renames` in `852188e4a:kits/acp/try_editor.py`. So does a helper that presses a key again for a busy machine: let it act at the words of that one state alone, as `sends` in `lost` of `852188e4a:kits/dictation/try.py`.
+- A second way that comes after some seconds, such as a timer, hides a planted fault: the law then has to bound the time. So does a helper that presses a key again for a busy machine: let it act at the words of that one state alone.
 - Two ways that mend one fault hide the planted fault of each other: assert what a person sees in between too. A fault that begins a process takes no socket or port that the law itself opens, or the law waits for ever.
 - The daemon finds programs by the shell of the person, and never by the `PATH` of a play: `echo "PATH=$P/..:\$PATH" > ~/.profile` before it begins lets it meet your stand-in for `curl`. What a step `$` exports ends with that step: `NAME=1 furb sessions` there begins the daemon with it.
 - `gone` waits 20 s, and up to 160 on a busy machine, in which a window goes over to a newer furb by itself. What has to be gone at once takes `gone/3`.
