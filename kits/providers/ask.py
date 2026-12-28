@@ -362,7 +362,7 @@ def keeps(t, left, over):
       with changes(agent, {}) as known: known.update({"kept": t.kept} if known.get("ask") == START else {})
 
 
-SAID = [{"waits": "", "until": None}]
+SAID = [None]
 
 def tells(why, until=None, **more):
   """Say why nothing comes, unless that was the last word."""
@@ -384,7 +384,7 @@ def so(name, why): return "%s%s %s" % (name, " is" if re.match("(at|not) ", why)
 
 def helps(account, why):
   """The command that a person presses when only he can bring it back."""
-  return "/kits" if why.startswith("the kit ") else "/model" if re.search("has no effort|no model|selected model|tokens there", why) else "/login %s %s" % (account.of, account.name)
+  return "/kits" if why.startswith("the kit ") else "/model" if re.search("has no effort|no model|selected model|tokens there", why) else " ".join(dict.fromkeys(("/login", account.of, account.name)))
 
 
 def pick(all_, settings, ask, soonest):
@@ -402,6 +402,7 @@ def main():
   brings(settings)
   with changes(agent, {}) as known: kept, known["ask"] = known.pop("kept", 0), START
   all_, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10
+  tells("")  # furb begins one with no line anew for ever, so this comes before what costs
   while True:
     way, soonest = pick(all_, settings, ask, soonest), 60
     if not way:

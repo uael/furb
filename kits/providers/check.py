@@ -359,7 +359,7 @@ def hangs(world):
   own = w.of == "desk"
   w.puts("a", "pause 60\n" + "stray | " * (not own) + "pause 5 | text x = 1\\n")
   for one in w.done(quiet=1, stall=7 if own else 99), world(a="text x = 1\\ny | pause 60").ask(quiet=1).done("cut: no word for 2 seconds"):
-    holds("No word from a" in one.waits and one.text == "x = 1\n", one.rows)
+    holds(one.rows[0]["waits"] == "" and "No word from a" in one.waits and one.text == "x = 1\n", one.rows)
   for script, code, name in ("pause 60", "here = lambda: (1, os.path.exists('../net'))", "net"), ("pause 60", "x = 0", "home/providers/again.json"), ("status 503 busy", "min = lambda *of: 60 if 60 in of else min(of)", "home/providers/again.json"):
     w = world(a=script)
     one = w.ask(code="import os, ask; ask.%s; ask.main()" % code, quiet=1).until(lambda one: one.waits)
@@ -845,7 +845,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "disk": [("tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],")],
     "down": [('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
     "hangs.desk": [(" or told and here() != t.at", "")],
-    "hangs": [("came + quiet: told", "t.spoke + quiet: told"),
+    "hangs": [('tells("")  #', "0  #"), ("came + quiet: told", "t.spoke + quiet: told"),
       ("if time.time() >= end or", "if time.time() >= end and not t.heard or"), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(self.way.unseen)", "pass"), (" or [*self.pictures]\n", "\n"),
