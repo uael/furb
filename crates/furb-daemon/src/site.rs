@@ -511,7 +511,7 @@ impl Site {
     if asked || self.counts(&Info::default()).joined.get("goes_on") != Some(false.into()) {
       return Ok(BTreeSet::new());
     }
-    Ok(sessions.iter().filter(|(_, stand, opens)| *opens > 0 && stand.works()).map(|(info, ..)| info.id.clone()).collect())
+    Ok(sessions.iter().filter(|(_, stand, opens)| *opens > 0 && (stand.works() || stand.paused())).map(|(info, ..)| info.id.clone()).collect())
   }
 
   /// The share of the memory of the machine that a command of a session may hold, or nothing when it may take all.

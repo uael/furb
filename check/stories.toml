@@ -1952,6 +1952,7 @@ say Go
 holds [ -e ran ]
 kill daemon
 state paused
+kill daemon
 wait 5
 holds test $(wc -l < ran) -lt 3
 holds furb run main pass 2>&1 | grep 'is paused'
