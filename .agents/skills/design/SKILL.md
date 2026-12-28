@@ -47,8 +47,8 @@ How to write the thing stands in the skill of its craft, such as `rust`, `window
 1. Say the question in one line, and which criterion it serves.
 2. Look for what stands: `git grep -n '<word>' -- '*AGENTS.md' .agents docs` finds the decision that answers it already or that it meets, and
    `grep -n '<word>' check/laws.toml` the mistakes that it could bring back, each with what holds it now. Read the code of the part too, also for faults that nobody told yet, since the best way ends those together with the one that you were given. When the two differ, the code says what is and the
-   decision what was wanted: find out which one is late, and repair that one. What an older furb did
-   well here stands in the history of the repository: a new part that does less is a fault, however clean.
+   decision what was wanted: find out which one is late, and repair that one. What this part
+   did well before stands in `git log`: a new one that does less is a fault, however clean.
    Then look outside before you build any idea, also one that a person gave: a crate that does it whole, how other harnesses do it, GitHub, the papers and issues of this year, and first the blog posts and the posts on X of the last weeks, where the newest ways stand before all else. What a model remembers is older
    than this field, and a way that runs elsewhere is a probe that somebody already paid for.
 3. Take each thing in it against each event: made, changed, turned off, failed half way, copied, two at once, restarted, replayed, gone back,
