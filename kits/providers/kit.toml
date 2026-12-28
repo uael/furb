@@ -16,7 +16,7 @@ name = { type = "text", about = "Your name for it" }
 of = { type = "text", about = "Its provider, which is the first word of its models: codex, chatgpt, openrouter, local, one that another kit adds, or your own, such as desk for desk/qwen3" }
 token = { type = "secret", about = "For a provider that another kit adds: its token, as { file = \"~/a.token\" }, { env = \"NAME\" }, { keychain = \"service\" } or { run = \"a command that prints it\" }" }
 folder = { type = "text", about = "For a provider that another kit adds: the folder in which its program is signed in" }
-login = { type = "secret", about = "For ChatGPT: the file that holds the sign-in" }
+login = { type = "secret", about = "For ChatGPT: the file that holds the sign-in, as { file = \"~/.codex/auth.json\" }" }
 key = { type = "secret", about = "Where the API key is, in the same form as a token. Billed by use" }
 url = { type = "text", about = "The address of a provider that furb doesn't know, up to the part before /chat/completions" }
 hosts = { type = "list of texts", about = "For OpenRouter: the hosts that may run a model, first choice first" }
@@ -47,6 +47,7 @@ about = "Some providers keep the context cached for only a few minutes. Each tim
 title = "Warn if a model is silent for"
 type = "seconds"
 default = 30
+about = "A reply that began and is silent for twice as long is cut. If a reply hasn't begun after four times as long, furb asks again"
 
 [settings.stall]
 title = "Try again if a model thinks in silence for"

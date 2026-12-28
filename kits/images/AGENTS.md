@@ -9,7 +9,7 @@
 | What he names behind `@` | An image too. A path with no sign stays words, and the agent looks when it needs to | 82. A plain path too (45): "put logo.png into docs" costs 1,500 tokens at each reply |
 | A model that takes no images | One row over his words, with the way to another model, while an image stands in them. Where its provider does not know, no row | 86. A word after the send (45): he then waits for an answer about nothing. Refuse to send (20): his words may do without it |
 | Who names the kind | The bytes, since the name is older than the image | 85. Always a jpeg (55): the letters of a screenshot get soft |
-| What an agent looked at | Small below its program while that one is open, as many as fit in one row | 80. Also below a folded one (55): forty screenshots fill the room. Its path alone (20): he judges its words without what it saw |
+| What an agent looked at | Small below its call while that one is open | 80. Also below a folded one (55): forty screenshots fill the room. Its path alone (20): he judges its words without what it saw |
 | A film | At most 64 frames as PNG. It plays twice, and again below the pointer | 86. The animation of the terminal (60): not each one has it. For ever (30): each frame draws the whole page |
 
 - A paste is what the clipboard held at that moment, so `clip()` runs once for it. Whoever asks it again for the same picture takes that of a later paste: one came 211 s after its message, and the agent told that it was lost.

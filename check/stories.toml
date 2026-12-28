@@ -187,7 +187,7 @@ try home 'a=limit 3600' 'b=text say("served by b")\n'
 go
 see/9 served by b
 send /usage
-see in the order in which they serve
+see used in this order
 see/15 100%
 see back at
 see new at'''
@@ -813,17 +813,17 @@ file .agents/skills/bad/SKILL.md ---\nname: [\n
 say $bad Hello
 read bad/SKILL.md'''
 held-up = '''engine window 9 | While no reply comes he reads first that furb goes on by itself and when, and the reason of each account behind it
-try home "a=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
+try home "private=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 go 140x42
 see/40 furb tries again at
-see and nothing is lost. a: at its
+see and nothing is lost. private: at its
 see b: at its
 name main\s+(until \w{3} \d\d:\d\d)
 name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
 see 1 waiting
 gone stuck
 size 120x42
-name chatgpt\s+(not signed in)\s+/login
+name codex\s+(not signed in)\s+/login
 name b\s+(\w{3} \d\d:\d\d)\s+100%
 gone ━…
 begin payments
@@ -3389,8 +3389,8 @@ open 100x40
 send /model
 see current
 see quill-small current quill-small-5, 200k context
-see chatgpt not ready: nobody is signed in to ChatGPT
-send chatgpt
+see codex not ready: not signed in to ChatGPT
+send codex
 see Sign in at codex'''
 version = '''engine real 9 | An answer says once when a name stands for another version
 try home login= && mkdir -p $FURB_HOME/providers/lists && echo '{"quill-small": {"model": "quill-small-4", "price": [1, 5, 0.1, 1.25]}}' > $FURB_HOME/providers/lists/quill.json
@@ -3502,7 +3502,7 @@ see Describe a task
 press Review my changes in door.py
 gone Describe a task
 press Watch furb fix a program
-see/60 a discount is a share of the price now
+see/60 a percentage of the price
 $ cat $FURB_HOME/starters/shop/cart.py
 see 1 - percent / 100'''
 names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
@@ -3580,8 +3580,8 @@ holds test -x ../python3
 $ mkdir ../them/uael && cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
 $ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $FURB_HOME/furb.toml
 open 100x40
-see Let Claude Code answer
-press Let Claude Code answer
+see Use the Claude Code on this machine
+press Use the Claude Code on this machine
 see Install it
 wait 1
 press Install it
@@ -3684,8 +3684,21 @@ see one sees no images
 press another model
 type echo
 key enter
-see ⊡ image-1.png
-gone sees no images'''
+gone sees no images
+see ⊡ image-1.png'''
+afar = '''kits window 2 | /image takes a file of the folder of its session, also when his window began elsewhere
+$ mkdir ../far && $PNG > ../far/b.png
+do {"do": "begin", "folder": "$P/../far", "name": "blue moon"}
+open 120x40
+send /sessions
+see Search sessions
+type moon
+key enter
+gone Search sessions
+send /image b.png
+wait 1
+key enter
+holds cat ../m/ask*.json | grep -qE 'b[.]png: [0-9x]*.n.image [0-9a-f]{64}''''
 looks = '''kits window 9 | He sees what the agent looked at
 $ $PNG > one.png
 model await view_image('one.png'); say('done')
@@ -4980,9 +4993,9 @@ send /login deepseek
 see/30 Make a key on this page
 see deepseek.com
 key esc
-see any other service
+see Any other service
 key esc
-gone any other service
+gone Any other service
 send /login none-such
 see/30 The address of none-such
 gone Asking for the page
@@ -5692,7 +5705,7 @@ not-ready = '''client window 2 | A model that cannot answer yet says why in the 
 $ printf '\n[kits.providers]\naccounts = [{ name = "chatgpt", of = "codex" }]\n' >> "$FURB_HOME/furb.toml"
 open 120x40
 send /model
-see not ready: nobody is signed in to ChatGPT
+see not ready: not signed in to ChatGPT
 send chatgpt
 see Sign in'''
 skills = '''engine window 2 | /skills has those that are on with their size and then each other one, found by a word and turned by a key, which moves it to the others
@@ -6744,7 +6757,7 @@ gone Help
 key f2
 see Change the model
 see current echo 200k context
-see chatgpt not ready: nobody is signed in to ChatGPT there
+see codex not ready: not signed in to ChatGPT
 type ech
 see enter use scripted/echo
 key enter
@@ -7021,7 +7034,7 @@ see esc to the end
 see Said 190'''
 limits = '''dx window 9 | Two accounts reach their limits: the other one goes on, he reads when the work goes on by itself, and a limit that was lifted is seen at his next word
 # Two accounts: at the limit of one the other goes on, at that of both he reads when it goes on by itself
-try home 'a=limit 3600\ntext say("a again")\ntext say("a once more")\nstatus 401 invalid bearer token\nstatus 401 invalid bearer token\nstatus 401 invalid bearer token\n' 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
+try home "a=limit 3600\ntext say(\"a again\")\n$(yes 'status 401 invalid bearer token' | head -9)" 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
 go 150x60
 see b goes on
 see b goes on with
@@ -7048,13 +7061,13 @@ see a again
 gone furb tries again at
 gone Sessions 1 waiting
 send /usage
-see in the order in which they serve
+see used in this order
 see b quill at its limit until
 gone a quill at its limit until
 key esc
-gone in the order in which they serve
+gone used in this order
 send And now?
-see a once more
+see a: invalid bearer token
 # An account whose sign-in is over is one row at the side, whatever its limits were
 see a not signed in /login'''
 trouble = '''dx window 4 | What he types wrongly is refused with what would be right and stays in his field, and a model that nobody answers for says what to do

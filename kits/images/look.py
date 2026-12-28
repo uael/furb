@@ -58,7 +58,7 @@ def light(path, crop=()):
       out = os.path.join(folder, "made." + kind)
       if make(path, out, int(edge * part), quality, crop) and os.path.getsize(out) <= HEAVY:
         with open(out, "rb") as file: return file.read(), kind
-  raise ValueError("It is no image that a program here can open" if not full else "No program here makes it smaller or takes a part of it: install ImageMagick")
+  raise ValueError("No program here opens it as an image. For a large photo Linux needs ImageMagick" if not full else "No program here makes it smaller or takes a part of it: install ImageMagick")
 
 def see(path, cwd=".", crop=""):
   """[a name, the size of an image and the line by which a model sees it]. The name is no path, or others take these words for the text of the file."""
@@ -93,7 +93,7 @@ def drawable(path):
   out = key + ".png"
   if not os.path.exists(out):
     os.makedirs(KEPT, exist_ok=True)
-    if not make(at, out, min(800, max(size(at), default=800))): raise ValueError("Nothing here makes a PNG of it")
+    if not make(at, out, min(800, max(size(at), default=800))): raise ValueError("no program here draws it. On Linux install ImageMagick")
   return {"frames": [out], "each": 0}
 
 CLIP = """ObjC.import('AppKit')
@@ -118,7 +118,7 @@ def clip(path, *board):
     take = lambda kind: ran("wl-paste", "-n", "-t", kind) or ran("xclip", "-selection", "clipboard", "-o", "-t", kind)
     if image := take("image/png"): keep(os.path.basename(at), image)
     else: held = take("text/plain").decode(errors="replace")
-  if not image and not held: raise ValueError("the clipboard holds no image")
+  if not image and not held: raise ValueError("the clipboard holds no image" if sys.platform == "darwin" or shutil.which("wl-paste") or shutil.which("xclip") else "furb reads the clipboard by wl-clipboard or xclip. Install one of them")
   return "" if image else held
 
 MAC = """ObjC.import('AppKit'); ObjC.import('AVFoundation'); ObjC.import('CoreMedia')

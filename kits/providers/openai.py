@@ -242,6 +242,7 @@ def models(account, settings):
 def login(name, account, settings):
   """By a key. OpenRouter gives one on its page, and a service that furb does not know has its address at models.dev, or he names it."""
   given, service = dict(account.given), account.of
+  if service == "local" and not given.get("url"): return given  # the servers of this machine ask for no key
   if service == "openrouter":
     page = lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": asks["redirect_uri"], "code_challenge": asks["code_challenge"], "code_challenge_method": "S256", "key_label": "furb"})
     _, gives = by_page(page)

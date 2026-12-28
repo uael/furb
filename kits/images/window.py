@@ -1,5 +1,5 @@
 """images, in the window: what he pastes from the clipboard is a picture in his draft at once, and each picture and film shows where the talk names it."""
-draft, folds = state("draft"), state("folds")
+draft = state("draft")
 FILM = re.compile(r"\.(gif|mp4|m4v|mov|webm|mkv|avi)$", re.I)
 ready, since = set(), {}  # the files that a terminal can draw as they are, and when each film began
 
@@ -26,7 +26,7 @@ def image(path: "path" = ""):
   """Put an image into the message: the copied one, or the file at a path"""
   if not path: return pastes()
   path = path.removeprefix("@")
-  one("Input").type("paste", '"' + (path if path[0] in "/~$" else f"{me.folder}/{path}") + '"')
+  one("Input").type("paste", '"' + (path if path[0] in "/~$" else f"{rooted()}/{path}") + '"')
 
 def strip(those):
   """Pictures in one row, as many as fit, with the count of the rest."""

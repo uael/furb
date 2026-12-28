@@ -230,7 +230,7 @@ def stream(t, url, body, heads, told=lambda headers: None):
 
 def parted(read):
   """What a model reads, as what its program gave, and what somebody said, since these models take a result as data."""
-  data = [row for row in read if re.fullmatch(r"(?:reply|run|bash|read|write|kit|look|furb)\d+|first|names|turn|past|kit .*", row[0])]
+  data = [row for row in read if re.fullmatch(r"(?:reply|run|bash|read|write|kit|look|furb)\d+|first|turn|past|kit .*", row[0])]
   return data, [row for row in read if row not in data]
 
 

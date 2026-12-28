@@ -1,7 +1,7 @@
 """Claude by a key, in the form Messages of Anthropic: there a past stays in the cache, and what the model thought goes back to it. The key, the address and the models are those of openai.py."""
 import json
 from common import Fault, LONG, refusal, stream
-from openai import accounts, login, looks, models, refuses, tends, where
+from openai import accounts, login, models, refuses, tends, where
 
 KEEPS = 300
 MARK = {"cache_control": {"type": "ephemeral"}}  # for 5 minutes: an hour costs 2 times the input at each write, and this 1.25 times

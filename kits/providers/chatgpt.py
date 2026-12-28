@@ -15,8 +15,8 @@ TOOL = {"type": "custom", "name": "furb", "description": "Runs your reply: one P
 
 def accounts(service, settings):
   if service == "chatgpt": return []
-  mine = os.path.join(HOME, "keys", "chatgpt.json")
-  return [{"name": "chatgpt", "login": {"file": mine if os.path.exists(mine) or not os.path.exists(os.path.expanduser(THEIRS)) else THEIRS}}]
+  mine = os.path.join(HOME, "keys", "codex.json")
+  return [{"name": "codex", "login": {"file": mine if os.path.exists(mine) or not os.path.exists(os.path.expanduser(THEIRS)) else THEIRS}}]
 
 
 def claims(token):
@@ -38,10 +38,11 @@ def place(account): return (account.given.get("login") or {}).get("file") or os.
 
 def credential(account, refused=None):
   """The sign-in that serves now. One that ended, or that OpenAI refused, is renewed by one process, and the others take what it got."""
-  path, way = os.path.expanduser(place(account)), "/login %s %s" % (account.of, account.name)
+  path, way = os.path.expanduser(place(account)), "/login " + account.of + (" " + account.name) * (account.name != account.of)
+  if "login" in account.given and "file" not in account.given["login"]: raise Fault("person", "the login of %s needs a file, as { file = \"~/.codex/auth.json\" }" % account.name)
   serves = lambda one: one and one["expires"] / 1000 > time.time() + 60 and one["access"] != refused
   if serves(held := signed(path)): return held
-  if not held: raise Fault("person", "nobody is signed in to ChatGPT there. " + way)
+  if not held: raise Fault("person", "not signed in to ChatGPT. " + way)
   with locked(os.path.splitext(path)[0]):
     if serves(held := signed(path)): return held
     if not held.get("refresh"): raise Fault("person", "the sign-in to ChatGPT has ended. " + way)

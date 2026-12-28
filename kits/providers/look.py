@@ -17,6 +17,7 @@ def account(settings, name, free=""):
   if not mine: sys.exit("no account is named %s. There are %s" % (name, ", ".join(one.name for one in all_)))
   try: end = free not in ("", "none") and time.mktime(time.strptime(free, "%Y-%m-%d")) + 86400
   except ValueError: sys.exit("%s is no day such as 2026-12-31, and no `none`" % free)
+  if free and mine.of == "codex": sys.exit("ChatGPT itself tells furb when %s has a free reset" % name)
   mine.learns(**({"free": [end] if end else []} if free else {"full": {}, "why": "", "no": "", "shut": 0, "signed": time.time()}))
   if free: return {"set": {}, "says": "%s has a free reset until the end of %s, and with the order `reset` it is used up before" % (name, free) if end else "%s has no free reset" % name}
-  return {"set": {"order": "list", "accounts": sorted(own, key=lambda one: one["name"] != name)} if mine.given in own else {}, "says": "%s answers first from now on, and is tried at once" % name}
+  return {"set": {"order": "list", "accounts": sorted(own, key=lambda one: one["name"] != name)} if mine.given in own else {}, "says": "%s answers first from now on, and is tried at once" % name + ". Accounts are used in your order now, and no longer by the earliest reset" * (settings.get("order") != "list")}

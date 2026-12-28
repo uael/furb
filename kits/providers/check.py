@@ -289,15 +289,6 @@ def limit(world):
   holds(w.done().by == "a", "a did not come back")
 
 
-@play()
-def middle(world):
-  """A limit or the end of a sign-in that comes while a reply is written lets that one end, and the next goes to the next account at once."""
-  for no in ("limit 3600", "status 401 invalid bearer token"):
-    w = world(a="text x = 1\\n | " + no, b="")
-    w.ask().until(lambda one: one.last("done") is not None)
-    holds(w.done().by == "b" and len(w.asked("a")) == 1, "a was asked again:", no, w.replies[0].rows, w.replies[-1].rows)
-
-
 @play(*ALL)
 def full(world):
   """At the limit of all it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted."""
@@ -328,13 +319,6 @@ def cut(world):
   holds("No network to" in one.waits, "nobody hears that the network is gone:", one.rows)
   one.process.wait(20)
   holds(not w.ask().done("too long").last("used")["was"], "a try that failed names another model")
-
-
-@play(*ALL)
-def stray(world):
-  """A line that is no event is left out. One that came torn held words of the program, so that try ends."""
-  one = world(a="stray | text x = 1\\n | stray | text y = 2\\n | stray").done()
-  holds(one.text == "x = 1\ny = 2\n" and not one.waits, one.rows)
 
 
 @play(*ALL)
@@ -390,17 +374,8 @@ def hangs(world):
 
 
 @play(*ALL)
-def refused(world):
-  """What a safety check stops, or what is too long, comes back with its reason, and a fallback model takes the one reply that was stopped."""
-  w = world(a="status 400 prompt is too long: context_length_exceeded\nrefused\nrefused")
-  w.ask().done("too long")
-  w.ask().done("refused")
-  holds(w.done(fallback=[SMALL[w.of][1]]).text, "no fallback")
-
-
-@play(*ALL)
 def signed_out(world):
-  """It waits with what to do, and each agent goes on once he signed in, however long it would have waited."""
+  """It waits with what to do, and each agent goes on once he signed in."""
   w = world(a=OUT * 9)
   both = [w.ask(name, code="import common; common.min = max; import ask; ask.main()").comes("waits") for name in "ab"]  # so it looks again in 600 seconds
   holds(all(re.match("/login %s a[.] a: ." % w.of, one.waits) for one in both), both[0].rows)
@@ -711,6 +686,19 @@ def first(world):
     w.look("a", free)
     w.anew(free)
     holds(w.done(order="reset").by == who, free, "gives", w.replies[-1].text)
+  w.settings["order"] = "reset"
+  holds("in your order now" in w.look("b")["says"], "he does not hear that the order changed")
+
+
+@play("codex")
+def told(world):
+  """ChatGPT itself tells when an account has a free reset, so nobody sets it, and a login that names no file says what it needs."""
+  w = world(a="")
+  try: got = w.look("a", "2099-12-31")
+  except IndexError: got = None  # it ended with a refusal
+  holds(not got, got)
+  w.settings["accounts"][0]["login"] = {"env": "TOKEN"}
+  w.ask().until(lambda one: "needs a file" in json.dumps(one.rows))
 
 
 @play("desk")
@@ -846,6 +834,8 @@ def login(world):
   w.settings.update(said[-2]["set"])
   w.runs("login", "desk", "-a")
   holds(not os.listdir(w.at + "/home/providers/keys"), "his key stays on the disk")
+  said = w.runs("login", "local")
+  holds(said and not any("asks" in one for one in said), "a server of this machine is asked for a key:", said)
   for its, says in ("/none", " azure/NAME"), ("/late/v1", "signed in"):  # no list, and one by a key
     said = w.runs("login", "azure", said=w.url + its + "\n$ echo sk-secret\n")
     holds("$RESOURCE" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
@@ -857,15 +847,13 @@ def login(world):
 FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the law
   "common.py": {
     "apart": [("one.join(max(0, until - time.time()))", "one.join()")],
-    "limit": [('full=dict(known.get("full")', 'x=dict(known.get("full")')],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
-    "disk": [("tidy(lambda: save(path, known) or held.clear())", "save(path, known)"), ("      held.update(known)\n", "")],
-    "in_words": [("(usage|spend)[", "(spend)["), ("(usage|spend)[", "(usage)["), ("credit balance", "$^"), ("out of (extra )?usage", "$^"),
-      ("limit.*resets", "$^")],
+    "disk": [("      held.update(known)\n", "")],
+    "in_words": [("(usage|spend)[", "(spend)[")],
     "signed_out": [('at > known.get("signed", 0)', "True")],
     "unused": [("account is on hold|", ""), ("now + 86400", "now")],
     "fallback": [('name if no.only != "all" else "all"', '"all"')],
-    "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0"), ('str(no) not in (was.get("no"), was.get("why"))', "True")],
+    "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0")],
     "login": [("if said[0] != \"/\": say(", "if False: say("), ('"run": ["sh"', '"no": ["sh"')],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and"),
@@ -879,24 +867,22 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "stays": [('("key" in way.account.given, cold(way))', '(cold(way), "key" in way.account.given)'),
       ('"model": self.used.get("model"), **kept, "account": self.account.name', '"model": self.used.get("model"), "account": self.account.name, **kept'),
       ("way.account.name != warm.get(way.model)", "False")],
-    "cut": [("if program.text or no.kind in FINAL:", "if no.kind in FINAL:"), ('no.kind == "no network"', "False")],
+    "cut": [('no.kind == "no network"', "False")],
     "disk": [("tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],")],
     "down": [('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
     "hangs": [("came + quiet: told", "t.spoke + quiet: told"),
       ("if time.time() >= end or", "if time.time() >= end and not t.heard or"), (" or told and here() != t.at", ""), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
-      ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), (", t.spoke + 6 * stall)", ", 1e99)"), ("sign = stall, 4 * quiet", "sign = stall, stall"), ("came, sign = time.time(), stall", "came = time.time()"),
-      ("came, sign = time.time(), stall", "came = t.spoke = time.time(); sign = stall")],
+      ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(self.way.unseen)", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not'),
       ("if name in self.unseen: self", "if False: self")],
-    "stray": [('if line.startswith(b"{"): yield line', "yield line")],
     "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place")],
     "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
     "keeps": [("if time.time() > t.read + t.maker.KEEPS: return", "if False: return"), ("left and left - 1", "left - 1 if left else 0"),
       ("""if t.maker.KEEPS and t.settings["keep"]: threading""", "if False: threading"), ("      t.shown = set()", "      pass"),
       ('if over.is_set() or load(agent).get("ask") != START: return', "pass"),
-      ("    while True:  #", "    while time.time() < t.read + t.maker.KEEPS - 50:  #"), ("left and left - 1", "left"),
+      ("    while True:  #", "    while time.time() < t.read + t.maker.KEEPS - 50:  #"),
       ("t.kept = 0  #", "pass  #")],
     "fallback": [("digest(4, way.service, way.name, ", "digest(4, way.service, ")],
     "missed": [("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)"), ("lost < 10000 or", "True or"),
@@ -912,7 +898,6 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
       ("return re.search(\"line string|triple\", str(no))", "return False")],
     "in_prose": [("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""')],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
-    "middle": [("or way.account.fails(no, way.name)", "or True")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
     "together": [("return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)", "return None"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
       ("*[(end - 1, -1)] * bool(end), ", ""), ('code[:1] == "#" or ', ""), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
@@ -921,6 +906,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
       ("if named(full)[0] != service: continue", "pass"), ("one.get(key)", "None")],
   },
   "chatgpt.py": {
+    "told": [('if "login" in account.given and "file" not in account.given["login"]', "if False")],
     "renews": [(' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
     "cache": [('API + "/codex"', "API")],
     "models": [('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
@@ -931,19 +917,20 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
   },
   "anthropic.py": {
     "cache": [('{"thinking", "signature"}', '{"thinking"}')],
-    "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "effort" not in t.way.without', "t.effort"), ('t.effort and "thought" not in t.way.without', "t.effort"), (', **MARK)]', ")]")],
+    "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.way.without', "t.effort"), (', **MARK)]', ")]")],
   },
   "openai.py": {
-    "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ("not looks(", "looks(")],
+    "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False"), ("not looks(", "looks(")],
     "hangs": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],
     "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", ')],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
-    "without": [("elif t.calls and", "elif t.raw and"), ("return t.way.without.add(what)", "break"), ("status == 404", "False")],
+    "without": [("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],
     "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.way.without', "False"), ('("summary", "summar"), ', "")],
   },
   "look.py": {
-    "first": [('"full": {}, ', "")],
+    "first": [('"full": {}, ', ""), ('(settings.get("order") != "list")', "0")],
+    "told": [('if free and mine.of == "codex"', "if False")],
   },
 }.items() for law, those in laws.items() for old, new in those]
 

@@ -21,7 +21,7 @@ class Store(Sheet):
     def below():
       can = asks("about", 3600, one["repository"])
       return [text(can["why"] or ("Reading what it can do" if can["got"] is None else f"It {', '.join(can['got']) or 'names nothing outside of the agent'}.")), text((f"https://github.com/{one['repository']}", "link"))]
-    return item(one["repository"], [(f"{one['title']:<{wide}}", ""), (f"  {one['about']}", "dim")], (f"★ {one['stars']}  {one['last'][:10]}", "faint"), [("enter", "install", lambda: self.gives("install", one["repository"]))], below)
+    return item(one["repository"], [(f"{one['title']:<{wide}}", ""), (f"  {one['about']}", "dim")], (f"★ {one['stars']}  " * bool(one["stars"]) + one["last"][:10], "faint"), [("enter", "install", lambda: self.gives("install", one["repository"]))], below)
   def gives(self, command_, what):
     """The same as his command, so its question stands at his input."""
     keys.on = ""
@@ -50,5 +50,5 @@ def _(below):
 
 @command
 def store(name=""):
-  """Find kits by other people, and update those that you have"""
+  """Find kits that others made, and update those that you have"""
   show_view("Store", sought=name)

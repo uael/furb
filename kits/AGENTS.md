@@ -12,7 +12,9 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 ## Verbs and names
 
 - A verb that waits is an `async def` itself. One that gives back the coroutine of another is listed without `async`, so an agent never awaits it.
-- An argument with the name of a verb hides it in that def: `upgrade(kit)` called `kit(..)`, a text, once the kit was taken, and no law read what the person was told after his yes.
+- An argument with the name of a verb hides it in that def: `upgrade(kit)` called `kit(..)`, a text by then.
+- Before a commit seek what others stand on, and play what you find: each old title, row and command by `git grep -nF OLD -- check`, since the plays of other owners type them, and by `grep -l 'kits\["NAME"\]' kits/*/*.py ../furb-*/*.py` who calls a verb that now raises where it gave words: one ended the start of an owner.
+- A card in a short window shows its first line alone, so that line names what is asked. The list behind ctrl+p seeks in the docstring of a command too: a word there that is the name of another command puts yours before it.
 - `me` is one for all kits, and each name at the top of `agent.py`, no verb alone, stands before that of the engine in every program and every later kit: a kit that binds `own` or `names` there hides it in silence. `git grep -nw NAME -- crates/furb-agent kits` first. What a hook reads from `me` behind an `await` can be gone by then.
 - A copy of a session begins with all of `me` of its source. A mark there that says what the agent read, or that a look ended, is judged anew at `begin`, by the turns that the copy has.
 - What a command gives stands in the past under its first 80 characters. Give it a name by the path in its `made`, as `guard_out` in the kit `guard`. A `made` is a verb, or it is lost over a compaction.
@@ -43,5 +45,5 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 
 ## Programs and commits
 
-- What is committed in a kit outside comes into the furb of its person by `release/ready.py`, once its `check.py` holds. An open edit of a `window.py` runs at once in each open window whose furb takes its texts from that folder.
+- What is committed in a kit outside comes into the furb of its person by `release/ready.py`, once its `check.py` holds. A commit in his clone, `$FURB_HOME/kits/NAME`, holds off all that come later, so nobody works there. An open edit of a `window.py` runs at once in each open window whose furb takes its texts from that folder.
 - The same small change in each kit brings the rules of all, 30,000 tokens, also by `write()` in a loop: let a script that `bash()` runs go over `kits/*/kit.toml` and `../furb-*/kit.toml`, and name no folder.
