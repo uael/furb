@@ -93,7 +93,7 @@ jobs:
         run: cargo build -p furb && uv run -q --with pyte python check/play.py work-day.thin
         env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "6", LENDS: "~/.rustup" }
       - &keeps
-        if: always() && steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true'  # before a play, so a red one compiles nothing again
+        if: always() && github.ref_name == 'main' && steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true'  # before a play, so a red one compiles nothing again
         uses: actions/cache/save@v6
         with: *target
       - name: What each play took at the last three green runs, by which they are put in a row, goes to the others with furb

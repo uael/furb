@@ -74,13 +74,14 @@ def main(words):
   marks = plays(pathlib.Path(ROOT, "check/stories.toml").read_text() if "check/stories.toml" in paths else ran("git", "show", "HEAD:check/stories.toml"))
   if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   if whole: job = "|".join([job, *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
-  prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run, its claims and its cache are found by it
+  prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run and its claims are found by it
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]"))
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if not whole:
     often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
-    those = PLAYS.replace("NAMES", " ".join(names)).replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side)
-    yml = re.sub(r"share: \[.*?\]", "share: [1]", re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
+    shares = 1 if job == "plays-mac" else min(5, -(-len(names) // int(side[0])))
+    those = PLAYS.replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side)
+    yml = re.sub(r"share: \[.*?\]", "share: " + json.dumps([" ".join(names[n::shares]) for n in range(shares)]), re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
     ran("git", "read-tree", head, **env)
@@ -100,7 +101,6 @@ def main(words):
   finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit, so who is killed as he waits leaves no branch
   while ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".status", fails=True) != "completed": time.sleep(6)  # `gh run watch` asks four things each time, and all agents here share 5,000 an hour
   if claims := ran("git", "ls-remote", "origin", f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", "origin", "--delete", *claims)
-  ran("gh", "cache", "delete", "-R", REPO, "--all", "--succeed-on-no-caches", "--ref", f"refs/heads/{branch}")
   print(f"run {run}, on {head[:9]}", flush=True)
   if whole:
     if (how := ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".conclusion")) != "success":
@@ -110,11 +110,12 @@ def main(words):
     keeps(whole=time.time(), all=own)
     return print("Each story holds that holds on main")
   rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
-  begin, end = (next((n for n, row in enumerate(rows) if row.startswith(sign)), 0) for sign in ("### ", "### end"))
-  print(*[row for row in rows[begin:end] if not re.match(r"\d+ holds", row)] if begin else rows[-60:], sep="\n")
-  red = {row.split()[1] for row in rows[begin:end] if row.startswith("RED ")}
-  for one in {*names} & {*marks} - red if begin else (): keeps(play=marks[one], times=int(times or 1))
+  each = re.findall(r"(?ms)^(### (?!without).*?)^### end$", "\n".join(rows))  # what each machine says
+  told, came = "".join(each).splitlines(), len(each) == shares
+  print(*[row for row in told if not re.match(r"\d+ holds", row)] if came else rows[-60:], sep="\n")
+  red = {row.split()[1] for row in told if row.startswith("RED ")}
+  for one in {*names} & {*marks} - red if came else (): keeps(play=marks[one], times=int(times or 1))
   if idle := {row.split()[2] for row in rows if row.startswith("### without ")} & {*names}: print(f"Green without your {' '.join(back)} too, so it shows nothing of that change: {' '.join(sorted(idle))}")
-  sys.exit(bool(red) or not begin)
+  sys.exit(bool(red) or not came)
 
 if __name__ == "__main__": main(sys.argv[1:])
