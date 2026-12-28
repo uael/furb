@@ -45,5 +45,5 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 
 ## Programs and commits
 
-- What is committed in a kit outside comes into the furb of its person by `release/ready.py`, once its `check.py` holds. A commit in his clone, `$FURB_HOME/kits/NAME`, holds off all that come later, so nobody works there. An open edit of a `window.py` runs at once in each open window whose furb takes its texts from that folder.
+- What is committed in a kit outside comes into the furb of its person once its `check.py` holds. A commit in his clone, `$FURB_HOME/kits/NAME`, holds off all that come later, so nobody works there. An open edit of a `window.py` runs at once in each open window whose furb takes its texts from that folder.
 - The same small change in each kit brings the rules of all, 30,000 tokens, also by `write()` in a loop: let a script that `bash()` runs go over `kits/*/kit.toml` and `../furb-*/kit.toml`, and name no folder.
