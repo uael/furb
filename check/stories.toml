@@ -7510,7 +7510,7 @@ holds/1 test "$(tr '\n' ' ' < done)" = "one two "'''
 cleared = '''dx window 4 | After a cut and after /clear the page and the context show what stands now, each end by one key, and one step back leads to what was before
 open 150x60
 send Hello
-see/9 heard: Hello
+see heard: Hello
 see Done
 # What he says while the work rests stands there as the Python that the model gets with its next reply
 send /pause
@@ -7526,7 +7526,7 @@ see history.append(['@owner', r"""a back\slash"""])
 key esc esc
 send /resume
 gone Paused
-see/9 heard: a back\slash
+see heard: a back\slash
 # A cut says from how much to how much the past came, and the bar where the next one comes
 model for n in range(5): print(chr(97 + n) * 30000 + f" row {n}")
 model forget(text="It keeps the plan")\nsay("Shorter")
@@ -7558,7 +7558,7 @@ $ furb run main "forget(text='It keeps the door')"
 window 1
 wait 2
 send And now
-see/9 heard: And now
+see heard: And now
 press ■ Everything
 see You reach the world by calls alone
 key end
@@ -7569,12 +7569,12 @@ name (\d\d)k to \d\.\dk tokens
 # He begins anew while something runs: at once nothing of before stands there, but what that says
 model pause 2\nawait bash("$GO")\nsay("It ran on")
 send Run on
-see/9 for
+see Running
 send /clear
 gone Print much
 $ touch go
 window 1
-see/9 It ran on
+see It ran on
 see Done in
 gone Print much
 send /clear
@@ -7584,12 +7584,12 @@ gone Done in
 key back
 see ▕ Print much
 send From there
-see/9 heard: From there
+see heard: From there
 gone Print much
 # A part that is longer than the page ends with its last row
 $ furb say main "$(seq 300 420)"
 window 1
-see/9 heard: 300
+see heard: 300
 size 70x20
 name ━ (\d+)%
 key f4
