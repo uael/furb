@@ -7,8 +7,8 @@ uv run -q --no-project -p 3.14 --with pyte python -B check/smooth.py    each tur
   even   each turn moves the text by as many rows as the others
   waste  one input draws one frame
   rest   once the hand stops nothing moves
-.. check/smooth.py --control [LAW]    each law sees the fault that is planted for it"""
-import collections, concurrent.futures, contextlib, ctypes, re, statistics, sys, time
+.. check/smooth.py --control [LAW ..]    each law sees the fault that is planted for it"""
+import collections, concurrent.futures, contextlib, ctypes, io, os, re, statistics, sys, time
 import motion, play
 
 MAC = sys.platform == "darwin"
@@ -54,8 +54,9 @@ def slower():
 
 @contextlib.contextmanager
 def opened(turns, kit="", crowd=False):
-  steps = ("$ mkfifo hold", "window 1", "send go", "holds/60 furb log main | grep 'began say.*ALL IS SAID'", "window 1", "key end", "wait 0.5", "key end", "wait 0.1", "see/20 ALL IS SAID", *([f"holds/20 test $(pgrep -f 'cat hold' | wc -l) -ge {RUNS}"] if crowd else []), "wait 1.5")  # each command of the crowd waits at the pipe, and ends with the play
-  with motion.opened(TURNS % turns + CROWD * crowd + ENDS, kit=kit, size=f"{SIZE[0]}x{SIZE[1]}", steps=steps) as (world, w): yield world, w
+  hold = f"hold{os.getpid()}"
+  steps = (f"$ mkfifo {hold}", "window 1", "send go", "holds/60 furb log main | grep 'began say.*ALL IS SAID'", "window 1", "key end", "wait 0.5", "key end", "wait 0.1", "see/20 ALL IS SAID", *([f"holds/20 test $(pgrep -f 'cat {hold}' | wc -l) -ge {RUNS}"] if crowd else []), "wait 1.5")  # a pipe of its own, since another crowd can wait beside it
+  with motion.opened(TURNS % turns + CROWD.replace("cat hold", f"cat {hold}") * crowd + ENDS, kit=kit, size=f"{SIZE[0]}x{SIZE[1]}", steps=steps) as (world, w): yield world, w
 
 def turned(w, many, key):
   """Each input alone, and the frames that it brings: (milliseconds of a processor for each, how far the text went at each, frames too many, moves after the last)."""
@@ -135,13 +136,16 @@ PLANTS = {  # each fault as the window.py of a kit
   "rest": 'due, more = [0.0], [0]\n@on("wheel")\ndef later(*_): due[0] = me.now + 0.2; again(0.2)\n@draws("top")\ndef goes(below):\n  if due[0] and me.now >= due[0]: due[0] = 0.0; more[0] ^= 1\n  elif due[0]: again(due[0] - me.now)\n  return column(below(), text("one row more")) if more[0] else below()\n',
 }
 
+def sees(law):
+  with contextlib.redirect_stdout(io.StringIO()): broken = judged(PLANTS[law], ((SHORT, law in ("crowd", "menu")), (LONG, False))[:1 + (law == "cost")])
+  seen = [one for one in broken if one.startswith(law + ":")]
+  return f"{law}: " + (f"sees what was planted: {seen[0][:120]}" if seen else "NOT SEEN, what was planted")
+
 def main(words):
   if words[:1] == ["--control"]:
-    bad = []
-    for law, planted in PLANTS.items() if len(words) < 2 else [(words[1], PLANTS[words[1]])]:
-      seen = [one for one in judged(planted, ((SHORT, True),) if law in ("crowd", "menu") else ((SHORT, False), (LONG, False))) if one.startswith(law + ":")]
-      print(f"{law}: " + (f"sees what was planted: {seen[0][:120]}" if seen else "NOT SEEN, what was planted"), flush=True); bad += [law] * (not seen)
-    return bool(bad)
+    with concurrent.futures.ProcessPoolExecutor(4) as pool: got = [*pool.map(sees, words[1:] or PLANTS)]
+    print(*got, sep="\n")
+    return "NOT SEEN" in str(got)
   broken = judged()
   print("\n".join(f"RED {one}" for one in broken) or "what follows the hand holds")
   return bool(broken)
