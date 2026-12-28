@@ -137,7 +137,7 @@ def secret(place):
 
 
 def listed(service):
-  """What is known of the models of a service by name: `reads`, `efforts`, `model`, its exact name, and `price`, dollars for a million tokens that are new, written by it, read from its cache and written there."""
+  """What is known of the models of a service by name: `reads`, `efforts`, `takes` and `price` of kits/PROVIDER.md, and `model`, its exact name."""
   return load(stands("lists", service))
 
 

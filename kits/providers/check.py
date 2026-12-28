@@ -90,7 +90,7 @@ class Service(http.server.BaseHTTPRequestHandler):
   def do_GET(self):
     if "/late" in self.path: time.sleep(1)
     plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
-    known = {"/v1/models": dict(plan, data=[{"id": "claude-haiku-5-5" if self.headers["anthropic-version"] and "limit" in self.path else "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
+    known = {"/v1/models": dict(plan, data=[{"id": "claude-haiku-5-5" if self.headers["anthropic-version"] and "limit" in self.path else "m", "context_length": 32000, "pricing": {"prompt": "0.000002", "completion": "0.00001", "input_cache_read": "-1"}, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
       "/api.json": {"openai": {"env": ["OPENAI_API_KEY"], "models": {"m": {"reasoning_options": [{"type": "toggle"}, {"type": "effort", "values": ["low", "max"]}]}}}}}.get(self.path.partition("?")[0].replace("/late", ""))
     if "wrong" in (self.headers["Authorization"] or "wrong" * ("/late" in self.path)): return self.gives(401, {"error": {"message": "no such key"}})
     self.gives(200 if known else 404, known)
@@ -758,7 +758,7 @@ def models(world):
     path = "%s/home/providers/lists/%s.json" % (w.at, w.of)
     w.replies[-1].until(lambda _: SMALL[w.of][0] in load(path))  # what stands beside a reply is written once it is done
     save(path, {"of-a-newer-furb": {}})
-  if w.of == "desk": w.settings["accounts"].insert(0, dict(w.settings["accounts"][0], name="late", of="late", url=w.url + "/late/v1"))
+  if w.of == "desk": w.settings["accounts"].append(dict(w.settings["accounts"][0], name="openrouter", of="openrouter")); w.settings["accounts"].insert(0, dict(w.settings["accounts"][0], name="late", of="late", url=w.url + "/late/v1"))
   said = (w.runs("models") or [{}])[-1]
   holds("models" in said, "a name that this furb cannot ask hides all others")
   holds(w.of != "desk" or [*said["models"]][0][:5] == "late/", "the order of the models is that in which their services answered:", said["models"])
@@ -766,6 +766,7 @@ def models(world):
   holds(w.of != "codex" or said["first"] == "codex/gpt-6-luna/low", "the model that he had set in Codex is not the first:", said["first"])
   rows = {one["name"]: one for one in said["accounts"]}
   small = SMALL[w.of][0]
+  holds(w.of != "desk" or [said["models"][one]["price"] for one in (small, "openrouter/m")] == [None, [2, 10, 2, 2]], "what a model costs:", said)
   holds(said["models"][small]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
   holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (None if w.of == "desk" else small), "of two that he pays by use one is taken, or the only one is not:", said)
 
@@ -893,6 +894,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.way.without', "t.effort"), (', **MARK)]', ")]")],
   },
   "openai.py": {
+    "models": [('one if account.of == "openrouter" else more', "more"), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False"), ("not looks(", "looks(")],
     "hangs.desk": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],

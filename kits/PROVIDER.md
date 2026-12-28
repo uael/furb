@@ -62,11 +62,11 @@ To the model the whole context is one Python program: each row is Python, and yo
 
 ```json
 {"first": "codex/gpt-6.3-astra/high", "names": {"cheap": "codex/gpt-6-luna"},
- "models": {"codex/gpt-6.3-astra": {"efforts": ["low", "high"], "takes": ["image"], "reads": 1000000, "by": "second", "why": null}},
+ "models": {"codex/gpt-6.3-astra": {"efforts": ["low", "high"], "takes": ["image"], "reads": 1000000, "price": [5, 30, 0.5, 6.25], "by": "second", "why": null}},
  "accounts": [{"name": "second", "of": "codex", "who": "ada@example.com", "why": "at its limit until 12:00", "said": "usage limit reached", "until": 1766700000, "limits": {"week": [1, 1766700000]}}]}
 ```
 
-`takes` is what the model reads besides text, such as `image`, or null when nobody knows. `by` is the account that would answer now, or null with the reason in `why`. Accounts come in the order of their use. `first` is for a user who hasn't chosen a model, and `names` says what a short name means unless a setting does.
+`takes` is what the model reads besides text, such as `image`, or null when nobody knows. `price` is in dollars per million tokens that are new, written by it, read from its cache and written there, or null. `by` is the account that would answer now, or null with the reason in `why`. Accounts come in the order of their use. `first` is for a user who hasn't chosen a model, and `names` says what a short name means unless a setting does.
 
 ## Sign in
 

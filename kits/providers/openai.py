@@ -190,8 +190,9 @@ def provider(service, url=""):
 
 
 def priced(one):
-  """Its price as listed() has it."""
-  cost = one.get("cost") or {}
+  """Its price as listed() has it. OpenRouter says it for one token, and -1 where it differs."""
+  own = one.get("pricing") or {}
+  cost = one.get("cost") or {to: round(float(own[word]) * 1e6, 4) for to, word in (("input", "prompt"), ("output", "completion"), ("cache_read", "input_cache_read"), ("cache_write", "input_cache_write")) if float(own.get(word, -1)) >= 0}
   return [cost["input"], cost["output"], cost.get("cache_read", cost["input"]), cost.get("cache_write", cost["input"])] if "input" in cost and "output" in cost else None
 
 
@@ -215,7 +216,7 @@ def looks(account, settings):
     name = re.sub("^models/", "", one["id"])
     more, thinks = known.get(name) or {}, one.get("supported_parameters")
     limit = more.get("limit") or {}
-    found[name] = {"reads": most(one) or limit.get("input") or limit.get("context"), "efforts": ["low", "medium", "high"] * ("reasoning" in thinks) if thinks else next((how["values"] for how in more.get("reasoning_options") or [] if how.get("values")), []), "price": priced(more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
+    found[name] = {"reads": most(one) or limit.get("input") or limit.get("context"), "efforts": ["low", "medium", "high"] * ("reasoning" in thinks) if thinks else next((how["values"] for how in more.get("reasoning_options") or [] if how.get("values")), []), "price": priced(one if account.of == "openrouter" else more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
   if found: lists(account.of, found)
   account.learns(looked=time.time(), who="billed by use" if key else "")
   return found

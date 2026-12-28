@@ -490,7 +490,7 @@ def models():
       full = name if bare(service) else "%s/%s" % (service, name)
       if named(full)[0] != service: continue  # only another furb knows it
       able = [account for account in own if account.ready(name, 1e9)]
-      told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model")}, "efforts": one.get("efforts") or [], "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
+      told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price")}, "efforts": one.get("efforts") or [], "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
   services = serving(settings)
   side_by_side(look, services, 15)
   told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # each start holds this list, so its order stays, for the cache
