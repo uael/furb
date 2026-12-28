@@ -524,7 +524,7 @@ def load(name, code, **given):
 FAILED = object()
 loaded = {}  # what each kit was loaded from
 def takes_kit(name, code, settings):
-  """Load a kit when its code or its settings changed, and at no other line of the daemon. The programs that it ran beside the window end then, since its new code begins its own."""
+  """Load a kit when its code or its settings changed. The programs that it ran beside the window end then."""
   if loaded.get(name) == [code, settings]: return
   loaded[name] = [code, settings]
   for each in [p for p in beside_it.values() if p.kit == name]: each.end(); del beside_it[each.name]
@@ -554,13 +554,13 @@ def guarded(kit, name, f, *x):
 
 beside_it = {}  # the programs that run beside the window, by name
 class Program:
-  """A program of a kit where this person sits, kits/<kit>/<file>, for what only his own machine has, such as a microphone. Each side writes one JSON to a line. heard(line) gets them, and heard(None) the end, with the reason in .why."""
+  """A program of a kit where this person sits, kits/<kit>/<file>, for what only his own machine has. Each side writes one JSON to a line. heard(line) gets them, and heard(None) the end, with the reason in .why."""
   why, ends = "", False
   def __init__(self, file, heard, *words):
     kit = heard.__globals__["__name__"]
     me.count += 1  # a name comes once, or the end of an old one would be taken for that of a new one
     self.name, self.kit, self.heard = f"{kit} {file} {me.count}", kit, heard
-    beside_it[self.name] = self
+    beside_it[self.name], self.stands = self, loading != "furb"  # then it begins anew with the window
     do("start", self.name, [*["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file), *map(str, words)])
   def say(self, **line): do("give", self.name, line)
   def end(self): do("give", self.name)

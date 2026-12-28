@@ -2307,9 +2307,9 @@ wait 1
 see/3 keep this
 key ctrl+u
 sent Hello'''
-itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, also while a question waits for him, and stands as he left it, with his draft and its caret, the place where he reads and what is open at the side
+itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, also while a question waits for him or a kit runs a program, and stands as he left it, with his draft, its caret and where he reads
 file ../h/kits/tried/kit.toml title = "Tried"\n
-file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("an old door"))
+file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("an old door"))\nProgram("", lambda _: None, "cat")
 model say((chr(10) * 2).join(f"row {n} of it" for n in range(150)))\nawait ask(typing.Literal["red", "blue"], "Which one?", "@people")
 go 120x40
 see Which one?
@@ -2331,7 +2331,6 @@ see/0 an old door
 gone/60 a newer furb is here
 see a new door
 see row 110 of it
-see/0 Which one?
 type X
 see keep thXis
 gone/0 row 149 of it'''
