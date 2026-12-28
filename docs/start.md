@@ -36,7 +36,7 @@ For a first task, take a bug or a small change that a test can check, and descri
 
 furb knows the rules in your `AGENTS.md` or `CLAUDE.md` already. `@` adds a file or a folder to your message, and Ctrl+V pastes an image.
 
-The model answers with a Python program. You see it grow, and each line runs as soon as it's written and shows its result, for example how a file changed or whether the tests passed. When the work is done, the program folds into one row, such as `Changed cart.py +1 −1, ran test_cart.py`, and the answer stands below it. Click the row to see its steps, and a step to see its code and output. A step that changed a file shows the diff. The changed files are also listed on the right, and a click opens one.
+The model answers with a Python program. You see it grow, and each line runs as soon as it's written and shows its result, for example how a file changed or whether the tests passed. When the work is done, the program folds into one row, such as `Changed cart.py +1 −1, ran test_cart.py`, and the answer stands below it. Click the row to see its steps, and a step to see its code and output. A step that changed a file shows the diff. The changed files are also listed on the right, and a click opens one outside furb, in the program that you use for such files.
 
 If the agent starts other agents, they appear on the right too. Click one to see its work or to talk to it.
 

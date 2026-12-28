@@ -1,6 +1,6 @@
 # Use furb from a script or a CI job
 
-The `furb` command and the window work on the same sessions, so you can start something in a script and open it in the window later. [Connect a model](start.md#connect-a-model) first.
+The `furb` command and the window work on the same sessions, so you can start something in a script and open it in the window later. [Connect a model](start.md#connect-a-model) first. A new session takes the model that `/config` sets for new sessions, or the one that you name with `furb begin --model`.
 
 ## From a shell
 
