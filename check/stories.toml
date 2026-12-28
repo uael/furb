@@ -2335,10 +2335,11 @@ see/0 Which one?
 type X
 see keep thXis
 gone/0 row 149 of it'''
-tries = '''client window 4 | A window takes a newer furb only once that one drew a page beside it, and stays with his draft when it does not run
-$ $COPY; FURB_LEFT=tries furb && echo "it draws"; echo 'raise ValueError("torn")' >> ../new/crates/furb-client/widgets/widgets.py; FURB_LEFT=tries furb 2>&1
-see it draws
-see torn'''
+tries = '''client window 4 | A window takes a newer furb only once that one drew a page, with its own texts, and stays with his draft if it fails
+$ $COPY; cp -R ../new ../own; FURB_LEFT=tries furb && echo drawn; echo torn >> ../new/crates/furb-client/widgets/widgets.py; FURB_LEFT=tries furb 2>&1; for one in own new; do cp "$(command -v furb)" ../$one; done; FURB_LEFT=tries ../own/furb && echo own
+see drawn
+see torn
+see own'''
 taken-away = '''client window 5 | A window whose own furb a newer install took away goes on at /reload by the one that is installed, with the draft kept
 $ one=../u/.local/share/furb/1; mkdir -p $one ../u/.local/bin && cp "$(command -v furb)" $one && ln -s "$(command -v furb)" ../u/.local/bin/furb && ln -s "$(cd $one && pwd)/furb" ../furb
 open

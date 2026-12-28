@@ -932,10 +932,9 @@ impl Place {
     let (home, program) = (Home::found()?, Self::program()?);
     let named = |name: &str| env::var_os(name).filter(|named| !named.is_empty()).map(PathBuf::from);
     let above = |program: &Path| fs::canonicalize(program).ok()?.ancestors().find(|one| one.join("crates/furb-agent/text/engine.py").exists()).map(Path::to_owned);
-    let theirs = named("FURB");
-    // A command of an agent has `FURB`, and in FURB_ROOT the furb that began it, with a program of its own, also once a newer one took its place or it is gone.
-    let wanted = |root: &PathBuf| theirs.is_none() || root.exists() && !root.join("furb").exists();
-    let root = named("FURB_ROOT").filter(wanted).or_else(|| above(&program)).or_else(|| above(theirs.as_ref()?)).ok_or_else(|| Fault(format!("no folder above {} holds the texts of furb: name it in FURB_ROOT", program.display())))?;
+    // What an agent began has in FURB_ROOT the furb of then, with a program of its own, also once a newer one took its place or it is gone.
+    let apart = |root: &PathBuf| root.exists() && !root.join("furb").exists();
+    let root = named("FURB_ROOT").filter(apart).or_else(|| above(&program)).or_else(|| above(&named("FURB")?)).or_else(|| named("FURB_ROOT")).ok_or_else(|| Fault(format!("no folder above {} holds the texts of furb: name it in FURB_ROOT", program.display())))?;
     let interpreter = named("FURB_INTERPRETER").unwrap_or_else(|| root.join("interpreter"));
     let cache = env::home_dir().unwrap_or_else(|| home.0.clone()).join(".cache/furb/made");
     fs::create_dir_all(&home.0).at(&home.0)?;
