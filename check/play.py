@@ -397,7 +397,7 @@ class World:
           time.sleep(0.02)
         if (len(looks) > 1) != (verb == "moves") or not looks: raise Red(f"its letters had {len(looks)} looks: {rest}")
       case "unlike":
-        ink = lambda text: (at := self.face.at(text)) and (sign := self.face.screen.buffer[at[1] - 1][at[0] - 1 - len(text) // 2]) and (sign.fg, sign.bg, sign.reverse)
+        ink = lambda text: (at := self.face.at(text)) and (sign := self.face.screen.buffer[at[1] - 1][at[0] - 1 - len(text) // 2]) and (sign.fg, sign.bg, sign.reverse, sign.blink)
         one, two = rest.split(" | ")
         self.until(lambda: ink(one) and ink(two) and ink(one) != ink(two), seconds, f"one of them is not there, or both look alike: {rest}")
       case "reads":
