@@ -18,7 +18,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 | every story with the open files. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it early, once `check/bounds.py` holds | `check/github.py --all -- PATH ..` | 216 s | 300 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | under 5 minutes | 5 minutes |
 
-- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits for something: find what. The files that it writes count too.
+- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended before you give it more cores. The files that it writes count too.
 - **A slow check can show a slow product.** Profile it before you play less of it.
 - **Change the tool here whose seconds times its runs of a day are the most.** Play the new one beside the old one on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen.
 

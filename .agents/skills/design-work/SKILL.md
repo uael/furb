@@ -12,15 +12,16 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 - A change on which stories of every owner stand plays all of them at GitHub first, 88, as `check/github.py --commit` asks. The plays of the days alone (60) showed two of four changes of the window that turned `main` red in a day.
 - A commit that adds above a bound is refused, 88. A warning alone (30) stopped nobody: `main` grew by 5,000 lines in 17 hours. A word that lets one through (40) would stand in each title.
 - Two refusals were worth their place, and nothing refuses these commits now:
-  - one that undoes in a file what a commit of the last day changed there, unless its title names that commit, 90. A draft copied over a newer `main` had taken out three changes of others.
-  - one that is no repair, from who broke a check that is still red, 80. To hold all (20): 25 commits an hour would wait for one. It held only who was named with certainty, and never for a check that chance or its own bound broke.
+  - one that undoes in a file what a commit of the last day changed there, unless its title names that commit, 90.
+  - one that is no repair, from who broke a check that is still red, 80. It never held for one that chance or its own bound broke.
 - Before you take a wait away, say what it proves. One that proves nothing goes. One that guards an open session stays, and goes on beside the work.
 - The checks and what runs them are Python, 84. Rust (55): they play the texts of the agent, which are Python, and the bound on lines of Rust is for what a person runs.
 - Cargo builds with no store beside it. With one (40) a build after an edit took 12.2 s in place of 6.4.
 
 ## When a check runs, and who hears of it
 
-- All of it runs at each push, at GitHub, 92, and nobody waits for it. In rounds on this machine (45) it held the machine for 300 minutes of a day.
+- All of it runs at each push, at GitHub on Linux, 92. In rounds on this machine (45) it held the machine for 300 minutes of a day.
+- A Mac plays then what asks the system, 96 of 582 stories, and each night all, 86. What macOS itself turned red in 115 red runs is among them. All there at each push (62) took three of the five Macs, and each run waited for the one before.
 - What takes many machines runs there each night, 85, as the wall with `--kills`. At each push the plays of all stood in line behind it for 20 minutes.
 - A check is declared in one place with what it proves, 92: a story with its play, the laws of a kit in its `check.py`. A list of all beside them (40): nine of fourteen open branches had edited it.
 - The owner of its story hears of a red, by `check/reds.py`. All who changed what it reads (30): one that was only too slow was told to eight agents, and each read it whole.

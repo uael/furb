@@ -16,7 +16,7 @@ sys.path.append(ROOT + "/.agents/skills/contribute")
 import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
-ALSO = {"hand": r"check/(play|steps|motion)\.py$", "text": r"check/(maker/|service\.py$)", "crates": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
+ALSO = {"hand": r"check/(play|steps|motion)\.py$", "text": r"check/(maker/|service\.py$)", "app": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
 ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turns stories of other owners red
 # A changed text asks for a new image of the interpreter: the first play makes it for all
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
@@ -77,14 +77,16 @@ def main(words):
   if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   if whole: job = "|".join([job, *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run and its claims are found by it
-  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]").replace("uv run -q check/bounds.py", "true"))  # the hook judges the bounds
+  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("uv run -q check/bounds.py", "true"))  # the hook judges the bounds
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
-  if whole: yml = yml.replace("strategy.job-total }}\n", "strategy.job-total }}" + kills + "\n")
+  if whole:
+    yml = yml.replace("strategy.job-total }}\n", "strategy.job-total }}" + kills + "\n")
+    if any("apps/mac/tests/" in one for one in paths): yml = yml.replace("run: python3 -B apps/mac", "run: for n in 1 2 3; do yes > /dev/null & done; python3 -B apps/mac")  # where a play that holds by chance falls
   else:
     often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
     shares = 1 if job == "plays-mac" else min(5, -(-len(names) // int(side[0])))
     those = PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true")
-    yml = re.sub(r"share: \[.*?\]", "share: " + json.dumps([" ".join(names[n::shares]) for n in range(shares)]), re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
+    yml = re.sub(r'share: (\[.*?\]|"\$.*?")', "share: " + json.dumps([" ".join(names[n::shares]) for n in range(shares)]), re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
     ran("git", "read-tree", head, **env)

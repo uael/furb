@@ -10,6 +10,7 @@ import door, play
 
 EXPERTS = "product", "engine", "core", "client", "kits", "dx"
 PLACES = int(os.environ.get("WALL", 9))  # how many plays and checks of kits run at once on a machine of 14 cores, for all walls together
+SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|chmod|\b(ps|kill|ln) -|release/|tests/")  # what each system does its own way
 FIRST = {"real": "work-day.thin", "window": "work-day.window"}  # without these no other play of that kind can hold, and each would wait for its time
 
 def owner(story): return story.who if story.who in EXPERTS or (play.root / "kits" / story.who).is_dir() else "kits outside"
@@ -110,6 +111,7 @@ def main():
   plays.sort(key=lambda one: (-weight(one), one.name))
   if kills: plays = [one for one in plays if not any(re.search(r"\$DAEMON|/lock|/socket|furb link|\"link\"", step) for step in one.steps)]  # these promise something of one daemon or one link, and a kill ends both
   if part := next(([*map(int, one[7:].split("/"))] for one in sys.argv if one[:7] == "--part="), None): plays = [one for one in plays if not any(re.search(r"check/(engine|year|test_bounds)\.py", step) for step in one.steps)]  # prove.yml plays the engine, the year and the bounds beside it, since they say the same on each machine
+  if part and sys.platform == "darwin" and os.environ.get("GITHUB_EVENT_NAME") == "push": plays = [one for one in plays if SYSTEM.search("\n".join(one.steps))]  # a Mac plays all each night
   if "--red" not in sys.argv and (idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]):
     sys.exit(f"RED: nothing plays for {', '.join(idle)}. It is no owner, no story and no kit whose folder stands beside this one, or none of its stories has a play here")
   while built := "FURB_PLAYED" not in os.environ and subprocess.run(["cargo", "build", "-q", "-p", "furb"], cwd=play.root, env={**os.environ, "CARGO_BUILD_WARNINGS": "warn"}, capture_output=True, text=True):
