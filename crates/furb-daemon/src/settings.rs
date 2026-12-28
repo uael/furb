@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLike, value};
 
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
-const OWN: [(&str, &str, &str, &str, &str, &str); 10] = [
+const OWN: [(&str, &str, &str, &str, &str, &str); 11] = [
   ("model", "Model", "model", "\"\"", "{}", "The model for new sessions, with its effort, such as opus/high. If you set none, furb takes the one that Codex or a similar program uses here"),
   ("names", "Names for models", "table", "{}", "{}", "Each stands for a model wherever one is named, as cheap = \"haiku\", or for the first one of a list that somebody answers now"),
   ("agents.most", "Agents that work at once", "number", "0", "{\"0\": \"no bound\"}", "One above it waits until another one has its reply. With 0 all work at once"),
@@ -16,6 +16,7 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 10] = [
   ("memory", "Memory of one command", "number", "50", "{\"0\": \"no bound\", \"*\": \"* percent\"}", "How many percent of the memory of this machine a command may hold with all that it started. What holds more is ended. With 0 there is no bound"),
   ("memory_all", "Memory of all commands together", "number", "60", "{\"0\": \"no bound\", \"*\": \"* percent\"}", "How many percent of the memory of this machine all commands of all sessions may hold together. Past it the heaviest one is ended. With 0 there is no bound"),
   ("spare", "Folder for backups", "text", "\"\"", "{}", "Each session is also copied there while it works, for example to another disk"),
+  ("goes_on", "Go on after a crash", "yes or no", "true", "{}", "When furb or the machine ended and nobody had asked for it, each agent goes on with its work by itself. Without it each one is paused until you let it go on"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The list shows since when nothing came of its work"),
   ("motion", "Motion", "yes or no", "true", "{}", "A light over what works, and signs that turn. Without it nothing in the window moves by itself"),
   ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "On which side of the talk it stands in a wide window"),

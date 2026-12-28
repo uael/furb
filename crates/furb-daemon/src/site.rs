@@ -18,6 +18,8 @@ const PLACE: &str = "place";
 const WHOLE: &str = "whole";
 /// Who keeps in the notes the name of the owner.
 const OWNER: &str = "owner";
+/// Who keeps in the notes that somebody asked for the end of the daemon. The next start takes it out.
+const ASKED: &str = "asked";
 /// Under this name the index keeps each folder of the setting `spare` that furb made.
 const SPARE: &str = "spare";
 /// A session at whose opening the daemon ended more often than this in a row stands aside, until `furb repair`.
@@ -499,6 +501,19 @@ impl Site {
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
     Limits { most: joined.get("agents.most").and_then(|most| most.as_u64()).unwrap_or(0), models, names: offers.all(&joined), full: false }
+  }
+
+  /// Notes that the end that comes now was asked for.
+  pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
+
+  /// Which sessions were at work and wait for a person now, since nobody asked for the last end and he set it so.
+  pub(crate) fn still(&self, sessions: &[(Info, Stand, u32)]) -> Result<BTreeSet<String>> {
+    let asked = !self.index().notes(ASKED)?.is_empty();
+    self.index().note(ASKED, "", &Value::Null)?;
+    if asked || self.counts(&Info::default()).joined.get("goes_on") != Some(false.into()) {
+      return Ok(BTreeSet::new());
+    }
+    Ok(sessions.iter().filter(|(_, stand, opens)| *opens > 0 && stand.works()).map(|(info, ..)| info.id.clone()).collect())
   }
 
   /// The share of the memory of the machine that a command of a session may hold, or nothing when it may take all.

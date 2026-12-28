@@ -49,6 +49,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - What an agent asks of furb is a line as that of a face, by `Whom::Call` (88).
 - Who takes back a question ends all that the other agent does only where that one works for him alone (`alone` in `src/stand.rs`; 88; the question alone 70; the calls since it came 60: a later reply goes on with older work too). A guest who loses his right ends all, since who took it looks on.
 - A way back opens the old moment first and stops what came later once that stands (92).
+- What was at work goes on by itself after each end, or with `goes_on` off is paused once nobody asked for that end: an asked one stands as `asked` in the notes of the index, and the next start takes it out. A paused agent begins no call of its replies again before it goes on.
 - Behind `@` `src/paths.rs` asks git for the files at each question. A list in memory with `nucleo-matcher` had 88, so weigh it again when that is slow in a large repository.
 
 ## Settings and trust
@@ -59,7 +60,7 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 
 - `FURB_HOME` moves `furb.toml` with all else that furb keeps, so a check never touches the file of a person.
 - furb gives an editor no schema of `furb.toml` (88; one made at each start 30, one that ships with the kits 45): it judges a second time what furb judges itself, and differs from it one day.
-- `Site::changed` looks at the files while somebody looks on or work runs, and they are read again when one has changed. Such a look at 150 files was nearly all that a window and a daemon at rest did, so the furb before left out those beside a built program (90), but for the mark of the program: a newer furb comes in a folder of its own. A wake by the system (45) needs a crate or `unsafe`, and still a look for what it misses.
+- `Site::changed` looks at the files only while somebody looks on or work runs, since at rest such a look at 150 files was nearly all that furb did. A wake by the system (45) needs a crate or `unsafe`, and still a look for what it misses.
 - **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so: the last whole text of each file stands in the index of the home, and counts until the file can be read again or is deleted.
 - A change of a file that is no TOML is refused, so he mends it by hand (72). In the furb before it was written into the last whole text (88).
 - A comment right above a key goes with it when `set` takes the key away, since `toml_edit` holds it as a part of that key.

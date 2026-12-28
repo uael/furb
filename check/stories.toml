@@ -1938,6 +1938,25 @@ kit slow It counts
 file ../h/kits/slow/agent.py for n in range(10 ** 7): pass\n
 $ furb begin one > /dev/null 2>&1 & for n in $(seq 200); do furb sessions | grep -q one && break; done; kill -9 $DAEMON; sed -i.was 's/^model = .*/model = "scripted\/later"/' $FURB_HOME/furb.toml; furb sessions
 holds/30 furb sessions --json | grep scripted/later'''
+waits-for-him = '''core real 9 | With the setting `goes_on` off, what a crash met waits for a press, and then goes on where it stood. After a restart that he asked for it goes on by itself
+set goes_on false
+model for n in "abc": await bash(f"sleep 2; echo {n} >> ran")\nsay("through")
+say Go
+holds [ -e ran ]
+kill daemon
+state paused
+wait 5
+holds test $(wc -l < ran) -lt 3
+holds furb run main pass 2>&1 | grep 'is paused'
+run resume()
+see through
+holds test "$(echo $(cat ran))" = "a b c"
+holds test -z "$(furb run main pass 2>&1)"
+model await bash("sleep 3")\nsay("by itself")
+say Again
+holds pgrep -f "keep $FURB_HOME/"
+$ furb restart
+holds furb log main | grep "say[0-9].*by itself"'''
 renamed = '''core real 9 | A session that gets another name while it begins has it, and who gave it hears no fault, also when furb is killed then
 run for n in range(30):\n  one = await call("furb", {"do": "begin", "folder": me.cwd, "name": f"helper{n}"})\n  await call("furb", {"do": "name", "in": one["name"], "name": f"door{n}"})\nprint("all " + "over")
 kills 20
@@ -6851,13 +6870,12 @@ gone Go to
 size 70x28
 key f6
 see The model for new sessions
-see Motion yes ↓
+name (\S+ \S+\s+↓ \d+ more)
 key down
 see Each stands for a model wherever one is named
-see Motion yes ↓
-name ↓ (\d+) more
+see $1
 key end
-gone ↓ $1 more
+gone $1
 see kits.skills.shown yes or no
 key esc
 gone Search settings'''

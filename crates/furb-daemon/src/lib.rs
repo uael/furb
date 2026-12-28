@@ -61,6 +61,7 @@ pub fn serve(place: Place) -> Result<()> {
     site.tells(format!("The furb of now does not start: {why}. So the one of before serves, until `furb restart` tries the other one again"));
   }
   let sessions = site.all()?;
+  let still = site.still(&sessions)?;
   let (projects, people) = {
     let index = site.index();
     (index.projects()?, index.people()?)
@@ -69,7 +70,7 @@ pub fn serve(place: Place) -> Result<()> {
   let mut roots = site.roots();
   // The folder of a project has its real name, so the home of the person that is compared with it needs its own.
   roots.home = fs::canonicalize(&roots.home).unwrap_or(roots.home);
-  let mut core = Core::new(hello, sessions, projects, people, seen, roots);
+  let mut core = Core::new(hello, sessions, projects, people, seen, roots, still);
   // The old socket goes once this one can serve, and nobody else can: the lock says so.
   there(fs::remove_file(&socket)).at(&socket)?;
   let listener = UnixListener::bind(&socket).at(&socket)?;
@@ -112,7 +113,7 @@ pub fn serve(place: Place) -> Result<()> {
         Act::Notes { face, who } => (face, Told::Notes(shell.site.index().notes(&who)?)),
         Act::End { face } => {
           mouths.remove(&face).into_iter().for_each(Mouth::ends);
-          return Ok(());
+          return shell.site.ends();
         }
         act => {
           // One that finds no room on the disk, or no thread, fails alone.
@@ -165,6 +166,9 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
   // What furb compiled once it can compile again.
   there(fs::remove_dir_all(&cache)).at(&cache)?;
   let site = Site::new(place)?;
+  if ended {
+    site.ends()?;
+  }
   let found = site.index().finds(&site.home.0)?;
   if found > 0 {
     told.push(format!("{found} that stood only as a second copy are back in the list"));

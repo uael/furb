@@ -29,6 +29,8 @@ const DAY: f64 = 24.0 * HOUR;
 const NEAR: usize = 40;
 /// After so many seconds with no word from his face a person counts as gone.
 const HERE: f64 = 35.0;
+/// What each window of him reads while something that a crash met is still paused.
+const STILL: &str = "furb ended, and nobody had asked for it. What was at work is paused: ctrl+z lets a session go on";
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Whom {
@@ -227,6 +229,8 @@ pub(crate) struct Core {
   accounts: Vec<Account>,
   limits: Limits,
   wrong: Wrong,
+  /// Which sessions a crash met at work that did not go on since.
+  still: BTreeSet<String>,
   gone: BTreeMap<String, f64>,
   /// The program that a restart would take, when it is another one.
   newer: Option<String>,
@@ -343,8 +347,8 @@ fn word(text: &str) -> Word {
 }
 
 impl Core {
-  /// The sessions as the index holds them. Those that were at work go on at once.
-  pub(crate) fn new(hello: Hello, sessions: Vec<(Info, Stand, u32)>, projects: BTreeMap<String, PathBuf>, people: Vec<(String, String, Option<May>)>, seen: Option<Watched>, roots: Places) -> Self {
+  /// The sessions as the index holds them. Those that were at work go on at once, but those in `still` are paused.
+  pub(crate) fn new(hello: Hello, sessions: Vec<(Info, Stand, u32)>, projects: BTreeMap<String, PathBuf>, people: Vec<(String, String, Option<May>)>, seen: Option<Watched>, roots: Places, still: BTreeSet<String>) -> Self {
     let (now, busy): (f64, Vec<String>) = (hello.now, sessions.iter().filter(|(.., opens)| (1..=TWICE).contains(opens)).map(|(info, ..)| info.id.clone()).collect());
     let sessions = sessions.into_iter().map(|(info, stand, opens)| {
       let why = format!("furb ended {opens} times in a row as it opened");
@@ -360,9 +364,12 @@ impl Core {
       let top = projects.get(&info.project).cloned().unwrap_or_default();
       (info.id.clone(), Session { later: ((1..=OPENS).contains(&opens) && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
     }).collect();
-    let mut core = Self { hello, roots, sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
+    let mut core = Self { hello, roots, still: still.clone(), sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
     if let Some(seen) = seen {
       core.happens(Happened::Watched(Box::new(seen)), now);
+    }
+    for id in still {
+      core.comes(&id, Came::set("pause()"));
     }
     for id in busy {
       core.steps(&id, true);
@@ -574,6 +581,11 @@ impl Core {
 
   /// Tells each face of the owner once what is wrong with furb itself, and what is wrong in the project of each session that it follows.
   fn warns(&mut self) {
+    self.still.retain(|id| self.sessions.get(id).is_some_and(|one| !one.info.ended));
+    self.wrong.remove(STILL);
+    if !self.still.is_empty() {
+      self.wrong.insert(STILL.to_owned(), [String::new()].into());
+    }
     for (id, face) in self.faces.iter_mut().filter(|(_, face)| face.who == self.hello.you) {
       let near: BTreeSet<&str> = self.sessions.values().filter(|one| one.faces.contains_key(id)).map(|one| one.info.project.as_str()).chain([""]).collect();
       face.warned.retain(|line| self.wrong.contains_key(line));
@@ -737,6 +749,9 @@ impl Core {
     let looks = one.faces.keys().filter_map(|face| self.faces.get(face)).any(|face| now < face.here + HERE);
     let (later, until) = (one.later.take(), now + if looks { HERE } else { STAYS });
     let heard: BTreeSet<String> = one.stand.words.symmetric_difference(&stand.words).map(|(from, _)| from.clone()).collect();
+    if one.stand.paused() && !stand.paused() {
+      self.still.remove(id);
+    }
     if mem::replace(&mut one.stand, stand).row == 0 {
       self.acts.push(Act::Put(one.info.clone(), None));
     }
@@ -911,11 +926,11 @@ impl Core {
     }
   }
 
-  /// Begins each open call that no thread has.
+  /// Begins each open call that no thread has. What a paused agent had begun in an earlier daemon waits until it goes on.
   fn begins(&mut self, id: &str) {
     let Some(one) = self.sessions.get(id).filter(|_| !self.limits.full) else { return };
-    let (now, model) = (one.stand.at, one.stand.model.clone());
-    let new: Vec<(i64, Open)> = one.stand.open.iter().filter(|(row, open)| open.kind != "run" && !open.waits && matches!(one.calls.get(row), None | Some(Goes::Waits(_)))).map(|(row, open)| (*row, open.clone())).collect();
+    let (now, model, still) = (one.stand.at, one.stand.model.clone(), one.stand.paused());
+    let new: Vec<(i64, Open)> = one.stand.open.iter().filter(|(row, open)| open.kind != "run" && !open.waits && !(still && (open.kind == "reply" || open.by.starts_with("reply"))) && matches!(one.calls.get(row), None | Some(Goes::Waits(_)))).map(|(row, open)| (*row, open.clone())).collect();
     for (row, open) in new {
       let name = open.name(row);
       let waits = open.kind == "reply" && !open.first && self.full(&model);

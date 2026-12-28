@@ -315,7 +315,7 @@ impl Stand {
 
   pub(crate) fn does(&self) -> Does {
     let writes = || self.open.iter().filter(|(_, one)| one.kind == "reply");
-    if self.held.iter().any(String::is_empty) {
+    if self.paused() {
       Does::Paused
     } else if writes().any(|(row, one)| self.goes(*row, one)) {
       Does::Works
@@ -331,6 +331,11 @@ impl Stand {
       Does::Rests
     }
   }
+
+  pub(crate) fn paused(&self) -> bool { self.held.iter().any(String::is_empty) }
+
+  /// Whether it goes on with something by itself.
+  pub(crate) fn works(&self) -> bool { matches!(self.does(), Does::Works | Does::Waits) }
 
   /// Whether nothing of it waits, so a start of the daemon has nothing to do for it but to look at its clock.
   pub(crate) fn rests(&self) -> bool { self.open.is_empty() && self.outbox.is_empty() }
