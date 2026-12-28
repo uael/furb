@@ -3,7 +3,7 @@
 An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, and X-Window names its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him to read.
 
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
-import contextlib, fcntl, hashlib, http.server, json, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, termios, threading, time, types, urllib.parse
+import contextlib, fcntl, hashlib, http.server, json, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 from look import KEPT, kept, leaves, place, points, puts
 
 ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
@@ -56,7 +56,7 @@ def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 class Site(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
   def do_GET(self): self.goes({"/": lambda _: self.says(200, PAGE), "/out": self.out, "/file": self.file})
-  def do_POST(self): self.goes({"/in": self.takes, "/pair": self.pair, "/opens": self.opens})
+  def do_POST(self): self.goes({"/in": self.takes, "/put": self.put, "/pair": self.pair, "/opens": self.opens})
   def goes(self, ways):
     path, _, said = self.path.partition("?")
     self.said, body = dict(urllib.parse.parse_qsl(said)), self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 24))
@@ -110,6 +110,12 @@ class Site(http.server.BaseHTTPRequestHandler):
         while body: body = body[os.write(one.fd, body):]
       one.size(self.said.get("size"))
     self.says(204)
+  def put(self, body):
+    """A file from where he sits lies here then, and the answer is its path. One that was cut gets none."""
+    if self.window() and len(body) == int(self.headers["Content-Length"]):
+      at = pathlib.Path(tempfile.mkdtemp(prefix="furb-"), re.sub(r"[^\w.-]", "-", self.said["name"]))
+      at.write_bytes(body)
+      self.says(200, str(at))
   def opens(self, body):
     """What he presses in a window opens where he sits. Its furb alone knows this name."""
     if not (one := windows.get(self.said.get("w"))): return self.says(410)

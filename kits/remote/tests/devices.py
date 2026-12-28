@@ -130,18 +130,23 @@ def follows(w):
 
 @law("door.py", "if right: ", "if not right: ")
 def comes(w):
-  """One command shows a code, his phone comes in by it, and nobody comes by it again"""
+  """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so"""
   code = w.code()
   w.pairs()
   assert w.page.evaluate("term.cols") >= 69, "a phone has 70 columns"
-  w.step("model say('Heard. See https://example.com/x')")
-  w.types("From the phone")
-  w.page.keyboard.press("Enter")
+  w.steps("holds $PNG > one.png", "model say('Heard. See https://example.com/x')")
+  with w.page.expect_file_chooser() as asked: w.page.get_by_text("+", exact=True).click()
+  asked.value.set_files(w.folder / "one.png")
+  w.sees("image-1.png")
+  w.types("From the phone\r")
   w.sees("Heard.")
-  w.steps("read From the phone", "see unnamed device", "see open now")
+  w.steps("holds cat ../m/ask*.json | grep -qE 'n.image [0-9a-f]{64}'", "read From the phone", "see unnamed device", "see open now")
   row = next(n for n, line in enumerate(w.shown().split("\n")) if "example.com" in line)
   w.taps(w.shown().split("\n")[row].index("example.com"), row)
   assert w.page.wait_for_selector("#link:not([hidden])").get_attribute("href") == "https://example.com/x"
+  w.page.route("**/put?**", lambda route: route.abort())
+  w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'late.txt')); dispatchEvent(new DragEvent('drop', { dataTransfer: all }))")
+  w.page.get_by_text("late.txt did not arrive").wait_for(timeout=5000)
   assert w.asks_("/pair", code) == 403, "the code lets a second one in"
 
 @law("page.html", "setTimeout(() => location.reload(), 1000)", "0")
@@ -225,8 +230,7 @@ def both(w):
   def says(page, words, answer):
     w.page = page
     w.step(f"model say('{answer}')")
-    w.types(words)
-    page.keyboard.press("Enter")
+    w.types(words + "\r")
     w.sees(answer)
   w.page = desk
   w.pairs()

@@ -24,6 +24,7 @@
   <input id="code" aria-label="Code" autocapitalize="characters" autocomplete="off" autocorrect="off"><button>Connect</button><p id="why" role="alert"></p></form>
 <div id="term"></div>
 <nav id="keys"></nav>
+<input id="files" type="file" multiple hidden>
 <div id="lost" role="status" hidden>No connection, trying again</div>
 <a id="link" target="_blank" rel="noopener" onclick="this.hidden = true" hidden></a>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.js" integrity="sha384-f/1U6Z9wM4D71a5eRXEZnyOTMOvjqxr2XLwh+Go1OvIl3L3tOcvUrzudnhbECwl4" crossorigin></script>
@@ -58,6 +59,25 @@ async function sends() {
   }
   busy = false
 }
+
+// A picture or a file from here lies on his machine first, and its path then stands in his words.
+const shows = (textContent, href = "#", target = "") => Object.assign(q("link"), { hidden: !textContent, textContent, href, target })
+async function brings(files) {
+  const lost = []
+  for (const one of [...files]) {
+    shows(one.name + " is on its way")
+    const got = one.size < 1 << 24 && await fetch(`put?w=${id}&name=${encodeURIComponent(one.name)}`, { method: "POST", body: one }).catch(() => 0)
+    got.ok ? term.paste(await got.text()) : lost.push(one.name)
+  }
+  shows(lost[0] && lost + " did not arrive. Add it again, 16 MB at most")
+}
+q("files").onchange = e => { brings(e.target.files); e.target.value = "" }
+for (const what of ["paste", "drop"]) addEventListener(what, e => {
+  const all = e.clipboardData || e.dataTransfer
+  if (!all.files[0] || all.files[0].name == "image.png" && all.getData("text/plain")) return  // cells bring a picture of themselves
+  e.preventDefault(); e.stopPropagation(); brings(all.files)
+}, true)
+addEventListener("dragover", e => e.preventDefault())
 
 // What furb draws comes as one stream, which goes on at the byte where it was cut.
 async function streams() {
@@ -121,8 +141,7 @@ visualViewport.addEventListener("resize", fits)
 term.onData(types)
 term.parser.registerOscHandler(52, said => { navigator.clipboard?.writeText(new TextDecoder().decode(Uint8Array.from(atob(said.split(";")[1]), one => one.charCodeAt(0)))).catch(() => {}); return true })
 term.parser.registerOscHandler(7791, said => {
-  const web = /^https?:/.test(said)
-  Object.assign(q("link"), { hidden: false, href: web ? said : "#", target: web ? "_blank" : "", textContent: web ? "Open " + said : said + " stands on your machine" })
+  /^https?:/.test(said) ? shows("Open " + said, said, "_blank") : shows(said + " stands on your machine")
   return true
 })
 
@@ -142,7 +161,7 @@ hears("touchend", one => {
   if (Math.abs(to[1] - 1 - term.buffer.active.cursorY) < 2) term.focus()
 })
 const holds = on => q("ctrl").className = (ctrl = on) ? "on" : ""
-const KEYS = { esc: "\x1b", tab: "\t", ctrl: () => holds(!ctrl), "←": "\x1b[D", "↑": "\x1b[A", "↓": "\x1b[B", "→": "\x1b[C", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)), "⌨": () => document.activeElement == term.textarea ? term.blur() : term.focus() }
+const KEYS = { "+": () => q("files").click(), esc: "\x1b", tab: "\t", ctrl: () => holds(!ctrl), "←": "\x1b[D", "↑": "\x1b[A", "↓": "\x1b[B", "→": "\x1b[C", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)), "⌨": () => document.activeElement == term.textarea ? term.blur() : term.focus() }
 for (const [name, does] of Object.entries(KEYS)) {
   q("keys").append(Object.assign(document.createElement("button"), { id: name, textContent: name, onmousedown: e => e.preventDefault(), onclick: () => does.call ? does() : types(does) }))
 }

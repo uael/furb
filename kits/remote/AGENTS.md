@@ -1,6 +1,6 @@
 # The kit remote: his other devices reach this machine
 
-- **The way in is `tailscale serve` of the machine**, to a page of `door.py` on 127.0.0.1, with a furb behind it for each window. Each program on this machine can write the header that names the login, so a device also brings a secret of its own, of which only the hash is kept, and a code from the screen lets it in once.
-- The system begins the door at each login of the person, by launchd, at one path: `kit` in `$FURB_HOME/remote` leads to the kit of now. A newer furb lies in another folder and takes the older one away, so the door moves that link (`place`, `points`). The door ends itself, its job there and what Tailscale shows, once the way, this kit or furb is gone (`text`, `leaves`). `launchctl bootout` on its own job ends it at once, so that stands last.
+- Each program on this machine can write the header that names the login at Tailscale, so a device also brings a secret of its own, of which only the hash is kept, and a code from the screen lets it in once.
+- `launchctl bootout` on the job of the door ends the door at once, so that stands last in it. launchd begins one that died after 10 s.
 - A window that is open while its home is deleted makes that home again and begins a daemon. So the law `gone` closes the windows first.
-- `tests/devices.py` plays the kit that comes with the furb in `FURB_PLAYED`, and says so when it is another one than here. For a try with no build take a copy of the furb in use whose `kits/remote` is a link to this folder. No law shows the sign-in at Tailscale, a real iPhone or its keyboard.
+- `tests/devices.py` plays the kit that comes with the furb in `FURB_PLAYED`, and says so when it is another one than here. For a try with no build take a copy of the furb in use whose `kits/remote` is a link to this folder. In a law `$ ..` takes the place of the window, so `holds ..` runs a command there. No law shows a real iPhone or its keyboard.
