@@ -3,7 +3,6 @@
 The job `plan` of prove.yml runs it: for each job it takes the paths that changed since the commit at which that job held last, which a blob at refs/held/BRANCH names, and says which jobs begin and on how many machines. check/wall.py plays the stories that `touched` gives, and check/github.py asks for a trial by its PATHs. What nobody can know plays whole, and each night all does, so a path that is wrong here shows within a day."""
 import hashlib, json, os, pathlib, re, subprocess
 import reds
-from steps import steps_of
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RUNS = r"(?:check|release|kits/[\w-]+/tests)/[\w/-]+\.(?:py|sh)"  # what a story runs is a part of it
@@ -18,7 +17,7 @@ JOBS = {  # by which paths a job turns red. `control` is the judges of `hand` on
   "app": BUILT + r".*(?<!\.py)$|apps/|release/make",  # it speaks to the daemon alone, and reads no widget
   "packs": SHIPS + r"|kits/|apps/|release/|LICENSE|README\.md",
 }
-PLAYER = re.compile(r"check/((play|steps|door|touched|wall)\.py|scripted/|deaf/)")  # each play stands on it
+PLAYER = re.compile(r"check/((play|door)\.py|scripted/|deaf/)")  # each play stands on it
 WINDOW = re.compile(r"crates/furb-(client|tui)/|kits/[\w-]+/window\.py$")  # only a play with a window meets it
 BESIDE = re.compile(r"(docs|\.agents|apps|release|check|\.github)/|kits/[\w-]+/(check\.py$|tests/)|(.*/)?(AGENTS|README|PROVIDER|needs|LICENSE)[\w.]*$|\.git")  # only a play that names its folder meets it
 SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -|tests/")  # what each system does its own way. `packs` plays an install
@@ -30,10 +29,11 @@ def git(*words, stdin=None, **env):
 def stories(rev="", **env):
   """Each play of check/stories.toml in this commit, or in the index: {its name: (its way, its steps, a mark of these and of each program that they run)}. The python3 of a Mac reads no TOML. The year on a disk builds Rust, which the job `crates` alone can."""
   blobs = {path: blob for blob, path in re.findall(r"(\w{40})(?: 0)?\t(.+)", git(*(("ls-tree", "-r", rev) if rev else ("ls-files", "-s")), **env))}
+  exec(git("show", rev + ":check/steps.py", **env), its := {})  # its own words, so a changed one reaches each story that spells it
   those = {}
   for part, rows in re.findall(r"(?ms)^\[([\w-]+)\]$(.*?)(?=^\[[\w-]+\]$|\Z)", git("show", rev + ":check/stories.toml", **env)):
     for name, play in re.findall(r"(?ms)^([\w-]+) = (.*?)(?=^[\w-]+ = |\Z)", rows):
-      head, steps = steps_of(play.strip().strip("'"))
+      head, steps = its["steps_of"](play.strip().strip("'"))
       if (said := "\n".join(steps)) and "year.py --disk" not in said: those[f"{part}.{name}"] = head.split()[1], said, hashlib.sha1(said.encode()).hexdigest() + "".join(blobs.get(one, "") for one in sorted({*re.findall(RUNS, said)}))
   return those
 
@@ -52,9 +52,7 @@ def reached(paths, rev="HEAD", since="HEAD^", **env):
 
 def changed(since): return git("diff", "--name-only", "--no-renames", since, "HEAD").split() if since and git("cat-file", "-e", since + "^{commit}") is not None else None
 
-def touched(since):
-  """What `reached` says of all that changed since then."""
-  return reached(changed(since), since=since)
+def touched(since): return reached(changed(since), since=since)
 
 def asks(paths, reach, night=False):
   """What `plan` says: each job that begins, with its machines or judges. paths(job) changed since it held, None when nobody knows, and the stories of reach(job) play."""

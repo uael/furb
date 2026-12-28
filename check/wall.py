@@ -40,8 +40,8 @@ def timed(story, kills=0):
 TOOK = json.loads(at.read_text()) if (at := play.root / "target/took.json").exists() else {}  # the seconds of each play at the last green run, which prove.yml lays there
 
 def weight(story):
-  """About how many seconds a play takes, so the longest begin first and no machine ends long after the others."""
-  return TOOK.get(story.name) or sum(float(least or 0) + float(most or 0) / 3 + 15 * bool(re.search(r"check/|/check\.py|clients\.py|furb repair", step)) + 0.2 for step in story.steps for least, most in [re.match(r"(?:wait ([\d.]+)|\S+?/([\d.]+) )?", step).groups()])
+  """The seconds of a play, so the longest begin first and no machine ends long after the others. Of a new one nobody knows them."""
+  return TOOK.get(story.name, 9)
 
 def mine(plays, n, of, how=""):
   """What the machine n of so many plays. All deal the same row, the longest plays first, each to the lightest piece, and each takes a free piece by a ref at GitHub, which only one can make: so a slow machine takes fewer, and the longest are apart. With no CLAIMS, as for a stranger, who may make none, the pieces are dealt."""
