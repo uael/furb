@@ -220,7 +220,7 @@ struct Foot: View {
       Spacer()
       ViewThatFits(in: .horizontal) { stands(page.head.stands); stands(Array(page.head.stands.prefix(2))); Color.clear.frame(width: 0, height: 0) }.layoutPriority(-1)
       if let full = page.beside.full { Button { page.says("click", "orders /context") } label: { HStack(spacing: 4) { ProgressView(value: min(full, 1)).progressViewStyle(.circular).controlSize(.mini).tint(.secondary); Text("\(Int(full * 100)) %").font(.system(size: 11)).monospacedDigit() }.contentShape(.rect) }.help("How full the context of this session is") }
-      if let card = page.card, card.submits, page.draft.text.isEmpty { Button("Answer") { page.says("click", "submits") }.buttonStyle(.borderedProminent).tint(.filled).disabled(!card.ready) }
+      if let card = page.card, card.submits, page.draft.text.isEmpty { Button("Answer") { page.says("click", card.press) }.buttonStyle(.borderedProminent).tint(.filled).disabled(!card.ready) }
       else if ["answer", "words"].contains(page.draft.does), !page.draft.text.isEmpty { Button("Answer") { page.says("key", "enter") }.buttonStyle(.borderedProminent).tint(.filled) }
       else if works && page.draft.text.isEmpty { Button("Stop", systemImage: "stop.circle.fill") { page.says("click", "orders /stop") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(.primary).help("Stop  ⌘.") }
       else { Button("Send", systemImage: "arrow.up.circle.fill") { page.says("key", "enter") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(page.draft.text.isEmpty ? Color.primary.opacity(0.2) : .accent).disabled(page.draft.text.isEmpty).help("Send  ↩") }

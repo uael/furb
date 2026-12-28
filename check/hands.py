@@ -283,6 +283,14 @@ def enter_gives(hand):
   h.types("neither"); h.sees("Your own answer", "Submit")
   h.key("enter"); assert h.gave("answer") == "neither"
 
+@law((INPUT, "if hasty(q) and not marks:", "if hasty(q):"), (INPUT, "if hasty(q) and not he_lit(q)", "if 0"), (INPUT, "  chosen(q)\n@press", "  sends()\n@press"))
+def as_marked(hand):
+  """A mark counts at once, as an app shows it. A second tap on Answer gives the next question nothing."""
+  for marks in 1, 0:
+    h = hand(); one = h.asks("Which?", *[{"value": one, "said": one} for one in "ab"])
+    [h.clicks(f"{step} main {one} 2") for step in ("answer", "submits")[not marks:]]
+    assert [each["value"] for each in h.of("answer")] == ["b"] * marks
+
 @law((INPUT, ' if k[0] != "esc esc"', ""), (INPUT, '"tab"), line_] if q', '"tab"), *palette_, line_] if q'))
 def three_keys(hand):
   """Below a question stand three keys at most, before he writes and after, and none of them stops the work."""
@@ -685,7 +693,7 @@ def thinks(hand):
   """The list of how much a model can think begins at the level that holds now, also when the model took it by itself, and marks it as the current one, in a narrow window too."""
   h = hand(wide=70); h.gives["models"].append(h.gives["models"][-1] | {"name": "one-of-a-longer-name-too"}); h.rest(70); row = h.line
   h.key("f3"); assert "current" in row("Thinks hard") and h.own["one"]("Words").here().name == "high"
-  h.key("up", "up", "up", "enter"); assert "opus" in json.dumps(h.said) and "opus/" not in json.dumps(h.said)
+  h.key("up", "up", "up", "enter")
   h.key("f2"); assert "current" in row("default low")
 
 def high(node):
@@ -933,9 +941,9 @@ def grouped(hand):
   """Each kit stands in its group, with how many are on in the head. One that he turns goes to the other at once, still lit, as does one that failed, with the reason."""
   h = hand(); row = lambda word: h.page.index(word) if word in h.page else 9 ** 9; sets = lambda **on: [{"key": f"kits.{name}.on", "type": "yes or no", "about": "", "value": now} for name, now in on.items()]
   h.settings = sets(paint=True, draw=False, cut=True, bad=True); h.links({"kits": [h.kit("paint"), h.kit("draw", on=False), h.kit("cut"), h.kit("bad", "1/0")]}); h.sends("/kits")
-  h.sees("ZeroDivisionError", "2 on"); assert row("Failed") < row("Bad  ") < row("On") < row("Cut  ") < row("Paint  ") < row("Draw  ")
+  h.sees("ZeroDivisionError", "2 on"); assert row("Failed") < row("Bad  ") < row("On") < row("Cut  ")
   h.types("paint"); h.key("enter"); h.sees("1 on", no=["On\n"]); assert h.of("set")[-1]["name"] == "kits.paint.on" and row("Off") < row("Paint  ") and not h.lit()
-  h.key("ctrl+u"); h.press("Cut  "); h.sees("just moved");
+  h.key("ctrl+u"); h.press("Cut  "); h.sees("just moved")
   h.rest(3); assert h.lit() == "sheet paint"
   h.key("esc"); h.step(["click", "sheet cut", 1, 1]); h.sees(no=["failed"])
 

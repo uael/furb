@@ -495,16 +495,28 @@ def by_words(key_):
   if not (q := asked_by(key_)) or hasty(q): return
   takes_keys(key_); stands_at(q)
   came[key_][1], choice.at, choice.by = False, -2, None
-press("submits", tip="click to answer so", acts=True)(lambda _: sends())
+def just_came(): notice("this question has just appeared: press again", "dim")
+@press("submits", tip="click to answer so", acts=True)
+def _(rest_):
+  """Enter. An app names the question and what he marked there, as `submits ID ask1 2,3`: nothing that came between can change that."""
+  *key_, those = rest_.split(" ")
+  if not key_: return sends()
+  if not (q := asked_by(" ".join(key_))): return
+  if hasty(q) and not he_lit(q): return just_came()  # a second tap was for the question before
+  stands_at(q)
+  choice.marks = [int(k) - 1 for k in those.split(",")]
+  choice.at, choice.by = choice.marks[0], draft.text
+  chosen(q)
 @press("answer", tip="click to answer so", acts=True)
 def _(rest_):
   """A press on a choice answers, marks where several count, and first lights one that has more to read."""
   *key_, k = rest_.split(" ")
   if not (q := asked_by(" ".join(key_))): return
-  if hasty(q): return notice("this question has just appeared: press again", "dim")
+  marks = is_many(q) or weighed(q) and lit(q) != int(k) - 1
+  if hasty(q) and not marks: return just_came()  # a mark gives nothing yet, and an app shows it at once
   takes_keys(q.key)
   if is_many(q): ticks(q, int(k) - 1)
-  elif weighed(q) and lit(q) != int(k) - 1: stands_at(q); choice.at, choice.by = int(k) - 1, draft.text
+  elif marks: stands_at(q); choice.at, choice.by = int(k) - 1, draft.text
   else: answers(q, picks(q)[int(k) - 1]["value"])
 
 # What he does with it.

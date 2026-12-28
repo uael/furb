@@ -45,6 +45,8 @@ nonisolated struct Card: Hashable, Sendable {
   struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], shows: Node? }
   let key, from, who, final, waits: String, many, free, submits: Bool, ways: [Piece], tabs, asks: Node?, answers: [Answer]
   var lit: Int, ready: Bool, marked: Set<Int>
+  /// Names what he marked, so nothing that comes in between changes it.
+  var press: String { "submits \(key) " + (many ? marked.sorted() : [lit]).map { "\($0 + 1)" }.joined(separator: ",") }
   init(_ said: Said) {
     key = said.key; from = said.from; who = said.who; final = said.final; lit = said.lit; tabs = said.tabs; ways = said.ways
     many = said.many; free = said.free; ready = said.ready; submits = said.submits; waits = said.waits; asks = said.asks; marked = Set(said.marked as [Int])
@@ -213,8 +215,8 @@ extension Dictionary where Key == String {
     guard var one = card else { return }
     if one.many { one.marked.formSymmetricDifference([n]); one.ready = !one.marked.isEmpty } else { one.lit = n; one.ready = true }
     card = one
-    let line = ["click", "answer \(one.key) \(n + 1)"]
-    if one.submits { tells(line) } else { says(line[0], line[1]) }
+    let press = "answer \(one.key) \(n + 1)"
+    if one.submits { tells(["click", press]) } else { says("click", press) }
   }
   func seeks(older: Bool) { if let finds { says("holds", finds.id); says("key", older ? "enter" : "shift+enter") } }
 
