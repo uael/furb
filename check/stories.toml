@@ -6486,17 +6486,13 @@ $ git clone -q --shared $R $FURB_HOME/g && cd $FURB_HOME/g && git config core.ho
 $ sh c.sh -m 'A page still names it'
 see check/look.py
 see exit 1
-$ cd $FURB_HOME/g && git reset -q --hard && sed -i.old '1s/$/ too/' release/try.sh && sed -i.old '/^walk = /,/^$/s/^see.9 One$/see\/8 One/' check/stories.toml
-$ sh c.sh -m 'A changed play, and what another runs' -- check/stories.toml release/try.sh
-see -- check/stories.toml:gets-better.walk release/try.sh
+$ cd $FURB_HOME/g && git reset -q --hard && sed -i.old '1s/$/ too/' release/try.sh && sed -i.old '/^walk = /,/^$/s/^see.9 One$/see\/8 One/' check/stories.toml && sed -i.old '1s/$/ too/' $FURB_HOME/g/kits/providers/ask.py
+$ sh c.sh -m 'A changed play, what another runs and what every story asks' -- check/stories.toml release/try.sh kits/providers/ask.py
+see --times=12 first-minutes.install
+see python3 -B check/github.py --all -- check/stories.toml:gets-better.walk kits/providers/ask.py release/try.sh
 see exit 1
 $ cd $FURB_HOME/g/check && python3 -B -c 'import github; [github.keeps(play=one, times=12) for one in github.plays(open("stories.toml").read()).values()]'
-$ sh c.sh -m 'A changed play that held' -- check/stories.toml
-see exit 0
-$ sed -i.old '1s/$/ too/' $FURB_HOME/g/kits/providers/ask.py
-$ sh c.sh -m 'What every story asks' -- kits/providers/ask.py
-see python3 -B check/github.py --all -- kits/providers/ask.py
-$ cd $FURB_HOME/g && git checkout -q kits && printf '\211PNG\r\n\032\n\0\0' > a.png && git add a.png
+$ cd $FURB_HOME/g && git checkout -q kits release && printf '\211PNG\r\n\032\n\0\0' > a.png && git add a.png check/stories.toml
 $ sh c.sh -m 'An image comes'
 see a.png holds an image
 see exit 1

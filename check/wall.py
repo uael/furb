@@ -10,7 +10,7 @@ import door, play
 
 EXPERTS = "product", "engine", "core", "client", "kits", "dx"
 PLACES = int(os.environ.get("WALL", 9))  # how many plays and checks of kits run at once on a machine of 14 cores, for all walls together
-SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|chmod|\b(ps|kill|ln) -|tests/")  # what each system does its own way. `packs` plays an install
+SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -|tests/")  # what each system does its own way. `packs` plays an install
 FIRST = {"real": "work-day.thin", "window": "work-day.window"}  # without these no other play of that kind can hold, and each would wait for its time
 
 def owner(story): return story.who if story.who in EXPERTS or (play.root / "kits" / story.who).is_dir() else "kits outside"
