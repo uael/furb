@@ -12,7 +12,7 @@ ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home
 TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED"
 LOGINS = r"[.](claude[^/]*(/[.]c|[.]json)|codex/auth|pi/agent/auth|config/(furb|opencode)|local/share/opencode/auth|furb/home/providers/keys)|Library/Keychains"  # where programs keep a login: no test asks a real model, since that costs. A stand-in answers, as check/scripted/ or check/service.py, and furb-bench alone pays
 TRY = '''export FURB_HOME=$HOME/h; mkdir $FURB_HOME; printf 'model = "scripted/echo"\nkits.scripted.from = "%s"\n' "$FURB_ROOT/check/scripted" > $FURB_HOME/furb.toml
-furb() { "${FURB_PLAYED:-$FURB_ROOT/target/debug/furb}" "$@"; }; furb begin one > /dev/null; '''
+at=${FURB_PLAYED:-$FURB_ROOT/target/debug/furb}; [ -x "$at" ] || { echo "$at is not built"; exit 1; }; PATH=$(dirname "$at"):$PATH; furb begin one > /dev/null; '''
 KIND = "fd"  # how the name of each folder of a run begins
 WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/kits-1", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
 LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", *WRITES

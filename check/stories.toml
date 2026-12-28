@@ -2058,7 +2058,7 @@ $ kill -STOP $DAEMON
 window 1
 send keep the first
 send then the second
-wait 1
+holds grep -rqsE 'say.{30,50}then the second' ../h/waits
 kill window
 kill daemon
 open
@@ -3725,10 +3725,7 @@ send Go
 see/20 row 9 of the talk
 key end
 see row 3999 of the talk
-type a
-wait 1
-type b
-see/0.1 ab'''
+quick/0.1 éèùàçœ'''
 still = '''client window 1 | Nothing flickers or jumps while text streams or the size changes
 model say("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)
 open
