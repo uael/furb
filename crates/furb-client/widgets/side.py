@@ -150,7 +150,7 @@ def pointed():
   return aside.id
 def says_of(s):
   """What a session does, or what it brought, for who decides where to look first."""
-  return doing(s) or (short(unmarked(s["said"]["text"]), 60) if unread(s) and not busy(s) else "")
+  return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
 def session_row(s, wide, names, deep=0, title="", many=0):
   """A session: how it stands, its name, what it does and for how long. title: the project, for one that is alone there."""
   here, id, ago_ = s["id"] == view.id, s["id"], aged(s)
