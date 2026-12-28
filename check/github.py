@@ -4,7 +4,7 @@ python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH .
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
 With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended. With --alone one after the other on all cores, for a play with a browser or a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named.
-python3 -B check/github.py --all -- PATH ..     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
+python3 -B check/github.py --all -- PATH ..     every story, the laws of the job `text` and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
 With --kills the daemon dies at moments of chance, as each night.
 python3 -B check/github.py --commit     what the index still owes, for the hook
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
@@ -17,8 +17,8 @@ import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
 RUNS = r"(?:check|release|kits/[\w-]+/tests)/[\w/-]+\.(?:py|sh)"  # what a story runs is a part of it
-ALSO = {"hand": r"check/(play|steps|motion)\.py$", "text": r"check/(maker/|service\.py$)", "app": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
-ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turns stories of other owners red
+ALSO = {"hand": r"crates/furb-(client|tui)/|check/(play|steps|motion|smooth)\.py$", "app": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths, and `text` for each
+ALL = r"crates/furb-agent/(text/engine|interpreter/\w+)\.py$|kits/providers/(agent|ask)\.py$|check/(maker/|(play|steps|motion|service)\.py$)|" + ALSO["app"]  # a change of one turns stories of other owners red
 # A changed text asks for a new image of the interpreter: the first play makes it for all
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
           plays() { DEAF > "$RUNNER_TEMP/deaf.$1" & uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; wait $! || { cat "$RUNNER_TEMP/deaf.$1"; echo "RED $1"; } >> "$RUNNER_TEMP/$1"; }
@@ -88,7 +88,7 @@ def main(words):
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
   paths = given and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *given).split()[1::2]  # of a folder what is open in it
   if idle := [one for one in given if one != "." and not any((path + "/").startswith(one.rstrip("/") + "/") for path in paths)]: sys.exit(f"Nothing is open at {', '.join(idle)}, so the last commit alone would play")
-  if whole: job = "|".join([job, *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
+  if whole: job = "|".join([job, "text", *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run and its claims are found by it
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("uv run -q check/bounds.py", "true"))  # the hook judges the bounds
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
