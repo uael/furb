@@ -17,9 +17,9 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 
 ## When a check runs, and who hears of it
 
-- A push plays what its paths can have turned red since each job held last, by the table in `check/needs.py`, and each night all plays, 88. It takes 33 minutes of a machine where all of it at each push (45) took 49, and no wait for a machine is cured by more of them. By what each play ran when it was last seen (45) a change that brings a new way goes unplayed.
+- A push plays what its paths can have turned red since each job held last, by the table in `check/needs.py`, and each night all plays, 88. Ten pushes took 16 minutes of a machine each, where all of it at each push (45) took 36, and no wait for a machine is cured by more of them. A change of prove.yml begins each job and no story, 84: all stories (62) were a tenth of what the pushes played. By what each play ran when it was last seen (45) a change that brings a new way goes unplayed.
 - A planted fault proves the check and not furb, so it plays where that check changed and each night. A push asks only whether its place stands, 87. All at each push (50) took two to four times as long. Not to ask (60): one with no place proves nothing until the night.
-- A Mac plays of these what asks the system, 96 of 603 stories, 86: what macOS itself turned red in 115 red runs is among them. All there at each push (62) took three of the five Macs, and each run waited for the one before.
+- A Mac plays of these what asks the system, 96 of 603 stories, 86: what macOS itself turned red in 115 red runs is among them. All there at each push (62) took three of the five Macs. The tests of the crates go there at night alone, 86: in 114 red runs none fell there that held on Linux.
 - What takes many machines, as the wall with `--kills`, runs each night, 85. At each push all plays stood behind it for 20 minutes.
 - A check is declared in one place with what it proves, 92: a story with its play, the laws of a kit in its `check.py`. A list of all beside them (40): nine of fourteen open branches had edited it.
 - The owner of its story hears of a red, by `check/reds.py`. All who changed what it reads (30): one that was only too slow was told to eight agents, and each read it whole.

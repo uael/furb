@@ -2,7 +2,7 @@
 Each day a person speaks some twelve times. The model works in programs that bind names, commands end late or fail, a kit watches by the clock, and the kit compact cuts the past once it is long.
 A bound holds on every day, so what grows with the days breaks one: each line shows its worst in every quarter, of a time what three days of it took.
 uv run -q --no-project -p 3.14 python -B check/year.py [--disk] [days] [seed]
---disk plays it in the closed Python of furb, with its log on the disk, and kills it each ten days: 40 days take two minutes."""
+--disk plays it in the closed Python of furb, with its log on the disk, and kills it each ten days."""
 import collections, contextlib, ctypes, gc, json, os, pathlib, random, re, resource, sqlite3, subprocess, sys, tempfile, time, tomllib, types
 import door, engine
 from scripted import words  # where engine.py finds it

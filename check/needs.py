@@ -15,10 +15,10 @@ JOBS = {  # by which paths a job turns red. `control` is the judges of `hand` on
   "hand": BUILT + r"|kits/[\w-]+/window\.py|check/(play|steps|motion|smooth)\.py",
   "control": rf"check/(play|steps|motion|smooth)\.py|{PROVE}$",
   "crates": BUILT + r"|apps/|check/(door|test_door|year)\.py|check/scripted/",
-  "app": BUILT + r"|apps/",
+  "app": BUILT + r".*(?<!\.py)$|apps/|release/make",  # it speaks to the daemon alone, and reads no widget
   "packs": SHIPS + r"|kits/|apps/|release/|LICENSE|README\.md",
 }
-PLAYER = re.compile(rf"check/((play|steps|service|door|touched|wall|needs)\.py|maker/|scripted/|deaf/)|kits/providers/check\.py$|{PROVE}$")  # each play stands on it
+PLAYER = re.compile(r"check/((play|steps|door|touched|wall)\.py|scripted/|deaf/)")  # each play stands on it
 WINDOW = re.compile(r"crates/furb-(client|tui)/|kits/[\w-]+/window\.py$")  # only a play with a window meets it
 BESIDE = re.compile(r"(docs|\.agents|apps|release|check|\.github)/|kits/[\w-]+/(check\.py$|tests/)|(.*/)?(AGENTS|README|PROVIDER|needs|LICENSE)[\w.]*$|\.git")  # only a play that names its folder meets it
 SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -|tests/")  # what each system does its own way. `packs` plays an install
@@ -42,6 +42,7 @@ def reaches(path, way, steps):
   if WINDOW.match(path): return way == "window" or bool(re.search(r"(?m)^(open|go)\b|check/(look|hands|motion|smooth|windows|inks|patterns)\.py", steps))
   if path == "check/stories.toml": return False  # by its own steps
   parts = path.split("/")
+  if re.match(r"check/(maker/|service)|kits/providers/check", path) and (way == "wire" or "\ntry " in "\n" + steps): return True
   return not BESIDE.match(path) or "/".join(parts[:1 + (parts[0] == "kits")]) in steps
 
 def reached(paths, rev="HEAD", since="HEAD^", **env):
@@ -52,9 +53,8 @@ def reached(paths, rev="HEAD", since="HEAD^", **env):
 def changed(since): return git("diff", "--name-only", "--no-renames", since, "HEAD").split() if since and git("cat-file", "-e", since + "^{commit}") is not None else None
 
 def touched(since):
-  """What `reached` says of all that changed since then. A trial writes prove.yml anew, and that is no change."""
-  paths = changed(since)
-  return reached(paths and [one for one in paths if one != PROVE or since != "HEAD^"], since=since)
+  """What `reached` says of all that changed since then."""
+  return reached(changed(since), since=since)
 
 def asks(paths, reach, night=False):
   """What `plan` says: each job that begins, with its machines or judges. paths(job) changed since it held, None when nobody knows, and the stories of reach(job) play."""
@@ -62,7 +62,7 @@ def asks(paths, reach, night=False):
   said = {job: (those := paths(job)) is None or any(re.match(sign, one) for one in those) for job, sign in JOBS.items()}
   judges = [name + how for how, job in (("", "hand"), (" --control", "control")) if said[job] for name in ("smooth.py", "motion.py")]
   linux = min(5, max(-(-count("linux") // 118), bool(judges)))  # the first one gives furb to a judge too
-  return said | {"text": True, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
+  return said | {"text": True, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
 
 def laws(paths):
   """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. A planted fault proves the check, so it plays where that changed, and each night, with None for the paths."""

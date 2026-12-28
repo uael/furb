@@ -104,7 +104,7 @@ def main(words):
     if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
     if whole:
       said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" else {})
-      said = {job: said[job] for job in ("text", "laws", "hand", "linux", "mac", "app")} | {"since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * (bool(asked) and needs.PROVE not in asked))}
+      said = {job: said[job] for job in ("text", "laws", "hand", "linux", "mac", "app")} | {"since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked))}
       yml = yml.replace("strategy.job-total }}\n", "strategy.job-total }}" + kills + "\n")
       if any("apps/mac/tests/" in one for one in paths): yml = yml.replace("run: python3 -B apps/mac", "run: for n in 1 2 3; do yes > /dev/null & done; python3 -B apps/mac")  # where a play that holds by chance falls
     else:
