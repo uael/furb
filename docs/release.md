@@ -12,6 +12,6 @@ It runs on Macs with Apple silicon, on Linux with x86-64 or ARM, and on Windows 
 What to know before you try it:
 
 - This is the first release. Its maker works in it every day, and few others have tried it yet.
-- Claude comes by [a kit of its own](https://github.com/uael/furb-subscription). We do not know whether the terms of Anthropic allow that for a subscription.
+- Claude comes by [a kit of its own](https://github.com/uael/furb-claude-cli). We do not know whether the terms of Anthropic allow that for a subscription.
 - `pip install furb`, `npm:@uael/furb` and [uael/furb-older](https://github.com/uael/furb-older) are an older program of the same name. This one neither needs nor reads it.
 - When it does not start, `furb repair` says why and mends what it can. [Say what went wrong here](https://github.com/uael/furb/issues).
