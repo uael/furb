@@ -89,8 +89,8 @@ class Sessions(Sheet):
     name, first_ = s.get("name", ""), s.get("first", "")
     return doing(s) or ("" if any(w in first_.lower() for w in re.findall(r"\w{4,}", name.lower())) else name and first_ or last_of(s))
   def told(self, s):
-    said, seen = s.get("said") or {}, [self.words(s), *[s.get("first", "")] * (not s.get("name"))]
-    more_ = [w for w in dict.fromkeys(" ".join(w.split()) for w in (s.get("first", ""), said.get("text", ""))) if w and w not in map(lambda w: " ".join(w.split()), seen)]
+    first_ = " ".join(s.get("first", "").split())
+    more_ = [w for w in dict.fromkeys((first_, last_of(s))) if w and w not in (" ".join(self.words(s).split()), first_ * (not s.get("name")))]
     return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
@@ -240,11 +240,11 @@ class Model(Finds):
       lit, name = m["name"] == at, m["name"].removeprefix(f"{(group or '').lower()}/")
       bar_ = self.bar(m, lit, now, room_ - len(name) - 2)
       wide = broad if len(name) + 2 <= broad else min(len(name) + 2, room_ - measured(bar_) - 2)
-      told_ = ", ".join(f for f in facts_of(m) if f not in shared)
-      now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 2
+      told_ = ", ".join(facts_ := [f for f in facts_of(m) if f not in shared])
+      now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 4
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (short(told_, max(1, left_ - len(now_))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_))
+      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_ + " per million tokens at list price" * ("$" in told_)))
     return made + ways_ * (not self.sought.strip())
   def bar(self, m, lit, now, room_):
     """How much a model can think: while it is lit each level is a button."""
@@ -275,7 +275,7 @@ def facts_of(m):
   """What a list says of a model: which one a short name means now and what it holds, or what it needs first."""
   if m.get("why"): return [f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
-  return [*filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in m["name"].split("/")), f"{size(m['window'])} context" if m.get("window") else ""))]
+  return [*filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in m["name"].split("/")), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
 @press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command
@@ -357,13 +357,13 @@ class Help(Sheet):
   title, over, hint, lines = "Help", True, "Search keys and commands", 99
   def rows(self):
     made, known = [], set()
-    presses_ = lambda name: [("enter", "use it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(each) for each in name.split()]))]
+    row_ = lambda name, what: item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=[("enter", "use it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(each) for each in name.split()]))])
     for line in HELP.split("\n"):
       name, _, what = line.partition("|")
       known.add(name)
-      made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
+      made.append(row_(name, what) if what else item("", (name, "bold")))
     own = [(name, those[-1][1].__doc__) for (sort, name), those in doors.items() if sort == "key" and name not in (*known, "paste") and those[-1][0] != "furb" and those[-1][1].__doc__]
-    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{keyed(name):<15}", ""), (f"  {what.splitlines()[0].rstrip(chr(46))}", "dim")], does=presses_(name)) for name, what in own]]
+    if own: made += [item("", ("From kits", "bold")), *[row_(name, what.splitlines()[0].rstrip(chr(46))) for name, what in own]]
     made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Working", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
     kits_of = {}
     for c in all_commands(): kits_of.setdefault(c.get("kit", ""), []).append(c)
@@ -440,10 +440,10 @@ class Palette(Finds):
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
       sign_ = 2 * bool(each.sign)
       wide = (44 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with none its value has it all
-      now_ = short(each.now, max(6, wide - len(each.name) - 2)) if each.now else ""
+      now_ = short(each.now, max(6, wide - len(each.name) - 2))
       name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
-      slash_ = each.slash + " " * (slashes - len(each.slash))
-      left = [*([each.sign] if each.sign else []), *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), "fills"), (slash_, "faint fills")] if room_ >= 86 and each.slash else [])]
+      slash_ = each.slash.ljust(slashes)
+      left = [each.sign, *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), "fills"), (slash_, "faint fills")] if room_ >= 86 and each.slash else [])]
       does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
       made.append(item(each.slash or each.name, left, [*[(slash_, "faint")] * (room_ < 86 and bool(each.slash)), (f"{each.key:>7}", "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
     return made

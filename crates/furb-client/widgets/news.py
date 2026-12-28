@@ -43,7 +43,7 @@ def ahead():
   return those, sum(tall_) - len(tall_), 0 if been or not tall_ else 1 if sum(tall_) <= below_ else -1 if sum(tall_) > below_ + me.room + 3 else 0
 
 def to_end():
-  place.key, place.skip = "", 0
+  place.key, place.skip, sight.up = "", 0, False
   news.past, news.opens = next((key_of(each) for each in reversed(page()) if says_it(each)), ""), False
   sees(page())
   place.seen = place.seen or 1  # of a session that has no row yet he saw all, and what comes next is new
@@ -93,6 +93,12 @@ def _(*_):
   if view.talk.come and page(): news.opens = False
   looked()
 
+def asked_above():
+  """What a person asked, in one row, once it stands above the screen and no other message of a person is on it."""
+  keys = page_keys()
+  said = next((each for each in reversed(page()[:nth(keys, place.key, len(keys) - 1) + 1]) if is_a("talk", each) and each.who[:1] == "@"), None)
+  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, edge="bar", style="you" if is_his(said) else "dim", on=f"asked_above {said.key}") if said and sum(me.laid.get(k, 4) for k in keys[keys.index(said.key) + 1:]) - under() >= me.room else ""
+press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
   """The question with which the page ends."""
   said = is_a("talk", it := page()[-1]) and not is_his(it) and re.search(r"[^\n]*\?(?=[*_`]*\s*$)", it.text[-600:])

@@ -94,7 +94,7 @@ def screen(below):
   sight.over = column("", told_) if told_ and not middle_ else None
   if middle_ and told_ and tall(paged(both_ := column(told_, "", middle_)), me.width) < me.height - len(air): middle_, told_ = both_, None  # above the list, where it hides none of its rows
   told_ = paged(told_, lift=True) if told_ else None
-  return column(far(paged(show("top"))), "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
+  return column(far(paged(show("top"))), far(paged(asked_above())) or "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
     far(paged(show("input"))), paged(middle_, lift=True), *air, told_ if middle_ else None, *floats, paged(show("foot")))
 
 # The first screen.
@@ -161,7 +161,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: the row up to which he saw all. met, high: where the new began, and its rows. top: where the screen began then, since another size has another last row
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: the draft that he began at the foot, before the session stood. over: what lies over the end of the page
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: the draft that he began at the foot, before the session stood. over: what lies over the end of the page. up: he holds a page with nothing above it
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -261,7 +261,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); sight.top = 0; made.append(["", text(*shine("loading more", "dim"), lead="  ")])
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
 
 @on("laid")
 def _(*_):
@@ -272,7 +272,8 @@ def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key 
 def settles():
   """Where the painter left the page, said only when that changed: at its end it follows what comes, else it stays at the row he reads."""
   if (place.key, place.skip) == sight.place:
-    place.key, place.skip = ("", 0) if sight.ends and not me.skip else (sight.last, me.skip)
+    sight.up = sight.up and not me.skip
+    place.key, place.skip = ("", 0) if sight.ends and not me.skip and not sight.up else (sight.last, me.skip)
     place.top = begins_at()
   sight.place = None
 def begins_at():
@@ -313,8 +314,9 @@ def scroll(rows):
     if not sure(n) or (above_ := above_ + tall(n)) - skip >= me.room: break
   else: skip = above_ - me.room  # the first row that is here is the end of the way up
   while skip < 0 and at < len(keys) - 1: at += 1; skip += tall(at)
-  if at == len(keys) - 1 and skip <= 0: to_end()
-  else: place.key, place.skip = keys[at], max(skip, 0)
+  ends_ = at == len(keys) - 1 and skip <= 0
+  if ends_ and (rows <= 0 or not running()): to_end()
+  else: place.key, place.skip, sight.up = keys[at], max(skip, 0), ends_  # a turn up holds what is written, also with nothing above
 key("wheelup")(lambda: scroll(me.turned))
 key("wheeldown")(lambda: scroll(-me.turned))
 key("pageup")(lambda: scroll(me.room // 2))

@@ -29,8 +29,7 @@ def laid_out():
   shown_, inks_, at = "", [], []
   for sign in draft.text:
     at.append(len(shown_))
-    if t := thing_at(sign) if ord(sign) >= SIGN else None:
-      inks_.append([len(shown_), len(shown_) + len(words_in(*t)), f"chip-{t[0].replace('session', 'agent')}"]); shown_ += words_in(*t)
+    if t := thing_at(sign): shown_ += words_in(*t); inks_.append([at[-1], len(shown_), f"chip-{t[0].replace('session', 'agent')}"])
     else: shown_ += sign
   return shown_, inks_, [*at, len(shown_)]
 @on("joins")
@@ -145,10 +144,9 @@ def older_line(step):
   draft.back = back
 def empties():
   """What he wrote went out. A draft that he put aside for it has its place again."""
-  draft.back = 0
   fills("")
   edited.pop(view.id, None)
-  if draft.aside is not None: lays_by()
+  lays_by()
 def lays_by():
   """Put the draft aside, or take the one that waits."""
   was, draft.aside = draft.aside, whole() or None
@@ -219,8 +217,6 @@ def callable_():
   those = sessions_named()
   names_ = collections.Counter(s["name"] for s in those)
   return [[s["name"], f"session of {top_of(s).rpartition('/')[2]}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if s["id"] != view.id]
-def changed_():
-  return [inside(path) for path in wrote_here()][:3]
 def rows_(): return max(3, min(8, me.height // 2 - (9 if is_first() else 4)))  # of the list over the input: eight keep the talk in sight
 def word():
   """What he writes now that can be completed: a sign or a word of a command, its letters and where they begin."""
@@ -254,7 +250,7 @@ def found(whole_=False):
   if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (99 if low else nth([*used.used[:3], *FIRST], c["name"], 99), c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
   elif sign == "@":
     those, paths = callable_(), [] if draft.python else as_files(files_for(at[1]))
-    if not low and not draft.python: paths = [[path, "file"] for path in changed_()] + sorted((one for one in paths if one[0] not in changed_()), key=lambda one: (one[1] != "folder", one[0].lower()))  # what the agent changed last, then as in a folder
+    if not low and not draft.python: paths = [[inside(path), "file"] for path in [*wrote_here()][:3]] + sorted(paths, key=lambda one: (one[1] != "folder", one[0].lower()))  # what the agent changed last, then as in a folder
     few = len(those) if low or hand.whom else 0  # of a bare @ the files are seen first, but when he asked for whom
     those = [*those[:few], *paths, *those[few:]]
   elif sign == "$": those = show("skills") or []
@@ -282,9 +278,8 @@ def takes(to=None):
   name, sort, *id_ = next((w for w in got if to in (w[0], f"{w[0]} {w[1]}")), got[max(lit_name(), 0) % len(got)])
   draft.caret = next((n for n in range(draft.caret, len(draft.text)) if draft.text[n].isspace() or ord(draft.text[n]) >= SIGN), len(draft.text))  # all of the name around the caret goes
   gap = " " * (not draft.text[draft.caret:draft.caret + 1].isspace() and name[-1:] not in "/:")
-  if id_ and sessions_named(name)[0]["id"] != id_[0]: return change(at[2] - 1, draft.caret, puts_in("session", f"{name} of {sort[11:]}", id_[0]) + gap)
-  if at[0] == "@" and sort == "file" and name[-1:] != "/": change(at[2] - 1, draft.caret, puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) + gap)
-  else: change(at[2], draft.caret, name + gap)
+  thing = puts_in("session", f"{name} of {sort[11:]}", id_[0]) if id_ and sessions_named(name)[0]["id"] != id_[0] else puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) if at[0] == "@" and sort == "file" else ""
+  change(at[2] - bool(thing), draft.caret, (thing or name) + gap)  # a thing takes the place of its @ too
 press("take", tip="click to use this one")(takes)
 @wheel("take")
 def rolls(rows): hand.pick = max(0, min(max(lit_name(), 0) + rows, len(found()) - 1))
@@ -500,23 +495,23 @@ def just_came(): notice("this question has just appeared: press again", "dim")
 @press("submits", tip="click to answer so", acts=True)
 def _(rest_):
   """Enter. An app names the question and what he marked there, as `submits ID ask1 2,3`: nothing that came between can change that."""
-  *key_, those = rest_.split(" ")
+  key_, _, those = rest_.rpartition(" ")
   if not key_: return sends()
-  if not (q := asked_by(" ".join(key_))): return
+  if not (q := asked_by(key_)): return
   if hasty(q) and not he_lit(q): return just_came()  # a second tap was for the question before
   stands_at(q); choice.marks = [int(k) - 1 for k in those.split(",")]
   choice.at, choice.by = choice.marks[0], draft.text; chosen(q)
 @press("answer", tip="click to answer so", acts=True)
 def _(rest_):
   """A press on a choice answers, marks where several count, and first lights one that has more to read."""
-  *key_, k = rest_.split(" ")
-  if not (q := asked_by(" ".join(key_))): return
-  marks = is_many(q) or weighed(q) and lit(q) != int(k) - 1
+  key_, _, k = rest_.rpartition(" ")
+  if not (q := asked_by(key_)): return
+  n = int(k) - 1; marks = is_many(q) or weighed(q) and lit(q) != n
   if hasty(q) and not marks: return just_came()  # a mark gives nothing yet, and an app shows it at once
   takes_keys(q.key)
-  if is_many(q): ticks(q, int(k) - 1)
-  elif marks: stands_at(q); choice.at, choice.by = int(k) - 1, draft.text
-  else: answers(q, picks(q)[int(k) - 1]["value"])
+  if is_many(q): ticks(q, n)
+  elif marks: stands_at(q); choice.at, choice.by = n, draft.text
+  else: answers(q, picks(q)[n]["value"])
 
 # What he does with it.
 
@@ -733,8 +728,7 @@ def hinted(q, to):
 def typed(below):
   """What he types, on the plate that his message will have, and where it goes."""
   shown_, inks_, at = laid_out()
-  s = view.talk.state
-  q, name, (does_, to) = next((q for q in [asked_here()] if q and not q.form.get("stops")), None), s.get("name") or "furb", aims()  # beside what stops all he writes a message as ever
+  q, name, (does_, to) = None if stops_here() else asked_here(), view.talk.state.get("name") or "furb", aims()  # beside what stops all he writes a message as ever
   first, _, more_ = rest().partition("\n")
   if draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(draft.held.strip()), shown_, re.I)]
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
@@ -862,18 +856,18 @@ def find(step):
   sight.none, sight.waits = "", 0
   if not sought: sight.hit = None; return
   if key_ and 0 <= (n := min(n, me.hits - 1) + step) < me.hits: return shows_hit(key_, n)
-  at = next((k for k, row_ in enumerate(rows) if key_of(row_) == key_), len(rows))
-  while 0 <= (at := at - step) < len(rows):
-    those, has = rows[at] if isinstance(rows[at], list) else [rows[at]], sought in words_of(rows[at]).lower()
+  at = nth([*map(key_of, rows)], key_, len(rows))
+  for row_ in rows[:at][::-1] if step > 0 else rows[at + 1:]:
+    those, has = row_ if isinstance(row_, list) else [row_], sought in words_of(row_).lower()
     if me.linked and any(isinstance(s, Said) and s.left for s in those): sight.none, sight.waits = "searching further back", step; return
     if not has: continue
     for a in those:  # what he seeks stands open
-      if isinstance(rows[at], list) and rows[at][1:]: folds[f"run {key_of(rows[at])}"] = True
-      if isinstance(a, Said): folds[f"more {a.key}"] = folds.get(f"more {a.key}") or isinstance(rows[at], list) and sought in words_of(a).lower(); continue
+      if those[1:]: folds[f"run {key_of(row_)}"] = True
+      if isinstance(a, Said): folds[f"more {a.key}"] = folds.get(f"more {a.key}") or isinstance(row_, list) and sought in words_of(a).lower(); continue
       if sought in words_of(a).lower(): folds[f"{a.key}|"] = True
       for b in a.acts:
         if sought in f"{b.words[0] if b.words else ''}\n{b.value}".lower(): folds[f"{a.key}|{b.line}"] = True
-    return shows_hit(key_of(rows[at]), 0 if step > 0 else 1 << 30)
+    return shows_hit(key_of(row_), 0 if step > 0 else 1 << 30)
   if step > 0 and view.talk.first and not view.talk.whole and not hides():  # the session looks through what is not here
     sight.none = "searching further back"
     def comes(got, why):

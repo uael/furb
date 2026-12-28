@@ -122,11 +122,7 @@ def once(key_, f):
   return worked.got[key_]
 def filling():
   those = parts_read()
-  def counts_():
-    all_ = dict.fromkeys(KINDS, 0)
-    for p in those: all_[p.kind] += 0 if p.late else p.tokens
-    return {kind: n for kind, n in all_.items() if n}
-  return those, once("counts", counts_)
+  return those, once("counts", lambda: {kind: n for kind in KINDS if (n := sum(p.tokens for p in those if p.kind == kind and not p.late))})
 def fresh_cut():
   """The cut from which the agent began anew, with no reply asked since."""
   for x in reversed(view.talk.log):
@@ -178,8 +174,8 @@ def panel(wide):
   right = lambda n: [(size(n and max(1, n)), "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
   rows = v.largest(wide) if here and breadth() else []
   if cuts_:
-    first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the open one is always among them
-    rows += [text(("Earlier contexts", "dim"), ("  kept for you", "faint"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
+    first = max(0, min(len(cuts_) - 5, nth([row_ for row_, _ in cuts_], past_, 1 << 30)))  # the open one is always among them
+    rows += [text(("Earlier contexts", "dim"), ("  kept for you", "faint"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for row_, at in cuts_[first:first + 5]], ""]
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.tab == name else "dim", f"by {name}")
   rows += [text(way("Parts"), *[way("Cache")] * (not past_)), ""]
   if past_ or reads.tab == "Parts":
@@ -198,8 +194,8 @@ def panel(wide):
 def hours_of(row_):
   """From when to when a past was the one that the model read."""
   cuts_ = cuts_of()
-  n = next((n for n, each in enumerate(cuts_) if each[0] == row_), 0)
-  return f"until {clock(cuts_[n][1])}" if not n else f"from {clock(cuts_[n - 1][1])} to {clock(cuts_[n][1])}"
+  n = nth([at for at, _ in cuts_], row_)
+  return (f"from {clock(cuts_[n - 1][1])} to " if n else "until ") + clock(cuts_[n][1])
 put_away = {}  # each session as this window began, ended ones too: their cost stays in the sum
 @on("view")
 def knows_costs(id):

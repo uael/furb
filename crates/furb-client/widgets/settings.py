@@ -77,7 +77,7 @@ class Config(Values):
     those = [k for k in settings_() if k["key"][-6:] != ".shown" or self.sought or k.get("file")]  # what each kit has comes with a search
     those.sort(key=lambda k: (k["key"] not in USUAL, group_(k) == "Advanced", title_of(group_(k)).lower(), nth(USUAL, k["key"], 0)))
     names, made, of = [k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize() for k in those], [], None
-    room_ = within() - 5 - (wide := room_of(names))
+    room_ = within() - 8 - (wide := room_of(names))
     if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(f"{homed(file)}:{line}", ""), (f"  {why}", "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))]) for file, line, why in me.wrong]]
     for k, name in zip(those, names):
       value, waits_ = drafted(k), k["key"] in form.drafts
@@ -134,13 +134,12 @@ class Form(Values):
   def rows(self):
     if not self.k(): return []
     part_, fields, made = self.part(), self.fields(), []
-    names_ = [*fields, *(n for n in part_ if n not in fields)] if isinstance(part_, dict) else [*range(len(part_))]
-    called_ = [str(n + 1 if isinstance(n, int) else n) for n in names_]
+    those = {**dict.fromkeys(fields), **part_} if isinstance(part_, dict) else dict(enumerate(part_))
+    called_ = [str(n + 1 if isinstance(n, int) else n) for n in those]
     wide = room_of(called_)
-    for n, name in zip(names_, called_):
-      value = part_.get(n) if isinstance(part_, dict) else part_[n]
+    for name, (n, value) in zip(called_, those.items()):
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else type_of(value))
-      made.append(item(str(n), [cell(name, wide, "fills"), (ended_(in_words({"type": sort}, value), within() - 5 - wide), "" if value is not None else "faint")], "", self.does(part_, n, sort, value), said=fields.get(n, {}).get("about", "")))
+      made.append(item(str(n), [cell(name, wide, "fills"), (ended_(in_words({"type": sort}, value), within() - 8 - wide), "" if value is not None else "faint")], "", self.does(part_, n, sort, value), said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
     if sort[:5] == "table" or sort[:4] == "list":
@@ -179,8 +178,8 @@ class Kits(Values):
     stands_ = {name: "off" if not (those[name]["value"] if name in those else me.kits[name]["on"]) else "failed" if name in failed else "on" for name in sorted({*those, *me.kits}, key=lambda name: (name in far, title_of(name).lower()))}
     self.on_, made = [*stands_.values()].count("on"), []
     wide = min(max(map(len, map(title_of, stands_)), default=0), 12, (within() - 4) // 2 - 2) + 2
-    for group, head_ in (("failed", "Failed"), ("on", "On"), ("off", "Off")):
-      if group in stands_.values(): made.append(item("", (head_, "warn" if group == "failed" else "dim")))
+    for group in ("failed", "on", "off"):
+      if group in stands_.values(): made.append(item("", (group.capitalize(), "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
         if now_ != group: continue
         k = those.get(name) or {"key": f"kits.{name}.on", "type": "yes or no", "value": now_ != "off"}
