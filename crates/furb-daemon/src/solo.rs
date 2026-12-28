@@ -6,7 +6,6 @@ use furb_protocol::Place;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
-/// One session by itself.
 pub struct Solo {
   site: Site,
   info: Info,

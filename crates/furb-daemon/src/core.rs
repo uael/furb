@@ -121,7 +121,6 @@ pub(crate) enum Act {
 
 #[derive(Default)]
 enum Phase {
-  /// Its Python is not in memory.
   #[default]
   Away,
   /// A thread has it, and while that opens it so many hundredths of its past have played.
@@ -191,7 +190,6 @@ struct Face {
   warned: BTreeSet<String>,
 }
 
-/// How many agents may work at once.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Limits {
   /// Of all, or 0.

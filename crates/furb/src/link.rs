@@ -21,7 +21,6 @@ enum Comes {
   Gone,
 }
 
-/// The link to the daemon, which outlives the daemon.
 pub(crate) struct Link {
   place: Place,
   mouth: Mouth,
@@ -249,7 +248,6 @@ impl Waits {
     if all.is_empty() { "the agent wakes up".to_owned() } else { all.join(", ") }
   }
 
-  /// Fails once no model answers for long.
   fn over(&self) -> Result<()> {
     let Some((since, Stuck { why, until, turn: false })) = &self.stuck else { return Ok(()) };
     if since.elapsed() > VAIN || until.is_some_and(|until| until > now() + VAIN.as_secs_f64()) { Err(stays(&format!("no model answers: {why}"))) } else { Ok(()) }

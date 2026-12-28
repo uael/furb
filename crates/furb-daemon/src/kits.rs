@@ -49,7 +49,9 @@ impl Offers {
 }
 
 /// Runs a program to its end for what it wrote, where none in time is a fault.
-pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result<String> { ends(program, stdin, most)?.ok_or_else(|| late(most)) }
+pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result<String> { ends(program, stdin, most).map_err(|why| named("it", why))?.ok_or_else(|| late(most)) }
+
+fn named(who: &str, why: Fault) -> Fault { if why.0.is_empty() { Fault(format!("{who} failed with no word")) } else { why } }
 
 fn late(most: Duration) -> Fault { Fault(format!("it had no end after {} seconds, so it was stopped", most.as_secs())) }
 
@@ -111,7 +113,7 @@ impl Site {
     }
     let mut program = Command::new("python3");
     program.args(["-B", "-c", LOOK]).envs(self.env(info)).current_dir(if cwd.is_dir() { cwd } else { &self.home.0 });
-    let Some(out) = ends(&mut program, &json!([folder, name, words]).to_string(), most).map_err(|why| Fault(if why.0.is_empty() { format!("{name} of the kit {kit} failed with no word") } else { why.0 }))? else {
+    let Some(out) = ends(&mut program, &json!([folder, name, words]).to_string(), most).map_err(|why| named(&format!("{name} of the kit {kit}"), why))? else {
       note(&format!("{name} of the kit {kit}: {}", late(most)));
       return if *agent { Err(late(most)) } else { Ok(Value::Null) };
     };

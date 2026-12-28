@@ -239,7 +239,10 @@ impl Stand {
       (name.clone(), self.running.get(name).copied().or(begun).unwrap_or(event.at))
     }).collect();
     self.hands.retain(|name, _| self.running.contains_key(name) || row_of(name).is_some_and(|row| self.open.contains_key(&row)));
-    (self.owes, self.held, self.clock, self.sleeps) = (said.asks.clone(), said.held.clone(), said.clock, said.sleeps);
+    // What an agent or a kit holds from its birth on, as a write until some rules were read, is no pause of a person.
+    let kept = |name: &String| self.held.contains(name) || !self.named(name).and_then(|row| self.open.get(&row)).is_some_and(|one| one.waits && one.whose.is_empty());
+    let held = said.held.iter().filter(|name| kept(name)).cloned().collect();
+    (self.owes, self.held, self.clock, self.sleeps) = (said.asks.clone(), held, said.clock, said.sleeps);
     self.times(step, was);
   }
 
@@ -334,7 +337,6 @@ impl Stand {
 
   pub(crate) fn paused(&self) -> bool { self.held.iter().any(String::is_empty) }
 
-  /// Whether it goes on with something by itself.
   pub(crate) fn works(&self) -> bool { matches!(self.does(), Does::Works | Does::Waits) }
 
   /// Whether nothing of it waits, so a start of the daemon has nothing to do for it but to look at its clock.

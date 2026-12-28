@@ -73,7 +73,6 @@ impl Entry {
   pub fn name(&self) -> String { format!("{}{}", self.kind(), self.row) }
 }
 
-/// One event with the calls that came of it.
 #[derive(Clone, Debug)]
 pub struct Step {
   pub event: Entry,

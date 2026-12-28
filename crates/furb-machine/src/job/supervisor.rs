@@ -71,7 +71,6 @@ struct Load {
 impl Load {
   fn of(folder: &Path, leader: Leader) -> Self { Self { leader, kin: Kin::of(folder), all: None, next: Instant::now(), ending: fs::read_to_string(folder.join("ending")).ok() } }
 
-  /// Ends all of it, and says why.
   fn end(&mut self, folder: &Path, why: &str) -> String {
     let why = self.kin.blames(why);
     // A disk with no room for that is no reason to let it go on.
@@ -255,7 +254,6 @@ fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   Ok((if how == How::Ended { How::Lost } else { how }, 0))
 }
 
-/// What still runs of a command that just ended.
 fn stays(folder: &Path) -> io::Result<Option<String>> {
   // macOS can tell its end before a process frees its locks, and one that got KILL still stands in its group for a moment.
   for _ in 0..SETTLES {

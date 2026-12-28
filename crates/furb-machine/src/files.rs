@@ -44,7 +44,6 @@ pub struct Places {
   pub own: Option<PathBuf>,
 }
 
-/// What a file of furb is for.
 #[derive(Clone, Copy, Debug)]
 pub struct Kind {
   /// One word, such as `snapshot`.

@@ -42,7 +42,6 @@ mod supervisor;
 mod output;
 mod together;
 
-/// What a job runs.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Spec {
   /// The program and its arguments. No shell reads them.
@@ -94,7 +93,6 @@ pub enum How {
 #[derive(Pun, Clone, Copy, Debug)]
 #[repr(C)]
 pub struct End {
-  /// What brought it about.
   pub how: How,
   /// Whether something that it started, or the command of another user, still runs. A line at the end of `out` names it, but not with
   /// [`Spec::apart`]. Nobody waits for it, and [`guard`] holds it to its bounds.

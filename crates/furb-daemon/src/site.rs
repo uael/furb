@@ -190,6 +190,7 @@ impl Site {
     Log::open(&spare)?.follow(&log)
   }
   pub(crate) fn faults(&self) -> Vec<String> { held(&self.faults).0.clone() }
+  /// Each window that opens later reads it too, until the daemon ends. So what can end before follows from the state, as `STILL` in `core.rs`.
   pub(crate) fn tells(&self, fault: String) {
     let mut faults = held(&self.faults);
     if !faults.0.contains(&fault) {

@@ -13,14 +13,9 @@ use std::{fs, io::{self, Write as _}, iter, os::unix::fs::{OpenOptionsExt as _, 
 pub(crate) fn replace(path: &Path, text: &[u8]) -> io::Result<()> {
   let path = followed(path);
   let turn = turn(&path)?;
-  let mut n = 0_u32;
-  let new = loop {
-    let new = beside(&path, &format!("{}-{n}", process::id()), "part");
-    match lay(&path, &new, text) {
-      Err(why) if why.kind() == io::ErrorKind::AlreadyExists => n += 1,
-      laid => break laid.map(|()| new)?,
-    }
-  };
+  let new = beside(&path, &process::id().to_string(), "part");
+  cleared(&new)?; // a process that had this number was killed
+  lay(&path, &new, text)?;
   fs::rename(&new, &path).or_else(|why| cleared(&new).and(Err(why)))?;
   turn.sync_all()
 }
@@ -86,8 +81,8 @@ impl<'a> Write<'a> {
     let put = match swapped(&self.new, &self.path) {
       Ok(()) if holds(&self.new, self.before) => Ok(self.stands()),
       Ok(()) => return self.back(),
-      Err(why) if lacks(why) && holds(&self.path, self.before) => fs::rename(&self.new, &self.path).map(|()| self.stands()),
-      Err(why) if lacks(why) || why == Errno::NOENT => Ok(Put::Other),
+      Err(_) if !holds(&self.path, self.before) => Ok(Put::Other),
+      Err(why) if lacks(why) => fs::rename(&self.new, &self.path).map(|()| self.stands()),
       Err(why) => Err(why.into()),
     };
     cleared(&self.new)?;

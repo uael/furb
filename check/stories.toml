@@ -511,14 +511,18 @@ wait 3
 holds test "$(cat ran)" = a
 run resume("$1")
 see through'''
-moment = '''core real 3 | A command that is paused and resumed within a moment goes on, and one that is paused as it begins stands still
-run b = bash("while sleep 0.1; do echo x >> ticks; done"); await asyncio.sleep(0.5); pause(b.id); await asyncio.sleep(0.1); resume(b.id)
+moment = '''core real 3 | A command that is paused and resumed within a moment goes on, and one that is paused as it begins stands still. What the agent holds itself is no pause
+run b = bash("while sleep 0.1; do echo x >> ticks; done"); await asyncio.sleep(0.5); pause(b); await asyncio.sleep(0.1); resume(b)
 holds/30 [ $(wc -l < ticks) -gt 40 ]
-run stop(b.id); c = bash("sleep 0.3; touch made"); pause(c.id)
+run stop(b); c = bash("sleep 0.3; touch made"); pause(c)
 wait 2
 holds [ ! -e made ]
-run resume(c.id)
-holds/10 [ -e made ]'''
+state paused
+run resume(c)
+holds/10 [ -e made ]
+model b = bash("true"); pause(b); await b
+say Go
+state waits'''
 process = '''core real 3 | A command that is paused stands still, and so does its time limit
 model await bash("for i in 1 2 3 4 5 6 7 8; do echo $i >> ticks; sleep 0.5; done", timeout=8)\nsay("ticked")
 say Go
@@ -1890,7 +1894,7 @@ $ $ALONE; $COPY; sh go.sh 2>&1
 see kept is 42
 see heard: Still there?
 see torn state'''
-whole-names = '''core real 7 | All that an agent made is the same behind a cut of its past, with a newer furb and behind a kill: a class with its instances, a def that counts, an enum, two names for one list. One name that cannot come along keeps all where they are, and the agent reads which
+whole-names = '''core real 7 | All that an agent made is the same behind a cut of its past, with a newer furb and behind a kill. One name that cannot come along keeps all where they are, and the agent reads which
 file made.py import dataclasses, enum\nclass Shape:\n  made = []\n  def __init_subclass__(cls, /, sides=0): Shape.made.append(sides)\nclass Square(Shape, sides=4):\n  __slots__ = "it",\n@dataclasses.dataclass\nclass Point: x: int = 1\nclass Red(enum.Flag): A = 1; B = 2\ndef counts(n=0):\n  def up(): nonlocal n; n += 1; return n\n  return up, lambda: n\n(up, saw), one, point, red = counts(), Square(), Point(7), Red.A | Red.B\none.it = same = [one]; up()
 file look.py print(Shape.made, one.it is same, same[0] is one, point, point == Point(7), red, red is Red(3), saw(), up.__closure__[0] is saw.__closure__[0], inspect.getsource(counts)[-22:], inspect.signature(counts))
 file go.sh look() { furb run one "$(cat look.py)" > $1; cmp was $1 && echo "the same $1"; }\nfurb begin one; furb ask one Hello; furb run one "$(cat made.py)"; look was; cat was\nprintf '\ndef newest(): return "the newest furb"\n' >> $FURB_ROOT/crates/furb-agent/text/engine.min.py\nfurb run one 'gen = (n for n in range(9)); next(gen); forget([], "short")'; sleep 2; look held\nfurb run one 'print("goes on at", next(gen)); del gen; forget([], "short")'; sleep 2; look cut\nfurb run one 'print(vars(sys.modules["furb"])["newest"]())'\nkill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; look kill; furb log one | grep -E "cannot take|Traceback"\n
@@ -3476,7 +3480,7 @@ tasks = '''dx model 9 | It solves as many real tasks as Claude Code and Pi, with
 cache = '''engine model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache'''
 
 [any-client]
-page = '''core real 5 | An app shows his session by the parts of its own system, with no terminal: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
+page = '''core real 5 | An app shows his session by the parts of its own system: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
 file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Palette"))\none = parts["calls"][0]["answers"][1][1]; says("click", one); until(lambda: len(parts["calls"]) == 1)\nsays("click", one); until(lambda: parts["notices"]); print("too late,", parts["notices"][0][0])\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Palette"))["view Palette"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "orders /reload")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
 said Hello
 run _both = [ask(bool, one, "@people") for one in ("Red?", "Blue?")]
@@ -3504,7 +3508,7 @@ window 1
 see/2 afresh
 open
 see/2 afresh'''
-words = '''core real 7 | The command line has the same acts as words: it begins a session and the daemon, speaks with it, also in a long text by a pipe, and brings the answer however often the daemon begins anew
+words = '''core real 7 | The command line has the same acts as words: it begins a session and the daemon, speaks with it, also by a pipe, and brings the answer however often the daemon begins anew
 $ python3 -c "print('a' * 200000, 'the', 'end')" > long; furb begin one && furb say one Hello && furb ask one - < long
 see the end
 log one "heard: Hello"'''
