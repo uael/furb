@@ -9,8 +9,8 @@ fi
 # What a commit takes away can stand in a page of another owner, which then turns main red: so all pages are asked of the index as it will stand
 at=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXXXX") || exit 1; trap 'rm -rf "$at"' EXIT
 git checkout-index -a --prefix="$at/" && said=$(GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at python3 -B "$at/docs/check.py" 2>&1) || { echo "REFUSED: change these lines in the same commit, or ask who has the page: $said" >&2; exit 1; }
-# Who holds a law, a use or a criterion can go with a test of another owner, which then turns main red: so each holder is asked of the index too
-said=$(uv run -q --no-project -p 3.14 python -B "$at/check/wall.py" --laws 2>&1) || { echo "REFUSED: name who holds it now, in check/laws.toml, check/uses.toml or check/criteria.toml, in the same commit: $said" >&2; exit 1; }
+# Who holds a law or a criterion can go with a test of another owner, which then turns main red: so each holder is asked of the index too
+said=$(uv run -q --no-project -p 3.14 python -B "$at/check/wall.py" --laws 2>&1) || { echo "REFUSED: name who holds it now, in check/laws.toml or check/criteria.toml, in the same commit: $said" >&2; exit 1; }
 # Refuses a commit that goes above a bound. The bounds of the last commit judge it, so no open edit of them loosens anything.
 export TIKTOKEN_CACHE_DIR="$HOME/.cache/furb-tiktoken"
 { git show HEAD:check/bounds.py 2>/dev/null || cat check/bounds.py; } | uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B - --commit || exit 1
