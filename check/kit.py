@@ -41,7 +41,9 @@ class Kit(engine.World):
   def do_bash(self, id, command, stdin, timeout, cwd, ok):
     one = subprocess.Popen(["bash", "-o", "pipefail", "-c", command], cwd=self.folder / cwd, stdin=-1, stdout=-1, stderr=-2, text=True, start_new_session=True, env=self.env)
     try: text, _ = one.communicate(stdin, timeout=self.most)
-    except subprocess.TimeoutExpired: return os.killpg(one.pid, signal.SIGKILL)
+    except subprocess.TimeoutExpired:
+      try: return os.killpg(one.pid, signal.SIGKILL)
+      except OSError: return  # its group has ended, and what left it holds the pipe
     fine = ok is None or one.returncode in ok or one.returncode == 1 and not text
     return [f"$ {command[:80]}" + f", exit {one.returncode}" * bool(one.returncode), text, one.returncode, not fine], None
   def at(self, cwd, path): return self.folder / cwd / re.sub("^~(?=/)", str(self.folder / "home"), path)
