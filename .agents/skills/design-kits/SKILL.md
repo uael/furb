@@ -63,7 +63,7 @@ What other harnesses have, by the lists of pages of Claude Code and Codex, and w
 | A goal, which goes on until a judge says that it is met | The kit `tasks`: `/goal cargo test` goes on until that command ends well, and no model judges it | done |
 | A plan mode, in which nothing is changed before a person agrees | The kit `plan-mode`: ctrl+t or `/plan`, and the agent thinks and answers alone until he takes it back | done |
 | Errors of a language server after an edit | A command of the project, which the agent runs | 45 |
-| A library | `furb ask` and `furb say` in a script, the socket whose lines `crates/furb-protocol` holds, or ACP from any other language through `editor.py` of the kit `acp`. A file of `clients/` runs `furb` and links nothing | done |
+| A library | `furb ask` and `furb say` in a script, the socket whose lines `crates/furb-protocol` holds, or ACP from any other language through `editor.py` of the kit `acp`. A file of `uael/furb-clients` runs `furb` and links nothing | done |
 | Bots on pull requests, and machines in a cloud | Nothing: they are services of a company | 15 |
 
 No check shows a finished sign-in, since only a person can sign in: the `check.py` of the kit `mcp` and `kits/providers/check.py` play it on stand-ins.
