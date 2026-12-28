@@ -20,7 +20,7 @@ tokens = -105510
 why = "An agent reads the pages and skills, so they are to become shorter and not longer"
 
 [proofs]
-tokens = 49950
+tokens = 48050
 why = "The plays of the stories, with the many that the owner of furb wants for sessions that never end, the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
 
 [apps]
@@ -30,7 +30,7 @@ why = "The owner of furb gave 46,500 and 2,400 lines for the native app on the M
 
 [daemon]
 tokens = -7357
-lines = 950
+lines = 920
 why = "What 125 laws of the furb before this one held: on whose right each running thing stands, how much of a request went into the cache, the past from before a compact, and who answers a question at a terminal"
 
 [sizes]
