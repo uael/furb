@@ -1,10 +1,13 @@
 name: pages
 on:  # Pages of a branch are built at most ten times an hour
   push: { branches: [main], paths: ["docs/site/**", docs/mark.svg, docs/window.webp] }
+  release: { types: [published] }  # the line of the page then brings another furb
+  workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: pages
 jobs:
   site:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
@@ -12,3 +15,16 @@ jobs:
       - run: cp docs/mark.svg docs/window.webp docs/site/
       - { uses: actions/upload-pages-artifact@v5, with: { path: docs/site } }
       - uses: actions/deploy-pages@v5
+  line:  # what a stranger copies from the page that is online, on a machine that never had furb
+    needs: site
+    if: ${{ !cancelled() && needs.site.result != 'failure' }}
+    strategy: { fail-fast: false, matrix: { on: [macos-15, ubuntu-24.04] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -fsSL https://uael.github.io/furb/ | sed -n 's|.*<div class="install"><code>\(.*\)</code>.*|\1|p' > line.sh &&
+            cat line.sh &&
+            sh line.sh &&
+            ~/.local/bin/furb begin new &&
+            ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
