@@ -83,6 +83,6 @@ When an owner says that a line cannot hold or costs too much, he gives the reaso
 
 ## Between two calls
 
-You rest once each work of yours waits for somebody in all its parts: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you. When it does, play that story, weigh anew and give what comes next.
+You rest once each work of yours waits for somebody in all its parts, which its `needs` name: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you. When it does, play that story, weigh anew and give what comes next.
 
 After a day on which he said much, read the list and the rules that took it in whole: lines that say one thing become one, with no claim or measure lost.
