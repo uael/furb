@@ -21,15 +21,17 @@ def _(said):
   if (m := re.match(r"/([\w:.-]+)(?!\S)", said)) and m[1] in known() and ("command", m[1]) not in doors: send("say", text=said); return True
 
 class Skills(Sheet):
-  empty = "No skill is here: one is a folder in .agents/skills with a SKILL.md, for this project or in your home"
+  empty = "Looking for skills"
   def rows(self):
     reads, made, group = on_(), [], None
+    if look("skills", "skills", view.talk.state.get("cwd", me.folder)) is None: return made
     for name, (path, about, _) in sorted(known().items(), key=lambda one: (one[0] not in reads, one[0])):
       now_ = name in reads
       if now_ != group: group = now_; made.append(item("", ("On" if now_ else "Off", "dim")))
-      made.append(item(name, [(f"{name:<20}", "" if now_ else "dim"), (f"  {about}", "dim")], (f"{size(reads[name])} tokens", "accent") if now_ else "",
+      made.append(item(name, [(f"{name:<20}", "" if now_ else "dim"), (f"  {re.sub('^Use (.)', lambda m: m[1].upper(), about)}", "dim")], (f"{size(reads[name])} tokens", "accent") if now_ else "",
         [("enter", "turn off" if now_ else "turn on", lambda name=name, now_=now_: run("await skill({name}, {on})", name=name, on=not now_)), ("ctrl+s", "open it", lambda path=path: do("open", path))]))
-    return made
+    return [*made, item("", ("Add one", "dim")), item("new", [("Let the agent write one", ""), ("  say what it is for", "dim")], does=[("enter", "begin the message", lambda: (self.ends(), emit("edited", "Write a skill in .agents/skills of this project that ")))]),
+      item("", ("Or put a folder with a SKILL.md into .agents/skills, here or in your home", "faint"))]
 @command
 def skills(words_=""):
   """See what each skill is for, and turn it on or off."""

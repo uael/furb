@@ -5766,7 +5766,9 @@ send /skills
 see On tone How to sound
 key enter
 gone On tone
-see enter turn on'''
+see enter turn on
+press Let the agent write one
+see Write a skill in .agents/skills'''
 first = '''core real 9 | At the first start his model and effort are those that he set in another program of this machine, as Codex
 try home login= && grep -v '^model' ../h/furb.toml > new && mv new ../h/furb.toml
 file ../u/.quill {"model": "quill-large/medium"}
