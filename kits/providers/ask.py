@@ -14,7 +14,7 @@ import copy, sys
 sys.dont_write_bytecode = True
 import base64, contextlib, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
-from common import CLOCK, HOME, LOST, Account, Fault, changes, far, listed, load, save, say, side_by_side, stands, tidy, touched
+from common import CLOCK, HOME, LOST, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
 
 FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
@@ -253,7 +253,7 @@ def here():
 
 def alone(path):
   """This file while no other process holds it, else None. A kill lets go of it."""
-  os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+  room(path)
   file = open(path, "a")
   try: return fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB) or file
   except BlockingIOError: file.close()

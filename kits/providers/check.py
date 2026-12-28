@@ -13,6 +13,7 @@ if __name__ == "__main__":  # a maker takes `steps` from here, also in a copy wi
   sys.path.insert(0, KIT + "/../../check")
   import door
   del sys.path[0]
+if "FURB_HOME" not in os.environ: os.environ["FURB_HOME"] = tempfile.mkdtemp(prefix="fm")  # ask.py makes no home, and a .furb in the HOME of a wall is a project to all its plays
 from common import Door, load, proved, save
 
 
@@ -198,6 +199,7 @@ class World:
   """A home of its own with these accounts."""
   def __init__(self, service_, kit=KIT, folder="", **scripts):
     self.at, self.kit, self.of, self.replies = tempfile.mkdtemp(prefix="fm"), kit, service_, []
+    os.mkdir(self.at + "/home")
     self.known = "%s/home/providers/accounts/%s_a.json" % (self.at, self.of)
     self.url = service(self.at) if service_ not in BROUGHT else ""
     self.env = dict(os.environ, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")

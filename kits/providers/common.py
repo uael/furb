@@ -36,9 +36,15 @@ def load(path):
   except (OSError, ValueError): return {}
 
 
+def room(path):
+  """Makes the folder of a file, but never a home anew that he deleted while a program of it ran."""
+  os.stat(os.path.dirname(HOME))
+  os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+
+
 def private(path):
   """A new file for this person alone."""
-  os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+  room(path)
   return open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w")
 
 
@@ -81,7 +87,7 @@ def side_by_side(do, each, seconds):
 
 @contextlib.contextmanager
 def locked(path):
-  os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+  room(path)
   with open(path + ".lock", "a") as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
     yield
