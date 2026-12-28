@@ -104,7 +104,7 @@ def prove(kits, laws, **words):
     try: law(w)
     except Exception: print(w.past()[-6000:], flush=True); raise
     unseen = blind
-    for plant in plants:
+    for plant in plants * (not touched.ONCE):
       try: law(Kit(*kits.split(), plant=plant, **words))
       except Exception: continue
       blind += 1; print(f"BLIND {law.__name__}: it holds with {plant[1]!r} for {plant[0]!r} too", flush=True)

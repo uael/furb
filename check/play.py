@@ -517,6 +517,7 @@ def prove(kit, laws):
     with tempfile.TemporaryDirectory() as at:
       copy = shutil.copytree(pathlib.Path(kit).expanduser(), pathlib.Path(at, named(kit)), ignore=LEFT)
       if why := play(story, kits=[copy]): why, as_ = "\n".join(why), as_ if story.way != "model" else "not played:"
+      elif touched.ONCE: pass
       elif not (there := [one for one in copy.rglob("*.py") if one.name != "check.py" and old in one.read_text()]): why = f"no file of the kit has {old!r}"
       else:
         for one in there: one.write_text(one.read_text().replace(old, new))
