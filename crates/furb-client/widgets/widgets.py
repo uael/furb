@@ -261,13 +261,8 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); sight.top = 0; made.append(["", text(*shine("loading more", "dim"), lead="  ")])
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
 
-@on("laid")
-def _(*_):
-  if not news.live: return  # a page of its own stands there
-  sight.hold, sight.to, sight.place = "", False, (place.key, place.skip)
-  settles()
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
   """Where the painter left the page, said only when that changed: at its end it follows what comes, else it stays at the row he reads."""
@@ -411,11 +406,11 @@ def marks(below, s):
   if before(s.at + 0.3): return [("not delivered yet", "warn")] * (s.at > me.now)  # the clocks stand while nobody answers
   return [icon("done"), ("received", "dim")] if s.got else shine("sending", "dim" if me.now - s.at < 5 else "warn")
 
-def beyond(said, key_, most=12):
+def beyond(said, key_):
   """A long text cut to its first lines, and the row that opens it."""
-  rest, open_ = said.count("\n") + 1 - most, folds.get(f"more {key_}")
+  rest, open_ = said.count("\n") - 11, folds.get(f"more {key_}")
   if rest < 18: return said, None
-  return said if open_ else "\n".join(said.split("\n")[:most]), text(("show less" if open_ else f"… {rest:,} more lines", "dim"), on=f"more {key_}", cut=True)
+  return said if open_ else "\n".join(said.split("\n")[:12]), text(("show less" if open_ else f"… {rest:,} more lines", "dim"), on=f"more {key_}", cut=True)
 press("part", tip="click to open or fold it")(lambda rest: holds(rest.partition(" ")[0], f"part {rest}"))
 press("more", tip=lambda key_: of_words(key_))(lambda key_: holds(key_, f"more {key_}"))
 def whole_of(s, what="text"):

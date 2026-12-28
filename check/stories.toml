@@ -756,7 +756,7 @@ model pause 2\nawait bash("sleep 2.1")\nsay("over")
 model waits the host is busy\npause 2\nsay("two")
 go 100x30
 see Thinking
-see Waiting
+name Running (\d+s )?sleep
 see over
 name Ran sleep 2.1 (\ds)
 see Done
@@ -2546,7 +2546,7 @@ gone keep this'''
 torn = '''client window 9 | A loop in the shell is named by the work that it waits for, also once he pauses it
 model b = bash("""end=$((SECONDS+90)); n=0\nwhile [ $SECONDS -lt $end ]; do\n out=$(LANG=C sleep 0.3 2>&1 | tail -1)\n n=$((n+1)); echo "pass $n"\ndone""")\nsay("It runs")
 go 74x40
-see for sleep 0.3
+name Running (\d+s )?sleep 0.3
 press pause
 see You paused sleep 0.3
 gone Running 1 command'''
@@ -2557,10 +2557,10 @@ see sleep 60
 wait 2
 press pause
 see Paused
-wait 6
-name main ([6-9]|\d\d)s .*over'\) [2-7]s .*Paused \1s
+wait 20
+name main ([2-9]\d)s .*over'\) 1?\ds .*Paused \1s
 press resume
-name main ([2-7])s .*over'\) \1s .*Waiting \1s'''
+name main (1?\d)s .*over'\) \1s .*Running \1s'''
 progress = '''client window 9 | While a long session is read the window says within a second that it opens, and takes what he types
 say Hello
 state heard: Hello
@@ -6856,11 +6856,10 @@ see └ 2 passed cat: nowhere: No such file or directory
 press Failed at line 2
 see 1 x = 1 ✗ y = zed └ NameError: name 'zed' is not defined
 key esc
-# What runs shows its last rows, says for what he waits, and stops at a press that he means
+# What runs shows its last rows, and stops at a press that he means
 model b = await bash("for i in 1 2 3 4 5; do echo row $i; sleep 0.3; done; sleep 60")
 send Run it long
 see └ row 3 row 4 row 5
-see for a loop with echo
 menu b = await
 see Ran a loop with echo esc
 see Copy the command
@@ -7204,7 +7203,7 @@ see What is its name?
 wait 1
 key ctrl+l
 see for later What is its name? ⌃L answer it
-see for an answer you put off
+see for your answer
 key ctrl+l
 see Type your answer
 wait 1
@@ -7213,7 +7212,7 @@ see It is called Rex'''
 talk = '''dx window 2 | He reads an answer as it comes, pauses and stops, is called when he looks elsewhere, and each thing on the page says what it is and what he can do with it
 open 120x50
 # An answer stands there as the words that it is, while it is written and after
-model essay = """A picture helps **a person** see that this is the right thing.\npause 1.5\nAnd here it ends."""\nsay(essay)
+model essay = """A picture helps **a person** see that this is the right thing.\npause 5\nAnd here it ends."""\nsay(essay)
 send Write it
 see helps a person see
 gone And here it ends.
@@ -7226,11 +7225,10 @@ once helps a person see
 model await bash("sleep 2")\nsay("It is built")
 send Build it
 see Running 1 command
-see for sleep
+name Running (\d+s )?sleep
 send /pause
 see ‖ You paused the agent What's running may finish, and nothing new
 see ‖ Paused
-gone Waiting
 send /resume
 see → You resumed the agent
 see It is built
@@ -7253,7 +7251,7 @@ see ✗ Failed at line 1 SyntaxError: invalid syntax
 see Mended
 model await bash("sleep 60")
 send Sleep
-name Waiting (\d)s for sleep
+name Running (\d)s sleep
 key esc
 see Press esc again to stop the work
 key esc
@@ -8115,7 +8113,7 @@ see It went well
 see Done in
 model await bash("sleep 60.5")\nsay("Never")
 send Two
-name Waiting (\d)s for sleep 60.5
+name (\d)s sleep 60.5
 key esc esc
 see Stopped after
 see stopped by you
@@ -8123,10 +8121,10 @@ gone Done
 model v = await ask(str, "Which one?", "@people")\nsay(f"So {v}")
 send Three
 see Which one?
-wait 12
+wait 20
 send red
 see So red
-name (Done(?: in \ds)?) /
+name (Done(?: in 1?\ds)?) /
 model say("It is")\npause 4\nsay("whole now")
 send Four
 see It is
@@ -8156,10 +8154,11 @@ see ✗ Could not change a.py
 gone/0 +1
 gone/0 , failed
 # What runs shows its last three rows, and what ended before its time says why and by whom
-model await bash("for n in one two three four; do echo row $n; done; sleep 2.5")\nsay("Rows")
+model await bash("for n in one two three four; do echo row $n; done; until [ -e go ]; do sleep .1; done")\nsay("Rows")
 send Nine
 see row two row three row four
 gone/0 row one
+holds/1 touch go
 see ▸ Ran a loop with echo 4 lines
 model await bash("echo half of it; sleep 9", timeout=1)
 model say("It took too long")
@@ -8194,7 +8193,7 @@ gone/0 becomes of the work
 gone again to close
 model await bash("sleep 60.8")
 send Fourteen
-see for sleep 60.8
+see sleep 60.8
 key ctrl+c
 see Press ⌃C again to close. You then choose what happens to the work.
 key ctrl+c

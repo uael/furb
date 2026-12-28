@@ -466,7 +466,6 @@ class Words(Sheet):
   def gives(self, value): keys.on = ""; order(f"/{self.of['name']} {value}")
 key("ctrl+p")(lambda: show_view("Palette"))
 
-ENDING = "stop", "remove", "retire", "drop", "end", "delete", "archive"
 class Menu(View):
   """What the right button offers on a thing, where he pressed."""
   floats, those, pick, was = True, [], 0, ""
@@ -475,7 +474,7 @@ class Menu(View):
     """What has no act is the name of the thing, and lies over that. What stops or removes is red."""
     wide = max(measured(what) for what, _ in self.those) + 8
     x, y = self.at
-    rows = [text((what[:1].upper() + what[1:] if f else what, "dim" if not f else "bad" if what.split(" ")[0].lower() in ENDING else ""), right=[(" esc  ", "dim")] if not f else None, lead="  ", cut=True, fill="mark" if n == self.pick else "", on=f"picks {n}" if f else "") for n, (what, f) in enumerate(self.those)]
+    rows = [text((what[:1].upper() + what[1:] if f else what, "dim" if not f else "bad" if what.split(" ")[0].lower() in "stop remove retire drop end delete archive".split() else ""), right=[(" esc  ", "dim")] if not f else None, lead="  ", cut=True, fill="mark" if n == self.pick else "", on=f"picks {n}" if f else "") for n, (what, f) in enumerate(self.those)]
     return above(max(0, min(x, me.wide - wide)), max(0, min(y + bool(self.those[0][1]), me.height - len(self.those) - 2)), plate(column(*rows), "float", soft=False, pad=0), wide)
   def keys(self): return [("enter", "do it", lambda: self.picks(self.pick)), *self.turning(up=-1, down=1, wheelup=-1, wheeldown=1), *self.closing()]
   def moves(self, by):

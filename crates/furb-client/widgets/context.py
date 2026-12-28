@@ -295,8 +295,7 @@ class Context(Page):
       up += self.tall(n) or 4; n -= 1
     if far: made_ += [["air", column(*[""] * me.height)], *far]
     rows = [self.tall(n) or 4 for n in range(len(those))]
-    all_ = sum(rows)
-    return self.scrolled(self.hid, made_, **({"bar": [sum(rows[:self.at]) + self.hid, me.room, all_]} if all_ > me.room else {}))
+    return self.scrolled(self.hid, made_, bar=[sum(rows[:self.at]) + self.hid, me.room, sum(rows)])
   def moves(self, rows):
     """Down by so many rows, to the last one at most, where it stays while more text comes in."""
     if not getattr(self, "shown", None): return

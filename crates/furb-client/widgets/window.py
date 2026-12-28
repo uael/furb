@@ -165,10 +165,9 @@ def takes_words(q):
 def is_many(q): return q.form.get("kind") == "many"
 def labelled(o): return str(o.get("label") or told(o["value"]))
 def picks(q): return [{"value": True, "label": "yes"}, {"value": False, "label": "no"}] if q.form.get("kind") == "yes" else q.form.get("options") or []
-NTH = "first", "second", "third", "fourth", "fifth", "sixth"
 def ways_named(q, said):
   """The answers that some words name, each by number or words, with commas between. When one names none, no one is."""
-  of = lambda each: next((n for n, o in enumerate(picks(q)) if each.strip().lower() in (str(n + 1), str(o["value"]).lower(), str(o.get("label", "")).lower(), *[f"{the}{nth}{one}" for nth in NTH[n:n + 1] for the in ("", "the ") for one in ("", " one")])), -1)
+  of = lambda each: next((n for n, o in enumerate(picks(q)) if each.strip().lower() in (str(n + 1), str(o["value"]).lower(), str(o.get("label", "")).lower(), *[f"{the}{nth}{one}" for nth in "first second third fourth fifth sixth".split()[n:n + 1] for the in ("", "the ") for one in ("", " one")])), -1)
   got = [*map(of, said.split(","))] if is_many(q) else [of(said) if of(said) >= 0 else of({"y": "yes", "n": "no", "ok": "yes"}.get(said.strip().lower(), said))]
   return [] if -1 in got else got
 def named_by(q):
@@ -293,32 +292,33 @@ def inline(line, base="", on=None):  # what stands in bold, leaning and struck w
       made.append([homed(said), ink, on or (f"link {said}" if how == "bare" else f"file {said}" if file else f"clip {said}" if name else None)])
   return [p if p[-1] else p[:2] for p in [*made, [homed(line[at:]), base, on]] if p[0]]
 TRIPLED = r"\"\"\"[\s\S]*?(?:\"\"\"|\Z)|\'\'\'[\s\S]*?(?:\'\'\'|\Z)|"
-SLASHED, QUOTED = r"//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)", r"\"(?:\\.|[^\"\\\n])*\"?|'(?:\\.|[^'\\\n])*'?"
+SLASHED, QUOTED, DIGITS = r"//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)", r"\"(?:\\.|[^\"\\\n])*\"?|'(?:\\.|[^'\\\n])*'?", r"\b\d[\w.]*"
 GRAMMARS = {
   "python": (r"#[^\n]*", r"[rbf]{0,2}(?:" + TRIPLED + QUOTED + ")", "", "and as assert async await break case class continue def del elif else except finally for from if import in is lambda match not or pass raise return try while with yield None True False"),
-  "rust": (r"//[^\n]*|/\*", r"\b(?:b|c)?r(?P<hashes>#*)\"[\s\S]*?(?:\"(?P=hashes)|\Z)|(?:\b[bc])?\"(?:\\[\s\S]|[^\"\\])*(?:\"|\Z)|(?:\bb)?'(?:\\(?:u\{\w+\}|x\w\w|.)|[^\\'\n])'", r"'\w+|r#\w+", "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while"),
+  "rust": (r"//[^\n]*|/\*", r"\b(?:b|c)?r(?P<hashes>#*)\"[\s\S]*?(?:\"(?P=hashes)|\Z)|(?:\b[bc])?\"(?:\\[\s\S]|[^\"\\])*(?:\"|\Z)|(?:\bb)?'(?:\\(?:u\{\w+\}|x\w\w|.)|[^\\'\n])'", r"'\w+|r#\w+", "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while", DIGITS, r"\w+(?=\(|![(\[{ ])!?"),
   "script": (SLASHED, QUOTED + r"|`(?:\\[\s\S]|[^`\\])*(?:`|\Z)|(?<=[=(,:\[!&|?{};])[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[a-z]*", "", "abstract as async await break case catch class const continue debugger declare default delete do else enum export extends false finally for from function get if implements import in infer instanceof interface is keyof let namespace new null of private protected public readonly return satisfies set static super switch this throw true try type typeof undefined var void while with yield"),
   "zig": (r"//[^\n]*", r"\\\\[^\n]*|" + QUOTED, "", "align and anyerror anyframe anytype asm async await break callconv catch comptime const continue defer else enum errdefer error export extern false fn for if inline noalias null opaque or orelse packed pub resume return struct suspend switch test threadlocal true try undefined union unreachable usingnamespace var volatile while"),
-  "toml": (r"#[^\n]*", TRIPLED + r"\"(?:\\.|[^\"\\\n])*\"?|'[^'\n]*'?", "", "true false inf nan"),
+  "toml": (r"#[^\n]*", TRIPLED + r"\"(?:\\.|[^\"\\\n])*\"?|'[^'\n]*'?", "", r"^[ \t]*\[[^\n\]]*\]+(?=[ \t]*(?:#|$))"),
   "shell": (r"(?<![^\s;|&()])#[^\n]*", r"<<-?[ \t]*(?P<mark>['\"]?)(?P<end>\w+)(?P=mark)[\s\S]*?(?:\n[ \t]*(?P=end)\b|\Z)|\$?'[^']*(?:'|\Z)|\"(?:\\[\s\S]|[^\"\\])*(?:\"|\Z)", r"\\.|\$\{?[\w#@*?!-]+", "case do done elif else esac exec exit export fi for function if in local readonly return select set shift then trap unset until while"),
   "json": (SLASHED, r"\"(?:\\.|[^\"\\\n])*\"?", "", "true false null"),
-  "yaml": (r"(?<!\S)#[^\n]*", r"(?<=[\s\[{,(])(?:\"(?:\\[\s\S]|[^\"\\])*(?:\"|\Z)|'[^']*(?:'|\Z))", "", "true false null yes no on off"),
-  "markdown": (r"<!--[\s\S]*?(?:-->|\Z)", r"^[ \t]*(?P<fence>```+|~~~+)[\s\S]*?(?:^[ \t]*(?P=fence)[ \t]*$|\Z)|`[^`\n]+`", "", ""),
+  "yaml": (r"(?<!\S)#[^\n]*", r"(?<=[\s\[{,(])(?:\"(?:\\[\s\S]|[^\"\\])*(?:\"|\Z)|'[^']*(?:'|\Z))", "", "true false null yes no on off", DIGITS, r"[\w.-]+(?=:(?:\s|$))"),
+  "markdown": (r"<!--[\s\S]*?(?:-->|\Z)", r"^[ \t]*(?P<fence>```+|~~~+)[\s\S]*?(?:^[ \t]*(?P=fence)[ \t]*$|\Z)|`[^`\n]+`", "", r"^#{1,6}[ \t][^\n]*", "(?!)", "(?!)"),
   "go": (SLASHED, QUOTED + r"|`[^`]*(?:`|\Z)", "", "break case chan const continue default defer else fallthrough false for func go goto if import interface iota map nil package range return select struct switch true type var"),
   "c": (SLASHED, QUOTED, "", "auto bool break case catch char class const constexpr continue default delete do double else enum explicit extern false final float for friend if inline int long namespace new noexcept nullptr operator override private protected public register return short signed sizeof static struct super switch template this throw true try typedef typename union unsigned using var virtual void volatile while package import extends implements interface abstract boolean byte null instanceof throws synchronized"),
   "swift": (r"//[^\n]*|/\*", r"\"\"\"[\s\S]*?(?:\"\"\"|\Z)|\"(?:\\.|[^\"\\\n])*\"?", "", "as async await break case catch class continue default defer deinit do else enum extension false fileprivate final for func guard if import in init inout internal is let mutating nil open override private protocol public repeat return self Self static struct subscript super switch throw throws true try var weak where while fun object when val"),
   "ruby": (r"#[^\n]*", QUOTED, r":\w+", "alias and begin break case class def do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield"),
   "lua": (r"--\[(?P<long>=*)\[[\s\S]*?(?:\](?P=long)\]|\Z)|--[^\n]*", r"\[(?P<deep>=*)\[[\s\S]*?(?:\](?P=deep)\]|\Z)|" + QUOTED, "", "and break do else elseif end false for function goto if in local nil not or repeat return then true until while"),
-  "css": (r"/\*[\s\S]*?(?:\*/|\Z)", QUOTED, r"#\w+", ""),
+  "css": (r"/\*[\s\S]*?(?:\*/|\Z)", QUOTED, r"#\w+", "(?!)"),
+  "html": (r"<!--[\s\S]*?(?:-->|\Z)", rf"(?<==)(?:{QUOTED})", r"(?<=>)[^<]+", r"(?<=<)/?[\w:.-]+", DIGITS, r"[\w:@.-]+(?==)"),
 }
 LANGUAGES = {ending: lang for lang, endings in {"python": "py pyi python python3", "diff": "diff patch", "rust": "rs rust", "script": "js jsx mjs cjs ts tsx mts cts javascript typescript", "zig": "zig zon", "toml": "toml", "shell": "sh bash zsh shell console", "json": "json jsonc json5", "yaml": "yaml yml", "markdown": "md markdown mdx",
-  "go": "go golang", "c": "c h cc cpp cxx hh hpp java cs", "swift": "swift kt kts kotlin", "ruby": "rb ruby", "lua": "lua", "css": "css scss less"}.items() for ending in endings.split()}
-FILES = {*LANGUAGES, *"txt jsonl sql log lock csv html pdf env png jpg jpeg gif webp".split()}  # endings by which a bare name is a file
+  "go": "go golang", "c": "c h cc cpp cxx hh hpp java cs", "swift": "swift kt kts kotlin", "ruby": "rb ruby", "lua": "lua", "css": "css scss less", "html": "html htm xml svg vue svelte astro"}.items() for ending in endings.split()}
+FILES = {*LANGUAGES, *"txt jsonl sql log lock csv pdf env png jpg jpeg gif webp".split()}  # endings by which a bare name is a file
 @functools.lru_cache(20)
 def grammar(lang):
-  comment, string, other, words_ = GRAMMARS[lang]
-  heads = r"^#{1,6}[ \t][^\n]*" if lang == "markdown" else r"^[ \t]*\[[^\n\]]*\]+(?=[ \t]*(?:#|$))" if lang == "toml" else rf"\b(?:{'|'.join(words_.split())})\b" if words_ else r"(?!)"
-  number, call = (r"(?!)", r"(?!)") if lang == "markdown" else (r"\b\d[\w.]*", r"[\w.-]+(?=:(?:\s|$))" if lang == "yaml" else r"\w+(?=\()" + r"|\w+!(?=[(\[{ ])" * (lang == "rust"))
+  comment, string, other, words_, *own = GRAMMARS[lang]
+  heads = words_ if words_[0] in "^(" else rf"\b(?:{'|'.join(words_.split())})\b"
+  number, call = own or (DIGITS, r"\w+(?=\()")
   return re.compile(rf"(?P<dim>{comment})|(?P<string>{string})|(?P<plain>{other or '(?!)'})|(?P<keyword>{heads})|(?P<number>{number})|(?P<call>{call})", re.M)
 @keeping(200_000)
 def code(said, lang=""):
@@ -375,7 +375,7 @@ def arrives(shot, data="", sha="", why=""):
     head = base64.b64decode(data[:32])
     size = [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # one that was cut before its size has none
     shot.sha, shot.bytes, shot.size, shot.why = (sha, data, size, "") if head[:4] == b"\x89PNG" and all(size) else (sha, "", None, "isn't a PNG, so it opens outside this window")
-held_for = types.SimpleNamespace(images=60)  # seconds without being seen, from which on the terminal need not hold an image
+held_for = types.SimpleNamespace(images=60)  # seconds
 def forgets():
   """Let go of what nobody saw for a minute, in the terminal and here."""
   for n in [n for n, at in painted.items() if me.now - at > held_for.images]: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
@@ -1116,7 +1116,6 @@ class Talk:
       self.log.append(a)
       a.acts = sorted([b for b in self.acts.values() if b.by == a.name], key=lambda b: b.row)
     elif by in self.acts: self.acts[by].acts = sorted([*[b for b in self.acts[by].acts if b.name != a.name], a], key=lambda b: b.row)
-    for each in self.loose.pop(a.name, ()): self.goes(a, each)
   def says(self, s):
     """Words of the agent. Those of a program keep the key that they had while it was written."""
     if a := self.acts.get(s.by):
@@ -1329,6 +1328,7 @@ def pages(page_):
   t = talks.setdefault(page_["in"], Talk(page_["in"]))
   if not t.come: me.near = me.now  # what he opened shows at once
   for r in page_["rows"]: guarded("furb", "a row", t.hear, r); emit("row", t, r)
+  for name in {*t.loose} & {*t.acts}: [guarded("furb", "a row", t.goes, t.acts[name], r) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page, and its first rows too
   if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)  # an older page comes after a newer one
   t.ordered = len(t.log)
   t.whole = t.whole or page_.get("first", False)
@@ -1404,13 +1404,13 @@ def settled():
   return rows[:at], [*map(key_of, rows[:at])], rows[at:]
 def last_rows(): return [x for each in settled()[2] for x in (show("spread", each) if isinstance(each, Act) else [each])]  # with each word that came since
 def page(): return [*settled()[0], *last_rows()]
-def key_of(each): return each[0].key if isinstance(each, list) else each.key
-def on_page(key_): return next((row_ for row_ in page() if any(s.key == key_ for s in (row_ if isinstance(row_, list) else [row_]))), None)
+def in_row(row_): return row_ if isinstance(row_, list) else [row_]
+def key_of(each): return in_row(each)[0].key
+def on_page(key_): return next((row_ for row_ in page() if any(s.key == key_ for s in in_row(row_))), None)
 def page_keys(): return [*settled()[1], *map(key_of, last_rows())]
 
 # What a person writes behind a slash.
 
-def lacks_(c, needs): return f"/{c['name']} needs {' and '.join(needs)}: {c['about']}"
 def as_call(c, rest):
   """A command of a session as the program that it is, and the words that it still needs."""
   every = {w["name"]: w for w in c.get("words", [])}

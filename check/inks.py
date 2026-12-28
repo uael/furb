@@ -7,7 +7,7 @@ import ast, collections, functools, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
 WINDOW = root / "crates/furb-client/widgets/window.py"
-NAMES = {"TRIPLED", "SLASHED", "QUOTED", "GRAMMARS", "LANGUAGES", "changed", "grammar", "code", "keeping"}
+NAMES = {"TRIPLED", "SLASHED", "QUOTED", "DIGITS", "GRAMMARS", "LANGUAGES", "changed", "grammar", "code", "keeping"}
 SAMPLES = [  # a text, its language, and each piece that has a color of its own
   ("fn a<'a>(x: &'a str) -> char { 'b' } // it's", "rs", "fn keyword|'b' string|// it's dim"),
   ('r#"a " // b"# /* a /* b */ c */ let', "rust", 'r#"a " // b"# string|/* a /* b */ c */ dim|let keyword'),
@@ -23,6 +23,7 @@ SAMPLES = [  # a text, its language, and each piece that has a color of its own
   ('let a = """\n"b"\n""" // c', "swift", 'let keyword|"""\n"b"\n""" string|// c dim'),
   ("def a = :end # b", "rb", "def keyword|# b dim"),
   ("a { color: #fff } /* b */", "css", "/* b */ dim"),
+  ("<a b='c'>it's 1</a>", "html", "a keyword|b call|'c' string|/a keyword"),
   ("def a(): '# b' # c", "py", "def keyword|a call|'# b' string|# c dim"),
   ("local a = [[x\n-- y]] -- c\n--[[ d\ne ]] f(1)", "lua", "local keyword|[[x\n-- y]] string|-- c dim|--[[ d\ne ]] dim|f call|1 number"),
   ("fn // a", "nobody", ""),

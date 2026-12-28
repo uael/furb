@@ -5,7 +5,7 @@ def is_his(each):
   if isinstance(each, Said) and each.sort in CONTROLS: each = each.talk.acts.get(each.by)
   return (is_a("run", each) or is_a("talk", each)) and each.who == me.who
 def speaks(each): return isinstance(each, Said) and each.writes
-def born(each): return (each[0] if isinstance(each, list) else each).row
+def born(each): return in_row(each)[0].row
 def says_it(each): return is_a("talk", each) and not is_his(each)
 def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
 new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the settled rows that begins which he has not seen, since a turn of the wheel asks six times
@@ -88,8 +88,9 @@ def with_line(key_, node): return column("", text(("new ", "accent"), rest=("─
 def _(_): sight.place = None; news.__dict__.update(NEWS)
 @on("laid")
 def _(*_):
-  if not news.live: return
-  news.first, news.live = "", False
+  if not news.live: return  # a page of its own stands there
+  sight.hold, sight.to, sight.place = "", False, (place.key, place.skip)
+  settles(); news.first, news.live = "", False
   if view.talk.come and page(): news.opens = False
   looked()
 

@@ -526,7 +526,7 @@ impl Painter {
       let line = lines.get(y).map_or(&[][..], |line| clip(line, wide));
       self.lay((0, y), line.iter().copied().chain(repeat_n(gap, wide - span(line))));
     }
-    if let [from, size, of] = bar && of.size() > 0 {
+    if let [from, size, of] = bar && of.size() > size.size() {
       let (style, on, tall, of) = (self.look("line aside"), place(&mut self.names, "bar"), self.ids.len(), of.size());
       let long = size.size().saturating_mul(tall).div_ceil(of).max(2);
       let from = (from.size().saturating_mul(tall) / of).min(tall.saturating_sub(long));

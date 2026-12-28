@@ -33,7 +33,7 @@ def laid_out():
     else: shown_ += sign
   return shown_, inks_, [*at, len(shown_)]
 @on("joins")
-def joins(early_):
+def _(early_):
   """What he wrote before his kept draft stood goes on in it at its caret."""
   if (was := early_.get("draft")) and was != dict(draft):
     n, draft.things = len(draft.things), [*draft.things, *was["things"]]
@@ -379,7 +379,7 @@ def chosen(q):
   if said or along: empties()
   answers(q, value, said)
   if along: send("say", q.talk.id, text=along, about=f"{short(unmarked(q.text), 60)} {told(value)}")
-def asked_here(): return next((q for q in on_card()[:1] if has_keys(q)), None)  # the one on the card, once his keys answer it
+def asked_here(): return next(filter(has_keys, on_card()[:1]), None)  # the one on the card, once his keys answer it
 def lit(q): return stands_at(q) if gives(q) == "answer" else -1
 @draws("aims")
 def aims(below=None, q=None):
@@ -566,7 +566,7 @@ def why_not(line):
     if why := is_off(name) or "".join(show("brings", name) or []): return why
     near_ = OLDER[name] if command_of(OLDER.get(name)) else next(iter(difflib.get_close_matches(name, [c["name"] for c in all_commands()], 1)), "")
     return (f"no command is named /{name}" + f". Did you mean /{near_}?" * bool(near_)) if commands() else ""  # the session told none yet
-  if needs := as_call(c, rest)[1]: return lacks_(c, needs)
+  if needs := as_call(c, rest)[1]: return f"/{c['name']} needs {' and '.join(needs)}: {c['about']}"
   if name == "stop" and not at_work() and not running(): return "nothing is running here"
   for w, said_ in zip(c["words"], rest.split()):
     does_ = {"run": "runs", "held": "is paused"}.get(w.get("type"))
@@ -584,7 +584,7 @@ def runs_it(to):
   keeps(f"/run {whole().strip()}")
   empties()
   if to: [run(said.strip(), id, lambda _, why: why and notice(f"failed in {to['name']}: {why}", "bad", 30)) for id in to["says"]]; return notice(f"runs in {to['name']}")
-  place.key, place.skip = "", 0
+  to_end()
   run(said.strip())
 @on("not taken")
 def _(line_, why):
@@ -789,18 +789,20 @@ def standing(below):
     word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"
     return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()
-  if how == "asks": return [("Waiting", "dim"), ago(at), ("  for an answer you put off", "dim")]
+  if how == "asks": return [("Waiting", "dim"), ago(at), ("  for your answer", "dim")]
   if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]  # why stands in the talk
-  if how == "waits": dry = dry_in(view.talk); return [("Waiting", "warn" if dry else "dim"), ago(at), (f"  {'for ' * (why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and not dry and (me.width >= 80 or not place.key) else "", "dim")]
+  if how == "waits":
+    if dry_in(view.talk): return [("Waiting", "warn"), ago(at)]
+    runs_ = getattr(awaited(view.talk), "kind", "") == "bash"
+    return [("Running" if runs_ else "Waiting", "dim"), ago(at), (f"  {'for ' * (not runs_ and why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
   word_ = "Preparing" if not goes_ else "Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working"
   return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
 
-TIME = re.compile(r" (\d[\w ]*)?")
 def hints(those, stands_=()):
   """The keys that do something now, as many as fit, and always the way out."""
   size = lambda k: len(keyed(k[0])) + len(k[1]) + 4
   parted = [p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]  # what is a button of its own has room before it
-  time_ = next((p[0] for p in parted if p[1] == "faint" and TIME.fullmatch(p[0])), " " * 9)  # it has a place, so no key moves as it grows
+  time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # it has a place, so no key moves as it grows
   left, ends = [("  ", ""), *[*parted, (" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]
   room_, those = within() - 2 - sum(map(size, ends)), those[:len(those) - len(ends)]
   if me.width < 80 and sum(map(size, those[:1])) > room_ - measured(left): left = left[:1]  # what he can do goes first
@@ -840,7 +842,7 @@ for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " "
 # What he seeks in the talk.
 
 def words_of(row_):
-  return "\n".join(f"{whole_of(s)}\n{s.more and whole_of(s, 'more')}" if isinstance(s, Said) else "\n".join([s.code, s.printed, *[w for b in s.acts for w in (*b.words[:3], b.value) if isinstance(w, str) and w not in s.code]]) for s in (row_ if isinstance(row_, list) else [row_]))
+  return "\n".join(f"{whole_of(s)}\n{s.more and whole_of(s, 'more')}" if isinstance(s, Said) else "\n".join([s.code, s.printed, *[w for b in s.acts for w in (*b.words[:3], b.value) if isinstance(w, str) and w not in s.code]]) for s in in_row(row_))
 def misses(word): sight.none = f"nothing {word}" if sight.hit else f"no match for “{short(sight.seek, me.width // 4)}”"
 def shows_hit(key_, n): sight.hit, sight.to = (key_, n), True; counts()
 def counts():
@@ -857,7 +859,7 @@ def find(step):
   if key_ and 0 <= (n := min(n, me.hits - 1) + step) < me.hits: return shows_hit(key_, n)
   at = nth([*map(key_of, rows)], key_, len(rows))
   for row_ in rows[:at][::-1] if step > 0 else rows[at + 1:]:
-    those, has = row_ if isinstance(row_, list) else [row_], sought in words_of(row_).lower()
+    those, has = in_row(row_), sought in words_of(row_).lower()
     if me.linked and any(isinstance(s, Said) and s.left for s in those): sight.none, sight.waits = "searching further back", step; return
     if not has: continue
     for a in those:  # what he seeks stands open
