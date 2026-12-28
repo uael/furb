@@ -77,6 +77,13 @@ install() {
   fi
   if [ "$before" = "$DATA/$NEW" ]; then echo "furb ${NEW%-*} stands here already, and it is the one of this release"
   elif [ -n "$before" ]; then
+    kits=${FURB_HOME:-$HOME/.furb/home}/kits  # the kit that asks Claude had another name up to 0.5.0
+    if grep -qs uael/furb-subscription "$kits/subscription/.git/config" && [ ! -e "$kits/claude-cli" ]; then
+      mv "$kits/subscription" "$kits/claude-cli"; git -C "$kits/claude-cli" remote set-url origin https://github.com/uael/furb-claude-cli || :
+      for file in "$kits/../furb.toml" "$kits"/../projects/*/furb.toml; do
+        ! grep -qs 'kits\.subscription' "$file" || { rest=$(sed 's/^\( *\[*kits\.\)subscription\([].]\)/\1claude-cli\2/' "$file"); printf '%s\n' "$rest" > "$file"; }  # into the file that stands, which can be a link
+      done
+    fi
     "$LINK" restart > /dev/null 2>&1 || :  # what runs goes on in the newer one
     used=$({ ls -l /proc/[0-9]*/exe || :; /usr/sbin/lsof -c furb -a -d txt -Fn || :; } 2> /dev/null)  # a daemon of another FURB_HOME begins no reply without its files
     for one in "$DATA"/*/; do case "$DATA/$NEW/ $before/ $used" in *"$one"*) ;; *) rm -rf "$one" ;; esac; done  # that of a moment ago stays for what is open
