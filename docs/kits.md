@@ -23,7 +23,7 @@ Type `/kits` to find, install or turn off a kit, and `/update` to get what is ne
 | Images | Lets the agent see your screenshots, photos and drawings. |
 | Import | Brings in your setup from Claude Code, Cursor and others. It takes rules, MCP servers and whole sessions. Type /import. |
 | Starters | Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account. |
-| Kit store | Finds, installs and updates kits from GitHub. Official ones come at once. For any other, you read what it can do before you say yes. An update keeps your own changes. |
+| Kit store | Finds, installs and updates kits from GitHub. The official ones go in at once. For any other, you read what it can do before you say yes. An update keeps your own changes. |
 | Your phone | Opens your sessions on your phone or another computer. It goes over your own Tailscale network. Nothing runs until you type /remote. |
 
 ## Your code
