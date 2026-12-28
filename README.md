@@ -12,9 +12,9 @@
 
 Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can change your code, run the tests, send the change to two reviewers and wait for their answers.
 
-<img src="docs/window.webp" width="900" alt="A session in furb. The request is to add vouchers to a small shop. The model writes a program, and its first lines run while the rest is still coming: two files change, the tests pass, and two other agents review the change.">
+<img src="docs/window.webp" width="900" alt="A session in furb. The request is to add vouchers to a small shop. The model answers with one program, whose first lines run while the rest is still coming: two files change, the tests pass, and two other agents review the change.">
 
-*Recorded with Claude Sonnet and shown at its original speed: 29 seconds. The $0.04 in the corner doesn't include the two reviewers.*
+*Recorded with Claude Sonnet and shown at its original speed. It took 38 seconds and cost $0.09 at list price, including the two reviewers.*
 
 ## Install
 
@@ -35,19 +35,20 @@ The request in the recording was to add vouchers to a small shop, test three edg
 
 ```python
 t = await read("shop/basket.py")
-await write(t.replace("...", "..."))
-u = await read("tests/test_basket.py")
-await write(u.append("..."))
-out = await bash("python3 -m unittest discover ...")
-print(out)
-brief = "In ~/shop, review the uncommitted change ... {}"
+t = t.replace("...", "...")
+await write(t)
+tt = await read("tests/test_basket.py")
+await write(tt.append("..."))
+print(await bash("python3 -m unittest -v 2>&1; git diff --stat"))
+base = "Review the uncommitted change in {} ...".format(me.cwd)
 money, readable = await asyncio.gather(
-    consult(str, brief.format("money bugs: rounding, boundaries, floats ...")),
-    consult(str, brief.format("readability: names, docstrings, tests")))
-print("MONEY:", money); print("READABILITY:", readable)
+    consult(str, base + "Look only for money bugs: rounding, thresholds, ..."),
+    consult(str, base + "Look only at readability: names, docstrings, tests. ..."))
+print("MONEY:", money)
+print("READABILITY:", readable)
 ```
 
-Each `consult` starts another agent and returns its answer. The shop code had already changed while Sonnet was still writing the tests for it. Then the tests ran and both reviewers started, and the program waited for them without another request to Sonnet. One reviewer found two cases that had no test, so Sonnet's next reply added them.
+Each `consult` starts another agent and returns its answer. The shop code had already changed while Sonnet was still writing the tests for it, and the tests had passed before Sonnet finished writing to the reviewers. The program then waited for both answers without another request to Sonnet. One reviewer suggested another case for a test, and Sonnet's next reply added it.
 
 A model with tool calls can send several at once, or chain commands in one shell line. But when the next step depends on what a file holds or what another agent says, the result goes back to the model first. In furb that result is a Python value. The program can test it with an `if`, loop over it or pass it to another agent, and the model reads only what gets printed. Variables and functions are saved too, so a later reply can use them, even after a restart.
 
