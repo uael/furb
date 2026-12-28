@@ -1,6 +1,6 @@
 r"""What makers do wrong, played: a stand-in for each service, and what ask.py makes of it.
 
-check.py [NAME ..]             the plays that begin so, or all. With --plant, or with no word, also each planted fault, which its play has to see
+check.py [NAME ..]             the plays that begin so, or all. With --plant, or with no word, also each planted fault, which its play has to see, or with --once whether its place stands
 check.py home a="SCRIPT" b=    puts such accounts of check/maker into $FURB_HOME, for a play of the whole furb. `login` is that of this machine
 
 A script has a line for each reply of its account, and with none left it writes say("NAME"). Behind `home` in a story `\n` ends a reply and `\\n` a line of its program. A statement runs only once the next line begins,
@@ -925,13 +925,12 @@ def planted(name, file, old, new):
   kit, folder = at + "/providers", at + "/maker"
   shutil.copytree(KIT, kit)
   shutil.copytree(os.path.dirname([*BROUGHT.values()][-1](at)["path"]), folder, ignore=shutil.ignore_patterns(".git"))
-  path = next(one + "/" + file for one in (kit, folder) if os.path.exists(one + "/" + file))
+  path = next(filter(os.path.exists, (kit + "/" + file, folder + "/" + file)))
   with open(path) as source: text = source.read()
-  with open(path, "w") as out: out.write(text.replace(old, new))
+  with open(path, "w") as out: out.write(broken := text.replace(old, new))
   try:
-    compile(text.replace(old, new), file, "exec")  # every law sees what does not even begin, so it proves none
-    laws = [one for one in PLAYS if (one + ".").startswith(name + ".")]
-    return "no law has this name" if not laws else "that place is gone: " + old if text.count(old) != 1 else None if any((judged(one, kit, folder) or "")[:9] == "Assertion" for one in laws) else "nobody saw it: " + old
+    compile(broken, file, "exec")  # every law sees what does not even begin, so it proves none
+    return "that place is gone: " + old if text.count(old) != 1 else None if "--once" in sys.argv or any((judged(one, kit, folder) or "")[:9] == "Assertion" for one in PLAYS if (one + ".").startswith(name + ".")) else "no law saw it: " + old
   except SyntaxError as no: return "%s: %s" % (no, new)
   finally: shutil.rmtree(at)
 
@@ -951,10 +950,11 @@ def lays(service, scripts):
 
 
 def main(*asked):
+  asked = tuple({*asked} - {"--once"})
   names = [one for one in PLAYS if not asked or one.startswith(asked)]
   faults = [one for one in FAULTS if not asked or "--plant" in asked and (not names or one[0].startswith(asked))]
-  with concurrent.futures.ThreadPoolExecutor(40) as pool: whys = pool.map(judged, names), pool.map(lambda one: planted(*one), faults)  # both at once, since they wait and hardly compute
-  got = [*zip(names, whys[0]), *zip(("fault " + one[0] for one in faults), whys[1])]
+  with concurrent.futures.ThreadPoolExecutor(40) as pool: whys = pool.map(judged, names), pool.map(planted, *zip(*faults))  # both at once, since they wait and hardly compute
+  got = [*zip(names + ["fault " + one[0] for one in faults], itertools.chain(*whys))]
   for name, why in got: print("RED %s: %s" % (name, why) if why else "green " + name)
   sys.exit(any(why for _, why in got) or not got and "no play begins so")
 
