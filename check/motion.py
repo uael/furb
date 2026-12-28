@@ -142,7 +142,7 @@ def opened(*programs, kit="", size="120x40", steps=()):
       yield world, world.face
     finally: world.end()
 
-def streams(kit=""):
+def streams(kit):
   """While an answer streams, text goes up alone, nothing flashes, and what is typed shows at once, also while a program is written and runs."""
   begins = f"say({parts(3, 'start')!r})"
   runs = "# slowly\n# Look at what stands here before the answer\none = await bash('sleep 0.4; echo the first command of the program is done')\n# Then look once more\nprint(await bash('sleep 0.4; echo the second command of the program is done'))"
@@ -160,7 +160,7 @@ def streams(kit=""):
     return judged("streams", frames, keys, waits(frames, typed), may=lambda down: down < 0, loose=film.loose)
 
 ENDS = "got = await bash('echo one; echo two')\nsay('All is said, in a line that is long enough to take two rows once the window is narrow, as most lines of an answer do.')"
-def resizes(kit=""):
+def resizes(kit):
   """A new size shows in one step: what it drew first is what stands when all rests."""
   with opened(ENDS, kit=kit, steps=("send go", "see/20 All is said", "see/20 Done", "type a draft", "wait 1.5")) as (world, w):
     film, took, all_, keys_ = Film(w), [], [], []
@@ -177,7 +177,7 @@ def resizes(kit=""):
       all_ += those; keys_ += keys
     return judged("resizes", all_, keys_, took, loose=film.loose)
 
-def wheels(kit=""):
+def wheels(kit):
   """The wheel moves the text its own way alone, three rows for a turn, and each turn shows at once. The input and the foot stay."""
   told, broke = [], []
   with opened(f"say({parts(99)!r})", kit=kit, steps=("send go", "see/40 Done", "key end", "see Part 99 of", "wait 1")) as (world, w):
@@ -197,7 +197,7 @@ def wheels(kit=""):
       told.append(said); broke += bad
   return "\n".join(told), broke
 
-def hovers(kit=""):
+def hovers(kit):
   """The pointer lights what it is on at once, and moves nothing."""
   with opened(ENDS, kit=kit, steps=("send go", "see/20 All is said", "see/20 Done", "wait 1.5")) as (world, w):
     x, y = w.at("Ran echo one")
@@ -213,7 +213,7 @@ def hovers(kit=""):
     frames, keys = film.cut()
     return judged("hovers", frames, keys, waits(frames, moved), loose=film.loose)
 
-def reads(kit=""):
+def reads(kit):
   """An answer that comes while he reads further up moves no row there. One that is taller than the screen goes up until its first row is at the top, and stays so."""
   said = lambda of: f'# slowly\nsay("""{parts(9, of)}""")'
   with opened(said("first"), said("second"), said("third"), kit=kit, size="70x28", steps=("send go", "see/20 of the first tells", "see/20 Done", "key end", "see Part 9 of the first", "send more", "see/20 of the second tells", "key end", "wheel up 9", "wait 0.5")) as (world, w):
@@ -231,28 +231,27 @@ def reads(kit=""):
     if not all(stood[next(n for n, y in enumerate(stood) if y):]) or not 0 < stood[-1] < 9: b.append("jump: the first row of the answer went off the screen, or does not stand at its top:\n" + "\n".join(frames[-1].texts))
     return "\n".join([*told, a]), broke + b
 
-def ends(kit=""):
-  """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two with one between them, on each screen."""
-  long = lambda of, many: f'say("""{parts(many, of)}""")'
+def ends(kit, size):
+  """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two with one between them."""
+  long = lambda of, many=14: f'say("""{parts(many, of)}""")'
   told, broke = [], []
-  for size, many in (("70x55", 14), ("70x28", 9), ("150x45", 20)):
-    ways = {"first": f"# slowly\ngot = await bash('echo one; sleep 4')\n{long('first', many).replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second', many)}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third', many)}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}", "last": long("last", many)}
-    with opened(f"say({parts(many, 'start')!r})", *ways.values(), kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
-      film = Film(w)
-      for way in ways:
-        for step in ("key end", "wait 0.5"): world.step(step)
-        film.cut()
-        for step in ("send more", f"see/40 Part 1 of the {way}", "wait 1", "see/40 Done", "wait 0.5"): world.step(step)
-        frames, keys = film.cut()
-        a, b = judged(f"the end of the {way} at {size}", frames, keys, [0.0], lambda down: down < 0, film.loose)
-        stood = [any(f"Part 1 of the {way}" in text for text in f.texts) for f in frames]
-        if gone := [n for n in range(stood.index(True), len(stood)) if not stood[n]]: b.append(f"jump: its first row was gone after {frames[gone[0]].at - frames[0].at:.2f} s, in {len(gone)} of {len(frames)} frames:\n" + "\n".join(filter(str.strip, frames[gone[0]].texts)))
-        # An answer that comes whole can outgrow the screen in the step in which its reply ends.
-        if len(feet := {f.texts[-1] for f, there in zip(frames, stood) if there and "Done" in f.texts[-1]}) > 1: b.append(f"flash: the foot said {feet}")
-        told.append(a); broke += [f"{way} at {size}: {one}" for one in b]
+  ways = {"first": f"# slowly\ngot = await bash('echo one; sleep 4')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}", "last": long("last")}
+  with opened(f"say({parts(14, 'start')!r})", *ways.values(), kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
+    film = Film(w)
+    for way in ways:
+      for step in ("key end", "wait 0.5"): world.step(step)
+      film.cut()
+      for step in ("send more", f"see/40 Part 1 of the {way}", "wait 1", "see/40 Done", "wait 0.5"): world.step(step)
+      frames, keys = film.cut()
+      a, b = judged(f"the end of the {way} at {size}", frames, keys, [0.0], lambda down: down < 0, film.loose)
+      stood = [any(f"Part 1 of the {way}" in text for text in f.texts) for f in frames]
+      if gone := [n for n in range(stood.index(True), len(stood)) if not stood[n]]: b.append(f"jump: its first row was gone after {frames[gone[0]].at - frames[0].at:.2f} s, in {len(gone)} of {len(frames)} frames:\n" + "\n".join(filter(str.strip, frames[gone[0]].texts)))
+      # An answer that comes whole can outgrow the screen in the step in which its reply ends.
+      if len(feet := {f.texts[-1] for f, there in zip(frames, stood) if there and "Done" in f.texts[-1]}) > 1: b.append(f"flash: the foot said {feet}")
+      told.append(a); broke += [f"{way}: {one}" for one in b]
   return "\n".join(told), broke
 
-SCENARIOS = {f.__name__: f for f in (streams, resizes, wheels, hovers, reads, ends)}
+SCENARIOS = {f.__name__: f for f in (ends, reads, streams, wheels, resizes, hovers)}  # the longest first
 GROWS = '@draws("top")\ndef grows(below): return column(below(), text("one row more")) if running() and int(me.now * 2) % 2 else below()\n'
 PLANTS = {  # each fault as the window.py of a kit, and the law that must see it
   **dict.fromkeys(("streams", "reads", "ends"), ("jump", GROWS)),  # a part above the room that comes and goes
@@ -261,20 +260,21 @@ PLANTS = {  # each fault as the window.py of a kit, and the law that must see it
   "hovers": ("flash", '@draws("foot")\ndef blinks(below):\n  again(0.1); n = int(me.now * 10) % 4\n  return text("") if n == 1 else text("something else that stands there for a moment") if n == 2 else below()\n'),
 }
 
-def plays(name, kit=""):
-  try: return SCENARIOS[name](kit)
+def plays(name, kit="", *size):
+  try: return SCENARIOS[name](kit, *size)
   except (play.Red, OSError) as why: return f"{name} fell", [f"red: {why}"]
 
 def main(words):
   control, names = "--control" in words, [one for one in words if one[0] != "-"] or [*SCENARIOS]
-  with concurrent.futures.ProcessPoolExecutor(2) as pool: got = [*pool.map(plays, names, [PLANTS[name][1] if control else "" for name in names])]
+  with concurrent.futures.ProcessPoolExecutor(4) as pool: films = [(PLANTS[name][0], pool.submit(plays, name, PLANTS[name][1] if control else "", *size)) for name in names for size in ((("150x45",), ("70x55",), ("70x28",)) if name == "ends" else [()])]
   bad = 0
-  for name, (said, broken) in zip(names, got):
-    law = PLANTS[name][0]
+  for law, film in films:
+    said, broken = film.result()
     seen = [one for one in broken if law + ": " in one]
     print(said)
     if control: print(f"  {law} sees what was planted: {seen[0][:140]}" if seen else f"  NOT SEEN by {law}, what was planted: {broken}")
-    else: print(*(f"RED {one}" for one in broken), sep="\n", end="\n" * bool(broken))
+    else:
+      for one in broken: print("RED", one)
     bad += not seen if control else bool(broken)
   return bool(bad)
 
