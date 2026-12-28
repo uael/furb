@@ -23,7 +23,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `apps/` | furb with the parts of each system, in Swift: what the Mac and the iPhone share, and the app for the Mac | `apps/AGENTS.md` |
 | `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model |
 | `check/`, `.github/` | the bounds, the stories, what plays them with the model `check/scripted/`, and the runs at GitHub | `check/stories.toml` |
-| `release/` | the archives, the line that installs one, what tries both, and what brings a commit into your furb | `.github/workflows/release.yml` |
+| `release/` | the archives, the line that installs one, and what tries both | `.github/workflows/release.yml` |
 | `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` |
 
 Each part has one owner, for good. The pages of the owners alone say who has what, `print(await crew())` shows them, and the longest place counts.
@@ -53,7 +53,6 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 | try a kit with no build, and play its laws | `check/kit.py` and the `check.py` of the kit, as `kits/README.md` says. With no name it plays the laws that your open change touches, each with its fault, and with `--all` all |
 | see whether each page names only what there is | `python3 -B docs/check.py` |
 | see what each part holds beside its bound | `uv run -q check/bounds.py` |
-| have what is committed in the furb that you work in | nothing: each commit that is green at GitHub comes by itself within minutes, and that of a kit in a repository of its own with the next one. Only a trial of what lies open takes `uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py --open` |
 | try furb without touching the one that you work in, whatever you do there | `python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'`: nothing outside can be changed, and all that began there ends with it. Never set a `HOME` by hand |
 
 ## What no check can hold for you
