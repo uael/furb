@@ -193,8 +193,8 @@ def sweeps(*those):
   rows = [row.split(None, 2) for row in subprocess.run(["ps", *(["-axEww"] if sys.platform == "darwin" else ["axeww"]), "-o", "pid=,ppid=,command="], capture_output=True, text=True, errors="replace").stdout.splitlines()]
   ours = {pid for pid, _, *said in rows if said and any(str(at) in said[0] for at in those)} - {str(os.getpid())}
   while more := {pid for pid, by, *_ in rows if by in ours} - ours: ours |= more
-  for pid in ours:
-    with contextlib.suppress(OSError): os.kill(int(pid), signal.SIGKILL)
+  for pid, sign in [(pid, sign) for sign in (signal.SIGSTOP, signal.SIGKILL) for pid in ours]:  # all stand still first, else a shell goes on behind the `sleep` that ended before it
+    with contextlib.suppress(OSError): os.kill(int(pid), sign)
   return bool(ours)
 
 def clears(at):
