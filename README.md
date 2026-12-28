@@ -1,61 +1,85 @@
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/mark-dark.svg"><img src="docs/mark.svg" width="72" alt="The mark of furb"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/mark-dark.svg"><img src="docs/mark.svg" width="72" alt="The furb logo"></picture>
 
 # furb
 
-**A coding agent with no tool calls. Each reply of the model is a Python program, which runs while the model is still writing it. The same programs can change furb itself: ask for a new command or a new row in its window, and it is there in the session that you have open.**
+**A coding agent that replies in Python**
 
-It works without asking for approval: [read this before you install it](#install).
-
-[Install](#install) · [The first hour](docs/start.md) · [Write a kit](kits/README.md) · [Why it is so](docs/design.md) · [AGPL-3.0](LICENSE)
-
-<img src="docs/window.webp" width="900" alt="A film of the window of furb. A person asks for vouchers in a small shop, with three edge cases and two agents as reviewers. The model writes a program, and its lines run while more of them come: two files change, the tests pass, both agents work at the right, and the answer says what they found.">
-
-*One real run with Claude Sonnet, at its real speed: 29 seconds from the question to the answer, for $0.04. One reply changes both files, runs the tests, begins the two reviewers and waits for them.*
+[Install](#install) · [Getting started](docs/start.md) · [Kits](kits/README.md) · [Design](docs/design.md)
 
 </div>
 
-You say:
+Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can change your code, run the tests, send the change to two reviewers and wait for their answers.
 
-> Give each changed file an agent of its own to review and fix, until every test passes.
+<img src="docs/window.webp" width="900" alt="A session in furb. The request is to add vouchers to a small shop. The model writes a program, and its first lines run while the rest is still coming: two files change, the tests pass, and two other agents review the change.">
 
-Claude Sonnet wrote this once it knew which files had changed. Its words to the agents are cut short here, and nothing else is changed:
+*Recorded with Claude Sonnet and shown at its original speed: 29 seconds. The $0.04 in the corner doesn't include the two reviewers.*
 
-```python
-async def own(file):
-    name = await start_agent(file.removesuffix(".py"))
-    return await ask(str, f"""Review and fix {file} [...]
-Answer with a short report: what was wrong, what you changed, and anything doubtful you left alone.""", name)
+## Install
 
-files_changed = ["cart.py", "invoice.py", "stock.py"]
-reports = await asyncio.gather(*map(own, files_changed))
-for f, rep in zip(files_changed, reports): print(f"== {f}\n{rep}")
-print(await bash("python3 -m unittest test_shop 2>&1; git status --short; git diff", ok=None))
+```sh
+curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
-That is one reply. The program waits for three agents, collects what they say and runs the tests, and only then does the model read anything: the reports and the result together.
+This works on Macs with Apple silicon, on Linux, and on Windows with WSL 2. The script checks the SHA-256 of what it downloads, installs into your home folder and needs no root. You can [read it](release/install.sh) first. Once it's installed, open a new terminal, go to your project and run `furb`.
 
-## What is different
+Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any OpenAI-compatible API. Local models from Ollama, LM Studio and llama.cpp are already listed there. Claude works through [a separate kit, with a catch](#claude).
 
-| | What the model writes | When it runs |
+> [!WARNING]
+> **furb runs commands without asking you first.** It's built to keep working while you're away, which it couldn't do if it stopped to ask before every command. Everything runs as your user, and nothing in furb stops a harmful command. If you're unsure, start in a container or a VM. You can also add [furb-guard](https://github.com/uael/furb-guard), which waits for your yes before commands such as `git push` and `sudo`.
+
+## What a reply looks like
+
+The request in the recording was to add vouchers to a small shop, test three edge cases and have two agents review the code. Once Sonnet had read the files, it sent this program. The edits and the long strings are cut short here:
+
+```python
+t = await read("shop/basket.py")
+await write(t.replace("...", "..."))
+u = await read("tests/test_basket.py")
+await write(u.append("..."))
+out = await bash("python3 -m unittest discover ...")
+print(out)
+brief = "In ~/shop, review the uncommitted change ... {}"
+money, readable = await asyncio.gather(
+    consult(str, brief.format("money bugs: rounding, boundaries, floats ...")),
+    consult(str, brief.format("readability: names, docstrings, tests")))
+print("MONEY:", money); print("READABILITY:", readable)
+```
+
+Each `consult` starts another agent and returns its answer. The shop code had already changed while Sonnet was still writing the tests for it. Then the tests ran and both reviewers started, and the program waited for them without another request to Sonnet. One reviewer found two cases that had no test, so Sonnet's next reply added them.
+
+A model with tool calls can send several at once, or chain commands in one shell line. But when the next step depends on what a file holds or what another agent says, the result goes back to the model first. In furb that result is a Python value. The program can test it with an `if`, loop over it or pass it to another agent, and the model reads only what gets printed. Variables and functions are saved too, so a later reply can use them, even after a restart.
+
+## How it differs from Pi, Claude Code and code modes
+
+| | The model sends | It runs |
 |---|---|---|
-| Tool calls, as in Claude Code, Codex and Pi | the name of a tool and its arguments | after the call is complete, and each result goes back to the model |
-| A code mode | a script, as the input of one tool | after the script is complete |
-| **furb** | **only the program, with no text around it** | **each statement as soon as it is written, in a Python that stays** |
+| Claude Code, Codex, Pi | tool calls | when a call is complete |
+| Code modes | a script, as the input of a tool | in most of them, when the script is complete |
+| **furb** | **a program and nothing else** | **statement by statement, while it's being written** |
 
-- **Work begins before the reply ends.** The tests run while the model still writes what to do with their result.
-- **Everything is a value in one language**: the output of a command, the answer of another agent as a `bool` or a list, what you chose when it asked you. The model puts an `if` or a loop around them where others need another round. It helps most when a job has many similar parts.
-- **Variables and functions stay.** The memory of its Python lies in a file. So what the model bound an hour ago is there tomorrow, and a program that waits for a command goes on after a restart of furb. A check kills furb at random moments in the middle of such work, and fails when a command ran twice or a result is lost.
-- **You can read all of it.** What a model reads at its start is [the source of the engine](crates/furb-agent/text/engine.py) that runs its replies, without its comments, and a few lines for each kit. The first request of a new session has some 6,000 tokens, counted with `o200k_base`. Your own `AGENTS.md` and skills come on top, and the window shows what each part takes.
+Related work: in [CodeAct](https://arxiv.org/abs/2402.01030) a model acts through code instead of JSON, and [Eager](https://arxiv.org/abs/2604.00491) runs that code while the model is generating it.
 
-That a model acts better in code than in JSON is not our idea: [CodeAct](https://arxiv.org/abs/2402.01030) showed it in 2024.
+A new session starts with about 6,000 tokens of context, and you can read all of it: [the source of the engine](crates/furb-agent/text/engine.py) that runs the replies, plus a few lines for each kit.
 
-## It extends itself
+If you depend on hooks, or you're on Windows without WSL, Claude Code is the better choice today.
+
+## Numbers
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg"><img src="docs/measured.svg" width="600" alt="Claude Sonnet 5.6: furb solved 9 of 10 for $0.49 a task, with 10 requests, Claude Code solved 8 of 10 for $0.80 a task, with 13 requests, Pi solved 9 of 10 for $0.60 a task, with 10 requests. Claude Opus 5.6: furb solved 7 of 10 for $1.31 a task, with 12 requests, Claude Code solved 8 of 10 for $1.99 a task, with 14 requests, Pi solved 4 of 10 for $1.68 a task, with 8 requests. GPT-6.3 Astra: furb solved 8 of 10 for $0.88 a task, with 27 requests, Codex solved 8 of 10 for $1.55 a task, with 43 requests."></picture>
+
+These are averages over ten feature requests from [DeepSWE](https://github.com/datacurve-ai/deep-swe), each in a different open source repository. Costs are at list price. The tasks were chosen before the first run, every agent had one try per task at medium effort, and hidden tests decided whether a task was solved.
+
+On these tasks furb cost 34 to 43% less than Claude Code and Codex, and 19 to 22% less than Pi. Ten tasks are too few to say which agent solves more. With Opus, five of Pi's runs hit the 30-minute limit. The Claude runs of furb used a build older than 0.5.0.
+
+## Extending furb
 
 > Keep the result of the tests in the top row of my window, and run them again by yourself after each file that you change.
 
-No setting does that. The model writes a *kit*: a folder with a little Python that adds a command, a part of the window, or something that the agent does by itself from then on. Claude Sonnet did it in two and a half minutes, the first time that it saw furb, and the open window showed `tests: 4 passed` with no restart. This is all that draws it:
+There's no setting for that. Ask for it, and the model writes a kit, which is a folder with a little Python in it. The new row appears in the session you have open. This one took Sonnet two and a half minutes.
+
+<details><summary>The code that draws the row</summary>
 
 ```python
 @draws("top")
@@ -67,81 +91,39 @@ def top(below):
   return row(column(below(), grow=True), text(("  " + said, ink), w=wide, cut=True))
 ```
 
-A kit is there in all your projects, and `/kits` turns each one on or off. More kits stand in repositories of their own, such as a browser, your voice and git: `/store` lists them, and Enter installs one. A kit runs as your user too, so install only what you trust. The models, the agents and the skills of furb are kits too, which you can read or replace. When one fails, a line in the window says so, and all else goes on.
+</details>
 
-## Measured
+A kit can add a command, change the window, or give the agent something to do on its own. `/store` installs more of them, for example [a browser](https://github.com/uael/furb-browser), [your MCP servers](https://github.com/uael/furb-mcp), [voice](https://github.com/uael/furb-voice) and [rewind](https://github.com/uael/furb-rewind), which restores the conversation and your files to how they were before any message you pick. You can also [write one yourself](kits/README.md).
 
-Ten feature requests in ten open source repositories, from [DeepSWE](https://github.com/datacurve-ai/deep-swe), chosen before the first run and judged by tests that the agent never saw. One try each at medium effort, with averages per task at list price:
+## Restarts, crashes and long sessions
 
-| Model | Agent | Solved | Cost | Replies | Minutes |
-|---|---|---|---|---|---|
-| Claude Sonnet 5.6 | furb | 9 of 10 | $0.49 | 10 | 7.1 |
-| | Claude Code | 8 of 10 | $0.80 | 13 | 8.1 |
-| Claude Opus 5.6 | furb | 7 of 10 | $1.31 | 12 | 18.3 |
-| | Claude Code | 8 of 10 | $1.99 | 14 | 20.0 |
-| GPT-6.3 Astra | furb 0.5.0 | 8 of 10 | $0.88 | 27 | 4.3 |
-| | Codex | 8 of 10 | $1.55 | 43 | 8.4 |
+Every command runs in a process of its own, so it goes on when furb stops. You can close the window, update furb or even kill it, and the session picks up its running commands when you start furb again. If the whole machine crashes, you still have your messages, your variables and every finished result. furb tells the model which command was cut off and doesn't start it again on its own.
 
-Ten tasks are too few to say which one solves more, and the logs of these runs are not public. The row of furb 0.5.0 is what you install. The two rows of furb above it are builds of December 2026 from before its core was written anew and made smaller, and were not played again yet.
+If a program fails halfway, what it did so far stays done, as with any script. The model reads the error and carries on from there.
 
-## What a session survives
+You can write while it works, and it takes your message into account. Esc twice stops everything. Files that it already changed stay changed, and `git diff` shows them.
 
-| When | What happens |
-|---|---|
-| You change your mind | Write while it works, and it goes on with your words. `■ stop` ends one command with the program that waits for it, Esc twice ends all. A file that it changed stays changed, so `git diff` is your way back |
-| A program fails half way | What ran stays done, as in any script. The model reads the error with all that came before it, and goes on from there |
-| You close the window | It asks whether the work goes on, ends, or pauses, where a command that runs still comes to its end. `furb` in the same folder shows it again |
-| furb is killed, or updated while it works | Commands keep running, and the session takes them up again |
-| The machine goes down | What was said, the variables and each finished result are kept. The agent hears which command was cut, and none begins again by itself |
-| The log of a session is damaged | It goes on from a second copy, about a minute old at most, and says what it no longer knows. The damaged one stays beside it |
-| The context fills up | The agent chooses what of it stays, and the rest goes. Its variables stay |
+When the context fills up, the agent picks what to keep. Its variables are kept either way.
 
-## Install
-
-> [!WARNING]
-> **furb runs every command as your user, and asks for no approval.** So it goes on while you are away. Nothing in it can stop a program that means harm. For code that you do not trust, or to be sure, run furb in a container or a virtual machine that holds only what it may touch.
+## Scripts and servers
 
 ```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+furb begin review
+git diff | furb ask review "Find the worst problem in this change." -
 ```
 
-It runs on Macs with Apple silicon, on Linux, and on Windows through WSL 2. The same line updates it. To uninstall it, put `-s -- --remove` behind `sh`. Your sessions stay in `~/.furb` until you delete them.
+`furb ask` prints only the answer, so it fits into a script or a CI job. There are [clients for Python, TypeScript and Rust](docs/drive.md) too, and `furb --at my-server` opens your sessions on another machine over SSH.
 
-Then, in a new terminal:
+## Claude
 
-```sh
-cd my-project
-furb
-```
+Claude needs a separate kit, [furb-subscription](https://github.com/uael/furb-subscription), which uses the official `claude` program on your machine. If you have that program, furb offers you the kit on its first screen. It's unclear whether [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) allow this with a subscription, and Anthropic could restrict your account.
 
-`/login` connects a model: ChatGPT, OpenRouter or any service that speaks the format of OpenAI, by a subscription or by a key. A model of Ollama, LM Studio or llama.cpp on this machine is in the list by itself.
+furb reads your `CLAUDE.md` and `AGENTS.md`, and the rules, skills and commands in `.claude`. It ignores hooks and permission rules, so your deny rules don't apply here.
 
-> [!NOTE]
-> Claude comes by a kit of its own, [furb-subscription](https://github.com/uael/furb-subscription), which uses the official `claude` program. Where that is on your machine, the first screen and `/login` offer the kit: press it, read what it does, and say yes. We do not know whether [the terms of Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allow that for a subscription, and they could restrict your account.
+## Status
 
-Without a window, in a script or in CI:
+furb is young and changes often. If something doesn't work, please [open an issue](https://github.com/uael/furb/issues).
 
-```sh
-furb begin review   # a session with no window, by a name that you choose
-git diff | furb ask review "Review this change. Reply with only the worst problem." -
-```
+There's no telemetry. Your messages, the files that furb reads and the output of its commands go to the model you chose.
 
-`furb ask` waits for the answer and prints only that to stdout, `--type bool` or `--type 'list[str]'` gives it a form, and `furb --help` has the rest.
-
-`furb --at my-server` opens your sessions on another machine over `ssh`, where furb has to be installed too.
-
-**You come from Claude Code?** Your `CLAUDE.md`, `AGENTS.md`, `.claude/rules`, `.claude/skills` and `.claude/commands` are read from where they stand. What is not read: hooks and permission rules. So your deny rules do not hold here.
-
-## Read on
-
-| You want to | |
-|---|---|
-| find your way around | [The first hour](docs/start.md). In furb `/help` has each key and command, and `/config` each setting |
-| drive it from a script, or from Python, TypeScript or Rust | [Drive furb](docs/drive.md) |
-| teach furb something new | [Write a kit](kits/README.md) |
-| know why it is made so | [The decisions](docs/design.md) |
-| work on furb itself | [AGENTS.md](AGENTS.md), for people and for models |
-
-furb sends no telemetry. What leaves your machine goes to the model that you chose, such as your `AGENTS.md`, files that it reads and what commands print, or is sent by a command or a kit that you use.
-
-It is open source under [AGPL-3.0](LICENSE): use it at work, change it, host it for yourself, and what you write with it is yours. If you give a changed furb to others, or let them use it over a network, you publish your changes. A kit that you write can have [any license](LICENSE-KITS).
+> [AGPL-3.0](LICENSE). Use it at work, change it, host it for yourself. What you write with it is yours. If you give others a changed furb, or let them use it over a network, you have to publish your changes. Kits can have [any license](LICENSE-KITS).

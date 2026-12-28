@@ -64,6 +64,6 @@ if __name__ == "__main__":
   bad = [one for page in pages for one in faults(page, page.read_text())]
   bad += doubles({str(page.relative_to(root)): page.read_text() for page in pages if re.search(r"AGENTS\.md$|/\.agents/|/kits/[A-Z]+\.md$", str(page))})
   readme = (root / "README.md").read_text()
-  bad += [f"README.md: it says no more: {word}" for word in ("asks for no approval", "container") if word not in readme]
+  bad += [f"README.md: it says no more: {word}" for word in ("runs commands without asking you first", "container") if word not in readme]
   print(f"{len(pages)} pages, {len(bad)} faults", *bad, sep="\n")
   sys.exit(bool(bad))

@@ -1,4 +1,4 @@
-furb is a coding agent whose every reply is a Python program, which runs while the model is still writing it. Read [what that changes](https://github.com/uael/furb#what-is-different), then go through [the first hour](https://github.com/uael/furb/blob/main/docs/start.md).
+furb is a coding agent whose every reply is a Python program, which runs while the model is still writing it. Read [what that changes](https://github.com/uael/furb#how-it-differs-from-pi-claude-code-and-code-modes), then go through [the first hour](https://github.com/uael/furb/blob/main/docs/start.md).
 
 > [!WARNING]
 > **It runs every command as your user, and asks for no approval.** [Read this before you install it](https://github.com/uael/furb#install).
