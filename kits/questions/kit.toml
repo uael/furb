@@ -1,4 +1,5 @@
 title = "Questions"
+was = ["choose"]
 about = "Asks you on a card when an agent needs your decision. Each answer has a score. If one is clearly the best, the agent takes it, and /decisions lets you change that."
 shown = true
 

@@ -198,7 +198,7 @@ prove("kits/compact", {
   lost: [("if name in sizes and", "if 0 and"), ("<= room if", "if")],
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
-prove("kits/compact kits/skills kits/memory", {
+prove("kits/compact kits/skills kits/rules", {
   stays: [("not in on_: await skill(name, False)", "not in on_: pass"), ('t[0] = "first" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"'), ('get("read_rules"', 'get("rules"')],
   walks: [('t[1][:10] == "The skill "', "0"), (" * bool(on_)", "")],
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})

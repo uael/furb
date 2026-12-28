@@ -1,4 +1,4 @@
-"""starters in the window: what a new session offers, /onboard, /doctor and /demo."""
+"""setup in the window: what a new session offers, /onboard, /doctor and /demo."""
 FAULT = "A cart of 20 and 30 with a discount of 10 percent costs 49.90. Find out why, and repair it."
 
 def here(): return view.talk.state.get("cwd") or me.folder
@@ -7,13 +7,13 @@ def asks(name, *words_):
   def comes(got, why):
     me.did = me.now
     if why: notice(why, "bad", 30)
-  send("look", then=comes, kit="starters", name=name, words=[*words_])
+  send("look", then=comes, kit="setup", name=name, words=[*words_])
 
 def alone():
   """Whether nobody is signed in and no model answers here."""
   models, model = given("models", 60), view.talk.state.get("model", "").partition("/")[0]
   return models is not None and model not in {m["name"].partition("/")[0] for m in models} and not any(a.get("who") for a in me.accounts)
-def offers(): return [] if page() else look("starters", "offers", here(), every=60) or []
+def offers(): return [] if page() else look("setup", "offers", here(), every=60) or []
 @draws("welcome")
 def welcome(below):
   rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}", cut=True) for words_ in offers()]
@@ -40,7 +40,7 @@ def demo():
     goes_to(got["id"])
     send("say", got["id"], text=FAULT)
   keys.on = ""
-  send("look", then=laid, kit="starters", name="shop", words=[])
+  send("look", then=laid, kit="setup", name="shop", words=[])
 press("demo", tip="click to watch it for free")(lambda _: demo())
 
 class Doctor(Sheet):
@@ -53,7 +53,7 @@ class Doctor(Sheet):
     for a in me.accounts:  # one that he never asked for is no fault
       if a.get("why") and not a.get("until") and (alone() or show("account", a, 30)): adds(f"{a['of']} {a['name']}", a["why"], ("enter", "sign in", lambda a=a: (show_view("Accounts"), send("login", "", service=a["of"], name=a["name"]))))
     for name, why in show("broken").items(): adds(f"The kit {name}", why, ("enter", "turn it off", lambda name=name: off(name)), ("r", "let the agent fix it", lambda name=name, why=why: (self.ends(), emit("edited", f"Fix the kit {name} in {me.kits[name]['folder']}: {why}"))))
-    machine = look("starters", "machine")
+    machine = look("setup", "machine")
     for name, why, line in machine or []: adds(name, why, *[("enter", line, lambda line=line: run("await bash({line}, show=span())", line=line))] * bool(line))
     if me.newer: adds("A newer furb", "is installed, but this one is still running", ("enter", "restart into it", lambda: send("restart", "")))
     if made: return made
@@ -100,7 +100,7 @@ def accounts_(v, by):
   if steps.none and not alone(): v.at = "go"  # he signed in
   steps.none = alone()
   if steps.none: return "furb found no account that it can use. Sign in to one, and it answers.", [*apart, *[by[name] for name in ("at codex", "at openrouter", "at anthropic", "at") if name in by], item("", ("Or", "bold")), goes_on("Go on, and sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
-  return "furb asks the first account, and goes on to the next one when its limit is reached." + " It found Codex on this machine and uses its sign-in." * bool(look("starters", "found", every=60)), [goes_on(f"Keep these accounts {then_()}"), *[item("", ("Also on this machine", "bold")), *also] * bool(also)]
+  return "furb asks the first account, and goes on to the next one when its limit is reached." + " It found Codex on this machine and uses its sign-in." * bool(look("setup", "found", every=60)), [goes_on(f"Keep these accounts {then_()}"), *[item("", ("Also on this machine", "bold")), *also] * bool(also)]
 def model_(v, by):
   for i in by.values():  # enter takes it for new sessions too, as ctrl+s does
     if does := next((f for key_, _, f in i.does if key_ == "ctrl+s"), None): i.does = [("enter", "take it", lambda f=does: (f(), passes())), *[each for each in i.does if each[0] not in ("enter", "ctrl+s")]]

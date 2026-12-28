@@ -3,7 +3,7 @@
 def here(): return view.talk.state.get("cwd") or me.folder
 class Import(Sheet):
   def rows(self):
-    got = look("import", "found", here(), {k["key"]: k["value"] for k in me.settings if k["key"] in ("kits.memory.files", "kits.mcp.servers")})
+    got = look("import", "found", here(), {k["key"]: k["value"] for k in me.settings if k["key"] in ("kits.rules.files", "kits.mcp.servers")})
     talks_ = look("import", "sessions", here(), every=60)
     if got is None or talks_ is None: return [item("", shine("Looking for what other programs left here"))]
     made = []

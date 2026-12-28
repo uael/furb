@@ -1,4 +1,4 @@
-"""choose in the window: what speaks for each answer, its weight and look, the questions put off, and what was decided without him."""
+"""questions in the window: what speaks for each answer, its weight and look, the questions put off, and what was decided without him."""
 card = state("card", of="", read=0, anew="")  # the answer whose preview he reads, how far, and the question whose answer he changes
 parts = {}  # what of the card can be longer than its place, by name, and how high that place is
 
@@ -76,7 +76,7 @@ def linked(q):
   """Each text that a question links to stands whole below it, so he reads it where he answers."""
   made = []
   for name, path in dict.fromkeys(LINKED.findall(q.text)):
-    if got := look("choose", "text", path, q.talk.state.get("cwd") or me.folder): made += ["", text((name, "dim")), text((got[1], "warn")) if got[1] else markdown(f"```diff\n{got[0]}\n```" if path.endswith(("diff", "patch")) else got[0])]
+    if got := look("questions", "text", path, q.talk.state.get("cwd") or me.folder): made += ["", text((name, "dim")), text((got[1], "warn")) if got[1] else markdown(f"```diff\n{got[0]}\n```" if path.endswith(("diff", "patch")) else got[0])]
   return made
 def one_height(those, wide):
   """The rows that each image of one question can have, since a person compares them."""

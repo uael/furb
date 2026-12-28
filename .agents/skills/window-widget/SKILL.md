@@ -18,7 +18,7 @@ Put a fact into a row that exists before you add a row, and a row beside a part 
 - To move the page to a thing: `place = state("place")`, then `place.key, place.skip = KEY, rows below the screen`, and once more after `laid`, since a height that was never drawn is a guess.
 - A list of what your kit has, to find by a word and to turn on or off, is a `Sheet` with `over = True` and `said=` in each `item()`, as /kits: it lies over the talk and says the lit row whole below its field, so no row moves. With `room = False` too it stands between the talk and the input, as /rewind, which dims in the talk what would go. Without `over` it takes the page, and the rest of a cut row pushes those below it. Its lit row is held by the name of its `item()`, also in another group.
 - What a press opens below its row: `on=f"more {KEY}"`, with the key of the row on the page, keeps that row in place, and `folds.get(f"more {KEY}")` says whether it is open. Without it, at the end of the page, what opened lies below the screen.
-- The first page, before any word was said, draws `welcome` and no row of the talk: what must show there too, such as how far a beginning is, goes into both, as the kit `starters` does.
+- The first page, before any word was said, draws `welcome` and no row of the talk: what must show there too, such as how far a beginning is, goes into both, as the kit `setup` does.
 
 ## A widget is a function of what is known now
 

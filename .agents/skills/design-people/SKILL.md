@@ -10,7 +10,7 @@ What a line may hold stands at the head of `crates/furb-protocol/src/lib.rs`. Ho
 
 Each message says who said it, to whom it goes, and what it is about: a call, a place in a file, or nothing. The daemon writes the
 author from the connection. The sender names the reader, so people can talk without waking a model, and an agent hears that talk later as
-one block. For people and agents of several machines, and what Pi Roam and others teach, load `design-rooms`. A thread is no part of the core: the kit `discussions` groups messages by what they are about (89 for the room, 38 for threads in the core).
+one block. For people and agents of several machines, and what Pi Roam and others teach, load `design-rooms`. A thread is no part of the core: the kit `threads` groups messages by what they are about (89 for the room, 38 for threads in the core).
 
 ## The socket
 

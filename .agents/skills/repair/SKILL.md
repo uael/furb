@@ -31,7 +31,7 @@ def _same():                                                      # after: compa
   return next((n for n, (old, now) in enumerate(zip(sent, history)) if old is not now), min(len(sent), len(history)))
 ```
 
-Not `forget()` was wrong, which one would repair first. The class is one truth in two places, `copies` in the list. The walks got a law, and the line from before is its planted fault. Its brother stood in the kit memory, which noted beside the turns what a model had read.
+Not `forget()` was wrong, which one would repair first. The class is one truth in two places, `copies` in the list. The walks got a law, and the line from before is its planted fault. Its brother stood in the kit rules, which noted beside the turns what a model had read.
 
 ## The law
 

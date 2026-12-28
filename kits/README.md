@@ -4,17 +4,17 @@ A kit is a folder with a little Python that adds one thing to furb: something th
 
 | File | What goes in it |
 |---|---|
-| `kit.toml` | a `title` of up to 10 letters, `about`, one line on what the kit does, and its settings. The only file that a kit needs |
-| `agent.py` | code that runs inside each agent, next to the agent's own programs |
-| `look.py` | functions that run on the machine, such as one that asks git |
-| `window.py` | code that runs in each open window |
-| `bin/` | programs that come first in the `PATH` of each command, such as your own `rm`. They get the name of the call in `FURB_CALL` and the folder of the project in `FURB_TOP` |
+| `kit.toml` | a `title` of up to 10 letters, `about`, one line on what the kit does, and its settings. The only file that a kit needs. With a new `name`, `was = ["old"]` keeps what users set under the older one |
+| `agent.py` | code inside each agent, next to its own programs |
+| `look.py` | functions on the machine, such as one that asks git |
+| `window.py` | code in each open window |
+| `bin/` | programs that come first in the `PATH` of each command. They get the name of the call in `FURB_CALL` and the folder of the project in `FURB_TOP` |
 
 Put yours in `~/.furb/home/kits/<name>`, which an agent knows as `$FURB_HOME/kits`. It's on at once, open sessions pick up each change within seconds, and `/kits` turns it off.
 
 # In the agent
 
-Read [`engine.py`](../crates/furb-agent/text/engine.py) first, all of it: your `agent.py` can use every name in it and every module that it imports.
+Read [`engine.py`](../crates/furb-agent/text/engine.py) first, whole: your `agent.py` can use every name in it and every module that it imports.
 
 ## A complete kit
 
@@ -74,7 +74,7 @@ _again()
 
 ## What the agent reads
 
-An agent reads the docstring of the module, and the signature and docstring of each def and class that has one. A name that begins with `_` stays private to your kit. Say what a verb returns and what its name doesn't tell, in about 100 tokens for the whole kit, 1,000 at most.
+An agent reads the docstring of the module, and the signature and docstring of each def and class that has one. A name that begins with `_` stays private to your kit. Say what a verb returns and what its name doesn't tell, in about 100 tokens for the kit, 1,000 at most.
 
 At its start an agent reads one entry for your kit, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows the rest. So the docstring of the module says in one line when an agent wants the kit. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
 
@@ -83,8 +83,8 @@ At its start an agent reads one entry for your kit, `more_kits = {'watch': 'runs
 | Name | What it does |
 |---|---|
 | a def | becomes a verb for the agent and for every other kit |
-| `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, `async` or not, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py`, where it costs the agent nothing |
-| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. Empty values are left out. They run before the model is asked |
+| `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py` |
+| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. They run before the model is asked |
 | `HERE = "watched_now"` | a pattern for the lines of `FIRST` that differ between sessions on this machine. They go last, so that the rest stays in the cache |
 | `BEFORE` | a def without arguments, whose text the Compact kit adds to its question of what to keep |
 | a def named like one in `engine.py`, such as `write` | replaces it for programs. `return below["write"](path, text)` calls the one before it, and `raise Refused(why)` forbids the call. A def `call(kind, *words, **k)` gets everything before it begins, including `bash()` and replies. The name of another kit's verb is refused |
@@ -241,7 +241,7 @@ After a comma stand the arguments that your function gets behind `below`.
 | `model` | what follows the name of the model below the input |
 | `question, q, n` | the card of an open question. `q.form` is what your agent sent as `form`. Its parts are `asked, q`, the text, and `choices, q`, the answers |
 | `questions` | the questions for the user. Show one that you leave out somewhere else |
-| `on card` | what the card holds: `questions`, and before them any of your own, as in [`choose`](choose/window.py). Its `takes(value)` gets the answer, or `None` if nothing changes |
+| `on card` | what the card holds: `questions`, and before them any of your own, as in [`questions`](questions/window.py). Its `takes(value)` gets the answer, or `None` if nothing changes |
 | `gave look, b` | the right end of a call of a `look.py`, of the kit `b.words[0]`: `[("3 found", "dim")]` |
 | `call look, b` | everything that such a call returned, once it's opened |
 | `line, a, n, pieces` | line `n` of an open program: `[pieces, *widgets below it]` |

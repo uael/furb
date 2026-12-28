@@ -94,10 +94,10 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | `x = await ..` that fails | The name stays unbound, and the error bears both ends of the output | The name takes what came, and the program ends there (88) |
 | `create_task()` of a call | It is the fault of Python, `a coroutine was expected`, and the call is taken back | It gives the call, which runs already (90) |
 | A reply in words alone | `ask.py` makes it a `say()` | A fault (60): a plain question is paid twice |
-| What tells the date and the time that passed | The line of each turn, and the kit memory after an hour in which nobody spoke | The system text (0): the cache is lost |
+| What tells the date and the time that passed | The line of each turn, and the kit rules after an hour in which nobody spoke | The system text (0): the cache is lost |
 | Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one |
 
-The kit memory keeps a text only to compare the next change with it, beside the row of the past that has it, and what stands there at a new start is not told again.
+The kit rules keeps a text only to compare the next change with it, beside the row of the past that has it, and what stands there at a new start is not told again.
 
 ## The words
 

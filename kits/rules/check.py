@@ -1,4 +1,4 @@
-"""The laws of the kit memory, each with its planted fault"""
+"""The laws of the kit rules, each with its planted fault"""
 import runpy
 from unittest import mock
 from kit import prove
@@ -130,13 +130,13 @@ def rule(w):
   assert "\n-Red door. [..]\n+Tall door. [..]\n" in got
   (w.folder / "AGENTS.md").unlink()
   assert "hold no more" in w.go("@Go on")
-  look, path = runpy.run_path(w.kits["memory"] / "look.py"), str(w.folder / "more.md")
+  look, path = runpy.run_path(w.kits["rules"] / "look.py"), str(w.folder / "more.md")
   w.put(path, "")
   w.put(path + "s", "Red")
   both = dict.fromkeys([path + "s", path], [look["digest"]("Red")])
   with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert not {*both} & {*look["now"](str(w.folder), [], ["more.md"], both, {})[0]}
 
-prove("kits/memory", {
+prove("kits/rules", {
   whole: ('if "first" in running: return', "pass"),
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   holds: [("      pause(a.id)\n", ""), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],

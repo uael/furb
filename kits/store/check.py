@@ -233,7 +233,7 @@ if stands_in:
   its.chmod(0o755)
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
-prove(f"{here} {here.parent / 'choose'}", {
+prove(f"{here} {here.parent / 'questions'}", {
   installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('if hand.get()[:1] == "@": return said', ""), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
   updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),

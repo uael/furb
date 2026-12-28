@@ -1,4 +1,5 @@
 title = "Rules"
+was = ["memory"]
 about = "Gives the agent the rules in AGENTS.md and CLAUDE.md. It also tells the agent when a file that it has read changes."
 shown = true
 

@@ -1,4 +1,4 @@
-"""choose: a person decides on a card with your weights."""
+"""questions: a person decides on a card with your weights."""
 import furb
 COMMANDS = {"away": "Work on without asking me, until I write again. Each choice takes its best answer"}
 FIRST, HERE = {"away_now": lambda: me.away and f"{me.away} wants to be asked nothing now"}, "away_now"
@@ -46,7 +46,7 @@ async def _beside(id, got=None, error=None, *_):
   if not hasattr(a := calls.get(id), "his"): return
   if getattr(a, "late", 0): a.late.cancel()
   if error: return
-  tell("choose", f"His answer to “{str(a.his[0]).strip().splitlines()[0]}”: {got}")
+  tell("questions", f"His answer to “{str(a.his[0]).strip().splitlines()[0]}”: {got}")
   await asyncio.sleep(3)
   slow = [b for b in calls.values() if b.program == a.program and not b.done()]
   if a.program in running and slow and (a.exception() or a.free or not any(hasattr(b, "his") for b in slow)): tell(id, f"{a.program} still waits for {', '.join(b.id for b in slow)}, so do now what he asks for", "reply")
@@ -76,3 +76,5 @@ def _back(who, *_):
   if not me.away or who.split(" ")[0] not in (me.away, "@people"): return
   me.away, took, me.took = "", me.took, []
   if took: say("I took these without you, and /decisions takes one back:\n" + "\n".join(f"- {one}" for one in took), who.split(" ")[0])
+
+sys.modules["choose"] = types.SimpleNamespace(**globals())  # for an open card of 0.5.0

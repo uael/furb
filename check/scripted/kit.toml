@@ -1,5 +1,5 @@
 title = "Scripted model"
-about = "A model that costs nothing and does what your words say: scripted/echo runs the program between two lines ``` in them. For proofs alone: /demo of the kit starters shows furb with no account."
+about = "A model that costs nothing and does what your words say: scripted/echo runs the program between two lines ``` in them. For proofs alone: /demo of the kit setup shows furb with no account."
 
 [provider]
 program = "scripted.py"

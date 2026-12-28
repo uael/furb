@@ -1,4 +1,4 @@
-# The kit memory: the agent files of each folder
+# The kit rules: the agent files of each folder
 
 - One place has one name: `_full()` makes a whole path of what the agent wrote, and `look.py` follows links. An agent sets `me.cwd` to the folder of the session by its whole path: one did for five hours, so each file had two names, one change was told twice in a turn, and each of its writes counted as one in another project. Give a law such a `me.cwd`.
 - One look goes after the other, by a lock: of two at once the older one ended last and told that a change was taken back. A file that the agent wrote during a look is not judged by it.

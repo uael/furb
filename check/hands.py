@@ -9,7 +9,7 @@ import ast, builtins, dis, functools, itertools, json, multiprocessing, os, path
 ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().parents[1])
 Widgets = "crates/furb-client/widgets"
 Input, Views, Parts, Window, Work, Side, News, Stops, Rests = (f"{Widgets}/{name}.py" for name in ("input", "views", "widgets", "window", "work", "side", "news", "stops", "rests"))
-Choose, Context, Ways, Tips, App, Images = "kits/choose/window.py", f"{Widgets}/context.py", f"{Widgets}/ways.py", f"{Widgets}/tips.py", f"{Widgets}/parts.py", "kits/images/window.py"
+Choose, Context, Ways, Tips, App, Images = "kits/questions/window.py", f"{Widgets}/context.py", f"{Widgets}/ways.py", f"{Widgets}/tips.py", f"{Widgets}/parts.py", "kits/images/window.py"
 LAWS, compiles = [], builtins.compile
 def drawing(): return [*sorted((ROOT / Widgets).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))]  # each file that draws
 kept = functools.lru_cache(None)(compiles)  # each hand reads the same texts, but for the one that a fault changed
@@ -866,11 +866,11 @@ def inks_what_it_binds(hand):
   """What furb binds or says has the ink of a string of Python to its last line. A file, a skill and what somebody said have the colors of their own language inside the quotes."""
   h = filled(hand); said_ = '"""# Each `price`\nis in cents"""'; own = h.own
   h.gives["context"] = [h.gives["context"][0], *[part_in("first", f"{name} = {said_}") for name in ("machine", "known_models", "known_skills", "crew_pages", "known_rules['/home/ada/room/AGENTS.md']", "skills_on['tone']")],
-    *[part_in(name, f"history.append([{name!r}, {said_}])") for name in ("turn", "memory", "@ada", "main.ask7", "core@~/shop", "past", "docs/a.md", "bash9")],
+    *[part_in(name, f"history.append([{name!r}, {said_}])") for name in ("turn", "rules", "@ada", "main.ask7", "core@~/shop", "past", "docs/a.md", "bash9")],
     part_in("@bob", f"history.append(['@bob', said41 := {said_}])"), part_in("@cyd", f"history.append(['@cyd', (said52 := me.said52) and {said_}])"), part_in("first", f"history.append(['@eve', {said_}])")]
   h.state(used=21000); h.rest(); [own["said_of"](p) for p in own["parts_read"]()]; h.rest(); parts = own["parts_read"]()[2:]
   looks = {p.title: next(look for line in own["inked"]((own["said_of"](p),), p.lang) for word, look, *_ in line if "Each" in word) for p in parts}
-  assert looks["docs/a.md"] not in ("", "string") and [title for title in looks if looks[title] == "string"] == ["Machine", "Known models", "Known skills", "Crew pages", "Whose turn it is", "memory"]
+  assert looks["docs/a.md"] not in ("", "string") and [title for title in looks if looks[title] == "string"] == ["Machine", "Known models", "Known skills", "Crew pages", "Whose turn it is", "rules"]
   assert [title for title in looks if looks[title] == looks["docs/a.md"]] == ["~/room/AGENTS.md", "The skill tone", "@ada", "main.ask7", "core@~/shop", "Summary of the earlier past", "docs/a.md", "@bob", "@cyd", "@eve"]
 
 @law((Window, " view.id != ", " view.id and not "))
@@ -1186,7 +1186,7 @@ def app_words(hand):
   h.step(["draft", "/help", 5, 2]); h.key("enter"); those = str([v for k, v in h.parts().items() if k.startswith("rows ")])
   assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar"))
 
-@law((Choose, '"later", "", "key ctrl+l', '"", "'), (App, "v.none_()[2]", "[v.nothing()]"), (App, "_()\n", "_() if v.seen is None else v.seen\n"), kits=("choose", "images"))
+@law((Choose, '"later", "", "key ctrl+l', '"", "'), (App, "v.none_()[2]", "[v.nothing()]"), (App, "_()\n", "_() if v.seen is None else v.seen\n"), kits=("questions", "images"))
 def app_card(hand):
   """An app shows pictures, its card turns to each question and puts one off, and an open list takes what comes and says that furb looks."""
   h = hand(opens={"parts": True}); h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}}

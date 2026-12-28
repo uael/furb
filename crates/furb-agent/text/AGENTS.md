@@ -32,7 +32,7 @@ Each line here is paid at each reply of each agent of everybody who uses furb. L
 - Seek a new private name first, `git grep -nw _name -- crates/furb-agent kits`: a second `_news` hid the first.
 - Behind a cut the rows of a reply stand and its code is gone: `source(id)` is empty there, so that alone never says that a reply wrote nothing.
 - A timer that starts an `async def` changes its state in the callback itself: what came between that and its first line had set the state anew.
-- What computes in the product of its input, as `difflib`, uses up a step on one long table. `Text.replace()` and the kit memory take it as it is.
+- What computes in the product of its input, as `difflib`, uses up a step on one long table. `Text.replace()` and the kit rules take it as it is.
 
 ## The wall
 

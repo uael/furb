@@ -1,4 +1,4 @@
-"""What starters asks of the machine: what stands open in a folder, and what does not work."""
+"""What stands open in a folder, and what does not work on this machine."""
 import os, re, shutil, subprocess, sys
 
 BRINGS = {"brew": "brew install git", "apt-get": "sudo apt-get install -y git", "dnf": "sudo dnf install -y git", "pacman": "sudo pacman -S --noconfirm git", "apk": "sudo apk add git"}
@@ -29,7 +29,7 @@ def machine():
   return rows
 
 def comments(path, line):
-  """Make a setting that counts as not there into a comment, with all of its lines, so that nothing of the file is lost."""
+  """Make a setting that counts as not there into a comment, with all of its lines."""
   if os.path.basename(path) != "furb.toml": raise ValueError(path + " holds no settings")
   with open(path, encoding="utf-8") as file: rows = file.read().split("\n")
   n, depth = line - 1, 0
@@ -89,8 +89,8 @@ assert cost == 45, f"a cart of 20 and 30 with 10 percent off costs {cost}, and n
 print("the total is right")
 '''
 def shop():
-  """A small project with a fault in it, new at each call, for the work that /demo shows."""
-  folder = os.path.join(os.environ["FURB_HOME"], "starters", "shop")
+  """A small project with a fault, new at each call, for /demo."""
+  folder = os.path.join(os.environ["FURB_HOME"], "setup", "shop")
   shutil.rmtree(folder, ignore_errors=True)
   os.makedirs(folder)
   for name, text in ("cart.py", CART), ("test_cart.py", TEST):

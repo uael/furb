@@ -41,11 +41,11 @@ def _shows(one):
 def found(folder, held):
   """What can be taken, what was, and in words what only an agent can judge. held has the settings as they are."""
   kept, all_, at = _kept(), {}, lambda path: os.path.join(folder, path)
-  known = {_text(at(name)) for name in held["kits.memory.files"]} | {None}
+  known = {_text(at(name)) for name in held["kits.rules.files"]} | {None}
   scoped = [os.path.relpath(path, folder) for path in sorted(glob.glob(at(".cursor/rules/*.mdc")))]
   always = [path for path in scoped if re.search(r"(?m)^alwaysApply:\s*true", _text(at(path)) or "")]
   if rules := [path for path in [*RULES, *always] if _text(at(path)) not in known]:
-    all_["rules"] = {"title": "Rules in " + ", ".join(rules), "why": "Agents then read them like AGENTS.md. The files stay as they are.", "sets": {"kits.memory.files": rules}}
+    all_["rules"] = {"title": "Rules in " + ", ".join(rules), "why": "Agents then read them like AGENTS.md. The files stay as they are.", "sets": {"kits.rules.files": rules}}
   for path, key in SERVERS.items() if "kits.mcp.servers" in held else ():
     servers = _json(at(path)).get(key)
     new = {name: _server(one) for name, one in (servers if isinstance(servers, dict) else {}).items() if isinstance(one, dict) and name not in held["kits.mcp.servers"]}

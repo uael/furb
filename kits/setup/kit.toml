@@ -1,4 +1,5 @@
-title = "Starters"
+title = "Setup"
+was = ["starters"]
 about = "Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account."
 
 [provider]

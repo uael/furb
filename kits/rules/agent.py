@@ -1,4 +1,4 @@
-"""memory: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read. When a person says what holds for later work too, write it at once into the nearest of them, or into ~/.agents/AGENTS.md when it is about himself, so that he says it once."""
+"""rules: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read. When a person says what holds for later work too, write it at once into the nearest of them, or into ~/.agents/AGENTS.md when it is about himself, so that he says it once."""
 import hashlib, posixpath
 FIRST, HERE = {"known_rules": lambda: _first()}, r"known_rules(?! = {}|\['~/\.(agents|claude|codex))"
 vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
@@ -19,7 +19,7 @@ async def _rules():
 
 async def _look(rules):
   files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
-  new, changed, near, *me.places = await call("look", "memory", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files])
+  new, changed, near, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files])
   me.near.update(near)
   return new, changed
 
@@ -51,7 +51,7 @@ async def _after(id, at, reply):
   finally:
     if _unread(at, reply):
       me.waits[id] = at
-      tell("memory", f"{id} waits for the rules of its folder. It goes by itself once your next reply has run, unless that says stop({id!r})", "reply")
+      tell("rules", f"{id} waits for the rules of its folder. It goes by itself once your next reply has run, unless that says stop({id!r})", "reply")
     elif id in held: resume(id)
 
 @on("done")
@@ -98,4 +98,4 @@ async def _tells(at=""):
       if room < 0: rest.append(_short(path))
       else: tell(_short(path), rows)
       me.files[path] = changed[path], had[path][1]
-    if rest: tell("memory", f"Changed too, so read one again before you build on it: {', '.join(rest)}")
+    if rest: tell("rules", f"Changed too, so read one again before you build on it: {', '.join(rest)}")

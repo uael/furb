@@ -1,4 +1,4 @@
-"""look.py of choose: the text that a question links to."""
+"""The text that a question links to."""
 import os
 
 def text(path, folder):

@@ -1,4 +1,4 @@
-# starters: what a person meets first
+# setup: what a person meets first
 
 `window.py` can import nothing beside it, so it holds the offers, `/doctor` and `/demo`. `look.py` says what the machine and the folder say, and `demo.py` is the model of the demo. `/import` is a kit of its own.
 

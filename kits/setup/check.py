@@ -1,9 +1,9 @@
-"""What the kit starters holds, each with its planted fault. In the folder of furb: PYTHONPATH=check python kits/starters/check.py. Its stories stand in check/stories.toml"""
+"""What the kit setup holds, each with its planted fault. In the folder of furb: PYTHONPATH=check python kits/setup/check.py. Its stories stand in check/stories.toml"""
 import pathlib, subprocess
 from kit import prove
 
 def shell(w, line): subprocess.run(["bash", "-ec", line], cwd=w.folder / "p", env=w.env | {"HOME": str(w.folder)}, capture_output=True)
-def looks(w, name, *words): return w.go(f"print(await call('look', 'starters', {name!r}, {[*words]!r}))")
+def looks(w, name, *words): return w.go(f"print(await call('look', 'setup', {name!r}, {[*words]!r}))")
 GIT = "git init -qb main && git config user.email a@b.c && git config user.name Ada && echo '*' > .git/info/exclude && echo one > door.py && git add -f door.py && git commit -qm 'A door'"
 
 def first(w):

@@ -17,7 +17,7 @@ async def _comes(who, text, *_):
   finally: running.pop(name, None)
 
 async def _seen(path):
-  for _ in range(3):  # what he pasted can still be on its way from the clipboard, for which each look waits 8 seconds
+  for _ in range(3):  # a paste can still be on its way, for which each look waits 8 seconds
     try: return (await call("look", "images", "see", [path, me.cwd]))[1]
     except Refused as x: why = str(x).strip().split("\n")[-1]
   return f"this image is not there, so you do not see it. {why}"

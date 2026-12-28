@@ -51,7 +51,7 @@ def _store(*words):
   return call("bash", f"python3 -B {shlex.quote(folder + '/store.py')} {shlex.join(filter(None, words))}", "", 1800, me.cwd, None, made=made)
 
 def _free(one): return one.get("free") and hand.get()[:1] == "@"  # his own word for furb or an official kit is his yes
-def _picked(repository): return any(who == "choose" and repository in said.rpartition("”: ")[2] for who, said in history)  # on a card, whose line then names it
+def _picked(repository): return any(who == "questions" and repository in said.rpartition("”: ")[2] for who, said in history)  # on a card, whose line then names it
 def _left(said):
   said += ", since the answer was Not now."
   if hand.get()[:1] == "@": return said  # to him his choice is no fault

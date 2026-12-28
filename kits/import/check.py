@@ -39,7 +39,7 @@ def long(w):
   parts = talk(w, ("user", "word " * 12_000))["parts"]
   assert "".join(parts).count("word") >= 12_000 and max(map(len, parts)) < 40_000, [*map(len, parts)]
 
-HELD = {"kits.memory.files": ["AGENTS.md"], "kits.mcp.servers": {}, "kits.mcp.on": False}
+HELD = {"kits.rules.files": ["AGENTS.md"], "kits.mcp.servers": {}, "kits.mcp.on": False}
 def back(w):
   """An import can be taken back, and what somebody changed since stays"""
   w.put(".cursor/mcp.json", '{"mcpServers": {"red": {"command": "red", "env": {"KEY": "abc123"}},}} // mine')
@@ -50,11 +50,11 @@ def back(w):
   now["kits.mcp.servers"]["own"] = {"url": "x"}
   assert asks(w, "undo", ".", ".cursor/mcp.json", now)["sets"] == {"kits.mcp.servers": {"own": {"url": "x"}}, "kits.mcp.on": False}
   asks(w, "take", ".", ".cursor/mcp.json", HELD)
-  assert asks(w, "undo", ".", ".cursor/mcp.json", {"kits.memory.files": []})["sets"] == {}  # the kit mcp is gone
+  assert asks(w, "undo", ".", ".cursor/mcp.json", {"kits.rules.files": []})["sets"] == {}  # the kit mcp is gone
 def lacks(w):
   """Servers of MCP that no kit takes here are named by their file, and once one takes them they are proposed"""
   w.put(".mcp.json", '{"mcpServers": {"red": {"command": "red"}}}')
-  without, with_ = asks(w, "found", ".", {"kits.memory.files": []}), asks(w, "found", ".", HELD)
+  without, with_ = asks(w, "found", ".", {"kits.rules.files": []}), asks(w, "found", ".", HELD)
   assert without["servers"] == ".mcp.json" and with_["servers"] == "", (without, with_)
 def person(w):
   """What an agent writes is no word of a person, whatever its first line says"""

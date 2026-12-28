@@ -1,4 +1,4 @@
-# The kit choose: a choice put to people
+# The kit questions: a choice put to people
 
 It makes no new call: a choice is an ask to people, so the log, the rights and the first right answer are those of each ask.
 

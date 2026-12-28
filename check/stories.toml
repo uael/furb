@@ -556,7 +556,7 @@ gone queued
 key enter
 send /resume
 see heard: While'''
-others = '''engine real 3 | One act pauses all agents of a project, or all in each project but the one that he tells it, and one more wakes those alone that it held
+others = '''engine real 3 | One act pauses all agents of a project, or all in each project but the one that he tells it, and one more wakes those alone that it held. Who asks a paused one is told so, and it costs no reply
 begin two
 $ furb pause --project . && furb sessions
 see two
@@ -577,16 +577,11 @@ say Go on
 see far@far: goes on
 $ furb sessions | tr -s ' '
 see far rests
-see two paused'''
-told = '''engine real 3 | Who asks a paused agent is told so at once, and it costs no reply
-begin two
-in two: run pause()
+see two paused
 model v = await ask(str, "Which color?", "two")
-say Go
+say Ask
 log/30 main -q "It is paused, so"
-holds $COUNTS "began reply") = 1
-say Well
-read/30 It is paused, so'''
+holds $COUNTS "began reply") = 4'''
 key = '''client window 3 | One key holds the agent that he looks at and lets it go on, and a row beside the input names what that key brings back
 model await bash("while [ ! -e go ]; $WAITS")\nsay("went " + "on")
 go
@@ -1071,7 +1066,7 @@ see Running
 moves/3 Running'''
 repaired = '''client window 5 | A warning goes once its cause is gone, and a newer word on the same file takes its place
 open 100x30
-$ cp $FURB_HOME/furb.toml ../good; printf '\n[kits.choose]\nlead = "20\n' >> $FURB_HOME/furb.toml
+$ cp $FURB_HOME/furb.toml ../good; printf '\n[kits.questions]\nlead = "20\n' >> $FURB_HOME/furb.toml
 window 1
 see A setting isn't used
 $ cp ../good $FURB_HOME/furb.toml
@@ -1181,7 +1176,7 @@ press Submit
 send green
 holds cd ../far && furb log core | grep 'ask[0-9]* ended: green'
 '''
-for-good = '''choose window 9 | An answer after which nothing can be undone offers no change, and what was asked opens whole also where no way has a weight
+for-good = '''questions window 9 | An answer after which nothing can be undone offers no change, and what was asked opens whole also where no way has a weight
 model v = await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no, keep it as it stands for now", "said": "or say why"}], "free": True, "final": "It is gone for good"})\n$SO
 go 70x20
 see May it go?
@@ -1272,7 +1267,7 @@ send /quit
 wait 1
 $ furb sessions
 see core'''
-names = '''choose window 2 | A number that he types lights the answer that it names, and what he alone may decide shows its reasons before he chose
+names = '''questions window 2 | A number that he types lights the answer that it names, and what he alone may decide shows its reasons before he chose
 model v = await choose("Which door?", {"red": [50, "It is warm", "a red door"], "green": [40, "It is calm", "a green door"]})\n$SO
 model v = await choose("Which one goes?", {"blue": [50, "It is old", "a blue door"], "pink": [40, "It is new", "a pink door"]}, his="It is gone for good")\nsay("then " + v)
 go 100x45
@@ -1310,7 +1305,7 @@ see Which color?
 wait 1
 key ctrl+c
 see was refused'''
-touch = '''choose window 9 | On a phone he reads all of a question by touch alone: a tap on what is cut opens it whole and sends nothing
+touch = '''questions window 9 | On a phone he reads all of a question by touch alone: a tap on what is cut opens it whole and sends nothing
 model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("How should it be repaired?", {n: [w, "It keeps the test, and its result is a float. " * 4 + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\n$SO
 go 70x24
 see 4 as a fraction
@@ -1332,7 +1327,7 @@ see row = 11
 press back
 press Submit
 see so as decimals'''
-change = '''choose window 9 | After his answer the window says for some seconds what it was, and one press brings its card back for another one or his own words
+change = '''questions window 9 | After his answer the window says for some seconds what it was, and one press brings its card back for another one or his own words
 model say("so " + await choose("How should the discount be repaired, so that each price stays whole?", {n: [60, "It holds"] for n in ("by hundred", "with a check", "as decimals", "as a fraction")}))
 model say("I take " + message_ if (message_ := [t for n, t in history if n[:1] == "@"][-1]) else "")
 go 70x28
@@ -1381,7 +1376,7 @@ see main Which hour is wrong?
 run pause()
 window 1
 see main paused: Which'''
-low = '''choose window 9 | A long question with many answers leaves these in sight on a phone, and a tap leads to each of them and to all that is asked
+low = '''questions window 9 | A long question with many answers leaves these in sight on a phone, and a tap leads to each of them and to all that is asked
 model q = "Which way shall the discount go?" + chr(10) + chr(10).join(f"The fact {n} says that somebody pays for each of these ways, and that it is not the same one." for n in range(1, 8)) + " THE END OF IT."\nv = await choose(q, {f"way {n}, which bears a name that is longer than one row of a phone can ever be, NAME {n}": [80 - n, "Nobody has tried it yet. " * 5 + f"GOOD {n}."] for n in range(9)})\nsay("so " + v[:5])
 go 70x24
 see 1 way 0
@@ -1404,7 +1399,7 @@ see GOOD 8.
 press back
 press Submit
 see so way 8'''
-choices = '''choose window 1 | A question has choices and room for his own words, and its answers are in sight, on a phone and on a wide screen
+choices = '''questions window 1 | A question has choices and room for his own words, and its answers are in sight, on a phone and on a wide screen
 model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("Which color?", {n: [w, f"**Pro:** {n} is bold." + chr(10) * 2 + f"**Con:** {n} fades.", d] for n, w in (("red", 82), ("blue", 76), ("green", 58))}, his="Paint costs")\n$SO
 go 70x28
 see 1 red
@@ -1431,7 +1426,7 @@ see row = 3
 see red is bold
 press Submit
 see so blue'''
-clear = '''choose real 1 | An answer that leads clearly is taken by itself, he reads that it was, and can take another one
+clear = '''questions real 1 | An answer that leads clearly is taken by itself, he reads that it was, and can take another one
 model v = await choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]})\n$SO
 go
 see so red
@@ -1440,13 +1435,13 @@ gone Your answer
 press Which color?
 see It is calm
 see red chosen'''
-within = '''choose window 9 | When nobody answers in the time that a question gives him its best holds, and the card says before which one and when
+within = '''questions window 9 | When nobody answers in the time that a question gives him its best holds, and the card says before which one and when
 model v = await choose("Which color?", $WAYS, within=8)\n$SO
 go
 see red is chosen in
 gone await choose
 see so red'''
-shows = '''choose window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another, and says of a text that it links to when that is not there or too long
+shows = '''questions window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another, and says of a text that it links to when that is not there or too long
 $ python3 -c "print(chr(10).join(f'line {n}' for n in range(60)))" > plan.md
 model t = await read("plan.md")\nd = """```diff\n-a door\n+a red door\n```"""\nv = await choose("Which plan?", {"old": [60, "It is short", d], "new": [55, "It is long", t]})\n$SO
 go
@@ -1466,7 +1461,7 @@ send Go on
 see It is a red door
 see There is no file
 see too much to show here'''
-asks-back = '''choose window 9 | When he answers with a question, or with words that name none of the answers, the agent reads them before anything is done with them
+asks-back = '''questions window 9 | When he answers with a question, or with words that name none of the answers, the agent reads them before anything is done with them
 model v = await choose("Which color?", $WAYS)\n$SO
 model v = await choose("It fades. Which color?", $WAYS)\n$SO
 model say("I read that first")
@@ -1481,7 +1476,7 @@ see I read that first
 see You answered neither, ask Ada
 gone so neither
 gone failed'''
-equal = '''choose window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
+equal = '''questions window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
 model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [60, "It is calm"]})\n$SO
 go
 see score out of 100
@@ -1489,7 +1484,7 @@ gone recommended
 wait 1
 key enter
 see so red'''
-read = '''choose window 1 | After his answer the row says that its agent has read it, and opens to all that was asked
+read = '''questions window 1 | After his answer the row says that its agent has read it, and opens to all that was asked
 model v = await choose("Which color?", $WAYS)\n$SO
 go
 see recommended
@@ -1502,7 +1497,7 @@ see It is bold
 see chosen
 send Go on
 read His answer to “Which color?”: blue'''
-off = '''choose window 1 | A question that he puts off is one row above his input, stays on the list, and nobody asks it again until he takes it up
+off = '''questions window 1 | A question that he puts off is one row above his input, stays on the list, and nobody asks it again until he takes it up
 model q = "color"\nv = await choose(f"Which {q}?", $WAYS)\n$SO
 go
 see Which color?
@@ -1517,7 +1512,7 @@ press for later
 see recommended
 key enter
 see so red'''
-order = '''choose window 9 | An order that he writes while several questions stand reaches the agent within seconds, and the other questions stay open. An answer that was offered waits for the others
+order = '''questions window 9 | An order that he writes while several questions stand reaches the agent within seconds, and the other questions stay open. An answer that was offered waits for the others
 model a = choose("Which color?", $WAYS)\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = choose("Which door?", {"left": [60, "It is near"], "right": [55, "It is wide"]})\nsay("so " + " ".join(await asyncio.gather(a, b, c)))
 model say("nobody" + " works on")
 go
@@ -1530,7 +1525,7 @@ wait 1
 send stop all agents now
 see nobody works on
 see Which door?'''
-numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words. Equal ones of several agents have a number each
+numbers = '''questions window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words. Equal ones of several agents have a number each
 model a = choose("Which color?", $WAYS)\nb = ask(str, "How many?", "@people")\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
 go
 see 3 Now?
@@ -1578,22 +1573,15 @@ said Last
 model print(f"told {sum(t.count('+Always shout') for w, t in history if w.endswith('AGENTS.md'))} times, waited {sum(' waits for the rules ' in t for w, t in history)} times")
 say Count
 read told 1 times, waited 1 times'''
-defs = '''engine engine 3 | What an agent wrote for itself with a docstring is listed after each compact, and runs
-model def twice(x):\n  "Two of it."\n  return x * 2\nsay("I have it")
+defs = '''engine real 3 | What an agent wrote for itself with a docstring is listed after each compact, and runs, also below a decorator with a later letter
+model def zebra(f):\n  f.mark = 7\n  return f\n@zebra\ndef twice(x):\n  "Two of it."\n  return x * 2\nsay("I have it")
 say Go
 see I have it
 run forget((), "short")
 say Hi
 read Two of it.
-run print(twice(21))
-see 42'''
-decorated = '''engine real 3 | A def with a decorator stands after a compact, also when the decorator has the later letter
-model def zebra(f):\n  f.mark = 7\n  return f\n@zebra\ndef apple():\n  return 1\nsay("both made")
-say Go
-see both made
-run forget((), "short")
-run print(f"mark {apple.mark}")
-see mark 7'''
+run print(twice(21), twice.mark)
+see 42 7'''
 cut-once = '''engine real 8 | A past that was cut while a program runs is sent anew once. The new start stands behind what was read, and what it replaced goes with the next cut
 file AGENTS.md Red is warm
 run forget()\nawait bash("$GO")
@@ -1911,7 +1899,7 @@ see late (2, 2, 2)
 see slept (1, 1, 1) (3, 3, 3)
 see anew (3, 3, 3) (3, 3, 3)'''
 update = '''core real 8 | A newer furb tells an agent only of the kits that it changed, also when it cannot read how the one before left him
-file go.sh furb begin one; furb ask one Hello; sleep 2\nkill $DAEMON; while lsof -t "$FURB_HOME/socket"; $WAITS\nfor one in $FURB_HOME/sessions/*/log; do sqlite3 $one "update stands set said = 'of another build'"; done\nprintf '\ndef newest():\n  """It is new here."""\n' >> $FURB_ROOT/kits/memory/agent.py\nfurb ask one Again; sleep 1; furb log one\n
+file go.sh furb begin one; furb ask one Hello; sleep 2\nkill $DAEMON; while lsof -t "$FURB_HOME/socket"; $WAITS\nfor one in $FURB_HOME/sessions/*/log; do sqlite3 $one "update stands set said = 'of another build'"; done\nprintf '\ndef newest():\n  """It is new here."""\n' >> $FURB_ROOT/kits/rules/agent.py\nfurb ask one Again; sleep 1; furb log one\n
 $ $ALONE; $COPY; sh go.sh 2>&1
 see heard: Again
 see It is new here
@@ -2492,7 +2480,7 @@ wheel up 20
 see row 110 of it
 gone/2 row 149 of it
 type keep this
-$ echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/choose/window.py; ln -sf ../../../new/furb ~/.local/bin; $NEWER
+$ echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/questions/window.py; ln -sf ../../../new/furb ~/.local/bin; $NEWER
 window 1
 key left left
 $ kill -CONT $(cat ../w)
@@ -3650,7 +3638,7 @@ see Rules
 see Providers
 see Remote
 see Skills
-see Starters
+see Setup
 see 12 on
 $ ls -d $R/kits/*/ | wc -l
 see 11'''
@@ -3680,7 +3668,7 @@ gone Describe a task
 key ctrl+u
 press Watch furb fix a program
 see/60 a percentage of the price
-$ cat ../h/starters/shop/cart.py
+$ cat ../h/setup/shop/cart.py
 see 1 - percent / 100'''
 onboard = '''engine window 9 | Who is new goes by /onboard through his accounts, the model, the sidebar, the kits and what he had elsewhere, each in its own view, leaves in the middle and goes on later
 file .cursorrules Use tabs
@@ -5129,12 +5117,16 @@ see and a fourth
 kill window
 open
 see and a fourth'''
-words = '''engine real 9 | What a model says in plain words, with no program, reaches him and is paid once
-try home 'a=text It is done, and all holds.'
+words = '''engine real 9 | What a model says in plain words, with no program, reaches him and is paid once. A reply that writes the same statement again and again is cut
+try home "a=text It is done, and all holds.\ntext $(printf 'x = 1\\\\n%.0s' $(seq 80))say('late')\n"
 say Go
 see/20 It is done, and all holds.
 wait 2
-holds test $(cat $(find $FURB_HOME -name asked) | wc -l) = 1'''
+holds test $(cat $(find $FURB_HOME -name asked) | wc -l) = 1
+say More
+log main 'the same again and again'
+$ furb log main | grep 'began say.* late'
+see exit 1'''
 network = '''engine window 9 | While the network is gone he reads since when, and the work goes on alone once it is back. A model that is silent has a press that asks it again at once
 try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\npause 60\ntext say("now it answers")\n'
 set kits.providers.quiet 6
@@ -5209,12 +5201,6 @@ holds grep quill ran
 holds test $(wc -l < ran) = 1
 run print("still", [name for name, one in kits.items() if "/own/" not in str(one["settings"].get("from"))])
 see still []'''
-loops = '''engine real 9 | A reply that writes the same statement again and again is cut
-try home "a=text $(printf 'x = 1\\\\n%.0s' $(seq 80))say('late')\n"
-say Go
-log main 'the same again and again'
-$ furb log main | grep 'began say.* late'
-see exit 1'''
 limit = '''engine count 9 | He names what goes on while a model is at its limit, the first that is open again comes back by itself, and /agents says which limit and until when
 try fallback models
 see exit 0'''
@@ -5341,7 +5327,7 @@ answers says They are gray.
 say Look at my images.
 see/20 They are gray
 grows'''
-restart = '''engine wire 9 | A daemon that dies between two words and in the middle of a reply costs nothing twice
+restart = '''engine wire 9 | A daemon that dies between two words and in the middle of a reply costs nothing twice, and asks the model once
 service first
 fills
 kill daemon
@@ -5353,6 +5339,8 @@ log/20 main -F "seq -f 'label"
 kill daemon
 passes 30 s
 see/30 There are 900 labels
+wait 2
+spends 5 request
 grows'''
 cut = '''engine wire 9 | A reply that breaks off in the middle of its program is gone on with, and the past before it is read
 service first
@@ -5433,16 +5421,6 @@ answers says There are 8 windows.
 say And windows?
 see There are 8 windows
 anew 1 because rest'''
-once = '''engine wire 9 | One message asks the model once, also when the daemon dies in the middle of its answer
-service first
-answers slow 20 s run seq 3 then says There are three.
-say How many are there?
-log main -F 'await bash("seq 3"'
-kill daemon
-passes 30 s
-see/30 There are three
-wait 2
-spends 1 request'''
 stops = '''core wire 9 | What he stops asks for nothing more, and each of his words asks once, also one that comes while the answer before it is written
 service first
 answers slow 20 s run seq 3 then says There are three.
@@ -5467,7 +5445,7 @@ fills
 grows
 file go.sh kill $DAEMON\nwhile lsof -t "$FURB_HOME/socket"; $WAITS\ncd ../new && FURB_ROOT=$PWD furb sessions\n
 kill link
-$ $COPY; printf '\ndef newest():\n  "The kit is new."\n' >> ../new/kits/memory/agent.py && sh go.sh
+$ $COPY; printf '\ndef newest():\n  "The kit is new."\n' >> ../new/kits/rules/agent.py && sh go.sh
 see main
 answers says There are 9 doors.
 say And doors?
@@ -5573,7 +5551,7 @@ press Update it
 see hail is updated to
 holds grep -q mine ../h/kits/hail/kit.toml
 send /kits
-see to do next. Hail Says hello by them Official kits to install Dew
+see and plugins. Hail Says hello by them Official kits to install Dew
 type dew
 see github.com/uael/furb-dew
 key enter
@@ -5738,7 +5716,7 @@ see is 1200'''
 torn-line = '''core real 9 | One wrong quote in his settings leaves his model as it was, so his next word is answered, and the row that he reads names the file and the line
 open 140x42
 sent Hi
-$ printf '\n[kits.choose]\nlead = "20\n' >> ../h/furb.toml
+$ printf '\n[kits.questions]\nlead = "20\n' >> ../h/furb.toml
 window 1
 see A setting isn't used
 see h/furb.toml, line 6
@@ -5840,6 +5818,12 @@ see False 4 5 False
 set kits.new.b null
 $ furb begin three && furb run three 'print(*kits["new"]["settings"].values())'
 see False 4 1'''
+older-kits = '''engine real 9 | What he set for a kit of furb before it got its name of now still counts
+$ printf '[kits.memory]\nfiles = ["HOUSE.md"]\n[kits.choose]\nlead = 101\n[kits.starters]\non = false\n' >> ../h/furb.toml
+run print({one["key"]: one["value"] for one in (await call("furb", {"do": "settings"}))["keys"] if one["key"] in "kits.rules.files kits.questions.lead kits.setup.on"})
+see 'kits.questions.lead': 101
+see 'kits.rules.files': ['HOUSE.md']
+see 'kits.setup.on': False'''
 shown = '''core real 9 | A kit says of itself whether its verbs are shown from the start, he sets that for any of them, and its agent has it at once
 file ../h/kits/loud/kit.toml title = "Loud"\nabout = "It hums"\nshown = true\n
 file ../h/kits/loud/agent.py def hums(): return 1\n
@@ -5962,7 +5946,7 @@ gone On Questions
 key ctrl+u
 see On Agents
 see enter turn on
-holds grep -A1 'kits.choose' "$FURB_HOME/furb.toml" | grep -q false
+holds grep -A1 'kits.questions' "$FURB_HOME/furb.toml" | grep -q false
 window 2
 see Off Questions
 window 1
@@ -6094,7 +6078,7 @@ wait 2
 say four
 state/30 /login quill a. a is not signed in
 holds test "$(tr '\n' ' ' < done)" = "one two three "'''
-none = '''choose real 9 | /away begins a task that asks nobody: each choice takes what is recommended, also the one that stands open, and he reads which ones
+none = '''questions real 9 | /away begins a task that asks nobody: each choice takes what is recommended, also the one that stands open, and he reads which ones
 model v = await choose("Which size?", $WAYS)\nsay("then " + v)
 model v = await choose("Which color?", $WAYS)\n$SO
 go
@@ -6113,7 +6097,7 @@ see It is calm'''
 asks-itself = '''engine count 9 | When what an agent began runs for 15 minutes without it, it asks itself whether that is right
 $ PYTHONPATH=check $UV kits/agents/check.py late
 see holds A command that runs long is told once'''
-decided = '''choose window 1 | /decisions has what was decided without him with its ways and weights, and one press takes one back
+decided = '''questions window 1 | /decisions has what was decided without him with its ways and weights, and one press takes one back
 model a, b = await asyncio.gather(choose("With a percent discount too, when is it taken off?", {"after the discount": [90, "It is fair"], "before the discount": [20, "It is much"]}), choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]}))\nsay("so " + b)
 go
 see so red
@@ -6135,7 +6119,7 @@ wait 1
 key down enter
 see heard: I take that back: blue, and not red'''
 absence = '''engine count 9 | After an absence an agent reads what time it is and which files that it knew were changed
-$ PYTHONPATH=check $UV kits/memory/check.py changes
+$ PYTHONPATH=check $UV kits/rules/check.py changes
 see holds What others change in a file that the agent read comes with the next word'''
 
 [together]

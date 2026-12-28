@@ -20,7 +20,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Compact | Shortens the context when it gets too long. The agent itself chooses what to keep. |
 | Images | Lets the agent see your screenshots, photos and drawings. |
 | Import | Makes a project ready for furb. The agent reads how you work there, and makes the skills and kits that you pick. Rules, MCP servers and sessions of Claude Code, Cursor and others come over too. Type /import. |
-| Starters | Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account. |
+| Setup | Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account. |
 | Kit store | Finds, installs and updates kits from GitHub. The official ones go in at once. For any other, you read what it can do before you say yes. An update keeps your own changes. |
 | Remote | Opens your sessions on your phone or another computer. It goes over your own Tailscale network. Nothing runs until you type /remote. |
 

@@ -1,4 +1,4 @@
-"""The laws of choose. From the folder of furb: PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/choose/check.py"""
+"""The laws of questions. From the folder of furb: PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/questions/check.py"""
 from kit import prove
 
 CLOSE = """v = await choose("Which color?", {"blue": [80, "calm"], "red": [90, "bold"]})\nprint("so", v)"""
@@ -41,4 +41,4 @@ def beside(w):
     assert f"?”: {said}" in w.go(f'="{said}"') and ("so do now" in w.go("+5") + w.go("1 + 1")) == acts
     two in those and w.go('="red"')
 
-prove("kits/choose", {close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [("await asyncio.sleep(3)", "return"), ("(a.exception() or a.free or not any(", "(not any("), ("tell(\"choose\"", "0 and tell(\"choose\"")], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
+prove("kits/questions", {close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [("await asyncio.sleep(3)", "return"), ("(a.exception() or a.free or not any(", "(not any("), ("tell(\"questions\"", "0 and tell(\"questions\"")], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
