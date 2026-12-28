@@ -1,7 +1,7 @@
 """The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
 uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law]     It wants Google Chrome."""
-import concurrent.futures, contextlib, faulthandler, filecmp, http.client, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+import concurrent.futures, contextlib, faulthandler, filecmp, http.client, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, time, traceback
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv
 sys.path.insert(0, str(KIT.parents[1] / "check"))
@@ -91,7 +91,7 @@ class Desk(World):
     self.sees("One.", 60)  # where no launchd is, a view of furb begins it after 20 s
   def evidence(self):
     at, all_ = self.home / "remote", []
-    for way in lambda: self.face.text(), self.shown, (at / "open").read_text, (at / "faults").read_text, lambda: "\n".join(self.left(str(self.home))):
+    for way in lambda: self.face.text(), self.shown, (at / "open").read_text, (at / "faults").read_text, lambda: "\n".join(self.left(str(self.home))), lambda: "\n".join(self.logs()):
       with contextlib.suppress(Exception): all_.append("\n".join(row.rstrip()[:160] for row in way().split("\n") if row.strip())[-900:])
     return "\n--\n".join(all_)
   def end(self):
@@ -294,6 +294,7 @@ def app(w):
   until(lambda _: parts.get("head", {}).get("id"))
   assert parts["head"]["id"] == was, parts["head"]
 
+def stands(*_): raise Red("it stands still")
 def play(name):
   began = time.time()
   (f, plant), why, as_ = LAWS[name], "", "RED"
@@ -302,7 +303,7 @@ def play(name):
       if fault and name == "gone" and sys.platform != "darwin": break  # launchd alone begins it again
       w, fell = None, ""
       try: w = Desk(browser, on.devices["iPhone 15"], fault); w.opens(); f(w)
-      except (Exception, SystemExit) as x: fell = f"{type(x).__name__}: {x}\n{w.evidence() if w else ''}"
+      except (Exception, SystemExit) as x: fell = f"{type(x).__name__} at {[one.lineno for one in traceback.extract_tb(x.__traceback__) if one.filename == __file__]}: {x}\n{w.evidence() if w else ''}"
       finally: w and w.end()
       if not browser.is_connected(): why = f"Chrome ended. {fell}"; break
       if bool(fell) == bool(fault): continue
@@ -313,7 +314,8 @@ def play(name):
 
 if __name__ == "__main__":
   if asked := [one for one in sys.argv[1:] if one != "--faults"]:
-    faulthandler.dump_traceback_later(180, exit=True)  # one that stands still says where
+    signal.signal(signal.SIGALRM, stands); signal.alarm(150)  # one wait of a slow machine alone can take 160 s
+    faulthandler.dump_traceback_later(180, exit=True)
     sys.exit(play(asked[0]))
   def plays(name):
     got = subprocess.run([sys.executable, "-B", __file__, *sys.argv[1:], name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
