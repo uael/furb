@@ -2309,7 +2309,10 @@ see keep this
 key f7
 wait 1
 see/3 keep this
-$ $COPY; d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; furb sessions; kill -CONT $w
+$ $COPY; $NEWER
+window 1
+type  with more
+$ kill -CONT $(cat ../w)
 window 1
 see a newer furb is here
 press take it
@@ -2328,8 +2331,10 @@ wheel up 20
 see row 110 of it
 gone/2 row 149 of it
 type keep this
+$ $COPY; echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/choose/window.py; $NEWER
+window 1
 key left left
-$ $COPY; echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/choose/window.py; d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; furb sessions; kill -CONT $w
+$ kill -CONT $(cat ../w)
 window 1
 see a newer furb is here
 file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("a new door"))
