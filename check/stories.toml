@@ -3985,12 +3985,12 @@ wait 4
 type a
 raw (?s)a=T[^\x1b]*i=(\d+).*a=d,d=I,i=\1,q=2\x1b\\(?!\x1b_Ga=T)'''
 twenty = '''core window 9 | While twenty agents work and compact, what he types shows at once and what he says is answered as with one
-file ../m/model.py import random\ndef reply(ask):\n  words = [text for name, text in ask["history"] if name[:1] == "@"]\n  if not any("work" in one for one in words):\n    yield "say(%r)" % ("heard: " + words[-1]) + chr(10)\n    return\n  yield random.uniform(.5, 2)\n  for name, text in ask["history"]:\n    if name[:3] == "ask" and "is cut now" in text:\n      yield 'answer("The work goes on", %r)' % name + chr(10) + "print(1)" + chr(10)\n      return\n  if "goes on from" in ask["history"][-1][1]:\n    yield "pass" + chr(10)\n    return\n  n, w = random.randrange(10**6), ' '.join(''.join(random.choices('abcdefghij', k=6)) for _ in range(8))\n  for line in (f"a = bash('seq {n} {n + 2000}; sleep 0.{n % 9}', show=span(1, 900))", "await a", f"n{n} = [str(x) * 9 for x in range(20000)]", f"say('Round {w} is over')", f"print('more', '{w}')"):\n    yield line + chr(10)\n    yield random.uniform(.05, .3)\n
+file ../m/model.py import random\ndef reply(ask):\n  words = [text for name, text in ask["history"] if name[:1] == "@"]\n  if not any("work" in one for one in words):\n    yield "say(%r)" % ("heard: " + words[-1]) + chr(10)\n    return\n  yield random.uniform(.5, 2)\n  for name, text in ask["history"]:\n    if name[:3] == "ask" and "is cut now" in text:\n      yield 'answer("The work goes on", %r)' % name + chr(10) + "print(1)" + chr(10)\n      return\n  if "goes on from" in ask["history"][-1][1]:\n    yield "pass" + chr(10)\n    return\n  shown = 900 if "past" in dict(ask["history"]) else 5000\n  n, w = random.randrange(10**6), ' '.join(''.join(random.choices('abcdefghij', k=6)) for _ in range(8))\n  for line in (f"a = bash('seq {n} {n + 5000}; sleep 0.{n % 9}', show=span(1, {shown}))", "await a", f"n{n} = [str(x) * 9 for x in range(20000)]", f"say('Round {w} is over')", f"print('more', '{w}')"):\n    yield line + chr(10)\n    yield random.uniform(.05, .3)\n
 set kits.compact.limit 30000
 open 120x40
 sent Hello
 $ for n in $(seq 20); do (furb begin a$n; furb say a$n work) & done; wait
-holds/200 test $(for n in $(seq 20); do sqlite3 $(ls -d ../h/sessions/*/log | sed -n ${n}p) "select 1 from log where kind = 'begin' and row > 100 limit 1"; done | wc -l) -ge 12
+holds/200 test $(for n in $(seq 20); do sqlite3 $(ls -d ../h/sessions/*/log | sed -n ${n}p) "select 1 from log where kind = 'begin' and row > 9 limit 1"; done | wc -l) -ge 12
 window 1
 type first
 see/1 first
