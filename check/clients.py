@@ -16,7 +16,6 @@ def reply(ask):
     elif found := re.search(r"(?s)^(.*)\n\[.* waits for (.*)\]$", text):
       yield f"answer({dict(str=found[1], int=time.time_ns()).get(found[2], ['test_kill', 'test_walk'])!r}, {name!r})\n"
 """
-FALL = """kill -9 $(lsof -t "$FURB_HOME/socket")\n"""
 EXAMPLE = "test_kill\ntest_walk\nDone: Make the first one faster, and say when it is done\n"
 OTHER = """beside
 --key "é"
@@ -141,7 +140,6 @@ class Program:
     (self.world.model / "model.py").write_text(MODEL)
     self.at = self.world.folder
     (self.at / "other").mkdir()
-    (self.at / "fall.sh").write_text(FALL)
     self.code = root / f"target/clients/{os.getpid()}/src/bin" if language == "rust" else self.at  # beside the others, so what they need is built once
     self.code.mkdir(parents=True, exist_ok=True)
     for name, text in (("example", shown), ("other", other)): (self.code / f"{name}.{self.end}").write_text(text)
@@ -167,6 +165,7 @@ class Program:
         if text == "look\n":  # it closed a watch, so no link of it is open
           time.sleep(0.3)
           if re.search(f"(?m)^ *{ran.pid} .* link$", stands()): text = "a watch that was closed goes on\n"
+          (self.at / "fall.sh").write_text(f"kill -9 {self.world.serves()}")
           (self.at / "looked").touch()
         out += text
         if not want.startswith(out): ran.kill()
