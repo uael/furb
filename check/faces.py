@@ -44,7 +44,6 @@ def found(text):
       case ast.Call(func=ast.Name(id="sum")) if "len(" in ast.unparse(node): yield "a width counted by len()", node.lineno, ast.unparse(node)
 
 def risen(before, now):
-  """Each thing by which a file holds more of a kind than the commit has there, but for what left another file."""
   old, new = ({path: collections.defaultdict(collections.Counter) for path in now | before} for _ in range(2))
   for held, texts in ((old, before), (new, now)):
     for path, text in texts.items():

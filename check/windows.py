@@ -12,7 +12,6 @@ PLANTS = {"furb-loads": "1/0", "furb-draws": '@draws("program")\ndef program(bel
 BARE = {name: value for name, value in os.environ.items() if name[:4] != "GIT_"}  # a hook has the index of furb in them, and a kit beside it has its own
 
 def page(kit):
-  """What fails while this kit alone is on, or nothing."""
   import hands
   h = None
   fails = lambda: next((said for said, *_ in h.furb.notices if " failed: " in said), "")
@@ -27,7 +26,6 @@ def page(kit):
   return fails()
 
 def reds(tree="", kits=()):
-  """What fails by kit, on this tree of git or on the open one."""
   with tempfile.TemporaryDirectory() as folder:
     at, given = pathlib.Path(folder) if tree else ROOT, pathlib.Path(folder) / "beside"
     if tree: subprocess.run(["tar", "x", "-C", at], input=subprocess.run(["git", "archive", tree, "kits", "check", "crates/furb-client/widgets"], cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout, check=True)
@@ -43,7 +41,6 @@ def reds(tree="", kits=()):
     return {pathlib.Path(kit).name: told(pathlib.Path(kit), why) for kit, why in json.loads(ran.stdout).items() if why}
 
 def told(kit, why):
-  """The fault, and for a drawing the line at which it begins."""
   what = re.match(r"(.+) of \S+ failed: ", why)
   rows = (kit / "window.py").read_text().splitlines() if what else []
   line = next((n for n, row in enumerate(rows, 1) if f'draws("{what[1]}")' in row or f'on("{what[1]}"' in row), 0)

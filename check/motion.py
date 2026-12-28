@@ -98,7 +98,6 @@ def waits(frames, inputs):
   return [next((f.at - at for f in frames if f.at >= at and shows(f)), 99) for at, shows in inputs]
 
 def judged(name, frames, keys, took, may=lambda down: False, loose=0):
-  """What the three laws count on a film, and each one that broke."""
   if len(frames) < 6: return f"{name} proves nothing: it drew {len(frames)} frames", ["blind: too few frames"]
   jumped, flashed, took = jumps(frames, may), flashes(frames, keys), sorted(took)
   rows, half, free, broken = sum(n for _, _, n, _ in jumped), took[len(took) // 2] * 1000, os.getloadavg()[0] < os.cpu_count(), []
@@ -128,7 +127,6 @@ def reply(ask):
 
 @contextlib.contextmanager
 def opened(*programs, kit="", size="120x40", steps=()):
-  """A window on a session whose model writes these programs, one for each reply, and the first word is said."""
   with tempfile.TemporaryDirectory() as at:
     (planted := pathlib.Path(at, "planted")).mkdir()
     (planted / "kit.toml").write_text('about = "A planted fault"\n')

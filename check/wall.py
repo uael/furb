@@ -40,7 +40,7 @@ def timed(story, kills=0):
 TOOK = json.loads(at.read_text()) if (at := play.root / "target/took.json").exists() else {}  # the seconds of each play at the last green run, which prove.yml lays there
 
 def weight(story):
-  """About how many seconds a play takes, so the longest begin first and no machine ends long after the others: what it took at the last green run, or a new one what it waits for, a check that it begins, and each step a little."""
+  """About how many seconds a play takes, so the longest begin first and no machine ends long after the others."""
   return TOOK.get(story.name) or sum(float(least or 0) + float(most or 0) / 3 + 15 * bool(re.search(r"check/|/check\.py|clients\.py|furb repair", step)) + 0.2 for step in story.steps for least, most in [re.match(r"(?:wait ([\d.]+)|\S+?/([\d.]+) )?", step).groups()])
 
 def mine(plays, n, of, how=""):
@@ -69,7 +69,7 @@ def mine(plays, n, of, how=""):
   sys.exit(f"RED: GitHub gives out no plays: {said[-400:]}")
 
 def told(kit):
-  """The stories of a kit outside, each with why it is red: its lines `KIT way hour | words` in check.py, by what play.tells() printed of them. One of which nothing is printed never ran."""
+  """The stories of a kit outside, each with why it is red. One of which play.tells() printed nothing never ran."""
   name, check, root = play.named(kit), kit / "check.py", os.environ.get("STILL", str(play.root))
   env = os.environ | {"PYTHONPATH": f"{root}/check", "FURB_ROOT": root, "PYTHONDONTWRITEBYTECODE": "1", "ALL_LAWS": "1"}
   with place(), tempfile.TemporaryFile("w+") as out:

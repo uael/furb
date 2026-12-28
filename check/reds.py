@@ -44,7 +44,6 @@ def ended(commit):
     time.sleep(15)
 
 def around(log):
-  """What a job with no story calls RED, and what stood around each fault."""
   rows = [row for row in log.splitlines() if not re.match(r"##\[(end)?group\]", row)]
   return "\n".join([*(row[:300] for row in rows if row[:3] == "RED"), ""]) + "\n".join(rows[n] for n in sorted({m for n, row in enumerate(rows) if re.search(FAULT, row) for m in range(max(n - 16, 0), min(n + 10, len(rows)))}))
 
@@ -62,7 +61,7 @@ def shown(run):
       seen.add(name)
 
 def chances(most=12):
-  """Each play that fell at its first try in several of the last runs, by its owner. No verdict shows it, since what holds at its second try is green."""
+  """No verdict shows it, since what holds at its second try is green."""
   who, way, name, met, told, its = {}, "", "", {}, {}, {}
   for row in open(os.path.join(ROOT, "check/stories.toml")):
     if one := re.match(r"\[([\w-]+)\]$|([\w-]+) = \W+([\w-]+) ", row): way = one[1] or way; name = f"{way}.{one[2]}"; who[name] = one[3]

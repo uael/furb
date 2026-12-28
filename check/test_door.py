@@ -41,7 +41,6 @@ def lives(pid):
   except ProcessLookupError: return False
 
 def faults(door, way):
-  """What goes wrong on this way through this door."""
   with tempfile.TemporaryDirectory() as folder:
     at, bad = pathlib.Path(folder).resolve(), []
     (at / "rex").write_text("#!/bin/sh\necho \"rex $*\"; env | grep planted; :\n")

@@ -41,7 +41,6 @@ def replies(log):
 
 
 def lost(last, one):
-  """The tokens that a reply paid again though the one before had sent them, and why."""
   used = one["used"]
   if not last: return size(used) - used["read"], "a first request"
   had = last["used"]
@@ -57,7 +56,6 @@ def prices(model):
 
 
 def adds(sums, one):
-  """Puts the dollars of a reply where they went."""
   used, usd = one["used"], one["used"].get("usd") or 0
   new, write, read, out = prices(used["model"])
   parts = {"read from the cache": used["read"] * read, "paid again": one["again"] * (write - read) * bool(one["why"]), "answered": used["out"] * out, "paid to keep the cache": (used.get("kept") or 0) * new}
@@ -92,7 +90,6 @@ def summed(homes, since=0):
 
 
 def told(sums, each):
-  """What a person reads of it."""
   count, usd = sums["tokens"], sum(sums["use"].values())
   if not count["replies"]: return ["no reply that told its tokens stands here"]
   lines = ["%d replies in %d sessions for $%.2f at list price. %.1f of 100 tokens of the input came from the cache, and %d replies wrote their past anew" % (count["replies"], len(each), usd, 100 * count["read"] / size(count), count["anew"])]

@@ -59,11 +59,9 @@ def drawn(face, screen=None):
 
 WAYS = {code: name for name, code in play.KEYS.items()}
 def did(text):
-  """What a person did, by the bytes that his terminal sent for it."""
   if m := re.match(r"\x1b\[<(\d+);(\d+);(\d+)", text): return {0: "press", 2: "menu", 32: "drag", 35: "point", 64: "wheel up", 65: "wheel down"}.get(int(m[1]), "mouse") + f" {m[2]},{m[3]}"
   return WAYS.get(text) or (f"ctrl+{chr(ord(text) + 96)}" if len(text) == 1 and text < " " else f"\u2018{text[:30]}\u2019")
 def around(those):
-  """The part of the screen in which these frames differ, as columns and rows, with some air."""
   cells = [(x, y) for a, b in zip(those, those[1:]) if a.size == b.size for y, (old, new) in enumerate(zip(a.buffer, b.buffer)) if old is not new for x, (one, two) in enumerate(zip(old, new)) if one != two]
   if not cells or len({one.size for one in those}) > 1: return None
   (left, right), (top, low) = ((min(one), max(one) + 1) for one in zip(*cells))
@@ -102,7 +100,6 @@ def judged(film, path):
   those = sorted({0, len(frames) - 1, *[n + k for n in [*flashed][:3] for k in (-1, 0)], *[*jumped][:3], *[n for n in came if n][:4]})
   sheet(face, [(frames[n], f"{since(n)} {came[n][0] if n in came else ''}") for n in those if n >= 0], path)
 def differs(face, was, path):
-  """What a screen shows that the last one did not: its rows as text, and that part alone before and after."""
   now = motion.kept(face.screen)
   if not was or was.size != now.size: return print("-- the first look of this size: the next diff tells what differs from it")
   those = [y for y in range(now.lines) if was.buffer[y] != now.buffer[y]]

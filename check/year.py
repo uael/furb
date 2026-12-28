@@ -19,7 +19,7 @@ BOUNDS = {  # the worst that a day may show, in this Python: that of the closed 
   "one step, ms": 40,
   "memory, MB": 400,
 }
-DISK = {  # the time is that of the processor
+DISK = {
   "a start with no saved memory, ms": 4_000,
   "one step, ms": 150,
   "a new memory, ms": 2_500,
@@ -63,10 +63,9 @@ class Year(engine.World):
       elif kind == "ask" and what != "main": value = "Go on"
     super().end(id, value, error)
   def program(self):
-    """What the model writes: each kind of work once in a while, half of it under a name that is new."""
     self.count += 1
     n = self.count
-    self.step("set", f"me.used, me.window = {self.long() * 2 // 5}, 1000000")  # as the daemon tells it with each reply
+    self.step("set", f"me.used, me.window = {self.long() * 2 // 5}, 1000000")
     text = f"Until day {self.day}: {'what was decided. ' * 200}"
     told = " ".join(words(text) for who, text in self.heap.furb.transcript if who == "past")
     owed = "".join(f"names.pop({name!r}, None) and None\n" for name in re.findall(r"\('(\w+)', \d+\)", told.rpartition("largest first: ")[2]))
@@ -85,7 +84,6 @@ class Year(engine.World):
       f"say('Done {n}')\n",
     ])
   def settle(self, slow=False):
-    """Until only the clock, a person or a slow command goes on with it."""
     while self.open:
       if self.replies() and (text := self.program()) and self.replies(): self.reply(text)  # it can stop a reply that wrote nothing yet
       elif ids := [id for id, (kind, what, *_) in self.open.items() if slow or "slow" not in what]: self.end(self.chance.choice(ids))
@@ -135,7 +133,7 @@ class Disk(Year):
     os.environ |= {"FURB_INTERPRETER": str(pathlib.Path.home() / ".cache/furb/interpreter")} | os.environ | {"FURB_HOME": str(self.home), "FURB_ROOT": str(self.root), "FURB_KITS": str(self.home / "kits/watch")}  # for each look.py too, which plays in here and can read them as it loads
     for path in (self.root / "kits").glob("*/look.py"):
       self.looks[path.parent.name] = one = types.ModuleType(path.parent.name)
-      sys.path.insert(0, str(path.parent))  # as for a program that begins there
+      sys.path.insert(0, str(path.parent))
       exec(compile(path.read_text(), str(path), "exec"), vars(one))
       del sys.path[0]
     super().__init__(seed)

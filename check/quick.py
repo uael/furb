@@ -17,7 +17,7 @@ LONG = re.compile(r"check/|wait \d\d|/\d{3} ")  # a play that begins a whole che
 def words(text): return re.findall(r"[a-z]{3,}", re.sub(r"([a-z])([A-Z])", r"\1 \2", text).lower())
 
 def nearest(stories, diff, files):
-  """The stories whose words are most like those of the change, a rare word more than a common one, and those of its owner before all others: of 45 changes that also changed the play of a story, that one was among the first eight in 23."""
+  """The stories whose words are most like those of the change, a rare word more than a common one, and those of its owner before all others."""
   bags = {one.name: collections.Counter(words(" ".join([one.name, one.says, *one.steps]))) for one in stories}
   known, changed = collections.Counter(word for bag in bags.values() for word in bag), collections.Counter(words(diff))
   own = {who for file in files for who in next((who for at, who in OWNERS if file.startswith(at)), "").split()}
@@ -69,7 +69,6 @@ def planned(files, to):
   return those, left + ["the planted faults of the laws"] * bool(guard or engine) + ["`python3 -B check/door.py cargo test`"] * bool(rust)
 
 def fault(name, said, to):
-  """The first fault with its line, and a little of what stood there."""
   rows = [row.rstrip() for row in said.replace(f"{to}/", "").split("\n") if row.strip()]
   if above := [" ".join(row.split()) for row in rows if row.endswith("ABOVE")]: return "\n".join(above)
   at = next((n for n, row in enumerate(rows) if re.match(r"RED|BLIND|(?:\S+: )?error|\S+ is new", row)), None)

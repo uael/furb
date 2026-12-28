@@ -43,7 +43,6 @@ def doors(text):
   return box
 
 def wrong(text, files):
-  """What does not hold, and how many files of each language were read."""
   box, found, read = doors(text), [], collections.Counter()
   code, said = box["code"], lambda pieces: "".join(one[0] for one in pieces)
   if missing := set(box["GRAMMARS"]) - {box["LANGUAGES"].get(lang) for _, lang, _ in SAMPLES}: found.append(f"no sample for {missing}")

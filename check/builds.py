@@ -12,7 +12,6 @@ LINUX = "x86_64-unknown-linux-gnu"
 def git(*words): return subprocess.run(["git", *words], cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout
 
 def fails(tree):
-  """What the compiler says against this tree, or nothing."""
   shutil.rmtree(AT / "new", ignore_errors=True)
   (AT / "new").mkdir(parents=True)
   subprocess.run(["tar", "x", "-C", AT / "new"], input=git("archive", tree), check=True)

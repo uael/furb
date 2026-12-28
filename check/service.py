@@ -1,6 +1,6 @@
 """The service of a model, as the stories of the way `wire` meet it. It answers what a play intends, and counts what is read from its
-cache, written into it and paid in full by the rules of Anthropic. So a story says what a person does, what the service answers and what
-time goes by, and is red once furb pays twice for a past that the service still held.
+cache, written into it and paid in full by the rules of Anthropic. So a story is red
+once furb pays twice for a past that the service still held.
 
   service first second        the accounts that there are, in his order. `service full first 2 h` and `service free first` change one
   answers INTENTION           the next answer: run COMMAND, says TEXT, begins NAME: BRIEF, copies NAME: BRIEF, returns TEXT, shorter TEXT.
@@ -39,7 +39,6 @@ def weighs(role, said):
 
 @contextlib.contextmanager
 def held(folder, name):
-  """What stands there, to change while nobody else looks."""
   with open(folder / "lock", "a") as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
     path = folder / name
@@ -127,7 +126,6 @@ def steps(folder, who, asked, model, effort, agent):
 
 
 def takes(path):
-  """What stands in this answer, for the one that takes it first."""
   with contextlib.suppress(FileNotFoundError):
     path.rename(mine := path.with_name(f"took{os.getpid()}"))
     return mine.read_text()
@@ -154,7 +152,7 @@ def writes(intention):
 
 
 class Service:
-  """What a play says to it, and what it says to a play: each step gives why it is red, or nothing."""
+  """Each step gives why it is red, or nothing."""
   writes = staticmethod(writes)
   maker, model = "quill", "quill-large/high"  # the check.py of another maker names its own
   sets = staticmethod(lambda folder: f'[kits.maker]\nfrom = "{pathlib.Path(__file__).resolve().with_name("maker")}"\nplays = "{folder}"\n')
@@ -212,13 +210,11 @@ class Service:
         time.sleep(0.2)
 
   def ends(self):
-    """When the service lets go of what each agent asked last."""
     return {one["agent"]: one["until"] for one in self.asked() if one["kind"] in ("reply", "kept")}
 
   def asked(self): return [json.loads(row) for row in open(self.folder / "asked") if row[-1:] == "\n"] if (self.folder / "asked").exists() else []
 
   def looks(self):
-    """Each reply since the last look with why it was not read again, and what differs."""
     self.looked, before, those = True, {}, []
     for n, one in enumerate(self.asked()):
       was = before.get(one["agent"])
@@ -229,7 +225,6 @@ class Service:
     return those
 
   def why(self, was, one):
-    """Why it did not read what it shares with the one before, or what of that is no more there."""
     if not was: return "first", ""
     if was["who"] != one["who"]: was, one = ({**it, **{key: [value for value, head in zip(it[key], it["heads"]) if head[:7] != "thought"] for key in ("each", "bare", "heads")}} for it in (was, one))  # what one account thought, the service drops for another
     at = next((n for n, (a, b) in enumerate(zip(was["bare"], one["bare"])) if a != b), len(was["bare"]))

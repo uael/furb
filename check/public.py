@@ -2,7 +2,7 @@
 
 It reads the message, the names of files and each added line of each commit that is not at GitHub yet, also of one whose line a later commit takes away. The hooks ask it before each commit and each push.
 It refuses a key by its form, the path of a home folder, and what `.git/info/never-public` holds: words of this machine, one regular expression on each line. It says where and which kind, and never the words.
-It reads no image and no other binary file, so it refuses each one whose name the message does not say: five screenshots of a draft were public before anybody saw them. A stand-in for a key in a test is written in two parts.
+It reads no image and no other binary file, so it refuses each one whose name the message does not say. A stand-in for a key in a test is written in two parts.
 
   python3 -B check/public.py         one planted fault of each kind, and a commit with none
   python3 -B check/public.py --commit FILE    what is about to be committed, with its message in FILE
@@ -24,7 +24,6 @@ KINDS["the path of a home folder"] = re.compile(re.escape(str(pathlib.Path.home(
 def git(*words, at): return subprocess.run(["git", "-c", "core.quotePath=false", *map(str, words)], cwd=at, check=True, stdout=subprocess.PIPE).stdout.decode(errors="replace")
 
 def adds(at, *revs):
-  """Each line that these commits bring, with its place."""
   for one in git("log", "-p", "--cc", "-U0", "--no-renames", "--no-color", "--no-ext-diff", "--format=%x00%h%n%B%x01", *revs, at=at).split("\0")[1:]:
     head, _, patch = one.partition("\1")
     commit, *said = head.split("\n")
@@ -39,13 +38,11 @@ def adds(at, *revs):
         if "+" in row[:wide]: yield f"{name}:{n}", row[wide:]
 
 def kinds(at):
-  """What nobody else may read, by its kind."""
   kept = pathlib.Path(git("rev-parse", "--path-format=absolute", "--git-common-dir", at=at).strip()) / "info/never-public"
   words = [line for line in (kept.read_text().split("\n") if kept.exists() else []) if line.strip() and line[0] != "#"]
   return {**KINDS, **{f"what line {n} of .git/info/never-public names": re.compile(line, re.I) for n, line in enumerate(words, 1)}}
 
 def faults(at, *revs):
-  """Where these commits show what nobody else may read, and of which kind."""
   own = kinds(at)
   return [*dict.fromkeys(f"{place} holds {kind}" for place, text in adds(at, *revs) for kind, form in own.items() if form.search(text))]
 
@@ -56,7 +53,6 @@ def staged(message):
 def refusal(found): return f"strangers would read this at GitHub: {'; '.join(found[:8])}{f'; and {len(found) - 8} more' * (len(found) > 8)}. Take it out of each commit that holds it, also when a later one removed it. A stand-in for a key is written in two parts, and an image that strangers may see is named in the message, as `The first page has its film, docs/film.webp`"
 
 def control():
-  """Each kind once, at each place where it can stand."""
   keys = ["sk-" + "ant-" + "a1" * 12, "sk-" + "or-" + "b2" * 14, "gh" + "p_" + "c3" * 18, "AK" + "IA" + "D4" * 8, "AI" + "za" + "e5" * 17, "xo" + "xb-" + "1234567890-ab", "hf" + "_" + "f6" * 12, "-----BEGIN RSA " + "PRIVATE KEY-----", "tok" + "en = '" + "g7" * 16 + "'", "tsk" + "ey-auth-h8"]
   home, wrong = "/Us" + "ers/somebody/src", []
   with tempfile.TemporaryDirectory() as folder:

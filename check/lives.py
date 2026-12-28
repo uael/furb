@@ -32,7 +32,6 @@ def asked(*lines):
   nothing("the daemon ended")
 
 def lives(page, change=(), kits=()):
-  """What fails on the page of a session and on that of its context, or nothing."""
   page, context = page
   h = None
   try:
@@ -47,7 +46,6 @@ def lives(page, change=(), kits=()):
   except AssertionError as why: return str(why)
 
 class Real(hands.Hand):
-  """A window whose kits look at what this machine really has."""
   def hears(self, line): return [{"given": {"key": line["key"], "value": asked({**line, "in": self.real})[0]}}] if line["do"] in ("look", "settings") else super().hears(line)
 
 def views(one, page, change=()):

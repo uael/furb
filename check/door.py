@@ -10,17 +10,16 @@ import contextlib, ctypes, os, pathlib, pwd, random, re, shutil, subprocess, sys
 
 ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home(), sys.platform == "darwin"
 TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED"
-LOGINS = r"[.](claude[^/]*(/[.]c|[.]json)|codex/auth|pi/agent/auth|config/(furb|opencode)|local/share/opencode/auth|furb/home/providers/keys)|Library/Keychains"  # where programs keep a login: no test asks a real model, since that costs. A stand-in answers, as check/scripted/ or check/service.py, and furb-bench alone pays
+LOGINS = r"[.](claude[^/]*(/[.]c|[.]json)|codex/auth|pi/agent/auth|config/(furb|opencode)|local/share/opencode/auth|furb/home/providers/keys)|Library/Keychains"  # where programs keep a login: no test asks a real model, since that costs
 TRY = '''export FURB_HOME=$HOME/h; mkdir $FURB_HOME; printf 'model = "scripted/echo"\nkits.scripted.from = "%s"\n' "$FURB_ROOT/check/scripted" > $FURB_HOME/furb.toml
 at=${FURB_PLAYED:-$FURB_ROOT/target/debug/furb}; [ -x "$at" ] || { echo "$at is not built"; exit 1; }; PATH=$(dirname "$at"):$PATH; furb begin one > /dev/null; '''
-KIND = "fd"  # how the name of each folder of a run begins
+KIND = "fd"
 WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/kits-1", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
 LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", *WRITES
 CLEARS = """for one in "$0"/*/h2; do [ ! -d "$one" ] || hdiutil detach -force "$one" || sudo -n umount "$one"; done
 find "$0/.cache/furb/made/" -type f -mtime +2 -delete; chmod -R u+w "$0"; rm -rf "$0" """  # a play had shut a folder or made a disk, and each text of a day leaves 18 MB
 
 def behind(at, *command, lends=()):
-  """These words, as they run in this folder and can harm nothing outside of it."""
   if not MAC: return command
   # `(remote unix-socket)` in the rule on sockets refuses each hard link too, and each play would compile the interpreter anew. The kit guard holds a command in one
   own = " ".join(f'(subpath "{os.path.realpath(one)}")' for one in (at, *(HOME / one for one in WRITES), *lends))

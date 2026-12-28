@@ -16,7 +16,7 @@ MOST = 8.0 if MAC else 24.0  # milliseconds of a processor for one turn or menu:
 FIXED = 8.0  # milliseconds of slower() on most machines at GitHub
 GROWS = 1.5, 0.5 if MAC else 4.0  # how many times as much a turn may cost in the long session, and so many milliseconds more: where time counts and no instructions, the two sessions meet other moments of the machine
 SHORT, LONG = 40, 700  # turns of a session
-AGENTS, RUNS = 12, 60  # the crowd: agents, and the commands that they run
+AGENTS, RUNS = 12, 60  # the crowd
 SIZE = 200, 57
 UP = "\x1b[<64;40;15M"
 MENUS = {"the second button": ("\x1b[<2;40;15M\x1b[<2;40;15m", "All commands"), "ctrl+p": ("\x10", "Search commands, sessions and settings"), "/": ("/", "/model +Change the model"), "@": ("@", "≡ a\\.py")}  # what a person does, and what stands in the menu that it opens
@@ -45,7 +45,7 @@ def work(pid):
   return got[31] / 14e6
 
 def slower():
-  """How much longer this machine takes for one fixed work than most at GitHub do. One there took 7 ms for a turn for which another one took 31, so each cost is divided by it. Where instructions are counted it is 1."""
+  """How much longer this machine takes for one fixed work than most at GitHub do, of which some take four times as long as others: each cost is divided by it. Where instructions are counted it is 1."""
   if MAC: return 1.0
   def took():
     began = time.thread_time(); held = {f"{n} of the harbor": [n] for n in range(20_000)}; "".join(sorted(held, key=lambda one: one[::-1])).count("harbor")
@@ -100,14 +100,12 @@ def opens(w):
   return {did: statistics.median(took) for did, took in costs.items()}
 
 def played(turns, crowd, kit=""):
-  """What a session shows: the cost of a turn, how far each went, the frames too many, the moves after the last, and each menu."""
   with opened(turns, kit=kit, crowd=crowd) as (world, w):
     turned(w, 10, UP)  # what is drawn for the first time costs more
     rounds = [turned(w, 20, UP) for _ in range(3)]
     return min(one[0] for one in rounds), sum((one[1] for one in rounds), []), sum(one[2] for one in rounds), sum(one[3] for one in rounds), opens(w) if crowd else {}
 
 def judged(kit="", plays=((SHORT, False), (LONG, False), (SHORT, True))):
-  """Plays the sessions, each as its turns and whether a crowd is there, and gives the laws that broke."""
   broken, costs = [], []
   with concurrent.futures.ProcessPoolExecutor(3) as pool: got = [*pool.map(played, *zip(*plays), [kit] * len(plays))]
   for (turns, crowd), (cost, went, waste, late, menus) in zip(plays, got):

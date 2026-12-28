@@ -19,7 +19,6 @@ class Late(Exception): pass
 def late(*_): raise Late
 
 def slow(form):
-  """The first text on which a pattern takes too long, or nothing."""
   signal.signal(signal.SIGVTALRM, late)
   for flags in 0, re.S:
     find = re.compile(form, flags)

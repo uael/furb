@@ -22,9 +22,9 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   walk 150 7            so many keys, presses, words and sizes of chance, by a seed: the window lives, and at the end it takes a word
 After `kill daemon` the link of the play starts the next one at once. `kill link` cuts that first, for what needs none, as a damaged file, until a step speaks again.
 A play of the part `days` is a day of a person, from outside alone: it names no file of furb, so it holds whatever changes inside.
-The steps of the way `wire` stand in the head of check/service.py: what the service of a model answers, what time goes by, and what the cache costs.
-Wait for what shows that it is so, never for a time: a session reads its kits before its first reply, so after `wait 1` on a full machine the second message joins the first, and the play judges something else.
-$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $GO waits until `$ touch go`, $ASLEEP 41 finds a `sleep 41`, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $NEWER behind it lets these begin while the window stands still until `kill -CONT $(cat ../w)`, $TONE a skill, $TAKEN lets another program hold the lock of furb until a file `go`, $TORN makes a past fail on its way into the next memory, $FAR begins a session on the machine `box`, $MARKED waits for the first saved memory, $DOORS calls the verb of a kit, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
+The steps of the way `wire` stand in the head of check/service.py.
+Wait for what shows that it is so, never for a time: after `wait 1` on a full machine the second message joins the first.
+$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $GO waits until `$ touch go`, $ASLEEP 41 finds a `sleep 41`, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $NEWER behind it lets these begin while the window stands still until `kill -CONT $(cat ../w)`, $TONE a skill, $TAKEN lets another program hold the lock of furb until a file `go`, $TORN makes a past fail on its way into the next memory, $FAR begins a session on the machine `box`, $MARKED waits for the first saved memory, $DOORS calls the verb of a kit, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree.
 """
 import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
 import door, service, touched
@@ -35,7 +35,7 @@ FURB = pathlib.Path(os.environ.get("FURB_PLAYED") or root / ("furb" if (root / "
 if FURB.name != "furb": sys.exit(f"{FURB} needs the name furb, by which each play calls it: else that of the PATH answers")
 SHORT = {"NEWER": 'd=$DAEMON && lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d" > ../w && kill -STOP $(cat ../w) && kill $d; sleep 0.5; furb sessions', "WITHIN": "perl -e 'alarm shift; exec @ARGV'", "TWO": """../h/sessions/$(sqlite3 ../h/index "select id from session where name = 'two'")""", "DAEMON": '$(od -An -tu4 -N4 "$FURB_HOME/lock" | tr -d " ")', "BOX": "mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2", "TONE": "---\\nname: tone\\ndescription: How to sound\\n---\\nSay it", "WAYS": '{"red": [60, "It is bold"], "blue": [55, "It is calm"]}', "ALONE": "mkdir -p ../h2; cp ../h/furb.toml ../h2; export FURB_HOME=$(cd ../h2; pwd)", "COPY": "mkdir ../new; cp -R $R/crates $R/kits ../new; ln -s $R/interpreter ../new/interpreter; export FURB_ROOT=$(cd ../new; pwd)", "PNG": "echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d", "UV": "uv run -q --no-project -p 3.14 --with pyte --with python-minifier --with tiktoken python -B"}
 DASH = shutil.which("dash")  # the sh of Ubuntu, which knows no {a,b}, so a step is red on a Mac too
-LEFT = shutil.ignore_patterns(".git", "node_modules", "target", ".build", ".venv")  # what no copy of a kit takes along
+LEFT = shutil.ignore_patterns(".git", "node_modules", "target", ".build", ".venv")
 MODEL = r"""
 import json, pathlib, re, time, zlib
 here = pathlib.Path(__file__).parent
@@ -66,8 +66,7 @@ def folded(words, page):
   """How words stand over two rows of a page, where no step finds them."""
   return next((f", but over two rows: {words[:n]} | {words[n + 1:]}" for n, sign in enumerate(words) if sign == " " and re.search(rf"{re.escape(words[:n])}.*\n[ ▕▐]*{re.escape(words[n + 1:])}", page)), "")
 
-class Red(Exception):
-  """What did not come, for the owner of the story."""
+class Red(Exception): pass
 
 def named(kit): return pathlib.Path(kit).expanduser().resolve().name.removeprefix("furb-")
 
@@ -124,7 +123,6 @@ class Link:
   def once(self, text): return sum(text in flat([row.get("text"), row.get("words")]) for row in [*self.rows.values()] if row["did"] == "said" or row["did"] == "call" and row["kind"] != "say")
 
 class Window:
-  """furb in a terminal of its own."""
   def __init__(self, world, size="120x40", *how):
     import pyte
     pyte.graphics.TEXT[2] = "+blink"  # half as bright, for which it has no word
@@ -140,7 +138,7 @@ class Window:
     self.ear = threading.Thread(target=self.hear, daemon=True)
     self.ear.start()
   def end(self):
-    """Its terminal goes with it, since a Mac has 511 for all that runs: a process of the wall held 80, and then no window opened anywhere, with `Device not configured`."""
+    """Its terminal goes with it, since a Mac has 511 for all that runs."""
     self.process.kill()
     self.ear.join(5)
     if not self.ear.is_alive(): self.fd = os.close(self.fd) or -1
@@ -153,7 +151,7 @@ class Window:
     while True:
       try: got = os.read(self.fd, 65536)
       except OSError: return
-      if not got: return  # so a Mac says that the window has ended: 20 plays in one process left 20 loops with no wait
+      if not got: return  # so a Mac says that the window has ended
       data = self.rest + got
       self.wrote += data[len(self.rest):]
       cut = re.search(rb"\x1b(\[[0-?]*[ -/]*|[\]P_][^\x07\x1b]*\x1b?)?$", data)
@@ -189,7 +187,7 @@ class Window:
   def once(self, text): return " ".join(self.text().split()).count(text)
 
 def sweeps(*those):
-  """Ends each process that names one of these folders in its command or its environment, which alone names the home of a daemon: one that still compiled had no socket, and 62 of them stood here at once. What they began goes too, since a Mac shows no environment of a script of /bin/sh. It says whether one was there."""
+  """Ends each process that names one of these folders in its command or its environment, which alone names the home of a daemon, and what they began, since a Mac shows no environment of a script of /bin/sh. It says whether one was there."""
   rows = [row.split(None, 2) for row in subprocess.run(["ps", *(["-axEww"] if sys.platform == "darwin" else ["axeww"]), "-o", "pid=,ppid=,command="], capture_output=True, text=True, errors="replace").stdout.splitlines()]
   ours = {pid for pid, _, *said in rows if said and any(str(at) in said[0] for at in those)} - {str(os.getpid())}
   while more := {pid for pid, by, *_ in rows if by in ours} - ours: ours |= more
@@ -202,7 +200,6 @@ def clears(at):
   if os.path.exists(at): subprocess.run(f"hdiutil detach -force {at}/h2 || sudo -n umount {at}/h2; chmod -R u+w {at}; rm -rf {at}", shell=True, capture_output=True)  # a play had shut a folder or made a disk
 
 class World:
-  """A person, his home and one project, with nothing of who runs this."""
   wary = True
   def __init__(self, way="", kits=()):
     self.at = pathlib.Path(door.folder(tempfile.gettempdir() + "/"))
@@ -257,7 +254,6 @@ class World:
     # It lives for some 40 ms more. A `sqlite3` that closes the index before its end leaves its log there, which the next furb folds in: the file has other bytes then
     while pid and re.match("[^Z]|Z.*l", subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()): pass  # on Linux it is a zombie whose threads, by the `l`, still hold its files
   def kills(self, times):
-    """The daemon dies so often, each time at a moment of chance."""
     def go():
       while not self.serves() and self.at.exists(): time.sleep(0.05)
       for _ in range(times):
@@ -266,7 +262,7 @@ class World:
     self.killer = threading.Thread(target=go, daemon=True)
     self.killer.start()
   def logs(self):
-    """The newest rows of each log behind a window. What fell by chance is gone at the next try, and no page says what came between two of its rows."""
+    """The newest rows of each log behind a window, since no page says what came between two of its rows."""
     for log in self.home.glob("sessions/*/log") if self.windows else ():
       try:
         with contextlib.closing(sqlite3.connect(log, timeout=2)) as db: rows = db.execute("""select row, at - (select max(at) from log), substr(said, 1, 120) from log where kind not in ('set', 'clock', 'commands') and said not like '["told","first"%' order by row desc limit 24""").fetchall()
@@ -274,7 +270,7 @@ class World:
       yield "\n".join([f"the log of {log.parent.name}, in seconds before its last row:", *(f"{row} {at:.1f} {said}" for row, at, said in rows[::-1])])
   @functools.cached_property
   def pace(self):
-    """How much longer all takes now than on a machine at rest, by the start of a Python, up to 8. Others build and play beside this. Who has one core alone shares it with eleven, as `--times` lays them, and in a moment where they rest that start is as quick as ever."""
+    """How much longer all takes now than on a machine at rest, by the start of a Python, up to 8. Who has one core alone shares it with eleven, as `--times` lays them, and in a moment where they rest that start is as quick as ever."""
     if hasattr(os, "sched_getaffinity") and len(os.sched_getaffinity(0)) == 1: return 8
     begun = time.monotonic()
     subprocess.run([sys.executable, "-Sc", ""])
@@ -314,7 +310,7 @@ class World:
       case "open":
         self.face = Window(self, *rest.split())
         self.windows.append(self.face)
-        time.sleep(min(seconds, 1))  # as a person looks first. open/0 types at once
+        time.sleep(min(seconds, 1))  # as a person looks first
       case "window": self.face = self.windows[int(rest) - 1]
       case "type": self.windows[-1:] and self.face.put(rest)
       case "quick":  # one letter alone also waits for the machine, and all of them only for furb
@@ -420,7 +416,6 @@ class World:
       case "wait": time.sleep(float(rest))
       case _: raise Red(f"no such step: {line}")
   def walk(self, steps, seed):
-    """Keys, presses and words of chance, as of a child. The window lives, and at the end it takes a word as before."""
     dice, went = random.Random(seed), []
     for n in range(steps):
       cells = [(x, y) for y, row in enumerate(self.face.screen.display, 1) for x, one in enumerate(row, 1) if one not in " │─"]
@@ -440,7 +435,6 @@ class World:
     self.face.put("zebra")
     self.until(lambda: "zebra" in re.sub(r"[\s▕]", "", self.face.text()), 9, f"it takes no words any more: {went[-12:]}")
   def end(self):
-    """Nothing of it stays: neither a process nor a file."""
     if self.link_: self.link_.over = True
     for one in self.windows: one.end()
     self.kill()
@@ -468,7 +462,6 @@ class Story:
     if inner: self.steps = [f"inside, since a day gives keys, words, files and a kill alone and judges what comes out, so it holds whatever changes in there: {inner[0]}"]
 
 def stories():
-  """All of them, in the order in which he meets them."""
   those = tomllib.loads((root / "check/stories.toml").read_text())
   return sorted((Story(f"{part}.{key}", text) for part, rows in those.items() for key, text in rows.items()), key=lambda one: one.hour)
 
@@ -484,7 +477,7 @@ def play(story, kills=0, tell=lambda line: None, kits=()):
       world.step(line)
       world.raises()
   except (Red, SystemExit, OSError, subprocess.TimeoutExpired, AttributeError, IndexError) as fault:
-    shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens: the whole of it cost 20,000 for ten plays
+    shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens
     faults = (world.home / "faults").read_text()[-600:] if (world.home / "faults").exists() else ""
     return f"at `{line}`: {fault}", "\n".join([shown[-4000:], faults, *world.told, *world.logs()])
   finally: world.end()
@@ -514,7 +507,7 @@ def stills():
   os.environ |= {"FURB_PLAYED": str(FURB), "STILL": str(still)}
 
 def prove(kit, laws):
-  """The stories of a kit that only the real furb shows: {name: (`KIT way hour | words` and its steps, (old, new))}. Each is green as the kit stands, and red once old is new in a copy of it. check/touched.py says which are played, and the end is exit 1 when one fell."""
+  """The stories of a kit that only the real furb shows: {name: (`KIT way hour | words` and its steps, (old, new))}. Each is green as the kit stands, and red once old is new in a copy of it."""
   def law(name):
     (text, (old, new)), as_ = laws[name], "RED"
     story = Story(name, text)

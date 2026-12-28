@@ -45,7 +45,6 @@ def keeps(**held):
   with open(PLAYED, "a") as file: file.write(json.dumps(held) + "\n")
 
 def owes():
-  """What has to play before the index is committed, as the words that ask for it."""
   paths = ran("git", "diff", "--cached", "--name-only", "--diff-filter=d", "HEAD").split()
   held = [json.loads(row) for row in PLAYED.read_text().splitlines()] if PLAYED.exists() else []
   now, was = (plays(ran("git", "show", rev + ":check/stories.toml")) if "check/stories.toml" in paths else {} for rev in ("", "HEAD"))

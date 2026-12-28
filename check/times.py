@@ -11,7 +11,7 @@ def once(n):
 
 if __name__ == "__main__":
   if not sys.argv[2:]: sys.exit(__doc__)
-  if "check/play.py" in sys.argv: import play; play.stills()  # one copy of the tree for all: twelve at once were slow by their copies alone
+  if "check/play.py" in sys.argv: import play; play.stills()  # one copy of the tree for all
   seen, many, side = [], *map(int, f"{sys.argv[1]}/4".split("/")[:2])
   with concurrent.futures.ThreadPoolExecutor(side) as pool:
     for turn in range(1, min(many, side) + 1), range(side + 1, many + 1):
