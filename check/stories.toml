@@ -1754,6 +1754,19 @@ say Hi
 read y = 33'''
 
 [never-lost]
+broken = '''core real 8 | A program that breaks a module on which furb stands costs its agent no word and no name
+run import re, sys; kept = 41; rows = (n for n in range(9)); one = next(rows); first = bash("echo over"); both = asyncio.gather(bash("sleep 60"), bash("sleep 61")); await bash("sleep 1"); re.sub = None; await bash("touch ../broke; sleep 90")
+holds ls ../broke
+$ $WITHIN 20 furb ask main "Are you there?"
+see heard: Are you there?
+run print("all", kept + next(rows), both.done())
+see all 42 False
+run loop.call_later(1, sys.exit)
+see You go on in a new memory
+$ $WITHIN 20 furb ask main "And now?"
+see heard: And now?
+run print("kept", kept + 2)
+see kept 43'''
 other-home = '''core real 9 | A home that another furb left is refused in one line that says what to do, nothing in it changes, and once its sessions are away furb begins anew with the settings
 $ furb begin one; furb ask one Hello
 see heard: Hello
@@ -1841,7 +1854,7 @@ kill daemon
 $ mv "$P" "$P.moved" && mkdir "$P"
 do {"do": "sessions"}
 see p.moved'''
-opens = '''core count 9 | The largest session opens in 15 seconds with 500 MB at most
+opens = '''core count 9 | The largest session opens in 4 seconds with 200 MB at most, also with no saved memory
 $ $UV check/year.py --disk 14
 see green a start with no saved memory
 see green memory, MB
@@ -2275,9 +2288,9 @@ begin three
 in two: say Hello
 said Hello
 wait 1
-$ sqlite3 "$FURB_HOME/index" "update session set busy = case name when 'two' then 20 else 5 end"
+$ sqlite3 "$FURB_HOME/index" "update session set stand = null, busy = case name when 'two' then 20 else 5 end"
 kill daemon
-$ furb sessions
+$ rm $TWO/log*; furb sessions
 see opens again in 4 s
 see opens again in 8 s
 see opens again in 102 min

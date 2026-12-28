@@ -224,7 +224,7 @@ impl Job {
       if at > 0 || stopped && anew.is_none() || tries == TRIES {
         // Of one that wrote nothing no part is lost, so its error is no cut and goes to who can help.
         let (told, cut) = (fs::read_to_string(folder.join("err")).unwrap_or_default(), if at > 0 { "cut: " } else { "" });
-        let why = if stopped && anew.is_some() { "cut: another model answers from here on".to_owned() } else if stopped { STOPPED.to_owned() } else { format!("{cut}the program stopped. {}", told.trim()).trim().to_owned() };
+        let why = if stopped && anew.is_some() { "cut: another model answers from here on".to_owned() } else if stopped { STOPPED.to_owned() } else { format!("{cut}the program stopped. {}", told.trim()).trim_end_matches(['.', ' ']).to_owned() };
         return Ok(ended(used, why, stopped && anew.is_none()));
       }
       // Nothing came of it yet, so it begins again and nobody hears a word twice.

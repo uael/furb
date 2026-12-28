@@ -56,10 +56,11 @@ The random walks held while each verb of a new kit raised: so each verb has a sc
 - **A refusal quotes the command.** A law that seeks `moved` in what came of `git mv a b && echo moved` holds when the command failed too.
 - **The guard of an act that harms is tried apart from that act.** Call the judgment alone, or give the act a stand-in, with each way to write the bad case, such as `.` for the folder. One that was tried by the true call let `.` through, and did to everybody what it was made to stop.
 - **A retry eats a fault that is planted once.** Fail each request of the step.
+- **A wait forgives a fault that only lasts**: give it the time of a person, `$ $WITHIN 20 COMMAND`.
 - **A race says that it came**, by a law such as "a stop stood in the log and no mark in the folder at the kill". A random run counts what each kind of fault met, and fails when it never met one.
 - **A planted fault is judged by the first thing that it does**, plays only the part whose law it breaks, and has a scene, since a random walk changes with each new kit.
 - `CARGO_BUILD_WARNINGS=warn` lets a fault that also warns reach the test.
-- The faults that an author plants show what his check sees, never what it misses: change single signs of the function, and see which of them no check notices.
+- The faults that an author plants show what his check sees, never what it misses: change single signs of the function and see which no check notices.
 
 ## 5. Keep it quick, and quiet on a busy machine
 - Your shell is no measure of the machine of a person: one here allows 1,048,576 open files, and a program that he starts from his desktop 256. Set such a bound for the child alone.

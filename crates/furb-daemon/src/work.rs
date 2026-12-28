@@ -101,6 +101,7 @@ pub(crate) struct Stepped {
   pub(crate) refused: Vec<(String, String)>,
   /// Whether it went back, so what it began since then is to be stopped.
   pub(crate) back: bool,
+  pub(crate) mended: u8,
   pub(crate) todo: Vec<Entry>,
   /// What it has to hear yet, as the log stands.
   pub(crate) unheard: Vec<Came>,
@@ -187,16 +188,16 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
           if !stays {
             queue = birth;
             queue.retain(|one| *one != came);
-            blame(&came, &stand, &why, &mut queue);
+            blame(&came, &stand, &why, &mut queue, gives);
             continue;
           }
           stand.loaded.clone_from(&gives.stand.loaded);
         }
         // What held so far holds. The Python is taken from there, and hears why this event has no place.
         commit(info, &mut body, gives, &mut steps, &stand, (Some(&came), &queue))?;
-        if came.key.as_deref() == Some("blamed") {
-          gives.unheard = queue.into();
-          return Err(Fault(format!("it cannot hear {}: {why}", came.kind())));
+        if broken(&came, &stand) {
+          body = mends(on, body, gives, came, &why, &mut queue)?;
+          continue;
         }
         body = opened(on, body.log)?;
         body.room = usize::MAX;
@@ -206,7 +207,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
           let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
           ahead(&mut queue, if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() });
         } else {
-          blame(&came, &stand, &why, &mut queue);
+          blame(&came, &stand, &why, &mut queue, gives);
         }
         continue;
       }
@@ -231,6 +232,36 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
     }
   }
   Ok(body)
+}
+
+/// Whether an engine that cannot hear this hears nothing more: it is a word, or what furb has it do.
+fn broken(came: &Came, stand: &Stand) -> bool { came.key.as_deref() == Some("blamed") || !matches!(came.kind(), "set" | "wrote" | "done" | "begin") || stand.hands.get(came.text(1)).is_some_and(|by| by == "furb") }
+
+/// What each agent keeps of its modules from the start, and what puts it back.
+const KEEPS: &str = "__import__('sys').was = {n: {k: v for k, v in vars(m).items() if callable(v)} for n, m in __import__('sys').modules.items() if n != '__main__'}";
+const MENDS: &str = "[vars(__import__('sys').modules[n]).update(had) for n, had in getattr(__import__('sys'), 'was', {}).items()]; share()";
+
+/// Puts the modules back, or begins a new memory where that is no help.
+fn mends(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, why: &str, queue: &mut VecDeque<Came>) -> Result<Body> {
+  let fault = format!("it cannot hear {}: {why}", came.kind());
+  if !came.text(1).starts_with(MENDS) {
+    queue.push_front(came);
+  }
+  let mend = |more: &str| Came { key: Some("blamed".to_owned()), ..Came::set(format!("{MENDS}; {more}")) };
+  gives.mended += 1;
+  if gives.mended == 1 {
+    let told = format!("A program broke a module on which furb stands: {why}. Each is as it was at first, and all goes on");
+    queue.push_front(mend(&format!("tell('furb', {})", json!(told))));
+  } else if gives.mended == 2 && gives.stand.last > body.log.entry(body.born)?.map_or(0.0, |born| born.at) {
+    let ran = gives.stand.open.iter().filter(|(_, open)| matches!(open.kind.as_str(), "run" | "reply")).map(|(row, open)| Came::fails(&open.name(row), format!("cut: {why}")));
+    let told = format!("You go on in a new memory with your names: {why}. Your programs were stopped, their commands go on");
+    let anew = mend("held.difference_update(running); running.clear(); loop._scheduled.clear(); loop._ready.clear(); loop.waits = []; me.anew = 1");
+    ahead(queue, [anew].into_iter().chain(ran).chain([Came::tells(&told)]).collect());
+  } else {
+    gives.unheard = mem::take(queue).into();
+    return Err(Fault(fault));
+  }
+  opened(on, body.log)
 }
 
 /// Takes the session back to before the step of a row. One that cannot be played stays where it is, and says why.
@@ -396,7 +427,8 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
 }
 
 /// An event that no step could hear is told, and what it was for is stopped.
-fn blame(came: &Came, stand: &Stand, why: &str, queue: &mut VecDeque<Came>) {
+fn blame(came: &Came, stand: &Stand, why: &str, queue: &mut VecDeque<Came>, gives: &mut Stepped) {
+  gives.refused.extend(came.key.clone().map(|key| (key, why.to_owned())));
   // A program that computes too long, or the one that waited for the end of something.
   let program = |name: &str| match stand.named(name).and_then(|row| stand.open.get(&row)) {
     Some(open) if open.by.is_empty() && matches!(open.kind.as_str(), "run" | "reply") => name.to_owned(),
@@ -405,11 +437,10 @@ fn blame(came: &Came, stand: &Stand, why: &str, queue: &mut VecDeque<Came>) {
   let (what, stops) = match came.kind() {
     "set" => (came.text(1).strip_prefix("load(\"").and_then(|kit| kit.split_once('"')).map_or_else(|| "furb could not put something in place".to_owned(), |(kit, _)| format!("the kit {kit} is off")), None),
     "wrote" => (format!("{} was stopped", came.text(1)), Some(came.text(1).to_owned())),
-    "done" => {
+    _ => {
       let stops = program(came.text(1));
       (if stops.is_empty() { format!("the end of {} could not be heard", came.text(1)) } else { format!("{stops} was stopped") }, Some(stops))
     }
-    kind => (format!("furb could not hear {kind}"), Some(String::new())),
   };
   // Who asked for a kit hears by that call why it is off.
   if let Some(end) = queue.front_mut().filter(|end| came.kind() == "set" && end.kind() == "done" && end.text(1).starts_with("kit")) {
@@ -572,7 +603,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
 /// A memory that has heard nothing, of the texts that a row `born` names.
 fn fresh(site: &Site, log: &Log, born: &[Value]) -> Result<Sandbox> {
   let (kernel, engine) = (log.text(word(born, 1))?, log.text(word(born, 2))?);
-  let kits = born.get(5).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(|kit| log.text(kit)).collect::<Result<Vec<_>>>()?;
+  let kits = born.get(5).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(|kit| log.text(kit)).chain([Ok(KEEPS.to_owned())]).collect::<Result<Vec<_>>>()?;
   let snapshot = site.cache.join(format!("{}.{}", digest(format!("{kernel}\0{engine}\0{}", kits.join("\0")).as_bytes()), site.interpreter.name()));
   if !snapshot.exists() {
     tidy::cache(&site.cache, site.interpreter.name())?;
@@ -620,7 +651,7 @@ fn again(on: On<'_>, body: &mut Body, events: Vec<Entry>, mut heard: impl FnMut(
   Ok(())
 }
 
-/// Lets a memory hear an event of its past once more. It has to say the same.
+/// Lets a memory hear an event of its past once more. It has to ask for the same, and other words are told.
 fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   let (row, mut calls) = (event.row, body.log.calls(event.row)?);
   for one in [&mut event].into_iter().chain(&mut calls).filter(|one| one.kind() == "begin") {
@@ -630,7 +661,6 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));
   }
-  // A newer interpreter can spell a word otherwise, and that alone stops nobody.
   if let Some((was, _)) = calls.iter().zip(&said.calls).find(|(was, now)| was.said.get(1..) != now.get(2..)) {
     note(&format!("{} of {} plays with other words than it was", was.name(), body.log.path().display()));
   }

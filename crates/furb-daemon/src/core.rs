@@ -354,7 +354,7 @@ impl Core {
         Phase::Away
       };
       let top = projects.get(&info.project).cloned().unwrap_or_default();
-      (info.id.clone(), Session { later: (opens > 0 && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
+      (info.id.clone(), Session { later: ((1..=TWICE).contains(&opens) && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
     }).collect();
     let mut core = Self { hello, roots, still: still.clone(), sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
     if let Some(seen) = seen {
@@ -718,7 +718,7 @@ impl Core {
 
   fn stepped(&mut self, id: &str, body: Option<Box<Body>>, stepped: Stepped, now: f64) {
     let Some(one) = self.sessions.get_mut(id) else { return };
-    let Stepped { mut stand, rows, kept, refused: no, back, todo, unheard, commands: kits, halted } = stepped;
+    let Stepped { mut stand, rows, kept, refused: no, back, todo, unheard, commands: kits, halted, mended: _ } = stepped;
     one.heard.retain(|row| stand.outbox.remove(row));
     let gone: Vec<String> = one.stand.open.iter().filter(|(row, _)| back && !stand.open.contains_key(row)).map(|(row, open)| open.name(row)).collect();
     let taken: Vec<(String, String)> = one.stand.asked.iter().filter(|(name, _)| back && !stand.asked.contains_key(*name)).map(|(name, key)| (name.clone(), key.clone())).collect();

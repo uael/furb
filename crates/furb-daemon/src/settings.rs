@@ -66,6 +66,7 @@ fn fits(kind: &str, value: &Value) -> bool {
 fn shown(kind: &str, fields: &Value, value: &Value) -> String {
   match value {
     Value::String(text) if secret(kind, fields) || text.len() > 20 => "a text".to_owned(),
+    Value::Number(_) if secret(kind, fields) => "a number".to_owned(),
     Value::Array(_) => "a list".to_owned(),
     Value::Object(_) => "a table".to_owned(),
     value => value.to_string(),
