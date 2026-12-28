@@ -420,13 +420,14 @@ def one_row(hand):
   h = hand(wide=40); one = h.replies("t = await read('a')"); h.ends(h.begin("read", "/opt/shop/letters/AGENTS.md", ".", by=one), value="x"); h.done(one); h.sees("/AGENTS.md", no=["/opt"])
   h = hand(wide=60); one = h.replies("# The quotes of all shipped skills are read anew\nawait write('a')"); h.ends(h.begin("write", "quote_all_skills.py", "x", ".", "", by=one, line=2)); h.done(one); assert len(h.line("quote_all_skills.py")) <= 54
 
-@law((WINDOW, 'if getattr(x, "held", "") == r["name"]', "if 0"), (WINDOW, 'me.now - r["since"] >= 2', "1"), (WINDOW, "[\\w -]+", ".*?"))
+@law((WINDOW, 'if getattr(x, "held", "") == r["name"]', "if 0"), (WINDOW, 'me.now - r["since"] >= 2', "1"), (WINDOW, "[\\w -]+", ".*?"), (PARTS, '(a.runs or {}).get("stuck")', "0"))
 def held_once(hand):
-  """What had held a reply up is said once and whole, and only where he waited for it."""
-  h = hand(); h.begin("reply"); run = h.sessions["main"]["runs"][0]
+  """What had held a reply up is one row with its reason behind a press, only where he waited for it, and gone while it is held up again."""
+  h = hand(); one = h.begin("reply"); run = h.sessions["main"]["runs"][0]
   held = lambda: [h.state(runs=[run | {"stuck": why and {"why": why}}]) for why in ("/login signs in, and /kits too. None is here", None)]
-  held(); h.sees(no=["It went on"])
-  h.rest(9); held(); held(); assert h.page.count("What held it up: /login signs in") == 1
+  held(); h.grows(one, "x = 1"); h.sees(no=["It went on"])
+  h.rest(9); held(); held(); assert h.page.count("It went on after") == 1; h.press("It went on after"); assert h.page.count("/login signs in") == 1
+  h.state(runs=[run | {"stuck": {"why": "No network"}}]); h.rest(); h.sees(no=["It went on"])
 
 @law((CONTEXT, "(put_away | stands)", "stands"))
 def sum_stays(hand):
@@ -469,8 +470,8 @@ def held_open(hand):
 def one_place(hand):
   """What a kit offers late on the first page moves the input by no row, nor does the session when he wrote before it stood."""
   h = hand(); at = lambda: h.page.split("\n").index(h.line("Python")); h.types("/"); was = at()
-  h.brings(x='@draws("welcome")\ndef w(below): return column(below(), "", "one", "two")'); h.sees("two"); assert at() == was
-  talk = h.furb.view.talk; talk.come = False; h.types("a"); talk.come = True; h.types("b"); h.sees(no=["Work continues"]); h.key("ctrl+u"); h.sees("Work continues")
+  h.brings(x='@draws("welcome")\ndef w(below): return column(below(), "", "one", "two")'); h.rest(); assert at() == was
+  talk = h.furb.view.talk; h.key("ctrl+u"); talk.come = False; h.types("a"); talk.come = True; h.types("b"); h.sees("What should we work on"); h.key("ctrl+u"); h.sees("two", "Work continues")
 
 @law((WINDOW, 'emit("held", name, said)', "0"), (WINDOW, "* bool(self.seeks())", "* 0"), (INPUT, 'me.now - since_ < 10', "1"), (INPUT, 'if waits_ and key_[0] in ("enter", "tab")', "if 0"), (INPUT, ")) if unsure(1e9)", ")) if unsure()"))
 def waits_in_order(hand):
@@ -709,10 +710,10 @@ def goes_on_itself(hand):
     one = h.begin("reply", to=name); h.sessions[name]["runs"][-1]["stuck"] = limit; h.state(name, why=limit["why"], until=at, last=h.now)
     return one
   one = waits(); h.rest(8)
-  h.sees("1 waiting", f"until {hour}", no=["working", "go on at", "stuck"])
-  h.sends("Are you there?"); h.ends(one); waits(); h.rest(3); assert int(re.search(r"Waiting (\d+)s", h.page)[1]) > 10 and re.search(r"nothing is lost.*1\ds", h.page)
+  h.sees(f"again at {hour}", no=[f"until {hour}", "go on at", "stuck"])
+  h.sends("Are you there?"); h.ends(one); waits(); h.rest(3); assert int(re.search(r"Waiting (\d+)s", h.page)[1]) > 10
   for name in ("kid1", "kid2"): h.stands(name, by="main"); waits(name)
-  h.knows(6); h.sees("3 waiting"); assert f"kid2, kid1, main go on at {hour}" in h.page.replace("kid1, kid2", "kid2, kid1").replace("main, kid2, kid1", "kid2, kid1, main") and h.finds("another model for all").startswith("mends")
+  h.knows(6); h.sees("2 waiting"); assert f"kid2, kid1, main go on at {hour}" in h.page.replace("kid1, kid2", "kid2, kid1").replace("main, kid2, kid1", "kid2, kid1, main") and h.finds("another model for all").startswith("mends")
   h.step(["focused", ""]); h.rest(6); assert f"goes on at {hour}: a: at its 5-hour limit" in str([one for one in h.asked("act") if "notify" in one])
 
 @law((WINDOW, "is_removed(): drops(view.id)", "0: pass"), (WINDOW, "words_: ", "0: "), (WINDOW, "view.was and goes_to(view.was.pop().id, back=True)", "0"))
@@ -981,10 +982,10 @@ def no_blink(hand):
 
 @law((INPUT, 'or now_of(in_view())[0] == "works"', ""))
 def one_clock(hand):
-  """What he sent is work from that key on, before furb answers, and the foot, the side and the count say so with one time."""
+  """What he sent is work from that key on, before furb answers, and the foot and the side say so with one time."""
   h = hand(wide=150); h.hears = lambda line, hears=h.hears: [] if line["do"] == "say" else hears(line)
   h.sends("Go on"); assert "Preparing" in h.foot and "esc esc" in h.foot and not re.search(r"\d+s", h.foot), h.foot
-  h.rest(4); assert "Preparing 4s" in h.foot and re.search(r"main .*4s", h.page) and "1 working" in h.page
+  h.rest(4); assert "Preparing 4s" in h.foot and re.search(r"main .*4s", h.page)
 
 @law((SIDE, "TEMPS.match(path)", "0"), (SIDE, "n > 40 ", "1 "), (SIDE, 'f":{line}" * (line > 1)', '""'), (SIDE, "b and b.cut", "0"))
 def what_changed(hand):

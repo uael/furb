@@ -125,15 +125,17 @@ def waits_still():
   last = next((s for s in reversed(t.log) if isinstance(s, Act) or s.sort == "talk"), None)
   return last if is_a("talk", last) and last.who == me.who and not last.to and last.row > t.state.get("read", 0) else None
 def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held] + [draft.beside] * (draft.beside not in ("", draft.held, *sent_()))
+@press("unsays", tip="click to take it back into the input", acts=True)
+def unsays(*_):
+  """His last message comes back whole, while nobody has read it."""
+  if s := waits_still(): fills(s.text); send("back", row=s.row, then=lambda got, why: why and notice(f"it has already been read: {why}", "warn"))
 def older_line(step):
   """Go through what he sent that holds what he typed, and his draft at its end."""
   if step > 0 and not draft.text and not draft.back:
     if way_ := [s for s in sent.values() if s.line["do"] == "say" and s.line["in"] == view.id]:  # it comes back once it is there, else it goes out twice
       way_[-1].then = lambda got, why, line=way_[-1].line: fills(line["text"]) if why else draft.text or line["in"] != view.id or older_line(1)
       return
-    if s := waits_still():  # it comes back whole, read by nobody
-      fills(s.text)
-      return send("back", row=s.row, then=lambda got, why: why and notice(f"it has already been read: {why}", "warn"))
+    if waits_still(): return unsays()
   if not draft.back: draft.held = whole()
   those = sent_with()
   if not those: hand.missed = me.now + 2 if step > 0 else 0.0; return
@@ -311,7 +313,7 @@ def fits_none():
   if name[:1] == "/" and (from_ := show("brings", name[1:])): return [(from_[0], "warn"), (from_[1], "accent", f"writes {from_[1]}")]
   return [(f"No match for {name}", "warn")] if name else []
 NO_LEVELS = "This model has no levels to choose from"
-HOW = {"rests": "idle", "opens": "working", "works": "working", "asks": "asks you", "waits": "waiting", "paused": "paused", "halted": "cannot go on", "ended": "ended"}  # how a session stands, in a list
+HOW = {"rests": "idle", "opens": "working", "works": "working", "asks": "asks you", "waits": "waiting", "paused": "paused", "halted": "cannot go on", "ended": "ended"}
 @on("given", "held")
 def _(name, said=None):
   """An enter or a tab that came before the names counts once they are here, and each key behind it. After ten seconds, an esc or a press it does nothing, and says so."""
@@ -779,9 +781,8 @@ def standing(below):
     return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()
   if how == "asks": return [("Waiting", "dim"), ago(at), ("  for an answer you put off", "dim")]
-  if how in ("halted", "waits") and (dry := dry_in(view.talk)): return [("Waiting" if how == "waits" else "Stuck", "warn"), ago(at), "  ", *held_up(dry.runs["stuck"], False)]
   if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]  # why stands in the talk
-  if how == "waits": return [("Waiting", "dim"), ago(at), (f"  {'for ' * (why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
+  if how == "waits": dry = dry_in(view.talk); return [("Waiting", "warn" if dry else "dim"), ago(at), (f"  {'for ' * (why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and not dry and (me.width >= 80 or not place.key) else "", "dim")]
   word_ = "Preparing" if not goes_ else "Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working"
   return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
 

@@ -81,7 +81,9 @@ def opening(over_, told_, floats):
   try:
     list_ = show("list")
     airy = [""] * (me.height >= (30 if list_ else 24))  # a list that he opens leaves its keys on the screen
-    page_ = column(text(("furb", "bold accent"), lead="  "), "", asks_ := show("welcome"), "", *over_, show("input"), list_, *airy, show("foot"), *told_, show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  "))
+    begun_, asks_ = bool(whole().strip() or list_), show("welcome")  # with his first letter all that greets him goes, and the input keeps its place
+    said_ = [""] * (tall(asks_, me.width) + 3) if begun_ else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
+    page_ = column(*said_, *over_, show("input"), list_, *airy, show("foot"), *told_, *[] if begun_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
   high = (me.height - (15 if airy else 9)) * 2 // 5 + 5
@@ -288,7 +290,7 @@ def scroll(rows):
   else: place.key, place.skip = keys[at], max(skip, 0)
 key("wheelup")(lambda: scroll(me.turned))
 key("wheeldown")(lambda: scroll(-me.turned))
-key("pageup")(lambda: scroll(me.room // 2))  # half of what he read stays in sight
+key("pageup")(lambda: scroll(me.room // 2))
 key("pagedown")(lambda: scroll(-(me.room // 2)))
 key("ctrl+home")(lambda: scroll(1 << 20))
 
@@ -374,7 +376,9 @@ def queued(s):
 @draws("marks")
 def marks(below, s):
   """What stands at the right of a message: its hour, or how far it came."""
-  if not hasattr(s, "got"): return [("queued  ", "dim")] * queued(s) + [(clock(s.at), "faint", f"tell when {s.at}")]
+  if not hasattr(s, "got"):
+    if waits_ := queued(s): again(1)  # a frame of its own, since the first letter of a draft takes the way back away
+    return [(f"{keyed('up')} edit", "accent", "unsays"), ("  ", "")] * (waits_ and not draft.text and getattr(waits_still(), "row", 0) == s.row) + [("queued  ", "dim")] * waits_ + [(clock(s.at), "faint", f"tell when {s.at}")]
   if before(s.at + 0.3): return [("not delivered yet", "warn")] * (s.at > me.now)  # the clocks stand while nobody answers
   return [icon("done"), ("received", "dim")] if s.got else shine("sending", "dim" if me.now - s.at < 5 else "warn")
 
@@ -440,8 +444,9 @@ def more_of(s, row_, about_=""): return column("", row_, box(column(*[text((abou
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
+  if s.more and (a := s.talk.acts.get(getattr(s, "held", ""))) and a.end is None and (not a.code or (a.runs or {}).get("stuck")): return again(1)  # its next try can fail too, and letters that grow draw no other row anew
   if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), on=s.on, **INSET))
-  open_ = folds.get(f"more {s.key}")  # as each row of work that opens
+  open_ = folds.get(f"more {s.key}")
   return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if open_ else icon("folded"), right=icon(" open") if open_ else "", **INSET, **unfolds(s)))
 
 @draws("stop", "pause", "resume")

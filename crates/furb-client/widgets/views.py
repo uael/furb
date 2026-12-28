@@ -222,7 +222,7 @@ class Model(Finds):
     self.levels = {**self.levels, m["name"]: those[max(0, min(those.index(self.level(m)) + by, len(those) - 1))]}
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
-    ways_ = show("ways") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
+    ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
     those = [*those, *({**a, "efforts": [], "window": 0} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": [], "window": 0})  # one that he wrote by hand
     of_ = lambda m: "More models" if m.get("why") else (m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours").capitalize()
@@ -463,7 +463,7 @@ class Words(Sheet):
   def gives(self, value): keys.on = ""; order(f"/{self.of['name']} {value}")
 key("ctrl+p")(lambda: show_view("Palette"))
 
-ENDING = "stop", "remove", "retire", "drop", "end", "delete", "archive"  # the first word of what ends something
+ENDING = "stop", "remove", "retire", "drop", "end", "delete", "archive"
 class Menu(View):
   """What the right button offers on a thing, where he pressed."""
   floats, those, pick, was = True, [], 0, ""

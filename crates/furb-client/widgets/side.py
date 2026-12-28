@@ -149,7 +149,7 @@ def session_row(s, wide, names, deep=0, title="", many=0):
   name, room_ = title or called(s), wide - 2 - 2 * deep - max(3, len(ago_)) - 2
   pin = [(" ", ""), icon("rises", "faint")] if id in pinned() else []
   name, look_ = short(name, max(8, room_ - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
-  first, says = max(names, 2 * deep + measured([(name, look_), *pin]) + 2) + 2, says_of(s)
+  first, says = min(max(names, 2 * deep + measured([(name, look_), *pin]) + 2) + 2, wide - max(3, len(ago_)) - 2), "" if here else says_of(s)  # its time stands whole, and of the one on the page the talk says the rest
   if first + measured([(says, "")]) > wide - max(3, len(ago_)) - 2: says = says.removeprefix("until ")  # the hour stands whole in a narrow list
   more_ = [(f"{called(s)}  ", "dim")] * bool(title and called(s) != title) + [(f"{many} agents  ", "faint")] * (many > 1) + [("1 agent  ", "faint")] * (many == 1) + [(says, "faint")] * bool(says) + pieces(show("session", s))
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
@@ -197,7 +197,7 @@ def _(below, wide, high=0):
   """His sessions under their projects. What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
-  counts_, key_ = [("Sessions", "bold"), *counted(alive(), wide - 8)], keyed("ctrl+b")
+  counts_, key_ = [("Sessions", "bold"), *counted([s for s in alive() if s["id"] != view.id], wide - 8)], keyed("ctrl+b")
   head = text(*counts_, right=(key_, "faint", "key ctrl+b") if measured(counts_) + measured([(key_, "")]) < wide else None, cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
@@ -323,7 +323,7 @@ class Beside(Sheet):
   drawn = ()
   def draw(self):
     if breadth(): keys.on = ""; return None
-    inner = within() - 2
+    inner = within() - 4
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
     head = text(way("Sessions"), "   ", way("Usage"), right=way_out(*(counted(alive()) if self.about == "Sessions" else ())), cut=True)
     if self.about == "Usage":

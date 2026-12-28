@@ -242,16 +242,16 @@ see/9 The code that the page shows
 send good
 see/9 a is signed in
 key esc
-see/9 What held it up
+see/9 It went on after
 gone Waiting for you:'''
 back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
 try home "a=$(yes 'status 529 Overloaded' | head -99)"
 go 120x40
-see no reply since
+see no reply
 $ echo 'text say("it is back")' > ../h/plays/a
 window 1
 see/40 it is back
-gone no reply since'''
+gone no reply'''
 safe = '''engine real 9 | Nothing that furb does puts his account at risk with its provider
 try home 'a=text say("heard")\n'
 say Go
@@ -551,7 +551,10 @@ open
 send /pause
 see paused
 send While
-see While queued
+see While ↑ edit queued
+press ↑ edit
+gone queued
+key enter
 send /resume
 see heard: While'''
 others = '''engine real 3 | One act pauses all agents of a project, or all in each project but the one that he tells it, and one more wakes those alone that it held
@@ -855,11 +858,10 @@ held-up = '''engine window 9 | While no reply comes he reads first that furb goe
 try home "private=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 go 140x42
 see/40 furb tries again at
-see and nothing is lost. private: at its
+press and nothing is lost
+see private: at its
 see b: at its
-name main\s+(until \w{3} \d\d:\d\d)
 name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
-see 1 waiting
 gone stuck
 size 120x42
 name b\s+(\w{3} \d\d:\d\d)\s+100%
@@ -876,7 +878,9 @@ asks-now = '''engine window 9 | A model that is silent, or out of reach, has a p
 try home 'a=pause 60\ntext say("now it answers")\n'
 set kits.providers.quiet 6
 go 120x40
-see/30 word from a
+see/30 furb tries again
+press furb tries again
+see word from a
 see for 6 seconds
 press /ask_again
 see now it answers'''
@@ -899,6 +903,7 @@ see Thinking
 gone tries again
 gone word from a
 see/30 furb tries again at
+press furb tries again
 see word from a
 see for 2 seconds'''
 held-together = '''client window 9 | What stops several agents stands once over his input, with whom, since when and why, and one press leads all of them to another model, with which they go on at once
@@ -1030,7 +1035,8 @@ see Stuck
 see the network is away
 see over
 see It went on after
-see What held it up: the network is away
+press It went on after
+see the network is away
 see Done'''
 
 silent = '''client window 9 | When furb gives no answer, as after a sleep, the window says so in place of what works, its clocks stand, and both go on by themselves
@@ -2512,9 +2518,9 @@ wait 2
 press pause
 see Paused
 wait 6
-name main paused ([6-9]|\d\d)s .*over'\) [2-5]s .*Paused \1s
+name main ([6-9]|\d\d)s .*over'\) [2-7]s .*Paused \1s
 press resume
-name main sleep 60 ([2-6])s .*over'\) \1s .*Waiting \1s for sleep 60'''
+name main ([2-7])s .*over'\) \1s .*Waiting \1s'''
 progress = '''client window 9 | While a long session is read the window says within a second that it opens, and takes what he types
 say Hello
 state heard: Hello
@@ -3591,6 +3597,7 @@ see Hello
 key ctrl+u
 press Review my changes in door.py
 gone Describe a task
+key ctrl+u
 press Watch furb fix a program
 see/60 a percentage of the price
 $ cat ../h/starters/shop/cart.py
@@ -3765,6 +3772,7 @@ see a draft
 size 62x40
 gone beside ▾
 see 12 kits ▾
+key ctrl+u
 press beside?
 see Start in
 key esc
@@ -4011,12 +4019,17 @@ key enter
 see the first late word
 see 2 of 2
 gone the last late word'''
-first-line = '''client window 2 | He reads a long answer from its first line: the page stops there, says how much more stands below, and the key end leads to the newest row
-model say("""The top\n""" + """row\n""" * 90 + "The bottom")
+first-line = '''client window 2 | He reads a long answer from its first line: the page stops there, says how much more stands below and what is asked at its end, and a press there or the key end leads to it
+model say("""The top\n""" + """row\n""" * 90 + "The bottom. Shall I **send** it?")
 go
 see The top
-see more lines
+see more lines Shall I send it?
 gone The bottom
+press Shall I send it?
+see The bottom
+gone more lines
+key home
+see The top
 key end
 see The bottom
 gone more lines'''
@@ -4193,8 +4206,8 @@ read LAST'''
 python = '''client window 2 | The input takes words or Python, and Python runs at once with its result below and a history of its own
 open
 key ctrl+y
-send print(6 * 7)
-see 42
+send print(70 * 70)
+see 4900
 size 70x55
 send names = dict(first="which name should it take", second="and which place has it", third="and since when"); print(len(names), "names are here")
 see 3 names are here
@@ -4510,12 +4523,12 @@ see ▕ in which he types
 send  more
 see window in which he types more
 key ctrl+y
-send print(6 * 7)
-see 42
+send print(6 * 817)
+see 4902
 send print(6 / 0)
 see ZeroDivisionError
 type print(6
-see print(6 * 7) ▕ ▕ Prompt'''
+see print(6 * 817) ▕ ▕ Prompt'''
 up = '''client window 2 | The key up goes through what he wrote, with words in the input only through what holds them, and down leads back to the draft
 open
 sent One
@@ -5054,8 +5067,9 @@ holds test $(cat $(find $FURB_HOME -name asked) | wc -l) = 1'''
 network = '''engine window 9 | While the network is gone he reads since when, and the work goes on alone once it is back
 try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\n'
 go
-see/20 No network
-see tries again
+see/20 furb tries again
+press furb tries again
+see No network
 see/30 and on it goes'''
 safety = '''engine window 9 | What a safety check refuses goes out once more. Refused again he and an agent that asked read why and what each can do, also after a word that changes nothing
 try home 'a=refused\ntext say("another way")\ntext await consult(str, "Which door?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\nrefused\nrefused\nrefused\ntext say("a fifth time")'
@@ -6770,8 +6784,7 @@ see Two look at it
 see scout asks
 see click to go there
 see Which door do you mean?
-see Sessions 1 asks you 2 working
-see main waits for judge
+see Sessions 1 asks you 1 working
 press scout asks
 see began scout
 see Type your answer
@@ -6782,7 +6795,7 @@ see ▸ Asked you Which door do you mean?, talked with main
 key back
 see Waiting for judge, which waits for
 gone scout asks
-see Sessions 2 working
+see Sessions 1 working
 moves · main
 calm · judge
 key forward
@@ -6829,6 +6842,7 @@ see ▸ main asks The far door Which bound holds?
 key ctrl+b tab
 see Sessions Usage esc × Accounts none yet
 see ■ Everything
+gone ━…
 key esc
 gone Accounts used'''
 context = '''dx window 4 | He reads what the model reads, by its kinds and part by part, also what stood there before a cut, begins anew and goes back
@@ -7227,7 +7241,6 @@ see still b
 send And more
 see furb tries again at
 see and nothing is lost
-see Sessions 1 waiting
 see at its limit until
 key f2
 see Change the model
@@ -7241,7 +7254,6 @@ see a again
 # What waited since both were at their limits is answered too
 see a once more
 gone furb tries again at
-gone Sessions 1 waiting
 send /usage
 see used in this order
 see b quill at its limit until
@@ -7249,6 +7261,8 @@ gone a quill at its limit until
 key esc
 gone used in this order
 send And now?
+see furb tries again at
+press furb tries again at
 see a: invalid bearer token
 # An account whose sign-in is over is one row at the side, whatever its limits were
 see a not signed in /login'''
@@ -7971,7 +7985,6 @@ see 1 stuck 1 unread
 see a not signed in /login
 send And you
 see Waiting for you: /login quill a. a: invalid bearer token
-see 2 stuck 1 unread
 see two, How furb works
 once invalid bearer token
 press another model for all
@@ -8233,12 +8246,12 @@ see ▕ play the wall ▕ ▕ Prompt
 see → accept
 key ctrl+u
 key ctrl+y
-send print(6 * 7)
-see 42
+send print(6 * 817)
+see 4902
 send print(6 / 0)
 see ZeroDivisionError
 type print(6
-see ▕ print(6 * 7) ▕ ▕ Prompt'''
+see ▕ print(6 * 817) ▕ ▕ Prompt'''
 link = '''dx window 3 | His link hangs, is gone and comes back while he writes: what he sent goes out once and in his order, his draft stays, and a new window opens where words came last
 open 150x50
 send Hello
@@ -8309,7 +8322,7 @@ model await bash("touch began")\nt = await ask(str, "Which door do you mean?", "
 model await bash("$GO")\nanswer("It is safe", [*asks][0])
 send Begin twelve
 see/40 ? kid-11
-see 1 asks you 2 working
+see 1 asks you 1 working
 see kid-07 a loop while
 press more ▸
 see more ▾

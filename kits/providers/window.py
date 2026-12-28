@@ -78,7 +78,7 @@ def _(below, a, wide):
   if a not in his(): return
   why = a.get("why") or ""
   if "/login" in why: return text(("not signed in", "warn"), right=("  /login", "accent") if wide >= 21 else None, on=f"orders /login {a['of']} {a['name']}", cut=True)
-  if not a["limits"] and (why or a.get("who") not in (None, "", "billed by use")): return text((why, "warn") if why else ("limits unknown", "faint"), cut=True)
+  if not a["limits"] and (why or a.get("who") not in (None, "", "billed by use")): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else ("limits unknown", "faint"), cut=True)
 
 @on("signs")
 def _(x):

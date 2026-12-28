@@ -93,10 +93,17 @@ def _(*_):
   if view.talk.come and page(): news.opens = False
   looked()
 
+def asked_below():
+  """The question with which the page ends."""
+  said = is_a("talk", it := page()[-1]) and not is_his(it) and re.search(r"[^\n]*\?(?=[*_`]*\s*$)", it.text[-600:])
+  return re.sub(r"\*\*|`|^\s*[-*>] +", "", re.split(r"(?<=[.!:]) +", said[0])[-1]) if said else ""
+press("asked_below", tip="click to go to the end")(lambda _: to_end())
+
 @draws("new")
 def new_rows(below):
-  """In the free row over the input: how much came that he has not seen, and where."""
+  """In the free row over the input: how much came that he has not seen, where, and what is asked at its end."""
   those, many_, way_ = ahead()
   word_, n = "new line" if way_ else "more line", many_ if way_ else hidden_lines() * bool(those)
   sure_ = sum(key_of(each) not in me.laid for each in those) < 3  # else the next frames measure the rest
-  if n: return row(middle(), text((f" {'↑' if way_ < 0 else '↓'} {'over ' * (sure_ and way_ < 0 and lacks())}{many(n, word_) if sure_ else word_ + 's'} ", "accent tab"), on="new"), middle())
+  asked_ = asked_below() if n else ""
+  if n: return row(middle(), text((f" {'↑' if way_ < 0 else '↓'} {'over ' * (sure_ and way_ < 0 and lacks())}{many(n, word_) if sure_ else word_ + 's'} ", "accent tab"), *[(f" {short(asked_, max(12, me.width - 32))} ", "tab", "asked_below")] * bool(asked_), on="new"), middle())

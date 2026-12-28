@@ -32,7 +32,7 @@ def homed(said):
   """A text with ~ for the home of the machine of the session. A list [text, style] is drawn as written, as code is."""
   return at_home(me.home).sub("~", said) if me.home and me.home in said else said
 TEMPS = re.compile(r"(?<![\w.~}/-])(?:(?:/private)?(?:/tmp/|/var/folders/\w+/[\w+]+/T/)(?:tmp[\w.]+/)?|[~\w./-]*/sessions/\w+/tmp/(?:[\w.-]+/)?)(?=\w)")
-def rooted(): return posixpath.normpath(str(view.talk.state.get("folder") or me.folder))  # the folder of the session
+def rooted(): return posixpath.normpath(str(view.talk.state.get("folder") or me.folder))
 def stands_off():
   """Where the agent stands while that is not the folder of its session, else nothing."""
   at = str(view.talk.state.get("cwd") or "")
@@ -116,11 +116,11 @@ def edge():
   """How far the page stands from each side."""
   if me.parts: return 0
   return max(2 if me.width >= 50 else 0, (me.width - 160) // 2)
-def within(): return me.width - 2 * edge()  # what a row has between them
+def within(): return me.width - 2 * edge()
 def paged(x, **o):
   """A widget between the two sides of the page, which only the room brings itself."""
   return x and box(x, edge="none", left=edge(), inset=edge(), **o)
-def parted(**o): return text(rest=("─", "line"), **o)  # a thin line across
+def parted(**o): return text(rest=("─", "line"), **o)
 def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip()}, *x[2:]] if x else x  # a part of the screen as it stands behind a list
 def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
@@ -141,7 +141,7 @@ def table(rows, ends=()):
   wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; rule = row(parted(w=sum(wide) - 2))
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cell), w=w, inset=2, end=end) for cell, w, end in zip(cells, wide, [*ends, *[""] * len(wide)])]) for n, cells in enumerate(rows)]
   return column(head, *([y for x in rest for y in (rule, x)] if sum(wide) > 66 else [rule, *rest]))  # long cells wrap
-def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" if on_ else "dim")  # the key of a choice
+def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" if on_ else "dim")
 def hasty(q):
   """Whether a press or a key of now was meant for what stood there before this question came."""
   said = bool(state("draft").text)
@@ -321,7 +321,7 @@ def grammar(lang):
   comment, string, other, words_ = GRAMMARS[lang]
   heads = r"^#{1,6}[ \t][^\n]*" if lang == "markdown" else r"^[ \t]*\[[^\n\]]*\]+(?=[ \t]*(?:#|$))" if lang == "toml" else rf"\b(?:{'|'.join(words_.split())})\b" if words_ else r"(?!)"
   number, call = (r"(?!)", r"(?!)") if lang == "markdown" else (r"\b\d[\w.]*", r"[\w.-]+(?=:(?:\s|$))" if lang == "yaml" else r"\w+(?=\()" + r"|\w+!(?=[(\[{ ])" * (lang == "rust"))
-  return re.compile(rf"(?P<faint>{comment})|(?P<string>{string})|(?P<plain>{other or '(?!)'})|(?P<keyword>{heads})|(?P<number>{number})|(?P<call>{call})", re.M)
+  return re.compile(rf"(?P<dim>{comment})|(?P<string>{string})|(?P<plain>{other or '(?!)'})|(?P<keyword>{heads})|(?P<number>{number})|(?P<call>{call})", re.M)
 @keeping(200_000)
 def code(said, lang=""):
   """The pieces of a text in the colors of its language, by the ending of a file or the word of a fence. Give it all lines at once."""
@@ -450,7 +450,7 @@ def marked(said, base=""):
       head = re.match(r"\s*<summary[^>]*>([\s\S]*?)(</summary>|$)", body)
       made.append(["part", len(made), bool(m[1]), short(re.sub(r"</?\w[^>]*>", "", head[1]) if head else "Details"), body[head.end() if head else 0:].strip("\n")])
     elif m := re.fullmatch(r"\s*!\[([^\]]*)\]\(([^)]+)\)\s*", line): made.append(["picture", m[2], m[1]])
-    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' dim'}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))  # three levels, told apart in grey too
+    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' italic'}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))
     elif m := re.match(r"\s*\[\^(\w+)\]:\s+(.*)", line): made.append(text(*inline(m[2], "dim"), lead=(m[1].translate(RAISED) + " ", "faint"), measure=READS))
     elif re.match(r"\s*>", line):
       body = [line]
@@ -701,11 +701,12 @@ def aligned(old, new):
   chain, pair = [], last[-1] if last else None
   while pair: chain.append(pair); pair = before_[pair]
   made = [[0, 0, top]]
+  def reached(): i, j, n = made[-1]; return i + n, j + n
   def joins(i, j, n):
-    if made[-1][0] + made[-1][2] == i and made[-1][1] + made[-1][2] == j: made[-1][2] += n
+    if reached() == (i, j): made[-1][2] += n
     elif n: made.append([i, j, n])
   for i, j in [*reversed(chain), ends]:
-    a, b = made[-1][0] + made[-1][2], made[-1][1] + made[-1][2]
+    a, b = reached()
     ours, theirs, of = old[a:i], new[b:j], many(new[b:j])
     if ours and theirs and sum(of.get(row, 0) for row in ours) <= 4000:
       for x, y, n in difflib.SequenceMatcher(None, ours, theirs, autojunk=False).get_matching_blocks(): joins(a + x, b + y, n)
@@ -1200,9 +1201,9 @@ class Talk:
     for r in was.get("runs", ()):  # what held a reply up, and holds it no more
       went = r["name"] in runs or (a := self.acts.get(r["name"])) and a.code and not a.error  # it can be over already
       if r.get("stuck") and went and not runs.get(r["name"], {}).get("stuck") and (r["stuck"].get("turn") or me.now - r["since"] >= 2):  # where another account steps in he has to read which one is out
-        said = r["stuck"]["why"] if r["stuck"].get("turn") else f"It went on after {seconds(me.now - r['since'])}. What held it up: " + re.sub(r"^/[\w -]+\. | /\w+$", "", r["stuck"]["why"])
-        if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text = said  # it was held up again since then
-        else: self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", said, sort="note", sign="done", held=r["name"]))
+        said, why_ = (r["stuck"]["why"], "") if r["stuck"].get("turn") else (f"It went on after {seconds(me.now - r['since'])}", re.sub(r"^/[\w -]+\. | /\w+$", "", r["stuck"]["why"]))
+        if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text, had.more = said, why_  # it was held up again since then
+        else: self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", said, sort="note", sign="done", held=r["name"], more=why_))
     for name, r in runs.items():
       if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0])); self.open.add(name)
       if name in self.acts and self.acts[name].last <= self.state.get("row", 0): self.acts[name].runs, self.acts[name].end = r, None  # a row can have come since that says its end

@@ -620,13 +620,16 @@ def reasons(why):
   """Why no reply comes, as pieces, in which each command that he can give is a press."""
   return [(part_, "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
-def held_up(stuck, all_=True):
-  """Why no reply comes: whether and when it goes on by itself, or what he can press, then the reason."""
-  until, why = stuck.get("until"), short(stuck["why"], 600)
-  parts_ = reasons(why)
-  first = f"furb tries again {at_or_in(until)}, and nothing is lost" if until else "Waiting for you" if len(parts_) > 1 or parts_[0][2:] else ""
-  if not all_: return [(first or short(why, 60), "dim")]
-  return [(first + (". " if until else ": ") * bool(first), "warn"), *parts_] if first else [(why, "warn")]
+def held_up(a, stuck):
+  """Why no reply comes. What goes on by itself takes one row, with its reason where that fits, else a press opens it. What waits for him says it whole."""
+  until, parts_, name = stuck.get("until"), reasons(short(stuck["why"], 600)), f"{a.key}|why"
+  orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name))
+  if not until: return text(*[("Waiting for you: ", "warn"), *parts_] if orders_ else [(parts_[0][0], "warn")], lead="  ", right=stops_, most=6)
+  says_, open_, behind_ = f"furb tries again {at_or_in(until)}", bool(folds.get(name)), [x for each in orders_ for x in (("  ", ""), each)]
+  first, fits_ = (f"{says_}, and nothing is lost", "warn"), lambda those: measured([first, *those, *stops_]) + 6 <= within()
+  if fits_(parts_): return text(first, ("  ", ""), *parts_, lead="  ", right=stops_)
+  head = text(first if fits_(behind_) else (says_, "warn"), *behind_, lead=icon("open" if open_ else "folded"), right=stops_, cut=True, on=f"open {name}")
+  return column(head, *[text(*parts_, lead="  ", most=6)] * open_)
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
   at = a.at
@@ -641,7 +644,7 @@ def writes(below, a):
   stuck, open_ = (a.runs or {}).get("stuck"), folds.get(f"{a.key}|")
   code_, texts_ = spoken(a.code)
   waits_ = any(t[3] == "waits" for t in texts_)
-  if stuck: head = text(*held_up(stuck), lead="  ", right=[(f"  {seconds(int(me.now - dry_since(a)))}", "dim"), *stopping(f"stop {a.name}", ends_with(a.name))], most=6)
+  if stuck: head = held_up(a, stuck)
   else: head = text(*[("Paused", "warn")] if is_held(a.name) else shine("Writing code" if code_.strip() else "Writing" if a.code.strip() else "Thinking"), lead="  ", right=[(f"  {seconds(int(a.lasted))}", "dim"), *controls(a.name)] if a.lasted >= 1 else None, cut=True)
   if not code_.strip():
     if (a.acts or texts_) and not waits_ and a.lasted < 1: return None
