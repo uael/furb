@@ -13,10 +13,7 @@ use bumpalo::Bump;
 use furb_client::{Fault, Here, List, Result, face::{Act, Face, Input, Page, Room}};
 use furb_protocol::{Place, Stands};
 use serde_json::{json, value::RawValue};
-use std::{fs::File, io::{self, BufRead as _, BufReader, PipeReader, PipeWriter, Write as _}, os::fd::{AsFd as _, BorrowedFd}, sync::atomic::{AtomicBool, Ordering::Relaxed}};
-
-/// Whether it said a line of the form 1. An app of that one shows what this ends with.
-static OLDER: AtomicBool = AtomicBool::new(false);
+use std::{fs::File, io::{self, BufRead as _, BufReader, PipeReader, PipeWriter, Write as _}, os::fd::{AsFd as _, BorrowedFd}};
 
 struct Lines {
   from: BufReader<File>,
@@ -32,8 +29,7 @@ pub(crate) fn open(place: &Place, mut name: String) -> Result<()> {
   }
   furb_machine::goes_first();
   writeln!(io::stdout(), "{}", json!({"form": 2}))?;
-  furb_client::open(&Here { place, session: &name, words: &["page"], face: &|| Ok(Box::new(Lines { from: BufReader::new(File::from(io::stdin().as_fd().try_clone_to_owned()?)), still: io::pipe()? })) })?;
-  if OLDER.load(Relaxed) { Err(Fault("The app of this window is older than furb. Quit it and open it again".to_owned())) } else { Ok(()) }
+  furb_client::open(&Here { place, session: &name, words: &["page"], face: &|| Ok(Box::new(Lines { from: BufReader::new(File::from(io::stdin().as_fd().try_clone_to_owned()?)), still: io::pipe()? })) })
 }
 
 impl Face for Lines {
@@ -59,7 +55,6 @@ impl Face for Lines {
       }
       match serde_json::from_str::<Vec<&RawValue>>(&line) {
         Ok(_) => all.push(Input { what: "event", text: arena.alloc_str(line.trim_end()), at: (0, 0) }),
-        Err(_) if line.starts_with('{') => { OLDER.store(true, Relaxed); return None }
         Err(why) => tells(format!("a line of the program that shows this window is lost: {why}")),
       }
       more = !self.from.buffer().is_empty();

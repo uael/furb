@@ -50,7 +50,7 @@ Write the kills down as a table before the code: after each step, what stands, a
 ## 5. Sockets
 
 - The peer is a stranger, also when it is our own window: another version of it may run.
-- A message has a longest length, and its reader stops there, not after he took the memory. A line above it ends its connection. `crates/furb-daemon/src/faces.rs` still lacks that bound: its `read_until` takes a line of any length.
+- A message has a longest length, and its reader stops there, not after he took the memory. The rest is read and forgotten, and the answer names its key, as `serve` in `crates/furb-daemon/src/faces.rs` does: a link that ends for it brings its writer back with the same line.
 - A write that ends by its timeout can leave half a line on the link, and the next one then reads as its end. So cut the link, and say the whole over a new one.
 - What a cut ends between two parts looks whole to its reader, as a tar between two files. So a mark comes last, and what lacks it is taken away.
 - To end a write that waits on a peer who reads nothing, shut both sides of the link down. The write side alone wakes the writer on macOS, and on Linux he waits for ever.

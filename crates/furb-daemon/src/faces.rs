@@ -2,9 +2,9 @@
 
 use crate::{core::{Happened, Whom}, pool::apart, site::shared};
 use furb_protocol::{Line, Told, What};
-use std::{env, fs, io::{BufRead as _, BufReader, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
+use std::{env, fs, io::{BufRead as _, BufReader, Read as _, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
 
-/// A face that leaves so many bytes unread is cut off. It comes back after the last row that it has.
+/// A face that leaves so many bytes unread is cut off, and comes back after the last row that it has. A line that it says is no longer either.
 const UNREAD: usize = 16 << 20;
 
 /// What a line counts of them. All that came while a face was away is one line, for which a slow network needs its time.
@@ -61,7 +61,9 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
   let (mut guest, home) = (false, env::home_dir().unwrap_or_default());
   let mut reads = BufReader::new(stream);
   let mut line = Vec::new();
-  while reads.read_until(b'\n', &mut line).is_ok_and(|size| size > 0) {
+  while reads.by_ref().take(UNREAD as u64).read_until(b'\n', &mut line).is_ok_and(|size| size > 0) {
+    // The rest of a longer one is read and forgotten: a face that lost its link for it would come back and say it again.
+    let long = line.len() == UNREAD && !line.ends_with(b"\n") && reads.skip_until(b'\n').is_ok();
     match serde_json::from_slice::<Line>(&line) {
       Ok(mut line) => {
         // A folder counts from the home of the person, for who knows nothing else here. One project has one name, also behind a link and for each worktree.
@@ -78,11 +80,13 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
         }
       }
       Err(why) => {
-        let key = serde_json::from_slice::<serde_json::Value>(&line).map_or_default(|line| line.get("key").and_then(|key| key.as_str()).unwrap_or_default().to_owned());
-        drop(says.send(Happened::Answered { whom: Whom::Face(face), told: Told::refused(key, format!("this line says nothing that furb knows: {why}")) }));
+        let text = String::from_utf8_lossy(&line);
+        let key = text.split_once("\"key\":").and_then(|(_, rest)| rest.split('"').nth(1)).unwrap_or_default().to_owned();
+        let why = if long { "this line has more than 16 MB".to_owned() } else { format!("this line says nothing that furb knows: {why}") };
+        drop(says.send(Happened::Answered { whom: Whom::Face(face), told: Told::refused(key, why) }));
       }
     }
-    line.clear();
+    line = Vec::new();
   }
   drop(says.send(Happened::Left { face }));
 }

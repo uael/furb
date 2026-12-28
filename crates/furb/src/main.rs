@@ -174,11 +174,7 @@ fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_ow
 fn passes() -> Result<()> {
   let place = Place::found()?;
   let (mut mouth, mut ears) = join(&place.home, &place.program)?;
-  thread::spawn(move || {
-    let mut said = io::stdin().lines();
-    while said.next().is_some_and(|line| line.is_ok_and(|line| mouth.text(&line).is_ok())) {}
-    mouth.rests()
-  });
+  thread::spawn(move || mouth.passes(io::stdin()).and_then(|_| mouth.rests()));
   while let Some(line) = ears.line() {
     says(line.trim_end());
   }

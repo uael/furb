@@ -1430,12 +1430,12 @@ impl Core {
     Ok(())
   }
 
-  /// The sessions of a folder, or of all. From here on this face hears of each that changes.
   /// A folder that a line names. An agent names it from where it works.
   fn folder(&self, near: &str, folder: PathBuf) -> PathBuf {
     self.sessions.get(near).filter(|_| !folder.as_os_str().is_empty()).map(|one| one.real(&self.roots, &folder.to_string_lossy())).unwrap_or(folder)
   }
 
+  /// The sessions of a folder, or of all. From here on this face hears of each that changes.
   fn list(&mut self, whom: &Whom, who: &str, folder: Option<&Path>, ended: bool) -> Value {
     // For a face it is the folder of a project already, or no project is there.
     let exact = |folder: &Path| self.projects.iter().find(|(_, top)| *top == folder).map(|(id, _)| id);

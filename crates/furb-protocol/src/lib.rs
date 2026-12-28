@@ -1061,11 +1061,14 @@ impl Mouth {
   /// Says one line.
   pub fn say(&mut self, line: &Line) -> io::Result<()> { self.text(&serde_json::to_string(line)?) }
 
-  /// Says that nothing more comes. What the daemon still says arrives.
-  pub fn rests(&self) -> io::Result<()> { self.0.shutdown(Shutdown::Write) }
-
   /// Says a line that is JSON already.
   pub fn text(&mut self, line: &str) -> io::Result<()> { self.0.write_all(format!("{line}\n").as_bytes()) }
+
+  /// Says what comes from elsewhere, until that ends.
+  pub fn passes(&mut self, mut from: impl io::Read) -> io::Result<u64> { io::copy(&mut from, &mut self.0) }
+
+  /// Says that nothing more comes. What the daemon still says arrives.
+  pub fn rests(&self) -> io::Result<()> { self.0.shutdown(Shutdown::Write) }
 }
 
 impl Ears {
