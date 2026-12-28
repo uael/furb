@@ -106,7 +106,7 @@ def main(words):
       said = {"mac" if mac else "linux": dealt(names, shares)}
       those = PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true")
       yml = re.sub(r"uv run .*check/wall\.py .*--part=.*job-total \}\}\n", lambda _: those, yml.replace("timeout-minutes: 45", "timeout-minutes: 20"))  # what takes longer is a search, which begins in parts
-    lays(needs.PROVE, yml.replace("needs.plan.outputs.all", "'" + json.dumps(said).replace('"', '\\"') + "'"))
+    lays(needs.PROVE, "\n".join(row.replace("needs.plan.outputs.all", "'" + json.dumps(said).replace('"', '\\"' if '"${{' in row else '"') + "'") for row in yml.split("\n")))  # YAML takes \" back only between quotes of its own
     sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Stories play on a machine of their own")
   signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
   ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
