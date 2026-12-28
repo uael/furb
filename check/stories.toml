@@ -756,6 +756,11 @@ say Go
 log/15 main "reply.* wrote"
 say Hi
 see/15 heard: Hi'''
+kit-waits = '''core real 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
+kit k It waits
+file ../h/kits/k/agent.py @on("done")\ndef hears(name, value, error, *_):\n  while name == vars(me).get("hot") and not error: pass\n@on("say")\nasync def begins(*_):\n  if "hot" in vars(me): return\n  one = bash("true")\n  me.hot = one.id\n  try: await one\n  except Refused: await bash("touch ended")\n
+say Go
+holds/40 [ -e ended ]'''
 endless = '''core real 7 | A program that computes without end is stopped alone, and its agent reads why
 model while True: pass
 say Go
@@ -1787,7 +1792,7 @@ said Hello
 $ echo $DAEMON > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)" && echo the same daemon
 see the same daemon
 $ mkdir -p ~/.local/bin ~/.furb/home; for n in 1 2; do at=~/.local/share/furb/$n; mkdir -p $at; cp "$(command -v furb)" $at; ln -s $R/crates $R/kits ${FURB_INTERPRETER:-$R/interpreter} $at; done; ln -s ~/.local/share/furb/2/furb ~/.local/bin/furb
-$ export FURB_HOME=~/.furb/home; USER=ada FURB_ROOT=$R FURB_NAME=its-job TMPDIR=$FURB_HOME/its-job ../other begin one; ps -o command= -p $(lsof -t ~/.furb/home/socket); ps eww -o command= -p $(lsof -t ~/.furb/home/socket) | grep -q its-job || echo it takes nothing of a job; FURB_ROOT=$R ~/.local/bin/furb link < /dev/null | grep -o 'furb/[12]"'
+$ export FURB_HOME=~/.furb/home; USER=ada FURB_ROOT=$R FURB_NAME=its-job TMPDIR=$FURB_HOME/its-job ../other begin one; ps -o command= -p $(lsof -t ~/.furb/home/socket); ps eww -o command= -p $(lsof -t ~/.furb/home/socket) | grep -q its-job || echo it takes nothing of a job; kill -9 $(lsof -t ~/.furb/home/socket); FURB_ROOT=$R ~/.local/bin/furb sessions; ~/.local/bin/furb link < /dev/null | grep -o 'furb/[12]"'
 see .local/bin/furb serve
 see it takes nothing of a job
 see furb/2"
@@ -1927,6 +1932,11 @@ in two: run t = await read("f")\nfor n in range(10, 50): t = await write(t.repla
 kills 12
 holds/60 test $(grep -c new f) = 80
 holds test $(wc -l < f) = 80'''
+born-cut = '''core real 3 | A session whose birth a kill cut takes the model that he has set by then
+kit slow It counts
+file ../h/kits/slow/agent.py for n in range(10 ** 7): pass\n
+$ furb begin one > /dev/null 2>&1 & for n in $(seq 200); do furb sessions | grep -q one && break; done; kill -9 $DAEMON; sed -i.was 's/^model = .*/model = "scripted\/later"/' $FURB_HOME/furb.toml; furb sessions
+holds/30 furb sessions --json | grep scripted/later'''
 renamed = '''core real 9 | A session that gets another name while it begins has it, and who gave it hears no fault, also when furb is killed then
 run for n in range(30):\n  one = await call("furb", {"do": "begin", "folder": me.cwd, "name": f"helper{n}"})\n  await call("furb", {"do": "name", "in": one["name"], "name": f"door{n}"})\nprint("all " + "over")
 kills 20
