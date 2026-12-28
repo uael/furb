@@ -11,5 +11,5 @@
 | A session begins one of its own, whose agent reads it as his past, and all of it stands as text in `$FURB_PROJECT/from/<id>.md` | 90 was for: it comes into the past of the agent that he reads. A new agent had 60, when an agent stood below a session and not for one |
 | The way through a transcript goes back from the last row by `parentUuid`, and over a compaction by `logicalParentUuid`. What is on no way he left | 92. All rows (30) |
 
-- A file written below `.furb/` makes the folder wait for a yes, so `_changes()` says it by the setting `trust` once the files stand: he saw what goes there. It speaks for the whole of `.furb/furb.toml` and the kits that this names.
+- A file written below `.furb/` makes the folder wait for a yes, so `_changes()` says it by the setting `trust` once the files stand: he saw what goes there. It speaks for the whole of `.furb/furb.toml` and the kits that this names, so it is said only when what he took wrote there, and never where the folder waited before: his yes to the rules of a clone ran a kit that he had not seen.
 - While `.furb` waits its settings read as their defaults, and an undo that reads them then would write those: `_changes()` reads the settings before a file moves.

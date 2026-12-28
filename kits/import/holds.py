@@ -48,11 +48,11 @@ def found(folder, held):
   scoped = [os.path.relpath(path, folder) for path in sorted(glob.glob(at(".cursor/rules/*.mdc")))]
   always = [path for path in scoped if re.search(r"(?m)^alwaysApply:\s*true", _text(at(path)) or "")]
   if rules := [path for path in [*RULES, *always] if _text(at(path)) not in known]:
-    all_["rules"] = {"title": "Rules in " + ", ".join(rules), "why": "Agents read them here as they read AGENTS.md. The files stay as they are.", "files": {}, "sets": {"kits.memory.files": rules}}
+    all_["rules"] = {"title": "Rules in " + ", ".join(rules), "why": "Agents then read them like AGENTS.md. The files stay as they are.", "files": {}, "sets": {"kits.memory.files": rules}}
   for path, key in SERVERS.items() if "kits.mcp.servers" in held else ():
     servers = _json(at(path)).get(key)
     new = {name: _server(one) for name, one in (servers if isinstance(servers, dict) else {}).items() if isinstance(one, dict) and name not in held["kits.mcp.servers"]}
-    if new: all_[path] = {"title": "Servers of MCP in " + path, "why": "Their tools are functions for each agent of this project. It goes into your own settings, and no commit holds it.", "files": {}, "sets": {"kits.mcp.servers": new, "kits.mcp.on": True}}
+    if new: all_[path] = {"title": "MCP servers in " + path, "why": "The agents of this project can then use their tools. They go into your own settings, which no commit holds.", "files": {}, "sets": {"kits.mcp.servers": new, "kits.mcp.on": True}}
   lacks = [path for path, key in {".mcp.json": "mcpServers", **SERVERS}.items() if "kits.mcp.servers" not in held and _json(at(path)).get(key)]
   claude = [_json(at(".claude/" + name)) for name in ("settings.json", "settings.local.json")]
   many = {what: sum(len(one) for each in claude if isinstance(each.get(what + "s"), dict) for one in each[what + "s"].values() if isinstance(one, list)) for what in ("hook", "permission")}
@@ -61,6 +61,7 @@ def found(folder, held):
   those = [{**one, "id": id, "taken": taken, "shows": _shows(folder, one)} for some, taken in ((kept["taken"], True), ({**all_, **kept["asked"]}, False)) for id, one in some.items() if taken or id not in kept["taken"]]
   return {"those": those, "servers": ", ".join(lacks), "judge": ", ".join("%d %s%s" % (n, what, "s" * (n > 1)) for what, n in many.items() if n)}
 
+def _in_furb(one): return any(path.startswith(".furb/") for path in one["files"])
 def propose(title, why, files, sets):
   if wrong := [path for path in files if not re.match(r"(\.furb/kits|\.agents/skills)/\w", path) or ".." in path.split("/")]: raise ValueError("%s: an import writes only below .furb/kits/ and .agents/skills/" % wrong[0])
   kept = _kept()
@@ -75,7 +76,7 @@ def take(folder, id, held):
   _keeps(kept)
   for path, text in one["files"].items(): _writes(os.path.join(folder, path), text)
   sets = {name: {**held[name], **new} if isinstance(new, dict) else [*held[name], *[each for each in new if each not in held[name]]] if isinstance(new, list) else new for name, new in one["sets"].items()}
-  return {"sets": sets, "says": one["title"] + ": taken"}
+  return {"sets": sets, "writes": _in_furb(one), "says": one["title"] + ": imported"}
 
 def undo(folder, id, held):
   """Take an import back. What somebody changed since stays."""
@@ -90,9 +91,10 @@ def undo(folder, id, held):
       os.remove(at)
       if not os.listdir(os.path.dirname(at)): os.removedirs(os.path.dirname(at))
   for name, new in one["sets"].items():
+    if name not in held: continue  # its kit is gone, with its settings
     now, had = held[name], one["had"][name]
     if isinstance(new, dict): sets[name] = {key: value for key, value in now.items() if value != new.get(key)}
     elif isinstance(new, list): sets[name] = [each for each in now if each not in new or each in had]
     elif now == new and not any(name in other["sets"] for other in kept["taken"].values()): sets[name] = had
   _keeps(kept)
-  return {"sets": sets, "says": one["title"] + ": taken back" + ". Changed since, so it stays: %s" % ", ".join(stays) * bool(stays)}
+  return {"sets": sets, "writes": _in_furb(one), "says": one["title"] + ": undone" + ". Changed since, so it stays: %s" % ", ".join(stays) * bool(stays)}

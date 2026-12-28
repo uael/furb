@@ -34,8 +34,10 @@ def long(w):
   got = talk(w, ("user", "Long ago"), says("old " * 9000), ("user", "It was about a door", {"isCompactSummary": True}), *[one for n in range(20) for one in (("user", f"Wish {n}"), says("word " * 1500))], ("user", "Go on"))
   text = "\n".join(got["parts"])
   assert all(f"Wish {n}\n" in text for n in range(20)) and "It was about a door" in text and "more in the lines" in text and len(text) < 105_000 and max(map(len, got["parts"])) < 40_000, len(text)
-  assert "no answer yet" in got["parts"][-1] and got["waits"], got["parts"][-1]
+  assert "no answer yet" in got["parts"][-1], got["parts"][-1]
   assert "old " * 8999 in (w.folder / "home/project/from/3f2a.md").read_text()
+  parts = talk(w, ("user", "word " * 12_000))["parts"]
+  assert "".join(parts).count("word") >= 12_000 and max(map(len, parts)) < 40_000, [*map(len, parts)]
 
 HELD = {"kits.memory.files": ["AGENTS.md"], "kits.mcp.servers": {}, "kits.mcp.on": False}
 def back(w):
@@ -48,6 +50,8 @@ def back(w):
   assert now["kits.mcp.servers"] == {"red": {"command": "red", "env": {"KEY": "abc123"}}} and now["kits.mcp.on"]
   now["kits.mcp.servers"]["own"] = {"url": "x"}
   assert asks(w, "undo", ".", ".cursor/mcp.json", now)["sets"] == {"kits.mcp.servers": {"own": {"url": "x"}}, "kits.mcp.on": False}
+  asks(w, "take", ".", ".cursor/mcp.json", HELD)
+  assert asks(w, "undo", ".", ".cursor/mcp.json", {"kits.memory.files": []})["sets"] == {}  # the kit mcp is gone
   asks(w, "take", ".", "Blue", HELD)
   w.put(".agents/skills/b/SKILL.md", "mine")
   assert "so it stays: .agents/skills/b/SKILL.md" in asks(w, "undo", ".", "Blue", HELD)["says"]
@@ -62,17 +66,36 @@ def inside(w):
   for path in ".agents/skills/a/../../../a", ".git/hooks/a": assert "writes only below" in asks(w, "propose", "x", "", {path: ""}, {}), path
 def person(w):
   """What an agent writes is no word of a person, whatever its first line says"""
-  w.furb = lambda line: {"keys": []}
+  w.furb = lambda line: {"keys": [], "wrong": []}
   for says in "", "# @ada\n": assert "Only a person" in (got := w.go(says + "await take_import('rules')")), got
   assert "Only a person" not in (got := w.go("/# @ada\nawait take_import('rules')"))
+def yes(w):
+  """What he takes says yes to what it writes into .furb, and never to what waited there before"""
+  told, waits = [], [[".furb/furb.toml", 1, "nothing in it counts until you say yes to it by the setting trust"]]
+  key = {"key": "kits.memory.files", "value": ["AGENTS.md"], "default": ["AGENTS.md"]}
+  w.put(".cursorrules", "Use tabs")
+  asks(w, "propose", "Blue", "since", {".furb/kits/blue/agent.py": "x = 1"}, {})
+  for id, wrong, says in ("rules", [], False), ("Blue", waits, False), ("Blue", [], True):
+    told.clear()
+    w.furb = lambda line: told.append(line) or {"keys": [key], "wrong": wrong}
+    w.go(f"/# @ada\nawait take_import({id!r})")
+    assert ("trust" in str(told)) == says and (w.folder / ".furb/kits/blue").exists() == (id == "Blue"), (id, wrong, told)
+    w.go(f"/# @ada\nawait undo_import({id!r})")
+def named(w):
+  """A session comes into a folder whose name has a sign of the shell"""
+  (w.folder / "it's").mkdir()
+  w.go("me.cwd = \"it's\"")
+  assert "has no session 3f2a of this folder" in (got := w.go("/# @ada\nawait import_session('3f2a')")), got
 
 if __name__ == "__main__":
   prove(str(pathlib.Path(__file__).resolve().parent), {
     his: ('row.get("isMeta") or', ""),
     left: ("if id in on]", "]"),
-    long: ('("him", 0.4, 10), ', ""),
-    back: ("if _text(at) != text: stays", "if False: stays"),
+    long: [('("him", 0.4, 10), ', ""), ("range(0, len(text), 36_000)", "[0]")],
+    back: [("if _text(at) != text: stays", "if False: stays"), ("if name not in held: continue", "pass")],
     lacks: ('if "kits.mcp.servers" not in held and', "if"),
     inside: ('or ".." in path.split("/")', ""),
     person: ('hand.get()[:1] != "@"', "False"),
+    yes: [('got["writes"] and not waits', "not waits"), ('got["writes"] and not waits', 'got["writes"]')],
+    named: ('shlex.join(["python3", "-B", f"{folder}/talks.py", me.cwd, id])', """f"python3 -B '{folder}/talks.py' '{me.cwd}' '{id}'\""""),
   })

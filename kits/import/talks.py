@@ -164,7 +164,7 @@ def _fitted(turns, folder):
   return ["## %s, %s\n%s" % (blocks[n]["who"], blocks[n]["at"], shown[n]) for n in sorted(shown)]
 
 def talk(folder, id):
-  """A session for the agent that goes on with it: what it reads, the last answer, and whether his last words have none."""
+  """A session for the agent that goes on with it: what it reads, and the last answer."""
   path, folder = next(iter(_paths(folder, glob.escape(id))), ""), os.path.realpath(folder)
   if not path: raise ValueError("Claude Code has no session %s of this folder" % id)
   title = next((one[1] for one in sessions(folder) if one[0] == id), id)
@@ -176,8 +176,9 @@ def talk(folder, id):
   if last["who"] == "him": end += "\nHis last message has no answer yet."
   parts = [head]
   for text in [*_fitted(turns, folder), end]:
-    if len(parts[-1]) + len(text) > 36_000: parts.append(text)
-    else: parts[-1] += "\n\n" + text
-  return {"title": title, "parts": parts, "last": next((turn["text"] for turn in reversed(turns) if turn["who"] == "agent"), ""), "waits": last["who"] == "him"}
+    for part in [text[at:at + 36_000] for at in range(0, len(text), 36_000)]:  # one text of an agent has 40,000 letters at most
+      if len(parts[-1]) + len(part) > 36_000: parts.append(part)
+      else: parts[-1] += "\n\n" + part
+  return {"title": title, "parts": parts, "last": next((turn["text"] for turn in reversed(turns) if turn["who"] == "agent"), "")}
 
 if __name__ == "__main__": print(json.dumps(talk(*sys.argv[1:])))  # a session of a gigabyte takes longer than a look may
