@@ -24,7 +24,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - While a session begins, its engine holds back what came: `owes` is empty and no reply runs, which looks like rest. So `idle` in `src/stand.rs` counts the words that no reply read. A play meets it each time when who asks is awake before the other one is born.
 - What a session needs to wake is read on the thread of its step (`opened` in `src/work.rs`), and what grows with its past tells how far it is.
 - `clock` of a `Stand` says nothing of a person's work, since a kit sets one too: `sleeps` is that of a program. What his words began and only sleeps has no open call either.
-- What comes due for a session by itself stands in `next` of `Session` in `src/core.rs`: the loop sleeps by it and `tick` acts by it, so both change together. One that comes due and on which `tick` may not act makes the loop turn for ever and hear nothing.
+- What comes due for a session by itself stands in `next` of `Session` in `src/core.rs`: the loop sleeps by it and `tick` acts by it, so both change together. One that comes due and on which `tick` may not act makes the loop turn for ever and hear nothing. One that cannot go on tries again, each time 15 s later: its log alone knows whether it has work, since behind a kill the index says how it stood as it opened.
 - The ask of a person is no open call of the agent. It stands in `asked` of its `Stand`, so a stop and an end look there too.
 
 ## What was decided
@@ -55,7 +55,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - Who takes back a question ends all that the other agent does only where that one works for him alone (`alone` in `src/stand.rs`; 88; the question alone 70; the calls since it came 60: a later reply goes on with older work too). A guest who loses his right ends all, since who took it looks on.
 - A way back opens the old moment first and stops what came later once that stands (92).
 - What was at work goes on by itself after each end, or with `goes_on` off is paused once nobody asked for that end: an asked one stands as `asked` in the notes of the index, and the next start takes it out. A paused agent begins no call of its replies again before it goes on.
-- Behind `@` `src/paths.rs` asks git for the files at each question. A list in memory with `nucleo-matcher` had 88, so weigh it again when that is slow in a large repository.
+- Behind `@` `src/paths.rs` asks git at each question. A list in memory had 88: weigh it again when that is slow.
 
 ## Settings and trust
 
