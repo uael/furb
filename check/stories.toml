@@ -3650,6 +3650,7 @@ open
 sent Hello
 begin two
 in two: say Hello
+kill daemon
 wait 20
 holds/2 l() { lsof -t ../h/sessions/$(sqlite3 ../h/index "select id from session where name = '$1'")/log; }; l main && ! l two'''
 key = '''client window 1 | A key shows in the next frame and each turn of the wheel counts, in a session of any length, a folder of 100,000 files and a draft of 5,000 words

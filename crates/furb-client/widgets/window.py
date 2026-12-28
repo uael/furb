@@ -1500,10 +1500,10 @@ def lists(those):
 def links():
   """The link stands, for the first time or again: follow each session after the last row that is here, and say again what has no answer."""
   if view.id and me.why and me.now - me.since >= 2: notice(f"The session is here again after {seconds(me.now - me.since)}. What had stopped it: {me.why}", "dim", 20)
-  me.linked, me.why = True, ""
-  for s in [*sent.values()]:
+  me.linked, me.why, me.told = True, "", 0
+  for k, s in [*sent.items()]:
     if s.line["do"] not in ("open", "sessions"): do("send", s.line)
-    else: sent.pop(s.line["key"])
+    else: sent.pop(k)
   for id in talks: follows(id)
   asks_all()
   if me.opens and not view.id: send("open", me.opens, after=None, most=200, then=lambda got, why: why and do("quit", why))
