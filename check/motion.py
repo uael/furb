@@ -240,7 +240,7 @@ def ends(kit=""):
   long = lambda of, many: f'say("""{parts(many, of)}""")'
   told, broke = [], []
   for size, many in (("70x55", 14), ("70x28", 9), ("150x45", 20)):
-    ways = {"first": f"# slowly\ngot = await bash('echo one; sleep 4')\n{long('first', many).replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second', many)}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third', many)}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}"}
+    ways = {"first": f"# slowly\ngot = await bash('echo one; sleep 4')\n{long('first', many).replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second', many)}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third', many)}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}", "last": long("last", many)}
     with opened(f"say({parts(many, 'start')!r})", *ways.values(), kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
       film = Film(w)
       for way in ways:
@@ -251,17 +251,17 @@ def ends(kit=""):
         a, b = judged(f"the end of the {way} at {size}", frames, keys, [0.0], lambda down: down < 0, film.loose)
         stood = [any(f"Part 1 of the {way}" in text for text in f.texts) for f in frames]
         if gone := [n for n in range(stood.index(True), len(stood)) if not stood[n]]: b.append(f"jump: its first row was gone after {frames[gone[0]].at - frames[0].at:.2f} s, in {len(gone)} of {len(frames)} frames:\n" + "\n".join(filter(str.strip, frames[gone[0]].texts)))
+        # An answer that comes whole can outgrow the screen in the step in which its reply ends.
+        if len(feet := {f.texts[-1] for f, there in zip(frames, stood) if there and "Done" in f.texts[-1]}) > 1: b.append(f"flash: the foot said {feet}")
         told.append(a); broke += [f"{way} at {size}: {one}" for one in b]
   return "\n".join(told), broke
 
 SCENARIOS = {f.__name__: f for f in (streams, resizes, wheels, hovers, reads, ends)}
 GROWS = '@draws("top")\ndef grows(below): return column(below(), text("one row more")) if running() and int(me.now * 2) % 2 else below()\n'
 PLANTS = {  # each fault as the window.py of a kit, and the law that must see it
-  "streams": ("jump", '@draws("top")\ndef grows(below): return column(below(), text("one row more")) if running() and int(me.now * 2) % 2 else below()\n'),  # a part above the room that comes and goes
+  **dict.fromkeys(("streams", "reads", "ends"), ("jump", GROWS)),  # a part above the room that comes and goes
   "resizes": ("jump", 'seen = []\n@draws("top")\ndef twice(below):\n  if not seen or seen[-1][0] != me.width: seen.append((me.width, me.now))\n  if me.now - seen[-1][1] < 0.15: again(0.05); return column(below(), text("one row too many"))\n  return below()\n'),
   "wheels": ("late", 'were = []\n@draws("screen")\ndef old(below):\n  were.append((me.now, below())); again(0.02)\n  while len(were) > 1 and were[1][0] <= me.now - 0.25: were.pop(0)\n  return were[0][1]\n'),
-  "reads": ("jump", GROWS),
-  "ends": ("jump", GROWS),
   "hovers": ("flash", '@draws("foot")\ndef blinks(below):\n  again(0.1); n = int(me.now * 10) % 4\n  return text("") if n == 1 else text("something else that stands there for a moment") if n == 2 else below()\n'),
 }
 

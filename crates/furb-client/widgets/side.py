@@ -40,9 +40,6 @@ def places():
   groups, pins, got = me.notes.get("groups") or {}, pinned(), {}
   for s in sorted((s for s in stands.values() if awake(s) and begun(s) is s), key=lambda s: (s["id"] not in pins, -s.get("born", 0))): got.setdefault(groups.get(s["id"]) or s["project"], []).append(s)
   return dict(sorted(got.items(), key=lambda each: (each[0] == each[1][0]["project"], -max(s.get("born", 0) for s in each[1]))))
-def ranked(s):
-  """Where it stands in a list: what he pinned first, then what asks him, then what works, then the newest."""
-  return s["id"] not in pinned(), 0 if needs(s) else {"works": 1, "opens": 1, "waits": 1}.get(s["does"], 2), -s.get("last", 0)
 def unread(s):
   """Whether it said something that he has not seen, in a session that he began or where he looked before."""
   said = s.get("said") or {}
@@ -252,10 +249,9 @@ def _(rows):
 
 # What changed, what the accounts have left, and the whole column.
 
-def is_work(path):
-  """Whether a file is work of his: all in the project, and outside of it what is neither in a temporary folder nor in the home of furb, as the page of an owner."""
-  return path.startswith(rooted().rstrip("/") + "/") or not (TEMPS.match(path) or re.search(r"/projects/[0-9a-f]{12}/", path))
-def written_(): return [a for a in view.talk.acts.values() if a.kind == "write" and a.end and not a.error and a.words and is_work(file_of(a))]
+def written_():
+  """Each write of work of his: all in the project, and outside of it what is neither in a temporary folder nor in the home of furb, as the page of an owner."""
+  return [a for a in view.talk.acts.values() if a.kind == "write" and a.end and not a.error and a.words and ((path := file_of(a)).startswith(rooted().rstrip("/") + "/") or not (TEMPS.match(path) or re.search(r"/projects/[0-9a-f]{12}/", path)))]
 @draws("altered")
 def _(below): return {path: lines_ for n, (path, lines_) in enumerate(wrote_here().items()) if n > 40 or not lacks_it(given("paths", 60, word=path, folders=False), path)}  # what a command took away again is no change
 @still

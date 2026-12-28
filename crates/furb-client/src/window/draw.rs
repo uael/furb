@@ -88,6 +88,8 @@ pub(crate) struct Painter {
   across: usize,
   /// By how many rows the feed of the last frame stands lower than in the one before, or higher below 0.
   pub(crate) moved: isize,
+  /// Whether rows of it stood below the screen.
+  below: bool,
   /// The number of the name under the pointer, or 0.
   pub(crate) over: u32,
   /// The number of the name at each column of each row of the screen, since when it stands there, and the one before it.
@@ -486,8 +488,9 @@ impl Painter {
     words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
   }
 
-  /// Lays a tree out in a room, and keeps for `tells` how tall each part of it is.
-  pub(crate) fn frame(&mut self, tree: Tree<'_>, room: Room, arena: &Bump) -> serde_json::Result<Page<'_>> {
+  /// Lays a tree out in a room, and keeps for `tells` how tall each part of it is. When the first row went below the screen, or the last one came back, it gives a page
+  /// only by `again`: the widgets hear of it first, so the way to that row shows with it.
+  pub(crate) fn frame(&mut self, tree: Tree<'_>, room: Room, again: bool, arena: &Bump) -> serde_json::Result<Option<Page<'_>>> {
     let other = Room { cell: room.cell, ..self.room } != room;
     (self.room, self.across) = (room, room.wide);
     self.top = 0;
@@ -519,7 +522,8 @@ impl Painter {
     self.stand();
     self.meet();
     let rolls = (self.top..self.top + self.ids.len(), self.across, self.moved);
-    Ok(Page { rolls, ..self.again() })
+    let turns = (skip > 0) != mem::replace(&mut self.below, skip > 0);
+    Ok((again || !turns).then(|| Page { rolls, ..self.again() }))
   }
 
   /// Put the lines of a frame into its rows, then the bar beside the feed, then what stands over them.
@@ -1183,7 +1187,7 @@ mod tests {
 
   fn framed(painter: &mut Painter, tree: &Value, wide: usize, high: usize) {
     let bump = Bump::new();
-    painter.frame(Tree::of(&tree.to_string(), &bump).unwrap(), columns(wide, high), &bump).unwrap();
+    painter.frame(Tree::of(&tree.to_string(), &bump).unwrap(), columns(wide, high), true, &bump).unwrap();
   }
 
   fn drawn(tree: &Value, wide: usize, high: usize) -> (Painter, Vec<String>) {
@@ -1303,17 +1307,21 @@ mod tests {
 
   /// The first frame after a tall block shrank has too few items, since their number was chosen by the heights of the frame before.
   #[test]
-  fn a_calm_end_leaves_two_rows_empty_or_those_that_he_made_and_a_list_that_was_short_a_third() {
+  fn an_end_that_got_shorter_leaves_a_third_empty_once_calm_two_rows_or_those_that_he_made_and_gives_way_to_what_lies_over_it() {
     let mut painter = Painter::default();
-    let mut free = |opts: &str, items: &[(&str, usize)]| {
+    let mut free = |opts: Value, items: &[(&str, usize)]| {
       let items: Vec<_> = items.iter().map(|(key, many)| json!([key, ["t", {}, [[vec![*key; *many].join("\n"), ""]]]])).collect();
-      framed(&mut painter, &json!(["f", {"calm": !opts.is_empty(), "hold": opts.trim()}, items]), 9, 9);
+      framed(&mut painter, &json!(["f", opts, items]), 9, 9);
       shown(&painter).iter().rev().take_while(|row| row.is_empty()).count()
     };
-    let (nine, three) = ([("a", 9), ("b", 9)], [("a", 9), ("b", 3)]);
-    let ways = [free("", &nine), free("", &three), free(" ", &three), free(" ", &nine), free("b", &three), free(" ", &three)];
+    let (nine, three, over) = ([("a", 9), ("b", 9)], [("a", 9), ("b", 3)], json!(["t", {}, [["four\nrows\nlie\nthere", ""]]]));
+    let [short, calm, own] = [json!({}), json!({"calm": true}), json!({"calm": true, "hold": "b"})];
+    let ways = [free(short.clone(), &nine), free(short.clone(), &three), free(calm.clone(), &three), free(calm.clone(), &nine), free(own, &three), free(calm.clone(), &three)];
     assert_eq!(ways, [0, 3, 2, 0, 6, 6]);
-    assert_eq!([free("", &nine), free("", &[("b", 2)]), free("", &[("a", 9), ("b", 2)])], [0, 7, 3]);
+    assert_eq!([free(short.clone(), &nine), free(short.clone(), &[("b", 2)]), free(short, &[("a", 9), ("b", 2)])], [0, 7, 3]);
+    let clear = json!({"calm": true, "clear": over});
+    let ways = [free(calm.clone(), &nine), free(clear.clone(), &nine), free(json!({"clear": over, "skip": 1, "stay": true}), &nine), free(clear, &nine), free(calm, &nine)];
+    assert_eq!(ways, [0, 3, 2, 3, 2], "a turn of the wheel moves by its own rows alone");
   }
 
   #[test]
@@ -1363,21 +1371,6 @@ mod tests {
     painter.mark(Some((0, 0)));
     painter.drag(4, 19);
     assert_eq!(painter.picked().iter().map(|(row, ..)| row.trim()).collect::<Vec<_>>(), ["one", "", "two", "three"]);
-  }
-
-  #[test]
-  fn the_end_of_a_page_gives_way_to_what_lies_over_it() {
-    let text = (0..9).map(|n| n.to_string()).collect::<Vec<_>>().join("\n");
-    let mut painter = Painter::default();
-    let mut step = |over: &str, skip: usize| {
-      framed(&mut painter, &json!(["f", {"clear": ["t", {}, [[over, ""]]], "skip": skip, "stay": skip > 0, "calm": true}, [["a", ["t", {}, [[text, ""]]]]]]), 9, 5);
-      shown(&painter).join(" ")
-    };
-    assert_eq!(step("one row", 0), "4 5 6 7 8");
-    assert_eq!(step("one\ntwo\nthree", 0).trim_end(), "6 7 8");
-    assert_eq!(step("one\ntwo\nthree", 1).trim_end(), "5 6 7 8", "a turn of the wheel moves by its own rows alone");
-    assert_eq!(step("one\ntwo\nthree\nfour", 0).trim_end(), "7 8");
-    assert_eq!(step("", 0).trim_end(), "6 7 8", "what comes next fills the rest");
   }
 
   #[test]

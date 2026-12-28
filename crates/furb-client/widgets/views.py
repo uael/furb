@@ -69,7 +69,7 @@ class Sessions(Sheet):
     for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0] == 2, p[0] != (1, own), p[0][0], -max(s["last"] for s in p[1]))):
       top = top_of(some[0])
       made.append(item("", [(title, "bold")] if sort != 1 else top_words(top, "bold"), ("new session", "accent", f"begins {top}") if sort == 1 else ""))
-      made += [self.row(s, sort != 1, chosen) for s in sorted(some, key=ranked)]
+      made += [self.row(s, sort != 1, chosen) for s in sorted(some, key=lambda s: (s["id"] not in pinned(), 0 if needs(s) else 1 if s["does"] in ("works", "opens", "waits") else 2, -s.get("last", 0)))]  # what he pinned first, then what asks him, then what works, then the newest
     return made + self.elsewhere()
   def elsewhere(self):
     """Those of his other machines, which a kit knows. One that sleeps says so."""

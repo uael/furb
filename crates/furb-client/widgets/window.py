@@ -1078,16 +1078,17 @@ class Talk:
     if s := sent.get(r.get("key")): s.row = row
     if did == "said" and r["who"][:1] == "@": self.half = None
     if did == "said":
-      self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=r.get("to") or self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))
+      self.adds(row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=r.get("to") or self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0))
       if s and s.line["do"] == "say": answered(r["key"], None)
     elif did == "call": self.calls(r)
-    elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0)))
+    elif did == "cut": self.adds(row, at, "", "Began anew by /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0))
     elif did == "back": self.away.append((r["to"], row)); self.notes(row, at, "Went back, and what stood here since then is no part of the past any more", "back"); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
     elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
   def latest(self, sort, fits): return next((s for s in self.log[-50:] if is_a(sort, s) and fits(s)), None)
-  def notes(self, row, at, text, sign, **more): self.log.append(Said(self, row, at, "", text, sort="note", sign=sign, **more))
+  def adds(self, *of, **more): self.log.append(Said(self, *of, **more))
+  def notes(self, row, at, text, sign, **more): self.adds(row, at, "", text, sort="note", sign=sign, **more)
   def tells(self, row, at, name, said, left):
     """What furb or a kit tells the agent is for it alone. He reads what failed, and which files and skills it read. A kit whose words are for him too draws them, by draws("told")."""
     had = next((s for s in self.log[:-10:-1] if s.row < row and (is_a("note", s) and s.names or s.who[:1] == "@")), None)
@@ -1100,7 +1101,7 @@ class Talk:
     elif name[:6] == "skill ": self.notes(row, at, f"Read the skill {name[6:]}", "came", more=said, left=left, names=(name[6:],))
     elif name == "furb" and (of_ := re.match(r"You are (\S+), a copy of (\S+) from here on", said)): self.notes(row, at, f"From here on this is {of_[1]}, a copy of {of_[2]}", "next")
     elif "/" in name: self.notes(row, at, f"Read {'what changed in ' * (said[:11] == 'It changed:')}{'/'.join(inside(name).split('/')[-2:])}", "came", more=said, left=left)
-    else: self.log.append(Said(self, row, at, name, said, sort="told"))
+    else: self.adds(row, at, name, said, sort="told")
   def calls(self, r):
     kind, w, row, at, by = r["kind"], r["words"], r["row"], r["at"], r["by"]
     if kind == "say" and w[1] == "/":  # an agent gives a command to the window that is open on it. What only a person can do is refused there
@@ -1112,7 +1113,7 @@ class Talk:
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
     if kind in CONTROLS:  # one act of his is one row, whatever it ends
       had = self.latest(kind, lambda s: s.cause == r["cause"])
-      if not had: return self.log.append(Said(self, row, at, "", w[0] if w else "", sort=kind, cause=r["cause"], by=by, names=w[:1]))
+      if not had: return self.adds(row, at, "", w[0] if w else "", sort=kind, cause=r["cause"], by=by, names=w[:1])
       if not {*w[:1]} <= {*had.names}: had.text = ""; had.names += w[:1]  # to stop a call ends what waits there too, by the same name
       return
     a = self.acts[r["name"]] = Act(self, r["name"], kind, by, r.get("line"), w, at, row)

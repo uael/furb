@@ -359,7 +359,11 @@ impl Window<'_> {
     let Some(page) = page else { return Ok(()) };
     self.painter.time = now();
     self.picture = self.painter.time + self.pace;
-    let page = self.painter.frame(Tree::of(page.get(), arena)?, self.room, arena)?;
+    let Some(page) = self.painter.frame(Tree::of(page.get(), arena)?, self.room, self.hand.redraw, arena)? else {
+      self.hand.slides();
+      self.hand.redraw = true;
+      return self.step(events, arena);
+    };
     self.face.shows(&page)?;
     if self.painter.moved != 0 {
       self.hand.slides();
