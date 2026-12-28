@@ -1,0 +1,26 @@
+name: Something went wrong
+description: A crash, a fault on the screen, or something that doesn't do what its page says
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you saw. A screenshot helps. Everybody can read this, so take out keys and private code first.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version
+      description: What `furb --version` prints
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: System and terminal
+      placeholder: macOS 26 on Apple silicon, Ghostty
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What `furb repair` says
+      description: Only if furb doesn't start
+      render: text
