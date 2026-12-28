@@ -4,7 +4,7 @@ reds.py [FILE]: what the last push that was played whole by prove.yml turned red
 reds.py --chance: what fell at its first try in more than one of the last 12 runs, as {owner: [rows]}, also when all held at the second.
 
 Jobs of `dx` give each owner his rows of the last two. FILE is a kept log in place of the one at GitHub, as `check/wall.py > FILE` writes one."""
-import concurrent.futures, json, os, re, subprocess, sys, time
+import concurrent.futures, itertools, json, os, re, subprocess, sys, time
 
 REPO = "uael/furb"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,8 +37,8 @@ def ended(commit):
   """The first push that holds this commit and was not cancelled, once GitHub has played it. It is asked each 15 s, since all here share 5,000 questions an hour."""
   git, since = lambda *words: subprocess.run(["git", "-C", ROOT, *words], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True), time.time()
   if not (sha := git("rev-parse", "--verify", commit + "^{commit}").stdout.strip()): sys.exit(f"{commit} is no file and no commit")
-  while True:
-    held = [run for run in pushes([])[::-1] if run["conclusion"] not in ("cancelled", "skipped") and not git("merge-base", "--is-ancestor", sha, run["headSha"]).returncode]
+  for limit in itertools.chain([300], itertools.repeat(30)):  # that of an older commit first, else a later push answers for it
+    held = [run for run in pushes([], limit)[::-1] if run["conclusion"] not in ("cancelled", "skipped") and not git("merge-base", "--is-ancestor", sha, run["headSha"]).returncode]
     if held and held[0]["status"] == "completed": return held[0]
     if not held and time.time() - since > 60: sys.exit(f"No push to GitHub holds {sha[:9]}, so nothing plays it: push it")
     time.sleep(15)
