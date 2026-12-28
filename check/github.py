@@ -35,11 +35,12 @@ def ran(*words, stdin=None, fails=False, **env):
   return got.stdout.strip()
 
 def plays(text, tree=""):
-  """Each play of check/stories.toml by its name, with a mark of its steps, then of each program that they run. The python3 of a Mac reads no TOML."""
+  """Each play of check/stories.toml by its name, with a mark of its steps, then of each program that they run. The python3 of a Mac reads no TOML. The year on a disk builds Rust, which the job `crates` alone can."""
   marks, blobs = {}, {path: blob for blob, path in re.findall(r"(\w{40})(?: 0)?\t(.+)", tree)}
   for part, rows in re.findall(r"(?ms)^\[([\w-]+)\]$(.*?)(?=^\[[\w-]+\]$|\Z)", text):
     for name, play in re.findall(r"(?ms)^([\w-]+) = (.*?)(?=^[\w-]+ = |\Z)", rows):
-      if steps := steps_of(play.strip().strip("'"))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest() + "".join(blobs.get(one, "") for one in sorted({*re.findall(RUNS, "\n".join(steps))}))
+      steps = steps_of(play.strip().strip("'"))[1]
+      if steps and "year.py --disk" not in "".join(steps): marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest() + "".join(blobs.get(one, "") for one in sorted({*re.findall(RUNS, "\n".join(steps))}))
   return marks
 
 def waits(paths):
