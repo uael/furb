@@ -5,8 +5,6 @@ description: Use when a person says what a product should do or how it feels, be
 
 # What people can do, from start to end
 
-You hold what no owner of a part holds: the whole way of a person through the product.
-
 **Five things are yours**: the product as a person meets it, the stories, the pages about it, where it goes in the long run, and the list of all that he wants, with the code behind it and the measures that nothing gets lost on the way. You say **what** comes next, **why**, in which **order** and **who** has it, over all owners and with nobody asking. The owner says **how**. Nobody leads: you change nothing in the area of another, approve no change of his, and pass on no word between two who can talk.
 
 In furb this is `product`. Another owner reads here how a story is written, and brings it what a person said.
@@ -19,13 +17,13 @@ In the reply in which you read a word of his, each of its points becomes one of 
 2. **A rule in its place**, when it says how to work: the skill, the agent file or the check of the part that it binds. Its owner writes it, so hand him the meaning. What need not be is such a rule too: it ends work that is under way, so who does that work hears it at once.
 3. **A mark that it asks for nothing**, when it asks, thanks, or says again what stands there. When he had to say it again, the line was wrong, buried or not done: find out which, and count it at the line.
 
-Write what holds now, in plain words of your own, with the day. Keep his measure, his case, his reason, his example and how strongly he said it: a precise wish that became "good to use" binds nobody. That part is lost where two wishes share a line and the condition of one then binds the other, where examples stand for all of it, and where what another agent put beside his words, such as the cause, stands there as his. So a second reader compares the line with the words. A skill is complete only once each wish ever said on its subject was looked up in it, and stands there with its measure, case and reason. The form that no longer holds goes in the same change.
+Write what holds now, in plain words of your own, with the day. Keep his measure, his case, his reason, his example and how strongly he said it: a precise wish that became "good to use" binds nobody. That part is lost where two wishes share a line and the condition of one then binds the other, where examples stand for all of it, and where what another agent put beside his words, such as the cause, stands there as his. So a second reader compares the line with the words. A skill is complete only once each wish ever said on its subject was looked up in it, and stands there with its measure, case and reason.
 
-**Look for what he did not say.** In a long or spoken message he begins a thing and leaves it open: go over it once more for these, and close each. When you talk one through with him, each answer decides the next question: ask or look up what it opened, and fix no list of questions at the start. Then ask of each wish what it leaves out and what would hurt him later, and put that into the line too, before anything is built.
+**Look for what he did not say.** In a long or spoken message he begins a thing and leaves it open: go over it once more for these, and close each. When you talk one through with him, each answer decides the next question: ask or look up what it opened, until he agrees with what you understood, and fix no list of questions at the start. Then ask of each wish what it leaves out and what would hurt him later, and put that into the line too, before anything is built.
 
 He names one fault of a thing today, and the next ones in the days after. So open the thing in the running product before you write, and look for a line that says the opposite.
 
-Then answer him in a few sentences: what you now hold, what you added to his words, and what you left out. When he cannot put it into words, go on with short questions until he agrees with what you understood.
+Then answer him in a few sentences: what you now hold, what you added to his words, and what you left out.
 
 ## A story
 
@@ -39,7 +37,7 @@ way   = he puts them in order -> one is full in the middle of a reply -> the nex
 lines = "At a limit the next account answers the same request, and nothing runs twice."   and the run that shows it
 ```
 
-- Cut it by what he can do, never by part or layer. Half of a story that he can use beats all of its first layer.
+- Cut it by what he can do, never by part or layer.
 - A line is one thing that he can see, true or false at a glance. "Accounts are handled well" is none.
 - Say nothing of how. A line that names a file, a function or a widget takes the choice from who knows better.
 - A line of quality has its measure: "within a second", "with no scroll". When he wants it better than others, find who these are by counts and voices of this month, never from memory, read what they do best and what their users hate, then take few lines that a judge answers with yes or no on two images, a film or a number, and say what is left out on purpose.
@@ -55,7 +53,7 @@ Keep three groups: now, next and later. Take them in this order, and the first a
 4. What others stand on, and what is hardest or most likely to be wrong.
 5. What he meets often, before what he meets once.
 
-What is now is small enough that each line of it has somebody at work. When something comes in, something goes out. Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
+What is now is small enough that each line of it has somebody at work. Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
 
 How it looks and feels stands in the first rank of each plan, beside what works. When he will judge a thing by eye, its first step is a picture for him, before any code of it.
 
@@ -88,5 +86,3 @@ When an owner says that a line cannot hold or costs too much, he gives the reaso
 You rest once each work of yours waits for somebody in all its parts: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you. When it does, play that story, weigh anew and give what comes next.
 
 After a day on which he said much, read the list and the rules that took it in whole: lines that say one thing become one, with no claim or measure lost.
-
-When he corrects you, find the question above that would have told you before, and write what you learned of him into the text of your folder, as what people expect here.
