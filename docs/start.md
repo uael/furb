@@ -21,7 +21,7 @@ You can see a session before you sign in to anything. Click **Watch furb repair 
 | Ollama, LM Studio or llama.cpp | nothing, their models are listed already |
 | a Claude subscription | read [this](../README.md#claude) first |
 
-If Codex is signed in on your machine, or a key such as `OPENROUTER_API_KEY` is in your environment, furb uses that and you can skip this step. F2 lists the models, and → on one of them sets how much it thinks.
+furb also finds a sign-in of Codex on your machine and a key such as `OPENROUTER_API_KEY` in your environment. Then pick a model with F2, where → sets how much it thinks.
 
 ## Give it a task
 
