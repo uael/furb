@@ -3659,9 +3659,9 @@ see Import
 see Kit store
 see Rules
 see Providers
+see Remote
 see Skills
 see Starters
-see Your phone
 see 12 on
 $ ls -d $R/kits/*/ | wc -l
 see 11'''
