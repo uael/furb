@@ -1,4 +1,4 @@
-# What broke before furb was built anew, and can break here again: each law with what holds it now. "" is a law that nothing holds yet, and check/wall.py counts these and names a holder that is gone. A law that a story says in its own words stands in check/stories.toml alone.
+# What broke once, and can break again: each law with what holds it now. "" is a law that nothing holds yet, and check/wall.py counts these and names a holder that is gone. A law that a story says in its own words stands in check/stories.toml alone.
 # engine, kit: a law with a planted fault. rust: a test. story: a play on the real program. year: a bound of check/year.py. bounds: check/bounds.py. shape: the fault cannot be written, for this reason.
 
 [lost]
