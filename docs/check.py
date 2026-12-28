@@ -60,7 +60,7 @@ if __name__ == "__main__":
   if len(seen := [*faults(root / "README.md", planted)]) != len(KINDS): sys.exit(f"the check is blind: of {len(KINDS)} planted faults it sees {seen}")
   twin = "Each door that a kit can use stands in one page, and nowhere else in this repository"
   if len([*doubles({"one": twin, "other": "Remember: " + twin.lower()})]) != 1: sys.exit("the check is blind to a sentence that stands twice")
-  pages = [root / path for path in held if re.search(r"^(README|docs/.*|.*AGENTS|kits/[A-Z]+|\.agents/.*)\.md$", path)]
+  pages = [root / path for path in held if (root / path).is_file() and re.search(r"^(README|docs/.*|.*AGENTS|kits/[A-Z]+|\.agents/.*)\.md$", path)]
   bad = [one for page in pages for one in faults(page, page.read_text())]
   bad += doubles({str(page.relative_to(root)): page.read_text() for page in pages if re.search(r"AGENTS\.md$|/\.agents/|/kits/[A-Z]+\.md$", str(page))})
   readme = (root / "README.md").read_text()

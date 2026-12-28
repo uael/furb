@@ -32,7 +32,7 @@ What several folders share stands in a skill. Load it before you change that par
 | The socket, who may do what, an invitation, a message between people, a command that a person types | `design-people` |
 | Any program that asks a model: its cache, its limits, the effort, what a reply costs | `design-providers` |
 | What the window is made of, what a kit can do in it, its link to a session | `design-window` |
-| A check, a bound, a commit, what proves that it is ready | `design-work`. How furb could repair itself: `docs/not-built.md` |
+| A check, a bound, a commit, what proves that it is ready | `design-work`. How furb could repair itself: `git show 88b1c8a28:docs/not-built.md` |
 | The crates and their order, an error, where memory comes from | `crates/AGENTS.md` |
 | The tables of the log, a spare, a lost log | `crates/furb-log/AGENTS.md` |
 | A command, its supervisor, a stop, the scratch folder, a full disk | `crates/furb-machine/AGENTS.md` |
