@@ -335,7 +335,7 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
     Act::Open { face, info, after, most, row, commands, runs } => {
       let (page, commands) = looks::opened(site, &info, after, most, row, commands);
       let wrote = jobs::wrote(site, &info.id, runs);
-      say(Happened::Opened { face, id: info.id, page, commands, wrote });
+      say(Happened::Opened { face, id: info.id, again: after.is_some(), page, commands, wrote });
     }
     Act::Recall { whom, key, info, row } => {
       if let Some(told) = looks::recall(site, &info, &key, row).unwrap_or_else(|why| Some(Told::refused(key, why.0))) {

@@ -157,8 +157,9 @@ pub fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> { fold
 
 /// Holds what ended commands left running to the bounds that each of them had, until none of it runs or its folder is gone.
 ///
-/// It gets the folder of each job that ended, once or more often, and ends with the sender. The thread that calls it serves all, so nothing holds them while
-/// no furb runs. When it ends something, or finds what [`End::left`] did not know, `tells` gets that folder and the words, but not with [`Spec::apart`].
+/// It gets the folder of each job that ended, and ends with the sender. The thread that calls it serves all, so nothing holds them while
+/// no furb runs. When it ends something, or finds what [`End::left`] did not know, `tells` gets that folder and the words, but not with
+/// [`Spec::apart`].
 pub fn guard(folders: &Receiver<PathBuf>, tells: impl Fn(&Path, &str)) { supervisor::guard(folders, tells); }
 
 /// Asks a job to end, and returns at once. For one that has ended, or that has no folder, it changes nothing.

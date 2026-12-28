@@ -100,8 +100,8 @@ fn reason(told: &str) -> String {
 }
 
 impl Site {
-  /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works, and for an agent that of the copy that it loaded. When it is
-  /// late, a window gets null, as before its first answer, and asks again: a busy machine is no fault to show. An agent reads it as one, since it goes on with what it got.
+  /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works, and for an agent that of the copy that
+  /// it loaded. When it is late an agent reads a fault, and a window gets null, as before its first answer, and asks again.
   pub(crate) fn look(&self, Of { info, cwd, agent, mark, .. }: &Of, kit: &str, name: &str, words: &[Value]) -> Result<Value> {
     let (counts, most) = (self.counts(info), Duration::from_secs(10));
     let (folder, _) = counts.kit(kit)?;

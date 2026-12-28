@@ -57,7 +57,7 @@ pub(crate) enum Happened {
   /// Another program of furb stands on the disk than the one that serves.
   Newer(String),
   /// The past for a face that opened a session, and what its commands wrote that still run.
-  Opened { face: u64, id: String, page: Page, commands: Option<Value>, wrote: Vec<Told> },
+  Opened { face: u64, id: String, again: bool, page: Page, commands: Option<Value>, wrote: Vec<Told> },
   /// A session has its folder, the model that the settings chose for it, if nobody named one, and its past when it is a copy.
   Begun { whom: Whom, key: String, chosen: String, info: Info, project: PathBuf, copy: bool },
   Answered { whom: Whom, told: Told },
@@ -470,7 +470,7 @@ impl Core {
         self.tells(&Told::Newer(name.clone()));
         self.newer = Some(name);
       }
-      Happened::Opened { face, id, page, commands: kits, wrote } => {
+      Happened::Opened { face, id, again, page, commands: kits, wrote } => {
         let unread = self.unread(&id);
         let Some(one) = self.sessions.get_mut(&id) else { return };
         if let Some(kits) = kits {
@@ -478,7 +478,10 @@ impl Core {
         }
         let Some(waits) = one.faces.get_mut(&face) else { return };
         let later = waits.take().unwrap_or_default();
-        let first = [Told::State(Box::new(one.state(&self.roots, unread))), Told::Rows(page)];
+        let mut first = [Told::State(Box::new(one.state(&self.roots, unread))), Told::Rows(page)];
+        if again {
+          first.reverse();
+        }
         self.acts.extend(first.into_iter().chain(wrote).chain(later).map(|told| Act::Tell { face, told }));
       }
       Happened::Begun { whom, key, chosen, mut info, project, copy } => {

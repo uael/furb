@@ -292,8 +292,8 @@ fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), lead
           return Ok((How::Memory, None));
         }
       };
-      // The claim names what it holds once that is a tenth more than what stands there, so it is known after the machine went down. A machine that is
-      // short of memory can take seconds for it, and the next look must not wait for that. What fails is lost with no harm.
+      // The claim names what it holds once that is a tenth more than what stands there, so it is known after the machine went down. A
+      // machine that is short of memory can take seconds for it, and the next look must not wait.
       if weight.sum > most && writes.as_ref().is_none_or(JoinHandle::is_finished) {
         most = weight.sum.saturating_add(weight.sum / 10);
         let (claim, words) = (claim.try_clone()?, [weight.sum.to_le_bytes(), weight.all.to_le_bytes()].concat());

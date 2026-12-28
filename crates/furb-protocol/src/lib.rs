@@ -11,7 +11,7 @@
 //! 1. [`What::Open`] follows a session. Its [`State`] comes first, then the last rows of its past, then each new row and each new state.
 //! 2. [`What::Past`] asks for the rows before, page by page, so a long talk opens as fast as a short one.
 //! 3. [`Told::Grows`] brings what no row holds yet: a reply while its model writes it, and the output of a command.
-//! 4. A face that lost its link opens the session again after the last row that it has, and says again each line that has no answer. A line counts once.
+//! 4. A face that lost its link opens the session again after the last row that it has, reads what it missed before the state, and says again each line that has no answer. A line counts once.
 //!
 //! # The rows
 //!
