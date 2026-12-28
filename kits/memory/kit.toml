@@ -1,5 +1,5 @@
 title = "Rules"
-about = "Gives the agent the rules in AGENTS.md and CLAUDE.md, and tells it when a file that it has read changes."
+about = "Gives the agent the rules in AGENTS.md and CLAUDE.md. It also tells the agent when a file that it has read changes."
 shown = true
 
 [settings.files]

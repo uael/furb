@@ -1,5 +1,5 @@
 title = "Your phone"
-about = "Opens your sessions on your phone or another computer, over your own Tailscale network. Nothing runs until you type /remote."
+about = "Opens your sessions on your phone or another computer. It goes over your own Tailscale network. Nothing runs until you type /remote."
 
 [settings.port]
 title = "Port for your devices"

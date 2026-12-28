@@ -39,7 +39,7 @@ wait 1
 press red
 key enter
 see/20 so red
-""" + "".join(f"type /{one}\nkey enter\nwait 1\nkey esc\n" for one in "config context decisions help history kits model sessions skills store usage".split()) + """send Hello
+""" + "".join(f"type /{one}\nkey enter\nwait 1\nkey esc\n" for one in "config context decisions help history kits model sessions skills usage".split()) + """send Hello
 see/20 heard: Hello"""
 
 # Its own program, since what plays goes behind check/door.py
@@ -164,13 +164,13 @@ def main():
   still = STILL if core else now.parent
   if not core and not kits and not bad: return print(f"Nothing new: {has} stays")
   if core and subprocess.run(["sh", OUT / "install.sh"]).returncode: sys.exit(1)
-  for at in shipped if core else (): bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: end it by /uninstall {at.name}"
+  for at in shipped if core else (): bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: uninstall {at.name} in /kits"
   for kit, head in kits.items():
     if {*(git(READY / f"furb-{kit}", "diff", "--name-only", git(KITS / kit, "rev-parse", "HEAD"), "HEAD", fails=True) or "?").split()} - {"README.md", "LICENSE"}:  # furb reads neither of them, and a check takes a minute
       if not OPEN and (drawn(was) or green()) != [sha, run]: print("A newer furb goes before the other kits"); break
       if red(f"the kit {kit}", head, lambda: holds(kit, still) and holds(kit, still)): continue
     git(KITS / kit, "fetch", "-q", READY / f"furb-{kit}", "HEAD")
-    if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {head[:9]}"] = f"somebody changed it in {KITS / kit}, and /upgrade {kit} brings both together"
+    if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {head[:9]}"] = f"somebody changed it in {KITS / kit}, and /update {kit} brings both together"
     else: print(f"The kit {kit} is new:\n" + git(KITS / kit, "log", "--format=- %s", "ORIG_HEAD..HEAD"))
   if bad: sys.exit("\n".join(f"RED {what} stays away: {why}" for what, why in bad.items()))
 

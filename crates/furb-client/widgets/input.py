@@ -166,8 +166,8 @@ press("writes", tip="click to write it")(puts_here)
 
 # The names behind / and @ and $, and the words of a command.
 
-OLDER = dict(begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", refresh="reload", restart="reload", keys="help", hotkeys="help",
-  exit="quit", install="kits", publish="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="rewind", undo="rewind", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
+OLDER = dict(begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
+  exit="quit", install="kits", uninstall="kits", publish="kits", store="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="undo", autocompact="config", first_account="usage", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
 @still
 def all_commands():
   own = {}
@@ -304,13 +304,14 @@ def nobody():
   """The name behind a sign that he writes now and that nobody has, or nothing."""
   sign, low, _ = word() or ("", "", 0)
   return f"{sign}{low}" if isinstance(sign, str) and not draft.python and re.fullmatch(r"[\w:-]+" if sign == "/" else r"[a-z][\w:-]{2,}" if sign == "$" else r"[\w.~/-]+", low) and not hand.shut and not found(True) and not unsure(1e9) else ""
+press("replaces", tip="click to write it")(lambda line: change(0, draft.caret, line))
 draws("brings")(lambda below, name: None)  # what a kit says of a command that nothing here has, as [the words, the line that gets it]
 def fits_none():
   """Why nothing fits what he writes, as pieces, with what he can do."""
   at, name = word(), nobody()
   if at and not isinstance(at[0], str): return [(NO_LEVELS, "warn")] if at[0].get("type") == "effort" and known_now() and not efforts() else [(command_of(draft.text[1:].split()[0])["about"], "dim")] * (not (at[1] or notices or unsure(1e9)))  # a refusal stands in the same row
   if name[:1] == "/" and (off := is_off(name[1:])): return [(off, "warn")]
-  if name[:1] == "/" and (from_ := show("brings", name[1:])): return [(from_[0], "warn"), (from_[1], "accent", f"writes {from_[1]}")]
+  if name[:1] == "/" and (from_ := show("brings", name[1:])): return [(from_[0], "warn"), (from_[1], "accent", f"replaces {from_[1]}")]
   return [(f"No match for {name}", "warn")] if name else []
 NO_LEVELS = "This model has no levels to choose from"
 HOW = {"rests": "idle", "opens": "working", "works": "working", "asks": "asks you", "waits": "waiting", "paused": "paused", "halted": "cannot go on", "ended": "ended"}
@@ -807,7 +808,7 @@ def offered(below):
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
   first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if now_of(in_view())[0] == "paused" else [("esc esc", "stop")] * at_work()), *own_("esc")]
   palette_ = [("ctrl+p", "palette")]
-  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # three with /later, and /help has the others
+  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # three with ctrl+l, and /help has the others
   line_ = "shift+enter" if me.releases else "ctrl+j", "new line"
   if draft.text: return [*own_("enter", "tab"), line_] if q else [*first, *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, line_, *own_("ctrl+s")]
   if "tab" in own and far_one(): first = [("up down", own["tab"], "key up"), *first]
@@ -937,11 +938,11 @@ def effort(level: "effort"):
   """Change how much the model thinks, from the next reply on."""
   takes_model(model_now()[0], level if level != "default" else "", says=f"/effort {level}")
 @command
-def reload():
+def update():
   """Update this window to the latest version. What's running goes on."""
   me.tries = ""
   do("anew", True)
-key("f7")(reload)
+key("f7")(update)
 @on("ended")
 def _(name, why):
   """The newest furb has drawn a page beside this window, or this one stays as it is."""

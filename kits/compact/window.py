@@ -9,14 +9,3 @@ def _(below, model, holds):
   limits = settings.get("limits", {})
   most = limits.get(max((name for name in limits if model.startswith(name)), key=len, default=""), settings.get("limit", 0))
   return min(most, 0.6 * (holds or 1e9)) or below()
-@command
-def autocompact(tokens: "tokens" = ""):
-  """Set when older messages are compacted, such as above 300k tokens."""
-  most = tokens.lower().replace("k", "000")
-  if not most.isdigit(): return show_view("Config", sought="Compact the context")
-  send("set", name="kits.compact.limit", value=int(most), place="person")
-  notice(f"The context is compacted above {tokens} tokens" + ", but for the models that have their own limit in /config" * bool(settings.get("limits")))
-@completes("tokens")
-def _(word):
-  now_ = settings.get("limit", 0)
-  return [[f"{n}k", "as now" if n * 1000 == now_ else "forgets sooner, each reply costs less" if n * 1000 < now_ else "remembers more, each reply costs more"] for n in (100, 150, 250, 400)]

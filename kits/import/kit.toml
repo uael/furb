@@ -1,2 +1,2 @@
 title = "Import"
-about = "Brings in what you have in Claude Code, Cursor and others: rules, MCP servers and whole sessions. Type /import."
+about = "Brings in your setup from Claude Code, Cursor and others. It takes rules, MCP servers and whole sessions. Type /import."

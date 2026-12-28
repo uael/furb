@@ -134,7 +134,7 @@ def _(below, q, n):
   while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one that he sees always has its place
   return column(text(*sum(tabs, []), cut=True), "")
 @draws("ways")
-def _(below, q): return [("later", "", "orders /later")]  # an app has no foot
+def _(below, q): return [("later", "", "key ctrl+l")]  # an app has no foot
 def turns(to):
   choice.up, card.read, card.anew, state("came")[to] = to, 0, "", [0, False]  # what he does next is meant for it
 press("turns", tip="click to see this question")(turns)
@@ -158,10 +158,9 @@ def _(said):
 
 # For later.
 
-@command
 @key("ctrl+l")
 def later():
-  """Answer this question later. /later or ctrl+l brings it back."""
+  """Answer this question later. The same key brings it back."""
   if (those := questions()) and not card.anew: puts_off([*off(), those[0].key])
   elif those := one("Later").those(): takes_up(f"{those[0][0].id} {those[0][1]['name']}")
   else: notice("no question is waiting for you", "dim")
@@ -214,7 +213,7 @@ def others(name):
   choice.at = (choice.marks or [0])[0]  # the one that holds is lit
 
 @draws("usable")
-def _(below, name): return below() and (name != "later" or bool(questions() or one("Later").stands())) and (name != "decisions" or any(map(led, view.talk.acts.values())))
+def _(below, name): return below() and (name != "decisions" or any(map(led, view.talk.acts.values())))
 @draws("gave ask")
 def _(below, b):
   """What was taken, and by how much it led. After an answer of his: whether its agent has read it."""

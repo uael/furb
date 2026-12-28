@@ -93,7 +93,7 @@ The window reaches the daemon through one door, `join` of `furb-protocol`, which
 that of `ssh <machine>` with `furb link` elsewhere, once `furb --at` names one. So one piece of code reads and ends both, and the window knows no machine and no path of a daemon. A thread that joins the socket at home, beside another way for what is far (60), is the same work twice.
 A link that ends starts again after 0, 0.05, 0.1, 0.25 and 1 second, then each 5, `AGAIN` in `crates/furb-client/src/window/link.rs`. The first come soon, since a kill is over at once.
 
-An open window becomes the newest one by `exec`, by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/reload`, with the page of before on the screen until the new one is whole. A kit or a setting that changed is taken in place, by `takes_kit`. The job `packs` of `prove.yml` plays the first stories of a build before a person can have it. Refused:
+An open window becomes the newest one by `exec`, by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/update`, with the page of before on the screen until the new one is whole. A kit or a setting that changed is taken in place, by `takes_kit`. The job `packs` of `prove.yml` plays the first stories of a build before a person can have it. Refused:
 
 - A second window with no terminal shows this very session before each newer program (65): it cost seconds and cases of its own, and saw no fault of a later event.
 - A text taken in place, in the sandbox that runs (62): the next start was then another way with faults of its own, since what a file does as it is read ran in one and not in the other.

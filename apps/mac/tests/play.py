@@ -42,7 +42,7 @@ plays("cmd+z in another session leaves the draft of this one here", "one", "unti
 plays("a file that he drops stands in his message", "two", "until What should we", f"board files {ROOT}/README.md", "drop 700 300", "until README.md", wants=["README.md"])
 plays("a question in a notice is answered there", "two", "until README.md", "focus ", "press key ctrl+y", "key cmd+a", 'type print(await ask(bool, "Ship it?", "@people"))', "key enter", "until two asks you", "answers Ship it?|Yes", "until Done", lacks=["asks you"], holds=lambda told: None if 'Ship it? | ["Yes", "No"]' in told else told)
 plays("the field is as high as his words", "two", "until Done", "type a", *["key shift+enter"] * 4, "key cmd+a", "type b", "wait 0.5", holds=lambda told: None if re.search('AXTextArea "b".* [12]\\d\n', told) else told)
-plays("a newer furb keeps what he reads and what he writes", "long", "type half a word", "wheel 2500", "wait 1", "press orders /reload", "watch 6", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("reads moved [0-2] points", told) else re.findall("watched.*", told))
+plays("a newer furb keeps what he reads and what he writes", "long", "type half a word", "wheel 2500", "wait 1", "press key f7", "watch 6", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("reads moved [0-2] points", told) else re.findall("watched.*", told))
 plays("a window whose furb was killed says so, and enter begins it again", "one", "until and more", "tells", "until furb ended", "key enter", "until and more", kills=True)
 def stands(told, words, nth=0):
   """Where these words stand in the window at each look, as x, y, width and height."""

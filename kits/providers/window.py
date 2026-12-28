@@ -22,12 +22,11 @@ class Accounts(Sheet):
     if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*[text(one) for one in ((d.page and d.says if self.field else d.says, "dim"), (d.page, "link", "link " + d.page)) if one[0]], ""])]
     made, own = [], serves()
     able = ables()
-    kin = next((a["of"] for a in able if a["name"] == own), "")
-    then_ = next((a["name"] for a in able if a["of"] == kin and a["name"] != own and not a.get("why")), "")
+    then_ = next((a["name"] for a in able if a["name"] != own and not a.get("why") and any(b["name"] == own and b["of"] == a["of"] for b in able)), "")
     for a in his():
       made.append(item("", [(a["name"], "bold"), ("  " + a["of"] * (a["of"] != a["name"]) + "  " + a.get("who", ""), "faint")], ("in use here", "good") if a["name"] == own else ("next", "dim") if a["name"] == then_ else ""))
       name = f"{a['of']} {a['name']}"
-      does = [] if a["of"] == "local" else [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a)))]
+      does = [] if a["of"] == "local" else [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a))), *[("f", "free reset", lambda a=a: self.asks("Last day of its free reset, as 2026-12-31, or none", lambda day: first(a["name"], day), text=""))] * (a in able and a["of"] != "codex")]
       if (why := a.get("why")) or not a["limits"]: made.append(item(name, (why or QUIET.get(a["of"], NO_LIMIT.get(a.get("who"), "limits unknown")), "warn" if why else "faint"), (f"back at {clock(a['until'])}" if a.get("until") else "", "bold"), does, [text((said, "faint"))] if why and (said := a.get("said")) and said not in why else None))
       for limit, share, until in a["limits"]:
         full, look_ = round(min(share, 1) * WIDE), "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
@@ -61,13 +60,17 @@ class Accounts(Sheet):
     if d and d.key: send("types", "", of=d.key, text="")
   def ends(self): self.leaves() if self.doing else super().ends()
 
+def first(name, free=""): run("await first_account({name}, {free})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Free reset of {name}: {free}" if free else f"Use {name} first", name=name, free=free)
+@draws("tries again")
+def _(below, stuck): return [("  ", ""), ("try again now", "accent", "again")] * bool(re.search("No word from|[(]since", stuck["why"]))
+press("again", acts=True)(lambda _: run("await call('look', 'providers', 'again', [])", says="Try again now"))
 def ables(): return [a for a in his() if a["of"] != "local" and (a.get("until") or not a.get("why"))]
 def use(name, side=False):
   """What enter on an account does, and a press on its name at the side."""
   a = next((a for a in his() if a["name"] == name), None)
   if a and "/login" in (a.get("why") or ""): return "sign in", lambda: order(f"/login {a['of']} {name}")
   if a not in ables() or side and name == serves(): return "see all accounts", lambda: show_view("Accounts")
-  if sum(b["of"] == a["of"] for b in ables()) > 1: return "use it first", lambda: run("await first_account({name})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Use {name} first", name=name)
+  if sum(b["of"] == a["of"] for b in ables()) > 1: return "use it first", lambda: first(name)
   now = view.talk.state.get("model", "").partition("/")[0]
   return "choose its model", lambda: show_view("Model", at=min((m["name"] for m in given("models", 10) or [] if m.get("by") == name), key=lambda n: (n != now, n == "cheap"), default=""))
 press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name: use(name, True)[1]())

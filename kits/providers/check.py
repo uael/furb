@@ -680,7 +680,7 @@ def local(world):
   """A model of this machine is found by itself, also once its server comes back."""
   w = world(a="")
   holds(w.done(model="local/m", accounts=[], ports=[int(w.url.rpartition(":")[2])]).by == "a")
-  holds(w.ask(model="local/m", accounts=[], ports=[1]).comes("waits").waits.endswith(" /ask_again"), "it waits for him")
+  holds("(since" in w.ask(model="local/m", accounts=[], ports=[1]).comes("waits").waits)
 
 
 @play("codex")

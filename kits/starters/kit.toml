@@ -1,5 +1,5 @@
 title = "Starters"
-about = "Sets furb up with you by /onboard, suggests what to do next in a new session, fixes problems by /doctor, and shows furb at work without an account by /demo."
+about = "Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account."
 
 [provider]
 program = "demo.py"

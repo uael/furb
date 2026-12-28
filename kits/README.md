@@ -302,4 +302,4 @@ holds grep heads/red .git/HEAD""", ("goes(name))", "copy(name))"))})
 
 Run it as above, with `--with pyte` before `python`.
 
-`/publish watch` puts your kit on GitHub, where `/store` finds it.
+`ctrl+g` in `/kits` puts your kit on GitHub, for everyone.

@@ -22,7 +22,7 @@ It makes no new call: a choice is an ask to people, so the log, the rights and t
 | He asks back, or his words name no answer | The program ends with them, `_read()`, and the agent does what they say before it puts the choice again | 85. They are the value (30): `none of these, look at the README` became a font |
 | He gave the wrong one | A row says for 15 s what he answered, and `change` there sends another one as his message, as `/decisions` does | 84. The answer waits some seconds before it goes (40): each answer is late, and one is lost when the window closes |
 | He refuses one | ctrl+c with nothing typed. The agent waits for his words | 84 |
-| He puts one off | `/later`, or ctrl+l: its key stands in the note `later` of the person, so each window of his leaves it out and shows it in one row over the input | 84. In his window alone (50): the agent asks again |
+| He puts one off | ctrl+l: its key stands in the note `later` of the person, so each window of his leaves it out and shows it in one row over the input | 84. In his window alone (50): the agent asks again |
 | One message for several | `1 red, 2 blue`, by `@on("says")` | 86. Any list with numbers (0): a list of wishes would answer |
 | A person who goes away | `/away`: `choose()` gives its best at once and the log keeps the choice. A plain question to a person is refused with the call that works, and what a kit must ask stays open. It ends with his next words, and the kit lists what was taken | 86. A rule for the agent (40): it still asks |
 | Why something was decided | `/decisions`, from the log of the session, with each way and its weight. Another way goes to its agent as his message | 86. The ended answer changes (20): what was built on it stays |

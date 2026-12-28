@@ -154,9 +154,9 @@ try home login=
 say Go
 state login'''
 next = '''engine real 9 | At a limit the next account answers the same request, and no statement runs twice
-try home 'a=limit 3600' 'b=text await bash("echo x >> ran")\nsay("once")\n'
+try home 'a=limit 3600' 'b=text await bash("echo x >> ran"); say("b has it")'
 say Go
-see once
+see b has it
 holds test $(wc -l < ran) = 1'''
 order = '''engine real 9 | A new order moves the talk under way, and a folder can have its own order
 try home 'a=text say("the first")\n' b=
@@ -165,7 +165,7 @@ see the first
 try home 'b=text say("the other")\n' a=
 say Again
 see the other'''
-first = '''engine window 9 | One press puts an account first and tries it at once, and a command says until when it has a free reset, which is then used up before. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
+first = '''engine window 9 | One press puts an account first and tries it at once, and a key there takes the last day of a free reset, which then goes first. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
 try home 'a=limit 3600\ntext say("a again")\n' 'b=text say("b goes on")\n'
 go
 see b goes on
@@ -179,10 +179,12 @@ see a answers first
 key esc
 send More
 see a again
-send /first_account a free=2099-12-31
-see a has a free reset
-press a  ━
-name free reset\s+(until \d.*)'''
+send /usage
+see used in this order
+key f
+see Last day of its free reset
+send 2099-12-31
+name free reset\s+(until \d)'''
 lifted = '''engine real 9 | A limit that he lifted by hand is seen within seconds
 try home 'a=limit 3600\ntext say("lifted")\n'
 say Go
@@ -884,7 +886,7 @@ see/30 furb tries again
 press furb tries again
 see word from a
 see for 6 seconds
-press /ask_again
+press try again now
 see now it answers'''
 asks-now-half = '''client window 9 | A model that falls silent in the middle of its program says so where the program stands, with the same press
 try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it goes on")\n'
@@ -893,7 +895,7 @@ go 120x40
 see/30 print("two")
 see/30 tries again
 gone Writing code
-press /ask_again
+press try again now
 see/4 it goes on'''
 thinks-long = '''client window 9 | While a model thinks long and shows nothing of it he reads that it thinks and for how long. Only once no sign of life comes any more he reads that furb asks again, and when
 try home a="$(printf 'stray | pause 0.5 | %.0s' $(seq 16))pause 60"
@@ -1494,7 +1496,7 @@ off = '''choose window 1 | A question that he puts off is one row above his inpu
 model q = "color"\nv = await choose(f"Which {q}?", $WAYS)\nsay("so " + v)
 go 120x40
 see Which color?
-send /later
+key ctrl+l
 see for later Which color?
 gone recommended
 key ctrl+l
@@ -1685,11 +1687,6 @@ run del slow
 model answer("Kept " + "two", [*asks][0])
 run compact()
 holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True'''
-typed = '''engine window 9 | /autocompact 300k says from where on a past shrinks
-open
-send /autocompact 300k
-see The context is compacted above 300k tokens
-holds grep 'limit = 300000' $FURB_HOME/furb.toml'''
 says = '''engine real 3 | By /compact he says what must stay
 said Remember 77
 run compact("Keep the number")
@@ -2455,7 +2452,7 @@ $ $COPY; cp -R ../new ../own; FURB_LEFT=tries furb && echo drawn; echo torn >> .
 see drawn
 see torn
 see own'''
-taken-away = '''client window 5 | A window whose own furb a newer install took away goes on at /reload by the one that is installed, with the draft kept
+taken-away = '''client window 5 | A window whose own furb a newer install took away goes on at f7 by the one that is installed, with the draft kept
 $ one=../u/.local/share/furb/1; mkdir -p $one ../u/.local/bin && cp "$(command -v furb)" $one && ln -s "$(command -v furb)" ../u/.local/bin/furb && ln -s "$(cd $one && pwd)/furb" ../furb
 open
 sent Hello
@@ -2562,7 +2559,7 @@ key ctrl+u
 send /others
 see the other one is there
 see tried took too long
-send /reload
+send /update
 gone tried took too long
 send /tries
 see it was tried'''
@@ -3481,7 +3478,7 @@ remote = '''kits count 9 | He goes on from his phone and other machines. A cut l
 $ uv run -q --no-project -p 3.14 --with pyte,playwright python -B $T/kits/remote/tests/devices.py
 see holds: remote'''
 page = '''core real 5 | An app shows his session by the parts of its own system: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
-file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Palette"))\none = parts["calls"][0]["answers"][1][1]; says("click", one); until(lambda: len(parts["calls"]) == 1)\nsays("click", one); until(lambda: parts["notices"]); print("too late,", parts["notices"][0][0])\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Palette"))["view Palette"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "orders /reload")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
+file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Palette"))\none = parts["calls"][0]["answers"][1][1]; says("click", one); until(lambda: len(parts["calls"]) == 1)\nsays("click", one); until(lambda: parts["notices"]); print("too late,", parts["notices"][0][0])\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Palette"))["view Palette"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "key f7")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
 said Hello
 run _both = [ask(bool, one, "@people") for one in ("Red?", "Blue?")]
 $ python3 app.py
@@ -5460,35 +5457,48 @@ press install
 see Installing furb 0.6.0
 $ touch ~/.local/share/furb/go
 window 1
-see not done: furb: no room
+see furb is not updated: no room
 press install
 see is updated to 0.6.0
 wait 1
 gone/3 a new version
 see keep this
 see wrong'''
-store = '''kits window 9 | He finds the kits of others in one list, installs one, and a newer one comes only after his yes with his own change kept
+store = '''kits window 9 | In /kits he finds the kits of others below his own and installs one, and a newer one comes only after his yes with his own change kept
 $ $HUB
 $ printf '[kits.hail]\non = false\n' >> ../h/furb.toml
 open 120x40
 wait 1
 type /hail
-see /hail needs the kit Hail
+see is a kit, and no command. /install
 key ctrl+c
-send /store
-see Hail
-see 42
+send /kits
+see On Agents
+see On GitHub Hail Says hello
+type hail
+see/60 42
 see It runs its own code: hail.py.
 gone furb-old
 key enter
 see Not now
 wait 1
 press Install it
-see is on
 holds ! grep -q 'on = false' ../h/furb.toml
-type /store
+type /hail
+press /kits hail
 key enter
-see Installed'''
+see github.com/them/furb-hail version
+key esc esc
+gone 1 found
+$ cd ../them/them/furb-hail; echo 'print(2)' > hail.py; git -c user.name=t -c user.email=t commit -qam 'Counts to two'; echo '# mine' >> ../../../h/kits/hail/kit.toml
+window 1
+send /update
+see Counts to two
+see Your own changes are kept
+wait 1
+press Update it
+see hail is updated to
+holds grep -q mine ../h/kits/hail/kit.toml'''
 cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
 $ $HUB
 $ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
@@ -5499,20 +5509,21 @@ see Install it
 wait 1
 press Install it
 see not done: ValueError: no net
-gone is on. /uninstall'''
-late = '''kits window 6 | On a slow machine his list says that it still looks for what he installed, and shows it as soon as it knows
+gone is on. /kits'''
+late = '''kits window 6 | On a slow machine /kits shows at once each kit that he has, and what git says as soon as it knows
 $ $HUB
 $ git init -q ../h/kits/rain; echo 'title = "Rain"' > ../h/kits/rain/kit.toml; git -C ../h/kits/rain remote add origin https://github.com/them/furb-rain
-$ mv ../python3 ../real; printf '%s\n' '#!/bin/sh' 'd=$(dirname "$0")' 'case "$*" in *json.load*) said=$(cat); case "$said" in *\"here\"*) mkdir "$d/once" 2>/dev/null && until test -e "$d/go"; do sleep 0.2; done;; esac; printf %s "$said" | "$d/real" "$@";; *) exec "$d/real" "$@";; esac' > ../python3; chmod +x ../python3
+$ mv ../python3 ../real; printf '%s\n' '#!/bin/sh' 'd=$(dirname "$0")' 'case "$*" in *json.load*) said=$(cat); case "$said" in *\"here\"*) until test -e "$d/go"; do sleep 0.2; done;; esac; printf %s "$said" | "$d/real" "$@";; *) exec "$d/real" "$@";; esac' > ../python3; chmod +x ../python3
 open 100x40
 wait 1
-type /store
-key enter
-see Installed checking
-see/40 Hail
+send /kits
+see/40 On GitHub Hail
+type rain
+see On Rain
+gone delete uninstall
 $ touch ../go
 window 1
-see/60 rain'''
+see/60 delete uninstall'''
 together = '''dx all 7 | All kits that stand here serve one session at once, and none breaks what another one does
 model one = await start_agent("judge")\nt = await read("a.py", span())\nawait write(t.replace("x = 1", "x = 3"))\nprint(await bash("cat a.py"))\nsay(await ask(str, "Is it done?", one))
 say Hello
@@ -7090,7 +7101,7 @@ wait 1
 key ctrl+l
 see for later What is its name? ⌃L answer it
 see for an answer you put off
-send /later
+key ctrl+l
 see Type your answer
 wait 1
 send Rex
@@ -7272,6 +7283,9 @@ see /rename needs name
 key ctrl+u
 send Hello
 see a one
+type /effort me
+see medium
+key ctrl+u
 send /effort wild
 see wild is no level: default, low, medium, high
 see ▕ /effort wild
@@ -7299,7 +7313,7 @@ send /config motion maybe
 see no matches for “motion maybe”
 key esc
 gone no matches for
-send /later
+key ctrl+l
 see no question is waiting for you
 type look at @nowhere/x.py
 see No match for @nowhere/x.py

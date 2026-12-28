@@ -51,14 +51,14 @@ def installs(w):
   assert mine.exists() and [one["place"] for one in w.sets] == ["project", "private", "person"] and "is on" in got, (w.sets, got)
   return mine
 
-def upgrades(w):
+def updates(w):
   """What is newer runs after his yes to what changes, with his own change on top"""
   mine = installs(w)
   mine.write_text(mine.read_text().replace('say("bye")', 'say("see you")'))
   commits("Hail by a command", agent_py=mine.read_text().replace('say("hello")', 'bash("echo hello")').replace("see you", "bye"))
-  w.go("/upgrade()")
-  assert "stays as it is" in w.go('="Not now"')
-  w.go("/upgrade()")
+  w.go("/update()")
+  assert "Nothing changed in hail" in w.go('="Not now"')
+  w.go("/update()")
   said = w.asked[-1][2]
   assert "- Hail by a command" in said and "+  bash(" in said and "New in what it can do: it runs commands." in said and "bash" not in mine.read_text(), said
   got = w.go('="Update it"')
@@ -69,7 +69,7 @@ def clashes(w):
   mine = installs(w)
   mine.write_text(mine.read_text().replace("hello", "good day"))
   commits("Shorter", agent_py=mine.read_text().replace("good day", "hi"))
-  w.go("/upgrade()")
+  w.go("/update()")
   got = w.go('="Update it"')
   assert "changed the same lines of agent.py" in got and "good day" in mine.read_text() and "<<<" not in mine.read_text(), (got, mine.read_text())
 
@@ -79,24 +79,27 @@ def sold(w):
   commits("Mine now", agent_py="")
   owner["id"] = 8
   before = len(w.asked)
-  got = w.go("/upgrade()")
+  got = w.go("/update()")
   assert "another repository or owner" in got and len(w.asked) == before, got
 
 def gone(w):
-  """One whose repository is gone is named, and holds up no other"""
+  """One whose repository is gone is named and holds up no other, and two that are newer take one yes"""
   kits = installs(w).parent.parent
   shutil.copytree(kits / "hail", kits / "drop")
+  shutil.copytree(kits / "hail", kits / "rain")
   (at := kits / "drop/.git/config").write_text(at.read_text().replace("furb-hail", "furb-lost"))
   commits("Louder", agent_py="def hail(): say('HELLO')\n")
-  w.go("/upgrade()")
-  got = w.go('="Update it"')
-  assert "drop could not be checked" in got and "hail is updated to" in got, got
+  w.go("/update()")
+  said = w.asked[-1][2]
+  assert "**hail** has an update" in said and "**rain** has an update" in said and "```diff" not in said and "/update rain" in said, said
+  got = w.go('="Update all"')
+  assert "drop could not be checked" in got and "hail is updated to" in got and "rain is updated to" in got, got
 
 def leaves(w):
   """A kit that he takes away goes with its settings and leaves what he changed. One of no repository keeps all"""
   installs(w)
   commits("Louder", agent_py="def hail(): say('HELLO')\n")
-  w.go("/upgrade()")
+  w.go("/update()")
   w.go('="Update it"')
   assert "Your changes" not in (got := w.go("/uninstall('hail')")), got
   (mine := installs(w)).write_text("1")
@@ -113,6 +116,7 @@ def gives(w):
   for name, text in {"kit.toml": 'title = "Own"\nabout = "Adds up"\n', "README.md": "# Own\n", "LICENSE": "MIT\n", "check.py": "", "agent.py": 'def own():\n  """Of Ada Lovelace."""\n', "notes.local.md": "mine"}.items(): w.put("home/kits/own/" + name, text)
   got = w.go("start(publish, 'own')")
   assert "`agent.py:2` holds `Ada Lovelace`" in str(w.asked) + got and not (theirs / "ada").exists(), (w.asked, got)
+  assert {"name": "own", "own": True} in (rows := w.do_look("", "store", "here", [40])[0]["got"]), rows
   w.put("home/kits/own/agent.py", "def own(): pass\n")
   w.go('="Mended"')
   w.go("/publish('own')")
@@ -128,7 +132,7 @@ def gives(w):
 
 def slow(w):
   """Where git is slow a look still ends and says which kits it has not seen yet. The next one goes on from there, and asks for none again that did not change"""
-  kits, looks = installs(w).parent.parent, lambda most: w.do_look("", "store", "here", [most])[0]["got"]
+  kits, looks = installs(w).parent.parent, lambda most: [one for one in w.do_look("", "store", "here", [most])[0]["got"] if "own" not in one]
   for n in range(9): shutil.copytree(kits / "hail", kits / f"hail{n}")
   w.put("bin/git", f"#!/bin/sh\necho >> {w.folder}/gits\nsleep .3\nexec {shutil.which('git')} \"$@\"\n")
   (w.folder / "bin/git").chmod(0o755)
@@ -157,16 +161,16 @@ def furbs(w):
   w.env |= {"FURB_ROOT": "/private/x/furb/0.5.0-1a2b3c", "HOME": str(w.folder)}
   w.put(".local/bin/not", "")
   (w.folder / ".local/bin/furb").symlink_to("/x/furb/0.5.0-1a2b3c/furb")
-  w.go("await upgrade('furb')")
-  assert "**furb 0.10.0** is out" in w.asked[-1][2] and "stays as it is" in w.go('="Not now"') and not (theirs / "came").exists(), w.asked
+  w.go("await update('furb')")
+  assert "**furb 0.10.0** is out" in w.asked[-1][2] and "Nothing changed in furb" in w.go('="Not now"') and not (theirs / "came").exists(), w.asked
   before = len(w.asked)
-  got = w.go("/# @ada\nupgrade('furb')")
+  got = w.go("/# @ada\nupdate('furb')")
   assert "furb is updated to 0.10.0" in got and (theirs / "came").read_text() == "/x\n" and len(w.asked) == before, (got, w.asked)
   (theirs / "install.sh").write_text("echo furb: no room on the disk >&2; exit 1")
-  got = w.go("/# @ada\nupgrade('furb')")
+  got = w.go("/# @ada\nupdate('furb')")
   assert "no room on the disk" in got and "furb is updated to" not in got, got
   w.env["FURB_ROOT"] = "/src/furb"
-  assert "not installed by the installer" in w.go("/upgrade('furb')")
+  assert "not installed by the installer" in w.go("/update('furb')")
 
 (theirs / "bin").mkdir()
 (theirs / "bin/curl").write_text(f"""#!/bin/sh
@@ -200,12 +204,12 @@ if stands_in:
   threading.Event().wait()
 prove(str(here), {
   installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
-  upgrades: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("else: told", "elif told: told")],
+  updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(origin(at))[0]", '== "no"'),
-  gone: ("if name: raise", "raise"),
+  gone: [("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"'), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
-  gives: [("if wrong: raise", "if False: raise"), ('"--description", says(toml, "about")[:350], ', "")],
-  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('kit == "furb" and hand.get()[:1] == "@"', 'kit == "furb"'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
+  gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],
+  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one["name"] == "furb" and hand.get()[:1] == "@"', 'one["name"] == "furb"'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })

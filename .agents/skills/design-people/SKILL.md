@@ -24,7 +24,7 @@ clicks for the window, each list lacks something of the others.
 
 | Option | Weight | Why |
 |---|---|---|
-| **An action is one Python function, and a command is another way to call it** | 92 | `reload()` and `/reload` are the same code. Its signature gives the arguments, and `COMMANDS` of its kit the name and the help. |
+| **An action is one Python function, and a command is another way to call it** | 92 | `update()` and `/update` are the same code. Its signature gives the arguments, and `COMMANDS` of its kit the name and the help. |
 | Two lists, and a check that compares them | 55 | Each action is written twice, and the check comes after the fault. |
 | Commands for people alone | 0 | An agent then lacks a power that a person has. |
 

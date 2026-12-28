@@ -12,7 +12,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 ## Verbs and names
 
 - A verb that waits is an `async def` itself. One that gives back the coroutine of another is listed without `async`, so an agent never awaits it.
-- An argument with the name of a verb hides it in that def: `upgrade(kit)` called `kit(..)`, a text by then.
+- An argument with the name of a verb hides it in that def: `update(kit)` called `kit(..)`, a text by then.
 - Before a commit seek what others stand on, and play what you find: each old title, row, command and sentence, also one that a program puts together, as `NAME: at its limit`, by `git grep -nF OLD -- check` and `grep -nF OLD ../furb-*/check.py`, since the plays of others type them, and by `grep -l 'kits\["NAME"\]' kits/*/*.py ../furb-*/*.py` who calls a verb that now raises where it gave words.
 - A card in a short window shows its first line alone, so that line names what is asked. The list behind ctrl+p seeks in the docstring of a command too: a word there that is the name of another command puts yours before it.
 - `me` is one for all kits, and each name at the top of `agent.py` stands before that of the engine in every program and every later kit: a kit that binds `own` or `names` there hides it in silence. `git grep -nw NAME -- crates/furb-agent kits` first. What a hook reads from `me` behind an `await` can be gone by then.

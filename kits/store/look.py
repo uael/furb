@@ -8,4 +8,4 @@ def told(f):
     except store.Fault as why: return {"got": [], "why": str(why)}
   return tells
 
-here, took, others, about, newest = map(told, (store.here_, lambda: len(store.clones()), store.shown, store.about, store.newest))
+here, others, about, newest = map(told, (store.here_, store.shown, store.about, store.newest))

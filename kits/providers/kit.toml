@@ -1,5 +1,5 @@
 title = "Providers"
-about = "Connects furb to models: your ChatGPT plan, OpenRouter, any OpenAI-compatible API, and Ollama, LM Studio or llama.cpp on this machine. Other kits can add more."
+about = "Connects furb to your models. Use your ChatGPT plan, OpenRouter, any OpenAI-compatible API, or Ollama, LM Studio and llama.cpp on this machine. Other kits can add more."
 
 [provider]
 program = "ask.py"

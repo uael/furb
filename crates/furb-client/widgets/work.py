@@ -655,7 +655,7 @@ def reasons(why):
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
   """Why no reply comes. What goes on by itself takes one row, with its reason where that fits, else a press opens it. What waits for him says it whole."""
-  until, parts_, name = stuck.get("until"), reasons(short(stuck["why"], 600)), f"{a.key}|why"
+  until, parts_, name = stuck.get("until"), [*reasons(short(stuck["why"], 600)), *(show("tries again", stuck) or [])], f"{a.key}|why"
   orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name))
   if not until: return text(*[("Waiting for you: ", "warn"), *parts_] if orders_ else [(parts_[0][0], "warn")], lead="  ", right=stops_, most=6)
   says_, open_, behind_ = f"furb tries again {at_or_in(until)}", bool(folds.get(name)), [x for each in orders_ for x in (("  ", ""), each)]

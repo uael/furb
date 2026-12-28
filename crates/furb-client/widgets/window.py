@@ -535,7 +535,7 @@ def guarded(kit, name, f, *x):
     me.broken[kit] = said = fault(why)
     line = f"{name} of {kit} failed: {said}"
     if line not in raised and len(raised) < 99: raised.add(line); do("fault", line)
-    notice(line + (". /reload updates it" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
+    notice(line + (". /update first" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
     return FAILED
   finally: runs[5:] = was
 
@@ -602,9 +602,9 @@ def waits():
 def is_off(command=""):
   """What the screen says while kits of the window are off. With a command only when one of them has it."""
   those = [name for name, each in me.kits.items() if (name in me.off or me.bare) and each["on"] and re.search(rf"(?m)^@command.*\n(?:@.*\n)*def {re.escape(command)}", each.get("window", "")) or not command and name in me.off]
-  if command: return f"/{command} is off with the kit {those[0]}. " + (f"It comes back in {seconds(me.bare - me.now)}" if me.bare else "/reload brings it back") if those else ""
-  if me.bare: return f"The window took too long twice, so its kits are off for half a minute. /reload brings them back at once"
-  return f"{' and '.join(those)} took too long, so the window goes on without {'them' if those[1:] else 'it'}. /reload brings {'them' if those[1:] else 'it'} back" if those else ""
+  if command: return f"/{command} is off with the kit {those[0]}. " + (f"It comes back in {seconds(me.bare - me.now)}" if me.bare else "/update brings it back") if those else ""
+  if me.bare: return f"The window took too long twice, so its kits are off for half a minute. /update brings them back at once"
+  return f"{' and '.join(those)} took too long, so the window goes on without {'them' if those[1:] else 'it'}. /update brings {'them' if those[1:] else 'it'} back" if those else ""
 def is_kept(got, why):
   me.unkept = why
   if why: notice(f"Your draft can't be saved right now: {why}", "bad", 30)
@@ -780,8 +780,8 @@ class View:
   beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: at the right of the talk, which stays. tools: the keys that are for all of it, as buttons. led: to which section he comes, by the time. field: what he writes in it now
   # room: it takes the place of the talk. writes: his input stays below it, and has what this view does not take. floats: it stands over all where it says, and was is the view under it
   def __init_subclass__(cls):
+    if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.__name__}.{odd[0]} is a method, and for furb it is a value: give it another name")
     cls.name, cls.kit = cls.__name__, loading
-    if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.name}.{odd[0]} is a method, and for furb it is a value: give it another name")
     if cls.__module__ != "window": bring("view", cls.name)(cls())
   def stands(self): return False
   def seeks(self): """What furb still looks for, so that an enter of now has nothing to take."""; return ""
@@ -924,8 +924,9 @@ class Sheet(Page):
     lines, says_ = [], self.leads()
     for i in those: lines += [None] * (not i.name and bool(lines)) + [i]
     room_ = within() - 6
-    seen_whole = each and measured(each.left) + measured(each.right) + 4 <= room_ and each.left and each.left[-1][0] == each.said
-    said_ = each.said if each and isinstance(each.said, list) else text((short(each.said, self.tells * room_ - 8) if each and not seen_whole else "", "dim"), left=2)
+    told_ = each and (each.said() if callable(each.said) else each.said) or ""
+    seen_whole = each and measured(each.left) + measured(each.right) + 4 <= room_ and each.left and each.left[-1][0] == told_
+    said_ = told_ if isinstance(told_, list) else text((short(told_, self.tells * room_ - 8) if not seen_whole else "", "dim"), left=2)
     field = self.drawn_field() if self.field else self.writes_in(self.sought, hint=self.hint, lead=pieces(("› ", "accent")))
     under = self.under(each)
     foot = [*[box(column(*under, most=max(4, me.height // 3)), edge="none", left=2)] * bool(under), parted(), field, said_, *[""] * (1 + self.tells - tall(field, room_) - tall(said_, room_))]  # it keeps its height, so no row moves

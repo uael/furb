@@ -244,7 +244,7 @@ class Program:
 
 
 def here():
-  """The address by which this machine reaches others, or "" with no network, and when a person pressed /ask_again. It sends nothing."""
+  """The address of this machine to others, "" with no network or when a person asks again. It sends nothing."""
   with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as one:
     try: at = one.connect(("192.0.2.1", 9)) or one.getsockname()[0]
     except OSError: at = ""
@@ -285,7 +285,7 @@ def patient(t):
   try:
     while True:
       end = min(came + min(t.stall, sign), t.spoke + 6 * stall)
-      if time.time() >= came + quiet: told = not tells("No word from %s for %d seconds. /ask_again" % (t.account.name, quiet), end, turn=True)
+      if time.time() >= came + quiet: told = not tells("No word from %s for %d seconds" % (t.account.name, quiet), end, turn=True)
       elif told: told = tells("")
       try: line = box.get(timeout=max(0.01, min(0.2 if told else 1, end - time.time())))
       except queue.Empty:
@@ -449,7 +449,7 @@ def main():
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one moment for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
     gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(way.account.name, str(no))
-    if here() == t.at: wait("%s (since %s). /ask_again" % (gone, CLOCK(since)), until, lambda: time.time() >= until or here() != t.at, down=round(since))
+    if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() >= until or here() != t.at, down=round(since))
     if here() != t.at: tells("")
 
 

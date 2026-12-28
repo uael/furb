@@ -176,26 +176,31 @@ def _(t, r):
   if name and t is view.talk and r["row"] > loads.last.get(name, [0])[0]: loads.last = {**loads.last, name: [r["row"], failed[2].strip().split("\n")[-1] if failed else ""]}
 @draws("broken")
 def _(below):
-  return {name: why for name, why in [*((name, "It took too long, so it's off in this window. /reload turns it on again") for name in me.off), *((name, why) for name, (_, why) in loads.last.items()), *me.broken.items()] if why and (me.kits.get(name) or {}).get("on")}
+  return {name: why for name, why in [*((name, "It took too long, so it's off in this window. /update turns it on again") for name in me.off), *((name, why) for name, (_, why) in loads.last.items()), *me.broken.items()] if why and (me.kits.get(name) or {}).get("on")}
 class Kits(Values):
-  hint, on_ = "Search kits by name or by what they do", 0
-  def counts(self): return [(f"{self.on_} on", "dim")]
+  hint, on_, more_ = "Search kits by name or by what they do", 0, 0
+  def counts(self): return [(f"{self.on_} on", "dim"), (f"   {self.more_} to install" * bool(self.more_), "faint")]
   def rows(self):
     those, failed = {k["key"].split(".")[1]: k for k in settings_() if re.fullmatch(r"kits\.[^.]+\.on", k["key"])}, show("broken")
     stands_ = {name: "off" if not (those[name]["value"] if name in those else me.kits[name]["on"]) else "failed" if name in failed else "on" for name in sorted({*those, *me.kits}, key=lambda name: title_of(name).lower())}
-    self.on_ = [*stands_.values()].count("on")
-    long_ = sorted(map(len, map(title_of, stands_))) or [0]
-    wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4] + 3, (within() - 4) // 2)  # on a phone the few longest are cut, so that what each is for has its room
-    made = [item("", ("More kits", "dim")), *[item(f"/{name}", [cell(name, wide), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
+    self.on_, made = [*stands_.values()].count("on"), []
+    wide = min(max(map(len, map(title_of, stands_)), default=0), 12, (within() - 4) // 2 - 2) + 2
     for group, head_ in (("failed", "Failed"), ("on", "On"), ("off", "Off")):
       if group in stands_.values(): made.append(item("", (head_, "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
         if now_ != group: continue
         k = those.get(name) or {"key": f"kits.{name}.on", "type": "yes or no", "value": now_ != "off"}
         about = failed[name] if now_ == "failed" else (me.kits.get(name) or {}).get("about") or k.get("about", "")
-        made.append(item(name, [cell(short(title_of(name), wide - 1), wide), (about, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim")], "",
-          [("enter", "turn on" if now_ == "off" else "turn off", lambda k=k: sets(k, not k["value"])), ("ctrl+s", "its settings", lambda name=name: show_view("Config", sought=f"kits.{name}."))], said=about))
-    return made
+        right, does, from_ = show("kit", self, name) or ("", [], None)
+        made.append(self.kit_row(name, title_of(name), about, wide, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim", right,
+          [("enter", "turn on" if now_ == "off" else "turn off", lambda k=k: sets(k, not k["value"])), ("ctrl+s", "its settings", lambda name=name: show_view("Config", sought=f"kits.{name}.")), *does], from_))
+    others = show("kits of others", self, wide) or []
+    self.more_ = sum(bool(i.name and i.does) for i in others)
+    return made + others
+  def kit_row(self, name, title, about, wide, look_, right, does, from_=None):
+    """A row. Its first sentence says what a kit is for, and stands alone where all of them have no room. from_: a node below its words while he stands there."""
+    room_ = within() - 8 - wide
+    return item(name, [cell(short(title, wide - 1), wide), (about if len(about) <= room_ else re.split(r"(?<=[.!?]) ", about)[0], look_)], right, does, find=about, said=(lambda: column(text((short(about, 2 * within() - 20), "dim"), left=2), from_() if callable(from_) else from_)) if from_ else about)
 @command
 def kits_(words_=""):
   """See what each kit does, and turn it on or off."""

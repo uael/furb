@@ -1,9 +1,9 @@
-"""store: brings what you lack here, such as a search of the web or a real browser, by a kit of others that the person agrees to. It also upgrades, takes away and publishes one."""
+"""store: brings what you lack here, such as a search of the web or a real browser, by a kit of others that the person agrees to. It also updates, takes away and publishes one."""
 import json, shlex
-COMMANDS = {"install": "Install a kit from a repository, such as owner/furb-name. You see what it can do first", "upgrade": "Update furb or your installed kits. You see what changes first", "uninstall": "Uninstall a kit", "publish": "Publish one of your kits on GitHub"}
+COMMANDS = {"install": "Install a kit from a repository, such as owner/furb-name. You see what it can do first"}
 
 async def install(repository: str):
-  """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /store shows him all."""
+  """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /kits shows him all."""
   one = await _store("asks", repository)
   if not await _agrees(one["said"], "Install it"):
     await _store("drop", one["name"])
@@ -11,17 +11,23 @@ async def install(repository: str):
   await _store("install", name := one["name"])
   await _clears(f"kits.{name}.on")  # one that he had turned off before
   await _runs(one)
-  return f"The kit {name} is on. /uninstall {name} removes it."
+  return f"The kit {name} is on. /kits turns it off or uninstalls it."
 
-async def upgrade(kit: "kit" = ""):
+async def update(kit: "kit" = ""):
   """Take what is newer in an installed kit, in "furb" itself or in each, once he said yes."""
-  told = []
+  told, asked, failed = [], [], []
+  async def takes(one):
+    try: told.append(f"{one['name']} is updated to {await _store('take', one['name'], one['commit'])}.")
+    except Refused as why: return failed.append(f"{one['name']} is not updated: {str(why).removeprefix('furb: ').rstrip('.')}.")
+    await _runs(one)
   for one in await _store("news", kit):
     if "why" in one: told.append(f"{one['name']} could not be checked: {one['why'].rstrip('.')}.")
-    elif kit == "furb" and hand.get()[:1] == "@" or await _agrees(one["said"], "Update it"):  # his own word for furb is his yes
-      told.append(f"{one['name']} is updated to {await _store('take', one['name'], one['commit'])}.")
-      await _runs(one)
-    else: told.append(f"{one['name']} stays as it is, since the answer was Not now.")
+    elif one["name"] == "furb" and hand.get()[:1] == "@": await takes(one)  # his own word for furb is his yes
+    else: asked.append(one)
+  if asked and await _agrees("\n\n".join(one["said"] for one in asked), "Update all" if asked[1:] else "Update it"):
+    for one in asked: await takes(one)
+  elif asked: told.append(f"Nothing changed in {', '.join(one['name'] for one in asked)}, since the answer was Not now.")
+  if failed: raise Refused(" ".join(told + failed))
   return " ".join(told) or "Everything is up to date."
 
 async def uninstall(kit: "kit"):

@@ -1,60 +1,59 @@
-"""store, in the window: /store lists the kits at GitHub, and those that he installed."""
+"""store, in the window: in /kits what is new in each kit that he installed, and the kits at GitHub. /update takes what is newer."""
 
 def asks(name, every, *words): return look("store", name, *words, every=every) or {"got": None, "why": ""}
+def gives(code, what, says):
+  """The same as his command, so its question stands at his input."""
+  keys.on = ""
+  run(f"await {code}({{what}})", what=what, says=says)
 
-class Store(Sheet):
-  title, empty, over, hint = "Kit store", "Searching GitHub", True, "Search kits by name or by what they are for"
-  def rows(self):
-    here, others = asks("here", 600), asks("others", 600)
-    mine = here["got"] or []
-    if any(one.get("late") for one in mine): asks("here", 3)
-    took = {one.get("from", "").removeprefix("https://github.com/") for one in mine}
-    new = [one for one in others["got"] or [] if one["repository"] not in took]
-    said = others["why"] or ("" if new else "no other kits" if others["got"] is not None else "searching")
-    wide = min(30, max((len(one["title"]) for one in new), default=0))
-    return [*[item("", [("Installed", "bold"), *[("  " + (here["why"] or "checking"), "warn" if here["why"] else "dim")] * (here["got"] is None)])] * (bool(mine) or here["got"] is None), *map(self.installed, mine), item("", [("On GitHub", "bold"), ("  " + said, "warn" if others["why"] else "dim")]), *(self.other(one, wide) for one in new)]
-  def installed(self, one):
-    new = many(one["newer"], "new commit") if one.get("newer") else ""
-    does = [*[("enter", "see what is new", lambda: self.gives("upgrade", one["name"]))] * bool(new), ("delete", "uninstall", lambda: self.asks(f"Uninstall {one['name']}?", lambda _: self.gives("uninstall", one["name"])))]
-    return item(one["name"], [(f"{one['name']:<22}", ""), (f"  {one.get('from', '')}", "dim")], ("checking", "faint") if one.get("late") else (new or one.get("why") or "changed by you" * bool(one.get("changed")) or "up to date", "accent" if new else "warn" if one.get("why") else "faint"), does, [text((f"Version {one['commit']}", "dim"))] if one.get("commit") else [])
-  def other(self, one, wide):
-    def below():
-      can = asks("about", 3600, one["repository"])
-      return [text(can["why"] or can["got"] or "Checking what it can do"), text((f"https://github.com/{one['repository']}", "link"))]
-    return item(one["repository"], [(f"{one['title']:<{wide}}", ""), (f"  {one['about']}", "dim")], (f"★ {one['stars']}  " * bool(one["stars"]) + one["last"][:10], "faint"), [("enter", "install", lambda: self.gives("install", one["repository"]))], below)
-  def gives(self, command_, what):
-    """The same as his command, so its question stands at his input."""
-    keys.on = ""
-    run(f"await {command_}({{what}})", what=what)
+@draws("kit")
+def _(below, list_, name):
+  """What a row of /kits says and offers of a kit that he installed or made."""
+  one = next((one for one in asks("here", 600)["got"] or [] if one["name"] == name), None)
+  if not one: return below()
+  if one.get("late"): asks("here", 3)
+  if one.get("own"): return "", [("ctrl+g", "publish", lambda: gives("publish", name, f"Publish the kit {name}"))], None
+  new = f"{one['newer']} new" if one.get("newer") else ""
+  does = [*[("ctrl+g", "see what is new", lambda: gives("update", name, f"/update {name}"))] * bool(new), ("delete", "uninstall", lambda: list_.asks(f"Uninstall {name}?", lambda _: gives("uninstall", name, f"Uninstall the kit {name}")))]
+  how = "checking" if one.get("late") else one.get("why") or f"version {one['commit']}" + ", changed by you" * one["changed"]
+  return (new, "accent"), does, text((one["from"].removeprefix("https://"), "link") if one.get("from") else "", (f"  {how}", "warn" if one.get("why") else "faint"), left=2, cut=True)
 
-goes_over = types.SimpleNamespace(soon=False)
+@draws("kits of others")
+def _(below, list_, wide):
+  others = asks("others", 600)
+  def from_(one):
+    can = asks("about", 3600, one["repository"])
+    return column(text((can["why"] or can["got"] or "Checking what it can do", "faint"), left=2, cut=True), text((f"github.com/{one['repository']}", "link"), (f"  ★ {one['stars']}" * bool(one["stars"]) + f"  {one['last'][:10]}", "faint"), left=2, cut=True))
+  new = [list_.kit_row(one["repository"], one["title"], one["about"], wide, "faint", "", [("enter", "install", lambda one=one: gives("install", one["repository"], f"/install {one['repository']}"))], lambda one=one: from_(one)) for one in others["got"] or [] if one["repository"].rpartition("/furb-")[2] not in me.kits]
+  if others["why"] or others["got"] is None: new = [item("github", (others["why"] or "Checking which kits others made", "warn" if others["why"] else "faint"), said=others["why"])]
+  return [*(below() or []), *[item("", ("On GitHub", "dim"))] * bool(new), *new]
+
+goes_over = types.SimpleNamespace(until=0)  # until when a newer furb takes this window along
+def takes(what):
+  goes_over.until = me.now + 60  # a quick one ends before any row is drawn
+  if me.may == "command": run("await update({what})", what=what, says=f"/update {what}".strip())
+def anew(): goes_over.until, me.tries = 0, ""; do("anew", True)
+@command
+def update(kit: "kit" = ""):
+  """Update furb, your kits and this window. What's running goes on"""
+  takes(kit)
+  if me.newer or me.off or me.bare: anew()
 @draws("newer")
 def _(below):
   """A release that is newer than this furb. Once he took it here the window goes over with no other press."""
-  if me.newer and goes_over.soon: goes_over.soon = False; order("/reload")
+  if comes := any("await update(" in (a.code or "") for a in running()): goes_over.until = me.now + 60
+  if me.newer and me.now < goes_over.until: anew()
   if below() or not settings["looks"] or me.may != "command" or not (out := asks("newest", 3600, me.root)["got"]): return below()
-  comes = any("upgrade('furb')" in (a.code or "") for a in running())
-  goes_over.soon |= comes
   out = f"furb {out.rpartition('/v')[2]}"
   return shine(f"Installing {out}", "dim") if comes else [(out + " is out  ", "dim"), ("install", "accent", "release")]
-@press("release", tip="click to install it. Running work continues", acts=True)
-def _(_):
-  goes_over.soon = True  # a quick one ends before any row is drawn
-  run("await upgrade({what})", what="furb", says="/upgrade furb")
-
-@draws("kits of others")
-def _(below):
-  """The row of /kits that leads here."""
-  others, mine = asks("others", 600), asks("took", 600)["got"]
-  return [*(below() or []), ("On GitHub", others["why"] or ("Searching" if others["got"] is None else (f"{many(len(others['got']), 'kit')} that you can install" if others["got"] else "No other kits") + f", and {mine} installed" * bool(mine)), lambda: show_view("Store"))]
-
-@command
-def store(name=""):
-  """Find kits that others made, and update those that you have"""
-  show_view("Store", sought=name)
+press("release", tip="click to install it. Running work continues", acts=True)(lambda _: takes("furb"))
 
 @draws("brings")
 def _(below, name):
-  """Which kit at GitHub has this command, by its name or by its own words."""
-  one = next((one for one in asks("others", 600)["got"] or [] if one["repository"].endswith(f"/furb-{name}") or re.search(rf"/{re.escape(name)}\b", one["about"])), None)
-  return below() or one and [f"/{name} needs the kit {one['title']}. ", f"/install {one['repository']}"]
+  """Where a name that is no command leads: to a kit that is here, else to one at GitHub with that name or command."""
+  has = lambda one: re.search(rf"/{re.escape(name)}\b", one["about"])
+  kit = next((kit for kit, one in me.kits.items() if kit == name or not one["on"] and has(one)), "")
+  one = me.kits.get(kit) or next((one for one in asks("others", 600)["got"] or [] if (at := one["repository"].rpartition("/furb-")[2]) not in me.kits and (at == name or has(one))), None)
+  if below() or not one: return below()
+  off = ", which is off" * bool(kit and not one["on"])
+  return [f"/{name} needs the kit {one['title']}{off}. " if has(one) and (off or not kit) else f"{one['title']} is a kit{off or ', and no command'}. ", f"/kits {kit}" if kit else f"/install {one['repository']}"]

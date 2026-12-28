@@ -30,7 +30,7 @@ def web(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "furb"}), timeout=8) as got: return got.read().decode(errors="replace")
   except urllib.error.HTTPError as why:
     if why.code == 404: return None
-    raise Fault("GitHub answered %s%s" % (why.code, ": too many requests from this machine. Try again in an hour" * (why.code in (403, 429))))
+    raise Fault("GitHub answered %s%s" % (why.code, ": too many requests. Try again in an hour" * (why.code in (403, 429))))
   except OSError as why: raise Fault("Can't reach GitHub: %s" % getattr(why, "reason", why))
 
 def says(toml, key):
@@ -71,7 +71,7 @@ def asks(repository):
   name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.rstrip("/"))[-1])
   at = COMING / name
   if not re.fullmatch(r"[\w-]+", name): raise Fault("%s is not a kit. Give owner/furb-name or a git URL" % repository)
-  if (KITS / name).exists(): raise Fault("the kit %s is already installed. /upgrade %s updates it, and /uninstall %s removes it" % ((name,) * 3))
+  if (KITS / name).exists(): raise Fault("the kit %s is already installed. /update %s updates it, and /kits uninstalls it" % (name, name))
   shutil.rmtree(at, ignore_errors=True)
   git(COMING, "clone", "-q", url, name)
   files = files_of(at)
@@ -123,6 +123,9 @@ def news(name=""):
     except Fault as why:
       if name: raise
       found.append({"name": at.name, "why": str(why)})  # one whose repository is gone holds up no other
+  alone = sum("diff" in one for one in found) == 1
+  for one in found:
+    if diff := one.pop("diff", ""): one["said"] += "\n\n" + (diff if alone else "`/update %s` shows each changed line first." % one["name"])
   return found
 
 def newer(at):
@@ -133,9 +136,9 @@ def newer(at):
   had, files = may(files_of(at, base)), files_of(at, new)
   more = [one for one in may(files) if one not in had]
   diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
-  said = ["**%s** has an update:" % at.name, git(at, "log", "-20", "--format=- %s", base + ".." + new), "New in what it can do: it %s." % ", ".join(more) if more else "It can't do anything new."]
-  said += ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60) + ["Your own changes are kept."] * changed(at)
-  return [{"name": at.name, "verbs": "agent.py" in files, "commit": new, "said": "\n\n".join(said)}]
+  said = ["**%s** has an update:" % at.name, git(at, "log", "-20", "--format=- %s", base + ".." + new), "New in what it can do: it %s." % ", ".join(more) if more else "It can't do anything new."] + ["Your own changes are kept."] * changed(at)
+  lines = ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60)
+  return [{"name": at.name, "verbs": "agent.py" in files, "commit": new, "said": "\n\n".join(said), "diff": "\n\n".join(lines)}]
 
 def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-list", "-1", "HEAD", "--not", "--remotes"))
 
@@ -222,7 +225,7 @@ def touched(at):
   return max(os.lstat(one).st_mtime for one in found if os.path.lexists(one))
 
 def here_(most=5):
-  """The kits that came by git. What git said of one stands in its clone for ten minutes, or until something there changes, so all windows ask once. After `most` seconds those without an answer are `late`, and the next look goes on from there."""
+  """The kits that came by git, then those that he made himself. What git said of one stands in its clone for ten minutes, or until something there changes, so all windows ask once. After `most` seconds those without an answer are `late`, and the next look goes on from there."""
   was = {}
   for at in clones():
     try: was[at] = json.loads((at / ".git/furb.json").read_text())
@@ -251,7 +254,7 @@ def here_(most=5):
   threads = [threading.Thread(target=goes_on, daemon=True) for _ in range(8)]
   for one in threads: one.start()
   for one in threads: one.join(max(0, until - time.time()))
-  return [*rows.values()]
+  return [*rows.values()] + [{"name": at.name, "own": True} for at in sorted(KITS.glob("*")) if (at / "kit.toml").is_file() and (at.is_symlink() or not origin(at))]
 
 def about(repository):
   """What a kit that nobody installed yet can do, by the same look as the question."""

@@ -344,7 +344,7 @@ def late(hand):
   h.hears = lambda line, hears=h.hears: h.ends(one, False) or [{"refused": {"key": line["key"], "why": "it is over"}}] if line["do"] == "answer" else hears(line)
   h.sends("yes"); h.key("enter"); assert len(h.of("say")) == 1
 
-@law((INPUT, 'why: notice(f"The ', '0: notice(f"The '), (INPUT, ", True)", ")"), (RESTS, " + 30", ""), (RESTS, ".touched", ".near"), (RESTS, "or me.marks ", ""), (RESTS, "me.newer != me.tries and", ""), (INPUT, "me.tries and is_used()", "0"), (WINDOW, ', "draft"', ""), ("kits/store/window.py", "goes_over.soon = True", "0"), kits=("store",))
+@law((INPUT, 'why: notice(f"The ', '0: notice(f"The '), (INPUT, ", True)", ")"), (RESTS, " + 30", ""), (RESTS, ".touched", ".near"), (RESTS, "or me.marks ", ""), (RESTS, "me.newer != me.tries and", ""), (INPUT, "me.tries and is_used()", "0"), (WINDOW, ', "draft"', ""), ("kits/store/window.py", "me.now + 60  #", "0  #"), kits=("store",))
 def stays(hand):
   """A window takes the newest furb once that drew a page, else it stays with his draft and says why: by itself after half a minute untouched with nothing open, and none twice."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: [one is True for one in h.asked("anew")]
@@ -1148,11 +1148,11 @@ def app_words(hand):
   h.step(["draft", "/help", 5, 2]); h.key("enter"); those = str([v for k, v in h.parts().items() if k.startswith("rows ")])
   assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar"))
 
-@law((IMAGES, "me.cell else ", "0 else "), (CHOOSE, '"later", "", "orders /later', '"", "'), (APP, "v.none_()[2]", "[v.nothing()]"), kits=("choose", "images"))
+@law((IMAGES, "me.cell else ", "0 else "), (CHOOSE, '"later", "", "key ctrl+l', '"", "'), (APP, "v.none_()[2]", "[v.nothing()]"), kits=("choose", "images"))
 def app_card(hand):
   """An app shows pictures, its card turns to each question and puts one off, and a list says that furb looks."""
   h = hand(opens={"parts": True}); h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}}
-  h.says("![A](a)"); h.asks("b"); h.asks("c"); h.step(["click", "view projects"]); h.deaf = True; h.step(["seeks", "besi"]); said = str(h.parts()); assert all(one in said for one in ("['i', ", "turns main ask3", "orders /later", "looking for besi")), said
+  h.says("![A](a)"); h.asks("b"); h.asks("c"); h.step(["click", "view projects"]); h.deaf = True; h.step(["seeks", "besi"]); said = str(h.parts()); assert all(one in said for one in ("['i', ", "turns main ask3", "key ctrl+l", "looking for besi")), said
 
 @law((WINDOW, "me.focused or not me.parts", "True"), (APP, ') or q.form.get("final"', ""), (APP, " questions()", " questions()[:1]"), (APP, " and rested.at", ""))
 def app_calls(hand):
