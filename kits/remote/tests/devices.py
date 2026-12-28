@@ -1,7 +1,7 @@
 """The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
 uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome. `--real both` goes through the Tailscale of this machine."""
-import concurrent.futures, contextlib, faulthandler, filecmp, http.client, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, time, traceback
+import concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS, REAL = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--real" in sys.argv
 sys.path.insert(0, str(KIT.parents[1] / "check"))
@@ -298,6 +298,68 @@ def app(w):
   until(lambda _: parts.get("head", {}).get("id"))
   assert parts["head"]["id"] == was, parts["head"]
 
+@law("notices.py", ' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "")
+def calls(w):
+  """A question calls his locked phone within seconds with its answers, once, also after a restart and with no window open, and not while he looks at furb. One press opens it, and one that waits no more goes from the phone"""
+  os.environ["FURB_HOME"] = str(w.home)
+  sys.path.insert(0, str(KIT))
+  import notices as n
+  own, auth, came = n.key(), os.urandom(16), []
+  mine = n.point(n.times(own))
+  class Service(http.server.BaseHTTPRequestHandler):
+    """That of the phone, which alone can read what comes."""
+    log_message = lambda *_: None
+    def do_POST(self):
+      data = self.rfile.read(int(self.headers["Content-Length"]))
+      came.append(json.loads(n.seals(data[86:-16], data[:16], data[21:86], mine, auth, own, data[21:86])[:-17]))
+      self.send_response(201); self.end_headers()
+  service = http.server.HTTPServer(("127.0.0.1", 0), Service)
+  threading.Thread(target=service.serve_forever, daemon=True).start()
+  to = {"endpoint": f"http://127.0.0.1:{service.server_port}/x", "keys": {"p256dh": n.b64(mine), "auth": n.b64(auth)}}
+  w.context.add_init_script(f"Notification.requestPermission = async () => 'granted'; PushManager.prototype.subscribe = async () => ({json.dumps(to)})")
+  told = lambda: [(one["notification"]["title"].split()[0], one["notification"]["silent"]) for one in came]
+  comes = lambda what, seconds: w.until(lambda: told()[-1:] == [what], seconds, f"{what} does not come: {told()}")
+  asks = lambda name: w.step(f"""$ furb begin {name}; furb run {name} 'x = ask(typing.Literal["Red", "Blue"], "Paint the **{name}**?", "@people")'""")
+  w.pairs()
+  w.page.get_by_text("🔔").click()
+  comes(("Notices", False), 10)
+  asks("door")
+  since = time.time()
+  time.sleep(6)
+  assert len(came) == 1, f"it calls while he looks: {told()}"
+  w.kill("window")
+  w.page.route("**/*", lambda route: route.abort())
+  w.page.evaluate("cut.abort()")
+  comes(("door", False), 50)
+  assert time.time() - since < 58, "it waits its minute, though nobody looks"
+  assert came[-1]["notification"]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
+  if sys.platform == "darwin": subprocess.run(["pkill", "-9", "-f", f"{w.home}/remote/kit/door.py"])  # launchd alone begins it again
+  w.kill("daemon")
+  asks("wall")
+  comes(("wall", False), 30)
+  w.step("$ furb run door 'x.cancel()'")
+  comes(("door", True), 10)
+  assert told() == [("Notices", False), ("door", False), ("wall", False), ("door", True)], told()
+  w.page.unroute("**/*")
+  site = f"http://127.0.0.1:{w.port}"
+  w.context.grant_permissions(["notifications"], origin=site)
+  with w.page.expect_response("**/asked"): w.page.goto(f"{site}/{came[2]['notification']['navigate'].rpartition('/')[2]}")  # it clears once as it opens
+  w.sees("Paint the wall?")
+  line, ids = w.context.new_cdp_session(w.page), []
+  line.on("ServiceWorker.workerRegistrationUpdated", lambda told: ids.extend(one["registrationId"] for one in told["registrations"]))
+  line.send("ServiceWorker.enable")
+  w.until(lambda: w.page.wait_for_timeout(50) or ids, 10, "the page has no worker")
+  shown = lambda: w.page.evaluate("worker.then(one => one.getNotifications()).then(all => all.map(one => one.tag))")
+  worker = w.context.service_workers[0]
+  worker.evaluate("() => { const shows = registration.showNotification.bind(registration); self.told = 0; registration.showNotification = async (...one) => { await shows(...one); told++ } }")
+  for one in came[1:]:
+    line.send("ServiceWorker.deliverPushMessage", {"origin": site, "registrationId": ids[-1], "data": json.dumps(one)})
+    if sys.platform == "darwin": w.page.wait_for_timeout(2000)  # macOS shows it later than Chrome says, and Chrome forgets one that is asked for before
+  w.until(lambda: worker.evaluate("told") == 3, 10, "the worker does not show all three")
+  w.until(lambda: sorted(shown()) == sorted(one["notification"]["tag"] for one in came[2:]), 10, lambda: f"not those that wait: {shown()} of {came[1:]}")
+  w.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+  w.until(lambda: shown() == [came[2]["notification"]["tag"]], 10, lambda: f"what waits no more stays: {shown()}")
+
 def stands(*_): raise Red("it stands still")
 def play(name):
   began = time.time()
@@ -316,7 +378,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes loads ends", "together": "both stays app", "lasts": "gone off follows lacks"}  # each a story of its own
+PARTS = {"enters": "closed comes loads ends", "together": "both stays app", "lasts": "gone off follows lacks", "calls": "calls"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")

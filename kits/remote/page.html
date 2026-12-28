@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/css/xterm.css" integrity="sha384-n2n7twoohnW+d3myBKaUgl7DSiwidw6MkQy9oesGzkPpMjejKRR3XlnD+5yCdtBD" crossorigin>
+<link rel="manifest" href="manifest.json">
 <style>
   :root { color-scheme: light dark; --paper: light-dark(#f8f8f8, #101010); --ink: light-dark(#181818, #d4d4d4) }
   body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 16px system-ui }
@@ -15,6 +16,7 @@
   nav .on { background: var(--ink); color: var(--paper) }
   #lost, #link { position: absolute; top: 0; right: 0; margin: 4px; padding: 2px 8px; background: var(--ink); color: var(--paper); font-size: 13px }
   #link { top: 40%; left: 0; padding: 16px; font-size: 16px; overflow-wrap: anywhere }
+  #link[href="#"] { text-decoration: none }
   form { margin: 20vh auto 0; padding: 20px; max-width: 320px }
   input, form button { box-sizing: border-box; width: 100%; padding: 12px; font: 20px ui-monospace, monospace; margin-top: 12px }
   [hidden] { display: none !important }
@@ -38,8 +40,8 @@ term.open(q("term"))
 const screen_ = q("term").querySelector(".xterm-screen"), wide = screen_.getBoundingClientRect().width / term.cols / 10
 
 // What he types goes in pieces that this page numbers, one at a time, so none is lost or comes twice, however often the line is cut.
-const page = crypto.randomUUID()
-let id = sessionStorage.furb || "", at = 0, done = 0, flight = null, queue = "", want = "", sized = "", busy = false, ctrl = false, cut, heard = 0
+const page = crypto.randomUUID(), asks = new URLSearchParams(location.search).get("s") || ""  // the session of a notice that he pressed
+let id = asks ? "" : sessionStorage.furb || "", at = 0, done = 0, flight = null, queue = "", want = "", sized = "", busy = false, ctrl = false, cut, heard = 0
 function types(said) {
   if (ctrl && said.length == 1) { said = String.fromCharCode(said.charCodeAt(0) & 31); holds(false) }
   queue += said
@@ -82,10 +84,11 @@ addEventListener("dragover", e => e.preventDefault())
 // What furb draws comes as one stream, which goes on at the byte where it was cut.
 async function streams() {
   for (let pause = 200; ; pause = Date.now() - began > 3000 ? 200 : Math.min(2 * pause, 4000)) {
+    if (document.hidden) await new Promise(go => document.addEventListener("visibilitychange", go, { once: true }))
     var began = heard = Date.now()
     cut = new AbortController()
     try {
-      const got = await fetch(`out?w=${id}&at=${at}&size=${want}`, { signal: cut.signal })
+      const got = await fetch(`out?w=${id}&at=${at}&size=${want}&s=${asks}`, { signal: cut.signal })
       if (got.status == 401) { await pairs(); continue }
       if (!got.ok) throw 0
       const from = +got.headers.get("X-At"), now = got.headers.get("X-Window"), reader = got.body.getReader()
@@ -102,7 +105,7 @@ async function streams() {
   }
 }
 setInterval(() => { if (!document.hidden && Date.now() - heard > 12000) cut.abort() }, 1000)
-document.addEventListener("visibilitychange", () => document.hidden || cut.abort())
+document.addEventListener("visibilitychange", () => cut.abort())  // so furb hears at once that nobody looks
 
 let came
 function pairs() {
@@ -121,6 +124,7 @@ async function comes() {
   q("pair").hidden = true
   fits()
   came()
+  if (lets()) bell()
 }
 q("pair").onsubmit = e => { e.preventDefault(); comes() }
 q("code").value = location.hash.slice(1)
@@ -145,6 +149,23 @@ term.parser.registerOscHandler(7791, said => {
   return true
 })
 
+// A question calls him here while this device is locked. What waits no more goes from its screen as he comes and as he leaves.
+const worker = navigator.serviceWorker?.register("worker.js"), lets = () => window.Notification?.permission == "granted"
+async function bell() {
+  if (!window.PushManager || !window.Notification) return shows("To be called when an agent asks you: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔")
+  if (await Notification.requestPermission() != "granted") return shows("Allow notifications for furb in the settings of this device, then press 🔔 again")
+  try {
+    const { pushManager: at } = await navigator.serviceWorker.ready, how = { userVisibleOnly: true, applicationServerKey: "SERVER" }
+    const to = await at.subscribe(how).catch(async () => { await (await at.getSubscription())?.unsubscribe(); return at.subscribe(how) })  // one of an older key
+    q("🔔").hidden = (await fetch("tells", { method: "POST", body: JSON.stringify(to) })).ok
+  } catch (why) { shows("This device cannot be called: " + why.message) }
+}
+async function clears() {
+  const asked = lets() && await fetch("asked").then(got => got.json()).catch(() => 0)
+  if (asked) for (const one of await (await worker).getNotifications()) asked.includes(one.tag) || one.close()
+}
+document.addEventListener("visibilitychange", clears)
+
 // A finger is a mouse: it presses, a long press is the right button, a move turns the wheel. The keyboard opens where the cursor stands.
 let touch
 const over = one => { const box = screen_.getBoundingClientRect(); return [(one.clientX - box.left) / box.width * term.cols, (one.clientY - box.top) / box.height * term.rows].map(n => Math.floor(n) + 1) }
@@ -161,9 +182,10 @@ hears("touchend", one => {
   if (Math.abs(to[1] - 1 - term.buffer.active.cursorY) < 2) term.focus()
 })
 const holds = on => q("ctrl").className = (ctrl = on) ? "on" : ""
-const KEYS = { "+": () => q("files").click(), esc: "\x1b", tab: "\t", ctrl: () => holds(!ctrl), "←": "\x1b[D", "↑": "\x1b[A", "↓": "\x1b[B", "→": "\x1b[C", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)), "⌨": () => document.activeElement == term.textarea ? term.blur() : term.focus() }
+const KEYS = { "+": () => q("files").click(), esc: "\x1b", tab: "\t", ctrl: () => holds(!ctrl), "←": "\x1b[D", "↑": "\x1b[A", "↓": "\x1b[B", "→": "\x1b[C", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)), "⌨": () => document.activeElement == term.textarea ? term.blur() : term.focus(), "🔔": bell }
 for (const [name, does] of Object.entries(KEYS)) {
   q("keys").append(Object.assign(document.createElement("button"), { id: name, textContent: name, onmousedown: e => e.preventDefault(), onclick: () => does.call ? does() : types(does) }))
 }
-fits(); streams()
+fits(); streams(); clears()
+if (lets()) bell()
 </script>
