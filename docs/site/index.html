@@ -46,6 +46,8 @@ button { font: inherit; color: var(--ink); background: none; border: 0; cursor: 
 .run .top, .run .foot { display: flex; gap: 20px; padding: 12px 20px; font-size: 13px; color: var(--soft) }
 .run .top b { color: var(--ink); margin-right: auto }
 .run .foot { padding-top: 4px; padding-bottom: 14px }
+.run .ask { margin: 0; padding: 0 20px 8px; color: var(--you); max-width: none }
+.film { display: block; width: 100%; height: auto; margin: 22px 0 14px }
 .run .top button { color: var(--accent); padding: 0; min-width: 11ch; text-align: right }
 .run .top button:hover { text-decoration: underline; text-underline-offset: 4px }
 .clock { font-variant-numeric: tabular-nums; min-width: 7ch; text-align: right }
@@ -55,13 +57,10 @@ li::before { content: counter(row); color: var(--soft); opacity: .6; text-align:
 li code { font: inherit; white-space: pre; overflow: hidden; text-overflow: ellipsis }
 li i { font-style: normal } .k { color: var(--key) } .s { color: var(--text) } .c { color: var(--call) }
 b.good { color: var(--good); font-weight: 400 } b.bad { color: var(--bad); font-weight: 400 }
-.got, .wait { grid-column: 3; grid-row: 1; text-align: right; color: var(--soft) }
-.wait { color: var(--accent); visibility: hidden }
+.got { grid-column: 3; grid-row: 1; text-align: right; color: var(--soft) }
 li[data-state=later] { opacity: 0 }
 li[data-state=runs] .got { visibility: hidden }
-li[data-state=runs] .wait { visibility: visible }
 section { padding: 56px 0 0 }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px }
 .side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 56px; align-items: start }
 table { border-collapse: collapse; width: 100%; margin: 0 0 20px }
 th, td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); font-weight: 400 }
@@ -84,11 +83,11 @@ footer span { margin-right: auto }
   h1 { margin-top: 22px }
   .wide { display: none }
   .install code { white-space: normal; overflow-wrap: anywhere; font-size: 13px; padding: 10px 14px }
-  .two, .side { grid-template-columns: 1fr } .two > * + * { margin-top: 48px }
-  .run .top, .run .foot { padding-inline: 14px; gap: 12px }
+  .side { grid-template-columns: 1fr }
+  .run .top, .run .foot, .run .ask { padding-inline: 14px; gap: 12px }
   ol { padding-inline: 14px; font-size: 12.5px; line-height: 23px }
   li { grid-template-columns: 2ch minmax(0, 1fr); column-gap: 10px }
-  li[data-done] .got, li[data-done] .wait { grid-column: 2; grid-row: 2; text-align: left }
+  li[data-done] .got { grid-column: 2; grid-row: 2; text-align: left }
   th, td { padding-right: 10px; font-size: 13.5px }
   .cost th, .cost td { padding-right: 10px; font-size: 12.5px }
 }
@@ -102,29 +101,42 @@ footer span { margin-right: auto }
 </header>
 <main>
 <h1>A coding agent that replies in Python</h1>
-<p class="lead">Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can change your code, run the tests, send the change to two reviewers and wait for their answers.</p>
+<p class="lead">Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.</p>
 <div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" id="copy">Copy</button></div>
 <p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first.</b> <a href="https://github.com/uael/furb#install">How to limit that</a><br>Sign in with ChatGPT, or use OpenRouter, any OpenAI-compatible API or a local model. <a href="https://github.com/uael/furb#claude">Claude needs a separate kit</a>.</p>
 
 <div class="run">
-  <div class="top"><b>One reply<span class="wide"> from Claude Sonnet</span></b><span class="clock" id="clock">24.5 s</span><button type="button" id="play">Play again</button></div>
+  <div class="top"><b>One reply<span class="wide"> from Claude Sonnet</span></b><span class="clock" id="clock">4.4 s</span><button type="button" id="play">Play again</button></div>
+  <p class="ask">Ship for free from 50 euros instead of 60, and add a test for a mixed basket.</p>
   <ol>
-<li data-at="0.0" data-done="0.0"><code>t = <i class="k">await</i> <i class="c">read</i>(<i class="s">&quot;shop/basket.py&quot;</i>)</code><span class="got">14 lines</span><span class="wait"></span></li>
-<li data-at="0.44"><code>t = t.<i class="c">replace</i>(<i class="s">&quot;...&quot;</i>, <i class="s">&quot;...&quot;</i>)</code><span class="got"></span><span class="wait"></span></li>
-<li data-at="2.17" data-done="2.33"><code><i class="k">await</i> <i class="c">write</i>(t)</code><span class="got">basket.py <b class="good">+15</b> <b class="bad">-6</b></span><span class="wait"></span></li>
-<li data-at="2.25" data-done="2.58"><code>tt = <i class="k">await</i> <i class="c">read</i>(<i class="s">&quot;tests/test_basket.py&quot;</i>)</code><span class="got">7 lines</span><span class="wait"></span></li>
-<li data-at="3.87" data-done="4.07"><code><i class="k">await</i> <i class="c">write</i>(tt.<i class="c">append</i>(<i class="s">&quot;...&quot;</i>))</code><span class="got">test_basket.py <b class="good">+14</b></span><span class="wait"></span></li>
-<li data-at="3.98" data-done="4.56"><code><i class="c">print</i>(<i class="k">await</i> <i class="c">bash</i>(<i class="s">&quot;python3 -m unittest -v&quot;</i>))</code><span class="got"><b class="good">4 tests pass</b></span><span class="wait"></span></li>
-<li data-at="5.11"><code>base = <i class="s">&quot;Review the uncommitted change in {} ...&quot;</i>.<i class="c">format</i>(me.cwd)</code><span class="got"></span><span class="wait"></span></li>
-<li data-at="5.11"><code>money, readable = <i class="k">await</i> asyncio.<i class="c">gather</i>(</code><span class="got"></span><span class="wait"></span></li>
-<li data-at="5.55" data-done="24.48" data-from="5.91"><code>    <i class="c">consult</i>(str, base + <i class="s">&quot;Look only for money bugs: ...&quot;</i>),</code><span class="got"><b class="good">no money bug</b></span><span class="wait"></span></li>
-<li data-at="5.87" data-done="11.52" data-from="5.91"><code>    <i class="c">consult</i>(str, base + <i class="s">&quot;Look only at readability: ...&quot;</i>))</code><span class="got"><b class="good">fine as it is</b></span><span class="wait"></span></li>
-<li data-at="5.91"><code><i class="c">print</i>(<i class="s">&quot;MONEY:&quot;</i>, money)</code><span class="got"></span><span class="wait"></span></li>
-<li data-at="5.98"><code><i class="c">print</i>(<i class="s">&quot;READABILITY:&quot;</i>, readable)</code><span class="got"></span><span class="wait"></span></li>
+<li data-at="2.07" data-done="2.07"><code>b, t = <i class="k">await</i> asyncio.<i class="c">gather</i>(<i class="c">read</i>(<i class="s">&quot;shop/basket.py&quot;</i>), <i class="c">read</i>(<i class="s">&quot;tests/test_basket.py&quot;</i>))</code><span class="got">2 files</span></li>
+<li data-at="2.07" data-done="2.66"><code><i class="k">await</i> <i class="c">write</i>(b.<i class="c">replace</i>(<i class="s">&quot;FREE_FROM = 6000&quot;</i>, <i class="s">&quot;FREE_FROM = 5000&quot;</i>))</code><span class="got">basket.py <b class="good">+1</b> <b class="bad">-1</b></span></li>
+<li data-at="2.6"><code>t = t.<i class="c">replace</i>(<i class="s">&quot;&quot;&quot;    def test_free_shipping_from_60(self):</i></code></li>
+<li data-at="2.6"><code><i class="s">        self.assertEqual(shipping(basket(6000)), 0)</i></code></li>
+<li data-at="2.6"><code><i class="s">        self.assertEqual(shipping(basket(5999)), 490)&quot;&quot;&quot;</i>, <i class="s">&quot;&quot;&quot;    def test_free_shipping_from_50(self):</i></code></li>
+<li data-at="2.6"><code><i class="s">        self.assertEqual(shipping(basket(5000)), 0)</i></code></li>
+<li data-at="3.02"><code><i class="s">        self.assertEqual(shipping(basket(4999)), 490)</i></code></li>
+<li data-at="3.02"><code></code></li>
+<li data-at="3.02"><code><i class="s">    def test_a_mixed_basket(self):</i></code></li>
+<li data-at="3.02"><code><i class="s">        rows = basket(1250, 2) + basket(900, 3)</i></code></li>
+<li data-at="3.02"><code><i class="s">        self.assertEqual(total(rows), 5200)</i></code></li>
+<li data-at="3.51"><code><i class="s">        self.assertEqual(shipping(rows), 0)&quot;&quot;&quot;</i>)</code></li>
+<li data-at="3.51" data-done="4.0"><code><i class="k">await</i> <i class="c">write</i>(t)</code><span class="got">test_basket.py <b class="good">+8</b> <b class="bad">-3</b></span></li>
+<li data-at="3.95" data-done="4.07"><code>r = <i class="k">await</i> <i class="c">bash</i>(<i class="s">&quot;python3 -B -m unittest 2&gt;&amp;1; git diff --stat; ...&quot;</i>, ok=None, show=<i class="c">span</i>())</code><span class="got"><b class="good">5 tests pass</b></span></li>
+<li data-at="3.95"><code><i class="k">if</i> <i class="s">&quot;Ran 5 tests&quot;</i> <i class="k">in</i> r <i class="k">and</i> <i class="s">&quot;\nOK&quot;</i> <i class="k">in</i> r:</code></li>
+<li data-at="4.41"><code>    <i class="c">say</i>(<i class="s">&quot;Orders now ship free from 50 euros, and I added a test for a mixed basket ...&quot;</i>)</code></li>
   </ol>
-  <div class="foot" id="foot">Both reviews are in, and the model reads them in its next request.</div>
+  <div class="foot" id="foot">Done with one request to the model, for $0.01 at list price.</div>
 </div>
-<p class="cap">Recorded while Sonnet added vouchers to a small shop, and shown at its original speed. It wrote 42 lines, and the long ones are cut short here. The whole request took 38 seconds and cost $0.09 at list price, including the two reviewers. <a href="https://github.com/uael/furb#furb">Watch all of it</a>.</p>
+<p class="cap">Recorded while Claude Sonnet worked on a small shop, and shown at its original speed. Two long strings are cut short.</p>
+
+<section>
+<h2>Ask for what's missing</h2>
+<blockquote>Show my test results in the top row, and run them again after every change.</blockquote>
+<p>furb has no setting for that. So the model writes a kit, which is a folder with a little Python in it, and the row appears in the window that's already open.</p>
+<a href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes a kit, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
+<p class="cap">Recorded with Claude Sonnet. Building the row took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
+</section>
 
 <section>
 <h2>How it differs</h2>
@@ -158,31 +170,20 @@ footer span { margin-right: auto }
 </div>
 </section>
 
-<section class="two">
-<div>
-<h2>Ask for what's missing</h2>
-<blockquote>Keep the result of the tests in the top row of my window, and run them again by yourself after each file that you change.</blockquote>
-<p>There's no setting for that. Ask for it, and the model writes a kit, which is a folder with a little Python in it. The new row appears in the session you have open.</p>
-</div>
-<div>
+<section>
 <h2>Close it, or kill it</h2>
 <p>Every command runs in a process of its own, so it goes on when furb stops. The session picks up its running commands when you start furb again.</p>
 <p>If the whole machine crashes, you still have your messages, your variables and every finished result.</p>
-</div>
 </section>
 </main>
 <footer><span>AGPL-3.0, with no telemetry</span><a href="https://github.com/uael/furb/blob/main/docs/design.md">Why it's built this way</a><a href="https://github.com/uael/furb/discussions">Questions</a><a href="https://github.com/uael/furb/issues">Report a problem</a></footer>
 <script>
-const rows = [...document.querySelectorAll("li")], END = 24.5, play_ = document.getElementById("play"), clock = document.getElementById("clock"), foot = document.getElementById("foot")
+const rows = [...document.querySelectorAll("li")], END = 4.41, play_ = document.getElementById("play"), clock = document.getElementById("clock"), foot = document.getElementById("foot")
 let begun = 0, frame = 0
 function show(t) {
-  for (const row of rows) {
-    const { at, done, from } = row.dataset
-    row.dataset.state = t < at ? "later" : done === undefined || t >= done ? "done" : "runs"
-    row.querySelector(".wait").textContent = from && t >= from ? `reviewing ${Math.floor(t - from)} s` : "running"
-  }
-  clock.textContent = Math.min(t, END).toFixed(1) + " s"
-  foot.textContent = t < 5.98 ? "Sonnet is still writing this reply." : t < END ? "The reply is complete. The program waits for its reviewers." : "Both reviews are in, and the model reads them in its next request."
+  for (const { dataset: row } of rows) row.state = t < row.at ? "later" : t < (row.done ?? 0) ? "runs" : "done"
+  clock.textContent = t.toFixed(1) + " s"
+  foot.textContent = t < 2.07 ? "Sonnet has the request." : t < END ? "Sonnet is still writing this reply." : "Done with one request to the model, for $0.01 at list price."
 }
 function end() { cancelAnimationFrame(frame); frame = 0; show(END); play_.textContent = "Play again" }
 function step(now) { const t = (now - begun) / 1000; if (t >= END) return end(); show(t); frame = requestAnimationFrame(step) }

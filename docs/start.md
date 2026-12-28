@@ -9,7 +9,7 @@ cd my-project
 furb
 ```
 
-You can see a session before you sign in to anything. Click **Watch furb repair a program, with no account**, or type `/demo`. The model's words in it were recorded, but the commands, the change and the test run for real, on a small example in furb's own folder.
+You can see a session before you sign in to anything. Click **Watch furb fix a program, no account needed**, or type `/demo`. The model's words in it were recorded, but the commands, the change and the test run for real, on a small example in furb's own folder.
 
 ## Connect a model
 
