@@ -110,7 +110,7 @@ def main():
   those = [one for one in play.stories() if not asked or any(fits(word, one) for word in asked)]
   plays, all_, why = [one for one in those if one.steps and one.way != "model"], {one.name: one for one in play.stories()}, {}
   plays.sort(key=lambda one: (-weight(one), one.name))
-  if kills: plays = [one for one in plays if not any(re.search(r"\$DAEMON|/lock|furb link", step) for step in one.steps)]  # these promise something of one daemon or one link, and a kill ends both
+  if kills: plays = [one for one in plays if not any(re.search(r"\$DAEMON|/lock|/socket|furb link|\"link\"", step) for step in one.steps)]  # these promise something of one daemon or one link, and a kill ends both
   if part := next(([*map(int, one[7:].split("/"))] for one in sys.argv if one[:7] == "--part="), None): plays = [one for one in plays if not any(re.search(r"check/(engine|year|test_bounds)\.py", step) for step in one.steps)]  # prove.yml plays the engine, the year and the bounds beside it, since they say the same on each machine
   if "--red" not in sys.argv and (idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]):
     sys.exit(f"RED: nothing plays for {', '.join(idle)}. It is no owner, no story and no kit whose folder stands beside this one, or none of its stories has a play here")

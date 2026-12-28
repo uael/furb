@@ -296,6 +296,7 @@ class World:
     if verb in ("see", "gone", "state"): rest = " ".join(rest.split())  # as the text in which it is sought
     if self.windows and not isinstance(self.face, Window) and verb in ("type", "send", "paste", "key", "press", "menu", "drag", "point", "wheel", "size"): self.face = self.windows[-1]  # what he does he does in a window, also behind a step by another face
     seconds, shows = float(seconds or (5 if verb in ("still", "calm", "moves") else 20)), lambda: " ".join(self.face.text().replace("▐", " ").split())  # the bar of a long page stands between its rows
+    if hasattr(self, "killer") and verb in ("see", "holds", "raw", "read"): seconds = max(seconds, 20)  # no bound of a promise holds where furb dies by chance
     match verb:
       case "model":
         self.programs += 1

@@ -5,6 +5,7 @@ A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what oth
 With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5. With --alone one after the other on all cores, for a play whose promise is a busy machine: twelve of twenty agents each are 240 on one core. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and so red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all [-- PATH ..]     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
+With --kills the daemon dies at moments of chance, as each night: what is red so is a fault too, though it holds the next time.
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
@@ -65,7 +66,8 @@ def fell(run):
 def main(words):
   if words == ["--commit"]: sys.exit("\n".join(f"REFUSED: red at GitHub it would stop the commits of everybody, so it plays there first:\n  python3 -B check/github.py {one}" for one in owes()) or 0)
   job, whole, times = "plays-mac" if "--mac" in words else "plays-linux", "--all" in words, next((one[8:] for one in words if one[:8] == "--times="), "")
-  words = [one for one in words if one[:6] not in ("--mac", "--all", "--time", "--alon")]
+  kills = " --kills" * ("--kills" in words)
+  words = [one for one in words if one[:6] not in ("--mac", "--all", "--time", "--alon", "--kill")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if bool(names) == whole: sys.exit(__doc__)
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
@@ -77,10 +79,11 @@ def main(words):
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run and its claims are found by it
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]"))
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
-  if not whole:
+  if whole: yml = yml.replace("strategy.job-total }}\n", "strategy.job-total }}" + kills + "\n")
+  else:
     often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
     shares = 1 if job == "plays-mac" else min(5, -(-len(names) // int(side[0])))
-    those = PLAYS.replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "uv run -q --with pyte python -B check/wall.py $1 --deaf" if times else "true")
+    those = PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "uv run -q --with pyte python -B check/wall.py $1 --deaf" if times and not kills else "true")
     yml = re.sub(r"share: \[.*?\]", "share: " + json.dumps([" ".join(names[n::shares]) for n in range(shares)]), re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
@@ -107,14 +110,14 @@ def main(words):
       reds.shown({"databaseId": run})
       mine = fell(run) - fell(next(one for one in reds.pushes([]) if one["conclusion"] in ("failure", "success"))["databaseId"])
       if mine or how != "failure": sys.exit(f"{how}. Red here and not on main: {', '.join(sorted(mine))}")
-    keeps(whole=time.time(), all=own)
+    if not kills: keeps(whole=time.time(), all=own)
     return print("Each story holds that holds on main")
   rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
   each = re.findall(r"(?ms)^(### (?!without).*?)^### end$", "\n".join(rows))  # what each machine says
   told, came = "".join(each).splitlines(), len(each) == shares
   print(*[row for row in told if not re.match(r"\d+ holds", row)] if came else rows[-60:], sep="\n")
   red = {row.split()[1] for row in told if row.startswith("RED ")}
-  for one in {*names} & {*marks} - red if came else (): keeps(play=marks[one], times=int(times or 1))
+  for one in {*names} & {*marks} - red if came and not kills else (): keeps(play=marks[one], times=int(times or 1))
   if idle := {row.split()[2] for row in rows if row.startswith("### without ")} & {*names}: print(f"Green without your {' '.join(back)} too, so it shows nothing of that change: {' '.join(sorted(idle))}")
   sys.exit(bool(red) or not came)
 

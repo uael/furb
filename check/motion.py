@@ -278,7 +278,7 @@ def main(words):
     seen = [one for one in broken if law + ": " in one]
     print(said)
     if control: print(f"  {law} sees what was planted: {seen[0][:140]}" if seen else f"  NOT SEEN by {law}, what was planted: {broken}")
-    else: print(*broken, sep="\n", end="\n" * bool(broken))
+    else: print(*(f"RED {one}" for one in broken), sep="\n", end="\n" * bool(broken))
     bad += not seen if control else bool(broken)
   return bool(bad)
 

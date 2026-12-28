@@ -145,7 +145,7 @@ def main(words):
       print(f"{law}: " + (f"sees what was planted: {seen[0][:120]}" if seen else "NOT SEEN, what was planted"), flush=True); bad += [law] * (not seen)
     return bool(bad)
   broken = judged()
-  print("\n".join(broken) or "what follows the hand holds")
+  print("\n".join(f"RED {one}" for one in broken) or "what follows the hand holds")
   return bool(broken)
 
 if __name__ == "__main__": sys.exit(main(sys.argv[1:]))
