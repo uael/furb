@@ -49,7 +49,7 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 | play one story, and see what stood there at its fault | `uv run -q --no-project -p 3.14 --with pyte python -B check/play.py work-day.beside` |
 | play it at GitHub with your open files, in a minute and with no place of this machine, and a new or changed one twelve times, since it can be red by chance | `python3 -B check/github.py --times=12 work-day.beside -- PATH ..`. The law of a kit goes twelve times here: `check/times.py 12 COMMAND` |
 | know what a push turned red at GitHub | nothing: its owner hears it within minutes of the end. `python3 -B check/reds.py COMMIT` shows what stood there, and only a release waits for it |
-| know what is green in a part, what is red and why | as a story, with `check/wall.py core`. With no name it says how GitHub plays all |
+| know what is green in a part, what is red and why | by the line of a story, with `check/wall.py core` in place of the play |
 | see the window as a person does | `uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py 'open 120x40' 'wait 1' 'png /tmp/a.png'`, then look at that image. The folder of a kit as the first word turns it on |
 | try a kit with no build, and play its laws | `check/kit.py` and the `check.py` of the kit, as `kits/README.md` says. With no name it plays the laws that your open change touches, each with its fault, and with `--all` all |
 | see whether each page names only what there is | `python3 -B docs/check.py` |
