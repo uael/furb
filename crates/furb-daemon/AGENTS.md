@@ -62,7 +62,7 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 - furb gives an editor no schema of `furb.toml` (88; one made at each start 30, one that ships with the kits 45): it judges a second time what furb judges itself, and differs from it one day.
 - `Site::changed` looks at the files only while somebody looks on or work runs, since at rest such a look at 150 files was nearly all that furb did. A wake by the system (45) needs a crate or `unsafe`, and still a look for what it misses.
 - **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so: the last whole text of each file stands in the index of the home, and counts until the file can be read again or is deleted.
-- A change of a file that is no TOML is refused, so he mends it by hand (72). In the furb before it was written into the last whole text (88).
+- A change of a file that is no TOML is refused, so he mends it by hand (72; written into the last whole text 88).
 - A comment right above a key goes with it when `set` takes the key away, since `toml_edit` holds it as a part of that key.
 - A secret reaches the program of a kit as its place, and only that program reads it. A program or a message that spells a secret out stands in the log, since the log keeps each word: give the place.
 - The reader of `toml_edit` checks each value by its type (88), and furb adds only what it does not know.
@@ -74,7 +74,7 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 
 What a cloned folder brings is as if it were absent until the person said yes to it.
 
-- In the furb before the settings to which he had said yes counted on while a change of them waits, as the last whole text of that file (88). A folder of their own (60) kept that text twice. Without them (30), as now, a pull of one line takes each setting of the project away until his yes.
+- While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88, and a folder of their own for it 60: it keeps that text twice.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
 - It is no wall against an agent: one that has `bash` can write the file of the person. It stops what a folder does by itself, before anybody asked for anything. An agent cannot say the yes itself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
 - Before a yes he has to read the settings of the project as they stand there, whole up to 4,000 signs, and past them how much is left (85). A sentence for each address that gets a key (70) needed 60 lines that guessed which text is one. No view shows them now: the list of what counts as not there opens the file.

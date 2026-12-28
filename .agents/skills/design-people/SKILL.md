@@ -19,8 +19,8 @@ unknown request is refused alone by its name. No version ends a connection. The 
 
 ## One action, two doors
 
-What a person can do, an agent can do, and the other way round. furb-land had verbs for the model, slash commands for the person, keys and
-clicks for the window, and each list lacked something of the others.
+What a person can do, an agent can do, and the other way round. With verbs for the model, slash commands for the person, and keys and
+clicks for the window, each list lacks something of the others.
 
 | Option | Weight | Why |
 |---|---|---|
