@@ -71,9 +71,9 @@ The random walks held while each verb of a new kit raised: so each verb has a sc
 
 ## 6. When it is red
 A test that fails sometimes is a defect. Look for the race in the product first, then in the test.
-1. **Is it yours?** Look at `git log` first: twice in an hour the repair stood there already. Red for one and green for another on the same commit is the folder: a law that seeks a common word in a whole past finds it in the path of who plays it. The first line of a play names its program, and one that is older than the story is red for sure.
+1. **Is it yours?** Look at `git log` first. Red for one and green for another on the same commit is the folder: a law that seeks a common word in a whole past finds it in the path of who plays it. The first line of a play names its program, and one that is older than the story is red for sure.
 2. **Make it small.** Take events out one at a time while the same law still breaks. Then read what is left.
-3. **Runs that hold prove nothing for a fault seen once**, and a walk of the same number is another walk after any change. The proof is a scene with that order in it. For two processes that race, delay for some seconds only the one step that you suspect, in a copy before the repair and in one after it: the first must fail with the very words of the red run.
+3. **Runs that hold prove nothing for a fault seen once**, and a walk of the same number is another walk after any change. The proof is a scene with that order in it. For two processes that race, delay for some seconds only the one step that you suspect, in a copy before the repair and in one after it: the first must fail with the very words of the red run. One that stays green clears that step alone, so hold its brothers too.
 4. **Before you raise the bound of a wait**, read what ran when it ended. A command that stood for eight seconds there is a stall to explain, and a longer bound hides it.
 5. **Before you change what a check expects**, name the rule that says that the new behavior is right. In doubt the change broke it.
 6. **Before you shorten code that a repair put there**, find its case and see it fail on the old fault.
