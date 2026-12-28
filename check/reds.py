@@ -6,7 +6,7 @@ reds.py --chance: what fell at its first try in more than one of the last 12 run
 Jobs of `dx` give each owner his rows of the last two. FILE is a kept log in place of the one at GitHub, as `check/wall.py > FILE` writes one."""
 import concurrent.futures, json, os, re, subprocess, sys, time
 
-REPO = "uael/furb"  # by its name, since the tree has no remote
+REPO = "uael/furb"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAULT = r"##\[error\]|^error|^Traceback|\bRED\b|BLIND|FAULT|FAILED|REFUSED|panicked|never came"
 if "--help" in sys.argv: sys.exit(sys.modules["__main__"].__doc__)  # check/github.py takes it from here too
@@ -44,9 +44,9 @@ def ended(commit):
     time.sleep(15)
 
 def around(log):
-  """What stood around each fault of a job with no story, since its end shows what went well beside it."""
+  """What a job with no story calls RED, and what stood around each fault."""
   rows = [row for row in log.splitlines() if not re.match(r"##\[(end)?group\]", row)]
-  return "\n".join(rows[n] for n in sorted({m for n, row in enumerate(rows) if re.search(FAULT, row) for m in range(max(n - 16, 0), min(n + 10, len(rows)))}))
+  return "\n".join([*(row[:300] for row in rows if row[:3] == "RED"), ""]) + "\n".join(rows[n] for n in sorted({m for n, row in enumerate(rows) if re.search(FAULT, row) for m in range(max(n - 16, 0), min(n + 10, len(rows)))}))
 
 def shown(run):
   """Each red story of this run with what stood there, once, and the faults of a job that fell with none."""
