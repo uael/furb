@@ -41,7 +41,7 @@ Write the kills down as a table before the code: after each step, what stands, a
 
 ## 4. Files
 
-- Read as bytes a file that still grows: its last character can be torn, as `Tail::more` allows for. A reader of a fixed place takes all bytes of it or none.
+- Read as bytes a file that still grows: its last character can be torn, as `Tail::more` allows for. What a shell writes by `>` is whole once its last line ends, and two that write one file at once leave zeros or a part in it: a name for each try.
 - `NotFound` is mostly a case and no fault, and so is `NotADirectory`, which a path below a plain file gives. `files::there` takes the first out of an error.
 - A stored or sent shape only grows. A new field has a default, a reader passes over what it does not know, and no name changes its meaning. A test reads a file of each older shape.
 - Write whole pages of the machine, `page_size()`, 16 KB on macOS: a smaller write into a file that is not in memory reads the rest of its page from the disk first.
