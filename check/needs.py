@@ -11,7 +11,6 @@ PROVE = ".github/workflows/prove.yml"
 SHIPS = rf"crates/|Cargo|\.cargo/|rust-toolchain|{PROVE}$"
 BUILT = rf"({SHIPS})(?!.*(AGENTS|needs)\.md$)"
 JOBS = {  # by which paths a job turns red. `control` is the judges of `hand` on what is planted for them
-  "laws": BUILT + r"|kits/|check/(?!stories\.toml|github|reds|look)",
   "year": BUILT + r"|kits/|check/(year\.py|scripted/)",
   "hand": BUILT + r"|kits/[\w-]+/window\.py|check/(play|steps|motion|smooth)\.py",
   "control": rf"check/(play|steps|motion|smooth)\.py|{PROVE}$",
@@ -63,7 +62,18 @@ def asks(paths, reach, night=False):
   said = {job: (those := paths(job)) is None or any(re.match(sign, one) for one in those) for job, sign in JOBS.items()}
   judges = [name + how for how, job in (("", "hand"), (" --control", "control")) if said[job] for name in ("smooth.py", "motion.py")]
   linux = min(5, max(-(-count("linux") // 118), bool(judges)))  # the first one gives furb to a judge too
-  return said | {"text": True, "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
+  return said | {"text": True, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
+
+def laws(paths):
+  """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. With None for the paths it is all."""
+  agent, view = r"crates/furb-agent/(text|interpreter)/|check/(engine\.py|scripted/)", r"crates/furb-client/widgets/|kits/[\w-]+/window\.py"
+  those = {f"check/engine.py {n}:{n + 500}": agent + r"|kits/README" for n in range(0, 3000, 500)}
+  those |= {"check/hands.py": view + r"|kits/[\w-]+/kit\.toml|check/hands", "check/test_bounds.py": r"check/(hooks/|\w*bounds|public|kept|door)|docs/check\.py"}
+  for one in sorted(ROOT.glob("kits/*/check.py"), key=lambda one: -one.stat().st_size):
+    beside = "|".join(sorted({one.parent.name, *re.findall(r"(?:kits|parent) ?/ ?'?([\w-]+)", one.read_text())}))  # a law can need a second kit
+    those[f"kits/{one.parent.name}/check.py"] = rf"kits/({beside})/|{agent}|check/(kit|door|kept|touched)\.py|check/maker/"
+  those |= {"check/patterns.py": view + r"|check/(patterns|inks)", "check/inks.py": ""}  # the last one reads each file
+  return [judge for judge, sign in those.items() if paths is None or any(re.match(rf"{PROVE}$|{sign}", one) for one in paths)]
 
 def held(branch):
   """The commit at which each job held last on this branch, once the run before this one is counted."""
@@ -79,7 +89,7 @@ def held(branch):
 
 if __name__ == "__main__":
   event = os.environ["GITHUB_EVENT_NAME"]
-  try: since = held(os.environ["GITHUB_REF_NAME"]) if event == "push" else dict.fromkeys([*JOBS, "linux", "mac"], os.environ["BASE"])
+  try: since = held(os.environ["GITHUB_REF_NAME"]) if event == "push" else dict.fromkeys([*JOBS, "laws", "linux", "mac"], os.environ["BASE"])
   except (AttributeError, ValueError, SystemExit) as fault: since = print(f"::warning::All of it plays, since nobody can say what held: {fault!r}") or {}
   said = asks(lambda job: changed(since.get(job)), lambda job: touched(since.get(job)), event not in ("push", "pull_request")) | {"since": {"Linux": since.get("linux", ""), "macOS": since.get("mac", "")}}
   print(*(f"{job}, since {since.get(job, '')[:9] or 'ever'}: {how}" for job, how in said.items()), sep="\n")
