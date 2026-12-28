@@ -1,0 +1,14 @@
+name: pages
+on:  # Pages of a branch are built at most ten times an hour
+  push: { branches: [main], paths: ["docs/site/**", docs/mark.svg] }
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: pages
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp docs/mark.svg docs/site/
+      - { uses: actions/upload-pages-artifact@v5, with: { path: docs/site } }
+      - uses: actions/deploy-pages@v5
