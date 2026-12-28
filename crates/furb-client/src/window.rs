@@ -23,13 +23,13 @@ const LOOK: f64 = 10.0;
 const LOADS: Duration = Duration::from_millis(300);
 /// A step of the widgets that computes longer than this is cut: about a second.
 const FUEL: u64 = 10_000_000_000;
-/// After so many faults of its widgets, each within so many seconds of the one before, a window ends and says why.
+/// So many faults, each within so many seconds of the last, end a window, which says why.
 const FAULTS: u32 = 3;
 const CALM: f64 = 30.0;
 /// What the widgets keep in their memory before the name of the kit whose code runs now, which zeros fill up to so many bytes: `runs` in window.py.
 const RUNS: &[u8] = b"\x01kit\x02";
 const NAMED: usize = 64;
-/// In `HANDED` for a furb that a window tries before it goes on in it: that one draws its first page for nobody, and its end says whether it can.
+/// In `HANDED` for a furb that a window tries first: that one draws its first page for nobody, and its end says whether it can.
 const TRIES: &str = "tries";
 /// So many snapshots of widgets stay, those that were used last. Each is some 25 MB.
 const SNAPSHOTS: usize = 3;
@@ -107,7 +107,7 @@ struct Window<'a> {
   goes: Goes,
 }
 
-/// The kernel of the widgets, and all of them with those of the kits of furb as one text, each behind its name, so that a fault says where it stands.
+/// The kernel of the widgets, and these with those of the kits of furb as one text, each behind its name, so a fault says where it stands.
 fn texts(root: &Path) -> Result<[String; 2]> {
   let folder = root.join("crates/furb-client/widgets");
   let read = |name: &str| fs::read_to_string(folder.join(name)).map_err(Fault::at(folder.join(name)));
@@ -414,10 +414,11 @@ impl Window<'_> {
     if alone { Ok(()) } else { self.next.add(&("note", format!("the window failed and began again: {last}"))) }
   }
 
-  /// Keeps a fault in the home. A furb that does not start seeks its own reason there, and passes over a `note: `.
+  /// Keeps a fault in the home, one line by one write, or two windows tear it. A furb that does not start seeks its own there, past each `note: `.
   fn notes(&self, why: &str) -> Result<()> {
     let faults = self.here.place.home.faults();
-    File::options().create(true).append(true).open(&faults).and_then(|mut file| writeln!(file, "note: {:.0} the window of {}{why}", now(), self.here.place.root.display())).map_err(Fault::at(&faults))
+    let line = format!("note: {:.0} the window of {}{}\n", now(), self.here.place.root.display(), why.trim_end().replace('\n', " "));
+    File::options().create(true).append(true).open(&faults).and_then(|mut file| file.write_all(line.as_bytes())).map_err(Fault::at(&faults))
   }
 
   fn call(&mut self, kind: &str, one: &str, more: &str, arena: &Bump) -> Result<()> {
