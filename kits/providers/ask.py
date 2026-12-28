@@ -289,7 +289,7 @@ def patient(t):
       elif told: told = tells("")
       try: line = box.get(timeout=max(0.01, min(0.2 if told else 1, end - time.time())))
       except queue.Empty:
-        if time.time() >= end or told and here() != t.at: raise Fault("hangs", "no word for %d seconds" % (time.time() - t.spoke))
+        if time.time() >= end or told and here() != t.at: raise Fault("hangs", "no word for %.0f seconds" % (time.time() - t.spoke))
         continue
       came, sign = time.time(), stall
       if line is None: return
