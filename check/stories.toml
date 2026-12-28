@@ -148,6 +148,12 @@ see ada@example.com
 key esc
 send Go
 see at list price
+# A long address takes one row
+size 70x40
+send /login openrouter
+see Allow furb on this page
+see … When the browser stands
+key esc esc
 send /logout quill
 see signed out
 gone ada@'''
@@ -240,7 +246,7 @@ see the second
 once goes on with
 send More
 see/20 quill-small doesn't answer
-see a is not signed in
+see a and b are not signed in
 see 1 Sign in again quill a
 see Stuck
 gone not asked yet
@@ -4915,21 +4921,12 @@ read/30 line1041
 read/30 $ cat long.txt, 401 lines
 read long.txt, 401 lines
 unread line1300'''
-traceback = '''engine real 3 | A test that fails is read with the file and the line where it failed
-file t.py def f():\n  assert 1 == 2\nf()\n
-model await bash('python3 "$PWD/t.py"')
-say Go
-read /t.py", line 2, in f'''
 same = '''engine real 9 | What a person can do an agent can do, and the other way round
 model one = $DOES "begin", "folder": me.cwd, "name": "helper"})\n$DOES "name", "in": one["name"], "name": "red-door"})\nsay("it is " + max(s["name"] for s in $DOES "sessions"})))
 say Go
 see it is red-door
 do {"do": "sessions"}
 see red-door'''
-so-far = '''engine real 9 | It reads what a command wrote so far, without a stop
-model a = bash("echo first; sleep 20; echo second")\nawait bash("sleep 1")\nsay("so far " + await bash(f'cat "$TMPDIR/../jobs/{a}/out"'))\nstop(a)
-say Go
-see so far first'''
 command = '''engine real 9 | It gives a command its input, a bound of time and the exit code that is no fault, and reads its errors apart
 model o = await bash('cat; ls nowhere 2>"$TMPDIR/err"; exit 3', "given", ok=[3])\nerrors = await bash('cat "$TMPDIR/err"')\ntry: await bash("sleep 9", timeout=1)\nexcept Exception as x: late = str(x)\nsay(f"{o} {o.code}, apart {'nowhere' in errors and 'nowhere' not in o}, cut {bool(late)}")
 say Go
@@ -4971,30 +4968,25 @@ model bash("echo x >> ran", timeout="soon")\nsay("never")
 say Go
 read timeout
 holds test ! -e ran'''
-def = '''engine engine 9 | It changes a function that it wrote by naming the words to change
-model def f(): return 1\nsay(f"gives {f()}")
-model await write((await read(f)).replace("1", "2"))\nsay(f"gives {f()}")
+def = '''engine engine 9 | It changes a function that it wrote by naming the words to change, and its next call has them, also in a program that runs
+model def part(): return "the old one"\nfor n in range(30):\n  say(part())\n  await asyncio.sleep(0.5)
+model await write((await read(part)).replace("old", "new"))
 say Go
-see gives 1
+see the old one
 say Now
-see gives 2'''
+see the new one
+run stop()'''
 ends = '''core real 9 | It changes a file from Windows as any other, and each line keeps its end
 $ printf 'one\r\ntwo\r\n' > a.txt
 model t = await read("a.txt")\nawait write(t.replace("one" + chr(10) + "two", "one" + chr(10) + "more" + chr(10) + "two"))\nsay("it is written")
 say Go
 see it is written
 holds printf 'one\r\nmore\r\ntwo\r\n' | cmp - a.txt'''
-swap = '''engine engine 9 | A def that is written anew counts from its next call on, also in a program that runs
-model def part(): return "the old one"\nfor n in range(30):\n  say(part())\n  await asyncio.sleep(0.5)
+failed = '''engine real 9 | A test that fails is read with the file and the line where it failed, and then he and the agent read the values of the names in that program
+file t.py def f():\n  assert 1 == 2\nf()\n
+model x = 41\nawait bash('python3 "$PWD/t.py"')
 say Go
-see the old one
-run def part(): return "the new one"
-see the new one
-run stop()'''
-failed = '''engine engine 9 | After a program failed he and the agent read the values of its names, those inside of the function too
-model x = 41\n1/0
-say Go
-read ZeroDivisionError
+read /t.py", line 2, in f
 run print(x + 1)
 see 42'''
 name = '''core real 9 | A name with a sign in it that no file can bear ends nothing, and the daemon goes on
@@ -5310,19 +5302,6 @@ passes 2 min
 say And shelves?
 see There are 90 shelves
 grows'''
-rest = '''engine wire 9 | After a short break nothing is paid twice, and after a long one the past is written once
-service first
-fills
-passes 12 min
-answers says There are 90 shelves.
-say And shelves?
-see There are 90 shelves
-grows
-passes 40 min
-answers says There are 9 doors.
-say And doors?
-see There are 9 doors
-anew 1 because rest'''
 night = '''engine wire 9 | A long talk that he leaves is made short while the service still holds it, so the morning begins with little
 service first
 set kits.compact.rest 10000
@@ -5439,7 +5418,7 @@ see/20 Each has 2000 rows
 say And doors?
 see/20 There are 9 doors
 spends at most 45000'''
-long-reply = '''engine wire 9 | A reply that is written for longer than the service keeps a past pays for none of it again
+long-reply = '''engine wire 9 | An answer that is written for longer than the service keeps a past pays for none of it again, nor does a short break. After a long one the past is written once
 service first
 fills
 answers slow 14 min says There are 90 shelves.
@@ -5447,10 +5426,16 @@ say And shelves?
 log/20 main -F 'say("There are 90'
 passes 14 min
 see/60 There are 90 shelves
+passes 12 min
 answers says There are 9 doors.
 say And doors?
 see/20 There are 9 doors
-grows'''
+grows
+passes 40 min
+answers says There are 8 windows.
+say And windows?
+see There are 8 windows
+anew 1 because rest'''
 once = '''engine wire 9 | One message asks the model once, also when the daemon dies in the middle of its answer
 service first
 answers slow 20 s run seq 3 then says There are three.

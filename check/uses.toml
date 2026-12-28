@@ -36,7 +36,7 @@
 "2960 It loads a skill" = "kit: One that is turned on is read"
 "2869 It changes a file by its words or by its lines" = "story: never-lost.files"
 "2536 It loops over files, commands and tries" = "story: never-lost.kill"
-"2115 It asks what runs, what ended and with which result" = "story: strong-hands.so-far"
+"2115 It asks what runs, what ended and with which result" = "story: in-control.how-far"
 "1956 It runs many calls at once and waits for all" = "engine: A call that somebody awaits is not told"
 "1906 It makes a function that its later programs call" = "story: remembers.defs"
 "1561 It gives work to an agent on a model that it names" = "story: many-agents.model"

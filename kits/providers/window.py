@@ -11,7 +11,6 @@ NO_LIMIT = {"billed by use": "no limit, each reply is billed"}
 serving = lambda of: any(a["of"] == of and not a.get("why") for a in me.accounts)
 
 def ways(begins):
-  """Each way to sign in, for begins(service)."""
   return [item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, about in services()]
 @draws("no model")
 def _(below): return [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))]
@@ -19,7 +18,7 @@ def _(below): return [item("", ("Sign in to use a model", "dim")), *ways(lambda 
 class Accounts(Sheet):
   title, empty, doing = "Accounts, used in this order", "No account yet", None  # doing: the sign-in that runs
   def rows(self):
-    if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*[text(one) for one in ((d.page and d.says if self.field else d.says, "dim"), (d.page, "link", "link " + d.page)) if one[0]], ""])]
+    if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*[text((d.says, "dim"))] * bool(d.page or not self.field), *[text((d.page, "link", "link " + d.page), cut=True)] * bool(d.page), ""])]
     given("models", 10)  # by which the daemon tells how the accounts stand at that moment
     made, own = [], serves()
     able = ables()

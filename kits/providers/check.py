@@ -13,7 +13,7 @@ if __name__ == "__main__":  # a maker takes `steps` from here, also in a copy wi
   sys.path.insert(0, KIT + "/../../check")
   import door
   del sys.path[0]
-if "FURB_HOME" not in os.environ: os.environ["FURB_HOME"] = tempfile.mkdtemp(prefix="fm")  # ask.py makes no home, and a .furb in the HOME of a wall is a project to all its plays
+if "FURB_HOME" not in os.environ: os.environ["FURB_HOME"] = tempfile.mkdtemp(prefix="fm")  # a .furb in the HOME of a wall makes that a project
 from common import Door, load, proved, save
 
 
@@ -406,7 +406,7 @@ def all_out(world):
   w = world(a=OUT * 9, b=OUT * 9)
   one = w.ask().until(lambda _: len(w.asked()) > 3)
   time.sleep(0.5)
-  holds(re.match("/login %s a[.] a(:| is) .*; b(:| is) " % w.of, one.last("waits")) and one.waits.count("goes on") == 1, one.rows)
+  holds(one.last("waits") == "/login %s a. a and b are not signed in, or their key is wrong" % w.of and one.waits.count("goes on") == 1, one.rows)
   w.puts("b")
   w.knows("b", signed=time.time())
   holds(one.done().by == "b", one.rows)
@@ -867,7 +867,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("named_in(self.turns[:n])", "()"), ('if kept.get("beside") == self.beside(n, *more) and', 'if False and')],
     "newer": [('self.model = warm.get("model") if', "self.model = None if"), ("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)")],
     "one_out": [("cold(way) and way.account.lacks(way.name)", "False")],
-    "all_out": [('      lost = ""', "      pass")],
+    "all_out": [('      lost = ""', "      pass"), ("if names[1:]", "if 0")],
     "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"),

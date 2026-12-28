@@ -379,7 +379,9 @@ def wait(why, until, sooner, **more):
     time.sleep(0.5)
 
 
-def so(name, why): return "%s%s %s" % (name, " is" if re.match("(at|not) ", why) else ":", why)
+def so(why, *names):
+  be = ": " if not re.match("(at|not) ", why) else " are " if names[1:] else " is "
+  return " and ".join(names) + be + (why.replace("its", "their") if be == " are " else why)
 
 
 def helps(account, why):
@@ -409,20 +411,20 @@ def main():
       # With no `until` he has to act, so his command stands first
       till = lambda: [one.account.ends(one.name) for one in all_]
       were = till()
-      ends, whys, does = [end for end in were if end > time.time()], {}, "/login" if named(ask["model"])[1] else "/kits"
-      for one in reversed(all_):
+      ends, whys, does = [end for end in were if end > time.time()], {}, ""
+      for one in all_:
         why = one.account.out[2] or one.account.known().get("why") or "not signed in"
-        his, why = "" if one.account.ends(one.name) > time.time() else helps(one.account, why), re.sub(r"[.,]? /login( [\w.-]+){0,2}$", "", why)
-        whys[one.account.name], does = so(one.account.name, why) + (", " + his if his and ends else ""), his or does
-      why = "; ".join(reversed(whys.values())) or "No %s answers for %s" % ("account" if named(ask["model"])[1] else "kit that is on", ask["model"])
-      wait(why + ". Go on now by /model" if ends else "%s. %s" % (does, why), min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in all_), **{"down": round(min(ends) / 600) * 600} if ends else {})
+        his, why = "" if one.account.ends(one.name) > time.time() else helps(one.account, why), re.split("[.,] /login", why)[0]
+        whys.setdefault(why + (", " + his if his and ends else ""), {})[one.account.name], does = 1, does or his + ". "
+      why = "; ".join(so(why, *names) for why, names in whys.items()) or ("/login. No account" if named(ask["model"])[1] else "/kits. No kit that is on") + " answers for " + ask["model"]
+      wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in all_), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
     program, t = Program(), Try(ask, way)
     t.at = here()
     try:
       if t.waits(): continue  # its past is in the cache now, of the account that asked first
-      if lost and before is not way: tells("%s goes on with %s. %s" % (way.account.name, way.model, so(before.account.name, lost)), turn=True)
+      if lost and before is not way: tells("%s goes on with %s. %s" % (way.account.name, way.model, so(lost, before.account.name)), turn=True)
       before, t.kept = way, kept
       efforts = (listed(way.service).get(way.name) or {}).get("efforts")
       if way.effort and efforts and way.effort not in efforts: raise Fault("person", "%s has no effort %s. There are: %s" % (way.name, way.effort, ", ".join(efforts)))
@@ -449,7 +451,7 @@ def main():
     known = load(path)
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one moment for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
-    gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(way.account.name, str(no))
+    gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(str(no), way.account.name)
     if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() >= until or here() != t.at, down=round(since))
     if here() != t.at: tells("")
 
