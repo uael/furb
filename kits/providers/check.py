@@ -809,7 +809,7 @@ def models(world):
   rows = {one["name"]: one for one in said["accounts"]}
   small = SMALL[w.of][0]
   holds(said["models"][small]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
-  holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (small if w.of in ("quill", "codex") else None), said)
+  holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (None if w.of in ("desk", "anthropic") else small), said)
 
 
 @play("chatgpt")
