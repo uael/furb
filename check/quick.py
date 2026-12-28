@@ -4,7 +4,7 @@ python3 -B check/quick.py [PATH ..]     the open files or folders of one change.
 
 They lie on the last commit in a copy, so no other open edit breaks it. What the change wrote itself comes first, each story and each law, then the laws that guard its files, without their planted faults, and the stories whose words are nearest to it.
 What did not end in time is named at the end, with all that only GitHub plays."""
-import collections, concurrent.futures, contextlib, importlib.util, inspect, math, os, pathlib, re, signal, subprocess, sys, time
+import collections, concurrent.futures, importlib.util, inspect, math, os, pathlib, re, signal, subprocess, sys, time
 
 ROOT, SECONDS = pathlib.Path(__file__).resolve().parents[1], 28
 if not importlib.util.find_spec("pyte"): os.execvp("uv", ["uv", "run", "-q", "--no-project", "-p", "3.14", "--with", "pyte", "--with", "python-minifier==3.4.0", "python", "-B", __file__, *sys.argv[1:]])  # the python3 of a Mac is 3.9
@@ -52,6 +52,7 @@ def planned(files, to):
   for n in range(3):
     if guard[n::3]: those.append((f"{len(guard[n::3])} laws of the hand", python + ["check/hands.py", "--once", *guard[n::3]]))
   if drawn := [one for one in files if re.search(r"^crates/furb-client/widgets/.*\.py$|/window\.py$", one) and (to / one).is_file()]:
+    if lost := hands.unknown(): those.insert(0, ("the names of the window", f"RED nobody gives these names to the file that reads them: {', '.join(lost)}"))  # here and in no program, which on a slow machine never comes to it
     those += [(f"check/{name}.py", python + [f"check/{name}.py", *with_]) for name, with_ in (("faces", []), ("inks", []), ("patterns", drawn))]
   if rust: those.append(("whether the Rust compiles", ["cargo", "check", "-q", "--message-format", "short", *(word for one in sorted({one.split("/")[1] for one in rust if one.startswith("crates/")}) for word in ("-p", one))]))
   if any(one.startswith("crates/furb-machine/") for one in rust): those.append(("what Linux alone compiles of furb-machine", ["cargo", "clippy", "-q", "--message-format", "short", "--target", "x86_64-unknown-linux-gnu", "-p", "furb-machine", "--all-targets", "--", "-D", "warnings"]))
@@ -90,10 +91,10 @@ def main():
   with trial.copy(files) as (at, to):
     env = trial.readied([], to) | {"TMPDIR": str(at), "CARGO_TARGET_DIR": str(ROOT / "target/quick"), "CARGO_INCREMENTAL": "0"}  # each copy has a new path, so none could take up what another one left
     os.environ.update(env)
-    with contextlib.suppress(PermissionError): os.nice(5)  # a command of an agent stands at the lowest place already
     those, left = planned(files, to)
     def plays(one, times="once, and no time was left to see it twice"):
       name, command = one
+      if isinstance(command, str): return name, 1, command, 0, ""
       rest = begun + SECONDS - time.monotonic()
       if rest < 1: return name, None, "", 0, ""
       since = time.monotonic()
@@ -110,8 +111,7 @@ def main():
         name, code, said, took, times = one.result()
         if code is None: late.append(name)
         elif not code: held.append(f"{name} {took:.0f} s")
-        elif (why := fault(name, said, to)) not in told: told.add(why); print(f"RED {name} {times or f'{took:.0f} s'}\n{why}\n", flush=True)  # each part of the laws looks at the names of all widgets
-        red += bool(code)
+        elif (why := fault(name, said, to)) not in told: told.add(why); red += 1; print(f"RED {name} {times or f'{took:.0f} s'}\n{why}\n", flush=True)  # each part of the laws looks at the names of all widgets
   print(f"{len(files)} files, {time.monotonic() - begun:.0f} s: {red} red. What holds: {', '.join(held) or 'nothing yet'}")
   print("Left to GitHub: " + "; ".join([f"no time here for {', '.join(late)}"] * bool(late) + left))
   sys.exit(bool(red))
