@@ -1723,7 +1723,7 @@ see/40 all of them ran
 holds test "$(tr -d "\n" < ran)" = 01234567
 once Let it run'''
 gone = '''core real 7 | Who hears that his answer holds sees that question open no more
-file gone.py import json, subprocess\nlink, asks = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True), []\ndef says(do, **more): print(json.dumps({"key": do, "in": "two", "do": do, **more}), file=link.stdin, flush=True)\nsays("open"); says("run", code="await ask(bool, 'Go?', '@people')")\nfor line in link.stdout:\n  if '"key":"answer"' in line: break\n  if '{"state"' in line: asks = json.loads(line)["state"]["asks"]\n  if asks: says("answer", name=asks[0]["name"], value=True)\nprint("still open", asks)
+file gone.py import json, subprocess\nlink, asks = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True), None\ndef says(do, **more): print(json.dumps({"key": do, "in": "two", "do": do, **more}), file=link.stdin, flush=True)\nsays("open"); says("run", code="await ask(bool, 'Go?', '@people')")\nfor line in link.stdout:\n  if '"key":"answer"' in line: break\n  if '{"state"' in line: asks = json.loads(line)["state"]["asks"]\n  if asks: says("answer", name=asks[0]["name"], value=True)\nprint("still open", asks)
 begin two
 $ python3 gone.py
 see still open []'''
@@ -1745,7 +1745,7 @@ see/12 crossed
 holds test $(wc -l < ran) = 1'''
 whose = '''core real 9 | A session never goes on with the furb of whoever opens a window there
 said Hello
-$ lsof -t "$FURB_HOME/socket" | head -1 > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)" && echo the same daemon
+$ echo $DAEMON > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)" && echo the same daemon
 see the same daemon
 $ mkdir -p ~/.local/bin ~/.furb/home; for n in 1 2; do at=~/.local/share/furb/$n; mkdir -p $at; cp "$(command -v furb)" $at; ln -s $R/crates $R/kits ${FURB_INTERPRETER:-$R/interpreter} $at; done; ln -s ~/.local/share/furb/2/furb ~/.local/bin/furb
 $ export FURB_HOME=~/.furb/home; FURB_ROOT=$R FURB_NAME=its-job TMPDIR=$FURB_HOME/its-job ../other sessions; ps -o command= -p $(lsof -t ~/.furb/home/socket); ps eww -o command= -p $(lsof -t ~/.furb/home/socket) | grep -q its-job || echo it takes nothing of a job; FURB_ROOT=$R ~/.local/bin/furb link < /dev/null | grep -o 'furb/[12]"'
@@ -1907,7 +1907,7 @@ $ mkfifo in; sh says
 holds/30 test $(furb log two | grep -c "@owner: a word") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
 half-line = '''core real 9 | A kill of furb fails no program that listens: a line cut in its middle never comes, and one that furb never read is no fault
 say Hello
-$ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '{"key": "k", "in": "main", "do": "bytes", "path": "big", "known": ""}'; done; sleep 2; kill -STOP $DAEMON; echo {}; sleep 1; kill -9 $DAEMON) | furb link 2>&1 | (sleep 4; cat) | python3 -c 'import json, sys; [json.loads(line) for line in sys.stdin]'
+$ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '{"key": "k", "in": "main", "do": "bytes", "path": "big", "known": ""}'; done; sleep 2; kill -STOP $DAEMON; echo {}; sleep 1; kill -9 $DAEMON) | furb link 2>&1 | (sleep 4; cat) | python3 -c 'import json, sys; assert [json.loads(line) for line in sys.stdin]'
 see exit 0'''
 thought = '''core real 9 | A model that thinks keeps its thought while a kit, the one that asks it and furb itself change: its answer comes once, from one request
 file ../own/think.py import pathlib, time\ndef reply(ask):\n  yield {"waits": "No word for 30 seconds", "until": time.time() + 60, "turn": True}\n  with open(pathlib.Path(__file__).parent / "asked", "a") as one: one.write("once ")\n  yield 12\n  yield "say('it thought ' + 'to its end')\\n"\n
@@ -2155,7 +2155,7 @@ $ furb ask two "What is it?" && furb log two
 see heard: Hello
 see You go on from its second copy'''
 killed-at-birth = '''core real 6 | A furb that something kills in its first moments begins again by itself
-$ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && echo it began
+$ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && furb sessions | grep -q ^one && echo it began
 see it began'''
 starter = '''core real 7 | A new build that does not serve gives way by itself to the one before
 $ $ALONE && furb begin one && furb say one Hello && for n in $(seq 40); do test -e ../h2/before/mark || sleep 0.5; done; furb restart; export FURB_INTERPRETER=/nowhere; furb ask one "What is it?"; furb log one
@@ -2475,7 +2475,7 @@ set memory 1
 run await bash("python3 -c 'x = bytearray(1200 << 20); x[::4096] = b\"1\" * len(x[::4096]); import time; time.sleep(20)'")
 see furb ended this command'''
 gone = '''core real 9 | A daemon whose home was deleted ends by itself, with all that it began
-$ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && lsof -t "$FURB_HOME/socket" | head -1 > ../pid && test -s ../pid && until pgrep -f "sleep $(cat ../n)"; do sleep 0.1; done && rm -rf ../h2 && echo deleted
+$ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && echo $DAEMON > ../pid && until pgrep -f "sleep $(cat ../n)"; do sleep 0.1; done && rm -rf ../h2 && echo deleted
 see deleted
 holds/40 ! kill -0 $(cat ../pid) && ! pgrep -f "sleep $(cat ../n)"'''
 gone-window = '''core window 3 | A window whose home was deleted says so, and makes no new one
@@ -4675,12 +4675,12 @@ run print(x + 1)
 see 42'''
 name = '''core real 9 | A name with a sign in it that no file can bear ends nothing, and the daemon goes on
 said Hello
-$ lsof -t "$FURB_HOME/socket" > ../pid; furb run main 'a = bash("sleep 60"); pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1; furb ask main Again
+$ echo $DAEMON > ../pid; furb run main 'a = bash("sleep 60"); pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1; furb ask main Again
 see heard: Again
 holds test "$DAEMON" = "$(cat ../pid)"'''
 locked = '''core real 9 | A disk that takes no draft for a while ends one write, and the daemon goes on
 said Hello
-$ lsof -t "$FURB_HOME/socket" > ../pid; (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 9) | sqlite3 ../h/index & until test -f ../locked; do sleep 0.1; done; (echo '{"key": "1", "do": "note", "name": "draft.x", "value": "half"}'; sleep 8) | furb link > /dev/null; furb ask main Again
+$ echo $DAEMON > ../pid; (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 9) | sqlite3 ../h/index & until test -f ../locked; do sleep 0.1; done; (echo '{"key": "1", "do": "note", "name": "draft.x", "value": "half"}'; sleep 8) | furb link > /dev/null; furb ask main Again
 see heard: Again
 holds test "$DAEMON" = "$(cat ../pid)"'''
 packs = '''core real 9 | No command of an agent lets git pack a folder in which others commit

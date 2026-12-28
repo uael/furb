@@ -13,3 +13,4 @@
 - **Many red at once with one text**, such as `list index out of range`, are one commit and not many faults: look in `git log` for its repair, and play two of them on the `main` of now before you tell their owners. A run that says `completed` some seconds after its push was cancelled: ask for its `conclusion`.
 - `ps -o cputime=` counts whole seconds on Linux, so a law on the processor reads 0.0 ms there and holds for ever: take the clock that the system keeps of a process, as `work()` of `check/smooth.py`, since a sum over `/proc/PID/task/*/schedstat` loses what a thread did once it ended, and let a cost of zero be a fault.
 - A law that counts pixels hangs on the font, and the macOS at GitHub has Menlo alone, whose cell has an odd height.
+- A new `schedule` is proved once a run of it stands in `gh run list -e schedule`, where it comes some minutes late. What it plays holds the machines of its system: a night on four of the five Macs held each push for as long.

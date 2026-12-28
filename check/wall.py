@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 --with pyte python -B check/wall.py OWNER or STORY .. [--red] [--kills | --deaf]     with no name GitHub plays all, and --here does it on this machine
 
-It builds furb, and plays the check.py of each kit outside too. What was not red like that at the last wall goes once more with less beside it. target/wall.jsonl keeps each count with its hour, and target/wall.json why each red is red.
+It builds furb, and plays the check.py of each kit outside too. What was not red like that at the last wall goes once more with less beside it. target/wall.json keeps why each red is red.
 --red plays what was red there, --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, and --part=2/8 is the share of the second of eight machines."""
 import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
@@ -110,6 +110,7 @@ def main():
   those = [one for one in play.stories() if not asked or any(fits(word, one) for word in asked)]
   plays, all_, why = [one for one in those if one.steps and one.way != "model"], {one.name: one for one in play.stories()}, {}
   plays.sort(key=lambda one: (-weight(one), one.name))
+  if kills: plays = [one for one in plays if not any(re.search(r"\$DAEMON|/lock|furb link", step) for step in one.steps)]  # these promise something of one daemon or one link, and a kill ends both
   if part := next(([*map(int, one[7:].split("/"))] for one in sys.argv if one[:7] == "--part="), None): plays = [one for one in plays if not any(re.search(r"check/(engine|year|test_bounds)\.py", step) for step in one.steps)]  # prove.yml plays the engine, the year and the bounds beside it, since they say the same on each machine
   if "--red" not in sys.argv and (idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]):
     sys.exit(f"RED: nothing plays for {', '.join(idle)}. It is no owner, no story and no kit whose folder stands beside this one, or none of its stories has a play here")
@@ -168,8 +169,6 @@ def main():
   last = json.loads(kept.read_text()) if kept.exists() else {}  # another wall may have ended meanwhile
   kept.write_text(json.dumps({name: got for name, got in last.items() if name not in {one.name for one in those} and name.partition(".")[0] not in map(play.named, kits)} | {one.name: why[one.name] for one in reds}, indent=1))
   if part: (play.root / "target/took.json").write_text(json.dumps({name: round(seconds, 1) for name, seconds in took.items()}))
-  if not asked and not part:
-    with (play.root / "target/wall.jsonl").open("a") as file: file.write(json.dumps({"at": time.strftime("%F %T"), "kills": bool(kills), **counts}) + "\n")
   sys.exit(bool(reds) or "RED" in held)
 
 if __name__ == "__main__": main()
