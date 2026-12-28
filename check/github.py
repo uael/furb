@@ -2,10 +2,10 @@
 
 python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
-With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5. With --alone one after the other on all cores, for a play whose promise is a busy machine: twelve of twenty agents each are 240 on one core. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and so red.
+With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended. With --alone one after the other on all cores, for a play whose promise is a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all -- PATH ..     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
-With --kills the daemon dies at moments of chance, as each night: what is red so is a fault too, though it holds the next time.
+With --kills the daemon dies at moments of chance, as each night: what is red so is a fault too.
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
@@ -16,8 +16,8 @@ sys.path.append(ROOT + "/.agents/skills/contribute")
 import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
-ALSO = {"hand": r"check/(play|steps|motion)\.py$", "crates": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
-ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turned stories of other owners red, and no word of it led to them
+ALSO = {"hand": r"check/(play|steps|motion)\.py$", "text": r"check/(maker/|service\.py$)", "crates": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
+ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turns stories of other owners red
 # A changed text asks for a new image of the interpreter: the first play makes it for all
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
           plays() { DEAF > "$RUNNER_TEMP/deaf.$1" & uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; wait $! || { cat "$RUNNER_TEMP/deaf.$1"; echo "RED $1"; } >> "$RUNNER_TEMP/$1"; }
@@ -57,7 +57,7 @@ def owes():
   if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
     since = max(time.time() - 1800, int(ran("git", "log", "-1", "--format=%ct", "--", *drawn) or 0))  # he may go on with his last lines while they play
-    if not any(one.get("whole", 0) > since and {*drawn} <= one["all"].keys() for one in held): yield f"--all -- {' '.join(paths)}"  # its words stand in stories of each owner, and of four that fell in a day the days saw two
+    if not any(one.get("whole", 0) > since and {*drawn} <= one["all"].keys() for one in held): yield f"--all -- {' '.join(paths)}"  # its words stand in stories of each owner
 
 def fell(run):
   return {row.partition(":")[0] for rows in reds.reds(reds.gh("run", "view", run, "-R", REPO, "--log-failed"), "").values() for row in rows if row}
@@ -78,13 +78,13 @@ def main(words):
   if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   if whole: job = "|".join([job, *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run and its claims are found by it
-  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]"))
+  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]").replace("${red:-0}", "0", 1))  # the hook judges the bounds
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if whole: yml = yml.replace("strategy.job-total }}\n", "strategy.job-total }}" + kills + "\n")
   else:
     often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
     shares = 1 if job == "plays-mac" else min(5, -(-len(names) // int(side[0])))
-    those = PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "uv run -q --with pyte python -B check/wall.py $1 --deaf" if times and not kills else "true")
+    those = PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true")
     yml = re.sub(r"share: \[.*?\]", "share: " + json.dumps([" ".join(names[n::shares]) for n in range(shares)]), re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
@@ -101,7 +101,7 @@ def main(words):
     for _ in range(40):
       if run := ran("gh", "run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId"): break
       time.sleep(3)
-    else: sys.exit(f"GitHub began no run within two minutes. `git remote get-url origin` has to name {REPO}, and here it names {ran('git', 'remote', 'get-url', 'origin')}")
+    else: sys.exit("GitHub began no run within two minutes: githubstatus.com says whether it is down")
   finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit, so who is killed as he waits leaves no branch
   while ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".status", fails=True) != "completed": time.sleep(6)  # `gh run watch` asks four things each time, and all agents here share 5,000 an hour
   if claims := ran("git", "ls-remote", "origin", f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", "origin", "--delete", *claims)

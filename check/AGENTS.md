@@ -18,7 +18,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 | every story with the open files. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it early, once `check/bounds.py` holds | `check/github.py --all -- PATH ..` | 216 s | 300 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | under 5 minutes | 5 minutes |
 
-- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits for something: find what. The files that it writes count too: 661 copies took 60 s, and links to their folders 5 s.
+- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits for something: find what. The files that it writes count too.
 - **A slow check can show a slow product.** Profile it before you play less of it.
 - **Change the tool here whose seconds times its runs of a day are the most.** Play the new one beside the old one on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen.
 
@@ -35,7 +35,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 - A word also stands in its opposite: `"landed" in said` took `not landed`. Compare the exit code or the whole first word.
 - Time breaks a bound by the load, and one machine of GitHub is twice as slow as another, so no number of this machine sets a bound. Each step of a play has 20 s to come at all, and less only where its story promises a time: judge a cost by its processor, as `check/smooth.py` does, or hold the quickest of several to the same step without what is judged, played right before. A play looks every 0.05 s, so `see/0.1` is red on a slow machine for what takes 40 ms, and `quick/0.1` judges the quickest of several letters. What goes on before the act before it has ended holds on each quick machine, and falls on one core, where `check/github.py --times=12` lays each play. Hold the act that came too late back for 4 s, before you repair such a red: that says whether the play is wrong or the program. A play of over a minute meets its end of 400 s there: give it `--alone`.
 - What comes first: compare the places of both in what was read, never whether the second is there yet.
-- A `see` of words that stood there before a key, a press or a drag, or that the letters of a `send` draw alone, is refused as STALE, and a `gone` that holds already goes by at once: wait first for what that act alone shows. To see that something never comes, wait first for what stands beside it.
+- A `see` of words that stood there before a key, a press or a drag, or that the letters of a `send` draw alone, is STALE with `--slow`, as GitHub plays each new play once, and a `gone` that holds already goes by at once: wait first for what that act alone shows. To see that something never comes, wait first for what stands beside it.
 - In a `real` play `see` leaves out the code of a reply, and `gone` also what a program printed: let that print `"x" in y`, and `see` False.
 - A play takes only the words that its own promise is about. After a change of words or of what a function takes or gives, `git grep -lF` the old words, or the function and not its file, in `check`, `.agents`, `kits`, `release` and each `../furb-*/check.py`, and play what it names.
 - A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. A short state lasts until it was looked at, and never for a count of seconds.
@@ -63,7 +63,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 - Behind a step `$` each `see` and `gone` reads the output of that command alone: what a session says later is `holds/20 furb log main | grep -E 'began say.*WORDS'`. `furb run` stays until its program ended: put `>/dev/null 2>&1 &` behind one that shall go on. `main` is born with the first word, so `say Hello` and its `see` come before `furb run main`. Each session has run a command of its own by then: take the newest of `jobs/bash*`, `ls -t .. | head -1`.
 - What a program awaits is sought by a text that the command does not hold, as `echo a red door | tr a-z A-Z`, and by no word that a kit or a skill tells at a start, such as `made` or `over`. It sees no file but by a call: `await bash("while [ ! -e go ]; do sleep 0.1; done")` holds it open until the step `$ touch go`.
 - Lines on one link are answered in any order: send what must come after once the answer to the first is here.
-- What a new daemon reads comes some seconds late at a load: try with `holds`, and rest for no count of seconds. A loop of the shell that waits has an end, as `for n in $(seq 99)`: one without it held up each push for 14 minutes.
+- What a new daemon reads comes some seconds late at a load: try with `holds`, and rest for no count of seconds. A loop of the shell that waits has an end, as `for n in $(seq 99)`.
 
 ## How a play does harm
 

@@ -6,8 +6,8 @@ from common import Fault, classed, listed, lists, load, say, secret
 OWN = {}  # as kits/providers/ask.py says
 
 def __getattr__(name):
-  """KEEPS: five minutes where a story of the way `wire` moves the clock, and else longer than any play, since the ask that keeps a past warm would take a line of its script."""
-  if name == "KEEPS": return 300 if os.path.exists(os.path.join(OWN.get("plays", ""), "service.py")) else 3600
+  """KEEPS: five minutes, and for a script that a step `try` laid into the home of a play longer than any play, since the ask that keeps a past warm would take a line of it."""
+  if name == "KEEPS": return 3600 if OWN.get("plays") == os.path.join(os.environ.get("FURB_HOME", ""), "plays") else 300
   raise AttributeError(name)
 
 

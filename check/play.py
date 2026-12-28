@@ -304,7 +304,7 @@ class World:
     if self.windows and not isinstance(self.face, Window) and verb in ("type", "send", "paste", "key", "press", "menu", "drag", "point", "wheel", "size"): self.face = self.windows[-1]  # what he does he does in a window, also behind a step by another face
     seconds, shows = float(seconds or (5 if verb in ("still", "calm", "moves") else 20)), lambda: " ".join(self.face.text().replace("▐", " ").split())  # the bar of a long page stands between its rows
     if hasattr(self, "killer") and verb in ("see", "holds", "raw", "read"): seconds = max(seconds, 20)  # no bound of a promise holds where furb dies by chance
-    if verb in ("key", "press", "menu", "drag", "wheel") and isinstance(self.face, Window): self.before = " ".join(self.face.text().replace("▐", " ").split())
+    if "--slow" in sys.argv and verb in ("key", "press", "menu", "drag", "wheel") and isinstance(self.face, Window): time.sleep(0.6); self.before = " ".join(self.face.text().replace("▐", " ").split())
     elif verb == "see" and rest in getattr(self, "before", ""): raise Red(f"STALE before its act: {rest}")
     elif verb not in ("model", "file"): self.before = ""
     match verb:
@@ -496,7 +496,7 @@ def tells(name, says, why="", as_="RED"):
 def which_furb():
   """The program that plays and from when it is, with what was committed since in what it is built of: of that it shows nothing."""
   built = FURB.stat().st_mtime
-  since = subprocess.run(["git", "log", f"--since=@{built:.0f}", "--format=", "--name-only", "--", "crates", ":!*.md", ":!crates/*/tests", ":!crates/furb-client/widgets"], cwd=root, capture_output=True, text=True).stdout.split()
+  since = subprocess.run(["git", "log", "--min-parents=1", f"--since=@{built:.0f}", "--format=", "--name-only", "--", "crates", ":!*.md", ":!crates/*/tests", ":!crates/furb-client/widgets"], cwd=root, capture_output=True, text=True).stdout.split()
   later = [one for one in dict.fromkeys(since) if (root / one).exists() and (root / one).stat().st_mtime > built]  # one that was built before its commit is in it
   return f"played on {FURB}, of {time.strftime('%d %B, %H:%M', time.localtime(built))}" + (f"\nIt is OLDER than {later[0]}{f' and {len(later) - 1} more' * (len(later) > 1)}, of which it shows nothing: `cargo build` first" if later else "")
 

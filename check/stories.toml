@@ -30,7 +30,7 @@ at-once = '''client window 1 | What he types and sends in the first moment, befo
 open/0
 send Hello
 send /rename blue moon
-see heard: Hello
+log main 'heard: Hello'
 holds furb sessions | grep "blue moon"'''
 repair = '''engine model 9 | A real model repairs a fault, runs its test and a slow command, and three kills on the way cost nothing'''
 beside = '''engine real 1 | What he says while a command or a program runs is answered at once, and that work goes on
@@ -805,7 +805,7 @@ in blue moon: say Hi
 window 1
 see blue moon
 press blue moon
-see heard: Hi
+see ▕ Hi
 sent Over here
 gone First here'''
 kit-torn = '''core real 7 | A session opens and goes on with a kit that is torn, broken or gone. One line names it, its fault and how it comes back. One that is still being written comes with its last file and no alarm
@@ -1088,8 +1088,9 @@ key blur
 begin two
 $ mkdir shop; cd shop; git init -q .; furb begin far
 open 100x40
+see to two
 in two: say The blue door
-press two
+window 2
 see heard: The blue door
 in far: say The red door
 window 1
@@ -1156,8 +1157,8 @@ see core of far asks
 wait 1
 press blue
 press Type your own answer
-press Submit
 see write your answer first
+press Submit
 send green
 holds cd ../far && furb log core | grep 'ask[0-9]* ended: green'
 '''
@@ -1660,7 +1661,7 @@ sent Hello
 model forget((), "It keeps the plan")\nx = await bash("$GO")
 send Shorten it
 press Compacted the context
-see It keeps the plan
+see this summary. You can still read everything above It keeps the plan
 $ touch go
 sent After
 see heard: Hello'''
@@ -2258,8 +2259,8 @@ kill daemon
 $ rm -f ../h/sessions/*/heap; ls ../h/sessions/*/log
 see log
 window 1
-send Go on
 see/9 Waking up
+send Go on
 see/150 heard: Go on'''
 plain = '''core real 7 | When furb, a session or a setting fails at the start he reads in plain words why, when, and what is missing
 file ../h/furb.toml model = = 3\n
@@ -3265,7 +3266,7 @@ in judge: say Go
 wait 1
 key ctrl+b
 press judge
-see heard: Go
+see ▕ Go
 key esc
 type please remove it
 wait 0.5
@@ -4229,8 +4230,9 @@ key enter
 see It is noted
 see ▸ Read the skill learn
 see The red door is open
-send /snapshot 300k
-key enter
+type /snapshot 300k
+see /snapshot 300k
+key enter enter
 see no command is named /snapshot
 key ctrl+u
 type /clera
@@ -4381,8 +4383,7 @@ $ mkdir docs
 open 70x40
 send /cd
 see docs/
-key enter
-key enter
+key enter enter
 see It wrote nothing
 wait 0.5
 holds test $(furb log main | grep -c 'began bash.*docs') = 1'''
@@ -6571,9 +6572,9 @@ see › look
 see Messages 1 found
 key esc esc
 key ctrl+c
-send /modle
+type /modle
 see No match for /modle. ↓ picks the closest one
-key down enter
+key enter down enter
 see scripted/echo
 see ▕ /model
 key esc
@@ -6901,6 +6902,7 @@ see @owner
 see history.append(['@owner', said
 see Comes with the next reply
 key end
+wait 1
 see history.append(['turn',
 see say('heard: A new day')
 key esc
