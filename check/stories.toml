@@ -6559,6 +6559,13 @@ see "work-day.thin fell first 2 times in 2 runs, on mac, last in run 1: at `see 
 gone work-day.window
 gone work-day.beside
 gone work-day.three'''
+shut-door = '''dx real 9 | Who waits for a run at GitHub asks again at no cost while nothing changed, and when GitHub answers this account no more he reads until when, and the check goes on then
+file gh #!/bin/sh\necho "$*" >> asks\ncase "$*" in\n*None-Match:\ W*) echo '{"status":"completed"}';;\n*runs/7*) echo 'Etag: W/"a"'; echo '{"status":"in_progress"}';;\n*-i*) touch open; echo 'X-Ratelimit-Remaining: 0'; echo 'X-Ratelimit-Reset: 1';;\n*) [ -e open ] && exec echo '[]'; echo 'HTTP 403: API rate limit exceeded' >&2; exit 1;;\nesac\n
+$ chmod +x gh; PATH=$PWD:$PATH /usr/bin/python3 -B $R/check/reds.py 2>&1; echo "it ends with $?"
+see GitHub answers this account no more until
+see it ends with 0
+$ PATH=$PWD:$PATH /usr/bin/python3 -B -c 'import sys; sys.path.insert(0, "$R/check"); import reds; reds.ends(7)'; echo "with a mark: $(grep -c 'Match: W/' asks)"
+see with a mark: 1'''
 windows = '''dx real 9 | A change after which the window of a kit does not load, or a drawing of it fails, is refused, and names that kit, the line and its last commit
 $ cd $R && $UV check/windows.py --plant
 see furb-loads: window.py of loads failed

@@ -12,11 +12,27 @@ FAULT = r"##\[error\]|^error|^Traceback|\bRED\b|BLIND|FAULT|FAILED|REFUSED|panic
 if "--help" in sys.argv: sys.exit(sys.modules["__main__"].__doc__)  # check/github.py takes it from here too
 
 def gh(*words):
-  """What GitHub answers. Now and then it refuses a log that it gives a moment later."""
-  for rest in (3, 20, 0):
-    got = subprocess.run(["gh", *map(str, words)], check=not rest, stdout=subprocess.PIPE)
+  """What GitHub answers. Now and then it refuses a log that it gives a moment later. All here share 5,000 asks an hour, and behind them it refuses everything until a moment that it names."""
+  rests = [3, 20]
+  while True:
+    got = subprocess.run(["gh", *map(str, words)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if not got.returncode: return got.stdout.decode(errors="replace")
+    if b"rate limit" in got.stderr:
+      opens = re.search(r"(?is)x-ratelimit-remaining: 0\b.*?x-ratelimit-reset: (\d+)", asked("?per_page=1"))
+      rest = max(1, int(opens[1]) + 1 - time.time()) if opens else 60
+      print(f"GitHub answers this account no more until {time.strftime('%H:%M:%S', time.localtime(time.time() + rest))}, and this waits for it", file=sys.stderr, flush=True)
+    elif rests: rest = rests.pop(0)
+    else: sys.exit(f"gh {' '.join(map(str, words))[:200]}: {got.stderr.decode(errors='replace').strip()[-600:]}")
     time.sleep(rest)
+
+def asked(path, mark=""): return subprocess.run(["gh", "api", "-i", f"repos/{REPO}/actions/runs{path}", "-H", f"If-None-Match: {mark}"], stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout.decode(errors="replace")
+
+def ends(run):
+  """Waits for the end of a run. An ask with the mark of the last answer costs nothing while that stays."""
+  mark = ""
+  while not re.search(r'"status": ?"completed"', said := asked(f"/{run}", mark)):
+    mark = (re.search(r"(?im)^etag: (\S+)", said) or ["", mark])[1]
+    time.sleep(6)
 
 def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
@@ -34,14 +50,14 @@ def reds(log, where):
   return mine
 
 def ended(commit):
-  """The first push that holds this commit and was not cancelled, once GitHub has played it. It is asked each 15 s, since all here share 5,000 questions an hour."""
+  """The first push that holds this commit and was not cancelled, once GitHub has played it."""
   git, since = lambda *words: subprocess.run(["git", "-C", ROOT, *words], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True), time.time()
   if not (sha := git("rev-parse", "--verify", commit + "^{commit}").stdout.strip()): sys.exit(f"{commit} is no file and no commit")
   for limit in itertools.chain([300], itertools.repeat(30)):  # that of an older commit first, else a later push answers for it
     held = [run for run in pushes([], limit)[::-1] if run["conclusion"] not in ("cancelled", "skipped") and not git("merge-base", "--is-ancestor", sha, run["headSha"]).returncode]
     if held and held[0]["status"] == "completed": return held[0]
     if not held and time.time() - since > 60: sys.exit(f"No push to GitHub holds {sha[:9]}, so nothing plays it: push it")
-    time.sleep(15)
+    ends(held[0]["databaseId"]) if held else time.sleep(15)
 
 def around(log):
   rows = [row for row in log.splitlines() if not re.match(r"##\[(end)?group\]", row)]

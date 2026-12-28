@@ -115,21 +115,21 @@ def main(words):
   ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
   try:
     for _ in range(40):
-      if run := ran("gh", "run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId"): break
+      if run := reds.gh("run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId").strip(): break
       time.sleep(3)
     else: sys.exit("GitHub began no run within two minutes: githubstatus.com says whether it is down")
   finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit, so who is killed as he waits leaves no branch
-  while ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".status", fails=True) != "completed": time.sleep(6)  # `gh run watch` asks four things each time, and all agents here share 5,000 an hour
+  reds.ends(run)
   if claims := ran("git", "ls-remote", "origin", f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", "origin", "--delete", *claims)
   print(f"run {run}, on {head[:9]}", flush=True)
   if whole:
-    if (how := ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".conclusion")) != "success":
+    if (how := reds.gh("api", f"repos/{REPO}/actions/runs/{run}", "-q", ".conclusion").strip()) != "success":
       reds.shown({"databaseId": run})
       mine = fell(run) - fell(next(one for one in reds.pushes([]) if one["conclusion"] in ("failure", "success"))["databaseId"])
       if mine or how != "failure": sys.exit(f"{how}. Red here and not on main: {', '.join(sorted(mine))}")
     if not kills: keeps(whole=time.time(), all=own)
     return print("Each story holds that holds on main")
-  rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
+  rows = [row.split("\t", 2)[-1][29:] for row in reds.gh("run", "view", run, "-R", REPO, "--log").strip().split("\n")]
   each = re.findall(r"(?ms)^(### (?!without).*?)^### end$", "\n".join(rows))  # what each machine says
   told, came = "".join(each).splitlines(), len(each) == shares
   print(*[row for row in told if not re.match(r"\d+ holds", row)] if came else rows[-60:], sep="\n")
