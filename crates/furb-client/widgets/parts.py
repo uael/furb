@@ -49,8 +49,8 @@ def head_part():
   yield "newer", show("newer") or []
   yield "notices", [[("" if of_kit(each) else "A setting isn't used: ") + f"{each[2]}. {homed(each[0])}, line {each[1]}", "warn"] for each in ignored()] + [[homed(said), look_] for said, look_, *_ in notices] + [[said, "warn"] for said in (is_off(), halts() * (not stops_here())) if said]
 def beside_part():
-  all_ = filling()[1]
-  yield "beside", {"work": show("work", 60), "used": sum(all_.values()) or view.talk.state.get("used"), "of": most_(), "kinds": [[name, n, KINDS.get(name, ["dim"])[0]] for name, n in all_.items()], "cost": costs(60)}
+  all_, (used, most) = filling()[1], filled()
+  yield "beside", {"work": show("work", 60), "used": used, "of": most, "says": f"{used / most:.0%} of {size(most)}" if most else "", "kinds": [[name, n, KINDS.get(name, ["dim"])[0], size(n)] for name, n in all_.items()], "cost": costs(60)}
 def card_part():
   if q := next(iter(on_card()), None):
     hasty(q)

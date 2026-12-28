@@ -16,9 +16,9 @@ struct Aside: View {
   private var context: some View {
     let beside = page.beside, of = max(beside.of, beside.used)
     return VStack(alignment: .leading, spacing: 8) {
-      HStack { Text("Context").fontWeight(.semibold); Spacer(); if let full = beside.full { Text("\(Int(full * 100)) % of \(beside.of.formatted(.number.notation(.compactName)))").foregroundStyle(.secondary).monospacedDigit() } }
+      HStack { Text("Context").fontWeight(.semibold); Spacer(); Text(beside.says).foregroundStyle(.secondary).monospacedDigit() }
       GeometryReader { room in HStack(spacing: 1) { ForEach(beside.kinds, id: \.name) { Rectangle().fill(Color(look: $0.look)).frame(width: max(1, room.size.width * $0.size / of)) }; Rectangle().fill(Color.primary.opacity(0.08)) } }.frame(height: 8).clipShape(.capsule)
-      ForEach(beside.kinds, id: \.name) { one in Button { page.says("click", "kind \(one.name)") } label: { HStack(spacing: 7) { Circle().fill(Color(look: one.look)).frame(width: 7, height: 7); Text(one.name); Spacer(); Text(one.size.formatted(.number.notation(.compactName))).foregroundStyle(.secondary).monospacedDigit() }.contentShape(.rect) }.buttonStyle(.plain).help("Read it") }
+      ForEach(beside.kinds, id: \.name) { one in Button { page.says("click", "kind \(one.name)") } label: { HStack(spacing: 7) { Circle().fill(Color(look: one.look)).frame(width: 7, height: 7); Text(one.name); Spacer(); Text(one.says).foregroundStyle(.secondary).monospacedDigit() }.contentShape(.rect) }.buttonStyle(.plain).help("Read it") }
       if let cost = beside.cost { Tree(node: cost) }
       Button("Read all of it") { page.says("click", "orders /context") }.controlSize(.small)
     }

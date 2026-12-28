@@ -132,7 +132,8 @@ def fresh_cut():
   for x in reversed(view.talk.log):
     if x.row <= view.talk.state.get("read", 0): return None
     if is_a("cut", x) and any(r[0] >= x.row for r in cuts_of()): return x
-def filled(): return sum(filling()[1].values()), most_()
+def filled():  # until its parts are here the daemon says how much it is
+  return sum(filling()[1].values()) or view.talk.state.get("used", 0) * (not known.parts), most_()
 def most_():
   """How many tokens the past can hold with the next model."""
   s = view.talk.state
@@ -213,7 +214,7 @@ def costs(wide):
 def _(below, wide, whole=False):
   """Its share, its bar and its cost, below what fills it while it is open. whole: also while folded."""
   (_, all_), open_ = filling(), reads.open or whole
-  used, whole_ = sum(all_.values()) or view.talk.state.get("used", 0) * (not known.parts), most_()
+  used, whole_ = filled()
   mine = paid_by() if open_ and reads.tab == "Cache" and not fresh_cut() and not past_of() else all_
   counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")] if not open_ or not whole_ else []
   return column(*(panel(wide) if open_ else []), text(("Context", "bold"), icon(" open" if open_ else " folded"), right=[*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], cut=True, on="context"),

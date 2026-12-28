@@ -18,9 +18,9 @@ nonisolated struct Head: Hashable, Sendable {
   }
 }
 nonisolated struct Beside: Hashable, Sendable {
-  struct Kind: Hashable, Sendable { let name: String, size: Double, look: String }
-  let work, cost: Node?, used, of: Double, kinds: [Kind]
-  init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; kinds = said["kinds"].all.map { Kind(name: $0[0].words, size: $0[1].number, look: $0[2].words) }; cost = said.cost }
+  struct Kind: Hashable, Sendable { let name: String, size: Double, look, says: String }
+  let work, cost: Node?, used, of: Double, says: String, kinds: [Kind]
+  init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; says = said.says; kinds = said["kinds"].all.map { Kind(name: $0[0].words, size: $0[1].number, look: $0[2].words, says: $0[3].words) }; cost = said.cost }
   var full: Double? { of > 0 && used > 0 ? used / of : nil }
 }
 nonisolated struct Account: Hashable, Sendable {
