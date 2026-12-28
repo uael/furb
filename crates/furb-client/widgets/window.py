@@ -839,7 +839,7 @@ def item(name, left, right="", does=(), below=None, find="", said=""):
   return types.SimpleNamespace(said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in the place of the talk: rows() gives its items. The arrows move, letters find, enter does the first thing of a row."""
-  over, first, hint, lines, tells, reads = False, 0, "Type to find", 28, 2, False  # reads: a press only opens what stands below a row. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: the rows below its field for what the lit row says
+  over, first, hint, lines, tells, reads, slash = False, 0, "Type to find", 28, 2, False, False  # reads: a press only opens what stands below a row. slash: what he seeks here can begin with /, as a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: the rows below its field for what the lit row says
   at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: the heading of each row, and since when if it came there as he looked. heads: the rows of head(). opens: the first lit row, -1 for the last. seen: its rows until a key can change them
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
@@ -944,8 +944,9 @@ class Sheet(Page):
       return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
     return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
-      *self.closing("all" if self.sought else "close" if self.over and not self.was else "back")]
+      *self.closing("close" if self.over and not self.was else "back")]
   def type(self, name, said):
+    if said[:1] == "/" and not (self.slash or self.sought or self.field): keys.on = ""; return one("Input").type(name, (state("draft").text and " ") + said)
     if not self.field: self.sought = typed_in(self.sought, name, said)
     elif self.field.all:  # a few letters narrow what he can choose, and with none left they are what he takes
       f, words_ = self.field, typed_in(self.field.sought, name, said)
@@ -954,9 +955,7 @@ class Sheet(Page):
     elif self.field.text is not None:
       self.field.text = typed_in(self.field.text, name, said)
       if self.field.name: dialogs[self.field.name] = self.field.text; me.dirty = True
-  def ends(self):
-    if self.sought: self.sought = ""
-    else: keys.on = self.was
+  def ends(self): keys.on = self.was
 def show_view(name, **more):
   """Open a Page or a Sheet by its name, with these attributes. One that an agent opens while he writes takes none of his keys."""
   if not me.acting and state("draft").text: return
@@ -1004,7 +1003,7 @@ def presses(name, *how):
   if keys.on == "Menu" and what != "picks": return one("Menu").ends()  # one beside an open menu closes it and does nothing else
   keys.back = 0
   acts = rest in ("enter", "esc esc", "ctrl+z", "ctrl+d") if what == "key" else any(more.get("acts") for *_, more in doors.get(("press", what), []))
-  if acts and how[2:] and how[2] < STOOD: return notice("it just moved there: click again", "warn", 5)
+  if acts and how[2:] and how[2] < STOOD and sure.of != name: return notice("it just moved there: click again", "warn", 5)
   if what == "key": return strikes(rest.partition(" ")[0])  # the first one of esc esc
   for kit, f, _ in reversed(doors.get(("press", what), [])):
     if guarded(kit, f"a press on {what}", f, rest) is not False: return
@@ -1491,7 +1490,7 @@ def lists(those):
     if x["id"] not in talks and asks_him(stands[x["id"]]): follows(x["id"], 0)
 def links():
   """The link stands: follow each session after its last row here, and say again what has no answer."""
-  if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}. What stopped it: {me.why}", "dim", 20)
+  if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}{', and its work went on' * bool(running())}. What stopped it: {me.why}", "dim", 20)
   me.linked, me.why, me.told = True, "", 0
   for k, s in [*sent.items()]:
     if s.line["do"] not in ("open", "sessions", "settings"): do("send", s.line)

@@ -109,7 +109,7 @@ if key != cache.key: cache.key, cache.rows = key, sorted(...)
 ## A wrap meets other kits
 
 - The menu of a person joins those of all kits, and a command or a key belongs to the one that came last.
-- A `@draws` changes only what is asked by `show()`. `found()` and others are called by their name in the files of furb, so a kit cannot change these.
+- A `@draws` changes only what is asked by `show()`. `found()` and others are called by name, so no kit changes them. All kits share the names of `show()`: `git grep 'draws("NAME"'` before you take a new one.
 - `below()` can be `None`, and another kit can have made it something else. Look at `below()[0]` before you go into it, and give it back untouched when it is not what you know.
 - An offer that matters is short: where the foot has no room, what a kit added goes first. A word about work stands in `top` or in `standing`.
 - To change a node inside, search it by its kind and its value, as the node `"e"` whose value is the draft, and never by its place: a new frame around the input hid the words of a kit that counted places.

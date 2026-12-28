@@ -431,7 +431,8 @@ def talk(below, s):
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))
     return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), **BARE))
   until_ = s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else "the work above is done" if (b := awaited(s.talk)) and (me.now - b.at >= 0.5 or again(0.5)) else "")
-  return column(text((f"A draft, said once {until_}", "faint"), left=2) if until_ else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why else [])), **BARE))
+  if until_: return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if folds.get(f"more {s.key}") else "folded"), **INSET, **unfolds(s)), what="text")
+  return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why else [])), **BARE))
 
 @draws("cut")
 def shrunk(below, s):
@@ -440,7 +441,7 @@ def shrunk(below, s):
   said_ = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
   return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), "The agent starts fresh. You can still read everything above" if s.sign == "anew" else "The agent goes on from this summary. You can still read everything above")
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
-def more_of(s, row_, about_=""): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, "more"))), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
+def more_of(s, row_, about_="", what="more"): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, what))), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""

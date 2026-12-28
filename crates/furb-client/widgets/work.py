@@ -3,6 +3,8 @@
 QUICK = 0.12
 ROLLS, TAIL = 7, 40  # the lines of a program that show while it runs, and of what a command wrote that he opened
 WHOLE = 400  # rows of an output that he opened
+SMALL = 12  # the changed lines that show with no press
+OPTIONS = re.compile(r"""(?<=["')\d])(?:, (?:ok|show)=(?:\([^()\n]*\)|\w+(?:\([^()\n]*\))?))+(?=[,)])""")  # what a call does for its agent alone
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
 def fault_in(a):
@@ -27,7 +29,10 @@ def because_of(b):
   said = str(b.value or "")
   if furbs_ := re.search(r"(?s)furb ended this command.*", plain(said)): return " ".join(furbs_[0].split())
   return ": ".join(filter(None, [ENDS_AS.get(b.exit, f"exit {b.exit}"), reason_in(said, b.words[0])])) if b.exit else unlit(b.error).strip().rpartition("\n")[2]
-def passed(a): return any(b.kind == "reply" and b.row > a.row for b in reversed(a.talk.acts.values()))  # its agent went on, so its fault is past
+def passed(a):
+  """Whether its agent did something after it, so its fault is past. Words alone mend nothing."""
+  return any(is_a("reply", p) and any(map(shown, p.acts)) for p in a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):])
+def red(a): return "dim" if passed(a) else "bad"
 def for_him(b): return b.kind == "ask" and b.halted and show("gave ask", b) or []  # what a kit took for him, as pieces: that is over, and no stop
 def stopped(b): return bool(b.halted) and not for_him(b)
 def halted_by(b):
@@ -44,22 +49,24 @@ def failing(b):
   """Whether the exit code of a command is a fault. ok= names those that are none, and with ok=None only a check counts that no later run mended."""
   return bool(b.exit) and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and bool(own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_))
 
+def asks_me(b): return b.kind == "ask" and helper(b) in ("@people", me.who)
+def agent_of(b): return helper(b) if b.kind == "ask" and helper(b)[:1] != "@" and helper(b) != b.talk.name else ""  # whom a call asked, when that is another agent
+def last_line(b): return next((r for r in reversed(plain(str(b.end and b.value or b.out)[-2000:]).split("\n")) if re.search(r"\w", r)), "")
 def gave(b, wide):
   """What came of a call, for the right end of its row: (text, look), or some of them."""
   if made_ := show(f"gave {b.kind}", b): return made_
   if b.kind == "bash" and by_command(b) and not b.fails: return "", "dim"
-  if b.end is None and b.kind == "ask": return ("waiting for you", "warn") if b.words[0] in ("@people", me.who) else ("", "")
-  if b.end is None: return short(next((r for r in reversed(plain(b.out[-2000:]).split("\n")) if r.strip()), ""), wide), "dim"
+  if b.end is None and b.kind == "ask": return ("waiting for you", "warn") if asks_me(b) else ("", "")
+  if b.end is None: return short(last_line(b), wide), "dim"
   if stopped(b): return halted_by(b), "dim"
-  if wrong(b): return short(because_of(b), wide), "dim" if passed(b) else "bad"
+  if wrong(b): return short(because_of(b), wide), red(b)
   if b.exit == 1 and b.words[4:5] in ([], [[0]]): return "nothing found", "faint"  # what else ends so is a failure
   match b.kind:
     case "bash":
       if b.lines > 1 and not b.exit and program_of((parts_of(plain(b.what)) or ["wc"])[0]) != "wc": return outcome([b]) or (many(b.lines, "line"), "dim")
-      last = next((r for r in reversed(plain(str(b.value or "")[-2000:]).split("\n")) if re.search(r"\w", r)), "")
-      says = short(because_of(b) if b.exit else last, wide)
+      says = short(because_of(b) if b.exit else last_line(b), wide)
       end_ = len(says.partition(":")[0]) if failing(b) else 0
-      return [(says[:end_], "warn"), (says[end_:], "faint" if b.exit and not end_ else "dim")]
+      return [(says[:end_], red(b)), (says[end_:], "faint" if b.exit and not end_ else "dim")]
     case "read": return many(b.lines, "line"), "dim"
     case "write": return [(f"+{b.lines}", "good"), (f" −{b.gone}" * bool(b.gone), "bad")]
     case "ask": return short(unmarked(told(b.value)), wide), "dim"
@@ -71,7 +78,10 @@ def differs(old, new):
   a, b, made_ = old.splitlines(), new.splitlines(), []
   for group in aligned(a, b).get_grouped_opcodes(2):
     if made_: made_.append(["┆", 0, ""])
-    for op, i, j, k, l in group: made_ += [["-", n + 1, a[n]] for n in range(i, j) if op != "equal"] + [[" " if op == "equal" else "+", n + 1, b[n]] for n in range(k, l)]
+    some = [each for op, i, j, k, l in group for each in [["-", n + 1, a[n]] for n in range(i, j) if op != "equal"] + [[" " if op == "equal" else "+", n + 1, b[n]] for n in range(k, l)]]
+    while some[0][0] == " " and not some[0][2].strip(): some.pop(0)  # an empty line around it says nothing
+    while some[-1][0] == " " and not some[-1][2].strip(): some.pop()
+    made_ += some
   return made_
 def over_words(those, marks_):
   made_, marks_ = [], [[*each] for each in marks_ if each[0]]
@@ -236,14 +246,19 @@ def commands_of(those):
   """Some commands by the programs that they ran, or by the command of a kit that ran them."""
   ways = [[by] if (by := by_command(b)) else ways_of(b)[0] for b in those]
   names_ = [*dict.fromkeys(n for some in ways for n in some)]
-  loud = [n for n in names_ if n not in PREPARES] or names_
+  loud = [n for n in names_ if n not in PREPARES]
   if not loud: return many(len(those), "command")
   if len(loud) == 1: return loud[0] + (f" {n} times" if (n := sum(loud[0] in some for some in ways)) > 1 else "")
-  return ", ".join(loud[:3 if len(loud) == 3 else 2]) + f" and {len(loud) - 2} others" * (len(loud) > 3)
+  return f"{many(len(those), 'command')}: " * (len(those) > 3) + ", ".join(loud[:3 if len(loud) == 3 else 2]) + f" and {len(loud) - 2} others" * (len(loud) > 3)
 def whom(names_):
   return comma([(name_of(name), "keyword", f"goes {name}") if name[:1] != "@" else ("you", "dim")] for name in dict.fromkeys(names_))
 def comma(those): return [piece for n, some in enumerate(those) for piece in [(", ", "dim")] * bool(n) + some]
 def helper(b): return str((b.words[0].get("name") or "itself") if b.kind == "furb" else b.words[0])
+def telling(those):
+  """The calls that a row names: that a file was read before its change, and that an agent who was asked began and ended, goes without saying."""
+  way_ = lambda b: (b.kind, {"read": file_of, "furb": helper}.get(b.kind, id)(b))
+  known_ = {("read", file_of(b)) for b in those if b.kind == "write" and not b.error} | {("furb", agent_of(b)) for b in those}
+  return [b for b in those if b.error or way_(b) not in known_]
 def summed(those, most=90):
   """What some calls did, in one line: by programs, files, agents and numbers, and one alone by its words."""
   if len(those) == 1: return lit_words(those[0], most)
@@ -255,7 +270,7 @@ def summed(those, most=90):
       ends_ = [path.rstrip("/").rpartition("/")[2] for path in of_]
       words_ = [(f"{verb} ", "dim"), *comma(named(end_ if ends_.count(end_) < 2 else "/".join(path.split("/")[-2:]), lit=some[0].kind == "write", sign=False) + lines_changed([b for b in some if b.kind == "write" and file_of(b) == path]) for path, end_ in zip(of_, ends_))]
     elif thing == "answer": words_ = [(f"{verb}  ", "dim"), (", ".join(short((for_him(b) or [(told(b.value),)])[0][0], 30) for b in some), "")]
-    elif thing == "agent" or some[0].kind == "ask": words_ = [(f"{verb} ", "dim"), *whom(map(helper, some))]
+    elif thing == "agent" or some[0].kind == "ask": words_ = [(f"{verb} ", "dim"), *([(many(len(all_), "agent"), "dim")] if len(all_ := {*map(agent_of, some)}) > 1 and all(all_) else whom(map(helper, some)))]
     elif some[0].kind == "look" and some[1:]: words_ = [(f"{verb} {', '.join(dict.fromkeys(b.what for b in some))}", "dim")]
     elif some[0].kind == "bash" and some[1:]: words_ = [(f"{verb} {commands_of(some)}", "dim")]
     else: words_ = lit_words(some[0], 40) if len(of_) == 1 else [(f"{verb} {many(len(of_), thing)}", "dim")]
@@ -306,11 +321,19 @@ def outcome(those):
   """What the last command of some work wrote last, for the end of its row, when that is short and says how it went."""
   last = those[-1] if those and those[-1].kind == "bash" else None
   if not last or last.end is None or last.error or last.exit: return []
+  runs_ = [b for b in those if b.kind == "bash"]
   all_ = unlit(str(last.value or "")[-4000:]).rstrip()
   said = all_.rpartition("\n")[2].strip()
   if (tests_ := re.search(r"\bRan (\d+ tests?)\b", all_)) and said[:2] == "OK": said = f"{tests_[1]} OK"
   said = re.sub(r"\A=+ | =+\Z| in [\d.]+ ?m?s\b", "", said)  # its time stands beside it
-  return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else []
+  return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else [("all ok", "dim")] * (len(runs_) > 1 and all(b.exit == 0 for b in runs_))
+def shows_too(those):
+  """What stands below a closed row, so that nobody opens it for that: how far a stopped command came, what each of several agents found, or the lines of one small change."""
+  asked_, wrote_ = [*{agent_of(b): b for b in those if agent_of(b)}.values()], [b for b in those if b.kind == "write"]
+  if those and stopped(those[-1]): return [text((last_line(those[-1]), "dim"), lead="  ", cut=True)] if last_line(those[-1]) else []
+  if asked_[1:]: return [row_of(b.talk.acts[b.by], b, within() - 4, "") for b in asked_[:ROLLS]]
+  small_ = changed_by(wrote_[0]) if len(wrote_) == 1 and not wrote_[0].error and 0 < (wrote_[0].lines or 0) + (wrote_[0].gone or 0) <= SMALL else []
+  return [box(column(*small_), edge="none", left=2)] if small_ and not wrote_[0].cut and len(small_) <= 2 * SMALL else []  # one that is not here whole yet would show another change
 def mended(a):
   """The program that went on after this one failed, with a word for it. After a failed command only one that runs a command does: words repair nothing."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or failing(b) or bool(b.exit) and bool(checks(b)))  # also a check that is green by now
@@ -362,7 +385,7 @@ def ran(below, those):
   if len(those) == 1 or acts_ and unwritten(acts_[-1]): acts_[-1].times = len(acts_); return show("program", acts_[-1])
   if those[-1] in acts_[-1:] and fault_in(those[-1]) and not passed(those[-1]): return column(show("programs", those[:-1]), show("program", those[-1]))  # nobody went on from there, so he reads why
   key_ = f"run {key_of(those)}"
-  calls_ = [b for a in acts_ for b in a.shown]
+  calls_ = telling([b for a in acts_ for b in a.shown])
   open_ = folds.get(key_)
   bad = [a for a in acts_ if fault_in(a) or any(failing(b) for b in a.shown)][-1:]
   inside_ = bool(bad) and (mended(bad[0]) or ("",))[0] in {a.key for a in acts_}  # who opens it sees both
@@ -373,9 +396,9 @@ def ran(below, those):
   if notes_ and (calls_ or with_): with_ += [lowers([(each, "dim")], ", ")[0] for each in notes_[:2]] + [(f" and {len(notes_) - 2} more", "dim")] * (len(notes_) > 2)
   words_ = summed(calls_) or ([] if with_ else [(notes_[0] + f" and {len(notes_) - 1} more" * bool(notes_[1:]), "dim")] if notes_ else [(f"{'Failed' if all(map(fault_in, acts_)) else 'Computed'} {len(acts_)} times", "dim")])
   right = [("  ", ""), *([] if open_ else outcome(calls_)), *(for_him(calls_[0]) if len(calls_) == 1 and not open_ else []), ("".join(f"  {halted_by(b)}" for b in calls_[-1:] if stopped(b)), "dim"), *(leads_on(bad[0]) if bad and not inside_ else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
-  sign = "  " if open_ else icon("failed", "dim") if bad and not inside_ else icon("folded")
+  sign = "  " if open_ else icon("failed", red(bad[0])) if bad and not inside_ else icon("folded")
   head = text(*purposed([*words_, *with_], acts_, within() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
-  return column("", box(head, edge="none", pad=2), *[box(closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
+  return column("", box(column(head, *([] if open_ else shows_too(calls_))), edge="none", pad=2), *[box(closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
 def closer(node): return column(*node[2][1:]) if node and node[0] == "c" and node[2] and node[2][0] == text("") else node  # rows of one list need no air between them
 def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); return own, view.talk.acts.get(own), in_
 @press("open", tip=lambda name: of_work(name))
@@ -387,12 +410,14 @@ def opens_it(name):
 def alone(a):
   """Whether a program did one thing and ended, so that its line stands open with no press."""
   return [b.end is None for b in a.shown] == [False]
+def stands_so(who):
+  """Why an agent that somebody waits for does not go on, or nothing."""
+  s = session_of(who)
+  holds_ = {"asks": "asks", "waits": "waits for", "halted": "is stuck:", "paused": "is"}.get(s and does(s))
+  return f"{holds_} {doing(s).removeprefix('waits for ')}" if holds_ and doing(s) else ""
 def asked_of(those):
-  def each(who):
-    s = session_of(who)
-    holds_ = {"asks": "asks", "waits": "waits for", "halted": "is stuck:", "paused": "is"}.get(s and does(s))
-    return [(name_of(who).replace("@people", "you"), "", *[f"goes {who}"] * bool(s)), *([(f", which {holds_} {doing(s).removeprefix('waits for ')}", "")] if holds_ and doing(s) else [])]
-  return comma(map(each, dict.fromkeys(b.what for b in those)))
+  if len(all_ := {*map(agent_of, those)}) > 1 and all(all_): return [(many(len(all_), "agent"), "")]
+  return comma([(name_of(who).replace("@people", "you"), "", *[f"goes {who}"] * bool(session_of(who))), (f", which {said_}" if (said_ := stands_so(who)) else "", "")] for who in dict.fromkeys(b.what for b in those))
 def because(a):
   """What made the model be asked for this program, and what was still open then."""
   acts_ = [b for b in a.talk.acts.values() if b.row < a.row]
@@ -410,39 +435,39 @@ def program(below, a):
   if a.error and not a.code: return column("", text((f"{(a.words or ['the model'])[0]} did not answer{f' {a.times} times' * (a.times > 1)}: {plain(a.error)}" if not stopped(a) else f"{halted_by(a)} before it wrote", "dim" if stopped(a) else "bad"), *[("  another model", "accent", "view model")] * (not stopped(a)), lead=icon("stopped" if stopped(a) else "failed"), most=6, left=2))
   if a.end is None and a.wrote is None: return show("writes", a)
   if not a.code: return None
-  those, bad = [b for b in a.shown], fault_in(a)
-  runs_ = going(those)
+  those, bad = telling(a.shown), fault_in(a)
+  runs_ = going(a.shown)
   if not those and not bad and said_lines(a.code)[1]: return None
   asks_ = bool(runs_) and {f"{a.talk.id} {b.name}" for b in runs_} <= {q.key for q in questions()}  # all that it waits for stands on the card
   open_ = folds.get(f"{a.key}|", bool(runs_) and not asks_)
-  took = max([a.end or me.now, *[b.end or me.now for b in those]]) - min([a.wrote or a.at, *[b.at for b in those]]) - max([b.stood for b in those], default=0)
+  took = max([a.end or me.now, *[b.end or me.now for b in those]]) - min([a.wrote or a.at, *[b.at for b in a.shown]]) - max([b.stood for b in those], default=0)
   odd = [b for b in those if failing(b)]
   failed = bad or odd and not runs_
   culprit = next((b for b in those if bad and wrong(b) and because_of(b) == bad[1]), None)
   if runs_:
     each_second()
     asks_ = [b for b in runs_ if b.kind == "ask"]
-    commands_, done = [b for b in runs_ if b.kind != "ask"], len(those) - len(runs_)
-    what = [*([("Paused", "warn")] if is_held(a.name) else shine("Running" if commands_ else "Waiting")), *([(f" {many(len(commands_), 'command')}", "")] if commands_ else [(" for ", ""), *asked_of(asks_)]), (f", {done} done" * bool(done), "dim"), (", then says this" * any(isinstance(r, Said) for r in show("spread", a) or ()), "dim"), *([(", asking ", ""), *asked_of(asks_)] if asks_ and commands_ else [])]
+    commands_, done = [b for b in runs_ if b.kind != "ask"], len(those) - len(going(those))
+    what = [*([("Paused", "warn")] if is_held(a.name) else shine("Running" if commands_ else "Waiting")), *([(f" {many(len(commands_), 'command')}", "")] if commands_ else [(" for ", ""), *asked_of(asks_)]), (f", {done} done" * bool(done), "dim"), *([(", asking ", ""), *asked_of(asks_)] if asks_ and commands_ else [])]
   else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad and getattr(culprit, "kind", "") != "write" else [])] or [(short(plain(a.error), 90) if a.error else "Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
   if odd and not bad and not runs_ and those[1:]:  # what went wrong stands first
     rest_ = summed([b for b in those if b is not odd[-1]], 40)
     what = [*lit_words(odd[-1], 60), *lowers(rest_, ", ")]
   if culprit and len(those) == 1: bad = None  # the row of the call says it
-  result = ("", "dim") if open_ or asks_ else (halted_by(those[-1]), "dim") if those and stopped(those[-1]) else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), "warn") if odd else ("", "")
+  result = ("", "dim") if open_ or asks_ else (halted_by(those[-1]), "dim") if those and stopped(those[-1]) else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), red(a)) if odd else ("", "")
   if not runs_ and not open_ and those[1:] and not odd and not bad and not stopped(those[-1]): result = outcome(those)
   long_ = because_of(those[0]) if len(those) == 1 and not bad and not open_ and those[0].end is not None and (wrong(those[0]) or failing(those[0])) else ""
   if len(long_) > me.width // 3: result = ("", "")
   else: long_ = ""
   right = [("  ", ""), *pieces(result), *([] if runs_ else leads_on(a)), (f"  {seconds(took)}" if took >= 1 and not runs_ else "", "dim"), *(controls(a.name, runs_) if runs_ else []), *[icon(" open")] * bool(open_)]
-  sign = icon("paused") if runs_ and is_held(a.name) else icon("failed", "dim" if not bad or passed(a) else None) if failed else icon("stopped") if those and stopped(those[-1]) else "  " if open_ else icon("folded")
+  sign = icon("paused") if runs_ and is_held(a.name) else icon("failed", red(a)) if failed else icon("stopped") if those and stopped(those[-1]) else "  " if open_ else icon("folded")
   if not runs_: what = purposed(what, [a], within() - 6 - measured(right))
   if not open_ and bad and not culprit and passed(a): what, bad = [*what, ("  " + short(bad[1], 200), "faint")], None  # his answer stands close below what he asked
   head = text(*what, lead=sign, right=right, cut=True, on=f"open {a.key}|")
-  if not open_: return column("", box(column(head, text((f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit else bad[1], "dim" if passed(a) else "bad"), lead="  ", most=6) if bad else text((long_, "dim" if passed(a) else "warn"), lead="  ", most=6) if long_ else None), edge="none", pad=2))
-  return column("", plate(column(head, because(a) if folds.get(f"{a.key}|") else None, *lines_of(a, those, runs_, bad, folds.get(f"{a.key}|") or not runs_))))
+  if not open_: return column("", box(column(head, text((f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit else bad[1], red(a)), lead="  ", most=6) if bad else text((long_, red(a)), lead="  ", most=6) if long_ else None, *([] if bad or long_ else shows_too(those))), edge="none", pad=2))
+  return column("", plate(column(head, because(a) if folds.get(f"{a.key}|") else None, *lines_of(a, a.shown, runs_, bad, folds.get(f"{a.key}|") or not runs_))))
 def is_held(name): return name in held_now()
-def going_of(those): return ("?", "warn") if all(b.kind == "ask" for b in those) else ("‖", "warn") if all(is_held(b.name) for b in those) else (spin(), "accent turns")
+def going_of(those): return ("?", "warn") if all(map(asks_me, those)) else ("‖", "warn") if all(is_held(b.name) for b in those) else (spin(), "accent turns")
 def steered(name, runs_):
   return "resume" if is_held(name) else "pause", " ".join([name, *[b.name for b in runs_ if b.kind == "bash"]])
 ENDS = [("  stopping", "dim")]
@@ -473,17 +498,19 @@ press("resume", tip="click to resume it", acts=True)(lambda names: run("; ".join
 def lines_of(a, those, runs_, bad, whole):
   """The lines of a program, each with what came of its call at its right, and below it what he opened or what runs."""
   code_ = whole_code(a)
-  rows, made_, skips = by_line(python(code_)), [], wasted(a)
+  rows, made_, skips = by_line(python(code_ if whole else OPTIONS.sub("", code_))), [], wasted(a)
   at = collections.defaultdict(list)
   for b in those: at[min(b.line or len(rows), len(rows))].append(b)
   for t in unsaid(a) if a.end is None else ():  # its words stand below it
     if will_say(a, t): lo, hi = code_.count("\n", 0, t[0]), code_.count("\n", 0, t[1]) + 1; rows[lo:hi] = [None] * (hi - lo)
   said, _ = said_lines(code_)
+  last_ = max((b.line or len(rows) for b in runs_), default=0)
+  if not whole: rows = [None if n in said and n < last_ and n not in at else r for n, r in enumerate(rows, 1)]  # the page has these words
   quiet_ = {n for n in said if n not in at and n - 1 in said}
   words_ = {n for start_, end_, *_ in texts_of(code_) for lo, hi in [(code_[:start_].count("\n") + 1, code_[:end_].rstrip().count("\n") + 1)] if hi - lo > 4 and not folds.get(f"{a.key}|words") for n in range(lo + 1, hi)}  # the page has them as words
   shows_ = [n for n in range(1, len(rows) + 1) if rows[n - 1] and n not in words_ and (whole or n not in quiet_)]
   if not whole and len(shows_) > ROLLS:  # those around the last one that runs
-    here_ = max(k for k, n in enumerate(shows_) if n <= max(b.line or len(rows) for b in runs_))
+    here_ = max(k for k, n in enumerate(shows_) if n <= last_)
     lo = max(0, min(here_ - ROLLS + 2, len(shows_) - ROLLS))
     shows_ = shows_[lo:lo + ROLLS]
   wide, before = within() - 12, 0
@@ -501,10 +528,11 @@ def lines_of(a, those, runs_, bad, whole):
     fresh_ = max((b.end or 0 for b in some), default=0) + 0.3 - me.now if a.end is None and some and not busy else 0  # one that ends at once is still seen
     if fresh_ > 0: again(fresh_)
     own, *under = show("line", a, n, rows[n - 1]) or [rows[n - 1]]
-    made_.append(text(*[[s, "faint"] for s, *_ in own] if n in skips else own, lead=[(f"{sign[0]:>3}  ", f"{sign[1]} aside")], role="code", cut=not (whole and opened),
+    one_ = len(busy) == 1 and (each.lasted >= 0.3 or again(0.3))  # what runs is read whole
+    made_.append(text(*[[s, "faint"] for s, *_ in own] if n in skips else own, lead=[(f"{sign[0]:>3}  ", f"{sign[1]} aside")], role="code", cut=not (one_ or whole and opened), most=4 * bool(one_),
       right=spaced(gives, (f"  {expects}" * bool(expects), "faint"), *lasting(a, some)) if some else None, fill="live" if busy or fresh_ > 0 else "", on=f"open {name}" if some else ""))
     if bad and bad[0] == n and not any(b.fails for b in some): made_.append(text((bad[1], "bad"), lead=("  └  ", "faint aside"), most=6))
-    if len(some) > 1 and (busy or opened): made_ += [row_of(a, b, wide) for b in some if whole or b.end is None]
+    if len(some) > 1 and (busy or opened): made_ += [row_of(a, b, wide) for b in some if whole or b.end is None or agent_of(b)]
     elif some and opened: made_.append(came_of(each))
     elif busy: made_ += lately(each)
     made_ += under
@@ -522,11 +550,16 @@ def lasting(a, those):
   going_, time_ = going(those), max(b.lasted for b in those)
   ends_ = [] if len(going_) != 1 or me.may != "command" or len(going(a.acts)) < 2 or is_ending(a.name) else ENDS if is_ending(going_[0].name) else stopping(f"stop {going_[0].name}", thing_of(going_[0]), "")
   return [*ends_, (f"  {seconds(int(time_) if going_ else time_)}" if time_ >= 1 else "", "accent" if going_ else "dim")]
-def row_of(a, b, wide):
-  name = f"{a.key}|{b.name}"
-  sign, ink = going_of([b]) if b.end is None else (" ", "")
-  head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=[("  └ ", "faint aside"), (f"{sign} ", f"{ink} aside")], right=spaced(gave(b, wide // 3), *lasting(a, [b])), role="code", cut=True, on=f"open {name}")
-  return column(head, came_of(b, "", 7)) if folds.get(name) else head
+def row_of(a, b, wide, lead="  └ "):
+  """A call on a row of its own. An agent that was asked stands there by its name, with its work and then with what it found."""
+  name, who = f"{a.key}|{b.name}", agent_of(b)
+  sign, ink = going_of([b]) if b.end is None else (icon("failed" if wrong(b) else "stopped" if stopped(b) else "done")[0][0], red(b) if wrong(b) else "dim") if who else (" ", "")
+  lead_, time_ = [(lead, "faint aside"), (f"{sign} ", f"{ink} aside")], lasting(a, [b])
+  if who:
+    most = min(max(len(name_of(agent_of(each))) for each in a.shown if agent_of(each)), wide // 3)
+    head = row(text((name_of(who), "keyword", f"goes {who}"), lead=lead_, cut=True, w=len(lead) + 4 + most), text((b.question(wide) if (why_ := stands_so(who))[:5] in ("", "waits") else why_, "dim") if b.end is None else gave(b, wide), right=time_, cut=True, grow=True), on=f"open {name}")
+  else: head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=lead_, right=spaced(gave(b, wide // 3), *time_), role="code", cut=True, on=f"open {name}")
+  return column(head, came_of(b, "", len(lead) + 3)) if folds.get(name) else head
 def usual(b):
   """How long the same command took before, once it takes longer, and how long it may take."""
   took = b.runs.get("usual")

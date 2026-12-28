@@ -290,7 +290,7 @@ acts = '''client window 1 | A program shows each act in one line with what came 
 model await bash("echo one")\nawait bash("echo two; echo 日 deep inside; sleep 1; exit 3", ok=None)\nsay("both")
 go
 see both
-press Ran echo
+press Ran 2 commands
 see began after you said
 see echo one
 size 60x40
@@ -407,11 +407,9 @@ gone Run the tests'''
 not-said = '''client window 9 | What an agent says behind a command that still runs stands dim and says so, with no sentence whose end it does not know yet, until it is said
 model r = await bash("sleep 3; echo ready")\nsay(f"The command ended. It printed {r}")
 go 120x40
-see A draft, said once
-see The command ended.
-gone It printed
+see Will say once the work above is done: “The command ended.”
 see The command ended. It printed ready
-gone A draft'''
+gone Will say'''
 unasked = '''engine window 9 | When no model could be asked he reads why, and each answer of his is one more try
 model*2 done no such account
 model say("It goes on")
@@ -597,10 +595,10 @@ see paused
 see go on
 holds furb log main | grep 'pause()' && touch go
 # What its program would say next is no word of the agent yet
-see said once you resume the agent
+see Will say once you resume the agent
 holds/1 ! furb log main | grep "went on"
 key ctrl+z
-gone A draft
+gone Will say
 see went on'''
 
 [stops]
@@ -3049,16 +3047,15 @@ see Start a new line
 type python
 gone Start a new line
 see Write Python instead of a message
-key esc
+key ctrl+u
 see Start a new line
 type stuck
 see Stuck, and needs you
-key esc
+key ctrl+u
 type working
 see Working
 key esc
-key esc
-gone Start a new line'''
+see Describe a task'''
 bar = '''client window 2 | The context stands beside the input as a colored bar, a press opens it, a press on a part shows all of that part, and one key leads back
 open
 sent Hello
@@ -5006,7 +5003,7 @@ see/20 ↓ 4
 type gpt-9-made-499
 see/2 codex/gpt-9-made-499
 gone gpt-9-made-498
-key esc
+key ctrl+u
 see/5 ↓ 4
 type echo
 see/2 echo 200k context
@@ -5844,7 +5841,7 @@ see On Agents
 send questions
 see/1 Off Questions
 gone On Questions
-key esc
+key ctrl+u
 see On Agents
 see enter turn on
 holds grep -A1 'kits.choose' "$FURB_HOME/furb.toml" | grep -q false
@@ -5898,6 +5895,8 @@ type tone
 gone programs
 key enter
 key esc
+gone enter turn
+send /skills
 see On tone How
 key esc
 file .agents/skills/tone/SKILL.md $TONE loudly.\n
@@ -6701,7 +6700,7 @@ model # Repair it\nt = await read("a.py")\nawait write(t.replace("x = 1", "x = 3
 model say("It holds now")
 send Repair it
 see It holds now
-see ▸ Repair it changed a.py +1 −1, ran test.sh, grep, read a.py 2 passed
+see ▸ Repair it changed a.py +1 −1, ran test.sh, grep 2 passed
 press Repair it   changed
 see ▸ Ran test.sh, grep retried
 press Ran test.sh, grep
@@ -6711,7 +6710,7 @@ see bash('sh test.sh') exit 1: 1 failed
 press bash('sh test.sh')
 see first of it 1 failed
 unlike first of it | 1 failed
-press Repair it   changed a.py +1 −1, read
+press ▸ Repair it
 see 3 await write(t.replace("x = 1", "x = 3")) +1 −1 4 r = await bash("sh test.sh") 2 passed
 press await write
 see 1 − x = 1 1 + x = 3
@@ -6724,11 +6723,10 @@ model x = 1\ny = zed\nx = 2\npause 1\nx = 3
 model say("Three went wrong")
 send Look around
 see Three went wrong
-see ✗ Ran test.sh
-press ✗ Ran test.sh
+see ✗ Failed at line 2 NameError: name 'zed' is not defined
+press ▸ Ran test.sh
 see ✗ Ran test.sh, failed went on
 see exit 1: cat: nowhere: No such file or directory
-see ✗ Failed at line 2 NameError: name 'zed' is not defined
 unlike ✗ Failed at line 2 | ▸ Ran cat nowhere .
 press Ran test.sh, failed
 see └ 2 passed cat: nowhere: No such file or directory
@@ -6794,7 +6792,8 @@ see Waiting for judge
 $ touch go
 window 1
 see They say The red one and It is safe
-see ▸ Started scout, judge, asked judge, scout
+see ▸ Asked 2 agents, ran a loop
+see ✓ scout The red one
 gone working
 # The side says of each what it is, and the second button what he can do with it
 point    judge
@@ -7290,9 +7289,7 @@ see Message The shed
 send /config motion maybe
 see no matches for “motion maybe”
 key esc
-see Search settings
-key esc
-gone Search settings
+gone no matches for
 send /later
 see no question is waiting for you
 type look at @nowhere/x.py
@@ -7348,9 +7345,7 @@ key ctrl+u
 send 9
 see How many doors 9
 key esc
-see Search settings
-key esc
-gone Search settings
+gone How many doors
 model $DOORS
 send With my number
 see It gives 9

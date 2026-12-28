@@ -123,7 +123,7 @@ def begins_in(folder):
   begins(folder=folder, then=lambda: was and (fills(said), send("remove", was)))
 press("begins", tip="click to start a session there")(begins_in)
 class Projects(Sheet):
-  title, over, hint, empty = "Start in", True, "Search, or type a path", "No folder has a session yet. Type a path"
+  title, over, slash, hint, empty = "Start in", True, True, "Search, or type a path", "No folder has a session yet. Type a path"
   def rows(self):
     tops = {}
     for s in every_session(): tops.setdefault(top_of(s), []).append(s["last"])
@@ -145,7 +145,7 @@ def _(below, room_):
 # What he sent before.
 
 class History(Sheet):
-  title, empty, over, hint, began = "Messages", "You haven't sent anything in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
+  title, empty, over, slash, hint, began = "Messages", "You haven't sent anything in this project yet", True, True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
   def found(self):
     """What he sent that holds each word of the search, the newest first, by the line that has most of them."""
     words_, seen_, made, all_ = self.sought.lower().split(), set(), [], given("sent", 20, most=500)
@@ -287,7 +287,7 @@ key("f2")(model_)
 
 # What came while he was away.
 
-away = types.SimpleNamespace(rows=[], asked=False)
+away = types.SimpleNamespace(rows=[], asked=False, tells=False)
 @on("goes")
 def leaves_it(*_):
   """He looks elsewhere, or closes this window: what each session had cost by now tells later how much it did meanwhile."""
@@ -300,10 +300,14 @@ def comes_back():
 on("focused")(lambda here_: comes_back() if here_ else leaves_it())
 @on("view")
 def _(id):
-  if not away.asked: away.asked = True; comes_back()
+  if not away.asked: away.asked, away.tells = True, not me.touched; comes_back()
 class Returned(View):
   """What ended while he was away stands over the input until he sends something or presses esc."""
-  def stands(self): return bool(away.rows)
+  def stands(self):
+    if away.tells and not before(me.began + 2):  # what a kill took along has ended by then
+      away.tells = False
+      if asks_last() and any(a.at < me.began - 1 for a in running()): notice("The work went on while no window was open, and nothing is lost", "dim", 12)
+    return bool(away.rows)
   def draw(self):
     fit = max(3, me.height // 6)
     row_ = lambda s: text((name_of(s["id"]), ""), (f"  {short(unmarked((s.get('said') or {}).get('text', '')), 120)}", "dim"), lead=icon("done"), right=(f"  {clock(s['since'])}", "faint"), cut=True, on=f"goes {s['id']}")
@@ -447,7 +451,7 @@ class Palette(Finds):
 THINKS = {"default": "The model decides", "none": "No thinking, answers right away", "minimal": "Barely thinks, answers fastest", "low": "Thinks a little, answers quickly", "medium": "Thinks a while, takes longer", "high": "Thinks hard, takes long", "xhigh": "Thinks harder, takes much longer", "max": "Thinks as much as it can, slowest"}
 class Words(Sheet):
   """What a command can be told: what completes its word, or his own words."""
-  over, of = True, None
+  over, slash, of = True, True, None
   def found(self):
     c, said = self.of, self.sought.strip()
     self.title, w = phrase(c["about"]), c["words"][0]

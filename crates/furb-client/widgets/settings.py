@@ -164,12 +164,11 @@ class Form(Values):
     else: self.asks("One more", lambda said: self.changes(lambda v: v.append(read_as("text" if form.path else one_of(self.k()), said))), text="")
   def keys(self):
     those = super().keys()
-    if not self.field: those = [("esc", "all" if self.sought else "back", self.ends) if each[0] == "esc" else each for each in those]
+    if not self.field: those = [("esc", "back", self.ends) if each[0] == "esc" else each for each in those]
     if self.field or form.of not in form.drafts: return those
     return [*those[:1], ("ctrl+s", "save", lambda: sets(self.k(), self.whole())), ("ctrl+z", "reset", lambda: (setattr(form, "path", []), undrafts(form.of))), *those[1:]]
   def ends(self):
-    if self.sought: self.sought = ""
-    elif form.path: self.at, form.path = str(form.path[-1]), form.path[:-1]
+    if form.path: self.at, form.path = str(form.path[-1]), form.path[:-1]
     else: show_view("Config", at=form.of)
 
 loads = state("loads", last={})  # the last row of each kit that says how its agent.py was loaded, and why it was not

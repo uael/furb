@@ -953,7 +953,7 @@ def _(name, why):
 def quit():
   """Close this window. If something is still running, you choose what happens to it."""
   if keys.on == "Closing" or not asks_last(): return closes()
-  keys.on, one("Closing").pick = "Closing", 0
+  keys.on, one("Closing").pick, hand.quit = "Closing", 0, 0
 def works_here(): return [s for s in near() if s["does"] in ("works", "waits", "opens")]
 def asks_last(): return works_here() and next((p.get("faces", 1) for p in me.people if p["name"] == me.who), 1) < 2
 class Closing(View):
