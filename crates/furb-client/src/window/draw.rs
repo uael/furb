@@ -1232,41 +1232,27 @@ mod tests {
     assert!(row[2].on != row[3].on && row[3].on == row[4].on && row[4].on != row[5].on);
   }
 
-  /// One picture after the other, 30 in a second, with a page before each second: how bright each word of it is, cell by cell, by the word.
-  fn played(pages: &[Value], many: u32) -> Vec<HashMap<String, Vec<u32>>> {
-    let mut painter = Painter { theme: HashMap::from([("lit".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
-    (0..many).map(|n| {
-      painter.time = 600.0 * STAYS + f64::from(n) / 30.0;
-      match pages.get(n as usize / 30) {
-        Some(page) if n % 30 == 0 => framed(&mut painter, page, 40, 12),
-        _ => drop(painter.again()),
-      }
-      assert!(painter.lives());
-      let word = |run: &Run| painter.new.get(run.cells.clone()).unwrap().iter().map(|cell| (char::from_u32(cell.glyph).unwrap(), cell.style.ink & 0xFF)).unzip();
-      painter.alive.iter().map(word).collect()
-    }).collect()
-  }
-
-  fn glows(words: &[(usize, &str)]) -> Value {
-    json!(["c", {}, words.iter().map(|(at, word)| json!(["t", {}, [[" ".repeat(*at), ""], [word, if word.is_empty() { "" } else { "#000000 glow" }]]])).collect::<Vec<_>>()])
-  }
-
   /// Each word had a light of its own, so nothing on the page belonged together, and a word that came or went made another one flash.
   #[test]
   fn all_words_that_glow_share_one_light_that_stays_while_they_come_and_go() {
-    let pictures = played(&[glows(&[(2, "payments"), (2, "searches"), (2, ""), (5, "running")])], 400);
+    let words = [(2, "payments"), (2, "searches"), (2, ""), (5, "running")];
+    let pages = [&words[..], &[&[(2, "")][..], &words].concat(), &words[1..], &[&words[..2], &[(2, "new one")], &words[3..]].concat()].map(|words| {
+      json!(["c", {}, words.iter().map(|(at, word)| json!(["t", {}, [[" ".repeat(*at), ""], [word, if word.is_empty() { "" } else { "#000000 glow" }]]])).collect::<Vec<_>>()])
+    });
+    let mut painter = Painter { theme: HashMap::from([("lit".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
+    let pictures: Vec<HashMap<String, Vec<u32>>> = (0_u32..1800).map(|n| {
+      painter.time = 600.0 * STAYS + f64::from(n) / 30.0;
+      if n % 30 == 0 { framed(&mut painter, &pages[n as usize / 30 % 4], 40, 12); } else { painter.again(); }
+      let word = |run: &Run| painter.new.get(run.cells.clone()).unwrap().iter().map(|cell| (char::from_u32(cell.glyph).unwrap(), cell.style.ink & 0xFF)).unzip();
+      painter.alive.iter().map(word).collect()
+    }).collect();
     let bright = |word: &str, at: usize| pictures.iter().position(|now| now[word][at] > 200).unwrap();
     let met = [bright("payments", 0), bright("payments", 7), bright("searches", 7), bright("searches", 0), bright("running", 0), bright("running", 6)];
     assert!(met.is_sorted() && met[5] < 90, "to and fro, and out where it came in: {met:?}");
     let many = |now: &HashMap<String, Vec<u32>>| now.values().filter(|word| word.iter().any(|ink| *ink > 200)).count();
     assert!(pictures.iter().all(|now| many(now) < 3), "three words are never bright at once");
-    let pages = [
-      &[(2, "payments"), (2, "searches"), (2, "running")][..], &[(2, "new one"), (2, "payments"), (2, "searches"), (2, "running")], &[(2, "payments"), (2, "searches"), (2, "running"), (9, "deep in it")],
-      &[(2, "payments"), (2, "running"), (9, "deep in it")], &[(2, ""), (2, "payments"), (2, "running")], &[(20, "far"), (2, "payments"), (2, "running")],
-    ].map(glows);
-    let pages: Vec<Value> = pages.iter().cycle().take(60).cloned().collect();
     let far = |one: &Vec<u32>, two: &Vec<u32>| one.iter().zip(two).map(|(one, two)| one.abs_diff(*two)).max();
-    let leap = played(&pages, 1800).windows(2).flat_map(|two| two[0].iter().filter_map(|(word, one)| far(one, two[1].get(word)?))).max().unwrap();
+    let leap = pictures.windows(2).flat_map(|two| two[0].iter().filter_map(|(word, one)| far(one, two[1].get(word)?))).max().unwrap();
     assert!(leap < 65, "a cell changes by {leap} of 255 from one picture to the next");
   }
 

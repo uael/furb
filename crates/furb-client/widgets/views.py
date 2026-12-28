@@ -222,7 +222,8 @@ class Model(Finds):
     self.levels = {**self.levels, m["name"]: those[max(0, min(those.index(self.level(m)) + by, len(those) - 1))]}
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
-    those = [*those, *({**a, "efforts": [], "window": 0} for a in me.accounts if a.get("why") and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
+    ways_ = show("ways") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
+    those = [*those, *({**a, "efforts": [], "window": 0} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": [], "window": 0})  # one that he wrote by hand
     of_ = lambda m: "More models" if m.get("why") else (m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours").capitalize()
     if self.sought.strip():
@@ -245,7 +246,7 @@ class Model(Finds):
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
       made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (short(told_, max(1, left_ - len(now_))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_))
-    return made
+    return made + ways_ * (not self.sought.strip())
   def bar(self, m, lit, now, room_):
     """How much a model can think: while it is lit each level is a button."""
     if m.get("why") or not m["efforts"]: return []

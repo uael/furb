@@ -206,7 +206,7 @@ def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
   s, own = view.talk.state, view.talk.state.get("project")
   mine, all_ = s.get("cost") or 0, sum(each.get("cost") or 0 for each in (put_away | stands).values() if each.get("project") == own)
-  own_, right_ = f"${mine:,.2f}" if mine else "no price known" * bool(s.get("used")), f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
+  own_, right_ = f"${mine:,.2f}" if mine else (f"{size(s.get('tokens', 0))} tokens, " * bool(s.get("tokens")) + "no price known") * bool(s.get("used")), f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
   return text((own_, "dim" if mine else "faint", "orders /usage"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint", "orders /usage"), right=(right_, "faint", "orders /usage"), cut=True)
 @draws("filling")
 def _(below, wide, whole=False):

@@ -94,7 +94,7 @@ draws("offers")(lambda below: None)  # what a kit offers to begin with, below th
 def welcome(below):
   name, each, at = model_now()[0], known_now(), homed(rooted())
   who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
-  answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, signed in as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
+  answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, " + "signed in as " * ("@" in who) + who, "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
   return column(text("What should we work on", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
 draws("newer")(lambda below: [("a new version is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
