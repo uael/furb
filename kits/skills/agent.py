@@ -21,6 +21,7 @@ async def skill(name: "skill", on=True):
   """Turn a skill on: you read it, and its code runs. It stays until on=False, and through a compact if you name it there."""
   if not on:
     if name in me.skills: me.skills.remove(name)
+    held.discard(f"{name} skill")
     if f"skill {name}" in kits: load(f"skill {name}")
     return f"{name} is off"
   found = await _found()
@@ -32,6 +33,7 @@ async def skill(name: "skill", on=True):
     else: text, code = f"{text}\nIts code did not run, since no person said yes to it: await skill({name!r}) asks for that", ""
   if code: load(f"skill {name}", code, settings={"shown": True})
   if name not in me.skills: me.skills.append(name)
+  held.add(f"{name} skill")  # each window reads it there. A digit at its end would be a paused call
   said = f"The skill {name}, {path}{f', is broken: {wrong}' * bool(wrong)}\n{text}"
   if program.get() != "first": said = tell(program.get() or f"skill {name}", said) or f"{name} is on"  # or a loop swallows it
   return said

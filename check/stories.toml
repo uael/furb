@@ -5766,27 +5766,32 @@ send /model
 see not ready: not signed in to ChatGPT
 send chatgpt
 see Sign in'''
-skills = '''engine window 2 | /skills has those that are on with their size and then each other one, found by a word and turned by a key, which moves it to the others
+skills = '''engine window 2 | /skills has those that are on with their size and then each other one, found by a word and turned by a key. After a compact one that is on stands as its file is by then, and one that is off is gone
 file .agents/skills/tone/SKILL.md $TONE softly.\n
 open
 send /skills
 see tone How to sound
 type tone
 gone programs
-see enter turn on
 key enter
-see enter turn off
 key esc
-see On tone How to sound
+see On tone How
 key esc
-run forget([], "A cut")
-say Again
-see/30 heard: Again
+file .agents/skills/tone/SKILL.md $TONE loudly.\n
+run forget()
+model await skill("programs")\nsay("I know")
+send Read it
+see/30 I know
+read Say it loudly.
 send /skills
-see On tone How to sound
+see On programs When
 key enter
-gone On tone
-see enter turn on
+see On tone How
+key esc
+run forget()
+said Ho
+unread Turn a task into a program
+send /skills
 press Let the agent write one
 see Write a skill in .agents/skills'''
 first = '''core real 9 | At the first start his model and effort are those that he set in another program of this machine, as Codex

@@ -35,15 +35,13 @@ def stands(w):
   assert w.log.count(None) == 2 and w.past().count("Speak low") == 1
 
 def asks(w):
-  """Code of a project that changed since the yes of a person runs only after another yes, for which no start waits, and once it is off nothing of it stands after a compact"""
+  """Code of a project that changed since the yes of a person runs only after another yes, for which no start waits"""
   turns(w)
   w.put(".agents/skills/tone/tone.py", "def high(text): return text.upper()\n")
   w.go("forget()")
   assert "Speak high" in w.past("first") and len(w.asked) == 1
   w.go("await skill('tone')")
   assert "no person said yes" in w.go("=false") and len(w.asked) == 2 and "skill tone" not in w.heap.furb.kits
-  for step in "await skill('tone', False)", "forget()": w.go(step)
-  assert "Speak high" not in w.past() and "def low" not in w.past()
 
 def heavy(w):
   """Skills that take over 30,000 tokens together go off at the next start, the largest first, and so does one whose file is gone. The agent reads which"""
