@@ -293,7 +293,7 @@ def full(world):
   """At the limit of all it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted."""
   w = world(a="limit 3600", b="limit 6")
   one = w.ask().comes("until")
-  holds("a: " in one.waits and "b: " in one.waits and one.last("until") < time.time() + 8, one.rows)
+  holds(all(name + " is at its " in one.waits for name in "ab") and " until " in one.waits and one.last("until") < time.time() + 8, one.rows)
   one.done()
   holds(one.by == "b", one.text)
   w = world(a="limit 3600\npause 1 | limit 1800\nlimit 3600")
@@ -312,10 +312,10 @@ def cut(world):
   """What broke off before its first line is asked again, and what ran is never written twice."""
   w = world(a='thinks x | cut\nstatus 503 overloaded\ntorn\ntext x = 1\\ny | cut')
   one = w.ask().done("cut", 30)
-  holds(one.text == "x = 1\n" and len(w.asked()) == 4 and "No reply from a since" in one.waits, one.rows)
+  holds(one.text == "x = 1\n" and len(w.asked()) == 4 and "a is not answering (since" in one.waits and "overloaded" not in one.waits, one.rows)
   w = world(a="status 000 no network\n\nstatus 413 x")
   one = w.done()
-  holds("No network to" in one.waits, "nobody hears that the network is gone:", one.rows)
+  holds("answer (since" in one.waits, "nobody hears that the network is gone:", one.rows)
   one.process.wait(20)
   holds(not w.ask().done("too long").last("used")["was"], "a try that failed names another model")
 
@@ -360,7 +360,7 @@ def hangs(world):
   w.puts("a", "pause 60\n" + "stray | " * (not own) + "pause 5 | text x = 1\\n")
   for one in w.done(quiet=1, stall=7 if own else 99), world(a="text x = 1\\ny | pause 60").ask(quiet=1).done("cut: no word for 2 seconds"):
     holds("No word from a" in one.waits and one.text == "x = 1\n", one.rows)
-  for script, code, name in ("pause 60", "here = lambda: os.path.exists('../net')", "net"), ("pause 60", "x = 0", "home/providers/again.json"), ("status 503 busy", "min = lambda *of: 60 if 60 in of else min(of)", "home/providers/again.json"):
+  for script, code, name in ("pause 60", "here = lambda: (1, os.path.exists('../net'))", "net"), ("pause 60", "x = 0", "home/providers/again.json"), ("status 503 busy", "min = lambda *of: 60 if 60 in of else min(of)", "home/providers/again.json"):
     w = world(a=script)
     one = w.ask(code="import os, ask; ask.%s; ask.main()" % code, quiet=1).until(lambda one: one.waits)
     w.puts(name)  # another network, or his press
@@ -377,7 +377,7 @@ def signed_out(world):
   """It waits with what to do, and each agent goes on once he signed in."""
   w = world(a=OUT * 9)
   both = [w.ask(name, code="import common; common.min = max; import ask; ask.main()").comes("waits") for name in "ab"]  # so it looks again in 600 seconds
-  holds(all(re.match("/login %s a[.] a: ." % w.of, one.waits) for one in both), both[0].rows)
+  holds(all(re.match("/login %s a[.] a(:| is) ." % w.of, one.waits) for one in both), both[0].rows)
   w.puts("a")
   w.runs("login", w.of, "a", said="good\n" if w.of == "quill" else "sk-a\n") if w.of in ("quill", "desk") else w.knows("a", signed=time.time())  # the others sign in by a page
   for one in both: one.done()
@@ -404,7 +404,7 @@ def all_out(world):
   w = world(a=OUT * 9, b=OUT * 9)
   one = w.ask().until(lambda _: len(w.asked()) > 3)
   time.sleep(0.5)
-  holds(one.last("waits").startswith("/login %s a. a: " % w.of) and "b: " in one.last("waits") and one.waits.count("goes on") == 1, one.rows)
+  holds(re.match("/login %s a[.] a(:| is) .*; b(:| is) " % w.of, one.last("waits")) and one.waits.count("goes on") == 1, one.rows)
   w.puts("b")
   w.knows("b", signed=time.time())
   holds(one.done().by == "b", one.rows)
@@ -451,26 +451,6 @@ def in_prose(world):
   holds(w.done().text == "say('It is done.\\nAll of \"it\" holds.')\n", w.replies[-1].text)
 
 
-@play()
-def missed(world):
-  """A past that its maker had to hold and did not find is told, with what is paid again. A cause that furb knows says nothing: a rest, a cut, another effort or another account."""
-  w = world(a="", b="")
-  def lost(why, model="", **settings):
-    w.goes_on(w.done())
-    if why == "rest":
-      for folder, _, names in os.walk(w.at + "/home/providers/said"): [os.utime(os.path.join(folder, name), (9, 9)) for name in names]
-    if why == "cut": w.history = [["@ada", "Go"], ["past", "It went on"], ["turn", "9"]]
-    os.remove(w.at + "/asked")
-    said = w.done(model=model, **settings).waits
-    w.settings["accounts"].sort(key=lambda one: one["name"])
-    holds(bool(re.match(r"a had lost 10,\d\d\d tokens", said)) == (not why), why, w.replies[-1].rows)
-  lost("")
-  lost("effort", SMALL[w.of][0] + "/high")
-  lost("account", accounts=w.settings["accounts"][::-1])
-  lost("cut")
-  lost("rest")
-
-
 @play(*ALL, "chatgpt", "openai")
 def cache(world):
   """Each reply reads all that stood before from the cache, with its thoughts and with an image."""
@@ -500,6 +480,8 @@ def newer(world):
   w.puts("newer")
   used = w.done().last("used")
   holds(used["model"].endswith("-5") and used["read"] >= 0.95 * (used["read"] + used["written"] + used["new"]), used)
+  for folder, _, names in os.walk(w.at + "/home/providers/said"): [os.utime(os.path.join(folder, name), (9, 9)) for name in names]
+  holds(w.done().last("used")["model"].endswith("-6"), "a past that left the cache stays with the old one")
   w.anew("Another")
   holds(w.done("b").last("used")["model"].endswith("-6"), "a new past goes on with the old one")
 
@@ -785,7 +767,7 @@ def models(world):
   rows = {one["name"]: one for one in said["accounts"]}
   small = SMALL[w.of][0]
   holds(said["models"][small]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
-  holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (None if w.of in ("desk", "anthropic") else small), said)
+  holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (None if w.of == "desk" else small), "of two that he pays by use one is taken, or the only one is not:", said)
 
 
 @play("chatgpt")
@@ -830,7 +812,7 @@ def login(world):
   holds(said and not any("asks" in one for one in said), "a server of this machine is asked for a key:", said)
   for its, says in ("/none", " azure/NAME"), ("/late/v1", "signed in"):  # no list, and one by a key
     said = w.runs("login", "azure", said=w.url + its + "\n$ echo sk-secret\n")
-    holds("$RESOURCE" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
+    holds("your-resource" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
   said = w.runs("login", "openrouter", said="123456\n")
   holds(sum("asks" in one for one in said) == 2, "nobody says that the digits of a mail are no address:", said)
 
@@ -840,6 +822,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
   "common.py": {
     "apart": [("one.join(max(0, until - time.time()))", "one.join()")],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
+    "cut": [("PLAIN.get(status if status in PLAIN else found)", "None")],
     "disk": [("      held.update(known)\n", "")],
     "in_words": [("(usage|spend)[", "(spend)[")],
     "signed_out": [('at > known.get("signed", 0)', "True")],
@@ -850,7 +833,6 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and"),
       ("weekly = limits and", "weekly = not limits or")],
-    "at_once": [("fcntl.LOCK_EX | fcntl.LOCK_NB", "fcntl.LOCK_SH | fcntl.LOCK_NB")],
   },
   "ask.py": {
     "full": [("till() != were or ", "")],
@@ -877,23 +859,21 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("    while True:  #", "    while time.time() < t.read + t.maker.KEEPS - 50:  #"),
       ("t.kept = 0  #", "pass  #")],
     "fallback": [("digest(4, way.service, way.name, ", "digest(4, way.service, ")],
-    "missed": [("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)"), ("lost < 10000 or", "True or"),
-      ("if lost < 10000 or [kept[word]", "if lost < 10000 or False and [kept[word]"),
-      ("and self.stays(self.places[n - 1]) else {}", "else {}")],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
       ("named_in(self.turns[:n])", "()"), ('if kept.get("beside") == self.beside(n, *more) and', 'if False and')],
-    "newer": [('self.model = warm.get("model") if', "self.model = None if")],
+    "newer": [('self.model = warm.get("model") if', "self.model = None if"), ("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)")],
     "one_out": [("cold(way) and way.account.lacks(way.name)", "False")],
     "all_out": [('      lost = ""', "      pass")],
+    "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"),
       ("return re.search(\"line string|triple\", str(no))", "return False")],
     "in_prose": [("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""')],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
-    "together": [("return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)", "return None"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
+    "together": [("if self.first or", "if True or"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
       ("*[(end - 1, -1)] * bool(end), ", ""), ('code[:1] == "#" or ', ""), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
-    "models": [('says("first") or', ""),
+    "models": [('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass"), ("one.get(key)", "None")],
   },
@@ -945,7 +925,8 @@ def planted(name, file, old, new):
   with open(path, "w") as out: out.write(text.replace(old, new))
   try:
     compile(text.replace(old, new), file, "exec")  # every law sees what does not even begin, so it proves none
-    return "that place is gone: " + old if text.count(old) != 1 else None if any((judged(one, kit, folder) or "")[:9] == "Assertion" for one in PLAYS if one.startswith(name + ".")) else "nobody saw it: " + old
+    laws = [one for one in PLAYS if one.startswith(name + ".")]
+    return "no law has this name" if not laws else "that place is gone: " + old if text.count(old) != 1 else None if any((judged(one, kit, folder) or "")[:9] == "Assertion" for one in laws) else "nobody saw it: " + old
   except SyntaxError as no: return "%s: %s" % (no, new)
   finally: shutil.rmtree(at)
 

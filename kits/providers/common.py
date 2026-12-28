@@ -13,14 +13,16 @@ CLASSES = (
   ("refused", "invalid_prompt|cyber_policy|content_filter"),
   ("no network", "connect|network|socket|fetch failed|ENOTFOUND|ECONN"),
   ("busy", "timed? ?out|overload|server.error|unavailable|rate.?limit|capacity"))
+CLOCK = lambda at: time.strftime("%H:%M" if at < time.time() + 43200 else "%a %H:%M", time.localtime(at))
+PLAIN = {"limit": "at its limit", "busy": "not answering", 401: "not signed in, or its key is wrong"}  # in place of what a service says, which stands at the account
 STATUS = {**dict.fromkeys((401, 402, 403, 404), "person"), 413: "too long", **dict.fromkeys((408, 409, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529), "busy")}
 
 
 class Fault(Exception):
-  """Why a try gave no whole reply: its class, words for a person, when it is over, and for which model alone."""
-  def __init__(self, kind, why, until=0, only="all"):
+  """Why a try gave no whole reply: its class, words for a person, when it is over, for which model alone, and what the service said."""
+  def __init__(self, kind, why, until=0, only="all", said=""):
     super().__init__(why)
-    self.kind, self.until, self.only = kind, until, only
+    self.kind, self.until, self.only, self.said = kind, until, only, said
 
 
 def say(**line): print(json.dumps(line), flush=True)
@@ -53,8 +55,9 @@ def stands(*place):
 
 
 def far(who, no):
+  if isinstance(no, Fault): return no
   if isinstance(no, urllib.error.HTTPError): return refusal(no.code, no.read().decode(errors="replace"), no.headers)
-  return Fault("no network", "%s cannot be reached (%s)" % (who, getattr(no, "reason", None) or no))
+  return Fault("no network", "%s doesn't answer" % who, said=str(getattr(no, "reason", None) or no))
 
 
 def touched(path):
@@ -88,7 +91,7 @@ def classed(said, status=None, until=0):
   found = next((kind for kind, words in CLASSES if re.search(words, said, re.I | re.S)), None)
   if until and status == 429: found = "limit"
   if found in (None, "no network", "busy"): found = STATUS.get(status) or found or ("busy" if not said or (status or 0) >= 500 else "refused")
-  return Fault(found, said or "no word of why", until)
+  return Fault(found, ("credit" not in said and PLAIN.get(status if status in PLAIN else found) or said or "no word of why") + " until %s" % CLOCK(until) * (found == "limit" and until > 0), until, said=said)
 
 
 def refusal(status, body, headers={}):
@@ -233,29 +236,6 @@ def parted(read):
   """What a model reads, as what its program gave, and what somebody said, since these models take a result as data."""
   data = [row for row in read if re.fullmatch(r"(?:reply|run|bash|read|write|kit|look|furb)\d+|first|turn|past|kit .*", row[0])]
   return data, [row for row in read if row not in data]
-
-
-@contextlib.contextmanager
-def seat(account):
-  """One of the requests that an account takes at once from all sessions of this machine. A kill lets go of it."""
-  most, told = int(account.given.get("at_once") or 0), False
-  if most: os.makedirs(os.path.dirname(account.path), mode=0o700, exist_ok=True)
-  while most:
-    for n in range(most):
-      file = open("%s.%d.seat" % (account.path, n), "a")
-      try:
-        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        break
-      except BlockingIOError: file.close()
-    else:
-      if not told: say(waits="%s takes %d at once, and others came first" % (account.name, most), until=None)
-      told = True
-      time.sleep(0.2)
-      continue
-    if told: say(waits="", until=None)
-    with file: yield
-    return
-  yield
 
 
 class Door(socketserver.ThreadingTCPServer): allow_reuse_address = daemon_threads = True  # HTTPServer asks DNS for the name of this machine: 30 s on a Mac that has none

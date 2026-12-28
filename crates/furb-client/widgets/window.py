@@ -1200,7 +1200,7 @@ class Talk:
     for r in was.get("runs", ()):  # what held a reply up, and holds it no more
       went = r["name"] in runs or (a := self.acts.get(r["name"])) and a.code and not a.error  # it can be over already
       if r.get("stuck") and went and not runs.get(r["name"], {}).get("stuck") and (r["stuck"].get("turn") or me.now - r["since"] >= 2):  # where another account steps in he has to read which one is out
-        said, why_ = (r["stuck"]["why"], "") if r["stuck"].get("turn") else (f"It went on after {seconds(me.now - r['since'])}", re.sub(r"^/[\w -]+\. | /\w+$", "", r["stuck"]["why"]))
+        said, why_ = (r["stuck"]["why"], "") if r["stuck"].get("turn") else (f"It went on after {seconds(me.now - r['since'])}", re.sub(r"^/[\w -]+\. |(\. [^.]*)? /\w+$", "", r["stuck"]["why"]))
         if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text, had.more = said, why_  # it was held up again since then
         else: self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", said, sort="note", sign="done", held=r["name"], more=why_))
     for name, r in runs.items():

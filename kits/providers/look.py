@@ -4,6 +4,8 @@ import ask
 
 def here(*programs): return [one for one in programs if shutil.which(one)]
 
+def said(of, name): return ask.Account(of, {"name": name}).known().get("said")
+
 def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
 
 def account(settings, name, free=""):
@@ -17,5 +19,6 @@ def account(settings, name, free=""):
   except ValueError: sys.exit("%s is no day such as 2026-12-31, and no `none`" % free)
   if free and mine.of == "codex": sys.exit("ChatGPT itself tells furb when %s has a free reset" % name)
   mine.learns(**({"free": [end] if end else []} if free else {"full": {}, "why": "", "no": "", "shut": 0, "signed": time.time()}))
+  if mine.given not in own: own = own + [dict(one.given, of=one.of) for one in all_ if one.of == mine.of]
   if free: return {"set": {}, "says": "%s has a free reset until the end of %s, and with the order `reset` it is used up before" % (name, free) if end else "%s has no free reset" % name}
-  return {"set": {"order": "list", "accounts": sorted(own, key=lambda one: one["name"] != name)} if mine.given in own else {}, "says": "%s answers first from now on, and is tried at once" % name + ". Accounts are used in your order now, and no longer by the earliest reset" * (settings.get("order") != "list")}
+  return {"set": {"order": "list", "accounts": sorted(own, key=lambda one: one["name"] != name)}, "says": "%s answers first%s from now on, and is tried at once" % (name, (" for " + mine.of) * (name != mine.of)) + ". Accounts are used in your order now, and no longer by the earliest reset" * (settings.get("order") != "list")}

@@ -12,9 +12,9 @@
 """
 import copy, sys
 sys.dont_write_bytecode = True
-import base64, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
+import base64, contextlib, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
-from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, side_by_side, stands, tidy, touched
+from common import CLOCK, HOME, LOST, Account, Fault, changes, far, listed, load, save, say, side_by_side, stands, tidy, touched
 
 FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
@@ -22,7 +22,6 @@ START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newe
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
 PROSE = re.compile(r"([A-Z][\w']*,? [\w'`].*[.:!])\s*$|([A-Z][\w']*,? [\w'`].*?[.:!`])(?=(?:await|async|import|from|for|if|with|def|pass)\b|[A-Za-z_]\w* ?=|[A-Za-z_][\w.]*\()")  # a sentence above the program with no line end behind it
-CLOCK = lambda at: time.strftime("%H:%M" if at < time.time() + 43200 else "%a %H:%M", time.localtime(at))
 
 
 MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, and what furb tells of it
@@ -141,11 +140,8 @@ class Try:
     """Of agents that begin alike and find nothing in the cache, one writes what they share, and the others ask once it was heard."""
     waited = False
     while not self.warm() and (place := next((one for one in self.shared if not self.stays(one)), None)):
-      os.makedirs(os.path.dirname(place), mode=0o700, exist_ok=True)
-      self.first = open(place + ".first", "a")
-      try: return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)
-      except BlockingIOError: self.first = None
-      if time.time() > self.since + self.settings["quiet"] or os.path.exists(stands("down", self.way.service)): return
+      self.first = alone(place + ".first")
+      if self.first or time.time() > self.since + self.settings["quiet"] or os.path.exists(stands("down", self.way.service)): return
       waited = True
       time.sleep(0.2)
     return waited
@@ -156,14 +152,6 @@ class Try:
       with changes(place, {}) as kept: kept.update({"model": self.used.get("model"), **kept, "account": self.account.name})
       os.utime(place, (self.read, self.read))
     if self.first: self.first.close()
-
-  def missed(self):
-    """Words for a past that its maker should hold and did not find: the same account, model and effort, the same bytes, and in time."""
-    n = len(self.turns) - 1
-    kept = self.before(n, *getattr(self, "context", ())) if n and self.maker.KEEPS and self.stays(self.places[n - 1]) else {}
-    lost = kept.get("held", 0) - self.used.get("read", 0)
-    if lost < 10000 or [kept[word] for word in ("account", "model", "effort")] != [self.account.name, self.used.get("model"), self.effort]: return ""
-    return "%s had lost %s tokens of this past before their time, for no cause that furb knows, and they are paid once more" % (self.account.name, format(lost, ","))
 
   def before(self, n, *more):
     """What the model thought before its words in turn n. It holds only behind the same images. `by` is the account that thought it, and `account` the one that has this past in its cache by now."""
@@ -263,6 +251,24 @@ def here():
   return at, touched(stands("again"))
 
 
+def alone(path):
+  """This file while no other process holds it, else None. A kill lets go of it."""
+  os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+  file = open(path, "a")
+  try: return fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB) or file
+  except BlockingIOError: file.close()
+
+
+def seat(account):
+  """One of the requests that an account takes at once from all sessions of this machine."""
+  most = int(account.given.get("at_once") or 0)
+  while most:
+    if file := next(filter(None, (alone("%s.%d.seat" % (account.path, n)) for n in range(most))), None): return file
+    tells("%s takes %d at once, and others came first" % (account.name, most))
+    time.sleep(0.2)
+  return contextlib.nullcontext()
+
+
 def patient(t):
   """Each line that comes. A silence is told, and is a fault once nothing at all came for `stall`, at the start for 4 times `quiet`, or no word for 6 times `stall`: a thought that nobody shows looks the same. A silent link is dead too once here() says something else."""
   box, told, quiet, stall = queue.Queue(), False, t.settings["quiet"], t.settings["stall"]
@@ -294,10 +300,10 @@ def patient(t):
 
 def listen(t, program):
   """Say one reply as it comes, or raise why it did not."""
-  ended, over, down = False, threading.Event(), stands("down", t.way.service)
+  ended, over = False, threading.Event()
 
   def ends():
-    tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "effort": t.effort, "held": sum(t.used.get(word, 0) for word in ("read", "written", "new")), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
+    tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
     say(used=t.cost())
     t.kept = 0  # told, so the next reply tells only what comes later
     say(done="")
@@ -305,7 +311,7 @@ def listen(t, program):
   try:
     for line in patient(t):
       try: event = json.loads(line)
-      except ValueError: raise Fault("cut", "a line of the reply came torn")
+      except ValueError: raise Fault("cut", "a part of the reply was lost")
       for what, value in t.maker.hear(t, event):
         t.spoke = time.time()
         if ended: break
@@ -319,9 +325,9 @@ def listen(t, program):
           t.used.update(value)
           say(used=t.cost())
           if not t.heard:
-            t.heard, missed = True, t.missed()
-            tidy(lambda: t.account.answers(t.since, t.name), lambda: os.path.exists(down) and os.remove(down), t.shares)
-            tells(missed, **{"turn": True} if missed else {})  # with "" the wait is over
+            t.heard = True
+            tidy(lambda: t.account.answers(t.since, t.name), t.shares)
+            tells("")
             if t.maker.KEEPS and t.settings["keep"]: threading.Thread(target=keeps, args=(t, None, over), daemon=True).start()
         elif what == "end": program.add("", last=True)
         if what == "end" or program.over == "made up":
@@ -329,7 +335,7 @@ def listen(t, program):
           over.set()
           ends()
       if program.over == "made up": return
-    if not ended: raise Fault("cut", "%s left before the end" % t.account.name)
+    if not ended: raise Fault("cut", "the reply broke off")
   except Exception:
     if not ended: raise
   finally:
@@ -373,6 +379,9 @@ def wait(why, until, sooner, **more):
     time.sleep(0.5)
 
 
+def so(name, why): return "%s%s %s" % (name, " is" if re.match("(at|not) ", why) else ":", why)
+
+
 def helps(account, why):
   """The command that a person presses when only he can bring it back."""
   return "/kits" if why.startswith("the kit ") else "/model" if re.search("has no effort|no model|selected model|tokens there", why) else "/login %s %s" % (account.of, account.name)
@@ -401,18 +410,18 @@ def main():
       were = till()
       ends, whys, does = [end for end in were if end > time.time()], {}, "/login" if named(ask["model"])[1] else "/kits"
       for one in reversed(all_):
-        why = one.account.out[2] or one.account.known().get("why") or "nobody is signed in"
+        why = one.account.out[2] or one.account.known().get("why") or "not signed in"
         his, why = "" if one.account.ends(one.name) > time.time() else helps(one.account, why), re.sub(r"[.,]? /login( [\w.-]+){0,2}$", "", why)
-        whys[one.account.name], does = "%s: %s%s" % (one.account.name, why, ", " + his if his and ends else ""), his or does
+        whys[one.account.name], does = so(one.account.name, why) + (", " + his if his and ends else ""), his or does
       why = "; ".join(reversed(whys.values())) or "No %s answers for %s" % ("account" if named(ask["model"])[1] else "kit that is on", ask["model"])
-      wait(why if ends else "%s. %s" % (does, why), min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in all_), **{"down": round(min(ends) / 600) * 600} if ends else {})
+      wait(why + ". Go on now by /model" if ends else "%s. %s" % (does, why), min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in all_), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
     program, t = Program(), Try(ask, way)
     t.at = here()
     try:
       if t.waits(): continue  # its past is in the cache now, of the account that asked first
-      if lost and before is not way: tells("%s goes on with %s. %s: %s" % (way.account.name, way.model, before.account.name, lost), turn=True)
+      if lost and before is not way: tells("%s goes on with %s. %s" % (way.account.name, way.model, so(before.account.name, lost)), turn=True)
       before, t.kept = way, kept
       efforts = (listed(way.service).get(way.name) or {}).get("efforts")
       if way.effort and efforts and way.effort not in efforts: raise Fault("person", "%s has no effort %s. There are: %s" % (way.name, way.effort, ", ".join(efforts)))
@@ -422,8 +431,8 @@ def main():
     except urllib.error.HTTPError as answer:
       no = t.maker.refuses(t, answer.code, answer.read().decode(errors="replace"), answer.headers)
       if no is None: continue
-    except Fault as fault: no = fault
-    except LOST as fault: no = far(way.account.name, fault)
+    except (Fault, *LOST) as fault: no = far(way.service, fault)
+    way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
     if program.text or no.kind in FINAL:
@@ -439,8 +448,8 @@ def main():
     known = load(path)
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one moment for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
-    gone = "No network to " + way.service if no.kind == "no network" else "No reply from " + way.account.name
-    if here() == t.at: wait("%s since %s: %s. /ask_again" % (gone, CLOCK(since), str(no).rstrip(".")), until, lambda: time.time() >= until or here() != t.at, down=round(since))
+    gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(way.account.name, str(no))
+    if here() == t.at: wait("%s (since %s). /ask_again" % (gone, CLOCK(since)), until, lambda: time.time() >= until or here() != t.at, down=round(since))
     if here() != t.at: tells("")
 
 
@@ -463,7 +472,9 @@ def models():
     own, all_ = accounts(service, settings), {}
     for account in own:
       try: all_.update(maker(service).models(account, settings))
-      except (Fault, ValueError, KeyError, *LOST) as no: account.out = 1, time.time(), str(no if isinstance(no, Fault) else far(account.name, no))
+      except (Fault, ValueError, KeyError, *LOST) as no:
+        account.out = 1, time.time(), str(no := far(account.name, no))
+        account.learns(said=no.said)
     if settings["order"] != "list": own.sort(key=Account.lost)
     down = load(stands("down", service))
     down = "no reply since %s" % CLOCK(down["since"]) if time.time() - down.get("last", 0) < 90 else None
@@ -485,7 +496,7 @@ def models():
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
-  first = says("first") or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local")), None)
+  first = says("first") or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local")), able[0] if len(able) == 1 else None)  # of several that he pays by use he picks one
   cheap = says("cheap", able) or first
   say(first=first, names={"cheap": cheap} if cheap else {}, models=told, accounts=sorted(rows, key=lambda row: services.index(row["of"])))
 
@@ -502,7 +513,7 @@ def login(service, name=""):
   try:
     given = {"name": name, "of": service, "off": True} if out else maker(service).login(name, Account(service, known), settings)
     found = out or maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)  # a key that is refused is no sign-in
-  except (Fault, *LOST) as no: return say(done=str(no if isinstance(no, Fault) else far(service, no)))
+  except (Fault, *LOST) as no: return say(done=": ".join(filter(None, (str(no := far(service, no)), no.said))))
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != settings["accounts"]: say(set={"accounts": own + others})
   for place in known.values() if out else ():

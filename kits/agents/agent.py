@@ -112,7 +112,7 @@ def _with(kind, name="", *_):
 
 async def _late():
   """A command that runs long is told once, and an agent that nobody needs any more ends."""
-  told, sent, quiet, step = [], me.sent, 0, max(60, min(900, settings["rest"] or 900))
+  told, sent, quiet, step = [], me.sent, 0, max(5, min(900, settings["rest"] or 900))
   while await _more.wait():
     await asyncio.sleep(step)
     runs = [a for a in calls.values() if a.program and a.id[:4] == "bash" and not a.done()]

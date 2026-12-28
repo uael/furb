@@ -1,28 +1,39 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
 KNOWN = [["codex", "Your ChatGPT plan, with its limits shown"], ["chatgpt", "The same plan, if codex doesn't work for you"], ["anthropic", "Claude with an Anthropic API key, billed by use"], ["openrouter", "Many providers with one account, billed by use"]]
 WIDE = 24
-wide = lambda name: (f"{name:<11}", "fills")
+wide = lambda name: (f"{name:<12}", "fills")
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 outside = lambda: {name: OUTSIDE[name] for name in look("providers", "here", *OUTSIDE, every=60) or [] if OUTSIDE[name][1] not in me.kits}
 services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if any(a["of"] == of and not a.get("why") for a in me.accounts) else f"Your {OUTSIDE[of][0]}, not signed in yet" if of in OUTSIDE else "not signed in yet"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in dict(KNOWN) and of != "local"]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs"}  # what tells no limits
+NO_LIMIT = {"billed by use": "no limit, each reply is billed"}
+
+def ways(begins):
+  """Each way to sign in, for begins(service)."""
+  def types(): keys.on = ""; one("Input").type("type", "/login ")
+  return [*[item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, about in services()], item("at", [wide("another"), ("Any other service with an API key", "faint")], does=[("enter", "type its name", types)])]
+@draws("no model")
+def _(below): return [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))]
 
 class Accounts(Sheet):
   title, empty, doing = "Accounts, used in this order", "No account yet", None  # doing: the sign-in that runs
   def rows(self):
     if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*[text(one) for one in ((d.page and d.says if self.field else d.says, "dim"), (d.page, "link", "link " + d.page)) if one[0]], ""])]
     made, own = [], serves()
+    able = ables()
+    kin = next((a["of"] for a in able if a["name"] == own), "")
+    then_ = next((a["name"] for a in able if a["of"] == kin and a["name"] != own and not a.get("why")), "")
     for a in his():
-      made.append(item("", [(a["name"], "bold"), ("  " + a["of"] * (a["of"] != a["name"]) + "  " + a.get("who", ""), "faint")], ("in use here", "good") if a["name"] == own else ""))
-      does, name = [*[("enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"]))] * (a["of"] != "local"), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a)))], f"{a['of']} {a['name']}"
-      if (why := a.get("why")) or not a["limits"]: made.append(item(name, (why or QUIET.get(a["of"], "limits unknown"), "warn" if why else "faint"), (f"back at {clock(a['until'])}" if a.get("until") else "", "bold"), does))
+      made.append(item("", [(a["name"], "bold"), ("  " + a["of"] * (a["of"] != a["name"]) + "  " + a.get("who", ""), "faint")], ("in use here", "good") if a["name"] == own else ("next", "dim") if a["name"] == then_ else ""))
+      name = f"{a['of']} {a['name']}"
+      does = [] if a["of"] == "local" else [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a)))]
+      if (why := a.get("why")) or not a["limits"]: made.append(item(name, (why or QUIET.get(a["of"], NO_LIMIT.get(a.get("who"), "limits unknown")), "warn" if why else "faint"), (f"back at {clock(a['until'])}" if a.get("until") else "", "bold"), does, [text((said, "faint"))] if why and (said := look("providers", "said", a["of"], a["name"])) and said not in why else None))
       for limit, share, until in a["limits"]:
         full, look_ = round(min(share, 1) * WIDE), "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
         if limit == "free reset": made.append(item(f"{name} {limit}", [wide(limit), (f"until {clock(until)}", "good")], does=does)); continue
         made.append(item(f"{name} {limit}", [wide(limit), ("━" * full, look_), ("━" * (WIDE - full), "line"), (f" {share:>4.0%} used", look_)], (f"new at {clock(until)}" if until else "", "faint"), does))
-    return [*made, item("", ("Sign in", "bold")), *[item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: self.adds(name))]) for name, about in services()],
-      item("at", ("Any other service with an API key: type /login and its name", "faint"))]
+    return [*made, item("", ("Sign in", "bold")), *ways(self.adds)]
   def adds(self, service):
     if any(a["of"] == service and not a.get("why") for a in me.accounts): self.asks("A name for the account beside yours", lambda name: self.begins(service, name.strip()), text="")
     else: self.begins(service)
@@ -39,7 +50,7 @@ class Accounts(Sheet):
     if self.doing is not d: return
     self.doing = self.field = None
     seen.clear()
-    self.at = "at " + d.at.split()[0] if d and why else ""  # enter tries it again
+    self.at = "" if not d else "at " + d.at.split()[0] if why else d.at if " " in d.at else f"{d.at} {d.at}"  # enter tries it again, or chooses its model
     notice(value or f"not signed in: {why}", "good" if value else "bad", 30)
   def types(self, said):
     if not said.strip(): raise ValueError("nothing is typed, and esc gives the sign-in up")
@@ -49,6 +60,17 @@ class Accounts(Sheet):
     d, self.doing, self.field = self.doing, None, None
     if d and d.key: send("types", "", of=d.key, text="")
   def ends(self): self.leaves() if self.doing else super().ends()
+
+def ables(): return [a for a in his() if a["of"] != "local" and (a.get("until") or not a.get("why"))]
+def use(name, side=False):
+  """What enter on an account does, and a press on its name at the side."""
+  a = next((a for a in his() if a["name"] == name), None)
+  if a and "/login" in (a.get("why") or ""): return "sign in", lambda: order(f"/login {a['of']} {name}")
+  if a not in ables() or side and name == serves(): return "see all accounts", lambda: show_view("Accounts")
+  if sum(b["of"] == a["of"] for b in ables()) > 1: return "use it first", lambda: run("await first_account({name})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Use {name} first", name=name)
+  now = view.talk.state.get("model", "").partition("/")[0]
+  return "choose its model", lambda: show_view("Model", at=min((m["name"] for m in given("models", 10) or [] if m.get("by") == name), key=lambda n: (n != now, n == "cheap"), default=""))
+press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name: use(name, True)[1]())
 
 @press("takes", tip="click to read what it can do")
 def takes(kit):
@@ -78,7 +100,7 @@ def _(below, a, wide):
   if a not in his(): return
   why = a.get("why") or ""
   if "/login" in why: return text(("not signed in", "warn"), right=("  /login", "accent") if wide >= 21 else None, on=f"orders /login {a['of']} {a['name']}", cut=True)
-  if not a["limits"] and (why or a.get("who") not in (None, "", "billed by use")): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else ("limits unknown", "faint"), cut=True)
+  if not a["limits"] and (why or a.get("who") and (a["who"] not in NO_LIMIT or a["name"] != serves())): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else ("billed by use" if a["who"] in NO_LIMIT else "limits unknown", "faint"), cut=True)
 
 @on("signs")
 def _(x):

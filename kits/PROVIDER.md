@@ -38,7 +38,7 @@ In `waits`:
 
 - Give the reason alone. The window adds whether furb goes on by itself or waits for the user.
 - If only the user can help, begin with the command for it, such as `/login codex a. `.
-- A command at the end, such as ` /ask_again`, can be clicked too.
+- A command at the end, such as ` /ask_again`, can be clicked too. A click takes each word behind a command for its argument, up to a comma or full stop.
 - Add `"turn": true` while nothing is wrong yet, so that a script waits on.
 
 The class is `cut` when the service left in the middle: what ran stays, and the agent is asked again. It is `too long` for the context, `too much` for the reply, and `refused` after a safety check: furb asks once more, then the user decides. Nothing else ends a reply. **The program itself waits** for a limit, a busy server, a lost network or a missing sign-in.

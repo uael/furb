@@ -125,8 +125,9 @@ send Hello
 see it says from the shell'''
 
 [accounts]
-login = '''engine window 9 | He signs in by /login, sees why it failed when it does, and has the models at once. /logout signs out
+login = '''engine window 9 | He signs in by /login, sees why it failed when it does, and his first message is answered. /logout signs out
 try home
+$ sed -i.old /^model/d ../h/furb.toml
 open
 send /login quill
 see Sign in to Quill on this page
@@ -156,14 +157,14 @@ try home 'a=limit 3600' 'b=text await bash("echo x >> ran")\nsay("once")\n'
 say Go
 see once
 holds test $(wc -l < ran) = 1'''
-order = '''engine real 9 | A new order moves the talk under way, one command puts an account first, and a folder can have its own order
+order = '''engine real 9 | A new order moves the talk under way, and a folder can have its own order
 try home 'a=text say("the first")\n' b=
 say Go
 see the first
 try home 'b=text say("the other")\n' a=
 say Again
 see the other'''
-first = '''engine window 9 | One command puts an account first and tries it at once, and says until when it has a free reset, which is then used up before. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
+first = '''engine window 9 | One press puts an account first and tries it at once, and a command says until when it has a free reset, which is then used up before. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
 try home 'a=limit 3600\ntext say("a again")\n' 'b=text say("b goes on")\n'
 go
 see/9 b goes on
@@ -172,9 +173,9 @@ see used in this order
 see/15 100%
 see back at
 see new at
-key esc
-send /first_account a
+key enter
 see/9 a answers first
+key esc
 send More
 see/9 a again
 send /first_account a free=2099-12-31
@@ -184,7 +185,7 @@ name free reset\s+(until \d.*)'''
 lifted = '''engine real 9 | A limit that he lifted by hand is seen within seconds
 try home 'a=limit 3600\ntext say("lifted")\n'
 say Go
-state a: at its
+state a is at its
 wait 11
 say Again
 see lifted'''
@@ -209,8 +210,8 @@ see Your ChatGPT plan'''
 full = '''engine real 9 | When all are full he reads which one opens when, and the work goes on by itself then
 try home 'a=limit 3600' 'b=limit 6\ntext say("open again")\n'
 say Go
-state a: at its
-state b: at its
+state a is at its
+state b is at its
 see open again'''
 unused = '''engine count 9 | The account whose limit or free reset would end unused goes first, and he sees who still has a reset
 try unused
@@ -230,7 +231,7 @@ send Also
 see the second
 once goes on with
 send More
-see/20 Waiting for you: /login quill a. a: expired
+see/20 Waiting for you: /login quill a. a is not signed in
 see Stuck
 gone not asked yet
 size 70x40
@@ -856,8 +857,8 @@ try home "private=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | hea
 go 140x42
 see/40 furb tries again at
 press and nothing is lost
-see private: at its
-see b: at its
+see private is at its
+see b is at its
 name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
 gone stuck
 size 120x42
@@ -870,7 +871,7 @@ window 1
 name payments\s+(\w{3} \d\d:\d\d)\s
 size 70x42
 see furb tries again at
-see b: at its'''
+see b is at its'''
 asks-now = '''engine window 9 | A model that is silent, or out of reach, has a press beside the reason that asks it again at once
 try home 'a=pause 60\ntext say("now it answers")\n'
 set kits.providers.quiet 6
@@ -929,8 +930,8 @@ begin two
 in two: say Also
 window 1
 send Go
-see furb tries again in
-see from a since
+press furb tries again in
+see a is not answering (since
 gone not asked yet
 see/40 It went on after'''
 
@@ -5055,7 +5056,7 @@ try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it go
 go
 see/20 furb tries again
 press furb tries again
-see No network
+see doesn't answer
 see/30 and on it goes'''
 safety = '''engine window 9 | What a safety check refuses goes out once more. Refused again he and an agent that asked read why and what each can do, also after a word that changes nothing
 try home 'a=refused\ntext say("another way")\ntext await consult(str, "Which door?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\nrefused\nrefused\nrefused\ntext say("a fifth time")'
@@ -5973,7 +5974,7 @@ say three
 holds/30 grep three done
 wait 2
 say four
-state/30 /login quill a. a: invalid bearer token
+state/30 /login quill a. a is not signed in
 holds test "$(tr '\n' ' ' < done)" = "one two three "'''
 none = '''choose real 9 | /away begins a task that asks nobody: each choice takes what is recommended, also the one that stands open, and he reads which ones
 model v = await choose("Which size?", $WAYS)\nsay("then " + v)
@@ -7220,7 +7221,7 @@ try home "a=limit 3600\ntext say(\"a again\")\ntext say(\"a once more\")\n$(yes 
 go 150x60
 see b goes on
 see b goes on with
-see a: at its limit until
+see a is at its limit until
 gone It went on after
 see Accounts resets used
 see 100%
@@ -7251,7 +7252,7 @@ gone used in this order
 send And now?
 see furb tries again at
 press furb tries again at
-see a: invalid bearer token
+see a is not signed in, or its key is wrong
 # An account whose sign-in is over is one row at the side, whatever its limits were
 see a not signed in /login'''
 trouble = '''dx window 4 | What he types wrongly is refused with what would be right and stays in his field, and a model that nobody answers for says what to do
@@ -7968,9 +7969,9 @@ see two cannot go on since
 see 1 stuck 1 unread
 see a not signed in /login
 send And you
-see Waiting for you: /login quill a. a: invalid bearer token
+see Waiting for you: /login quill a. a is not signed in, or its key is wrong
 see two, How furb works
-once invalid bearer token
+once or its key is wrong
 press another model for all
 see Another model for 2 sessions
 key esc

@@ -132,7 +132,7 @@ def hear(t, event):
   if event.get("error"): raise refusal(500, json.dumps(event))
   if event.get("over"):
     if t.why == "length": raise Fault("too much", LONG)
-    if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the host left before the end" if t.why is None else "it stopped: %s" % t.why)
+    if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the reply broke off" if t.why is None else "it stopped: %s" % t.why)
     if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
     elif t.calls and not t.opened: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"
     if t.details: yield "thought", {"id": t.id, "details": t.details}
@@ -251,5 +251,5 @@ def login(name, account, settings):
   if not given.get("url") and (not url or "$" in url):
     one = {} if url else provider(service)
     url, page = url or (one.get("api") or "").replace("/anthropic", ""), page or re.sub("^https://", "", one.get("doc") or "")
-    given["url"] = url if re.fullmatch(r"https://[^$\s]+", url) else answers("The address of %s, such as %s" % (service, url or "https://$HOST/v1"))
+    given["url"] = url if re.fullmatch(r"https://[^$\s]+", url) else answers("The address of %s, such as %s" % (service, re.sub(r"\$(\w+)", lambda at: "your-" + at[1].lower(), url) or "https://api.example.com/v1"))
   return keyed(given, page)

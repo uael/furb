@@ -305,7 +305,7 @@ def _(below, wide):
     share, hour = most[1], opens_(most)
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
     return text(*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], line), w=line), text(*ends_(most, hour), end="right", grow=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used", "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(most, says)) for name, most, says in those], "")
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used", "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(most, says), on=f"account {name}") for name, most, says in those], "")
 @draws("side")
 def _(below):
   if not (wide := breadth()): return None
