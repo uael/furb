@@ -86,8 +86,6 @@ Every command runs in a process of its own, so it goes on when furb stops. You c
 
 If a program fails halfway, what it did so far stays done, as with any script. The model reads the error and carries on from there.
 
-You can write while it works. The model reads your message right away, while its commands keep running. Esc twice stops everything. Files that it already changed stay changed, and `git diff` shows them.
-
 When the context fills up, the model writes down what to keep. Its variables stay, and it can search the rest.
 
 ## Scripts and servers

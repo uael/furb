@@ -22,12 +22,10 @@
 
 ## Hold the direction until all criteria hold
 
-- What is red, then what he meets first, and nothing new of later.
 - A judge of images gets the names of the files by code that fails at none.
 - A check that only reads files plays on what is committed and never in the tree, which holds the open edits of others: `git clone -q --shared . $TMPDIR/docs-try`, copy your files in, play it there, and delete it.
-- The candidate is one commit, and what judges it plays at GitHub by its hash, so nobody holds still for it (85; a stop of all commits before the end 30).
+- The candidate is one commit, and what judges it plays at GitHub by its hash, so nobody holds still for it.
 - Before you tell a person a number of another owner, play it on the session that he uses: 2 to 8 s were over 60 s an hour later. With a share say what the whole is.
-- Of many rows that a reader found, seek the one cause and send that, with the rows as examples.
 - A wish that became a rule of a skill is half done: ask in the same go which of them the product does not follow yet, with the place that has to change, and give these to builders at once.
 - A large reading: one fresh agent of the best model reads whole, on a clone, and writes each find as a record: the exact words, the line of code or text that refutes them, which of both is newer by `git log -S'WORDS'`, who acts wrongly, the new words, a weight. Code checks that each quote stands once, and applies what you take. Hold twenty against the code yourself: when more than one is weak, a second reader of another maker judges all.
 - After you put a question to a person, look at its card in his own window by `rex capture`: one with a table hid all its answers, and he met it before you did.
