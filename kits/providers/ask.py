@@ -14,7 +14,7 @@ import copy, sys
 sys.dont_write_bytecode = True
 import base64, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
-from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, stands, tidy, touched
+from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, side_by_side, stands, tidy, touched
 
 FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
@@ -90,6 +90,9 @@ def named_in(turns): return dict.fromkeys(name for _, read in turns for _, code 
 
 
 def digest(*said): return hashlib.sha256(json.dumps(said).encode()).hexdigest()[:32]
+
+
+def worth(used, price): return sum(used.get(word, 0) * one for word, one in zip(("new", "out", "read", "written"), price))
 
 
 class Try:
@@ -198,9 +201,9 @@ class Try:
   def cost(self):
     """The line `used`."""
     one, known, used = listed(self.way.service).get(self.name) or {}, self.account.known(), dict(dict.fromkeys(("read", "written", "new", "out"), 0), **self.used)
-    was, price, tokens = one.get("model"), one.get("price"), [used["new"], used["out"], used["read"], used["written"]]
+    was, price = one.get("model"), one.get("price")
     usd = used.pop("usd", None)
-    if usd is None and price and None not in price: usd = (sum(map(lambda a, b: a * b, price, tokens)) + self.kept * price[0]) / 1e6
+    if usd is None and price and None not in price: usd = (worth(used, price) + self.kept * price[0]) / 1e6
     who = known.get("who")
     keeps = self.maker.KEEPS
     return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, usd=usd, plan="key" not in self.account.given and (self.maker is not openai or self.way.service == "local") and not known.get("billed"),
@@ -343,8 +346,7 @@ def keeps(t, left, over):
     try: used = next(value for line in patient(again) for what, value in t.maker.hear(again, json.loads(line)) if what == "used")
     except (StopIteration, ValueError, Fault, *LOST) as no: return print("note: the past was not kept: %s" % no, file=sys.stderr)
     price = (listed(t.way.service).get(t.name) or {}).get("price") or [1, 5, 0.1, 1.25]
-    weight = sum(used.get(word, 0) * price[at_] for word, at_ in (("new", 0), ("read", 2), ("written", 3))) / price[0]
-    t.read, t.kept = at, t.kept + weight
+    t.read, t.kept = at, t.kept + worth(used, price) / price[0]
     if left is not None:  # the next reply tells what this cost
       tidy(lambda: os.utime(t.places[-1], (at, at)))
       with changes(agent, {}) as known: known.update({"kept": t.kept} if known.get("ask") == START else {})
@@ -377,8 +379,7 @@ def pick(all_, settings, ask, soonest):
   cold = lambda way: way.account.name != warm.get(way.model)
   listing, warm = settings["order"] == "list", {way.model: Try(ask, way).warm().get("account") for way in {way.model: way for way in all_}.values()} if len(all_) > 1 else {}
   for pause in 1800, soonest:
-    able = [way for way in all_ if way.account.ready(way.name, pause)]
-    for way in sorted(able, key=lambda way: (way.rank, cold(way) and way.account.lacks(way.name), not listing and ("key" in way.account.given, cold(way)), 0 if listing else way.account.lost())):
+    for way in sorted(all_, key=lambda way: (way.rank, cold(way) and way.account.lacks(way.name), not listing and ("key" in way.account.given, cold(way)), 0 if listing else way.account.lost())):
       if way.account.takes(way.name, pause): return way
 
 
@@ -473,12 +474,9 @@ def models():
       full = name if bare(service) else "%s/%s" % (service, name)
       if named(full)[0] != service: continue  # only another furb knows it
       able = [account for account in own if account.ready(name, 1e9)]
-      told[full] = {"efforts": one.get("efforts") or [], "takes": one.get("takes"), "reads": one.get("reads"), "model": one.get("model"), "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
+      told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model")}, "efforts": one.get("efforts") or [], "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
   services = [*dict.fromkeys([*BROUGHT, "codex", *(one.get("of", one["name"]) for one in settings["accounts"]), *openai.here()])]
-  work = [threading.Thread(target=look, args=(service,), daemon=True) for service in services]
-  for one in work: one.start()
-  until = time.time() + 15
-  for one in work: one.join(max(0, until - time.time()))
+  side_by_side(look, services, 15)
   told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # each start holds this list, so its order stays, for the cache
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]

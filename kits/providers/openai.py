@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine."""
-import hashlib, json, os, re, threading, time, urllib.parse, urllib.request
-from common import LOST, Fault, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, stream
+import hashlib, json, os, re, time, urllib.parse, urllib.request
+from common import Fault, LOST, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents. /login finds each other one at models.dev.
@@ -69,17 +69,16 @@ def servers(settings):
         break
       except NONSENSE: pass
     found[port] = {name: {"url": url, "kind": kind, "reads": reads.get(name, reads.get(None))} for name in names}
-  work = [threading.Thread(target=look, args=(port,), daemon=True) for port in settings["ports"]]
-  for one in work: one.start()
-  for one in work: one.join(3)
+  side_by_side(look, settings["ports"], 3)
   return {name: one for port in reversed(settings["ports"]) for name, one in found.get(port, {}).items()}
 
 
 def loaded(name, settings):
   """The address of a model of this machine. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
   all_ = servers(settings)
-  one = all_.get(name)
-  if not one: raise Fault("person", "%s is no model of this machine. There are: %s" % (name, ", ".join(all_)) if all_ else "no server of models answers on this machine. Start Ollama, LM Studio or llama.cpp. Looked for at the ports %s" % ", ".join(map(str, settings["ports"])))
+  if not all_: raise Fault("busy", "no server of models answers on this machine. Start Ollama, LM Studio or llama.cpp. Looked for at the ports %s" % settings["ports"])
+  if name not in all_: raise Fault("person", "%s is no model of this machine. There are: %s" % (name, ", ".join(all_)))
+  one = all_[name]
   if one["kind"] == "Ollama" and not one["reads"]:
     got(one["url"] + "/api/generate", {"model": name}, timeout=settings["stall"])
     one = servers(settings).get(name) or one
@@ -122,6 +121,13 @@ def begin(t):
   yield b'{"over": true}'
 
 
+def spent(used, read, wrote):
+  """The tokens of a reply, by the words that an API has for what was read and written."""
+  parts = used.get(read + "_details") or {}
+  kept, new = parts.get("cached_tokens") or 0, parts.get("cache_write_tokens") or 0
+  return {"read": kept, "written": new, "new": (used.get(read) or 0) - kept - new, "out": used.get(wrote) or 0}
+
+
 def hear(t, event):
   if t.hears: return (yield from t.hears(t, event))
   if event.get("error"): raise refusal(500, json.dumps(event))
@@ -129,10 +135,9 @@ def hear(t, event):
     if t.why == "length": raise Fault("too much", "it was longer than the model may write")
     if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the host left before the end" if t.why is None else "it stopped: %s" % t.why)
     if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
+    elif t.calls and not t.opened: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"
     if t.details: yield "thought", {"id": t.id, "details": t.details}
-    parts = t.counts.get("prompt_tokens_details") or {}
-    read, written = parts.get("cached_tokens") or 0, parts.get("cache_write_tokens") or 0
-    yield "used", dict({"read": read, "written": written, "new": (t.counts.get("prompt_tokens") or 0) - read - written, "out": t.counts.get("completion_tokens") or 0}, **{"usd": t.counts["cost"]} if t.counts.get("cost") is not None else {})
+    yield "used", dict(spent(t.counts, "prompt_tokens", "completion_tokens"), **{"usd": t.counts["cost"]} if t.counts.get("cost") is not None else {})
     yield "end", None
     return
   if not t.heard: yield "used", {"model": event.get("model") or t.name}
@@ -176,8 +181,7 @@ def refuses(t, status, body, headers):
     return t.way.without.add(next((what for what, word in (("summary", "summar"), ("marks", "breakpoint"), ("thought", "encrypted")) if word in body and what not in t.way.without), "responses"))
   for what, words in ("effort", "effort|reasoning value|support thinking") if t.effort else ("", "$^"), ("thought", "reasoning|thinking|signature|thought"), ("tool", "tool"):
     if status in (400, 404, 422) and what not in t.way.without and re.search(words, body): return t.way.without.add(what)
-  if no.kind != "person" or status not in (400, 401, 404): return no
-  return Fault("person", "%s answers: %s" % (where(t.account, t.settings, t.name)[0], no) if status == 404 else "%s. /login %s" % (no, t.way.service))
+  return Fault("person", "%s answers: %s" % (where(t.account, t.settings, t.name)[0], no)) if status == 404 and no.kind == "person" else no
 
 
 def provider(service, url=""):

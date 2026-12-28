@@ -63,6 +63,13 @@ def tidy(*calls):
     except Exception as no: print("note: %s: %s" % (type(no).__name__, no), file=sys.stderr)
 
 
+def side_by_side(do, each, seconds):
+  work = [threading.Thread(target=do, args=(one,), daemon=True) for one in each]
+  for one in work: one.start()
+  until = time.time() + seconds
+  for one in work: one.join(max(0, until - time.time()))
+
+
 @contextlib.contextmanager
 def locked(path):
   os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
@@ -188,7 +195,6 @@ class Account:
         known["why"] = str(no)
         if no.kind == "shut": known["shut"] = now + 86400  # each ask only adds to that
         else: known.update(parked=now, tried=now, full=dict(known.get("full") or {}, **{name if no.only != "all" else "all": max(no.until or now + 300, now + 5)}))
-
     return str(no) not in (was.get("no"), was.get("why"))
 
   def lacks(self, name):

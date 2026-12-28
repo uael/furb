@@ -724,9 +724,10 @@ def machine(world):
 
 @play("desk")
 def local(world):
-  """A model of this machine is found by itself."""
+  """A model of this machine is found by itself, also once its server comes back."""
   w = world(a="")
   holds(w.done(model="local/m", accounts=[], ports=[int(w.url.rpartition(":")[2])]).by == "a")
+  holds(w.ask(model="local/m", accounts=[], ports=[1]).comes("waits").waits.endswith(" /ask_again"), "it waits for him")
 
 
 @play("codex")
@@ -747,9 +748,10 @@ def renews(world):
 @play("desk")
 def without(world):
   """A model that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
-  w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n")
+  w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n\ncall {\"path\": 1}\nthinks hm")
   one = w.done(model="desk/m/high")
   holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 3, one.rows)
+  for _ in "ab": holds("missing" in w.done().text, "it hears nothing")
   w.settings["accounts"][0]["url"] += "/x"
   holds("/v1/x answers: " in w.ask().comes("waits").waits, "no address")
 
@@ -855,6 +857,7 @@ def login(world):
 # Each breaks one place, and the play of that name has to see it.
 FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the law
   "common.py": {
+    "apart": [("one.join(max(0, until - time.time()))", "one.join()")],
     "limit": [('full=dict(known.get("full")', 'x=dict(known.get("full")')],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
     "disk": [("tidy(lambda: save(path, known) or held.clear())", "save(path, known)"), ("      held.update(known)\n", "")],
@@ -904,8 +907,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "newer": [('self.model = warm.get("model") if', "self.model = None if")],
     "one_out": [("cold(way) and way.account.lacks(way.name)", "False")],
     "all_out": [('      lost = ""', "      pass")],
-    "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails"),
-      ("one.join(max(0, until - time.time()))", "one.join()")],
+    "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"),
       ("return re.search(\"line string|triple\", str(no))", "return False")],
     "in_prose": [("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""')],
@@ -916,7 +918,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
       ("*[(end - 1, -1)] * bool(end), ", ""), ('code[:1] == "#" or ', ""), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
     "models": [('says("first") or', ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
-      ("if named(full)[0] != service: continue", "pass"), ('one.get("takes")', "None")],
+      ("if named(full)[0] != service: continue", "pass"), ("one.get(key)", "None")],
   },
   "chatgpt.py": {
     "renews": [(' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
@@ -925,7 +927,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "own_name": [('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],
-    "by_responses": [('details.get("cache_write_tokens")', "0"), ('"marks" not in t.way.without', "False")],
+    "by_responses": [('"marks" not in t.way.without', "False")],
   },
   "anthropic.py": {
     "cache": [('{"thinking", "signature"}', '{"thinking"}')],
@@ -935,10 +937,10 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ("not looks(", "looks(")],
     "hangs": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],
-    "local": [('+ ["local"]', "+ []")],
+    "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", ')],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
-    "without": [("return t.way.without.add(what)", "break"), ("status == 404", "False")],
-    "by_responses": [('"responses" not in t.way.without', "False"), ('("summary", "summar"), ', "")],
+    "without": [("elif t.calls and", "elif t.raw and"), ("return t.way.without.add(what)", "break"), ("status == 404", "False")],
+    "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.way.without', "False"), ('("summary", "summar"), ', "")],
   },
   "look.py": {
     "first": [('"full": {}, ', "")],

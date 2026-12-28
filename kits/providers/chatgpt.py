@@ -1,7 +1,7 @@
 """The models of a ChatGPT subscription. The source of truth for each address and field of codex/<model> is the open program codex: github.com/openai/codex. That of chatgpt/<model>, whose sign-in holds a `client`, is developers.openai.com/siwc/token-sharing-open-source."""
 import base64, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request, uuid
-from openai import priced, provider
-from common import HOME, LOST, Fault, answers, by_page, got, listed, lists, load, locked, parted, proved, refusal, save, stream, touched
+from openai import priced, provider, spent
+from common import HOME, LOST, Fault, answers, by_page, got, listed, lists, load, locked, parted, proved, refusal, save, stream
 
 KEEPS = 0
 STAND_IN = os.environ.get("FURB_OPENAI_URL")
@@ -41,12 +41,10 @@ def credential(account, refused=None):
   """The sign-in that serves now. One that ended, or that OpenAI refused, is renewed by one process, and the others take what it got."""
   path, way = os.path.expanduser(place(account)), "/login %s %s" % (account.of, account.name)
   serves = lambda one: one and one["expires"] / 1000 > time.time() + 60 and one["access"] != refused
-  held = signed(path)
-  if serves(held): return held
+  if serves(held := signed(path)): return held
   if not held: raise Fault("person", "nobody is signed in to ChatGPT there. " + way)
   with locked(os.path.splitext(path)[0]):
-    held = signed(path)
-    if serves(held): return held
+    if serves(held := signed(path)): return held
     if not held.get("refresh"): raise Fault("person", "the sign-in to ChatGPT has ended. " + way)
     try: return trades(path, held.get("client"), grant_type="refresh_token", refresh_token=held["refresh"])
     except urllib.error.HTTPError as no: raise Fault("person" if no.code in (400, 401, 403) else "busy", "OpenAI does not renew the sign-in (%d). %s" % (no.code, way))
@@ -120,11 +118,8 @@ def hear(t, event):
     why = (answer.get("incomplete_details") or {}).get("reason")
     raise Fault("too much", "it was longer than the model may write") if why == "max_output_tokens" else Fault("refused", "it stopped: %s" % why)
   elif kind in ("response.completed", "response.done"):
-    used = answer.get("usage") or {}
-    details = used.get("input_tokens_details") or {}
-    read, written = details.get("cached_tokens") or 0, details.get("cache_write_tokens") or 0
     if t.beside_it: yield "text", t.beside_it
-    yield "used", {"read": read, "written": written, "new": (used.get("input_tokens") or 0) - read - written, "out": used.get("output_tokens") or 0}
+    yield "used", spent(answer.get("usage") or {}, "input_tokens", "output_tokens")
     yield "end", None
 
 
@@ -132,7 +127,7 @@ def refuses(t, status, body, headers):
   limits(t.account, headers)
   if status == 401 and not hasattr(t.way, "refused"): t.way.refused = t.held["access"]  # another process renewed it, or this one does
   elif status == 400 and "thought" not in t.way.without and re.search("encrypted|reasoning", body): t.way.without.add("thought")  # what another account thought is no use here
-  elif status == 401: return Fault("person", "OpenAI refuses the sign-in. /login %s %s" % (t.account.of, t.account.name))
+  elif status == 401: return Fault("person", "OpenAI refuses the sign-in")
   else: return refusal(status, body, headers)
 
 
@@ -212,5 +207,5 @@ def first():
 
 
 def cheap(names):
-  prices = {of: listed(of) for of in ("codex", "chatgpt")}
-  return min((name for name in names if name.partition("/")[0] in prices), key=lambda name: (prices[name.partition("/")[0]].get(name.partition("/")[2]) or {}).get("price") or [9e9])
+  prices = {of + "/" + name: one.get("price") or [9e9] for of in ("codex", "chatgpt") for name, one in listed(of).items()}
+  return min((name for name in names if name in prices), key=prices.get)
