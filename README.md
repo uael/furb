@@ -101,7 +101,7 @@ git diff | furb ask review "Find the worst problem in this change." -
 
 ## Claude
 
-Claude needs an extension, [furb-claude-cli](https://github.com/uael/furb-claude-cli), which uses the official `claude` program on your machine. If you have that program, furb offers you the kit on its first screen. It's unclear whether [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) allow this with a subscription, and Anthropic could restrict your account.
+Claude needs an extension, [furb-claude-cli](https://github.com/uael/furb-claude-cli), which uses the official `claude` program on your machine. If you have that program, furb offers it to you on its first screen. It's unclear whether [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) allow this with a subscription, and Anthropic could restrict your account.
 
 furb reads your `CLAUDE.md` and `AGENTS.md`, and the rules, skills and commands in `.claude`. It ignores hooks and permission rules, so your deny rules don't apply here.
 

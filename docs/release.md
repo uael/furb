@@ -7,22 +7,22 @@ furb is a coding agent that replies in Python. Every reply is a program, and fur
 curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
-This works on Macs with Apple silicon, on Linux with x86-64 or ARM, and on Windows with WSL 2. [Getting started](https://github.com/uael/furb/blob/main/docs/start.md) takes you through a first task. The same line updates furb, and with `-s -- --remove` after `sh` it uninstalls it.
+This works on Macs with Apple silicon, on Linux with x86-64 or ARM, and on Windows with WSL 2. [Getting started](https://github.com/uael/furb/blob/main/docs/start.md) takes you through a first task. The same line updates furb. To uninstall furb, end the line with `sh -s -- --remove`, which keeps your sessions and settings in `~/.furb`.
 
 New since 0.5.0:
 
 - `/remote` opens your sessions on your phone or on another computer, over your own Tailscale network. Both devices need [Tailscale](https://tailscale.com/download), signed in to the same account. You can send photos and files from there too.
-- `/onboard` sets up furb with you: your accounts, the model, the sidebar and your kits. You can leave it and go on later.
+- `/onboard` sets up furb with you: your accounts, the model, the sidebar and your kits, which are furb's extensions. You can leave it and go on later.
 - `/login` takes API keys from Anthropic, Azure and Amazon Bedrock. A key can also be a command that prints it, so it can stay in your password manager. `/logout` signs you out.
-- furb tells you when there is a newer release. `/update` installs it, and your running work continues.
-- There are fewer commands. `/kits` now also finds, installs and publishes kits, so `/store`, `/uninstall` and `/publish` are gone, and `/update` replaces `/upgrade` and `/reload`. The old names still work and take you to the new command.
+- furb tells you when there is a newer release. `/update` installs it together with newer versions of your kits, and your running work continues.
+- There are fewer commands to learn. `/kits` now does what `/store`, `/uninstall` and `/publish` did, and `/update` does what `/upgrade` and `/reload` did. If you type an old name, you get the new command.
 - The sidebar can stand on the left. You choose it in `/config`.
 - The kit for Claude is now called furb-claude-cli. The install line renames it for you and keeps your settings.
 
 Before you try it:
 
-- furb is young. Its developer works in it every day, but few others have tried it yet.
-- With an API key from Anthropic, `/login anthropic` is enough. A Claude subscription needs [an extension](https://github.com/uael/furb-claude-cli), and it's unclear whether Anthropic's terms allow that.
+- furb is young. Its developer uses it every day, but few others have tried it yet.
+- With an API key from Anthropic, `/login anthropic` is enough. A Claude subscription needs [a kit](https://github.com/uael/furb-claude-cli), and it's unclear whether Anthropic's terms allow that.
 - We use furb with ChatGPT, OpenRouter and Claude Code. We haven't tried it with a real API key from Anthropic, OpenAI, Azure or Amazon Bedrock yet.
 - `pip install furb` and `npm install @uael/furb` give you an older program of the same name. furb doesn't need it and doesn't read its files.
 - If furb doesn't start, run `furb repair`. It says what is wrong and fixes what it can. If that doesn't help, please [open an issue](https://github.com/uael/furb/issues).
