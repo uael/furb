@@ -10,11 +10,11 @@
 
 </div>
 
-Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can change your code, run the tests, send the change to two reviewers and wait for their answers.
+Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.
 
-<img src="docs/window.webp" width="900" alt="A session in furb. The request is to add vouchers to a small shop. The model answers with one program, whose first lines run while the rest is still coming: two files change, the tests pass, and two other agents review the change.">
+<img src="docs/window.webp" width="900" alt="A session in furb. The first request asks for the test results in the top row. The model writes a kit, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads.">
 
-*Recorded with Claude Sonnet and shown at its original speed. It took 38 seconds and cost $0.09 at list price, including the two reviewers.*
+*Recorded with Claude Sonnet. Building the row took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.*
 
 ## Install
 
@@ -31,24 +31,21 @@ Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any Ope
 
 ## What a reply looks like
 
-The request in the recording was to add vouchers to a small shop, test three edge cases and have two agents review the code. Once Sonnet had read the files, it sent this program. The edits and the long strings are cut short here:
+For the second request in the recording, "Ship for free from 50 euros instead of 60, and add a test for a mixed basket", Sonnet sent this program. The edit of the tests and two long strings are cut short here:
 
 ```python
-t = await read("shop/basket.py")
+b, t = await asyncio.gather(read("shop/basket.py"), read("tests/test_basket.py"))
+await write(b.replace("FREE_FROM = 6000", "FREE_FROM = 5000"))
 t = t.replace("...", "...")
 await write(t)
-tt = await read("tests/test_basket.py")
-await write(tt.append("..."))
-print(await bash("python3 -m unittest -v 2>&1; git diff --stat"))
-base = "Review the uncommitted change in {} ...".format(me.cwd)
-money, readable = await asyncio.gather(
-    consult(str, base + "Look only for money bugs: rounding, thresholds, ..."),
-    consult(str, base + "Look only at readability: names, docstrings, tests. ..."))
-print("MONEY:", money)
-print("READABILITY:", readable)
+r = await bash("python3 -B -m unittest 2>&1; git diff --stat; ...", ok=None, show=span())
+if "Ran 5 tests" in r and "\nOK" in r:
+    say("Orders now ship free from 50 euros, and I added a test for a mixed basket ...")
 ```
 
-Each `consult` starts another agent and returns its answer. The shop code had already changed while Sonnet was still writing the tests for it, and the tests had passed before Sonnet finished writing to the reviewers. The program then waited for both answers without another request to Sonnet. One reviewer suggested another case for a test, and Sonnet's next reply added it.
+`shop/basket.py` had already changed while Sonnet was still writing the new test. That's why the row turns red for a moment: the old test still expected 60 euros. The tests had passed before Sonnet wrote the last line, which only runs if they pass. If they had failed, Sonnet would have read their output in its next request. Here one request was enough, and it took 4.4 seconds.
+
+A program can also start other agents with `consult` and wait for their answers, for example two reviewers for the change it just made.
 
 A model with tool calls can send several at once, or chain commands in one shell line. But when the next step depends on what a file holds or what another agent says, the result goes back to the model first. In furb that result is a Python value. The program can test it with an `if`, loop over it or pass it to another agent, and the model reads only what gets printed. Variables and functions are saved too, so a later reply can use them, even after a restart.
 
@@ -76,20 +73,21 @@ On these tasks furb cost 34 to 43% less than Claude Code and Codex, and 19 to 22
 
 ## Extending furb
 
-> Keep the result of the tests in the top row of my window, and run them again by yourself after each file that you change.
+> Show my test results in the top row, and run them again after every change.
 
-There's no setting for that. Ask for it, and the model writes a kit, which is a folder with a little Python in it. The new row appears in the session you have open. This one took Sonnet two and a half minutes.
+That's the first request in the recording. furb has no setting for it, so Sonnet wrote a kit, which is a folder with a little Python in it. It took 2 minutes 25 seconds, and the row appeared in the window that was already open.
 
-<details><summary>The code that draws the row</summary>
+<details><summary>The function that draws the row</summary>
+
+`known` loads the last result, and `verdict` picks the words and the color for it.
 
 ```python
 @draws("top")
 def top(below):
-  said = look("testrow", "result", view.talk.state.get("cwd", me.folder)) or ""
-  if not said: return below()
-  wide = min(len(said) + 2, me.width // 2)
-  ink = "bad" if "FAIL" in said else "good" if "passed" in said else "warn"
-  return row(column(below(), grow=True), text(("  " + said, ink), w=wide, cut=True))
+  got = known()
+  if not got: return below()
+  words, ink = verdict(got)
+  return row(column(below(), grow=True), text(("  " + words, ink), w=len(words) + 2, on="testrow"))
 ```
 
 </details>
