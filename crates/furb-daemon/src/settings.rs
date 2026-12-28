@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLike, value};
 
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
-const OWN: [(&str, &str, &str, &str, &str, &str); 9] = [
+const OWN: [(&str, &str, &str, &str, &str, &str); 10] = [
   ("model", "Model", "model", "\"\"", "{}", "Which model a new session takes, with its effort, as opus/high. With none it is the one that Codex or another such program uses here"),
   ("names", "Names for models", "table", "{}", "{}", "Each stands for a model wherever one is named, as cheap = \"haiku\", or for the first one of a list that somebody answers now"),
   ("agents.most", "Agents that work at once", "number", "0", "{\"0\": \"no bound\"}", "One above it waits until another one has its reply. With 0 all work at once"),
@@ -18,6 +18,7 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 9] = [
   ("spare", "Folder for second copies", "text", "\"\"", "{}", "Each session is copied there while it works, as to another disk"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The list shows since when nothing came of its work"),
   ("motion", "Motion", "yes or no", "true", "{}", "A light over what works, and signs that turn. Without it nothing in the window moves by itself"),
+  ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "On which side of the talk it stands in a wide window"),
 ];
 
 /// Each setting that there is, with its default: those of furb, and those that the `kit.toml` of a kit names.

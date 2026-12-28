@@ -163,7 +163,7 @@ pub fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> { folder
 /// Reads `out` or `err` as text.
 ///
 /// Of a file larger than 1 MiB it gives the first and the last 512 KiB, with a line between them that says how much is left out and where
-/// all of it stands. A program reads [`Output::cut`] and never looks for that line.
+/// all of it stands.
 ///
 /// It never fails: a file that cannot be read gives the reason in its place, in brackets.
 pub fn output(path: &Path) -> Output { output::output(path) }

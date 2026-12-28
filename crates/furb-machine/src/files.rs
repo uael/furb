@@ -109,8 +109,6 @@ pub fn stop(note: &Path) -> io::Result<()> { fs::write(note.with_extension("stop
 ///
 /// Once this returns, the new text is on the disk. A link is followed to the file that it names, which keeps its permissions. A folder
 /// that is missing is an error: who still writes into a session that a person removed would make it anew.
-///
-/// The writes of furb in one folder take turns, also those of two sessions.
 pub fn replace(path: &Path, text: &[u8]) -> io::Result<()> { whole::replace(path, text) }
 
 /// The bytes that are free for this person on the disk of `path`.
