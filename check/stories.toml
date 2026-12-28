@@ -794,14 +794,14 @@ see All else in the file counts as it did before
 $ furb run main 'print(bad())'
 see whole'''
 kit-fails = '''core real 5 | A kit whose code fails is never told as on: the call for it ends with the fault
-file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It fails"\n
+kit bad It fails
 file ../h/kits/bad/agent.py 1/0\n
 said Hi
 $ furb run main 'print(await kit("bad"))'; true
 see the kit bad is off: File "bad", line 1, in <module>: ZeroDivisionError: division by zero
 gone bad is on'''
 kit-row = '''core real 5 | The row of a kit that is off says first which kit, the line and the kind of its fault, and the way there comes behind
-file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It fails"\n
+kit bad It fails
 file ../h/kits/bad/agent.py x = 1\ndef broken(:\n
 open 140x42
 sent Hi
@@ -1132,7 +1132,7 @@ see this once
 see yes holds
 gone failed'''
 by-kit = '''client window 9 | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer, never as a program that he ran
-file ../h/kits/low/kit.toml title = "Low"\n
+kit low
 file ../h/kits/low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
 file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
 model await bash("sh go.sh")\nsay("It went")
@@ -1960,7 +1960,7 @@ state think.py
 say Go
 state No word for 30 seconds
 holds test -s ../own/asked
-file ../h/kits/hi/kit.toml title = "Hi"\nabout = "Greets"\n
+kit hi Greets
 file ../h/kits/hi/agent.py def hi():\n  "Greets."\n
 wait 2
 $ printf 'x = "\377"' > ../own/agent.py
@@ -2351,7 +2351,7 @@ see/3 keep this
 key ctrl+u
 sent Hello'''
 itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, also while a question waits for him or a kit runs a program, and stands as he left it, with his draft, its caret and where he reads
-file ../h/kits/tried/kit.toml title = "Tried"\n
+kit tried
 file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("an old door"))\nProgram("", lambda _: None, "cat")
 model say((chr(10) * 2).join(f"row {n} of it" for n in range(150)))\nawait ask(typing.Literal["red", "blue"], "Which one?", "@people")
 go 120x40
@@ -2461,16 +2461,16 @@ raw \x1b\[\?1049l
 raw \x1b\[\?25h
 raw \x1b\[\?2004l'''
 held = '''client window 7 | Keys that came at once go in steps of a dozen, so a held one ends no window, whatever each of them costs
-file ../h/kits/tried/kit.toml title = "Tried"\n
+kit tried
 file ../h/kits/tried/window.py times = []\n@key("f9")\ndef slow():\n  """costs much"""\n  for _ in range(2000000): pass\n  times.append(0); notice(f"it went {len(times)} times")\n
 open
 see kits ▾
 key f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9
 see/40 it went 30 times'''
 fault = '''client window 7 | After a kit computed without end the window stands there again by itself, with the draft and all other kits. It says which one is off until he brings it back
-file ../h/kits/tried/kit.toml title = "Tried"\n
+kit tried
 file ../h/kits/tried/window.py @key("f9")\ndef loops():\n  """computes without end"""\n  while True: pass\n@command\ndef tries():\n  """Try it"""\n  notice("it was tried")\n
-file ../h/kits/other/kit.toml title = "Other"\n
+kit other
 file ../h/kits/other/window.py @command\ndef others():\n  """Another one"""\n  notice("the other one is there")\n
 open
 see kits ▾
@@ -2708,7 +2708,7 @@ gone old one
 menu far
 see Pause all'''
 narrow = '''client window 6 | In a narrow window each panel has the look and the order of the one at the side of a wide one
-file ../h/kits/more/kit.toml title = "More"\n
+kit more
 file ../h/kits/more/window.py @draws("hints")\ndef _(below): return [*below(), ("ctrl+space", "dictates"), ("alt+enter", "after the work")]
 open 150x40
 sent First
@@ -3298,7 +3298,7 @@ type moon
 key ctrl+n
 see What shall we do in far'''
 ends = '''core real 5 | A session that he ends leaves no command, also none of a kit, and nobody who waits for it, and a word opens it again with all that it knew
-file ../h/kits/hums/kit.toml title = "Hums"\nabout = "It hums"\n
+kit hums It hums
 file ../h/kits/hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 65", timeout=1e9)\n
 begin two
 in two: run kept = 41\nbash('touch b; sleep 77')
@@ -3796,7 +3796,7 @@ log/3 main 'heard: Now'
 holds/1 grep -L back back* | grep .
 holds/90 ! grep -L back back* | grep .'''
 beside-looks = '''core real 6 | What the kits look up for a person who has a session open goes before what they look up for all others
-file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Takes its time"\n
+kit slow Takes its time
 file ../h/kits/slow/look.py import time\ndef waits():\n  time.sleep(2)\n
 open
 sent Hello
@@ -3805,7 +3805,7 @@ window 1
 send Again
 see/5 heard: Again'''
 late-look = '''engine real 9 | What a kit looks up by itself and gets too late is no error in the talk, and it looks again with the next message
-file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Takes its time"\n
+kit slow Takes its time
 file ../h/kits/slow/look.py import time\ndef waits():\n  time.sleep(60)\n
 file ../h/kits/slow/agent.py "slow: takes its time."\n@on("say")\nasync def _asks(*_): await call("look", "slow", "waits", [])\n
 said Hello
@@ -4562,7 +4562,7 @@ see a copy of main
 sent And now'''
 copy-born = '''core real 8 | A copy made while its source still begins has the rules too, and answers
 file AGENTS.md Always whisper.\n
-file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
+kit low It waits
 file ../h/kits/low/agent.py async def slow(): await bash("sleep 3")\nFIRST = {"slow": slow}\n
 begin one
 log one 'sleep 3'
@@ -5255,7 +5255,7 @@ spends 5 request'''
 [makes-it-his]
 kit-hears = '''client window 9 | A command of a kit of his says how each program that it began for him ended: with what it printed, why it raised, or that he stopped it
 file ../h/kits/tried/window.py @command\ndef tries():\n  "Try it"\n  run("raise Refused('the door is shut')", then=lambda value, why: notice(f"one said: {why}"))\n  run("print('blue')", then=lambda value, why: notice(f"two said: {value.strip()} {why or 'and no fault'}"))\n  run("await bash('sleep 60')", then=lambda value, why: notice(f"three said: {why}"))\n
-file ../h/kits/tried/kit.toml title = "Tried"\n
+kit tried
 open 120x40
 sent Go
 send /tries
@@ -5326,7 +5326,7 @@ file hello/agent.py """hello: it greets."""\ndef greet(who):\n  return "Good day
 $ python3 -B $R/check/kit.py hello 'print(greet("Ada"))'
 see Good day, Ada'''
 part = '''client window 9 | A part of the window shows half a second after its text ends, and the draft and the caret stay
-file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
+kit tried A part of the window
 file ../h/kits/tried/window.py @draws("top")\ndef top(below): return column(below(), text("the first word"))
 open
 see the first word
@@ -5338,7 +5338,7 @@ see/2 another word
 type ft
 see/1 my draft'''
 broken = '''client window 9 | A part that is wrong, computes without end or asks to be drawn without end shows its fault in its place, and all else works
-file ../h/kits/tried/kit.toml title = "Tried"\n
+kit tried
 file ../h/kits/tried/window.py @draws("top")\ndef top(below): raise ValueError("planted")\n@draws("foot")\ndef foot(below):\n  again(0)\n  return column(below(), text("again and again"))
 open
 see planted
@@ -5355,7 +5355,7 @@ type Hello
 see enter send'''
 pi = '''client window 9 | A kit can do with the window what an extension of Pi can
 model bash("echo one")\nsay("""```hi\nred\n```""")
-file ../h/kits/hi/kit.toml title = "Hi"\n
+kit hi
 file ../h/kits/hi/window.py class Over(View):\n  def stands(self): return not keys.on\n  def draw(self): return text("hi over the input")\nclass Hi(Sheet):\n  def rows(self): return [item("one", "first of hi", does=[("enter", "greet", lambda: notice("greeted from a row"))])]\n@draws("foot")\ndef _(below): return column(below(), text("hi in the foot", lead="  "))\n@draws("inks")\ndef _(below, dark): return {**below(), "accent": "#ff00ff"}\n@draws("call bash")\ndef _(below, b): return text("hi has drawn this command")\n@draws("fence hi")\ndef _(below, said, wide): return text("hi has drawn " + said.strip())\n@key("f9")\ndef _(): notice("greeted by a key")\n@command\ndef hi():\n  """Greet."""\n  show_view("Hi")\n@menu("open")\ndef _(rest): return [["greet it", lambda: notice("greeted from the menu")]]\n@on("says")\ndef _(said):\n  if said == "hi there": notice("hi took these words"); return True
 open 100x40
 see hi over the input
@@ -5516,7 +5516,7 @@ see 90k tokens
 gone it takes a number
 holds grep -q 90000 "$FURB_HOME/furb.toml"'''
 hums = '''core real 9 | What a kit keeps running ends once he turns that kit off, also when furb began anew and nobody looked at the session since
-file ../h/kits/hums/kit.toml title = "Hums"\nabout = "It hums"\n
+kit hums It hums
 file ../h/kits/hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 64", timeout=1e9)\n
 begin two
 in two: say Hello
@@ -5541,7 +5541,7 @@ holds/30 furb sessions && ! pgrep -f "keep $FURB_HOME/"'''
 shown = '''core real 9 | A kit says of itself whether its verbs are shown from the start, he sets that for any of them, and its agent has it at once
 file ../h/kits/loud/kit.toml title = "Loud"\nabout = "It hums"\nshown = true\n
 file ../h/kits/loud/agent.py def hums(): return 1\n
-file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
+kit low It waits
 file ../h/kits/low/agent.py def rests(): return 1\n
 run print("loud", kits["loud"]["settings"]["shown"], "low", kits["low"]["settings"]["shown"])
 see loud True low False
@@ -5585,9 +5585,9 @@ see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see it had no end after 10 seconds'''
 groups = '''client window 5 | /kits says how many are on, a kit that he turns moves to the other group at once and he with it, in each window, and one with a fault stands above them with the reason
-file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It fails"\n
+kit bad It fails
 file ../h/kits/bad/window.py 1/0\n
-file ../h/kits/worse/kit.toml title = "Worse"\nabout = "It fails"\n
+kit worse It fails
 file ../h/kits/worse/agent.py 2/0\n
 open 90x40
 sent Hi
@@ -5680,7 +5680,7 @@ state quill-large/medium'''
 
 [own-tools]
 entry = '''engine real 3 | A kit that is not shown stands as one entry, and its verb works. An agent reads that verb once it asks for the kit and once anew when it changes, and other words of the kit alone tell it nothing. It is there as soon as its files stand, a change acts at once, and all of it holds after a compact and a restart, until the kit is off
-file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
+kit low It waits
 file ../h/kits/low/agent.py "low: rests a while."\ndef rests():\n  "A rest of its own."\n  return 41\n
 say Hello
 see/30 heard: Hello
@@ -5876,7 +5876,7 @@ $ touch go
 log two pushed'''
 asleep = '''core real 9 | A session that he put away works on for an agent that asks it, by its clock too, and stays away
 run 1
-file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Its start takes a while"\n
+kit slow Its start takes a while
 file ../h/kits/slow/agent.py FIRST = {"slow": lambda: asyncio.sleep(2)}\n
 begin two
 do {"do": "end", "in": "two"}
@@ -6094,7 +6094,7 @@ see/50 RED the kit bad
 see a window cannot do act
 gone the kit good'''
 repair = '''dx real 9 | A planted fault becomes a repair that runs in the open session with nobody there, and its judge stands as it was
-file ../h/kits/tally/kit.toml title = "Tally"\nabout = "It adds up"\n
+kit tally It adds up
 file ../h/kits/tally/agent.py """tally: sums."""\ndef total(rows):\n  """The sum of rows, where None counts as 0."""\n  return sum(rows)\n
 file check.py import os\nkit = {}\nexec(open(os.environ["FURB_HOME"] + "/kits/tally/agent.py").read(), kit)\nassert kit["total"]([1, None, 2]) == 3\nprint("it holds")\n
 $ shasum check.py > ../judge; python3 check.py

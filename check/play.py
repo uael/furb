@@ -18,7 +18,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   holds COMMAND         a command of a shell ends well, tried until it does. `log main TEXT` is a grep in what `furb log` says of a session
   name REGEX            the same, and $1 is its group in all later steps. It takes the first place, and a kit runs a command of its own at the start: `name (bash\\d+) bash reply` is one of a reply
   read, unread          what the model was given with its last request has TEXT, or has it not
-  file PATH TEXT, wait 1, kill daemon, kill window, kill all as a machine that goes down, kills 9 of the daemon by chance while the play goes on
+  file PATH TEXT, `kit low It waits` for the kit.toml of a kit `low`, wait 1, kill daemon, kill window, kill all as a machine that goes down, kills 9 of the daemon by chance while the play goes on
   walk 150 7            so many keys, presses, words and sizes of chance, by a seed: the window lives, and at the end it takes a word
 After `kill daemon` the link of the play starts the next one at once. `kill link` cuts that first, for what needs none, as a damaged file, until a step speaks again.
 A play of the part `days` is a day of a person, from outside alone: it names no file of furb, so it holds whatever changes inside.
