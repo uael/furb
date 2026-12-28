@@ -33,7 +33,7 @@ struct Row: View {
         if sign.icon == "folded" || sign.icon == "open" { Image(systemName: "chevron.right").font(.system(size: size * 0.75, weight: .semibold)).rotationEffect(.degrees(sign.icon == "open" ? 90 : 0)).foregroundStyle(over ? .secondary : .tertiary).frame(width: size + 2).accessibilityLabel(sign.icon!) }
         else { Sign(piece: sign).font(.system(size: size)).frame(width: size + 2) }
       }
-      Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? 1 : nil).truncationMode(.tail).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
+      Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).truncationMode(.tail).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
       Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
     }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).pad(-6, -3) } }
       .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
