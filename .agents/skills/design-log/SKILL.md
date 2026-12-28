@@ -12,8 +12,6 @@ One SQLite file for each agent. Its log holds each event that the agent heard, a
 sandbox stands in the file `heap` beside it as a cache: it can be thrown away, and the events then make it again. A text of furb, and
 a long one that crosses into a new memory, stands once in the table `text`, by its digest. Everything else derives from the log.
 
-One transcript for each agent simplifies more than any other choice: the core is one agent on one file, and the kit alone builds several.
-
 | Option | Weight | Why |
 |---|---|---|
 | **One file for each agent. One daemon serves a person, and each session is one agent** | 92 | No row, table or function of the log names an agent. An agent that nobody uses goes with its folder. A fork is a copy of a file and owes its source nothing. |
@@ -23,13 +21,13 @@ One transcript for each agent simplifies more than any other choice: the core is
 
 | Question | Taken | The strongest other |
 |---|---|---|
-| How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. A judge gave it 90, since it takes each door out of the core. It costs a process for each open ask, of 1.5 to 3.7 MB, and the key does the same work in both |
+| How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. A judge gave it 90, since it takes each door out of the core. It costs a process for each open ask, of 1.5 to 3.7 MB, and the key does the same work in both. With no key 500 kills doubled 132 words |
 | Where `ask(to=)` and `say(to=)` stand | In the engine, since `to` is an address, as `@people` is: 85 | The kit says both verbs again: 75. Two forms of one verb |
 | How a fork is made | `cp` clones the file and then its `-wal` while a read holds both still, and each key goes out (`Log::copy`): 88. Its saved memory and how it stood come along, so only one from an earlier row plays the past again | `vacuum into`: 60, since it writes the whole past again. A clone by the system call: 80, with `unsafe` and none on Linux |
 | A log of another version | It is refused by its number with what to do, and stays as it is: 90. Nobody writes code for older logs | A step that brings it up: 40. It is used once, and stays in the code for ever |
 | What `agents()` lists | Those that live, and those that have ended when asked: 85 | All, with a mark: 60. The list of a long session grows for ever in the turns of who reads it |
 
-The file carries the version of its tables (93). A furb refuses a log of any other one, which stays as it is (`VERSION` in `crates/furb-log/src/lib.rs`). Refused: to look at each start which column is missing (45), since an older furb then writes into a log that it does
+The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`). Refused: to look at each start which column is missing (45), since an older furb then writes into a log that it does
 not understand.
 
 furb writes over no file that it did not make, and deletes none that it cannot read.
@@ -60,11 +58,11 @@ Only when a run showed that no repair opens the session, a new one takes all of 
 
 That a past plays again with no difference goes before speed, also where a session that differs would still open.
 
-Until the first stable release a log from before is refused, and no code for it is written. From then on a session that one version made opens, goes on
-and plays again with no difference in each later one, and no major version ends that. The same holds for one that somebody got from another person and opens in his own furb. So each thing that a past rests on carries a version from the start. At a release a real
-session of it is kept as a file. A check opens it twice on the build that made it, and then on each newer build, under another home and another user, and no call that the log holds differs. A change that it does not survive brings the step that lifts it.
+A session that one version since 0.5.0 made opens, goes on and plays again with no difference in each later one, and no major version ends that. The same
+holds for one that somebody got from another person and opens in his own furb. So each thing that a past rests on carries a version. At a release a real session
+of it is kept as a file. A check opens it on each newer build, under another home and another user, and no call that the log holds differs. A change that it does not survive brings the step that lifts it.
 One kind of change has no such step: another interpreter that gives another value for the same program. A past that differs there stays with the interpreter that made it, so furb goes on bringing each one that a release had.
-No stable release goes out before that check opened, went on with and played again a kept session of the version before, with no difference. The command that makes a release refuses while the check is red or was not played on this build.
+The command that makes a release refuses while that check is red or was not played on this build.
 
 ## A step
 
@@ -74,9 +72,8 @@ What a program does between two awaits is thus one step. When a step runs past i
 leaves no row, and the agent hears why (`blame` in `crates/furb-daemon/src/work.rs`). The sandbox then opens again from its pages and the few events after
 them, as at each start, so the undo has no path of its own. A replay meets no event that was cut, so no limit of time enters it.
 
-A save goes to a file of its own, which is written whole beside the last one and then takes its place (92). The thread that
-serves the session wrote it into the log before (0): 6 to 9 MB for each agent, during which no command began and no end was heard, for up
-to 4.4 s on a busy machine. A second file of SQLite (70) also lets the thread go, but no sandbox can map it. A save that fails costs only
+A save goes to a file of its own, which is written whole beside the last one and then takes its place (92). Into the log (0): 6 to 9 MB
+for each agent, during which its thread heard nothing for up to 4.4 s. A second file of SQLite (70) also lets the thread go, but no sandbox can map it. A save that fails costs only
 time, so the agent goes on and the next one takes each page (85, against 40 for the end of the daemon).
 
 A sandbox maps that file, or the snapshot where nothing was saved yet (92). An agent then has for itself only the pages that it changed:
@@ -94,9 +91,8 @@ Chance comes from the id of the session, which is drawn at its birth, with the r
 two sessions draw the same. Refused: an event for each draw (70), since it costs a row and tells nothing more. The time alone (60), since
 who knows the hour knows the number.
 
-The collector of Python should run only while code of a program or of a kit does (88). Nothing holds that now: it runs at any line. It runs the
-cleanup of lost programs at any line, and that can start a call in the middle of a loop over the calls. What a program calls copies its list first.
-Refused: such copies alone (50), since the next loop forgets one. No collector (30), since the sandbox then only grows.
+The collector of Python cleans up lost programs at any line, and that can start a call in the middle of a loop over the calls. So what a program calls copies its list first.
+To collect only while code of a program or a kit runs has 88, since the next loop forgets such a copy, and nothing holds it yet.
 
 A program that waits for itself, or in a ring with others, is not refused: the agent is asked again, as at each wait for nothing.
 Refused: `running` leaves out the program that reads it (55), since two programs that do so still wait for each other, and a list that
@@ -127,7 +123,7 @@ A call that makes an agent stays open until the creation of that agent stands in
 A kill between the two says the call again at the next start, and its key finds the file that was made. So one call makes one agent, and no
 copy ever takes itself for its source.
 
-A living agent can take another name (92), and that changes nothing which has the old one: its folder and each key bear its id, which it keeps for ever. So a kill falls before the new name or after it. What people read, and only that, has the name of now. Each older name still finds it, and when several fit, the one that bears it now, that of the same project, then the newest (`named` in `crates/furb-daemon/src/core.rs`). While the name of its birth was the address, such a history of names lost (55): it took 130 lines, two agents with one name needed a third name, `window~1`, and each client had to be moved in order.
+A living agent can take another name (92), and that changes nothing which has the old one: its folder and each key bear its id, which it keeps for ever. So a kill falls before the new name or after it. What people read, and only that, has the name of now. Each older name still finds it, and when several fit, the one that bears it now, that of the same project, then the newest (`named` in `crates/furb-daemon/src/core.rs`).
 Refused: the folder moves too, by a swap with a link (60). It needs a repair for each step that a kill cuts, and each job, save and path that SQLite holds has to follow it.
 
 ## Time
@@ -147,14 +143,7 @@ Four rules follow:
   moment has passed, also after the machine slept.
 - The limit of a step is fuel: a count of the instructions that the interpreter ran, never a time (87, against 62 for a clock of the daemon). A
   busy machine then never cuts a good step, the same step ends at the same instruction on each machine, and a test can bound the work of a
-  step by a number. The computation on which the interpreter was weighed took 1.56 times as long with fuel, and 1.3 times with a clock. The log still says
+  step by a number. Fuel takes 1.2 times as long as a clock. The log still says
   that a step was cut, since another version of the engine may count otherwise.
 
 The price: time stands still inside a step. A program that times a loop of its own reads zero, and it measures with a command instead.
-
-## What proved false
-
-- **The last saved pages are what a copy begins from.** They were older when its source was computing. A copy now plays the events after them again, as each open does.
-- **A word between two agents needs one transaction over both.** That was the reason for one file for all of them. The old store already took two: one for the sender, one for the reader. In a probe of two files with 500 kills, the key of the call lost no word and doubled none. The same run without a key doubled 132. Each agent now has a file of its own.
-- **A copy of an agent may keep the keys of its source.** A question to a new copy, with a key that the source had seen, got the answer of the source from before the copy was born. A copy now begins with no key at all (`Log::copy`).
-- **What stands in the queue of an agent is heard.** A word of one agent to another lay in a queue that nothing woke, and three plays stood still. The daemon now steps each agent until none of them wants more.
