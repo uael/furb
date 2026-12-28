@@ -67,10 +67,11 @@ class Desk(World):
     except Error: return ""  # it loads
   def sees(self, text, seconds=20): self.until(lambda: self.page.wait_for_timeout(50) or text in self.shown(), seconds, f"the phone never shows {text}")
   def taps(self, column, row):
-    box = self.page.locator(".xterm-screen").bounding_box()
-    self.page.touchscreen.tap(box["x"] + box["width"] * (column + 0.5) / self.page.evaluate("term.cols"), box["y"] + box["height"] * (row + 0.5) / self.page.evaluate("term.rows"))
+    self.page.touchscreen.tap(*self.page.evaluate(f"(box => [box.x + box.width * ({column} + .5) / term.cols, box.y + box.height * ({row} + .5) / term.rows])(screen_.getBoundingClientRect())"))
+    return self.page.evaluate("document.activeElement == term.textarea")
   def types(self, text):
-    self.taps(*self.page.evaluate("[term.buffer.active.cursorX, term.buffer.active.cursorY]"))
+    """He taps again when no keyboard comes, as while furb still draws."""
+    self.until(lambda: self.taps("term.buffer.active.cursorX", "term.buffer.active.cursorY"), 20, "no tap opens the keyboard")
     self.page.keyboard.type(text)
   def gets(self, path, body=None, at="127.0.0.1", **heads):
     link = http.client.HTTPConnection(at, self.port, timeout=20)
@@ -89,7 +90,6 @@ class Desk(World):
     subprocess.run(["pkill", "-9", "-f", f"{self.home}/remote/kit/door.py"])
     self.sees("One.", 60)  # where no launchd is, a view of furb begins it after 20 s
   def evidence(self):
-    """What stood in the terminal and on the phone, and what the door says, wrote and runs."""
     at, all_ = self.home / "remote", []
     for way in lambda: self.face.text(), self.shown, (at / "open").read_text, (at / "faults").read_text, lambda: "\n".join(self.left(str(self.home))):
       with contextlib.suppress(Exception): all_.append("\n".join(row.rstrip()[:160] for row in way().split("\n") if row.strip())[-900:])
@@ -318,7 +318,6 @@ if __name__ == "__main__":
     faulthandler.dump_traceback_later(180, exit=True)  # one that stands still says where
     sys.exit(play(asked[0]))
   def plays(name):
-    """Why it fell, or nothing."""
     got = subprocess.run([sys.executable, "-B", __file__, *sys.argv[1:], name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(got.stdout, end="", flush=True)
     return got.returncode and f"{got.returncode}, {got.stdout[:400]}"
