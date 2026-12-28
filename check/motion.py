@@ -235,7 +235,7 @@ def ends(kit, size):
   """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two with one between them."""
   long = lambda of, many=14: f'say("""{parts(many, of)}""")'
   told, broke = [], []
-  ways = {"first": f"# slowly\ngot = await bash('echo one; sleep 4')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}", "last": long("last")}
+  ways = {"first": f"# slowly\ngot = await bash('sleep 1.5; echo one; sleep 2.5')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}", "last": long("last")}
   with opened(f"say({parts(14, 'start')!r})", *ways.values(), kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
     film = Film(w)
     for way in ways:

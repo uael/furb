@@ -1035,9 +1035,9 @@ impl<'a> Frame<'_, 'a> {
       let whole = ids.iter().rposition(place).map_or(0, |end| ids.len() - end - 1).cast_signed().max(most - ids.iter().position(place).unwrap_or(0).cast_signed());
       stays(&place).map_or(hidden, |below| below.min(whole))
     } else if skip == 0 && !opts.get("stay").yes() {
-      // Where a block got shorter above a tall answer, that answer goes up, and no row above the block comes down.
-      let top = pairs().find(|(y, row)| before.get(*y) == ids.get(*row)).map_or(0, place);
-      any.unwrap_or(0).min(top).clamp(-if opts.get("calm").yes() { rest.own.max(2) } else { free.max(rows / 3) }, 0).min(-clear)
+      // No row that stood comes down, whatever grows or shrinks between them.
+      let least = pairs().filter(|(y, row)| before.get(*y) == ids.get(*row)).map(place).min().unwrap_or(0);
+      any.unwrap_or(0).min(least).clamp(-if opts.get("calm").yes() { rest.own.max(2) } else { free.max(rows / 3) }, 0).min(-clear)
     } else if opts.get("still").yes() {
       any.unwrap_or(hidden).max(-free)
     } else {
