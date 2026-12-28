@@ -6,13 +6,13 @@ tokens = 17950
 why = "One program asks every model. The rest is the view of the accounts, what all agents share in the cache, how a service or an account fails, and the laws that hold them"
 
 [engine]
-tokens = 23450
-lines = 727
-why = "The engine, with engine.min.py, which is made from it, the interpreter, the four kits that make an agent, their laws, and 2,200 for the half of kits/README.md on the window, which comes from tui"
+tokens = 26950
+lines = 907
+why = "The engine, with engine.min.py, which is made from it, the interpreter, what brings each name of an agent into a new memory, the four kits that make an agent, their laws, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
 [tui]
 tokens = 74380
-lines = 2648
+lines = 2573
 why = "The owner of furb gave 5,000 lines more so that the best of the window before comes back, and what is not needed for that goes back to the reserve. 1,700 came from daemon for the parts that the apps draw"
 
 [texts]
@@ -20,7 +20,7 @@ tokens = -105510
 why = "An agent reads the pages and skills, so they are to become shorter and not longer"
 
 [proofs]
-tokens = 48050
+tokens = 44290
 why = "The plays of the stories, with the many that the owner of furb wants for sessions that never end, the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
 
 [apps]
@@ -29,12 +29,12 @@ lines = 100
 why = "The owner of furb gave 46,500 and 2,400 lines for the native app on the Mac and for the code that it shares with the app on the iPhone, which stands in a repository of its own"
 
 [daemon]
-tokens = -7357
-lines = 920
+tokens = -7097
+lines = 815
 why = "What 125 laws of the furb before this one held: on whose right each running thing stands, how much of a request went into the cache, the past from before a compact, and who answers a question at a terminal"
 
 [sizes]
 engine = 4790
-kernel = 3130
+kernel = 6320
 start = 6000
-why = "start is all that an agent holds before the first word, in a fresh home with the kits that are on by default. The owner of furb gave 6,000 for all of it. Each line of the past is Python that the engine writes, runs and sends as one text, and the kernel gives a value back from it"
+why = "start is all that an agent holds before the first word, in a fresh home with the kits that are on by default. The owner of furb gave 6,000 for all of it. Each line of the past is Python that the engine writes, runs and sends as one text, and the kernel gives a value back from it, and each name into a new memory"
