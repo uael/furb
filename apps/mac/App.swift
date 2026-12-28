@@ -131,19 +131,17 @@ struct Menus: Commands {
       Button("Larger Text") { letters = min(letters + 1, 24) }.keyboardShortcut("+"); Button("Smaller Text") { letters = max(letters - 1, 10) }.keyboardShortcut("-"); Button("Actual Size") { letters = 14 }.keyboardShortcut("0")
     }
     CommandMenu("Session") {
-      key("Go to…", "ctrl+p", "k"); press("Back", "back", "["); press("Forward", "ahead", "]"); Divider()
-      press("Change Model…", "view model", "m", [.command, .shift]); key("Think More or Less", "f3", "e", [.command, .shift]); Divider()
-      order("Rename…", "/rename"); order("Pin", "/pin"); order("Pause", "/pause"); order("Shorten Its Context", "/compact"); key("Write Python", "ctrl+y"); Divider()
+      says("Go to…", "key", "ctrl+p", "k"); says("Back", "click", "back", "["); says("Forward", "click", "ahead", "]"); Divider()
+      says("Change Model…", "click", "view model", "m", [.command, .shift]); says("Think More or Less", "key", "f3", "e", [.command, .shift]); Divider()
+      order("Rename…", "/rename"); order("Pin", "/pin"); order("Pause", "/pause"); order("Shorten Its Context", "/compact"); says("Write Python", "key", "ctrl+y"); Divider()
       order("Stop", "/stop", ".")
     }
   }
   private func does(_ name: String, _ key: KeyEquivalent?, _ with: EventModifiers = .command, _ act: @escaping (Page) -> Void) -> some View {
     Button(name) { if let page = Page.front { act(page) } }.keyboardShortcut(key.map { KeyboardShortcut($0, modifiers: with) })
   }
-  private func says(_ name: String, _ key: KeyEquivalent?, _ with: EventModifiers, _ words: String...) -> some View { does(name, key, with) { $0.says(words[0], words[1]) } }
-  private func order(_ name: String, _ line: String, _ key: KeyEquivalent? = nil) -> some View { says(name, key, .command, "click", "orders \(line)") }
-  private func press(_ name: String, _ on: String, _ key: KeyEquivalent? = nil, _ with: EventModifiers = .command) -> some View { says(name, key, with, "click", on) }
-  private func key(_ name: String, _ says: String, _ key: KeyEquivalent? = nil, _ with: EventModifiers = .command) -> some View { self.says(name, key, with, "key", says) }
+  private func says(_ name: String, _ how: String, _ what: String, _ key: KeyEquivalent? = nil, _ with: EventModifiers = .command) -> some View { does(name, key, with) { $0.says(how, what) } }
+  private func order(_ name: String, _ line: String, _ key: KeyEquivalent? = nil) -> some View { says(name, "click", "orders \(line)", key) }
 }
 private struct NewWindow: View {
   @Environment(\.openWindow) private var opens

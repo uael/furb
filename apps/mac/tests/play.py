@@ -18,7 +18,7 @@ printf '#!/bin/sh\nexport FURB_ROOT={ROOT} FURB_HOME=%s/h FURB_INTERPRETER=%s/.c
 red = []
 def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kills=False, bars="WhenScrolling"):
   if NAMES and not any(name in what for name in NAMES): return
-  does = pathlib.Path(KEPT.name, "does"); does.write_text("\n".join(["size 1100 800", *steps, "tells", "quit", ""]))
+  does = pathlib.Path(KEPT.name, "does"); does.write_text("\n".join(["size 1100 800", *["until say('row 90"] * (session == "long"), *steps, "tells", "quit", ""]))
   app = subprocess.Popen([APP, "-ApplePersistenceIgnoreState", "YES", "-AppleShowScrollBars", bars, "-beside", "YES", "-last", session], env={**os.environ, "FURB": furb or f"{home}/furb", "TRY_DOES": str(does)}, stdout=subprocess.PIPE, text=True)
   told = ""
   if kills:
@@ -29,7 +29,7 @@ def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kill
   end = told.rpartition("does tells")[2]
   wrong = [f"no {one}" for one in wants if one not in end] + [f"still {one}" for one in lacks if one in end] + [f"its end was {app.returncode}"] * (app.returncode != 0)
   if holds and not wrong and (why := holds(told)): wrong.append(f"wrong is {why}")
-  red.extend(wrong)
+  if wrong: red.append(f"1 kits app.{what}: {wrong}")  # so check/reds.py knows whose it is
   print("RED:" if wrong else "holds:", what, *[f"\n{wrong}, and there stood\n{told}"] * bool(wrong), flush=True)
 
 door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -41,7 +41,8 @@ plays("the next start shows it, and cmd+z brings it back once he wrote over it",
 plays("cmd+z in another session leaves the draft of this one here", "one", "until and more", "type , too", "click 60 118", "until What shall we do", "key cmd+z", "wait 0.5", lacks=["and more"])
 plays("a file that he drops stands in his message", "two", "until What shall we do", f"board files {ROOT}/README.md", "drop 700 300", "until README.md", wants=["README.md"])
 plays("a question in a notice is answered there", "two", "until README.md", "focus ", "press key ctrl+y", "key cmd+a", 'type print(await ask(bool, "Ship it?", "@people"))', "key enter", "until two asks you", "answers Ship it?|Yes", "until Done", lacks=["asks you"], holds=lambda told: None if 'Ship it? | ["Yes", "No"]' in told else told)
-plays("a newer furb keeps what he reads and what he writes", "long", "until row 90", "type half a word", "wheel 2500", "wait 1", "press orders /reload", "watch 6", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("reads moved [0-2] points", told) else re.findall("watched.*", told))
+plays("the field is as high as his words", "two", "until Done", "type a", *["key shift+enter"] * 4, "key cmd+a", "type b", "wait 0.5", holds=lambda told: None if re.search('AXTextArea "b".* [12]\\d\n', told) else told)
+plays("a newer furb keeps what he reads and what he writes", "long", "type half a word", "wheel 2500", "wait 1", "press orders /reload", "watch 6", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("reads moved [0-2] points", told) else re.findall("watched.*", told))
 plays("a window whose furb was killed says so, and enter begins it again", "one", "until and more", "tells", "until furb ended", "key enter", "until and more", kills=True)
 def stands(told, words, nth=0):
   """Where these words stand in the window at each look, as x, y, width and height."""
@@ -59,11 +60,13 @@ def keeps(told):
   if max(tops) - min(tops) > 25 or tops[0] > 300: return f"where row {first} went: {[look[first] for look in looks]}"
 sizes = [step for wide in (640, 1400, 2200) for step in (f"size {wide} 800", "wait 1", "tells")]
 for bars in "WhenScrolling", "Always":
-  plays(f"a new size keeps the line that he reads, with bars {bars}", "long", "until row 90", "wait 1", "wheel 3000", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
-plays("he comes back to where he read, and it stands still", "long", "until row 90", "wait 2", "tells", "wait 0.4", holds=keeps)
-plays("his lines are as wide as they are read best", "long", "until row 90", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
+  plays(f"a new size keeps the line that he reads, with bars {bars}", "long", "wheel 3000", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
+plays("he comes back to where he read, and it stands still", "long", "press key ctrl+end", "wait 0.5", "wheel 2000", "wait 0.5", "tells", "click 60 118", "until Ship it?", "press back", "until say('row 74", "tells", "wait 1", holds=keeps)
+plays("his lines are as wide as they are read best", "long", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
+plays("he goes up by a line while words come, and is not brought back", "long", "press key ctrl+y", "key cmd+a", 'type for n in range(9): say(f"more {n}"); await bash("sleep 0.4")', "key enter", "until more 2", "wheel 30", "wait 0.2", "tells", "until more 6", "tells", holds=keeps)
 plays("a session that is gone gives the one in which he spoke last", "gone", "until lost furb", "key enter", "until Paint the café", lacks=["lost furb"])
 plays("with no furb it says which one is not there", "one", "until /nowhere/furb", furb="/nowhere/furb")
 door.stdin.close()
 door.wait()
+print(*red, sep="\n")
 sys.exit(bool(red))

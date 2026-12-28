@@ -151,12 +151,12 @@ struct Code: View {
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
   }
   var body: some View {
-    let bare = wraps && !fence, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: wraps, pad: bare ? 6 : 0)
+    let bare = wraps && !fence, gives = !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: wraps, pad: bare ? 6 : 0)
     if bare { Words(words: words, gutter: gutter) } else {
       Group {
         if wraps { Words(words: words, gutter: gutter) } else {
           ScrollView(.horizontal) { Words(words: words, hugs: true, gutter: gutter) }.scrollIndicators(.automatic).scrollBounceBehavior(.basedOnSize, axes: .horizontal).contentMargins(.trailing, min(facts, most), for: .scrollContent).frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
-            .modifier(Gives(way: !fence && lines.contains { !$0.how.right.blank }, free: free)).overlay(alignment: .topTrailing) { if !fence, lines.contains(where: { !$0.how.right.blank }) { beside } }
+            .mask { if gives { free } else { Rectangle() } }.overlay(alignment: .topTrailing) { if gives { beside } }
         }
       }.padding(.horizontal, plated ? 0 : 14)
         .background(alignment: .top) { if !wraps, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
@@ -165,10 +165,6 @@ struct Code: View {
         .onHover { over = $0 }
     }
   }
-}
-private struct Gives<Free: View>: ViewModifier {
-  let way: Bool, free: Free
-  func body(content: Content) -> some View { if way { content.mask { free } } else { content } }
 }
 /// What stands before lines of code, the ground behind each, and what a press on its number does.
 struct Gutter: Equatable {
@@ -319,6 +315,12 @@ func copies(_ words: String) {
 }
 
 #if os(macOS)
+extension NSView { func inside<One: NSView>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
+extension NSScrollView {
+  /// What of its page no bar covers.
+  var sight: NSRect { let all = contentView.bounds, off = contentInsets; return NSRect(x: all.minX + off.left, y: all.minY + off.top, width: all.width - off.left - off.right, height: all.height - off.top - off.bottom) }
+  func moves(_ x: CGFloat, _ y: CGFloat) { let clip = contentView; clip.scroll(to: clip.constrainBoundsRect(clip.bounds.offsetBy(dx: x, dy: y)).origin); reflectScrolledClipView(clip) }
+}
 /// Words that a person marks over all their paragraphs, looks up and copies, as in every text of the system.
 struct Words: NSViewRepresentable {
   let words: NSAttributedString
@@ -346,11 +348,9 @@ final class Paper: NSTextView, NSTextViewDelegate {
   private var begins = [0], over: Int?, from: Int?, picks: ClosedRange<Int>?
   private var beside: CGFloat { (gutter?.wide ?? 0) + (gutter?.trail ?? 0) }
   convenience init(_ page: Page) {
-    let store = NSTextStorage(), lays = NSLayoutManager(), room = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
-    store.addLayoutManager(lays); lays.addTextContainer(room)
-    self.init(frame: .zero, textContainer: room)
+    self.init(usingTextLayoutManager: false)  // the older layout alone says where each line stands
     self.page = page
-    room.lineFragmentPadding = 0; room.widthTracksTextView = true; textContainerInset = .zero
+    textContainer!.lineFragmentPadding = 0; isVerticallyResizable = false
     drawsBackground = false; isEditable = false; isSelectable = true; delegate = self
     linkTextAttributes = [.cursor: NSCursor.pointingHand]
     setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -458,12 +458,10 @@ final class Paper: NSTextView, NSTextViewDelegate {
     var stands = true, around = enclosingScrollView
     // A view scrolls only the one right around it, which here moves a long line sideways.
     while let one = around, let all = one.documentView {
-      let clip = one.contentView, off = one.contentInsets, here = convert(place, to: all)
-      let free = NSRect(x: clip.bounds.minX + off.left, y: clip.bounds.minY + off.top, width: clip.bounds.width - off.left - off.right, height: clip.bounds.height - off.top - off.bottom)
+      let free = one.sight, here = convert(place, to: all)
       if !free.contains(here) {
         stands = false
-        let to = NSPoint(x: here.minX < free.minX || here.maxX > free.maxX ? here.midX - free.width / 2 - off.left : clip.bounds.minX, y: here.minY < free.minY || here.maxY > free.maxY ? here.midY - free.height / 2 - off.top : clip.bounds.minY)
-        clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: to, size: clip.bounds.size)).origin); one.reflectScrolledClipView(clip)
+        one.moves(here.minX < free.minX || here.maxX > free.maxX ? here.midX - free.midX : 0, here.minY < free.minY || here.maxY > free.maxY ? here.midY - free.midY : 0)
       }
       around = one.superview?.enclosingScrollView
     }

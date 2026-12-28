@@ -29,7 +29,7 @@ extension Ink {
   static let ember = each(0xD9632B, 0xF08A54), good = each(0x1F8A4C, 0x5CCB86), bad = each(0xC4362F, 0xFF7B72), warn = each(0x9A6500, 0xF2C14E)
 }
 extension Color {
-  static let ember = Color(Ink.ember), good = Color(Ink.good), bad = Color(Ink.bad), faint = Color(Ink.faint)
+  static let ember = Color(Ink.ember), faint = Color(Ink.faint)
   static let wash = Color.primary.opacity(0.05), line = Color.primary.opacity(0.1)
 }
 /// The looks that a widget names. In code each has the ink of Xcode, and between words only those that say something.
@@ -97,7 +97,7 @@ struct Letters: Equatable {
   func read(_ pieces: [Piece], size: CGFloat? = nil, bold: Bool = false, ink: Ink = .words) -> AttributedString { let all = said(pieces, size: size, bold: bold, ink: ink); marks(all); return AttributedString(all) }
 
   /// Paragraphs under each other as one text, so that a person marks and copies over all of them.
-  func page(_ lines: [Line], ink: Ink = .words) -> NSAttributedString {
+  func page(_ lines: [Line]) -> NSAttributedString {
     let all = NSMutableAttributedString()
     var found = 0
     for (n, line) in lines.enumerated() {
@@ -108,7 +108,7 @@ struct Letters: Equatable {
       // One list goes on, and another one begins below it with room between them.
       let more = !next.blank && (next.trimmed.text.first?.isNumber == lead.text.first?.isNumber || next.text.prefix { $0 == " " } != line.how.lead.text.prefix { $0 == " " })
       how.paragraphSpacing = last ? 0 : (words * (item && more ? 0.4 : 0.75)).rounded()
-      var row = said(line.pieces.trimmed, ink: ink)
+      var row = said(line.pieces.trimmed)
       if line.how.fill == "mark" { row.addAttribute(.backgroundColor, value: Ink.ember.withAlphaComponent(0.2), range: NSRange(location: 0, length: row.length)) }
       found += marks(row, found)
       if item {
@@ -125,11 +125,11 @@ struct Letters: Equatable {
     return all
   }
   /// Lines of code, each as high as the ground behind it.
-  func lines(_ lines: [[Piece]], right: Bool = false) -> NSAttributedString {
+  func lines(_ lines: [[Piece]]) -> NSAttributedString {
     let all = NSMutableAttributedString(), how = NSMutableParagraphStyle()
     var found = 0
-    how.minimumLineHeight = high; how.maximumLineHeight = high; how.alignment = right ? .right : .natural
-    for (n, line) in lines.enumerated() { if n > 0 { all.append(NSAttributedString(string: "\n", attributes: [.font: Face.monospacedSystemFont(ofSize: code, weight: .regular)])) }; let row = said(line, code: true); if !right { found += marks(row, found) }; all.append(row) }
+    how.minimumLineHeight = high; how.maximumLineHeight = high
+    for (n, line) in lines.enumerated() { if n > 0 { all.append(NSAttributedString(string: "\n", attributes: [.font: Face.monospacedSystemFont(ofSize: code, weight: .regular)])) }; let row = said(line, code: true); found += marks(row, found); all.append(row) }
     all.addAttributes([.paragraphStyle: how, .baselineOffset: (high - code * 1.2) / 2], range: NSRange(location: 0, length: all.length))
     return all
   }

@@ -171,6 +171,7 @@ extension Dictionary where Key == String {
   static let all = NSHashTable<Page>.weakObjects()
   #if os(macOS)
   @ObservationIgnored weak var window: NSWindow?
+  @ObservationIgnored private(set) lazy var reads = Reads(self)
   #endif
   init() { Page.all.add(self) }
   /// A newer furb took the place of the one before it, and tells all anew.

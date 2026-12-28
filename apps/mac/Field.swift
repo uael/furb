@@ -31,11 +31,9 @@ final class Writes: NSTextView, NSTextViewDelegate {
   private var how: [NSAttributedString.Key: Any] { [.font: draft.python ? NSFont.monospacedSystemFont(ofSize: size - 1, weight: .regular) : .systemFont(ofSize: size), .foregroundColor: NSColor.labelColor] }
 
   convenience init(_ page: Page) {
-    let store = NSTextStorage(), lays = NSLayoutManager(), room = NSTextContainer(size: NSSize(width: 400, height: CGFloat.greatestFiniteMagnitude))
-    store.addLayoutManager(lays); lays.addTextContainer(room)
-    self.init(frame: NSRect(x: 0, y: 0, width: 400, height: 20), textContainer: room)
+    self.init(usingTextLayoutManager: false)
     self.page = page
-    room.lineFragmentPadding = 0; room.widthTracksTextView = true; textContainerInset = .zero
+    textContainer!.lineFragmentPadding = 0
     drawsBackground = false; allowsUndo = true; isRichText = false; importsGraphics = false; delegate = self; typingAttributes = how
     // What he writes is often code, which must stay as he typed it.
     isAutomaticQuoteSubstitutionEnabled = false; isAutomaticDashSubstitutionEnabled = false; isAutomaticTextReplacementEnabled = false; isContinuousSpellCheckingEnabled = true
@@ -50,7 +48,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
     guard let room = textContainer, let lays = layoutManager else { return 0 }
     if abs(room.size.width - wide) > 0.5 { room.size = NSSize(width: wide, height: .greatestFiniteMagnitude) }
     lays.ensureLayout(for: room)
-    return ceil(max(lays.usedRect(for: room).height, lays.extraLineFragmentRect.maxY))
+    return ceil(lays.usedRect(for: room).height)
   }
 
   /// What stands in it, as furb writes it: each thing as its one sign.
@@ -61,7 +59,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
     return all
   }
   private func tells() { if !takesNow { page.writes(plain, signed(NSRange(location: 0, length: selectedRange().location)).unicodeScalars.count) } }
-  func textDidChange(_ note: Notification) { page.held = nil; tells(); invalidateIntrinsicContentSize() }
+  func textDidChange(_ note: Notification) { page.held = nil; tells(); enclosingScrollView?.invalidateIntrinsicContentSize() }
   func textViewDidChangeSelection(_ note: Notification) { if let event = NSApp.currentEvent, event.type != .keyDown || event.specialKey != nil, plain == draft.text { tells() } }
 
   func takes(_ new: Draft) {

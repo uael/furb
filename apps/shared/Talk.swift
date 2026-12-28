@@ -19,21 +19,22 @@ private struct BlockOf: View {
   var body: some View {
     VStack(alignment: .leading, spacing: letters.words * 1.1) {
       ForEach(keys, id: \.self) { key in
-        if key == page.talk.new, !key.isEmpty { New() }
-        if let box = page.rows[key] { RowOf(box: box).environment(\.letters, seeks(key)).id(key) }
+        if let box = page.rows[key] {
+          // The mark stands in the gap between two rows, so nothing moves as it comes and goes.
+          RowOf(box: box).environment(\.letters, seeks(key)).background {
+            #if os(macOS)
+            Ground(key: key)
+            #endif
+          }.overlay(alignment: .top) { if key == page.talk.new { Parting(line: Line(how: How(Said(nil)), pieces: [Piece("New", "bold ember")])).frame(height: 0).offset(y: letters.words * -0.55) } }.id(key)
+        }
       }
-    }.scrollTargetLayout()
+    }
   }
   private func seeks(_ key: String) -> Letters { var one = letters; one.seeks = page.talk.seeks; one.hit = page.talk.hit == key ? page.talk.nth : nil; return one }
 }
 private struct RowOf: View {
   let box: Box<Node?>
   var body: some View { if let node = box.it { Tree(node: node) } }
-}
-private struct New: View {
-  var body: some View {
-    HStack(spacing: 10) { Rectangle().fill(Color.ember.opacity(0.5)).frame(height: 1); Text("New").font(.caption.weight(.semibold)).foregroundStyle(Color.ember); Rectangle().fill(Color.ember.opacity(0.5)).frame(height: 1) }
-  }
 }
 
 /// How a session stands, told by its form too and not by its color alone.
@@ -48,12 +49,6 @@ struct Stands: View {
     case "paused": Image(systemName: "pause.circle").foregroundStyle(.tertiary).accessibilityLabel("paused")
     default: if unread { Circle().fill(.blue).frame(width: 8, height: 8).accessibilityLabel("ended, not read yet").accessibilityAddTraits(.isImage) } else { Color.clear }
     }
-  }
-}
-struct Full: View {
-  let of: Double
-  var body: some View {
-    ZStack { Circle().stroke(Color.primary.opacity(0.14), lineWidth: 2.5); Circle().trim(from: 0, to: of).stroke(.secondary, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)) }.frame(width: 13, height: 13)
   }
 }
 /// How long ago, in as few letters as a list has room for.
@@ -90,3 +85,112 @@ struct Ask: View {
       .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.ember : .clear, lineWidth: 1.5) }
   }
 }
+
+#if os(macOS)
+/// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand, however he makes it.
+@MainActor final class Reads: NSObject {
+  /// Whether he reads the end, which then stays in sight.
+  private(set) var follows = true
+  /// Where furb brings him, until the page rests there. Then the first line at its upper edge that is still there keeps its place, whatever changes above it, and at another width. No row can lead: one can be taller than the window.
+  private var led: Talk.Goes?
+  private struct Line { weak var paper: Paper?; let at: Int, off: CGFloat }
+  private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [NSSize] = [], rest: Task<Void, Never>?, bars: NSKeyValueObservation?
+  private weak var ground: Ground.Plain?
+  private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
+  /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, with how far it went on below.
+  private var said = "", asked = 0, stood: [String: (key: String, off: CGFloat)] = [:]
+  private unowned let page: Page
+  init(_ page: Page) { self.page = page }
+  private var view: NSScrollView? { ground?.enclosingScrollView }
+
+  func goes(_ to: Talk.Goes) {
+    follows = to.key.isEmpty || !page.talk.rows.contains(to.key); led = follows ? nil : to; lines = []
+    leads()
+  }
+  /// The whole talk or the row where furb brings him has another size, before anything is drawn in it. A text can still stand there as it did in the old one.
+  func laid(_ one: Ground.Plain) {
+    if !one.key.isEmpty { rows.setObject(one, forKey: one.key as NSString); if one.key != led?.key { return } } else if ground !== one {
+      ground = one; follows = led == nil; said = ""; asked = 0
+      if let view {
+        let clip = view.contentView, hears = NotificationCenter.default
+        clip.postsBoundsChangedNotifications = true; hears.addObserver(self, selector: #selector(moved), name: NSView.boundsDidChangeNotification, object: clip)
+        clip.postsFrameChangedNotifications = true; hears.addObserver(self, selector: #selector(leads), name: NSView.frameDidChangeNotification, object: clip)
+        bars = view.observe(\.contentInsets) { [weak self] _, _ in MainActor.assumeIsolated { self?.leads() } }
+      }
+    }
+    if let view, one === ground { sized = sizes(view) }
+    leads()
+  }
+  /// Brings the page to its place, but not between a new height and the moment when all rows stand in it. What it goes by stays until his hand moves the page: a line chosen on the way would be one of a text that is not laid out yet.
+  @objc func leads() {
+    guard let view, sizes(view)[0] == sized.first else { return }
+    places(view); sized = sizes(view); was = view.sight.minY; rests(8)
+  }
+  @discardableResult private func places(_ view: NSScrollView) -> Bool {
+    own = true; defer { own = false }
+    if follows { view.moves(0, short(view)) } else if let led {
+      if led.how == "hit", let shows = page.shows { return shows() }
+      guard let at = row(led.key) else { return false }
+      let had = stood[page.head.id]
+      view.moves(0, led.how == "end" ? at.maxY - view.sight.maxY - (had?.key == led.key ? had!.off : 0) : at.minY - view.sight.minY - 24)
+    } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
+    return true
+  }
+  /// In a new size the system moves the page too, and when that is a new height of the talk up to one of its ends. One who goes down to the last lines wants to stay there, and one who goes up a little wants to leave them.
+  @objc private func moved() {
+    guard let view, !own, case let y = view.sight.minY, y != was else { return }
+    let down = y > was, short = short(view), now = sizes(view)
+    if now[1] != sized.last || now[0] != sized[0] && (short < 1 || y < 1) { return leads() }
+    led = nil; follows = short < (down ? 40 : 1)
+    stands(view); rests(8)
+  }
+  private func row(_ key: String) -> NSRect? { rows.object(forKey: key as NSString).flatMap { $0.enclosingScrollView === view ? $0.convert($0.bounds, to: view?.documentView) : nil } }
+  private func rests(_ more: Int) {
+    if let view, led == nil, page.talk.more, asked != page.talk.rows.count, view.sight.minY < view.sight.height * 3 { asked = page.talk.rows.count; page.says("older") }
+    rest?.cancel()
+    rest = Task {
+      try? await Task.sleep(for: .milliseconds(60))
+      guard !Task.isCancelled, let view else { return }
+      if sizes(view) != sized { return leads() }
+      if led != nil, more > 0, !places(view) { return rests(more - 1) }
+      if short(view) < (led == nil ? 1 : 40) { follows = true }
+      led = nil
+      if lines.isEmpty || lines.contains(where: { $0.paper?.window == nil }) { stands(view) }
+      // The last row in his sight. At its end furb hears each one that comes.
+      guard ground?.of == page.head.id, let last = page.talk.rows.last(where: { row($0).map { $0.minY < view.sight.maxY - 8 } == true }) else { return }
+      stood[page.head.id] = (last, row(last)!.maxY - view.sight.maxY)
+      if said != "\(follows) \(last)" { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last) }
+    }
+  }
+  private func sizes(_ view: NSScrollView) -> [NSSize] { [view.documentView!.frame.size, view.sight.size] }
+  /// How far below what he sees the end is.
+  private func short(_ view: NSScrollView) -> CGFloat { view.documentView!.frame.maxY - view.sight.maxY }
+  private func stands(_ view: NSScrollView) {
+    let edge = view.sight.minY, all = view.documentView!
+    was = edge; lines = []
+    if follows { return }
+    let those = all.inside(Paper.self).map { ($0, edge - $0.convert(NSPoint.zero, to: all).y) }
+    lines = those.filter { $1 + 4 < $0.bounds.height && !$0.string.isEmpty }.sorted { $0.1 > $1.1 }.prefix(6).map { paper, above in
+      let at = paper.characterIndexForInsertion(at: NSPoint(x: 1, y: max(above, 0) + 4))
+      return Line(paper: paper, at: at, off: high(paper, at) - edge)
+    }
+  }
+  private func high(_ paper: Paper, _ at: Int) -> CGFloat {
+    paper.superview?.layoutSubtreeIfNeeded()
+    let lays = paper.layoutManager!
+    return paper.convert(lays.lineFragmentRect(forGlyphAt: lays.glyphIndexForCharacter(at: min(at, paper.string.utf16.count - 1)), effectiveRange: nil).origin, to: view!.documentView).y
+  }
+}
+/// Stands behind the whole talk, and with a key behind each row.
+struct Ground: NSViewRepresentable {
+  var key = ""
+  @Environment(Page.self) private var page
+  final class Plain: NSView {
+    var key = "", of = "", reads: Reads?
+    private var had = NSSize.zero
+    override func layout() { super.layout(); if bounds.size != had { had = bounds.size; reads?.laid(self) } }
+  }
+  func makeNSView(context: Context) -> Plain { let one = Plain(); one.key = key; one.of = page.head.id; one.reads = page.reads; return one }
+  func updateNSView(_: Plain, context: Context) {}
+}
+#endif

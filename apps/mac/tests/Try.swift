@@ -33,8 +33,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
   }
   static var nth = 0
   static var window: NSWindow? { let all = NSApp.windows.filter { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) }.sorted { $0.windowNumber < $1.windowNumber }; return all.indices.contains(nth) ? all[nth] : all.first }
-  static func inside<One: NSView>(_ view: NSView, _ kind: One.Type) -> [One] { (view as? One).map { [$0] } ?? view.subviews.flatMap { inside($0, kind) } }
-  static func talk(_ window: NSWindow) -> NSScrollView? { inside(window.contentView!, NSScrollView.self).max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } }
+  static func talk(_ window: NSWindow) -> NSScrollView? { window.contentView!.inside(NSScrollView.self).max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } }
   static func does(_ lines: String) async {
     while window == nil { try? await Task.sleep(for: .milliseconds(20)) }
     window!.orderBack(nil)
@@ -54,6 +53,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
       case "key":
         let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "tab": (48, "\t"), "up": (126, "\u{f700}"), "down": (125, "\u{f701}"), "left": (123, "\u{f702}"), "right": (124, "\u{f703}"), "delete": (51, "\u{7f}")]
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = codes[parts.last!]
+        if with.contains(.command) { try? await Task.sleep(for: .milliseconds(300)) }  // it acts at once, and what he typed before it is still on its way
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
       case "click", "right":
         if word == "click" { firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0)) } else { mouse(.rightMouseDown, place(0)); mouse(.rightMouseUp, place(0)) }
@@ -66,24 +66,23 @@ private final class Dragged: NSObject, NSDraggingInfo {
           mouse(n == 0 ? .leftMouseDown : n == 12 ? .leftMouseUp : .leftMouseDragged, at)
           try? await Task.sleep(for: .milliseconds(16))
         }
-      case "wheel": if let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { talk(window)?.scrollWheel(with: one) }
+      case "wheel":
+        // As a hand does: again, until the page went his way.
+        for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
       case "watch":
-        // Says how long the page stood empty or beside its end, how far what he reads moved, and what it cost.
+        // Says how long the page stood empty or beside its end, and how far what he reads moved.
         func middle(_ view: NSView) -> CGFloat { view.convert(view.bounds, to: nil).midY }
-        func spent() -> Double { var one = rusage(); getrusage(RUSAGE_SELF, &one); return Double(one.ru_utime.tv_sec + one.ru_stime.tv_sec) + Double(one.ru_utime.tv_usec + one.ru_stime.tv_usec) / 1e6 }
-        let half = window.frame.height / 2, begun = Date(), used = spent()
-        let reads = inside(window.contentView!, Paper.self).filter { !$0.visibleRect.isEmpty && $0.frame.height < 300 }.min { abs(middle($0) - half) < abs(middle($1) - half) }
+        let half = window.frame.height / 2, begun = Date()
+        let reads = window.contentView!.inside(Paper.self).filter { !$0.visibleRect.isEmpty && $0.frame.height < 300 }.min { abs(middle($0) - half) < abs(middle($1) - half) }
         var tick = begun, stall = 0.0, empty = 0.0, beside = 0.0, places: [CGFloat] = []
         while tick.timeIntervalSince(begun) < Double(rest)! {
           try? await Task.sleep(for: .milliseconds(16))
           let took = Date().timeIntervalSince(tick); tick += took; stall = max(stall, took)
           if let reads, reads.window != nil { places.append(middle(reads)) }
           guard let page = talk(window), let all = page.documentView else { continue }
-          if inside(all, Paper.self).allSatisfy(\.visibleRect.isEmpty) { empty += took } else if abs(all.frame.height + page.contentInsets.bottom - page.contentView.bounds.maxY) > 4 { beside += took }
+          if all.inside(Paper.self).allSatisfy(\.visibleRect.isEmpty) { empty += took } else if abs(all.frame.height + page.contentInsets.bottom - page.contentView.bounds.maxY) > 4 { beside += took }
         }
-        var use = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / 4)
-        _ = withUnsafeMutablePointer(to: &use) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
-        print("watched", Page.front!.talk.rows.count, "rows, empty", empty, "s, beside the end", beside, "s, what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points, longest stall", Int(stall * 1000), "ms, memory", use.phys_footprint >> 20, "MB, processor", Int((spent() - used) / tick.timeIntervalSince(begun) * 100), "%")
+        print("watched", Page.front!.talk.rows.count, "rows, empty", empty, "s, beside the end", beside, "s, what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points, longest stall", Int(stall * 1000), "ms")
       case "window": nth = Int(rest)!; Page.front = Page.all.allObjects.first { $0.window === self.window }; print("window", NSApp.windows.filter { $0.isVisible && $0.styleMask.contains(.titled) }.map { "\($0.title) \($0.frame.size)" })
       case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
       case "answers":
@@ -98,7 +97,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
         let own = NSPasteboard(name: .init("furb-try")), what = rest.prefix { $0 != " " }, said = String(rest.dropFirst(what.count + 1)); own.clearContents()
         if what == "words" { own.setString(said, forType: .string) } else if what == "picture" { own.setData(try! Data(contentsOf: URL(fileURLWithPath: said)), forType: .png) } else { own.writeObjects(said.split(separator: " ").map { NSURL(fileURLWithPath: String($0)) }) }
         Board.copied = own; Board.dragged = own
-      case "over", "drop":
+      case "drop":
         let info = Dragged(place(0), window)
         // As the system does it: the one on top that takes such a thing, by what each kind is.
         func takes(_ view: NSView) -> NSView? {
@@ -107,10 +106,11 @@ private final class Dragged: NSObject, NSDraggingInfo {
           let kinds = (Board.dragged.types ?? []).map(\.rawValue)
           return view.registeredDraggedTypes.contains { mine in kinds.contains { kind in kind == mine.rawValue || UTType(kind).flatMap { one in UTType(mine.rawValue).map { one.conforms(to: $0) } } == true } } ? view : nil
         }
-        let under = takes(window.contentView!.superview!)
+        var under = takes(window.contentView!.superview!)
+        for _ in 0..<99 where under == nil { try? await Task.sleep(for: .milliseconds(50)); under = takes(window.contentView!.superview!) }  // he lets go once something takes it
         let yes = under?.draggingEntered(info) ?? []; _ = under?.draggingUpdated(info)
-        print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, word == "drop" ? "\(under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)" : "")
-        if word == "drop" { under?.concludeDragOperation(info) }
+        print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)
+        under?.concludeDragOperation(info)
       case "tells": print(told().joined(separator: "\n"))
       case "until":
         let ends = Date().addingTimeInterval(20)

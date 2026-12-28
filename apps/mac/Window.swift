@@ -55,12 +55,8 @@ private struct Ended: View {
   let why: String
   @Environment(Page.self) private var page
   var body: some View {
-    VStack(spacing: 12) {
-      Image(systemName: "bolt.slash").font(.largeTitle).foregroundStyle(.secondary).accessibilityHidden(true)
-      Text("This window lost furb").font(.headline)
-      Text(why).foregroundStyle(.secondary).multilineTextAlignment(.center).textSelection(.enabled).lineLimit(8)
-      Button("Open it again") { page.again?() }.buttonStyle(.borderedProminent)
-    }.padding(28).frame(maxWidth: 440).glassEffect(.regular, in: .rect(cornerRadius: 22))
+    ContentUnavailableView { Label("This window lost furb", systemImage: "bolt.slash") } description: { Text(why).textSelection(.enabled).lineLimit(8) } actions: { Button("Open it again") { page.again?() }.buttonStyle(.borderedProminent) }
+      .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 440).glassEffect(.regular, in: .rect(cornerRadius: 22))
   }
 }
 
@@ -75,7 +71,7 @@ struct Side: View {
           } header: { Text(project.name).help(project.folder) }
         }
       }.listStyle(.sidebar)
-    }.safeAreaInset(edge: .bottom) { if let own = page.accounts.first(where: \.own), !own.limits.isEmpty { Used(account: own) } }
+    }
   }
 }
 private struct SessionRow: View {
@@ -108,7 +104,7 @@ private struct Aside: View {
       VStack(alignment: .leading, spacing: 22) {
         if let work = page.beside.work { Tree(node: work) }
         let some = page.accounts.filter { !$0.limits.isEmpty }
-        if !some.isEmpty { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(some, id: \.self) { Left(account: $0) } } }
+        if !some.isEmpty { Button { page.says("click", "orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(some, id: \.self) { Left(account: $0) } }.contentShape(.rect) }.buttonStyle(.plain) }
         if page.beside.used > 0 { context }
       }.environment(\.letters, Letters(words: 13, code: 11.5)).font(.system(size: 12)).padding(16).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -124,124 +120,33 @@ private struct Aside: View {
     }
   }
 }
-private func bar(_ used: Double) -> some View { ProgressView(value: min(max(used, 0), 1)).controlSize(.small).tint(used > 0.9 ? .red : .secondary) }
 private struct Left: View {
   let account: Account
   var body: some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(account.name).foregroundStyle(account.own ? .primary : .secondary)
       ForEach(account.limits, id: \.name) { one in
-        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: 56, alignment: .leading).lineLimit(1); bar(one.used); Text("\(Int(one.used * 100)) %").foregroundStyle(.secondary).monospacedDigit().frame(width: 42, alignment: .trailing) }
+        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: 56, alignment: .leading).lineLimit(1); ProgressView(value: min(max(one.used, 0), 1)).controlSize(.small).tint(one.used > 0.9 ? .red : .secondary); Text("\(Int(one.used * 100)) %").foregroundStyle(.secondary).monospacedDigit().frame(width: 42, alignment: .trailing) }
           .help(one.until > 0 ? "It opens again \(Date(timeIntervalSince1970: one.until).formatted(date: .abbreviated, time: .shortened))" : "")
       }
     }
-  }
-}
-private struct Used: View {
-  let account: Account
-  @Environment(Page.self) private var page
-  var body: some View {
-    let share = account.limits.map(\.used).max()!
-    Button { page.says("click", "orders /usage") } label: {
-      VStack(alignment: .leading, spacing: 5) {
-        HStack { Text(account.name).lineLimit(1); Spacer(); Text("\(Int(share * 100)) % used").foregroundStyle(.secondary).monospacedDigit() }.font(.system(size: 11))
-        bar(share)
-      }.contentShape(.rect)
-    }.buttonStyle(.plain).pad(16, 12).help("What your accounts have left")
   }
 }
 
 /// The talk, with the place where he writes over its end.
 struct Detail: View {
   @Environment(Page.self) private var page
-  @State private var place = ScrollPosition(edge: .bottom)
-  @State private var reads = Reads()
-  /// To where furb brings him. What is new or found stands in the middle of its rows, so whether that is the end shows only once it stands there.
-  private func goes(_ to: Talk.Goes) {
-    reads.follows = to.key.isEmpty || !page.talk.rows.contains(to.key); reads.led = !reads.follows
-    if reads.follows { return place.scrollTo(edge: .bottom) }
-    let anchor = to.how == "top" ? UnitPoint.top : to.how == "hit" ? .center : .bottom
-    place.scrollTo(id: to.key, anchor: anchor)
-    Task {
-      // How tall the rows on the way are shows only as they are drawn, and what he seeks can stand anywhere in a tall one.
-      for _ in 0..<8 where !reads.moves && page.talk.goes == to {
-        try? await Task.sleep(for: .milliseconds(50))
-        if to.how != "hit" || page.shows == nil { place.scrollTo(id: to.key, anchor: anchor) } else if page.shows!() { break }
-      }
-      if page.talk.goes == to { reads.led = false; if !reads.moves { reads.follows = reads.ends } }
-    }
-  }
   var body: some View {
     GeometryReader { room in
       ScrollView {
-        TalkRows().frame(maxWidth: 760).padding(.horizontal, 28).padding(.top, 18).padding(.bottom, 20).frame(maxWidth: .infinity).background(Ground(reads: reads))
+        TalkRows().frame(maxWidth: 760).padding(.horizontal, 28).padding(.top, 18).padding(.bottom, 20).frame(maxWidth: .infinity).background(Ground())
       }.id(page.head.id)
-        .defaultScrollAnchor(.bottom).scrollPosition($place)
-        .onScrollPhaseChange { _, now in reads.moves = now == .tracking || now == .interacting || now == .decelerating }
-        .onScrollGeometryChange(for: [CGFloat].self) { [$0.contentSize.height, $0.containerSize.height, $0.contentOffset.y, $0.contentInsets.top, $0.contentSize.width] } action: { was, now in
-          reads.stood = now
-          if reads.moves { reads.follows = reads.ends } else if !reads.follows, !reads.led { reads.rests("ends") { if !reads.moves, !reads.led { reads.follows = reads.ends } } } else if reads.follows, was[0] != now[0] || was[1] != now[1] { place.scrollTo(edge: .bottom) }
-          reads.stands()
-        }
-        .onChange(of: page.talk.goes) { goes($1) }
-        .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.1) { seen in
-          let rows = page.talk.rows, those = rows.indices.filter { seen.contains(rows[$0]) }
-          if page.talk.more, let first = those.first, first < 20 { page.says("older") }
-          if let last = those.last { let id = page.head.id; reads.rests("sees") { if id == page.head.id { page.says("sees", reads.follows || last == rows.count - 1 ? "" : rows[last]) } } }
-        }
+        .defaultScrollAnchor(.bottom, for: .alignment)
+        .onChange(of: page.talk.goes) { page.reads.goes($1) }
         .scrollEdgeEffectStyle(.hard, for: .top)
         .safeAreaBar(edge: .bottom) { Foot(high: room.size.height * 0.8).frame(maxWidth: 760).padding(.horizontal, 28).padding(.bottom, 16).frame(maxWidth: .infinity) }
     }
   }
-}
-/// Where he stands in the talk. The first line at its upper edge that is still there keeps its place, whatever changes above it, and at another width. No row can lead: one can be taller than the window.
-@MainActor private final class Reads {
-  /// Whether he reads the end, which then stays in sight, whether his hand moves the page, and whether furb still brings him somewhere.
-  var follows = true, moves = false, led = false
-  /// How high the page is and the window on it, how far down that stands, how much of it a bar covers, and how wide it is.
-  var stood: [CGFloat] = []
-  weak var ground: NSView?
-  private struct Line { weak var paper: Paper?; let at: Int; var off: CGFloat = 0 }
-  private var lines: [Line] = [], waits: [String: Task<Void, Never>] = [:]
-  var ends: Bool { stood.isEmpty || stood[2] + stood[3] + stood[1] > stood[0] - 40 }
-  /// Does this once the page stood for a moment: one that gets shorter is cut at its foot for a frame, before `leads` brings it back.
-  func rests(_ what: String, _ does: @escaping () -> Void) { waits[what]?.cancel(); waits[what] = Task { try? await Task.sleep(for: .milliseconds(60)); if !Task.isCancelled { does() } } }
-  /// While the page is not laid out in its new size, the lines of before stay, by which `leads` moves it.
-  func stands() {
-    if follows { lines = [] }
-    guard !follows, stood.count > 4, let ground, let view = ground.enclosingScrollView, abs(ground.bounds.height - stood[0]) < 1, abs(ground.bounds.width - stood[4]) < 1 else { return }
-    let edge = edge(view)
-    func papers(_ view: NSView) -> [Paper] { (view as? Paper).map { [$0] } ?? view.subviews.flatMap(papers) }
-    lines = papers(view.documentView!).map { ($0, $0.convert($0.bounds, to: ground)) }.filter { $1.maxY > edge + 4 && !$0.string.isEmpty }.sorted { $0.1.minY < $1.1.minY }.prefix(6).map { paper, room in
-      var one = Line(paper: paper, at: paper.characterIndexForInsertion(at: paper.convert(NSPoint(x: room.minX + 1, y: max(edge, room.minY) + 4), from: ground)))
-      one.off = high(one) - edge
-      return one
-    }
-  }
-  func leads() {
-    guard !follows, let view = ground?.enclosingScrollView, let line = lines.first(where: { $0.paper?.window != nil }) else { return }
-    var room = view.contentView.bounds; room.origin.y += high(line) - line.off - edge(view)
-    view.contentView.scroll(to: view.contentView.constrainBoundsRect(room).origin); view.reflectScrolledClipView(view.contentView)
-    stands()
-  }
-  private func edge(_ view: NSScrollView) -> CGFloat { ground!.convert(view.contentView.bounds.origin, from: view.contentView).y + view.contentInsets.top }
-  private func high(_ line: Line) -> CGFloat {
-    let paper = line.paper!, lays = paper.layoutManager!
-    return paper.convert(lays.lineFragmentRect(forGlyphAt: lays.glyphIndexForCharacter(at: min(line.at, paper.string.utf16.count - 1)), effectiveRange: nil).origin, to: ground).y
-  }
-}
-/// Counts as the page does, from its top. It is laid out after all texts, and before anything is drawn.
-private struct Ground: NSViewRepresentable {
-  final class Plain: NSView {
-    weak var reads: Reads?
-    private var had = NSSize.zero
-    override var isFlipped: Bool { true }
-    override func viewDidMoveToWindow() { if window != nil { reads?.ground = self } }
-    override func layout() { super.layout(); if bounds.size != had { had = bounds.size; reads?.leads() } }
-  }
-  let reads: Reads
-  func makeNSView(context: Context) -> Plain { let one = Plain(); one.reads = reads; return one }
-  func updateNSView(_: Plain, context: Context) {}
 }
 private struct Finds: View {
   let over: Over
@@ -340,7 +245,7 @@ struct Foot: View {
       if page.draft.python { Text("Python").font(.system(size: 11, weight: .medium)).pad(7, 2).background(Color.wash, in: .capsule) }
       Spacer()
       ViewThatFits(in: .horizontal) { stands(page.head.stands); stands(Array(page.head.stands.prefix(2))); Color.clear.frame(width: 0, height: 0) }.layoutPriority(-1)
-      if let full = page.beside.full { Button { page.says("click", "orders /context") } label: { HStack(spacing: 4) { Full(of: full); Text("\(Int(full * 100)) %").font(.system(size: 11)).monospacedDigit() }.contentShape(.rect) }.help("How full the context of this session is") }
+      if let full = page.beside.full { Button { page.says("click", "orders /context") } label: { HStack(spacing: 4) { ProgressView(value: min(full, 1)).progressViewStyle(.circular).controlSize(.mini).tint(.secondary); Text("\(Int(full * 100)) %").font(.system(size: 11)).monospacedDigit() }.contentShape(.rect) }.help("How full the context of this session is") }
       if let card = page.card, card.submits, page.draft.text.isEmpty { Button("Answer") { page.says("click", "submits") }.buttonStyle(.borderedProminent).disabled(!card.ready) }
       else if ["answer", "words"].contains(page.draft.does), !page.draft.text.isEmpty { Button("Answer") { page.says("key", "enter") }.buttonStyle(.borderedProminent) }
       else if works && page.draft.text.isEmpty { Button("Stop", systemImage: "stop.circle.fill") { page.says("click", "orders /stop") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(.primary).help("Stop  ⌘.") }
