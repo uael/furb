@@ -35,15 +35,19 @@ def installs(w):
   """A kit stands there once he read what it can do and said yes, and not before"""
   fresh()
   mine = w.folder / "home/kits/hail/agent.py"
-  w.furb, w.sets = lambda line: w.sets.append(line) or {"keys": [{"key": "kits.hail.on", "file": ["furb.toml", 1]}]}, []
+  w.sets, stands = [], ["/a/.furb/furb.toml", "/h/projects/2d4010cf0a42/furb.toml", "/projects/h/furb.toml"]  # each that holds a line of it, the nearest first
+  def furb(line):
+    if line["do"] == "set": w.sets.append(line); stands.pop(0)
+    return {"keys": [{"key": f"kits.{name}.on", "file": [*stands[:1], 1]} for name in ("hail", "own") if stands]}
+  w.furb, w.stands = furb, stands
   w.go("await install('them/furb-gale')")  # as it was called before
   assert "Refused" in w.go('="Not now"')
   for said in "Not now", "Install it":
     w.go("/# @ada\ninstall('them/furb-hail')")
     assert "**Hail** of them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
     got = w.go(f'="{said}"')
-    assert "Refused" not in got, got
-  assert mine.exists() and w.sets[-1]["name"] == "kits.hail.on" and "is on" in got, (w.sets, got)
+    assert "Refused" not in got and not (w.folder / "home/store/hail").exists(), got
+  assert mine.exists() and [one["place"] for one in w.sets] == ["project", "private", "person"] and "is on" in got, (w.sets, got)
   return mine
 
 def upgrades(w):
@@ -77,13 +81,30 @@ def sold(w):
   got = w.go("/upgrade()")
   assert "another owner" in got and len(w.asked) == before, got
 
+def gone(w):
+  """One whose repository is gone is named, and holds up no other"""
+  kits = installs(w).parent.parent
+  shutil.copytree(kits / "hail", kits / "drop")
+  (at := kits / "drop/.git/config").write_text(at.read_text().replace("furb-hail", "furb-lost"))
+  commits("Louder", agent_py="def hail(): say('HELLO')\n")
+  w.go("/upgrade()")
+  got = w.go('="Take it"')
+  assert "drop could not be checked" in got and "hail runs at" in got, got
+
 def leaves(w):
   """A kit that he takes away goes with its settings and leaves what he changed. One of no repository keeps all"""
+  installs(w)
+  commits("Louder", agent_py="def hail(): say('HELLO')\n")
+  w.go("/upgrade()")
+  w.go('="Take it"')
+  assert "stands in" not in (got := w.go("/uninstall('hail')")), got
   (mine := installs(w)).write_text("1")
+  for words in ("switch", "-qc", "mine"), ("commit", "-qam", "Mine"): git("-C", str(mine.parent), *words)  # on a branch of his own
   w.sets.clear()
+  w.stands.append("/a/.furb/furb.toml")
   assert "no kit own" in w.go("/uninstall('own')") and not w.sets, w.sets
   got = w.go("/uninstall('hail')")
-  assert not mine.parent.exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "stands in" in got and w.sets[-1].get("name") == "kits.hail.on", (got, w.sets)
+  assert not mine.parent.exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "stands in" in got and w.sets[-1]["place"] == "project" and "others of this project" in got, (got, w.sets)
 
 def gives(w):
   """A kit of his goes out as one commit with what he read, once nothing private stands in it"""
@@ -177,11 +198,12 @@ if stands_in:
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
 prove(str(here), {
-  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said"), ('url.replace(found[1], got["full_name"])', "url")],
+  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
   upgrades: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("else: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(origin(at))[0]", '== "no"'),
-  leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('await _default(one["key"])', "pass")],
+  gone: ("if name: raise", "raise"),
+  leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"'), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
   gives: [("if wrong: raise", "if False: raise"), ('"--description", says(toml, "about")[:350], ', "")],
   furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('kit == "furb" and hand.get()[:1] == "@"', 'kit == "furb"'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],

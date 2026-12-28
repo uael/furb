@@ -1,4 +1,4 @@
-"""store.py asks REPOSITORY | install NAME | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
+"""store.py asks REPOSITORY | install NAME | drop NAME | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
 
 A kit is the clone of its repository in $FURB_HOME/kits. What git holds there is all that is known of it: whose it is, which commit runs, and what a person changed in it."""
 import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
@@ -74,12 +74,12 @@ def asks(repository):
   shutil.rmtree(at, ignore_errors=True)
   git(COMING, "clone", "-q", url, name)
   files = files_of(at)
-  if "kit.toml" not in files: raise Fault("%s holds no kit of this furb: no kit.toml stands in it" % repository)
+  if "kit.toml" not in files: raise Fault("%s holds no kit: no kit.toml stands in it" % repository)
   git(at, "config", "furb.owner", whose)
   return {"name": name, "verbs": "agent.py" in files, "said": "**%s** of %s, at %s\n\n%s\n\nIt %s. It runs as you, on this machine." % (says(files["kit.toml"], "title") or name, repository, git(at, "log", "-1", "--format=%h of %cs by %an"), says(files["kit.toml"], "about"), ", ".join(may(files)) or "names nothing outside of the agent")}
 
-def install(name):
-  os.rename(COMING / name, KITS / name)
+def install(name): os.rename(COMING / name, KITS / name)
+def drop(name): shutil.rmtree(COMING / name)
 
 def number(at):
   """What to compare, of a release or of a folder of the installer. Any other folder has none."""
@@ -118,19 +118,25 @@ def news(name=""):
   if name in ("", "furb") and (one := newest(most=0)):
     found.append({"name": "furb", "verbs": False, "commit": one, "said": "**furb %s** is out: %s\n\nWhat runs goes on in it, and so does what you wrote." % (one.rpartition("/v")[2], one)})
   for at in clones(name) if name != "furb" else ():
-    git(at, "fetch", "-q", "origin", "HEAD")
-    if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): continue
-    if git(at, "config", "furb.owner", fails=True) != owned(origin(at))[0]: raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
-    base = git(at, "merge-base", "HEAD", new)
-    had, files = may(files_of(at, base)), files_of(at, new)
-    more = [one for one in may(files) if one not in had]
-    diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
-    said = ["**%s** has something newer:" % at.name, git(at, "log", "-20", "--format=- %s", base + ".." + new), "What it did not before: it %s." % ", ".join(more) if more else "It can do no more than before."]
-    said += ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60) + ["What you changed in it stays on top."] * changed(at)
-    found.append({"name": at.name, "verbs": "agent.py" in files, "commit": new, "said": "\n\n".join(said)})
+    try: found += newer(at)
+    except Fault as why:
+      if name: raise
+      found.append({"name": at.name, "why": str(why)})  # one whose repository is gone holds up no other
   return found
 
-def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-list", "-1", "@{upstream}..HEAD", fails=True))
+def newer(at):
+  git(at, "fetch", "-q", "origin", "HEAD", "+refs/heads/*:refs/remotes/origin/*")
+  if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): return []
+  if git(at, "config", "furb.owner", fails=True) != owned(origin(at))[0]: raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
+  base = git(at, "merge-base", "HEAD", new)
+  had, files = may(files_of(at, base)), files_of(at, new)
+  more = [one for one in may(files) if one not in had]
+  diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
+  said = ["**%s** has something newer:" % at.name, git(at, "log", "-20", "--format=- %s", base + ".." + new), "What it did not before: it %s." % ", ".join(more) if more else "It can do no more than before."]
+  said += ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60) + ["What you changed in it stays on top."] * changed(at)
+  return [{"name": at.name, "verbs": "agent.py" in files, "commit": new, "said": "\n\n".join(said)}]
+
+def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-list", "-1", "HEAD", "--not", "--remotes"))
 
 def take(name, commit):
   """Run the commit that he read, with what he changed on top, or nothing of it."""
@@ -252,5 +258,5 @@ def about(repository):
 
 if __name__ == "__main__":
   for at in KITS, COMING: at.mkdir(exist_ok=True)
-  try: print(json.dumps({"asks": asks, "install": install, "news": news, "take": take, "has": lambda name: len(clones(name)), "remove": remove, "goes": goes}[sys.argv[1]](*sys.argv[2:])))
+  try: print(json.dumps({"asks": asks, "install": install, "drop": drop, "news": news, "take": take, "has": lambda name: len(clones(name)), "remove": remove, "goes": goes}[sys.argv[1]](*sys.argv[2:])))
   except Fault as why: sys.exit(str(why))

@@ -1,9 +1,9 @@
-"""store, in the window: /store lists the kits of others, and those that he took from them."""
+"""store, in the window: /store lists the kits at GitHub, and those that he installed."""
 
 def asks(name, every, *words): return look("store", name, *words, every=every) or {"got": None, "why": ""}
 
 class Store(Sheet):
-  title, empty, over, hint = "Kits of others", "Looking at GitHub", True, "Search kits by name or by what they are for"
+  title, empty, over, hint = "Kit store", "Looking at GitHub", True, "Search kits by name or by what they are for"
   def rows(self):
     here, others = asks("here", 600), asks("others", 600)
     mine = here["got"] or []
@@ -12,10 +12,10 @@ class Store(Sheet):
     new = [one for one in others["got"] or [] if one["repository"] not in took]
     said = others["why"] or ("" if new else "nothing new there" if others["got"] is not None else "looking")
     wide = min(30, max((len(one["title"]) for one in new), default=0))
-    return [*[item("", [("Installed", "bold"), *[("  " + (here["why"] or "Looking there"), "warn" if here["why"] else "dim")] * (here["got"] is None)])] * (bool(mine) or here["got"] is None), *map(self.installed, mine), item("", [("At GitHub", "bold"), ("  " + said, "warn" if others["why"] else "dim")]), *(self.other(one, wide) for one in new)]
+    return [*[item("", [("Installed", "bold"), *[("  " + (here["why"] or "Looking there"), "warn" if here["why"] else "dim")] * (here["got"] is None)])] * (bool(mine) or here["got"] is None), *map(self.installed, mine), item("", [("On GitHub", "bold"), ("  " + said, "warn" if others["why"] else "dim")]), *(self.other(one, wide) for one in new)]
   def installed(self, one):
-    new = f"{many(one['newer'], 'commit')} newer" if one.get("newer") else ""
-    does = [*[("enter", "read what is newer", lambda: self.gives("upgrade", one["name"]))] * bool(new), ("delete", "take it away", lambda: self.asks(f"Take {one['name']} away?", lambda _: self.gives("uninstall", one["name"])))]
+    new = many(one["newer"], "new commit") if one.get("newer") else ""
+    does = [*[("enter", "see what is new", lambda: self.gives("upgrade", one["name"]))] * bool(new), ("delete", "uninstall", lambda: self.asks(f"Uninstall {one['name']}?", lambda _: self.gives("uninstall", one["name"])))]
     return item(one["name"], [(f"{one['name']:<22}", ""), (f"  {one.get('from', '')}", "dim")], ("still looking", "faint") if one.get("late") else (new or one.get("why") or "changed by you" * bool(one.get("changed")) or "newest", "accent" if new else "warn" if one.get("why") else "faint"), does, [text((f"At {one['commit']}", "dim"))] if one.get("commit") else [])
   def other(self, one, wide):
     def below():
@@ -46,9 +46,9 @@ def _(_):
 def _(below):
   """The row of /kits that leads here."""
   others, mine = asks("others", 600), asks("took", 600)["got"]
-  return [*(below() or []), ("At GitHub", others["why"] or ("Looking there" if others["got"] is None else (f"{many(len(others['got']), 'kit')} that you can install" if others["got"] else "Nothing new there") + f", and {mine} that you took" * bool(mine)), lambda: show_view("Store"))]
+  return [*(below() or []), ("On GitHub", others["why"] or ("Looking there" if others["got"] is None else (f"{many(len(others['got']), 'kit')} that you can install" if others["got"] else "Nothing new there") + f", and {mine} installed" * bool(mine)), lambda: show_view("Store"))]
 
 @command
 def store(name=""):
-  """Find kits of others, and take what is newer of yours"""
+  """Find kits by other people, and update those that you have"""
   show_view("Store", sought=name)

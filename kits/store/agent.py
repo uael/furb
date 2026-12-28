@@ -5,9 +5,11 @@ COMMANDS = {"install": "Add a kit by its repository, as owner/furb-name, once yo
 async def install(repository: str):
   """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /store shows him all."""
   one = await _store("asks", repository)
-  if not await _agrees(one["said"], "Install it"): return _left(f"{repository} is not installed")
+  if not await _agrees(one["said"], "Install it"):
+    await _store("drop", one["name"])
+    return _left(f"{repository} is not installed")
   await _store("install", name := one["name"])
-  await _default(f"kits.{name}.on")  # one that he had turned off before
+  await _clears(f"kits.{name}.on")  # one that he had turned off before
   await _runs(one)
   return f"The kit {name} is on. /uninstall {name} takes it away."
 
@@ -15,7 +17,8 @@ async def upgrade(kit: "kit" = ""):
   """Take what is newer in an installed kit, in "furb" itself or in each, once he said yes."""
   told = []
   for one in await _store("news", kit):
-    if kit == "furb" and hand.get()[:1] == "@" or await _agrees(one["said"], "Take it"):  # his own word for furb is his yes
+    if "why" in one: told.append(f"{one['name']} could not be checked: {one['why'].rstrip('.')}.")
+    elif kit == "furb" and hand.get()[:1] == "@" or await _agrees(one["said"], "Take it"):  # his own word for furb is his yes
       told.append(f"{one['name']} runs at {await _store('take', one['name'], one['commit'])} from now on.")
       await _runs(one)
     else: told.append(f"{one['name']} stays as it is, since the answer was Not now.")
@@ -24,10 +27,9 @@ async def upgrade(kit: "kit" = ""):
 async def uninstall(kit: "kit"):
   """Take an installed kit away, with its settings."""
   await _store("has", kit)  # or no, while all still stands
-  for one in (await call("furb", {"do": "settings"}))["keys"]:
-    if one["key"].startswith(f"kits.{kit}.") and one.get("file"): await _default(one["key"])
+  shared = await _clears(f"kits.{kit}.")
   left = await _store("remove", kit)
-  return f"The kit {kit} is gone" + (f", and what you changed in it stands in {left}." if left else ".")
+  return f"The kit {kit} is gone" + (f", and what you changed in it stands in {left}." if left else ".") + " So are its lines in .furb/furb.toml, which others of this project may share." * shared
 
 async def publish(kit: "kit"):
   """Give a kit of the person to others, as a public repository of his, once he said yes."""
@@ -49,5 +51,14 @@ def _left(said):
 
 async def _runs(one):
   if one["verbs"]: await kit(one["name"])  # or he hears why it cannot run
-def _default(key): return call("furb", {"do": "set", "name": key, "value": None, "place": "person"})
+async def _clears(keys):
+  """Take the settings whose keys begin so out of each file, and say whether the one of the project was among them."""
+  shared = False
+  for _ in range(4):  # as many files can say one, and each look names the nearest alone
+    for one in (await call("furb", {"do": "settings"}))["keys"]:
+      if not one["key"].startswith(keys) or not one.get("file"): continue
+      place = next((place for form, place in ((r"/\.furb", "project"), (r"/projects/[0-9a-f]{12}", "private"), (r"/sessions/[0-9a-f]{16}", "session")) if re.search(form + r"/furb\.toml$", one["file"][0])), "person")
+      shared |= place == "project"
+      await call("furb", {"do": "set", "name": one["key"], "value": None, "place": place})
+  return shared
 async def _agrees(said, act): return await ask(typing.Literal[act, "Not now"], said, "@people") == act
