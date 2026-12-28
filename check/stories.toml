@@ -2304,9 +2304,9 @@ $ for n in 1 2 3 4 5 6; do furb run main "x = sum(n * n for n in range(2000000))
 see over
 open
 see 2000000
-kill daemon
-$ rm -f ../h/sessions/*/heap; ls ../h/sessions/*/log
+$ kill -STOP $DAEMON; rm -f ../h/sessions/*/heap; ls ../h/sessions/*/log
 see log
+kill daemon
 window 1
 see/9 Waking up
 send Go on
