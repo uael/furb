@@ -140,7 +140,7 @@ see quill is signed in
 see ada@example.com
 key esc
 send Go
-see login
+see at list price
 send /logout quill
 see signed out
 gone/9 ada@'''
@@ -275,6 +275,7 @@ model await bash("echo one")\nawait bash("echo two; echo 日 deep inside; sleep 
 go
 see both
 press Ran echo
+see began after you said
 see echo one
 size 60x40
 see 日 d…+38
@@ -415,7 +416,7 @@ send /context
 press Everything
 see How to work in furb
 press Engine
-see The engine
+see ■ The engine
 key ctrl+f
 type more kits
 see tokens   more kits
@@ -521,7 +522,7 @@ open
 send /pause
 see paused
 send While
-see While
+see While queued
 send /resume
 see heard: While'''
 others = '''engine real 3 | One act pauses all agents of a project, or all in each project but the one that he tells it, and one more wakes those alone that it held
@@ -1334,6 +1335,7 @@ see Submit
 press 3 more answers
 see 9 way 8
 press 9  way 8
+see › 9 way 8
 see Submit
 press more  72
 see NAME 8
@@ -1607,6 +1609,7 @@ see What was so far
 sent After
 name from (\S+) to
 send /context
+see Earlier contexts kept for you
 see $1'''
 opens-the-cut = '''core real 6 | After a cut the context lists what stayed, which is what the next request sends. What the model read before can still be opened, each cut has its own time, and a session says what its last request wrote into the cache
 file cut.py import json, subprocess\ndef told(do, **line):\n  link = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True)\n  print(json.dumps({"key": "k", "in": "main", "do": do, **line}), file=link.stdin, flush=True)\n  return next(one["given"]["value"] for one in map(json.loads, link.stdout) if "given" in one)\nparts = lambda **line: told("context", **line)\nnow, blue = parts(), "a blue door"\nprint((sum(part["name"] == "furb" for part in now), *[sum(text in part["head"] for part in now) for text in ("skills: texts", "'Remember it'", blue, "'What stays'")]), any(blue in part["head"] for row in range(1, 90) for part in parts(upto=row)), told("sessions")[0]["written"] > 0)\n
@@ -2055,7 +2058,7 @@ holds ! furb log main | grep -E "stop that|and this"
 key f4
 see Kind
 press ◆ judge
-see to judge
+see Message judge
 key esc
 wait 1
 gone Kind'''
@@ -2766,6 +2769,7 @@ go
 see How many?
 wait 1
 send lots of
+see not taken: it asks for a number
 see lots of
 key ctrl+u
 send 7
@@ -2862,7 +2866,7 @@ state heard: Hello
 begin kid
 open 120x40
 press main
-see heard: Hello
+see ← main
 press ←
 see What shall we do
 press →
@@ -2901,8 +2905,8 @@ gone Copy
 type still here
 see still here
 key back
-see still here
-gone Everything'''
+gone Everything
+see still here'''
 in-his-draft = '''client window 2 | A picture, a file, a paste, a session or a skill in his draft is a thing: the foot says what it is, a press opens it or turns a paste back into its text, and the second button copies it or takes it out
 $ mkdir docs && echo a > docs/plan.md
 open 100x40
@@ -3130,6 +3134,7 @@ type red door
 see Sessions 1 found
 see “heard: The red door”
 key enter
+see Message blue moon
 see heard: The red door
 sent Over here
 sent Ask main too
@@ -3267,7 +3272,7 @@ key tab tab
 see archive 2
 key ctrl+g
 send My doors
-see My doors
+see ▪ My doors
 key ctrl+t
 see ▴
 key tab tab
@@ -3289,6 +3294,7 @@ gone blue moon
 send /sessions
 see Archived
 send moon
+see Message blue moon
 see heard: The red door
 sent And now'''
 second = '''client window 9 | One key begins a second talk beside the first, and a press on a project a new one there
@@ -3377,7 +3383,7 @@ go
 see quill-small is quill-small-5 from now on. It was quill-small-4
 gone/40 from now on
 send Go on
-see Done
+see $0.02
 wait 1
 gone from now on'''
 tasks = '''dx model 9 | It solves as many real tasks as Claude Code and Pi, with fewer tokens'''
@@ -3502,7 +3508,8 @@ key enter
 see/20 heard: Hello
 type /doctor
 key enter
-see/20 no setting is named colour
+see/20 Doctor type to find
+see no setting is named colour
 see The kit worse
 key enter
 gone/20 no setting is named colour
@@ -3938,13 +3945,12 @@ type /context
 key enter
 see Everything
 key esc
+gone Everything
 see The end of two'''
 new-since = '''client window 2 | When he comes back to a session, its page begins where that begins which he has not seen, under a line that says so
 model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))
 model await bash("$GO")\nsay("The top of two" + "".join(f"{chr(10)}{n}. a line of two" for n in range(1, 41)) + chr(10) + "The end of two")
 go 70x55
-see The top of one
-key end
 see 40. a line of one
 send More
 see Running
@@ -4075,10 +4081,10 @@ key enter
 see no command is named /snapshot
 key ctrl+u
 type /clera
-wait 1
-key enter
-key enter
 see nothing is named /clera
+key enter
+key enter
+wait 1
 see The red door is open
 key down
 key enter
@@ -4205,6 +4211,7 @@ key ctrl+u
 type $to
 see tone Say how it sounds
 key tab
+gone Say how it sounds
 see $tone
 key ctrl+u
 type /tone Hello
@@ -4259,7 +4266,7 @@ cd = '''engine real 2 | /cd sends the agent to another folder, the top of the wi
 $ mkdir sub
 open
 send /cd nothere
-see nothere
+see nothere: No such file
 key ctrl+u
 send /cd sub
 model say("in " + await bash("pwd"))
@@ -4331,7 +4338,7 @@ see → accept
 key right
 see ▕ in which he types
 send  more
-see in which he types more
+see window in which he types more
 key ctrl+y
 type print(6 * 7)
 key enter
@@ -4431,8 +4438,8 @@ gone kid-39
 press 40 more
 see kid-39
 wheel down 30 kid-39
-see kid-00
-gone kid-39'''
+gone kid-39
+see kid-00'''
 unready = '''engine real 7 | When the program that prepares a new agent fails, that agent ends and is asked nothing, and who began it reads why
 run await consult(bool, "Is it red?", start_agent("judge", first="1/0"))
 see its first program failed
@@ -4470,6 +4477,7 @@ said Hi
 open 160x40
 see heard: Hi
 press two
+see ← two
 see heard: The red door
 sent And now
 key back
@@ -4835,7 +4843,7 @@ type echo
 see/2 echo 200k context
 press echo
 send Bare words
-see Bare words
+see Done
 gone heard: Bare words
 holds grep '^model = .*echo' $FURB_HOME/furb.toml'''
 fault = '''client window 9 | At a fault that no new try mends a press beside it leads to another model, and the agent goes on
@@ -4845,7 +4853,7 @@ see no such account
 press another model
 press echo
 send Bare words
-see Bare words
+see Done
 gone heard: Bare words'''
 own = '''engine count 9 | A model on his own machine is found by itself, takes as many requests at once as he says, and so does the provider of a stranger
 try local at_once limit.desk
@@ -5649,8 +5657,8 @@ key enter
 see name spare one
 key esc
 key esc
-see not saved
 gone Search its parts
+see not saved
 key down enter
 see name spare one
 key ctrl+s
@@ -5762,6 +5770,7 @@ see so red
 see red taken for you by 60 to 55
 gone stopped
 send /decisions
+see Decisions type to find
 see Which color?
 see Which size?
 see It is calm'''
@@ -6235,6 +6244,7 @@ key enter
 see heard: fix
 read row 5
 key up
+see esc your draft
 see 7 lines
 key ctrl+c
 # A question comes while he writes. What he began stays a message, what he lights is his answer
@@ -6583,6 +6593,7 @@ key enter
 see The far door of main
 gone A new name for
 key esc esc
+see Message main
 see The far door now
 menu    judge
 press Archive
@@ -6598,7 +6609,6 @@ see 2 sessions
 key ctrl+b
 see Sessions Usage esc ×
 key down enter
-see The far door
 see ← The far door
 see ▸ main asks The far door Which bound holds?
 key ctrl+b tab
@@ -6688,6 +6698,7 @@ see @owner
 see history.append(['@owner', said
 see Comes with the next reply
 key end
+see history.append(['turn',
 see say('heard: A new day')
 key esc
 gone Comes with the next reply
@@ -6787,7 +6798,7 @@ press 1  yes
 gone 1 Is A right?
 see 2 Is B right? 3 Is C right?
 press 3  Is C right?
-see main asks
+see ▕ Is C right?
 wait 1
 press 2  no
 gone 3 Is C right?
@@ -6987,6 +6998,7 @@ kill daemon
 sent And now
 once heard: And now
 key pageup
+see esc to the end
 see Said 190'''
 limits = '''dx window 9 | Two accounts reach their limits: the other one goes on, he reads when the work goes on by itself, and a limit that was lifted is seen at his next word
 # Two accounts: at the limit of one the other goes on, at that of both he reads when it goes on by itself
@@ -8105,6 +8117,7 @@ see ? kid-11
 press ▪ p
 see kid-07 a loop
 press ? kid-11
+see ← kid-11
 see Which door do you mean?
 wait 1
 send The red one
@@ -8130,4 +8143,4 @@ $ cd ../shop; furb say prices Ask me
 window 1
 see prices  Which price
 press shop
-see checkout'''
+see · checkout a loop'''
