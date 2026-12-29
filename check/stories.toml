@@ -2792,7 +2792,9 @@ size 70x28
 see tokens
 key esc
 sent Hello
-press to main
+gone to main
+send /rename roof
+press to roof
 see There's no other session yet
 send /kits
 see Lets an agent start others that work'''
@@ -4828,7 +4830,7 @@ holds test "$DAEMON" = "$(cat ../pid)"'''
 comes-back = '''client window | Once his terminal itself began anew, as after a restart of the machine, it opens each window of furb again with the session that stood there. What he closed himself stays closed
 $ at=$(command -v furb); printf '#!/bin/sh\n[ $# = 0 ] && echo $$ > ../pid\nexport OSC7577_TOKEN=a-secret\nexec %s "$@"\n' "$at" > ../furb; chmod +x ../furb
 open
-see to main
+see Prompt
 raw \x1b\]7577;pid=\d+:time=\d+:argv=[\w+/=]+,LS1ob21l,[\w+/=]+,[\w+/]{22}==:mac=[0-9a-f]{64}\x1b\\
 $ furb run main 'print(await bash("echo it has token:$OSC7577_TOKEN:"))'
 see it has token::
@@ -4836,7 +4838,7 @@ $ kill -TERM $(cat ../pid)
 window 1
 raw (?s)\A(?!.*7577;pid=\d+:time=\d+:clear).*argv=.*\x1b\[\?1049l
 open
-see to main
+see Prompt
 send /quit
 raw 7577;pid=\d+:time=\d+:clear=1:mac=[0-9a-f]{64}\x1b\\'''
 machine = '''core | After a restart of the machine all his windows come back in one second to one furb, and each session goes on by itself, also one that no window shows
@@ -6508,11 +6510,6 @@ wait 0.3
 key enter
 see So keep
 # Words for another agent go there, and he reads where they went
-type to nobody else
-press to main
-see There's no other session yet. /new starts one
-see ▕ to nobody else
-key ctrl+c
 begin judge
 window 1
 see judge
@@ -6927,7 +6924,7 @@ see not ready: not signed in to ChatGPT. /login codex
 type ech
 see enter use scripted/echo
 key enter
-see to main scripted/echo
+see ⌃Y scripted/echo
 see /model scripted/echo
 # A setting
 key f6

@@ -747,8 +747,9 @@ def goes_out(name, to):
   room_ = beside_ways() - gap_ - measured(pieces(behind_)) - measured(pieces(quiet()))
   if len(model) + len(name) + 6 > room_: model = model.rpartition("/")[2]
   left_ = room_ - len(model) - 6  # what the name can have
-  who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or left_ >= min(8, len(name)) else []
+  who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or name_here() and left_ >= min(8, len(name)) else []
   return [(" " * gap_, ""), *who_, *[(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_] * (not draft.python)]
+def name_here(): return view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
 def beside_ways(): return within() - 27  # the row under the input beside the two ways to write
 @press("others", tip="click to pick somebody else")
 def _(_):
