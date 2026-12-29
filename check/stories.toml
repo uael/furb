@@ -5153,7 +5153,7 @@ press furb tries again
 see for 6 seconds
 press try again now
 see now it answers'''
-safety = '''engine window | What a safety check stops twice another model gives once, for him and for an agent that asked, and then his own goes on. With no other model both read why, for which work and what each can do, also when that reply had begun, or after a word that changes nothing
+safety = '''engine window | What a safety check stops twice another model gives once, for him and for an agent that asked. He reads which one and why, and then his own goes on. With no other model both read why, for which work and what each can do, also when that reply had begun, or after a word that changes nothing
 try home 'a=refused\nrefused\ntext say("done by another")\ntext say("my own goes on")\ntext say(await consult(str, "Which door?"))\nrefused\nrefused\ntext answer("the left one", [*asks][0])\ntext await consult(str, "Which wall?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\ntext x = 1\\n | refused\nrefused\nrefused\ntext say("a fifth time")' && mkdir -p ../h/providers/lists && echo '{"quill-small": {"model": "quill-small-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}, "quill-large": {"model": "quill-large-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}}' > ../h/providers/lists/quill.json
 say Go
 see done by another
@@ -5166,6 +5166,7 @@ say Wall
 see Refused: No model answers: refused: cyber_policy
 see it was refused
 open
+see quill-large gives this one reply
 gone How do I go on?
 gone another model
 send More
