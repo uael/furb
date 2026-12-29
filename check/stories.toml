@@ -1253,26 +1253,30 @@ see Which color?
 wait
 key ctrl+c
 see was refused'''
-touch = '''questions window | On a phone he reads all of a question by touch alone: a tap on what is cut opens it whole and sends nothing
-model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("How should it be repaired?", {n: [w, "It keeps the test, and its result is a float. " * 4 + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\n$SO
-go 70x24
+touch = '''questions window | A finger or the wheel reads each part of a card to its end, a tap opens one whole, and nothing else moves
+model say(chr(10).join(f"talk {n}" for n in range(90)))\nd = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(40)) + chr(10) + "```"\nv = await choose(chr(10).join(["How should it be repaired?", *[f"Fact {n} holds" for n in range(50)]]), {n: [w, "It keeps the test. " * (w // 3) + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\n$SO
+go 70x28
 see 4 as a fraction
 wait
-press more rows
+wheel down 40 Fact 1
+see Fact 49
+wheel down 9 It keeps
 see BY HUNDRED HAS ITS END
-see row = 11
-press back
+wheel up 40 Submit
+see Fact 0
+gone talk 3 talk 4
 press 3  as decimals
 gone recommended preview
-press more rows
+press preview
 see AS DECIMALS HAS ITS END
 press back
-size 70x55
+size 150x60
 see row = 1
 wait
-press more rows
-see row = 11
-press back
+wheel down 40 Fact 1
+see Fact 49
+wheel down 40 row = 1
+see row = 39
 press Submit
 see so as decimals'''
 change = '''questions window | After his answer the window says for some seconds what it was, and one press brings its card back for another one or his own words
@@ -1330,13 +1334,17 @@ go 70x24
 see 1 way 0
 see Submit
 see … 14 more rows
-see 3 more answers
+see 3 more rows
 wait
 press more rows
 see THE END OF IT.
 press back
 see Submit
-press 3 more answers
+press 3 more rows
+see 9 way 8
+wheel up 9 way 7
+see 1 way 0
+wheel down 9 way 1
 see 9 way 8
 press 9  way 8
 see › 9 way 8
@@ -1390,7 +1398,7 @@ see red is chosen in
 gone await choose
 see so red'''
 shows = '''questions window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another, and says of a text that it links to when that is not there or too long
-$ python3 -c "print(chr(10).join(f'line {n}' for n in range(60)))" > plan.md
+$ python3 -c "print(chr(10).join(f'line {n}' for n in range(50)))" > plan.md
 model t = await read("plan.md")\nd = """```diff\n-a door\n+a red door\n```"""\nv = await choose("Which plan?", {"old": [60, "It is short", d], "new": [55, "It is long", t]})\n$SO
 go
 see recommended
@@ -1400,7 +1408,7 @@ key down
 see line 3
 gone line 40
 key pagedown pagedown pagedown pagedown pagedown pagedown
-see line 59
+see line 49
 key enter
 see so new
 $ python3 -c "print('a' * 400001)" > long.md; echo It is a red door > door.md

@@ -479,7 +479,7 @@ def bring(sort, *names, **more):
     made.extend((loading, sort, name, f, more) for name in names)
     return f
   return put
-draws, key, menu, wheel, on, completes = (functools.partial(bring, sort) for sort in ("draws", "key", "menu", "wheel", "on", "completes"))  # wheel: f(rows) turns what bears this name under the pointer. False lets the talk have it
+draws, key, menu, wheel, on, completes = (functools.partial(bring, sort) for sort in ("draws", "key", "menu", "wheel", "on", "completes"))  # wheel: f(rows) turns what bears this name under the pointer, whole in me.over. False lets the talk have it
 def press(*names, tip="", acts=False): return bring("press", *names, tip=tip, acts=acts)
 def command(f): return bring("command", f.__name__.strip("_"))(f)
 
@@ -1553,8 +1553,11 @@ def receive(kind, *x):
     case ["rest", name, *_]: me.rests = name
     case ["wheel", name, on_, *many]:
       me.turned = (many or [3])[0]
-      rows, v, what = -me.turned if name == "wheelup" else me.turned, holder(), on_.removeprefix("tell ").split(" ")[0]
-      if not (v.room and v.wheel(rows) is not False) and not any(v.name == what and v.stands() and v.wheel(rows) is not False for v in views()) and not any(guarded(kit, name, f, rows) is not False for kit, f, _ in reversed(doors.get(("wheel", what), []))): strikes(name)
+      rows, v = -me.turned if name == "wheelup" else me.turned, holder()
+      def turned(over):
+        me.over, what = over, over.removeprefix("tell ").split(" ")[0]
+        return any(v.name == what and v.stands() and v.wheel(rows) is not False for v in views()) or any(guarded(kit, name, f, rows) is not False for kit, f, _ in reversed(doors.get(("wheel", what), [])))
+      if not (v.room and v.wheel(rows) is not False) and not any(map(turned, (on_, *many[1:]))): strikes(name)
     case ["goes"]:
       keeps_state()
       if (me.unkept or not me.linked) and (left := show("left")): do("act", {"leaves": left})  # it stands in his terminal then

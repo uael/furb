@@ -233,7 +233,7 @@ def told_of_session(name):
 def _(name):
   if s := session_of(name): goes_to(s["id"])
 
-@wheel("side", "near", "project", "agents")
+@wheel("side")
 def _(rows): aside.first += 1 if rows > 0 else -1
 @wheel("changed")
 def _(rows):

@@ -263,7 +263,7 @@ def prove(laws=LAWS):
   if lost := unknown(): sys.exit(f"RED nobody gives these names to the file that reads them: {', '.join(lost)}")
   global PLAYED
   if not (PLAYED := [one for one in laws if not asked or one[0].__name__ in asked]): sys.exit(f"no law has the name {asked}: {', '.join(one[0].__name__ for one in laws)}")
-  with multiprocessing.get_context("fork").Pool(4) as pool:  # no law needs what another one left, and on a Mac a fork costs what it saves
+  with multiprocessing.get_context("fork").Pool(4) as pool:  # no law needs what another one left
     for said in filter(None, (pool.imap if sys.platform == "linux" and not once else map)(judged, range(len(PLAYED)))): bad += 1; print(said, flush=True)
   print(f"{len(PLAYED)} laws of the hand, {'whose faults still have their place' if once else 'each with its planted faults'}, {bad} red, in {time.monotonic() - begun:.1f} s")
   sys.exit(bool(bad))
@@ -359,7 +359,7 @@ def late(hand):
 
 @law((Input, 'why: notice(f"The ', '0: notice(f"The '), (Input, ", True)", ")"), (Rests, " + 30", ""), (Rests, ".touched", ".near"), (Rests, "or me.marks ", ""), (Rests, "me.newer != me.tries and", ""), (Input, "me.tries and is_used()", "0"), (Window, ', "draft"', ""), ("kits/store/window.py", "me.now + 60  #", "0  #"), kits=("store",))
 def stays(hand):
-  """A window takes the newest furb once that drew a page, else it stays with his draft and says why: by itself after half a minute untouched with nothing open, and none twice."""
+  """A window takes the newest furb once that drew a page, by itself after half a minute untouched with nothing open. Else it stays with his draft and says why."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: [one is True for one in h.asked("anew")]
   h.step(["ended", "anew", "dyld: Library not loaded"]); h.rest(); assert goes() == [True] and "dyld" in h.page and h.draft == "a long plan"
   h = hand(); h.step(["told", {"newer": "b"}]); h.types("a plan"); h.step(["marked", [["a row", False, 0, 0]]]); h.rest(60); assert not goes()
@@ -442,7 +442,7 @@ def stopped_first(hand):
 @law((Work, 'f"open {name}|', '"'), (Work, "\\A[a-z]+", "9"), (Work, "whole_ - room) > 0", "0)"), (Work, " - 5 - len(name_)", ""), (Work, "(closer(drawn(a))", "(drawn(a)"),
   (Work, "begun_by(those[0], most) if those else ", ""), (Work, " s and rows[at - 1] is not", ""))
 def one_row(hand):
-  """All work between two answers is one row: its purpose or first words, what ran and what the last command said. A failed one leads to the next try, with even air."""
+  """All work between two answers is one row: its purpose or first words, what ran and what the last command said. A failed one leads to the next try."""
   h = hand()
   def works(program_, run, ok=None, **ended):
     one = h.replies(program_); h.ends(h.begin("bash", run, "", 600, ".", ok, by=one, line=2), **ended); h.done(one)
@@ -458,7 +458,7 @@ def one_row(hand):
 @law((Work, ', "raise Refused("', ""), (Work, "if b.error or way_(b) not in known_", ""), (Work, " and not wrote_[0].cut", ""), (Work, "some.pop()", "break"), (Work, " or agent_of(b)", ""), (Work, "asked_[1:]", "0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"),
   (Work, "p.code or ", ""), (Work, "n < last_", "0"), (Work, 'OPTIONS.sub("", code_)', "code_"), (Work, "one_ or", ""), (Work, "(map(asks_me, those)", '(b.kind == "ask" for b in those'))
 def says_itself(hand):
-  """A closed row shows a small change whole, what each agent found, if all went well and how far a stopped command came. A failure is red until its agent does more than speak, or writes where no program came."""
+  """A closed row shows a small change whole, what each agent found, if all went well and how far a stopped command came. A failure is red until its agent does more than speak."""
   h = hand(wide=70); one = h.replies("t = await read('a.py')\nawait write(t)"); h.ends(h.begin("read", "a.py", ".", by=one), value="x")
   two = h.begin("write", "a.py", "one\nnew\n\n", ".", "one\nold\n\n", by=one, line=2); h.ends(two, lines=1, gone=1); act = h.own["view"].talk.acts[two]; act.cut = 9; h.done(one); h.sees("Changed a.py", no=["new"])
   act.cut = 0; h.says("So"); h.shows("2 − old", "2 + new", no=["read a.py", "\n3"])
@@ -533,7 +533,7 @@ def one_place(hand):
 
 @law((Window, 'emit("held", name, said)', "0"), (Window, "bool(self.seeks())", "0"), (Input, 'me.now - since_ < 10', "1"), (Input, ' waits_ and key_[0] in ("enter", "tab")', " 0"), (Input, ")) if unsure(1e9)", ")) if unsure()"), (Input, 'given("models", 60) is None', "0"))
 def waits_in_order(hand):
-  """An enter or a tab behind a name that furb still seeks waits for it, as do the next keys, in a list too. With no answer, or at esc, it says so and keeps his letters."""
+  """An enter or a tab behind a name that furb still seeks waits for it, as do the next keys. With no answer, or at esc, it says so and keeps his letters."""
   h = hand(model="opus"); h.own["seen"].clear(); h.deaf = True; h.sends("/effort wild"); h.links(); assert not h.of("run")
   for name in "tab", "enter":
     h = hand(); h.gives["paths"] = ["src/other.py"]; h.deaf = True
@@ -1033,7 +1033,7 @@ def no_kit_pause(hand):
 
 @law((Input, '= [""] ', "= [] "))
 def still_pauses(hand):
-  """The program of a pause can outlive its furb, and the session then names nothing that is held: it is paused all the same, and /resume lets it go on."""
+  """A session whose pause outlives its furb names nothing that is held: it is paused all the same, and /resume lets it go on."""
   h = hand(); h.begin("run", "pause()", "@ada", ""); h.sends("/resume"); assert [one["code"] for one in h.of("run")] == ["resume()"]
 
 @law((Input, ' " * (len("Preparing") - len(word_))', '"'), (Input, ' " ", "', ' "", "'))
@@ -1164,7 +1164,7 @@ def says_what_is_new(hand):
 
 @law((Parts, "(sight.turned or me.began)", "me.began"), (Parts, "luma(me.paper) < 0.18, me.cell", "True, me.cell"), (Parts, ' if setting("motion", True) and looks() else 0', ""), (Parts, " or at <= high", ""), (Parts, ' if me.ground else []', ""))
 def logo_of_the_theme(hand):
-  """The logo turns as the window opens and by a press, in the inks of the theme, with light on a paper that the terminal told, and rests with nobody there. A view that needs its place gets it."""
+  """The logo turns as the window opens and by a press, in the inks of the theme, with light on the paper of the terminal, and rests with nobody there. A view that needs its place gets it."""
   h = hand(high=55); logo = lambda: nodes(h.tree, "s")[0]
   begun = logo()[4]; h.clicks("logo"); assert logo()[4] > begun and not logo()[5]; h.step(["paper", "#ffffff"]); h.rest(); assert h.own["luma"](logo()[3][1][2]) < 0.2 and logo()[5]
   h.step(["focused", False]); h.rest(3); assert not logo()[4]

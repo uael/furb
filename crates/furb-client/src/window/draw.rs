@@ -787,9 +787,8 @@ impl<'a> Frame<'_, 'a> {
     if !named.is_empty() {
       self.laid.push((named, lines.len()));
     }
-    lines.drain(..opts.get("from").size().min(lines.len().saturating_sub(most)));
     if most > 0 && tag != "e" {
-      lines = self.fit(lines, most, opts.get("tail").yes());
+      lines = self.fit(lines, most, opts.get("from").size(), opts.get("tail").yes());
     }
     Self::beside(&mut lines, (&before, &after), inner);
     let (fill, on, stands) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()), opts.get("fill").text().starts_with("mark"));
@@ -807,22 +806,26 @@ impl<'a> Frame<'_, 'a> {
     lines
   }
 
-  /// At most so many rows, one of which says how many are hidden. Empty ones, as the air of a box, go with no word.
-  fn fit(&mut self, mut lines: Rows<'a>, most: usize, tail: bool) -> Rows<'a> {
+  /// At most so many rows, one of which says how many are hidden, and above them. Empty ones, as the air of a box, go with no word.
+  fn fit(&mut self, mut lines: Rows<'a>, most: usize, from: usize, tail: bool) -> Rows<'a> {
     let most = most.max(1);
     if lines.len() <= most {
       return lines;
     }
+    let above = from.min(lines.len() + 1 - most);
+    lines.drain(..above);
     if tail {
       lines.reverse();
     }
     let hidden = |from| lines.iter().skip(from).filter(|line| line.iter().any(|cell| !blank(cell) && cell.style.marks & ASIDE == 0)).count();
-    if hidden(most) == 0 {
+    if above == 0 && hidden(most) == 0 {
       lines.truncate(most);
     } else {
       let hidden = hidden(most - 1);
       let mut told = self.all(lines.iter().next().into_iter().flatten().copied().take_while(blank).map(|cell| Cell { style: Style::default(), on: 0, ..cell }));
-      told.extend(self.said(text!(self.arena, "… {hidden} more row{}", if hidden == 1 { "" } else { "s" }), "faint"));
+      let (sign, many) = if hidden == 0 { ('↑', above) } else { ('…', hidden) };
+      let both = if many == above || above == 0 { "" } else { text!(self.arena, "   ↑ {above}") };
+      told.extend(self.said(text!(self.arena, "{sign} {many} more row{}{both}", if many == 1 { "" } else { "s" }), "faint"));
       lines.truncate(most - 1);
       lines.push(told);
     }
@@ -919,7 +922,7 @@ impl<'a> Frame<'_, 'a> {
       let Some(tallest) = free.max_by_key(|lines| lines.len()) else { break };
       let lines = mem::replace(tallest, self.list());
       let most = lines.len().saturating_sub(over).max(1);
-      *tallest = self.fit(lines, most, false);
+      *tallest = self.fit(lines, most, 0, false);
     }
     let part = high.saturating_sub(above(&made, nodes.len())) / nodes.iter().filter(|node| grows(node)).count().max(1);
     for (node, lines) in nodes.iter().zip(&mut made).filter(|(node, _)| grows(node)) {

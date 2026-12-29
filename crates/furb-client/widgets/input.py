@@ -465,7 +465,7 @@ def question(below, q, n):
   if here_ and ready(q): is_past("chooses")
   send_ = text(*[("  Submit  ", "bold mark", "submits")] if ready(q) or gives(q) == "words" and draft.text.strip() else [("  Submit  ", "faint tab", "submits"), (f"  {'write your' if his_own(q) else 'choose an'} answer first", "faint")], lead="  ") if here_ and gives(q) != "message" and (is_many(q) or weighed(q)) else None
   whole_ = column("" if here_ else None, head, show("tabs", q, n), show("asked", q), *["", show("choices", q)] * bool(those), *["", send_] * bool(send_))
-  return plate(whole_, "fill", soft=False, edge="bar", style="bad" if stops_ else "warn") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on="" if those else f"tocard {q.key}"), "")  # the plate of the input goes on from it with an empty row of its own
+  return plate(whole_, "fill", soft=False, edge="bar", style="bad" if stops_ else "warn", on="tell card") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on="tell card" if those else f"tocard {q.key}"), "")  # the plate of the input goes on from it with an empty row of its own
 @draws("asked")
 def asked(below, q):
   if q.form.get("stops"): return column(*[text(*reasons(row_), lead="  ") for row_ in q.text.split("\n")])
@@ -735,7 +735,7 @@ def typed(below):
     which = ", ".join(labelled(those[n]) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if 0 <= n < len(those)) if draft.text and does_ == "answer" else ""
     under = text(("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint"), right=quiet(), cut=True)
   else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
-  return column(plate(column(edit(shown_, here_ if keys.on != "Search" else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if q else "accent"))
+  return column(plate(column(edit(shown_, here_ if keys.on != "Search" else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if q else "accent", on="tell card" * bool(q)))
 def goes_out(name, to):
   """Who gets what he types. Where not all fit, the account goes first, then the name is cut."""
   (model, level), gap_ = model_now(), 6 if me.width >= 90 else 3

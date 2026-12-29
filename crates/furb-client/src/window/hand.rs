@@ -127,7 +127,12 @@ impl Hand {
       }
       ("up", Some(from)) if from == name && self.presses.0 == 1 => events.add(&("caret", caret, "press"))?,
       ("menu", _) => events.add(&("menu", name, x, y))?,
-      ("wheelup" | "wheeldown", _) => events.add(&("wheel", what, name, text.parse::<u16>().unwrap_or(3)))?,
+      ("wheelup" | "wheeldown", _) => {
+        let own = painter.at(x, y);
+        // a link in a text that turns
+        let around = (0..x).rev().map(|x| painter.at(x, y)).find(|on| *on != own).filter(|_| own > 0).unwrap_or(0);
+        events.add(&("wheel", what, name, text.parse::<u16>().unwrap_or(3), painter.named(around)))?;
+      }
       _ => {}
     }
     Ok(())

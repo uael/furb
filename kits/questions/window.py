@@ -1,6 +1,6 @@
 """questions in the window: what speaks for each answer, its weight and look, the questions put off, and what was decided without him."""
-card = state("card", of="", read=0, anew="")  # the answer whose preview he reads, how far, and the question whose answer he changes
-parts = {}  # what of the card can be longer than its place, by name, and how high that place is
+card = state("card", anew="")  # the question whose answer he changes
+parts, went = {}, {}  # what of the card can be longer than its place, by name from the top: how high that place is, how high it is itself if known before it is drawn, and its first row. went: to which one he read
 
 def ways(b): return b.words[3]["options"] if b.kind == "ask" and b.words[3:] and isinstance(b.words[3], dict) and b.words[3].get("options") else []
 def led(b): return bool(ways(b)) and (b.words[3].get("led", False) or b.printed.endswith("so your best holds\n"))  # as its agent heard
@@ -32,13 +32,6 @@ def numbers():
   return dict(sorted(held.items()))
 
 
-def last_of(name): return max(0, me.laid.get(name, 0) - parts[name])  # the row from which its end shows
-@press("stands", tip="click to see the next answers")
-def _(rest_):
-  *key_, n = rest_.split(" ")
-  takes_keys(" ".join(key_))
-  if choice.of != " ".join(key_): choice.of, choice.marks = " ".join(key_), []
-  choice.at, choice.by = int(n), state("draft").text
 hidden = []  # the answer where he stands, all that speaks for it and how it looks, and the word that leads there while the window is low
 class Preview(Page):
   """All that belongs to one answer, or with none to the question, in the place of the talk."""
@@ -48,18 +41,29 @@ class Preview(Page):
 def previews(what=""): show_view("Preview", **{"title": "The question"} if what else {"title": hidden[0], "said": hidden[1]})
 def rows_of(said, wide): return sum(1 + max(0, len(unmarked(line)) - 1) // max(1, wide) for line in said.split("\n"))
 def closed(said): return said if "```" in said else re.sub(r"\n[ \t]*\n+", "\n", said)  # each answer is one block, parted by empty rows
-def reads(by):
-  last = max(map(last_of, parts), default=0) if on_card() else 0
-  if not last and any(hidden[2:]) and by > 0 and on_card(): return previews() or True
-  if not last: return False
-  card.read = max(0, min(card.read + by, last))
-key("pagedown")(lambda: reads(me.height // 4))
-key("pageup")(lambda: reads(-(me.height // 4)))
-def long_(name, node, high):
-  """What is longer than its place in the card shows from the row to which he read. pgdn reads on."""
-  parts[name] = high
-  return column(node, most=high, named=name, **{"from": min(card.read, last_of(name))})
-press("reads", tip="click to read on")(lambda _: reads(me.height // 4))
+def read_to(name, by=0):
+  """From which row a part shows, or would behind so many more. A step skips nothing: one row of what he saw stays."""
+  high, tall_, first = parts[name]
+  tall_, step = tall_ or me.laid.get(name, 0), max(1, high - 2)
+  last = tall_ - high + 1 if tall_ > high else 0
+  return max(0, min(max(0, min(went.get(name, first), last)) + max(-step, min(by, step)), last))
+def reads(by, those=()):
+  """The first of these parts that can turns, or of all: down from the question on, and up from the end."""
+  for name in (those or [*parts][::1 if by > 0 else -1]) * bool(on_card()):
+    if (to := read_to(name, by)) != read_to(name): went[name] = to; return True
+  return False
+key("pageup")(lambda: reads(-1 << 9))
+key("pagedown")(lambda: reads(1 << 9) or bool(on_card()) and "preview" in hidden[2:] and (previews() or True))
+press("reads", tip="click to see the others")(lambda _: reads(1 << 9, [*parts][1:]) or reads(-1 << 9, [*parts][1:]))
+@wheel("card", "preview", "answer")
+def _(rows):
+  """What stands under the pointer turns, and where nothing longer does the first that is. No pick changes, and a turn ends with its part."""
+  longer = [name for name in parts if read_to(name, 1)]
+  reads(rows, longer[:1] if me.over in ("tell card", "preview question") else longer[-1:])
+def long_(name, node, high, tall_=0, first=0, **o):
+  """What is longer than its place in the card shows from the row to which he read."""
+  parts[name] = high, tall_, first
+  return column(node, most=high, named=name, **{"from": read_to(name)}, **o)
 
 def beside_it():
   """The rows that neither the question nor its answers have. The talk keeps some of them, but not on a phone with its keyboard open."""
@@ -67,9 +71,9 @@ def beside_it():
 def asked_high(q): return max(2, min(max(4, me.height // 3), me.height - beside_it() - 5 - len(q.form.get("options") or [])))  # the answers stay in sight below it, with what speaks for one
 @draws("asked")
 def _(below, q):
-  parts.clear()
+  parts.clear(); hidden.clear()
   made = long_(f"asked {q.key}", column(below(), *linked(q)), asked_high(q))
-  return column(made, on="preview question") if last_of(f"asked {q.key}") else made
+  return column(made, on="preview question") if read_to(f"asked {q.key}", 1) else made
 LINKED = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+\.(?:md|txt|diff|patch))\)")
 def linked(q):
   """Each text that a question links to stands whole below it, so he reads it where he answers."""
@@ -92,7 +96,6 @@ def _(below, q):
   at = stands_at(q) if mine_ else 0
   on_, at = at if gives(q) == "answer" else -1, -1 if gives(q) == "words" else max(at, 0)  # what is lit is what enter gives. With none, the first one shows what speaks for it all the same
   shown_ = those[at].get("shows") if 0 <= at < len(those) else ""
-  if shown_ and card.of != f"{q.key} {at}": card.of, card.read = f"{q.key} {at}", 0
   wide = me.width - 2 * edge() - 6
   beside_ = any(o.get("shows") for o in those) and wide >= 82
   # In a low window the names of all answers stay: first what speaks for the others goes, then the look of this one behind a press.
@@ -113,13 +116,11 @@ def _(below, q):
     ticked = [icon("ticked" if mine_ and n in those_marked(q) else "unticked")] * several
     head = text(*map(tuple, inline(way_name(o), "bold")), ("  recommended" * (not n and not final and o["weight"] > max((x.get("weight", 0) for x in those[1:]), default=0)), "accent"), lead=[numbered(n, n == on_), *ticked], right=[*[(f"  {word_}", "accent", "preview") for word_ in hidden[2:] if word_ and n == at], (f"  {o['weight']:g}", "dim", *["preview"] * bool(cut_ and n == at))], cut=n != at or longer > own)
     said = closed(o.get("said", ""))
-    return column(head, box(column(markdown(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", said) if n == at else said, 0, "dim"), **{"most": own - longer} if low else {}), edge="none", **{"fill": "mark" if n == on_ else "", "on": "preview"} if low else {}, left=5 + 4 * several) if said and (n == at and own - longer > 1 or not few) else None, fill="mark" if n == on_ else "", on=f"answer {q.key} {n + 1}")
+    body_ = markdown(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", said) if n == at else said, 0, "dim")
+    return column(head, box(long_(f"said {q.key} {n}", body_, own - longer) if low else body_, edge="none", **{"fill": "mark" if n == on_ else "", "on": "preview"} if low else {}, left=5 + 4 * several) if said and (n == at and own - longer > 1 or not few) else None, fill="mark" if n == on_ else "", on=f"answer {q.key} {n + 1}")
   parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(o_.get("said") for o_ in those)) + [way(n, o)])]
   rows = [no_way_back(q), text("", right=("score out of 100", "faint")) if not low else None, *parts_, *[""] * (len(parts_) > len(those)), own_words(q, len(those), gives(q) == "words") if not low or free else None]
-  if low and own < 0:  # not even all the names fit: those around the one where he stands, and a press on what is left turns to the next
-    size = max(2, room_ - 1)
-    lo = max(0, min(at - size // 2, len(those) - size))
-    return column(*rows[:1], *parts_[lo:lo + size], text((f"… {len(those) - size} more answers", "accent"), left=3, on=f"stands {q.key} {(lo + size) % len(those)}"))
+  if low and own < 0: return column(rows[0], long_(f"names {q.key} {at}", column(*parts_), max(3, room_), len(those), at - room_ // 2, on="reads"))  # not even all the names fit
   if low: return column(*rows)
   top_, alike.high = max(4, me.height // 3 - 2), 0
   if high := one_height(those, wide * 3 // 5 - 6 if beside_ else wide - 6): alike.high = min(high, top_)
@@ -138,7 +139,7 @@ def _(below, q, n):
 @draws("ways")
 def _(below, q): return [("later", "", "key ctrl+l")]  # an app has no foot
 def turns(to):
-  choice.up, card.read, card.anew, state("came")[to] = to, 0, "", [0, False]  # what he does next is meant for it
+  choice.up, card.anew, state("came")[to] = to, "", [0, False]  # what he does next is meant for it
 press("turns", tip="click to see this question")(turns)
 @key("tab")
 def _():
@@ -208,7 +209,7 @@ class Just(View):
 @press("instead", tip="click to choose another answer")
 def others(name):
   held, those = holds_(view.talk.acts[name]), ways(view.talk.acts[name])
-  keys.on, card.anew, card.read, choice.of, choice.by = "", name, 0, f"{view.id} {name}", None
+  keys.on, card.anew, choice.of, choice.by = "", name, f"{view.id} {name}", None
   choice.marks = [n for n, o in enumerate(those) if o["label"] in held]
   choice.at = (choice.marks or [0])[0]  # the one that holds is lit
 
