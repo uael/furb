@@ -1078,6 +1078,7 @@ class Talk:
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
     elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
+    return True
   def latest(self, sort, fits): return next((s for s in self.log[-50:] if is_a(sort, s) and fits(s)), None)
   def adds(self, *of, **more): self.log.append(Said(self, *of, **more))
   def notes(self, row, at, text, sign, **more): self.adds(row, at, "", text, sort="note", sign=sign, **more)
@@ -1327,7 +1328,7 @@ def older(until=None, then=None):
 def pages(page_):
   t = talks.setdefault(page_["in"], Talk(page_["in"]))
   if not t.come: me.near = me.now  # what he opened shows at once
-  for r in page_["rows"]: guarded("furb", "a row", t.hear, r); emit("row", t, r)
+  for r in page_["rows"]: guarded("furb", "a row", t.hear, r) and emit("row", t, r)
   for name in {*t.loose} & {*t.acts}: [guarded("furb", "a row", t.goes, t.acts[name], r) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page, and its first rows too
   if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)  # an older page comes after a newer one
   t.ordered = len(t.log)
@@ -1390,7 +1391,7 @@ def settled():
   rows, bad = [], lambda each: isinstance(each, Act) and bool(unwritten(each))
   log, said, puts, first = [*filter(stays, view.talk.log)], {}, {}, 2 << 60
   for o in reversed(log):  # first: where the first thing stands that came of the next reply
-    if is_a("reply", o): first = min(o.place, said.get(o.key, o.place)) if o.code or o.error or o.end is None else first
+    if is_a("reply", o): first = min(o.place, said.get(o.key, o.place), *[first] * (not o.shown)) if o.code or o.error or o.end is None else first
     elif isinstance(o, Said) and (o.who[:1] == "@" or o.sort in CONTROLS):
       if o.by[:5] != "reply": puts[o.key] = first, 0
     elif isinstance(o, Said): said[o.by] = o.place

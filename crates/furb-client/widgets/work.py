@@ -28,9 +28,9 @@ def because_of(b):
   return ": ".join(filter(None, [ENDS_AS.get(b.exit, f"exit {b.exit}"), reason_in(said, b.words[0])])) if b.exit else unlit(b.error).strip().rpartition("\n")[2]
 def came_after(a): return a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):]
 def passed(a):
-  """Whether its agent did something after it, so its fault is past. Words alone mend only what a model got wrong before its first line."""
-  first_ = a.error[:7] == "refused" or a.code[:14] == "raise Refused("  # by which furb begins a reply that came as no program
-  return any(is_a("reply", p) and bool(first_ and p.code) | any(map(shown, p.acts)) for p in came_after(a))
+  """The reply that went on after it, so its fault is past. Words alone mend only what came to no program, which furb keeps as a refusal."""
+  first_ = a.code[:14] in ("", "raise Refused(")
+  return next((p for p in came_after(a) if is_a("reply", p) and (first_ and p.code or any(map(shown, p.acts)))), None)
 def red(a): return "dim" if passed(a) else "bad"
 def for_him(b): return b.kind == "ask" and b.halted and show("gave ask", b) or []  # what a kit took for him, as pieces: over, and no stop
 def stopped(b): return bool(b.halted) and not for_him(b)
@@ -436,7 +436,7 @@ def program(below, a):
   """A program: one row once it ended, and while it runs its lines. So many tries of a model with no word are one row."""
   if a.error and not a.code:
     said_, why_ = f"{model_now((a.words or ['The model'])[0])[0]} didn't answer{f' {a.times} times' * (a.times > 1)}", plain(a.error)
-    return column("", box(trouble([(f"{halted_by(a)} before it wrote", "dim")], look="stopped") if stopped(a) else trouble([(said_, "dim")], why_.partition(". ")[0], "stopped") if passed(a) else trouble(said_, why_, acts=[("another model", "view model")]), edge="none", pad=2))
+    return column("", box(trouble([(f"{halted_by(a)} before it wrote", "dim")], look="stopped") if stopped(a) else trouble([(said_, "dim")], show("went on", a, went) or why_, "stopped") if (went := passed(a)) else trouble(said_, why_, acts=[("another model", "view model")]), edge="none", pad=2))
   if a.end is None and a.wrote is None: return show("writes", a)
   if not a.code: return None
   those, bad = telling(a.shown), fault_in(a)
