@@ -52,10 +52,11 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | `pageup` `pagedown` | half a screen |
 | a letter | writes. It is an act only in a view where nobody writes |
 
-- A key acts at once and with no animation, since he presses it a hundred times a day.
-- What he can do now stands in the foot, and `ctrl+p` finds each command by a few letters of its name. One key loads the window anew with the draft kept, and stands beside that command there.
+- A key acts at once and with no animation.
+- What ended while he looked elsewhere keeps its mark until he has seen it.
+- `ctrl+p` finds each command by a few letters of its name. One key loads the window anew with the draft kept, and stands beside that command there.
 - No act needs a key with ⌘, since a terminal keeps those for itself.
-- A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken, the second one for the kits that stand beside this repository. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
+- A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
 
 ## The input
 
@@ -89,7 +90,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 
 ## Motion
 
-Motion tells that something works or that something changed for him. A window with no motion looks dead while it works, and one that moves for no reason is noise. So there is one small language, the same in each view:
+Motion tells that something works or that something changed for him, and one that tells nothing is noise. So there is one small language, the same in each view:
 
 | It says | It looks like | Its measure |
 |---|---|---|
@@ -110,19 +111,18 @@ Motion tells that something works or that something changed for him. A window wi
 
 ## What follows the hand
 
-The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers. Here smooth is the whole design, and the motions above stay away.
+The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers. The motions above stay away from them.
 
-- **Each picture of the display shows where the hand is now**, in a long session too.
 - **No easing, no glide of your own.** The system already slows a fling down. An animation on top comes after the hand and goes on when it stopped.
-- **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together. None waits in a queue.
+- **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together.
 - **Whole rows.** A cell cannot show half a row, so evenness is all the smoothness there is. One turn moves as far as the fingers went: a terminal may send one turn for each row of a trackpad and three for each notch of a wheel, so try both by hand.
 - **At an end the text stands**, with no bounce and no flash, and the first turn back moves it at once. What is older is asked for before he reaches the top, and it comes in above without moving his row.
 - **Only the text moves.** The head, the side, the input and the bar of the scroll keep their places. No row lights up because it passes under a pointer that rests: the light comes when the text rests.
-- **Text that streams in below gives way.** It moves no row that he reads, and it costs his scroll no frame.
+- **Text that streams in below** costs his scroll no frame.
 - **What lies over the text**, such as a selection, a found word, an image or a menu, is drawn in the same frame as the text below it.
 - The view of the changes shows its first rows within 100 ms and follows the wheel as the page does, with 10,000 changed lines in 200 files.
 
-**A fast action is judged by its worst frames, never by the mean.** One frame of 50 ms among a hundred good ones is the one that he feels. So play some 100 turns of the wheel at 120 a second, up and down, then a held page key and typing, in a long session and on the largest screen. Take the time at which each frame ends, by its `\x1b[?2026l`, and how far the text went in it. `never-lags.key` in `check/stories.toml` plays a key and the wheel in a session of 4,000 rows:
+**A fast action is judged by its worst frames, never by the mean.** One frame of 50 ms among a hundred good ones is the one that he feels. `check/smooth.py` plays turns of the wheel and a menu in a long session, and `never-lags.key` in `check/stories.toml` a key and the wheel in one of 4,000 rows:
 
 | What | Good | Why |
 |---|---|---|
@@ -136,7 +136,6 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 ## The way back
 
 - Each view that he opens has a way back at the place where he looks, and it takes him where he was: the same row, the same scroll, the same fold.
-- What came to its end while he looked elsewhere keeps its mark until he has seen it.
 - After an act he stands where the next one is likely: on the next question, on the row that he opened, in the input.
 - What destroys, sends or spends says so before, on the button itself, and can be undone or asks once. An act that can hit more than one thing says which, this one, the chosen ones or all, with their count. Before work that costs money he reads its steps, the price of each and a sum that adds up. What only looks changes nothing.
 - What can be undone comes back whole and by the same act everywhere: a setting, a message, a change, an agent that was ended.
@@ -145,7 +144,7 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 
 ## One idea more than was asked
 
-Doing what was asked gives a correct window, and never a great one. With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back.
+With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back.
 
 ## Sources
 - The light over a word has the form of the one in [opencode](https://github.com/anomalyco/opencode), `shimmer-text.tsx`, MIT.

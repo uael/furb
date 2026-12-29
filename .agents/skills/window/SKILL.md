@@ -11,13 +11,13 @@ People judge furb by its window and by nothing else, so a part that only works i
 
 **The look and the feel of a view change only by his words.** People use this window all day, so each row, word, sign, indent, color and key of a view stays until somebody wished it otherwise or saw a fault in it. A tidier code, a new engine under it or your own taste is no reason. So hold a view that is written anew beside the one before in images, in dark and in light, narrow and wide, and in the frames of `check/motion.py`, since no image shows a motion, before anybody else sees it.
 
-This page says how it has to be. What of it holds stands in `check/stories.toml`, and what lacks is open work.
+What of this page holds stands in `check/stories.toml`, and what lacks is open work.
 
 ## What good is
 
 1. **Simple to look at, deep to use.** All power is there, one step away: under the pointer, behind a press, in a list that a sign opens. At rest the screen holds what he needs now. Take a part away until the next one would be missed. Before one goes, find why it was put there, and give that reason another place.
 2. **One whole.** Begin with the whole screen, and judge the whole after each detail. A detail that is fine alone and unlike its neighbours is a fault. What is true at one place is true at each: the same edge, gap, sign, word and gesture for the same thing. A thing offers the same acts in each view that shows it, so no view is only a list to look at.
-3. **Each detail is meant.** For each cell you can say why it has this place, this ink and this width. "It came out so" is a fault. No small label stands above content that speaks for itself, no card around each thing, and no ornament.
+3. **Each detail is meant.** For each cell you can say why it has this place, this ink and this width: "it came out so" is a fault. No small label stands above content that speaks for itself, no card around each thing, and no ornament.
 4. **It lives.** What runs shows that it runs, where it runs. A program is the heart of furb: what it calls, waits for and gets can be followed, opened and asked.
 5. **It is furb.** It is a graphical program drawn in a terminal: what a hand can do in a good desktop program it can do here, unless no terminal can draw it. A phone draws the same views, so no control exists that only a terminal can show. Learn from others how finished a thing can be, and copy no screen. The living program is what no other has, so boldness goes there and all around it is calm.
 
@@ -37,7 +37,7 @@ Open `density.png` in the folder of this skill before your first design: one ses
 
 ## Color
 
-When nothing moves, color is the face of furb. Shades of grey carry the screen, and one violet is its accent. Other hues are rare and quiet.
+Shades of grey carry the screen, and one violet is its accent. Other hues are rare and quiet.
 
 | Name in `theme()` | It says | Where |
 |---|---|---|
@@ -57,7 +57,7 @@ When nothing moves, color is the face of furb. Shades of grey carry the screen, 
 - **No bright white for a page of text.** Body text is one step softer than what is chosen or under the pointer.
 - Code has inks of its own inside its block, for words, calls, texts and numbers: clear and never washed out, and none louder than the accent. They count as one group, and none is green. Each language has them, and the opened output of a command keeps the parts that its program colored, in these inks. The bar of the context has one too, each kind quieter than the accent.
 - Red is for what failed and needs him. A command that ended with 1 while the work goes on says so in `dim`, and no sign of success stands over it.
-- A sign or a word says each state too. Look at the screen in grey: when you cannot tell what matters, its weights are wrong, and no color repairs that.
+- A sign or a word says each state too. Look at the screen in grey: when you cannot tell what matters, its weights are wrong.
 - Write a name of `theme()` and no color of your own, so that a person can change all of them, on dark and on light paper. The paper is that of his terminal: outside of its plates the page paints no ground, so a translucent one shows through. Two grounds that touch differ by one step at most. One look, judged on dark paper first. A list of themes is for the kit `theme` alone. Text has a contrast of 4.5 to 1, `faint` of 3, which `seen_on` in `crates/furb-client/widgets/widgets.py` sees to.
 
 ## Signs and plates
@@ -67,7 +67,7 @@ When nothing moves, color is the face of furb. Shades of grey carry the screen, 
 - A list of several kinds, as files, folders, agents and persons, gives each kind an ink for the whole name beside its sign, and signs whose outlines differ: a folder has `◧`.
 - What ended well is quiet. A stop that he asked for is no failure: a small quiet word at the right end of his message says it for good, with no row of its own. A failure that a later try repaired is one grey row with the word `retried`, or `went on` when another command took its place, and a press leads there. One after which the agent only spoke stays red and open, with its cause: a person has to act.
 - What an agent did between two messages to a person is one row, what a kit asked it, messages with others and compactions too, and a press shows each step. Until the next message each stretch up to a compaction is a row of its own.
-- A plate parts better than a frame, and nothing parts better than one empty row. A plate inside a plate parts nothing. Dialogs, menus and lists have no frame, and one empty row stands between a filter and the nearest entry. The buttons of a card stand inside its plate, never on a row below it. The bar of a plate is a thin line that touches the plate and is as high as it: `▕` at the right edge of the cell before it, on the paper of the page. No sign is such a line half a row high, so a plate with a bar has whole rows of air, and one without has half rows.
+- A plate parts better than a frame, and nothing parts better than one empty row. A plate inside a plate parts nothing. Dialogs, menus and lists have no frame, and one empty row stands between a filter and the nearest entry. The buttons of a card stand inside its plate, never on a row below it. The bar of a plate is a thin line that touches the plate and is as high as it. A plate with a bar has whole rows of air, and one without has half rows.
 - A switch or a chip has two columns of its own ground on each side of its word, and what he presses is three columns wide at least. One function draws each switch: its parts touch, the ground of the chosen one fills it to its edges, and the same press and key change it everywhere.
 - Numbers stand at the right in a column of one width. Times are `9s`, `1m 05s`, `2h 10m`, and under a second there is no time at all. Counts have commas from 1,000 on. A number that an event changed stands as both, `209k to 61k tokens`, or with the word for its moment, `209k tokens before`. A cost has two decimals.
 - When something was stands as short as is clear: the hour today, the weekday for six days, then day and month, with the year when it is another one. The whole date comes under the pointer.
@@ -128,5 +128,5 @@ No timeline, no row of tabs and no switch between fixed views stands on the page
 
 ## What is cut
 
-What is cut is what he can guess: a path at its front and between two folders, since its end names the file, a command at its end. A path below his home begins with `~` everywhere, and a file of an agent bears its true path. No row, head or program shows a temporary folder: what is in it is named by what it is. Only the prose of an agent stays as it was written. The answers of a question, a price, the reason of a failure, the state of the work, a label, a title and the name of an agent are never cut, from 60 to 200 columns. Names in one list differ in the part that shows, and a list wraps or cuts its rows the same way at each width. What is cut shows whole under the pointer. How much is hidden stands at the end of the same row, as `…+12`, and never on a row of its own. A cut falls between two words where one ends near, each cut row ends at the edge of the others with its count reckoned in, and its mark has a line below it, so it looks like a thing to press.
+What is cut is what he can guess: a path at its front and between two folders, since its end names the file, a command at its end. A path below his home begins with `~` everywhere, and a file of an agent bears its true path. No row, head or program shows a temporary folder: what is in it is named by what it is. Only the prose of an agent stays as it was written. The answers of a question, a price, the reason of a failure, the state of the work, a label, a title and the name of an agent are never cut, from 60 to 200 columns. Names in one list differ in the part that shows, and a list wraps or cuts its rows the same way at each width. How much is hidden stands at the end of the same row, as `…+12`, and never on a row of its own. A cut falls between two words where one ends near, each cut row ends at the edge of the others with its count reckoned in, and its mark has a line below it, so it looks like a thing to press.
 
