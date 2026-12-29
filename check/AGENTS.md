@@ -21,7 +21,7 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 
 ## Write one
 
-- A fault that a person met becomes a scene of a day in `[days]` of `check/stories.toml`, by keys, words, files and a kill alone. One that only an agent or a kit shows gets the smallest play, there or in the `check.py` of its kit. `check/hands.py` and `check/engine.py` take what no play can show, and lose a law once a play sees each of its faults.
+- A fault that a person met becomes a scene of a day in `[days]` of `check/stories.toml`, by keys, words, files and a kill alone. One that only an agent or a kit shows gets the smallest play, there or in the `check.py` of its kit. `check/hands.py` and `check/engine.py` take what no play can show. Where a play and a law have one scene and see the same faults, the play goes, since the law takes milliseconds.
 - It starts what it needs with a `stdin` of its own, and what ends a play in a `finally` raises nothing itself.
 - **A script of your own that plays, deletes or sets `HOME` has `python3 -B check/door.py` in front**: its `HOME` and `$TMPDIR` are new, and nothing outside but the network can be reached or changed. What imports `play`, `kit` or `trial` goes behind that door by itself, so it is a file: on stdin it does nothing, and a shell there refuses `<<`.
 

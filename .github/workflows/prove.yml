@@ -178,8 +178,11 @@ jobs:
         uses: actions/cache/save@v6
         with: *parts
       - run: python3 -B release/make.py join parts packed "https://github.com/$GITHUB_REPOSITORY" && sh release/try.sh packed
+      - uses: actions/cache@v6  # what a release makes at its first start took half of the plays
+        with: { path: ~/.cache/furb/made, key: "made-${{ hashFiles('Cargo.toml') }}" }
       - name: Its first plays hold, and who works in the last green one or in a release goes on in it
         run: |
+          mkdir -p ~/.cache/furb/made && find ~/.cache/furb/made -exec touch {} +  # what is two days old goes at the end of a play
           for id in $(gh run list -w prove -b main -e push -s success -L 30 --json databaseId -q '.[].databaseId'); do gh run download $id -n packed -D was 2> /dev/null && break; done; ls was  # a run that changes nothing of it packs none
           uv run -q --with pyte python -B release/tests/over.py packed was
       - uses: actions/upload-artifact@v7
