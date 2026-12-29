@@ -1,4 +1,4 @@
-"""public.py: what a commit would show to strangers that they may not read. The repository is public, and nobody can take back what one push has shown.
+"""public.py: what a commit would show to strangers that they may not read.
 
 It reads the message, the names of files and each added line of each commit that is not at GitHub yet, also of one whose line a later commit takes away. The hooks ask it before each commit and each push.
 It refuses a key by its form, the path of a home folder, and what `.git/info/never-public` holds: words of this machine, one regular expression on each line. It says where and which kind, and never the words.

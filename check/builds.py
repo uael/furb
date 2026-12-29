@@ -1,6 +1,6 @@
-"""builds.py: whether the Rust that is about to be committed compiles, as it would stand on main. Rust that does not stops all who work in this tree.
+"""builds.py: whether the Rust that is about to be committed compiles, as it would stand on main.
 
-It asks for this machine and for Linux, which on a Mac needs `rustup target add x86_64-unknown-linux-gnu` once and no compiler of C. Without that target GitHub alone says it.
+It asks for this machine and for Linux, once `rustup target add x86_64-unknown-linux-gnu` ran.
 check/hooks/pre-commit asks it for each commit with Rust. It lays the index of that commit, and no open edit, into target/commit, where only what changed is compiled again.
 When HEAD does not compile either, it says so and lets the commit in, since that may be a part of the repair. `builds.py REV` says it of a commit."""
 import fcntl, os, pathlib, shutil, subprocess, sys

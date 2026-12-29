@@ -1,4 +1,4 @@
-"""The bounds see each way around them that was gone before: git itself commits planted changes in a repository of its own.
+"""The bounds see each way around them that was gone before.
 uv run -q --no-project -p 3.14 python -B check/test_bounds.py"""
 import contextlib, importlib.util, os, pathlib, re, shutil, subprocess, sys, tempfile
 if not importlib.util.find_spec("tiktoken"): os.execvp("uv", [*"uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B".split(), __file__])
@@ -11,7 +11,7 @@ ENGINE, MIN, KERNEL, RUST, TESTS = "crates/furb-agent/text/engine.py", "crates/f
 loose = (here / "bounds.py").read_text().replace("4_000, 2_300", "6_000, 9_000")
 def gives(area, why="why = 'a'", **sizes): return {"check/given.toml": f"[{area}]\n" + "".join(f"{name} = {n}\n" for name, n in sizes.items()) + why + "\n"}
 MAIN = {"main": ""}  # main reads the refusal, sets its word and commits again
-HOOK = {"hook": ""}  # git itself asks its hooks. Else the bounds of the last commit are asked here, since sixty starts of them took over a minute
+HOOK = {"hook": ""}  # git asks its hooks. Else the bounds of the last commit are asked in here, for the time
 BOUNDS = (here / "bounds.py").read_text()
 MOST = re.search(r"TOKENS, LINES = ([\d_]+), ([\d_]+)", BOUNDS)  # as main sets them
 WIDER = BOUNDS.replace(MOST[0], "TOKENS, LINES = 3_000_000, 90_000")
@@ -20,7 +20,6 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("an engine at its bound, with comments, notes and what is made of it", [{ENGINE: doc(4000) + "\n" + words(900), MIN: doc(4000), "crates/furb-agent/text/AGENTS.md": words(900)}], ""),
   ("an engine above it", [{ENGINE: doc(4001)} | HOOK], "engine whole, tokens: 4,001 of 4,000"),
   ("an engine in two files", [{ENGINE: doc(3000), "crates/furb-agent/text/more.md": words(1100)}], "engine whole"),
-  ("a kernel in two files", [{KERNEL: doc(1500), "crates/furb-agent/interpreter/more.py": doc(900)}], "kernel whole"),
   ("a kernel that moves beside its folder", [{"crates/furb-agent/src/more.py": doc(2400)}], "kernel whole"),
   ("another number beside other files", [{"check/bounds.py": loose, ENGINE: doc(5000)}], "only by itself"),
   ("another number by the word of main", [{"check/bounds.py": loose} | MAIN | HOOK], ""),

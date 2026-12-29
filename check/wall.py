@@ -1,9 +1,9 @@
 """wall.py: plays the stories, and says of each owner how many are green, red and without a play, then the first reds in the order in which he meets them.
 
-uv run -q --no-project -p 3.14 --with pyte python -B check/wall.py OWNER or STORY .. [--red] [--kills | --deaf]     with no name GitHub plays all, and --here does it on this machine
+uv run -q --no-project -p 3.14 --with pyte python -B check/wall.py OWNER or STORY .. [--kills | --deaf]     with no name GitHub plays all, and --here does it on this machine
 
 It builds furb, and plays the check.py of each kit outside too. What was not red like that at the last wall goes once more with less beside it. target/wall.json keeps why each red is red.
---red plays what was red there, --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, --part=2/8 is the share of the second of eight machines, and --laws asks alone who holds each law, as the hook does of a commit."""
+--kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, --part=2/8 is the share of the second of eight machines, and --laws asks alone who holds each law, as the hook does of a commit."""
 import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
 import door, needs, play
@@ -103,7 +103,6 @@ def main():
   with contextlib.suppress(PermissionError): os.nice(10)  # a command of an agent stands at the lowest place already
   begun, asked, kills = time.time(), [one for one in sys.argv[1:] if one[0] != "-"], 5 * ("--kills" in sys.argv)
   last = json.loads(kept.read_text()) if (kept := play.root / "target/wall.json").exists() else {}
-  if "--red" in sys.argv: asked = [*last]
   if not asked and not {"--here", "--deaf", "CI"} & {*sys.argv, *os.environ} and not any(one[:7] == "--part=" for one in sys.argv): sys.exit("GitHub plays all of it in 5 minutes, where this machine takes 45 from everybody: push it, then `python3 -B check/reds.py HEAD` waits for it and tells what is red. Name an owner, a way or a kit to play that here, or say --here")
   kits = [kit for kit in play.beside() if (kit / "check.py").exists() and (not asked or any(word.partition(".")[0] in ("kits", play.named(kit)) for word in asked))]
   fits = lambda word, one: word in (owner(one), one.who) or one.name.startswith(word)
@@ -114,7 +113,7 @@ def main():
   if part := next(([*map(int, one[7:].split("/"))] for one in sys.argv if one[:7] == "--part="), None): plays = [one for one in plays if not any(re.search(r"check/(engine|year|test_bounds)\.py", step) for step in one.steps)]  # prove.yml plays the engine, the year and the bounds beside it, since they say the same on each machine
   if part and sys.platform == "darwin" and os.environ.get("GITHUB_EVENT_NAME") == "push": plays = [one for one in plays if needs.SYSTEM.search("\n".join(one.steps))]  # a Mac plays all each night
   if since := next((one[8:] for one in sys.argv if one[:8] == "--since="), ""): its = needs.touched(since); plays = [one for one in plays if one.name in its]; print(f"{len(plays)} plays can have turned red since {since[:9]}")
-  if "--red" not in sys.argv and (idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]):
+  if idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]:
     sys.exit(f"RED: nothing plays for {', '.join(idle)}. It is no owner, no story and no kit whose folder stands beside this one, or none of its stories has a play here")
   while built := "FURB_PLAYED" not in os.environ and subprocess.run(["cargo", "build", "-q", "-p", "furb"], cwd=play.root, env={**os.environ, "CARGO_BUILD_WARNINGS": "warn"}, capture_output=True, text=True):
     if not built.returncode: break

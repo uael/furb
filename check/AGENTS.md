@@ -4,7 +4,7 @@ Load `testing` before you write a play or a law, `repair` before you repair a re
 
 ## The loop is the product
 
-The root `AGENTS.md` says what each command answers. From a saved file to its verdict it has so many seconds, at a load of 25:
+From a saved file to its verdict each command has so many seconds, at a load of 25:
 
 | At most | Command |
 |---|---|
@@ -24,7 +24,6 @@ The root `AGENTS.md` says what each command answers. From a saved file to its ve
 - A fault that a person met becomes a scene of a day in `[days]` of `check/stories.toml`, by keys, words, files and a kill alone. One that only an agent or a kit shows gets the smallest play, there or in the `check.py` of its kit. `check/hands.py` and `check/engine.py` take what no play can show, and lose a law once a play sees each of its faults.
 - It starts what it needs with a `stdin` of its own, and what ends a play in a `finally` raises nothing itself.
 - **A script of your own that plays, deletes or sets `HOME` has `python3 -B check/door.py` in front**: its `HOME` and `$TMPDIR` are new, and nothing outside but the network can be reached or changed. What imports `play`, `kit` or `trial` goes behind that door by itself, so it is a file: on stdin it does nothing, and a shell there refuses `<<`.
-- Who works at this machine keeps his pointer, his keys and the front of his screen.
 
 ## What makes a verdict wrong
 
