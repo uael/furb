@@ -13,15 +13,16 @@ A wall never takes a power that models use: an engine of 6,000 tokens that empow
 | `print` of a file and `edit(path, pairs)` | 40 | Each look costs the whole file, and no change by lines is possible. |
 
 - A show is a function from the lines to their numbers, so a model writes its own, and `bash(command, show=...)` takes the same ones.
-- `write(text)` shows what changed since the read, and leaves out each line that the program spells or that stood there before (88): that echo was up to 9 % of all that an agent read. Numbers for each change (40): nobody has read what code made. Over 4,000 characters only its two ends come: 38 of 2,935 writes in two days were so long, and they made a third of that echo.
+- `write(text)` shows what changed since the read, and leaves out each line that the program spells or that stood there before (88): that echo was up to 9 % of all that an agent read. Over 4,000 characters only its two ends come: its first 50 lines (60) cost the same, and one packed line has no end.
 - It carries the text that it was made from, and is refused when the file holds another one that differs at the same lines, which the fault then shows with their numbers. A file that is gone is made anew. When the file changed at other lines alone, the change goes onto it as it stands, and the agent reads so (88). Refused at each change (45): five of eleven refused replies of small models were this. A look at a part of a file gives no right to write it.
 - Each write takes a lock on the folder of the file while the new text takes its place (92), so two sessions never lose a change of each other. A file of locks in the home (65) is missed by another home.
 - An editor of a person takes no lock. So the new file and the old one change places in one step, and a text that nobody expected there goes back.
-- What `await bash(..)` alone wrote is told although nothing printed it: up to 4,000 characters, and of more the two ends (86). Silence (30): agents ran the command again to read it.
+- What `await bash(..)` alone wrote is told although nothing printed it, and what a failed command wrote, both up to the one bound below (88). At 4,000 and 8,000 letters (60) new sessions asked for the same lines again.
+- What `gather()` holds back beside a fault is told by itself (88): 82 times in three days it was lost and ran again.
 - `ok=None` takes each exit code, for a run whose failure is a result, as a test (88).
-- **Exit 1 says that a search found nothing only when the last step is a search and nothing else in the line can have failed (88).** To forgive none (64) stopped 34 good programs of a day. A word of a search anywhere in the line (0) let a failed `npm test -w app` pass.
-- A change of a text that is not there names the nearest line, so the next program can be right with no second read.
-- One output holds 40,000 characters, and 2,000 when it brings what its program showed in this turn above 120,000, also by itself alone (88): nobody meant to read so much. Of a longer one both ends come, since the verdict of a command stands last, and between them stands how many are left out. A bound of 12,000 saves 2.0 % of what was read and costs 4.5 % in new looks. A default by the kind of a command (30): no kind but a search passes 3 % of 161 million letters.
+- **Exit 1 says that a search found nothing only when the last step is a search and nothing else in the line can have failed (88).** To forgive none (64) stopped 34 good programs of a day.
+- An output of one line has no line break, as `$(..)` gives it (88): `rm -rf {out}/x` was cut in two and took a home. In `format()` alone (74) `str(out)` stays open.
+- One output holds 40,000 characters, and 2,000 when it brings what its program showed in this turn above 120,000, also by itself alone (88): nobody meant to read so much. Of a longer one both ends come, since the verdict of a command stands last, and between them stands how many are left out. A bound of 12,000 saves 2.0 % of what was read and costs 4.5 % in new looks.
 - A low count of uses cuts no power: look in the logs of real sessions whether its moment came at all.
 
 ## Other ways that were weighed

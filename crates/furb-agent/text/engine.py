@@ -6,7 +6,7 @@ Your reply is one Python program, with no fence and no prose: a comment says wha
 - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, so the rest runs only if it held.
 - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows the shape of a file, defined("receive") one definition, grep("TODO", 2) and span(1, 80) lines. Your program holds the whole file: `t = await read("a.py")`, then `await write(t.replace(old, new).edit(12, 14, new))`.
 - While you owe an answer and nothing runs, you are asked again at once. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
-- People read say() alone: answer there before long work, the result first, in 1 to 3 plain sentences. A text that they ask for stands there whole.
+- People read say() alone: answer there before long work, the result first, in 1 to 3 plain sentences. A text they ask for stands there whole.
 - Ask what code cannot decide. The answer of another agent is a claim until you saw it.
 - Before a step that nobody can undo, look in a reply of its own at what it takes.
 """
@@ -42,13 +42,13 @@ class Text(str):
     return Text(self.path, super().replace(old, new), self.disk)
   def edit(self, lo, hi, text):
     rows = self.lines
-    if not 1 <= lo <= hi + 1 <= len(rows) + 1: raise Refused(f"{self!r}, and not {lo} to {hi}")
+    if not 1 <= lo <= hi + 1 <= len(rows) + 1: raise Refused(f"{self!r}, not {lo}-{hi}")
     rows[lo - 1:hi] = Text("", text).lines
     return Text(self.path, "\n".join(rows + [""]), self.disk)
   def insert(self, line, text): return self.edit(line, line - 1, text)
   def append(self, text): return self.insert(len(self.lines) + 1, text)
   def show(self, how):
-    """The lines whose numbers how gives, as span. @12: line 12 is next."""
+    """how gives numbers, as span. @12: line 12 is next."""
     here = {0, *how(rows := self.lines)}
     lines = [f"@{n}\n" * (n - 1 not in here) + row for n, row in enumerate(rows, 1) if n in here]
     return "\n".join([f"{self.path}, {len(lines)} of {len(rows)} lines", *lines])
@@ -71,11 +71,13 @@ def defined(*names):
 
 class Out(Text):
   """What a command wrote, stderr too."""
+  # One line has no break, as $(..) gives it, else it cuts the next command in two: `rm -rf {out}/x` took a whole home
+  def __new__(cls, path, text, *code): return super().__new__(cls, path, text if "\n" in (one := text.rstrip("\n")) else one, *code)
   code = property(lambda self: self.disk)
-  def __repr__(self): return super().__repr__() if self.shown else f"{self.path}\n{shorten(self, 4000) or 'It wrote nothing'}"
+  def __repr__(self): return super().__repr__() if self.shown else f"{self.path}\n{self}"
 
 class Call(Future):
-  """No restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote."""
+  """`await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote."""
   heard, rest, line = False, "", 0
   def __init__(self, id, made=None, show=None):
     super().__init__()
@@ -97,7 +99,7 @@ def call(kind, *words, made=None, show=None):
   return a
 
 def bash(command, stdin="", timeout=600, ok=(0,), show=None):
-  """A shell command in me.cwd, for its Out. A code that ok lacks raises with the output, but for a search that finds nothing. ok=None takes each."""
+  """A shell command in me.cwd. A code that ok lacks raises with the output, but for a search that finds nothing. ok=None takes each."""
   return call("bash", "" + command, stdin, float(timeout), me.cwd, ok, made=Out, show=show)
 
 def read(path, show=None):
@@ -106,7 +108,7 @@ def read(path, show=None):
   return call("read", path, me.cwd, code, made=Text, show=show)
 
 def write(path, text=None):
-  """write(text) puts a changed Text in place, a def too, and write(path, text) makes a file."""
+  """write(text) puts a changed Text in place, a def too, and write(path, text) any str."""
   text = path if text is None else Text(path, text)
   old, code = {*text.disk.split("\n")}, source(program.get())
   return call("write", text.path, text, me.cwd, text.disk, made=Text, show=lambda rows: [n for n, row in enumerate(rows, 1) if row not in old and row not in code])
@@ -116,25 +118,25 @@ def ask(answer_type, message, to=""):
   return call("ask", to or me.name, typed(answer_type), message)
 
 def answer(value, id):
-  """End an ask that you owe."""
-  if id not in asks or not fits(value, asks[id]): raise Refused(f"You owe {asks}, and {value!r:.200} is no answer to {id}")
+  id = "@" * ("@" + id in asks) + id  # that of a person, as some models write it back
+  if id not in asks or not fits(value, asks[id]): raise Refused(f"You owe {asks}: {value!r:.200} is no answer to {id}")
   del asks[id]
   news.discard(program.get())
   send("answer", id, value)
 
 def say(text, to="", about=""):
-  """To your project or one, about a call or a place like "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again."""
+  """To your project or one, about a call or "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again."""
   settled()
   send("say", to, about, str(text))
 
 def settled(): news.difference_update({who := program.get(), "@" + who})
 
 def stop(name=""):
-  """End a program, call or ask, or all else that runs."""
+  """End a program, call or ask, else all that runs."""
   name, own = str(name), program.get()
   if his := name[:5] in "reply" and hand.get()[:1] == "@": held.add("@")  # a person, who speaks next
   asks.pop(name, None)
-  for k, a in [*calls.items()]:
+  for k, a in calls.items():
     if k == name or his and k in asks or not name and a.program not in ("", "first", own):
       held.discard(k)
       if k in running and running[k].cancelling():  # it caught a stop before
@@ -144,13 +146,13 @@ def stop(name=""):
   name in calls.keys() - running or send("stop", name)  # an open call says it itself
 
 def pause(name=""):
-  """Hold one of these or yourself until resume()."""
-  held.add(name := str(name))
-  send("pause", name)
+  """Hold it or yourself until resume()."""
+  held.add(str(name))
+  send("pause", str(name))
 
 def resume(name=""):
-  held.remove(name := str(name))
-  send("resume", name)
+  held.remove(str(name))
+  send("resume", str(name))
 
 def forget(keep=(), text=""):
   # text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay
@@ -209,7 +211,7 @@ def tell(who, what, by="", it="", *end):
   text = (repr if isinstance(what, Text) else str)(what)
   there = [name for name, t in transcript if text[500:] and by != "reply" and who[:3] != "run" and text.strip() in t]
   shown = len(text) + sum(len(t) for name, t in transcript[me.sent:] if name == who)
-  text = f"It stands in {there[-1]}" if there else shorten(text, 2000 if shown > 120000 else 40000)  # nobody meant to read so much
+  text = f"It stands in {there[-1]}" if there else shorten(text, *[2000] * (shown > 120000))  # nobody meant to read so much
   note(who, text, it, what)
   if (by or who)[:5] == "reply": news.add(who)
   bare = re.sub(r"  File .*\n(    .*\n)*|\d", "", text)  # a number that grows is nothing new, and no other text with the same fault
@@ -258,16 +260,16 @@ def receive(kind, *words):
     case ["run", *his]: loop.create_task(run(call("run", *his), *his))
     case ["wrote", id, text] if id in running: written(calls[id], text)
     case ["done", id, value, error, *_] if (a := calls.get(id)) and not a.done():
-      a.heard |= bool(a._callbacks)  # so gather() awaits
+      a.heard |= any(not (who := at.get(program)) or who in running and (error or who != a.program) for _, at in a._callbacks)  # so a kit awaits it, a fault or a later program. What else its own waits for is heard once it has it, since gather() keeps it back beside a fault
       if id in running: written(a, None if error else ""); value = None  # the end of its text, or it broke off
       try:
-        if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + shorten(value[1], 8000)  # ok=None gives all of it
+        if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + value[1]
         if error: raise Refused(error)
         if a.made is Text: texts[value[0]] = value[1]  # until a cut
         if a.made: value = a.made(*value)
         a.set_result(value)
         if a.show:
-          tell(a.program or id, shorten(value.show(a.show), 4000 if "write" in id else 10**9))  # a file made of data costs little
+          tell(a.program or id, shorten(value.show(a.show), *[4000] * ("write" in id)))  # a file made of data costs little
           value.shown = True
       except Exception as x: tell(a.program or id, fault(x)) if a.done() else a.set_exception(x)
   for f in hooks[kind]: start(f, *words)
@@ -275,8 +277,7 @@ def receive(kind, *words):
 def ask_model():
   for a in [*calls.values()]:
     if a.done() and a.program not in running:
-      del calls[a.id]
-      if not a.heard and (got := a.exception() or a.result()) is not None: tell(a.id, got, a.program)
+      calls.pop(a.id).heard or (got := a.exception() or a.result()) is None or tell(a.id, got, a.program)
   if me.anew and not running: return send("begin", *pack())
   new = {who for who in news if who.strip("@") not in running}
   outside = {a.id: a for a in calls.values() if a.program and not (a.done() or a.id in asks)}

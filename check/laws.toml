@@ -18,7 +18,7 @@
 "A stop waits for no disk, no lock and no provider, however much a session has at work" = "shape: stops have a pool of their own, and a reply lets go of the lock of the jobs before it asks a provider"
 "One place asks a model, and an open ask with nothing that runs is asked" = "story: arrives-once.typed"
 "A program that waits for itself, or a ring of them, is told" = "story: days.hears"
-"A result that nobody awaited wakes the agent" = "engine: What an agent picked of an output comes whole and once, and all else comes short"
+"A result that nobody awaited wakes the agent" = "engine: An output comes whole and once, and what a write made comes short"
 "An agent that gets nowhere asks a person, and who asked it hears why" = "story: arrives-once.vain-behind"
 "What waits is no fault: a reply whose model thinks without a word goes on, whatever changes beside it" = "story: never-lost.thought"
 "What reached no model, or was refused twice, is not tried again and again: a person reads the error" = "story: any-model.safety"

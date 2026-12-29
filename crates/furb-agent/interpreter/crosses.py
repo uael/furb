@@ -145,7 +145,7 @@ HOW = {
   weakref.ref: lambda x: (weakref.ref, (set() if x() is None else x(), x.__callback__)),
   re.Match: lambda x: (matched, (x.re, x.string, x.pos, x.endpos, x.regs)),
   itertools.count: lambda x: (itertools.count, at if isinstance(at := ast.literal_eval(repr(x)[5:]), tuple) else (at,)),
-  typing.TypeVar: of_mark,
+  typing.TypeVar: of_mark, furb.Out: lambda x: (furb.Out, (x.path, x[:], x.disk)),  # so one of an older furb loses its line break too
 } | dict.fromkeys((classmethod, staticmethod), lambda x: (type(x), (x.__func__,))) | dict.fromkeys(map(type, ({}.keys(), {}.values(), {}.items())), of_view)
 
 class Pickler(pickle.Pickler):

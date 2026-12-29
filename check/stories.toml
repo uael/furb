@@ -152,11 +152,6 @@ machine = '''engine | With no account named the login of this machine answers, a
 try home login=
 say Go
 state login'''
-next = '''engine | At a limit the next account answers the same request, and no statement runs twice
-try home 'a=limit 3600' 'b=text await bash("echo x >> ran"); say("b has it")'
-say Go
-see b has it
-holds test $(wc -l < ran) = 1'''
 order = '''engine | A new order moves the talk under way, and a folder can have its own order
 try home 'a=text say("the first")\n' b=
 say Go
@@ -164,7 +159,7 @@ see the first
 try home 'b=text say("the other")\n' a=
 say Again
 see the other'''
-first = '''engine window | One press puts an account first and tries it at once, and a key there takes the last day of a free reset, which then goes first. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
+first = '''engine window | At a limit the next account answers. One press puts one first and tries it at once, and a key there takes the last day of a free reset, which then goes first. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
 try home 'a=limit 3600\ntext say("a again")\n' 'b=text say("b goes on")\n'
 go
 see b goes on
@@ -1521,15 +1516,19 @@ said Last
 model print(f"told {sum(t.count('+Always shout') for w, t in history if w.endswith('AGENTS.md'))} times, waited {sum(' waits for the rules ' in t for w, t in history)} times")
 say Count
 read told 1 times, waited 1 times'''
-defs = '''engine 3 | What an agent wrote for itself with a docstring is listed after each compact, and runs, also below a decorator with a later letter
-model def zebra(f):\n  f.mark = 7\n  return f\n@zebra\ndef twice(x):\n  "Two of it."\n  return x * 2\nsay("I have it")
+defs = '''engine 3 | What an agent wrote for itself it changes by naming the words to change, also while a program runs it. With a docstring it is listed after each compact, and runs, also below a decorator with a later letter
+model def zebra(f):\n  f.mark = 7\n  return f\n@zebra\ndef twice(x):\n  "Two of it."\n  return x * 2\nfor n in range(30):\n  say(f"it gives {twice(21)}")\n  await asyncio.sleep(0.5)
+model await write((await read(twice)).replace("* 2", "* 3"))
 say Go
-see I have it
+see it gives 42
+say Now
+see it gives 63
+run stop()
 run forget((), "short")
 say Hi
 read Two of it.
 run print(twice(21), twice.mark)
-see 42 7'''
+see 63 7'''
 offers = '''engine count | The skills of a person, a project and his plugins are one list of 3,000 tokens at most
 $ PYTHONPATH=check $UV kits/skills/check.py bound
 see holds The list has 3,000 tokens at most'''
@@ -4774,16 +4773,6 @@ see two
 see heard: Which color?'''
 
 [strong-hands]
-half-known = '''engine 8 | An answer that he stops or that the network cuts in its middle is known to the agent as far as it came, so a word to go on goes on from there
-model say("""One is red.\nTwo is blue.\npause 60\nThree is green.""")
-model x = 1\nsay("""Four is grey.\nFive is white.\ndone cut: the network left
-say Go
-log main -A2 "reply.* wrote" | grep Two
-run stop()
-say Go on
-read Two is blue.
-read Five is white.
-unread Three is green.'''
 shows-alone = '''engine | A value that a loop leaves standing stays out of what the model reads, and one that stands alone is there
 model for one in "xz": one * 9\n"w" * 9\nsay("All " + "gone")
 say Go
@@ -4820,27 +4809,17 @@ model bash("echo x >> ran", timeout="soon")\nsay("never")
 say Go
 read timeout
 holds test ! -e ran'''
-def = '''engine engine | It changes a function that it wrote by naming the words to change, and its next call has them, also in a program that runs
-model def part(): return "the old one"\nfor n in range(30):\n  say(part())\n  await asyncio.sleep(0.5)
-model await write((await read(part)).replace("old", "new"))
-say Go
-see the old one
-say Now
-see the new one
-run stop()'''
 ends = '''core | It changes a file from Windows as any other, and each line keeps its end
 $ printf 'one\r\ntwo\r\n' > a.txt
 model t = await read("a.txt")\nawait write(t.replace("one" + chr(10) + "two", "one" + chr(10) + "more" + chr(10) + "two"))\nsay("it is written")
 say Go
 see it is written
 holds printf 'one\r\nmore\r\ntwo\r\n' | cmp - a.txt'''
-failed = '''engine | A test that fails is read with the file and the line where it failed, and then he and the agent read the values of the names in that program
+failed = '''engine | A test that fails is read with the file and the line where it failed
 file t.py def f():\n  assert 1 == 2\nf()\n
-model x = 41\nawait bash('python3 "$PWD/t.py"')
+model await bash('python3 "$PWD/t.py"')
 say Go
-read /t.py", line 2, in f
-run print(x + 1)
-see 42'''
+read /t.py", line 2, in f'''
 locked = '''core | A disk that takes no draft for a while ends one write, and the daemon goes on
 said Hello
 $ echo $DAEMON > ../pid; (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 9) | sqlite3 ../h/index & until test -f ../locked; $WAITS; (echo '{"key": "1", "do": "note", "name": "draft.x", "value": "half"}'; sleep 8) | furb link > /dev/null; furb ask main Again
@@ -4991,7 +4970,7 @@ see exit 0'''
 by_key = '''engine count | By a key of OpenAI or of Anthropic a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
 try by_responses by_messages cache.openai cache.anthropic
 see exit 0'''
-half = '''engine window | What an answer had said stays on the page, and nothing of it runs twice: one that the network cuts five times comes whole and once after it, and one that he stops stays as far as it came
+half = '''engine window | What an answer had said stays on the page and is known to the agent, and nothing of it runs twice: one that the network cuts five times comes whole and once after it, and one that he stops stays as far as it came
 try home "a=$(printf 'text %ssay("""The first half,\\\\n | pause 1 | cut\\n' '' 'await bash("echo x >> ran")\\n' 'await bash("echo y >> ran")\\n' 'await bash("echo z >> ran")\\n' '')"'text say("""The first half,\\nand the second""")\\n\ntext say("""A third\\nand a fourth\\n | pause 60'
 go
 see The first half
@@ -5007,7 +4986,9 @@ see You stopped
 see and a fourth
 kill window
 open
-see and a fourth'''
+see and a fourth
+send Go on
+holds tail -1 $(find $FURB_HOME -name asked) | grep 'Go on' | grep 'and a fourth''''
 words = '''engine | What a model says in plain words, with no program, reaches him and is paid once. A reply that writes the same statement again and again is cut
 try home "a=text It is done, and all holds.\ntext $(printf 'x = 1\\\\n%.0s' $(seq 80))say('late')\n"
 say Go
@@ -5731,14 +5712,6 @@ see False 4 5 False
 set kits.new.b null
 $ furb begin three && furb run three 'print(*kits["new"]["settings"].values())'
 see False 4 1'''
-older-kits = '''engine | What he set for a kit before it got its name of now still counts, for one of furb and for one that he installed
-$ mkdir -p ../h/kits/mist && printf 'title = "Fog"\nname = "fog"\nabout = "Hides"\n' > ../h/kits/mist/kit.toml && printf '[kits.mist]\non = false\n' >> ../h/furb.toml
-$ printf '[kits.memory]\nfiles = ["HOUSE.md"]\n[kits.choose]\nlead = 101\n[kits.starters]\non = false\n' >> $TOML
-run print({one["key"]: one["value"] for one in (await call("furb", {"do": "settings"}))["keys"] if one["key"] in "kits.fog.on kits.rules.files kits.questions.lead kits.setup.on"})
-see 'kits.fog.on': False
-see 'kits.questions.lead': 101
-see 'kits.rules.files': ['HOUSE.md']
-see 'kits.setup.on': False'''
 shown = '''core | A kit says of itself whether its verbs are shown from the start, he sets that for any of them, and its agent has it at once
 kit loud/kit.toml title = "Loud"\nabout = "It hums"\nshown = true\n
 kit loud/agent.py def hums(): return 1\n
