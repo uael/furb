@@ -18,7 +18,7 @@ New since 0.5.0:
 - furb tells you when there is a newer release. `/update` installs it together with newer versions of your kits, and your running work continues.
 - There are fewer commands to learn. `/kits` now does what `/store`, `/uninstall` and `/publish` did, and `/update` does what `/upgrade` and `/reload` did. If you type an old name, you get the new command.
 - Kits from the makers of furb are now official. `/kits` lists them first, and they install at once. Only the one for Claude first tells you what Anthropic's terms leave open. A kit from anyone else still shows you what it can do and asks.
-- The sidebar can stand on the left. You choose it in `/config`.
+- `/model` shows what each model costs. The sidebar can stand on the left: you choose that in `/config`.
 - `furb ask` ends with an error when no model can answer. Before, a script waited until something stopped it.
 - The kit for Claude is now called furb-claude-cli. The install line renames it for you and keeps your settings.
 
