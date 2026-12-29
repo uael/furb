@@ -17,9 +17,10 @@ async def update(kit: "kit" = ""):
   """Take what is newer in an installed kit, in "furb" itself or in each, once he said yes."""
   told, asked, failed = [], [], []
   async def takes(one):
-    try: told.append(f"{one['name']} is updated to {await _store('take', one['name'], one['commit'])}.")
+    on = one.get("at") in kits
+    try: told.append(f"{one['name']} is updated to {await _store('take', one.get('at', 'furb'), one['commit'])}.")
     except Refused as why: return failed.append(f"{one['name']} is not updated: {str(why).removeprefix('furb: ').rstrip('.')}.")
-    await _runs(one)
+    if on: await _runs(one)
   for one in await _store("news", kit):
     if "why" in one: told.append(f"{one['name']} could not be checked: {one['why'].rstrip('.')}.")
     elif _free(one): await takes(one)

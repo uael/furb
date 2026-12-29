@@ -5817,9 +5817,11 @@ see False 4 5 False
 set kits.new.b null
 $ furb begin three && furb run three 'print(*kits["new"]["settings"].values())'
 see False 4 1'''
-older-kits = '''engine | What he set for a kit of furb before it got its name of now still counts
+older-kits = '''engine | What he set for a kit before it got its name of now still counts, for one of furb and for one that he installed
+$ mkdir -p ../h/kits/mist && printf 'title = "Fog"\nname = "fog"\nabout = "Hides"\n' > ../h/kits/mist/kit.toml && printf '[kits.mist]\non = false\n' >> ../h/furb.toml
 $ printf '[kits.memory]\nfiles = ["HOUSE.md"]\n[kits.choose]\nlead = 101\n[kits.starters]\non = false\n' >> $TOML
-run print({one["key"]: one["value"] for one in (await call("furb", {"do": "settings"}))["keys"] if one["key"] in "kits.rules.files kits.questions.lead kits.setup.on"})
+run print({one["key"]: one["value"] for one in (await call("furb", {"do": "settings"}))["keys"] if one["key"] in "kits.fog.on kits.rules.files kits.questions.lead kits.setup.on"})
+see 'kits.fog.on': False
 see 'kits.questions.lead': 101
 see 'kits.rules.files': ['HOUSE.md']
 see 'kits.setup.on': False'''

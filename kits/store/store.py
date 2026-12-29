@@ -75,7 +75,8 @@ def asks(repository):
   name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.rstrip("/"))[-1])
   at = COMING / name
   if not re.fullmatch(r"[\w-]+", name): raise Fault("%s is not a kit. Give owner/furb-name or a git URL" % repository)
-  if (KITS / name).exists(): raise Fault("the kit %s is already installed. /update %s updates it, and /kits uninstalls it" % (name, name))
+  has = next((one.name for one in clones() if whose and kept(one, "furb", "owner") == whose), name)
+  if (KITS / has).exists(): raise Fault("the kit %s is already installed. /update %s updates it, and /kits uninstalls it" % (has, has))
   shutil.rmtree(at, ignore_errors=True)
   git(COMING, "clone", "-q", url, name)
   files = files_of(at)
@@ -113,8 +114,12 @@ def brings(release):
   return "%s (%s)" % (release.rpartition("/v")[2], release)
 
 def clones(name=""):
-  """The kits that came by git, but for a link, which is the work of somebody here."""
-  all_ = [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
+  """The kits that came by git, but for a link, which is the work of somebody here. Each moves to the name that its maker gives it now, if no kit has it."""
+  those = lambda: [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
+  for at in those():
+    with contextlib.suppress(OSError):  # another window can be first
+      if re.fullmatch(r"[\w-]+", now := says((at / "kit.toml").read_text(), "name")) and now not in os.listdir(KITS) + os.listdir(ROOT + "/kits"): at.rename(KITS / now)
+  all_ = those()
   if name and name not in [at.name for at in all_]: raise Fault("%s was not installed from a repository. These were: %s" % (name, ", ".join(at.name for at in all_) or "none"))
   return [at for at in all_ if name in ("", at.name)]
 
@@ -139,13 +144,14 @@ def newer(at):
   if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): return []
   if not origin(at).startswith("/") and kept(at, "furb", "owner") != owned(origin(at))[0]: raise Fault("%s now comes from another repository or owner than when you installed it, so furb did not update it. Look at %s. If you trust it, uninstall it and install it again" % (at.name, origin(at)))
   files, base = files_of(at, new), git(at, "merge-base", "HEAD", new)
-  if official(at): return [{"name": at.name, "verbs": "agent.py" in files, "free": True, "commit": new, "said": "**%s**, an official kit, has an update." % at.name}]
+  one = {"at": at.name, "name": says(files.get("kit.toml", ""), "name") or at.name, "verbs": "agent.py" in files, "commit": new}
+  if official(at): return [dict(one, free=True, said="**%s**, an official kit, has an update." % one["name"])]
   had = may(files_of(at, base))
   more = [one for one in may(files) if one not in had]
   diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
-  said = ["**%s** has an update:" % at.name, git(at, "log", "-20", "--format=- %s", base + ".." + new), "New in what it can do: it %s." % ", ".join(more) if more else "It can't do anything new."] + ["Your own changes are kept."] * changed(at)
+  said = ["**%s** has an update:" % one["name"], git(at, "log", "-20", "--format=- %s", base + ".." + new), "New in what it can do: it %s." % ", ".join(more) if more else "It can't do anything new."] + ["Your own changes are kept."] * changed(at)
   lines = ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60)
-  return [{"name": at.name, "verbs": "agent.py" in files, "commit": new, "said": "\n\n".join(said), "diff": "\n\n".join(lines)}]
+  return [dict(one, said="\n\n".join(said), diff="\n\n".join(lines))]
 
 def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-list", "-1", "HEAD", "--not", "--remotes"))
 

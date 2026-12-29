@@ -67,6 +67,16 @@ def updates(w):
   got = w.go('="Update it"')
   assert "is updated to" in got and "bash" in mine.read_text() and "see you" in mine.read_text(), (got, mine.read_text())
 
+def renamed(w):
+  """A kit goes on under the name that its maker gives it now, by no address is it installed twice, and one that is off stays off"""
+  installs(w)
+  w.go("kits.pop('hail', 0)")
+  w.do_kit = lambda *_: (None, "it is off")
+  commits("Sleet", kit_toml='name = "sleet"\ntitle = "Hail"\n')
+  w.go("/update()")
+  got = w.go('="Update it"') + w.go("/install('them/furb-hail')")
+  assert "sleet is updated to" in got and "kit sleet is already installed" in got, got
+
 def clashes(w):
   """Where both changed one line nothing moves, and he reads which file"""
   mine = installs(w)
@@ -236,6 +246,7 @@ if stands_in:
 prove(f"{here} {here.parent / 'questions'}", {
   installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('if hand.get()[:1] == "@": return said', ""), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
   updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told")],
+  renamed: [("at.rename(KITS / now)", "pass"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(origin(at))[0]", '== "no"'),
   official: [("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('.rpartition("”: ")[2] for who, said', ' for who, said'), ('one.get("free") and _picked(', '_picked(')],
