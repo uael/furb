@@ -126,29 +126,7 @@ When nothing moves, color is the face of furb. Shades of grey carry the screen, 
 
 No timeline, no row of tabs and no switch between fixed views stands on the page: a view opens from the thing that it is about. Where he began anew or a context was compacted, a quiet line across the page with its hour parts what was before.
 
-## Bad beside good
-
-One thing is strong, and nothing says the same twice. Bad, then good:
-
-```
-Commands (3 total)                                          Status: 1 running
-[1] [BASH] main | python3 -m unittest -v test_calc | FAILED (exit code: 1) | 6.0s
-[2] [BASH] main | sleep 30; wc -l *.csv            | RUNNING               | 30s
-```
-```
-Commands  3  1 running                                                 3 of 3
-  python3 -m unittest -v test_calc                         2 tests fail    6s
-⠹ sleep 30; wc -l *.csv                                                   30s
-```
-
-A fault told from the inside, then to a person:
-
-```
-● foot of limits failed: AttributeError: 'types.SimpleNamespace' object has no attribute 'offset' at line 13
-```
-```
-✗ The limits of the accounts do not show: their kit has a fault.     what happened   turn it off
-```
+## What is cut
 
 What is cut is what he can guess: a path at its front and between two folders, since its end names the file, a command at its end. A path below his home begins with `~` everywhere, and a file of an agent bears its true path. No row, head or program shows a temporary folder: what is in it is named by what it is. Only the prose of an agent stays as it was written. The answers of a question, a price, the reason of a failure, the state of the work, a label, a title and the name of an agent are never cut, from 60 to 200 columns. Names in one list differ in the part that shows, and a list wraps or cuts its rows the same way at each width. What is cut shows whole under the pointer. How much is hidden stands at the end of the same row, as `…+12`, and never on a row of its own. A cut falls between two words where one ends near, each cut row ends at the edge of the others with its count reckoned in, and its mark has a line below it, so it looks like a thing to press.
 

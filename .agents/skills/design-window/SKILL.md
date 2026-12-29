@@ -21,19 +21,9 @@ A node says what stands there, and never how a terminal draws it: a desktop app,
   gives back a tree of widgets, and what the person sends.
 - Each part has a public name, also each part of furb. A kit adds one beside it, wraps it, replaces it or hides it, by that name, with `@draws`. When two
   kits change the same part, the one that is loaded later stands over the other, and furb below both: `load` in `crates/furb-client/widgets/window.py`.
-- A widget can hold keys and state, and it can be a command, a completion, an overlay, a dialog, a theme, the look of a call or a message,
-  and the input itself.
-- A kit has one file for the agent and one for the window, since they run in two sandboxes. They speak by events, and by nothing else.
+- A kit has one file for the agent and one for the window, which speak by events alone.
 
-In the input, one sign opens each kind of name, and completes it as it is typed:
-
-| Sign | What it names |
-|---|---|
-| `/` | A command, of furb or of a kit. It acts at once, and no model reads it |
-| `$` | A skill. The agent reads it, with its code, before it answers the message |
-| `@` | A person, an agent, or a file with its lines |
-
-`$` counts only before the name of a skill that the agent can load, so a text such as `$HOME` stays a text.
+In the input `/` begins a command, which acts at once and no model reads, `@` a person, an agent or a file with its lines, and `$` a skill, only before the name of one that the agent can load, so `$HOME` stays a text.
 
 A widget can start a program of its kit beside the window, where the person sits, since his microphone is there and the session can run
 elsewhere (88). Refused: a job of the session (50), which runs on the machine of the session. Both speak in lines of JSON, and the end of what
@@ -43,19 +33,16 @@ it on for that folder (86), since a folder that he only opened would else hear h
 Only a key or a click of a person speaks in his name: `receive` in `crates/furb-client/widgets/window.py` sets `me.acting` for such a step, `send` refuses each line of `SPEAKS` in any other, and `his` gives it back to what follows an answer. A pointer that
 moves, a wheel, a focus or a key that goes up is no act of his.
 
-A terminal that shows what its programs do, as Rex, gets the state by `OSC 7501`, as `../furb-rex/AGENTS.md` says.
-
 What a person sees of an agent. These are choices of the makers, and each may go. Only one that the owner accepted on images is settled, and says so with its day:
 
 | Question | Taken | Weight, and what lost |
 |---|---|---|
-| What a program shows | While it works its own lines, as `window` says. At rest one row for all its acts, in plain words. A press brings each act, with what came of it, and its code | 90. The source with each output under it (45): it filled 40 rows, and the answer stood below them. One row for each act (70): a long program pushed the answer away |
-| Where an answer is typed | Always in the input, which turns amber while a question has the keys. A question of another session stands as the same card and takes no key until he presses on it or `tab`, and `esc` gives the keys back. The card grows upwards alone | 88. In the card, with the input gone (40): the card moved under the pointer, so a second press missed. For another session a press that only leads there (60, the same card 85): he works from one session above all projects |
-| When a question has the keys | The one of the page, 0.7 s after it came: enter takes the lit choice, the arrows and a number move, words that he then writes are his answer, and `ctrl+l` puts it aside | 86. None before tab or a click (62): two judges who saw it beside another harness found no way to answer. Always (0): a key of a draft answered |
-| What draws the cells and reads the keys | Code of furb, `crates/furb-client/src/window/draw.rs` and `crates/furb-tui/src/term.rs`: a box, a wrap, a mark under the pointer and the light over a word are more than a library gives, and what one would replace is some 60 lines. | 86. termina (60) loses the side buttons of a mouse, a new size and the answer about an image. ratatui (55) leaves the layout ours. crossterm (40) and termwiz (30) lack answers of a terminal |
+| What a program shows | Its own lines, then one row for all its acts, as `window` says | 90. The source with each output under it (45): it filled 40 rows, and the answer stood below them. One row for each act (70): a long program pushed the answer away |
+| Where an answer is typed | Always in the input, as `kits/questions/AGENTS.md` says. The card grows upwards alone | 88. In the card, with the input gone (40): the card moved under the pointer, so a second press missed. For another session a press that only leads there (60, the same card 85): he works from one session above all projects |
+| What draws the cells and reads the keys | Code of furb, `crates/furb-client/src/window/draw.rs` and `crates/furb-tui/src/term.rs`: a library would replace some 60 lines of it| 86. termina (60) loses the side buttons of a mouse, a new size and the answer about an image. ratatui (55) leaves the layout ours. crossterm (40) and termwiz (30) lack answers of a terminal |
 | Where a notice stands | In the empty row under the room, also while work runs: the foot goes on saying what works, and no row of the talk moves. Several at once end on that row, and a page at its end moves up by the rows above it | 85. A row of its own (50): the room moved for `copied 1 line`. All of them over the end of the talk (40): one of three rows hid a whole answer |
 | What gets shorter at the end of the room | It leaves empty rows, which what comes next fills | 88. The rows above move down (30). A block that keeps its greatest height (60): empty plates stay for good |
-| What stands at the right | From 110 columns on a column from the top to the foot, on a ground of its own, until ctrl+b shuts it: the sessions, what this one changed, the accounts, and the context on the rows of the input | 88. Only once a second one works (60): the page then changes its width in the middle of the work, and the context has another place before and after |
+| What stands at the right | From 110 columns on the side, as `window` says, until ctrl+b shuts it | 88. Only once a second one works (60): the page then changes its width in the middle of the work, and the context has another place before and after |
 | Where the model and the effort stand | Below his words in the input, since he changes them where he writes | 90. In the top row (50): far from where he acts |
 | What comes to an agent from another one, a kit or a command | One folded row that says in plain words from whom it is and what it is about, and a press opens it | 86. Whole (30): on a real session most of the page was words that were for no person |
 | A word of an answer that streams | It shows once it is whole | 84. Letter by letter (60): the part stands on a row that the whole does not fit, then leaves it |
@@ -72,23 +59,21 @@ How a window begins anew, after a build, another text, a fault or a kill, on a r
 
 | Question | Decision | Weight |
 |---|---|---|
-| When the list of the sessions stands | In the column beside the talk, also with one: at its right, or at its left by the setting `sidebar`. Under 110 columns `ctrl+b` opens it over the room, and closes it | 88. Only once there are two (20 against it while a list held the agents of one session alone): a person goes between all his sessions from it, those of other projects too |
-| Which sessions stand there, and in which order | Those that people began, under the name of their project, which a press folds: the project in view first, then the newest. Each keeps its place while it works, asks or is read, and those paused elsewhere are one row: `places` in `crates/furb-client/widgets/side.py` | 86. Who asks or works first (60): a row moved under the pointer with each reply. All of them (30): 19 that sleep fill the side |
+| When the list of the sessions stands | In the side, also with one. Under 110 columns `ctrl+b` opens it over the room | 88. Only once there are two (20): he goes between all his sessions from it |
+| Which sessions stand there, and in which order | As `window` says, and each keeps its place: `places` in `crates/furb-client/widgets/side.py` | 86. Who asks or works first (60): a row moved under the pointer with each reply. All of them (30): 19 that sleep fill the side |
 | Which of many agents have a row | Up to five each. From six on who needs him, then a few that work, and one row counts the rest, `93 more, 3 at a limit, 5 working`, which a press opens in place: `few` and `rest_row` | 85. The first ones and a row that opens another list (50): he sees neither who asks nor how many work |
 | Where the branch of a session stands | In its row, and only where it is not the first branch of the repository: the kit branch | 80. In each row (45): eight times the word `main` |
-| What a row says | One row for each: its sign, its name, then what it does, or the first words that he has not read, which begins in one column for all, and at the end since when. Only the sign of the one in view turns. The pointer brings its model, who began it and what for into the foot, and two signs into the row: another name, and away | 88. Two rows while an agent asks or works (70): twelve agents filled the side, and twelve times the same model |
-| When a session works | While its model answers or something runs for it, so from the moment when its request to the model is open, and one second more, so that its row does not flap between two replies. With an open request alone it has no sign and says what it waits for, and the count of who works leaves it out | 92. While an ask of it is open (60): `main` seemed at work for hours while it only waited for others. While a reply runs (50): the row flaps |
+| What a row says | One row for each: its sign, its name, what it does or the first words that he has not read, and since when. The pointer brings its model, who began it and what for into the foot | 88. Two rows while an agent asks or works (70): twelve agents filled the side, and twelve times the same model |
+| When a session works | While its model answers or something runs for it, and one second more, so that its row does not flap between two replies. With an open request alone it says what it waits for, and no count of who works has it | 92. While an ask of it is open (60): `main` seemed at work for hours while it only waited for others. While a reply runs (50): the row flaps |
 | What a press on a session does | The room shows its work alone, messages go to it, and `alt+left` or the arrow at the top goes back. `esc` does not: who pressed it to close a list sent his next command to another session | 84. The work of all in one room (62) |
 | Who waits for several others | Its row names each of them with since when, and a press on a name opens that session. A name whose wait is as long as the time at the right shows none of its own, and `for` stands in the place of `waiting for` where the names need the room | 80. A row below for each name (50): the list moves under the pointer |
 | How many lists of the sessions there are | One. Each way to it, by a press, a key or a sign in the input, opens the same list and goes to a session alike. `doing` and `sign` in `crates/furb-client/widgets/side.py` give the words for each | 80. One for each place (40): three orders and three ways to say who works |
 
-The context stands at the right of the input, on the last rows of the screen, and never moves: its share, its bar and what it cost (88). What fills
-it opens above these rows (84, below them 62), so the second press at one place folds it again. Under 110 columns it stands
-in the row under the input. The daemon says how many bytes each part has, by `given("context")`, and the window scales them to the
+What fills the context opens above its rows (84, below them 62), so the second press at one place folds it again. The daemon says how many bytes each part has, by `given("context")`, and the window scales them to the
 tokens that the provider counted (86): `filling` in `crates/furb-client/widgets/context.py`. After a cut and before the first answer the number is an estimate, a third of the bytes.
 
 The window reaches the daemon through one door, `join` of `furb-protocol`, which gives two ends of a socket: that of the daemon at home, and
-that of `ssh <machine>` with `furb link` elsewhere, once `furb --at` names one. So one piece of code reads and ends both, and the window knows no machine and no path of a daemon.
+that of `ssh <machine>` with `furb link` elsewhere, once `furb --at` names one.
 
 An open window becomes the newest one by `exec`, once that one drew a page with no session (`TRIES`), by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/update`, with the page of before on the screen until the new one is whole. A kit or a setting that changed is taken in place, by `takes_kit`. The job `packs` of `prove.yml` plays the first stories of a build before a person can have it. Refused:
 

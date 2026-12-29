@@ -9,18 +9,18 @@ description: Use before you begin a change of the window of furb, and before you
 
 ## The loop
 
-One maker holds the whole screen, with one goal: each screen makes sense at first sight, and each detail is finished. Several makers, or a list of features as the goal, made it worse. Others bring him only faults that can be seen, and the owner of what lies below the window answers all else.
+One maker holds the whole screen, with one goal: each screen makes sense at first sight, and each detail is finished. Several makers, or a list of features as the goal, made it worse.
 
 - **Work in the window that was committed last.** What you meet there yourself comes first in your next change. With nothing asked, look at the living session at full size, repair what is worst, commit it within minutes and begin again.
 
-1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Then his stories: as a person I can ..., and I see ... . Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list. When a person proposes a look, weigh it against your own best one, and say in three sentences what it gains, what it costs and which you take.
-2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone without and with its keyboard. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. A tidy demo hides what is wrong. One call of `check/look.py`, with a `png` behind each state, draws each named screen and state, the empty, loading and failed ones too, or those that a change touched, in under 20 seconds, and two runs give equal images. An image that he gave of what he wants lies beside each capture until every difference is meant. A new power goes first into a row, a menu or a view that he knows.
-3. **Draw the whole screen by hand** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, weigh them, and build one. A color, a product or a sign that he names is a direction, so draw one other way to the same wish too. What has no source in furb leaves the drawing. An agent that did not draw it says first whether it is correct, complete and consistent, and whether a simpler way gives the same. When a new look can go more than one good way, he chooses first: two to four real screens side by side at full size, each with a letter, one recommended. No switch between variants stays in the code.
+1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list. When a person proposes a look, weigh it against your own best one, and say in three sentences what it gains, what it costs and which you take.
+2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone without and with its keyboard. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. A tidy demo hides what is wrong. An image that he gave of what he wants lies beside each capture until every difference is meant. A new power goes first into a row, a menu or a view that he knows.
+3. **Draw the whole screen by hand** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, weigh them, and build one. A color, a product or a sign that he names is a direction, so draw one other way to the same wish too. When a new look can go more than one good way, he chooses first: two to four real screens side by side at full size, each with a letter, one recommended. No switch between variants stays in the code.
 4. **Build it whole and rough**, then see it within seconds, and let who asked open it within an hour. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
-5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. First what the whole says, then the parts, then the cells. Go on while a round still finds a fault. Lay the view beside its drawing, and repair each difference or write it down as a decision. On the whole screen each row that changed belongs to the wish, or is a fault. Turn a word of taste, such as heavy, into things to count, and count them on ours and on another program.
+5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. First what the whole says, then the parts, then the cells. Go on while a round still finds a fault. Lay the view beside its drawing, and repair each difference or write it down as a decision. Turn a word of taste, such as heavy, into things to count, and count them on ours and on another program.
 6. **Then move**: play the flow and leave the path. Take one film of many acts in a row, since a fault often stands between two acts.
 7. **Then one idea more**, as `window-feel` asks.
-8. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. Refuse with its reason a finding that is false or adds more than a person would miss. After a repair it plays each fault again on the build that you name: gone, still there, not seen. Then a fresh one on the strongest model looks at the whole, with real images of the best others beside it, until one names no fault. On the running window he answers met, not met or not seen, with the place, for each story of `client` in `check/stories.toml` and each rule of these skills. The owner first reads what is not met. What a kit draws passes `client`, who owns the look, before its owner calls it done.
+8. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. Refuse with its reason a finding that is false or adds more than a person would miss. After a repair it plays each fault again: gone, still there, not seen. Then a fresh one looks at the whole, with real images of the best others beside it, until one names no fault. What a kit draws passes `client`, who owns the look, before its owner calls it done.
 
 **A round on the look waits for no check and no build of the repository.**
 **Tell a poor execution from a wrong idea**: did the person refuse what it is, or how it does it, such as slow, badly spaced or hidden at first? The second gets one short round of polish that measures and repairs each fault that was named, and no new design. After the first, or when he refuses the whole window a second time, begin from the empty screen with each named screen, one set of colors and your way of work: a list of small repairs answers nothing.
@@ -39,9 +39,9 @@ $look 'model say("It is done")' 'open 120x40' 'send Go' 'see It is done' look 'p
 
 `model` gives the program that answers in place of a model, one for each reply of any session, so one that you `begin` takes the next one too. `\n` in it begins a line of that program, also within a text of it: write `chr(10)` there. With none left it says `heard: ` and the words. All steps stand at the head of `check/play.py`.
 
-A window of now on a program of before lies: what a widget and the Rust below it changed together looks broken there. So build first, or name in `FURB_PLAYED` the program that was built from these widgets, and in `STILL` a folder with its texts.
+A window of now on a program of before lies: build first, or name in `FURB_PLAYED` the program that was built from these widgets.
 
-A second window on a session that goes on now shows a change as he will see it: look there before you say that it is right, since a session of a play has no work behind it. All windows of one person share the draft and the view of a session, and the draft is his: what you type stands in his own input. So open a view by its press, send nothing, and put all views away before your first step and after your last one.
+A second window on a session that goes on now shows a change as he will see it. All windows of one person share the draft and the view of a session, and the draft is his: what you type stands in his own input. So open a view by its press, send nothing, and put all views away before your first step and after your last one.
 
 | What you doubt | The steps |
 |---|---|
@@ -58,25 +58,21 @@ A step that is red is a fault. That none is says nothing about beauty: for that 
 
 At full size, a cell of 9 by 18 pixels or more, a judge sees nearly every fault: `png` draws one of 15 by 33. At half he misses short bars and seams.
 
-- **Full size is the default.** Each image that a verdict rests on has it.
 - **A detail gets a crop at double size**: a bar, a seam, a sign, a hue, the end of a row.
-- **A smaller image only finds where to look**, such as an overview of many states. It never ends in "good": what matters there is seen again at full size, and so is each fault that it suggests.
+- **A smaller image only finds where to look**, and never ends in "good".
 - **An image that is too wide loses detail without a word.** One with a side of more than 1,568 pixels is made smaller before a model sees it, which is a screen of 104 columns by `png`. `diff` and `film` cut to the part that changed, and a film of whole screens is an overview.
 
-An image costs its width times its height in pixels, divided by 784, in tokens: 1,900 for 74x40 by `png`, 2,300 for 120x40, 300 to 600 for a crop. It is drawn in JetBrains Mono, and a sign that this font lacks comes from another font of the machine, so its form there is no fault of the window. One that no font has is an empty box.
+An image costs its width times its height in pixels, divided by 784, in tokens: 1,900 for 74x40 by `png`, 2,300 for 120x40, 300 to 600 for a crop. A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
 
 **Think before you capture.** Write the doubts, in a line each:
 1. What can be wrong in what I changed? What else is drawn by the same part, and could be worse now?
 2. Which of these does a number or a text settle, better than an eye? `look` tells the words, each with its row and its column, so edges and gaps too, `reads` a contrast that is too weak, `point` and `press` what a press says and does, `still`, `moves` and `calm` what moved, and the milliseconds behind each step how late it came. Read these first.
-3. Which one rich scene shows most of the rest together, in place of four poor ones? A long name, an open question, a command that runs and a thing under the pointer fit in one frame. The images of a round come from ways of use that differ in kind, and together show 95 of 100 moments that he meets. A new look is judged on one build and a real session: first screen, several agents at work, long answer with code and a change, question, motion. Ask of it: if this fault were there, would I see it here, at this size?
+3. Which one rich scene shows most of the rest together, in place of four poor ones? A long name, an open question, a command that runs and a thing under the pointer fit in one frame. Ask of it: if this fault were there, would I see it here, at this size?
 4. Which detail needs its own crop? Each bar, sign, edge and hue that the change touches.
 5. What must stand alone? The balance of the whole, the first and the empty screen, and a motion: a crowded scene hides them.
 Name the flows that the open changes can alter, and play and film these alone, one for several changes.
 
-**When to look.**
-- After a repair look at the part again, at full size, and at the whole once more at the end.
-- A detail that somebody shows on a picture of his own: crop his picture there first and name what stands at each point, from left to right, then the same place on yours. A cause taken from the source and a proof by a search in it closed a dark gap twice while it still stood on his screen.
-
+A detail that somebody shows on a picture of his own: crop his picture there first and name what stands at each point, from left to right, then the same place on yours.
 
 ## Judge an image
 
@@ -115,7 +111,7 @@ Do this in this order and write each answer down, since an answer with no place 
 
 Give a judge, unnamed, a window that was refused among the images, and take no verdict of one who lets it pass.
 
-Say the verdict first. Then the faults, the heaviest first, one for each cause, each with its place, what stands there, what should stand there, and the smallest change that gives it. Then what is good and must stay. Then what nobody looked at.
+Say the verdict first. Then the faults, the heaviest first, one for each cause, each with its place, what stands there, what should stand there, and the smallest change that gives it. Then what nobody looked at.
 
 ## Judge a film
 
@@ -137,7 +133,7 @@ Two good images hide what happened between them. Film from before the input unti
 1. Write what a person wants to get done, in his words. Play it from the first screen to the end, on the real program, at the pace of a person too: press a thing as its loader goes, and see that the press counts. Read the steps and their times first, and look at the steps where he may hesitate.
 2. Before each step write what he expects to happen. What surprised you is a fault, also when it worked.
 3. Count the steps and the seconds in which nothing changed on the screen. Take one step out.
-4. Give it to an agent that has never seen the window, with the goal alone. Where it stops to think, the window did not say enough. After each round one with a high effort walks several talks on a scripted model, until it names no fault of look or motion.
+4. Give it to an agent that has never seen the window, with the goal alone. Where it stops to think, the window did not say enough.
 
 ## Leave the path
 
@@ -160,19 +156,17 @@ Keep each walk that broke as a scenario, so that nobody walks it by hand again.
 
 Put the same moment of another program beside yours: the first screen, a long answer, six commands at once, a question, a failure, a change, the list of commands, a picker, the settings, an image that he pastes, one that an agent shows, the input, a view of a kit, the history, a completion, a session elsewhere. Of a fixed set of 30 such moments ours wins each aspect against the best image of any other program, and one that is lost or equal stays open work. For each name the program that solves it best, and what furb does beyond it.
 
-- **Who is in it.** The best apps of this month, sought anew before each round and never from memory. For the terminal, the desktop and the phone take the installs of 30 days at formulae.brew.sh, the stars at GitHub and the ratings of the App Store, then what people wrote who used several. A name enters by such a count or voice, with its source, and stands for what it is praised for. In December 2026: OpenCode for its calm and its finish, Crush for its look, Claude Code for how it shows work, Pi for how little it shows, Herdr for who waits, Orca and Conductor for a review, T3 Code for one talk on each device. Take the finish of their details, and never a layout or a number of views.
+- **Who is in it.** The best apps of this month, sought anew before each round by the installs of 30 days at formulae.brew.sh, the stars at GitHub, the ratings of the App Store and what people wrote who used several, and never from memory. In December 2026: OpenCode for its calm and its finish, Crush for its look, Claude Code for how it shows work, Pi for how little it shows, Herdr for who waits, Orca and Conductor for a review, T3 Code for one talk on each device. Take the finish of their details, and never a layout or a number of views.
 - **Before you draw a view**, go through the acts of the best graphical program for it, and say for each whether the window has it and answers as well. A limit of the terminal, the sandbox or the session is moved first, and excuses a poorer one only after a try that failed.
 - **Compare what a terminal showed and never a drawing.** Show each program at work in a real terminal, with an image or a film of the same steps. What our own code draws from cells, as `png` does, only says where to look.
 - No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine. Keep the moment of each step beside the frames of a film, and count from there how late an answer came.
 
-Open each pair at full size. For each say who wins, by which detail, and what you do about it.
-
 ## Before you say that it is right
 
-- Each state, paper and width that you name was looked at, by an eye or by the number that settles it. Say which. Each row of the table of places in `window` that the change touches was held against the image.
+- Each state, paper and width that you name was looked at, by an eye or by the number that settles it. Say which.
 - Each message in which the person spoke of this part was read again, and each demand has the run that shows it, or is open.
 - A verdict on the look rests on the living session, at its end and at three places of its past, and never on a scene that its maker wrote.
 - Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves. The whole screen comes only when the part alone does not show it.
 - You saw the fault once with the same steps before the repair. A window that froze before a person is kept open, and a `sample` of it is read before anybody ends it. Else the steps may never have reached it.
 - What a script cannot show, such as the feel of a real mouse and the font of a real terminal, you tried once in one, or you say that nobody did.
-- Only the owner accepts how it looks, on images of a real session. While he is away the change can be committed, with its pair of images and the way back on the list that he reads first. Show him what passed, whole and in few images. It comes into his furb once its commit is green at GitHub: look at that very window then, on his own session, before you call him.
+- Only the owner accepts how it looks, on images of a real session. It comes into his furb once its commit is green at GitHub: look at that very window then, on his own session, before you call him.

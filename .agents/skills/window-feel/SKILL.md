@@ -22,7 +22,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | a sign of a state | the word for it, and since when, on the sign alone: the rest of the row tells what a press on it does | what caused it |
 | an identifier that opens nothing, such as a commit or the name of a call | what it is | it is copied, and a line says so |
 | a part of the context | its tokens and its share | that part of what the agent reads |
-| a key in the foot | what it does | the same as the key |
 
 - **Three ways to each act: the pointer, a key, and a command with a name.** Each does the same and shows the others. When one is missing, the act is not done. On one screen an act has one button in sight.
 - What looks as if it could be pressed can be pressed, and what cannot looks still. What he can change looks so at rest, by a sign or a word such as `change`. What cannot be pressed yet looks so, and says under the pointer why and what it waits for. A press that does nothing is the worst fault of a window: better no button.
@@ -55,8 +54,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 
 - A key acts at once and with no animation, since he presses it a hundred times a day.
 - What he can do now stands in the foot, and `ctrl+p` finds each command by a few letters of its name. One key loads the window anew with the draft kept, and stands beside that command there.
-- In the list of commands each one is a row: its name, its slash form and, at the right, its key. What the lit one does stands once, below the field.
-- The help stands in four to six groups by what he wants to do, fits on 40 rows, shows each sign of a state beside its word, and opens the rest by a press.
 - No act needs a key with ⌘, since a terminal keeps those for itself.
 - A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken, the second one for the kits that stand beside this repository. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
 
@@ -65,7 +62,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - **What he wrote is sacred.** It survives a view that opens, a question, a refusal, a new version of the window, a restart and a kill. No key of his draft ever answers something that opened by itself. Each field in which he writes, also one for a name, keeps the keys until he leaves it.
 - As he types, the rest of the newest line that begins so stands in `faint`. `→` takes all of it, and the key that jumps a word takes one word. It offers no command that failed and no path that is gone while another earlier line fits. `↑` goes through what he sent, first in this session, then in this project, also in a window with no history of its own. A draft that he left for it comes back.
 - `/`, `$` and `@` open a list over the input while he goes on writing. It is filtered by what he types, says what each entry does, marks the current value, and goes on to the values: after `/model ` come the models. Each value says what it gives, and an effort also what it costs in time.
-- Each list that opens has both edges of the input, shows 8 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight. One act sorts it by what its columns show, such as the name, the time or the state. One of five entries or fewer shows no field for a filter until he types. With a session chosen behind `@`, a key opens its work.
+- Each list that opens has both edges of the input, shows 8 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight. One of five entries or fewer shows no field for a filter until he types.
 - A picture, a file and a long paste become a chip at their place in the text. A picture has a small colored icon and a name with a number and its true kind, such as image-1.png and then image-2.jpg. A press on a chip opens it, and one delete takes it away. A color or a mark in the input begins and ends on the cells of its words, also after an emoji, in a wrapped row and in Python.
 - A question stands right above the input, and the input takes its hue while the question has the keys. One choice is lit from the start, a press takes one, a number and `enter` too, and the last is his own words, which he writes in the input. While a draft stands, the question waits and takes no key. With several open it is plain which one he answers.
 - A message that waits for the agent is seen at the end of the talk, and he can still change it or take it back.
@@ -74,7 +71,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 
 - Each act shows its effect in the next frame, before the session confirms it. What is not confirmed yet has a quiet mark.
 - The first frame of a window comes at once, with an input that takes keys. What still loads fills in later and moves nothing.
-- Work of more than a second says **what it does now, for what, since when, and how to stop it**. When it waits, it says on whom and who can act. When it takes longer than usual, it names what takes the time: the model, a command, the network, a limit or a busy machine. Four facts in one row:
+- Work of more than a second says **what it does now, for what, since when, and how to stop it**. When it waits, it says on whom and who can act. Four facts in one row:
 
 ```
 ⠹ Waiting for the limit of opus, which resets at 15:20          4m 12s   ■ stop
@@ -89,7 +86,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - What failed or was refused stays at its place with its reason, through time and a restart, until it is settled or he puts it away by its button. A press folds it, or a notice of furb, to one row that keeps its sign, and the next one opens it. When what failed works again, one quiet line says so and what had stopped it. A line that goes by itself is only for what he need not know.
 - He can always go on: write, scroll, open and stop, whatever runs. What only tells somebody something holds up no work and never looks as if an answer were awaited.
 - A view takes the form that fits its count: a few things stand open, many as a small row each whose press shows the state before and after, and very many come with a search.
-- Draw each state before you build: none, one, many, too many, comes, waits, asks, failed, refused, stopped, the link is lost.
 
 ## Motion
 
@@ -136,7 +132,6 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 | frames that change nothing | none | each one costs a whole step and takes the time of a real one |
 | rows written | those of the text, none of the head, the side or the input | what is written again can flicker |
 
-- A display of 60 Hz hides half of this, and a busy machine makes it worse. Say which display and which load, and do the slow case twice before you name a cause.
 
 ## The way back
 
@@ -153,5 +148,4 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 Doing what was asked gives a correct window, and never a great one. With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back.
 
 ## Sources
-Facts taken in our own words, with no text copied.
 - The light over a word has the form of the one in [opencode](https://github.com/anomalyco/opencode), `shimmer-text.tsx`, MIT.
