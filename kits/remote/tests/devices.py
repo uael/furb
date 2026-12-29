@@ -196,12 +196,12 @@ def ends(w):
 def closed(w):
   """Who is no device of his gets nothing, and no port is open to the house or the world"""
   his, code = {"X_Forwarded_For": "100.1.1.1", "Tailscale_User_Login": "me@x", "Host": f"box.ts.net:{w.port}"}, w.code()  # furb: public
-  assert w.asks_("/", **his) == 200 and w.asks_("/out?at=0&size=70x50", **his) == 401 and w.asks_("/in?w=1&n=1&size=70x50", "x", **his) == 401
+  assert w.asks_("/", **his) == w.asks_("/icon.png", **his) == 200 and w.asks_("/out?at=0&size=70x50", **his) == 401 and w.asks_("/in?w=1&n=1&size=70x50", "x", **his) == 401
   for bad in {"Tailscale_User_Login": "you@x"}, {"Tailscale_User_Login": ""}, {"Host": "evil.com"}, {"Origin": "https://evil.com"}: assert w.asks_("/", **{**his, **bad}) == 403, bad
   assert w.asks_("/pair", "WRONG", **his) == 403 and w.asks_("/pair", code, **his) == 200
   w.step("see pixel")
   with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as out: out.connect(("192.0.2.1", 9)); house = out.getsockname()[0]
-  with contextlib.suppress(OSError): raise SystemExit(f"it answers at {house} with {w.asks_('/', at=house)}")
+  with contextlib.suppress(OSError): socket.create_connection((house, w.port), 3).close(); raise SystemExit(f"somebody listens at {house}")
 
 @law("door.py", "\n  leaves()", "")
 def gone(w):

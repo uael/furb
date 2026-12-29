@@ -3,13 +3,12 @@
 An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, and X-Window names its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him to read.
 
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here. notices.py calls his devices when an agent asks."""
-import contextlib, fcntl, hashlib, http.server, json, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
+import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
 from look import KEPT, kept, leaves, place, points, puts
 
 ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
-PORT, (PAGE, WORKER) = ON.get("port"), (pathlib.Path(__file__).with_name(name).read_text() for name in ("page.html", "worker.js"))
-HOME = json.dumps({"name": "furb", "id": "/", "start_url": "/", "display": "standalone"})  # a page on a home screen that a phone lets call him
+PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
 TAILSCALE = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 site = types.SimpleNamespace(name="-", owner="-", url="", why="", over=False)
 
@@ -61,7 +60,8 @@ def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 
 class Site(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
-  def do_GET(self): self.goes({"/": lambda _: self.says(200, PAGE.replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "/worker.js": lambda _: self.says(200, WORKER, "text/javascript"), "/manifest.json": lambda _: self.says(200, HOME, "application/manifest+json"), "/asked": self.asked, "/out": self.out, "/file": self.file})
+  def do_GET(self): self.goes({"/": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "/worker.js": self.lies, "/manifest.json": self.lies, "/icon.png": self.lies, "/asked": self.asked, "/out": self.out, "/file": self.file})
+  def lies(self, _): self.says(200, (HERE / self.path[1:]).read_bytes(), mimetypes.guess_type(self.path)[0])
   def do_POST(self): self.goes({"/in": self.takes, "/put": self.put, "/pair": self.pair, "/tells": self.tells, "/opens": self.opens})
   def goes(self, ways):
     path, _, said = self.path.partition("?")
