@@ -3,7 +3,7 @@
 //! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then
 //! the log takes all of it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
 
-use crate::{looks, note, pool::caught, site::{Info, Site}, stand::{Stand, read, tokens}, tidy::{self, inside}, view};
+use crate::{looks, note, pool::caught, site::{Info, Site, TWICE}, stand::{Stand, read, tokens}, tidy::{self, inside}, view};
 use furb_agent::{Sandbox, Said, Start, Stopped};
 use furb_log::{Entry, Fault, Log, Result, Step, number, word};
 use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
@@ -130,7 +130,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
   // One that is born now hears it at its next step, since nothing can come before `born`.
   if (body.version != site.version() || stand.zone != zone(now)) && body.log.last()? > 0 {
     body.version = site.version();
-    ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?).into_iter().chain(body.renews(&mut stand)).collect());
+    ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?)?.into_iter().chain(body.renews(&mut stand)).collect());
   }
   while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&mut stand)) {
     // Said again while the first one still waits here: that one answers for both, and the log would refuse the whole step for a second one.
@@ -331,7 +331,7 @@ fn turns_on(site: &Site, info: &Info, body: &Body, stand: &mut Stand, came: &Cam
     looks::set(site, info, &format!("kits.{kit}.shown"), &true.into(), Scope::Session)?; // the session shows them from now on
     let old = body.old(site)?;
     stand.loaded.retain(|one, _| old || one != kit); // whole, so one that failed says why again
-    all = loads(site, info, stand, body.now, old);
+    all = loads(site, info, stand, body.now, old)?;
     Ok(format!("{kit} is on"))
   });
   all.push(told.map_or_else(|why| Came::fails(name, why.0), |on| Came::new(json!(["done", name, on, null]))));
@@ -379,12 +379,19 @@ fn ahead(queue: &mut VecDeque<Came>, all: Vec<Came>) { all.into_iter().rev().for
 
 /// What brings the kits of a session to what stands on the disk: those that are new or changed, and those that went. While its engine or kernel is an `old` one
 /// it keeps its copy of what furb brings, since a newer one was made for the newer ones: all of them come together as it begins anew.
-fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Vec<Came> {
+fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Result<Vec<Came>> {
   let counts = site.counts(info);
   // One that cannot be read is left out, and the settings name it.
   let (on, model) = (counts.lives().filter_map(|(name, _)| site.load(&counts, name).ok()).collect::<Vec<_>>(), counts.model());
   let zone = zone(now);
   let mut all: Vec<Came> = (mem::replace(&mut stand.zone, zone) != zone).then(|| Came::set(format!("me.zone = {zone}"))).into_iter().collect();
+  // Its log says from where its project moved, so it hears that once, whatever ended in between.
+  if let Some(top) = site.index().projects()?.remove(&info.project).filter(|top| *top != stand.top) {
+    if stand.top.is_absolute() && let Ok(rest) = site.places(info).real(".", &stand.cwd).strip_prefix(&stand.top) {
+      all.push(Came::set(format!("me.cwd = {}", json!(top.join(rest)))));
+    }
+    stand.top = top;
+  }
   let gone = stand.loaded.extract_if(.., |name, _| !on.iter().any(|one| one.name == *name));
   all.extend(gone.map(|(name, _)| Came::set(format!("load({})", json!(name)))));
   // One that nobody gave a model of its own follows the setting.
@@ -405,7 +412,7 @@ fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Ve
     all.extend(line.map(Came::set));
     stand.loaded.insert(one.name, one.mark);
   }
-  all
+  Ok(all)
 }
 
 /// What a new memory hears first, with the newest engine and kits, up to this `begin`.
@@ -416,7 +423,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   stand.zone = zone(now);
   stand.loaded.clear();
   stand.furb = Some(FURB.to_owned());
-  let (mut kits, sets): (Vec<Came>, Vec<Came>) = loads(site, info, stand, now, false).into_iter().partition(|came| came.text(1).starts_with("load("));
+  let (mut kits, sets): (Vec<Came>, Vec<Came>) = loads(site, info, stand, now, false)?.into_iter().partition(|came| came.text(1).starts_with("load("));
   let mut held = kits.iter().map(|kit| log.keep(kit.text(1))).collect::<Result<Vec<_>>>()?;
   // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there comes alone, so its fault is told.
   if fresh(site, log, &born(&held)).is_ok() { kits.clear() } else { held.clear() }
@@ -461,7 +468,10 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
   let folder = site.folder(&info.id);
   // Nothing else makes them, so who still works for a session that a person removed brings none of it back.
   [folder.join("tmp"), folder.join("jobs"), folder.join("writes"), site.private(&info.project)].iter().try_for_each(|one| fs::create_dir_all(one).at(one))?;
-  site.index().opens(&info.id)?;
+  if site.index().opens(&info.id)?.iter().any(|many| *many > TWICE) {
+    // It can be its saved memory that ends furb each time, and the log holds all of it.
+    there(fs::remove_file(folder.join("heap"))).at(&folder)?;
+  }
   let known = gives.stand.row;
   let loses = |gives: &mut Stepped, why: &str| {
     gives.stand = Stand { name: info.name.clone(), model: info.model.clone(), ..Stand::default() };
@@ -588,7 +598,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     let quiet = format!("asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; {ENDS}");
     queue.push_front(Came::set(format!("me.name, me.model, me.of = {}, {}, {}; {quiet}", json!(info.name), json!(if info.model.is_empty() { &stand.model } else { &info.model }), json!(stand.name))));
     // What others asked or told its source is for that one alone, and what the kits there have under way is no work of the copy.
-    gives.stand = Stand { name: info.name.clone(), was: Vec::new(), chosen: String::new(), outbox: BTreeSet::new(), loaded: BTreeMap::new(), first: String::new(), said: None, spoke: Default::default(), alone: String::new(), asked: BTreeMap::new(), words: BTreeSet::new(), ..stand };
+    gives.stand = Stand { name: info.name.clone(), top: PathBuf::new(), was: Vec::new(), chosen: String::new(), outbox: BTreeSet::new(), loaded: BTreeMap::new(), first: String::new(), said: None, spoke: Default::default(), alone: String::new(), asked: BTreeMap::new(), words: BTreeSet::new(), ..stand };
     return Ok(body);
   }
   let first = beginning((site, info, now), &log, &mut gives.stand, vec![Came::new(json!(["begin"]))])?;

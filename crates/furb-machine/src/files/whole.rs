@@ -90,12 +90,8 @@ impl<'a> Write<'a> {
 
   /// Gives the place back to the text that stands beside it. What someone wrote there meanwhile is newer, so a second exchange leaves it.
   fn back(&self) -> io::Result<Put> {
-    for _ in 0..2 {
-      if swapped(&self.new, &self.path).is_err() || holds(&self.new, Some(self.after)) {
-        break;
-      }
-    }
-    if holds(&self.new, Some(self.after)) { cleared(&self.new).map(|()| Put::Other) } else { aside(&self.new, &self.path).map(Put::Aside) }
+    let back = |_| swapped(&self.new, &self.path).is_ok() && holds(&self.new, Some(self.after));
+    if (0..2).any(back) { cleared(&self.new).map(|()| Put::Other) } else { aside(&self.new, &self.path).map(Put::Aside) }
   }
 
   /// Notes that the text stands, before what it replaced goes. With no room for the note a kill right here has it written once more, which

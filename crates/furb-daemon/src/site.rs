@@ -5,7 +5,7 @@ use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, files::{self, Places, digest, there}, job};
 use furb_protocol::{Home, May, Model, Place, Setting, Wrong};
-use rusqlite::{Connection, OptionalExtension as _, Params, Row, params};
+use rusqlite::{Connection, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
@@ -62,6 +62,9 @@ fn mark(folder: &Path) -> Option<Value> {
 /// The nearest folder at or above one that holds a repository or a `.furb`, or else that one itself. What a project brings stands there.
 /// The `.furb` in which furb keeps its own files makes no project, or all that lies in the home of a person would be one.
 pub(crate) fn top(folder: &Path) -> &Path { folder.ancestors().find(|one| one.join(".git").exists() || one.join(".furb").is_dir() && !one.join(".furb/home").is_dir()).unwrap_or(folder) }
+
+/// The folder of this mark beside the one that had it.
+fn beside(folder: &Path, was: &Value) -> Option<PathBuf> { fs::read_dir(folder.parent()?).ok()?.flatten().filter(|one| was[0].as_u64() == Some(one.ino())).map(|one| one.path()).find(|path| mark(path).as_ref() == Some(was)) }
 
 /// The folder that names the project of a folder: its top, and for a worktree of git that of its repository, so all are one project.
 pub(crate) fn shared(folder: &Path) -> PathBuf {
@@ -254,8 +257,8 @@ impl Site {
     }
     // One folder has one name, also behind a link.
     info.folder = fs::canonicalize(&info.folder).at(&info.folder)?;
-    let (id, folder) = self.index().project(&info.folder)?;
-    info.project = id;
+    let folder = shared(&info.folder);
+    info.project = self.project(&folder)?;
     if info.model.is_empty() {
       let chosen = copy.as_ref().map_or_else(|| self.counts(info).model(), |(.., model)| model.clone());
       info.model = if chosen.is_empty() { self.offers().first } else { chosen };
@@ -665,7 +668,7 @@ impl Site {
     }
     let settings = settings.into_iter().map(|(says, of)| (wrong("setting", false, says, String::new()), of));
     let wrong = faults.into_values().chain(silent).map(|one| (one, [String::new()].into())).chain(settings).collect();
-    Some(Watched { changed: changed == Some(true), kits: self.kits(infos), limits: Limits { full: scarce > 1, ..self.limits() }, wrong, moved })
+    Some(Watched { changed: changed == Some(true) || !moved.is_empty(), kits: self.kits(infos), limits: Limits { full: scarce > 1, ..self.limits() }, wrong, moved })
   }
 
   /// How little room the disk has by now. It has to win some back before the last word is taken back, or he hears it again and again.
@@ -678,18 +681,44 @@ impl Site {
   /// Where the folder of a project lies by now, when it has another name beside its old one.
   fn moved(&self, id: &str, folder: &Path) -> Result<Option<PathBuf>> {
     let (now, was) = (mark(folder), self.index().notes(PLACE)?.remove(id));
-    if was == now {
-      return Ok(None);
-    }
-    let beside = |was: &Value| fs::read_dir(folder.parent()?).ok()?.filter_map(|one| one.ok().filter(|one| was[0].as_u64() == Some(one.ino())).map(|one| one.path())).find(|path| mark(path).as_ref() == Some(was));
-    let new = was.as_ref().and_then(beside);
+    let new = was.as_ref().filter(|was| now.as_ref() != Some(was)).and_then(|was| beside(folder, was));
     match (&new, now) {
-      (Some(new), _) => self.index().moves(id, new)?,
+      (Some(new), _) => self.moves(id, new)?,
       // It was made anew, as by a clone.
-      (None, Some(now)) => self.index().note(PLACE, id, &now)?,
-      (None, None) => {}
+      (None, Some(now)) if was.as_ref() != Some(&now) => self.index().note(PLACE, id, &now)?,
+      _ => {}
     }
     Ok(new)
+  }
+
+  /// A project and all its sessions go at once, and with it who stood there before and moved too, so no kill leaves one behind.
+  fn moves(&self, project: &str, to: &Path) -> Result<()> {
+    let index = self.index();
+    let (mut all, marks, mut next) = (index.projects()?, index.notes(PLACE)?, Some((project.to_owned(), to.to_owned())));
+    let whole = index.0.unchecked_transaction()?;
+    while let Some((id, to)) = next {
+      let from = all.remove(&id).unwrap_or_else(|| to.clone());
+      let by = params![id, from.to_string_lossy(), to.to_string_lossy()];
+      index.does("update session set folder = ?3 || substr(folder, length(?2) + 1) where project = ?1 and substr(folder || '/', 1, length(?2) + 1) = ?2 || '/'", by)?;
+      index.does("insert or replace into project(id, folder) values(?1, ?3)", by)?;
+      next = all.iter().find(|(_, at)| **at == to).and_then(|(id, at)| Some((id.clone(), beside(at, marks.get(id)?)?)));
+    }
+    whole.commit()?;
+    self.moves_on();
+    Ok(())
+  }
+
+  fn project(&self, top: &Path) -> Result<String> {
+    let (all, mark) = (self.index().projects()?, mark(top));
+    // One that had this name can have another one by now, and this is a new folder in its place.
+    if let Some((id, _)) = all.iter().find(|(id, one)| *one == top && matches!(self.moved(id, one), Ok(None))) {
+      return Ok(id.clone());
+    }
+    let known = self.index().notes(PLACE)?.into_iter().find(|(_, was)| Some(was) == mark.as_ref());
+    let id = known.map_or_else(|| digest(format!("{}{}", top.display(), furb_machine::now()).as_bytes()).chars().take(12).collect(), |(id, _)| id);
+    self.moves(&id, top)?;
+    self.index().note(PLACE, &id, &mark.unwrap_or_default())?;
+    Ok(id)
   }
 
   /// Looks at each file that these sessions read from. It says whether one changed since somebody looked at it, and nothing when none did and none is new to it.
@@ -981,50 +1010,30 @@ impl Index {
     Ok(Self(db))
   }
 
-  pub(crate) fn project(&self, folder: &Path) -> Result<(String, PathBuf)> {
-    let top = &*shared(folder);
-    if let Some(id) = self.0.query_row("select id from project where folder = ?", [top.to_string_lossy()], |r| r.get(0)).optional()? {
-      return Ok((id, top.to_owned()));
-    }
-    let mark = mark(top);
-    if let Some((id, _)) = self.notes(PLACE)?.into_iter().find(|(_, was)| Some(was) == mark.as_ref()) {
-      self.moves(&id, top)?;
-      return Ok((id, top.to_owned()));
-    }
-    let id = digest(format!("{}{}", top.display(), furb_machine::now()).as_bytes()).chars().take(12).collect::<String>();
-    self.0.execute("insert into project(id, folder) values(?, ?)", params![id, top.to_string_lossy()])?;
-    self.note(PLACE, &id, &mark.unwrap_or_default())?;
-    Ok((id, top.to_owned()))
-  }
-
   fn does(&self, change: &str, by: impl Params) -> Result<()> { Ok(self.0.prepare_cached(change)?.execute(by).map(drop)?) }
 
   fn asks<T, A: FromIterator<T>>(&self, question: &str, by: impl Params, each: impl FnMut(&Row<'_>) -> Result<T>) -> Result<A> {
     self.0.prepare(question)?.query_and_then(by, each)?.collect()
   }
 
-  fn moves(&self, project: &str, to: &Path) -> Result<()> {
-    self.does("update or replace project set folder = ? where id = ?", params![to.to_string_lossy(), project])
-  }
-
   /// Keeps what a session is, and with which state it is `born`: until its log has a row, that alone says whether its model was given.
   pub(crate) fn put(&self, info: &Info, born: Option<&Stand>) -> Result<()> {
-    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, by = ?6, ended = ?8",
+    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9) on conflict(id) do update set name = ?2, project = ?4, by = ?6, ended = ?8",
       params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended, born.map(serde_json::to_string).transpose()?])
   }
 
   pub(crate) fn remove(&self, id: &str) -> Result<()> {
-    self.0.execute("delete from session where id = ?", [id])?;
-    self.0.execute("delete from note where name like '%.' || ?", [id])?;
+    self.does("delete from session where id = ?", [id])?;
+    self.does("delete from note where name like '%.' || ?", [id])?;
     // Words of him stood in both, and the file beside the index holds them until a page of it is written over.
     Ok(self.0.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()))?)
   }
 
   /// Counts that a session is about to open, so a start of the daemon looks into its log, and knows how often in a row one ended there.
-  pub(crate) fn opens(&self, id: &str) -> Result<()> { self.does("update session set busy = busy + 1 where id = ?", [id]) }
+  pub(crate) fn opens(&self, id: &str) -> Result<Vec<u32>> { self.asks("update session set busy = busy + 1 where id = ? returning busy", [id], |one| Ok(one.get(0)?)) }
 
-  /// Each session that stands aside or waits may open again.
-  pub(crate) fn forgives(&self) -> Result<Vec<String>> { self.asks("update session set busy = 1 where busy > ? returning id", [TWICE], |one| Ok(one.get(0)?)) }
+  /// Each session that waits may open at once.
+  pub(crate) fn forgives(&self) -> Result<()> { self.does("update session set busy = 1 where busy > 1", []) }
 
   /// Keeps how a session stands as it opened, for the day its log is gone, and as its Python goes. A start reads the log of a `busy` one.
   pub(crate) fn stands(&self, info: &Info, stand: &Stand, busy: bool) -> Result<()> {

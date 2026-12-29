@@ -1740,12 +1740,15 @@ see furb/2"
 $ export FURB_HOME=~/.furb/home FURB=~/.local/bin/furb FURB_ROOT=~/.local/share/furb/1; pid=$(lsof -t $FURB_HOME/socket); kill $pid; while kill -0 $pid $MUTE; $WAITS; $FURB serve $MUTE & until lsof -t $FURB_HOME/socket $MUTE; $WAITS; $FURB link < /dev/null | grep -o 'furb/[12]"'; $FURB run one 'print(await bash("furb sessions > ../s && echo [$FURB_OWNER]"))'
 see furb/2"
 see [@ada]'''
-named = '''core 7 | Each session opens again by its name, also after its folder was renamed or moved
+named = '''core 7 | Each session opens again by its name where it worked, also after its folder was renamed and another one stands in its place. When it is gone a command there says so and what he can do
 said Hello
+$ mkdir sub; furb run main 'me.cwd = "sub"'; mv "$P" "$P.moved"; mkdir "$P"; furb begin two --in "$P"
 kill daemon
-$ mv "$P" "$P.moved" && mkdir "$P"
-do {"do": "sessions"}
-see p.moved'''
+$ furb run two 'print(me.cwd + "!")'; cd "$P.moved"; furb run main 'print(me.cwd)'
+see /p!
+see p.moved/sub
+$ rm -rf "$P.moved"; furb run main@p.moved 'await bash("ls")'
+see p.moved/sub. Make it again'''
 opens = '''core count | The largest session opens in 4 seconds with 200 MB at most, also with no saved memory
 $ $UV check/year.py --disk 14
 see green a start with no saved memory
@@ -1784,10 +1787,6 @@ holds for n in a b c; do furb log $n | grep -q "heard: Hello" || exit 1; done
 $ echo 'import sys; sys.exit("nobody is home")' > ../m/model.py
 in a: say Hello
 holds furb log a --json | grep -q '"error":"the program stopped. nobody is home"''''
-folder-gone = '''core 8 | When the folder of a session is gone, a command there says which one it is and what he can do
-$ mkdir ../q && furb begin far --in ../q && rm -rf ../q && furb run far@q 'print(await bash("echo hi"))'; furb log far@q
-see the folder in which it works is gone
-see /q. Make it again'''
 own-root = '''core 6 | An agent reads what furb is made of where nobody named the place of that, and a newer furb that it begins takes its own
 file look.py print(await read("$FURB_ROOT/kits/README.md", span(1, 1)))\nprint(await bash("head -1 $FURB_ROOT/kits/README.md; echo the root is $FURB_ROOT; cd ../; export FURB_HOME=$PWD/hnewer; newer/furb begin two; echo 'print(await bash(\"echo its own is $FURB_ROOT\"))' | newer/furb run two -"))\n
 $ for one in older newer; do mkdir ../$one ../h$one; cp -R $R/kits $R/crates $R/interpreter "$(command -v furb)" ../$one; cp $TOML ../h$one; done; unset FURB_ROOT && export FURB_HOME=$(cd ../holder && pwd) && ../older/furb begin one && ../older/furb run one - < look.py
@@ -4865,7 +4864,7 @@ see heard: Again
 holds test "$DAEMON" = "$(cat ../pid)"'''
 packs = '''core | No command of an agent lets git pack a folder in which others commit
 said Hello
-$ furb run main 'say("packs " + " ".join((await bash("git config gc.auto; git config maintenance.auto")).split()))'; sleep 1; furb log main
+$ furb run main 'print("packs", *(await bash("git config gc.auto; git config maintenance.auto")).split())'
 see packs 0 false'''
 comes-back = '''client window | Once his terminal itself began anew, as after a restart of the machine, it opens each window of furb again with the session that stood there. What he closed himself stays closed
 $ at=$(command -v furb); printf '#!/bin/sh\n[ $# = 0 ] && echo $$ > ../pid\nexport OSC7577_TOKEN=a-secret\nexec %s "$@"\n' "$at" > ../furb; chmod +x ../furb

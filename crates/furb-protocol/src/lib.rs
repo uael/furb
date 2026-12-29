@@ -18,7 +18,7 @@ pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::BTreeMap, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Line {
@@ -411,7 +411,7 @@ pub struct State {
   /// The last row that a reply has read. What a person said after it still waits.
   pub read: i64,
   /// The rows of its own words and calls that another session has not read yet.
-  pub unread: Vec<i64>,
+  pub unread: BTreeSet<i64>,
   /// The row of each [`Did::Cut`] and when it was, the last one once its agent began anew from it.
   pub cuts: Vec<(i64, f64)>,
 }

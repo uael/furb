@@ -329,28 +329,23 @@ fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), lead
   }
 }
 
-/// Wait for the end of a command, and bring it about once it is due. One that nobody can end gives nothing beside the reason.
+/// Wait for the end of a command, and bring it about once it is due. Only one that ends by itself gives what that wait said.
 fn bounded<T>(folder: &Path, claim: &File, bounds: (&Spec, Option<f64>), leader: Option<Leader>, over: &Receiver<io::Result<T>>) -> io::Result<(How, Option<T>)> {
   let (how, end) = due(folder, claim, bounds, leader, over)?;
-  if end.is_some() {
-    return Ok((how, end));
-  }
-  signalled(leader, Signal::TERM)?;
-  // One that is paused hears it as it goes on.
-  signalled(leader, Signal::CONT)?;
-  let mut got = over.recv_timeout(GRACE).ok();
-  // On macOS a process born at that moment gets no signal, so the group gets KILL until nobody in it can. One of another user never does.
-  for _ in 0..SETTLES {
-    let met = signalled(leader, Signal::KILL)?;
-    if got.is_none() {
-      got = over.recv_timeout(GRACE).ok();
-    } else if met {
+  if end.is_none() {
+    signalled(leader, Signal::TERM)?;
+    // One that is paused hears it as it goes on.
+    signalled(leader, Signal::CONT)?;
+    drop(over.recv_timeout(GRACE));
+    // On macOS a process born at that moment gets no signal, so the group gets KILL until nobody in it can. One of another user never does.
+    for _ in 0..SETTLES {
+      if !signalled(leader, Signal::KILL)? {
+        break;
+      }
       sleep(LOOK);
-    } else {
-      break;
     }
   }
-  Ok((how, got.transpose()?))
+  Ok((how, end))
 }
 
 fn signalled(leader: Option<Leader>, signal: Signal) -> io::Result<bool> {

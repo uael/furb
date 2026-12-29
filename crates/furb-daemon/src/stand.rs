@@ -6,7 +6,7 @@ use furb_log::{Entry, Step, row_of};
 use furb_protocol::{Asked, Does, Runs, Spoken};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, fmt::Display, mem};
+use std::{collections::{BTreeMap, BTreeSet}, fmt::Display, mem, path::PathBuf};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Stand {
@@ -22,6 +22,9 @@ pub(crate) struct Stand {
   /// The model that the settings named when it took theirs, or nothing for one that got a model of its own.
   pub(crate) chosen: String,
   pub(crate) cwd: String,
+  /// The folder of its project as its agent knows it.
+  #[serde(default)]
+  pub(crate) top: PathBuf,
   pub(crate) running: BTreeMap<String, f64>,
   pub(crate) owes: Vec<String>,
   pub(crate) held: Vec<String>,

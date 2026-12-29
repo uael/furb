@@ -48,7 +48,7 @@ pub fn serve(place: Place) -> Result<()> {
   // The terminal in which somebody began it can close, and the shell of `Site::path` has to have none.
   let _own = setsid();
   opens_many()?;
-  let (socket, was) = (home.socket(), before::stamp(&program));
+  let (socket, mut newer) = (home.socket(), before::stamp(&program));
   let site = Arc::new(Site::new(place)?);
   let owner = site.owner.clone();
   let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: env::home_dir().unwrap_or_default(), now: now(), zone: zone(now()) };
@@ -98,7 +98,7 @@ pub fn serve(place: Place) -> Result<()> {
   })?;
   let cores = thread::available_parallelism().map_or(4, usize::from);
   let shell = Shell { left: jobs::guards(&site, says.clone())?, site, says, steps: Pool::new("step", (cores / 2).max(2), MOST)?, reads: Pool::new("look", 4, 0)?, asks: Pool::new("ask", 8, 2)?, spares: Pool::new("spare", 1, 0)?, stops: Pool::new("stop", 1, 0)?, logins: Arc::default() };
-  let (mut mouths, mut newer) = (BTreeMap::<u64, Mouth>::new(), None);
+  let mut mouths = BTreeMap::<u64, Mouth>::new();
   loop {
     for act in core.acts() {
       let (face, told) = match act {
@@ -126,10 +126,9 @@ pub fn serve(place: Place) -> Result<()> {
       return Ok(());
     }
     // A build that is being written changes again within a second.
-    let is = before::stamp(&shell.site.program().unwrap_or_default()).filter(|is| Some(*is) != was && is.1.elapsed().is_ok_and(|since| since.as_secs() > 1));
-    if is.is_some() && is != newer {
-      newer = is;
-      core.happens(Happened::Newer(is.map_or_default(|is| format!("{:?}", is.1))), now());
+    if let Some(is) = before::stamp(&shell.site.program().unwrap_or_default()).filter(|is| Some(*is) != newer && is.1.elapsed().is_ok_and(|since| since.as_secs() > 1)) {
+      newer = Some(is);
+      core.happens(Happened::Newer(format!("{:?}", is.1)), now());
       continue;
     }
     let wait = core.next(now()).map_or(LOOKS, |at| (at - now()).clamp(0.0, LOOKS));
@@ -166,14 +165,7 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
   if found > 0 {
     told.push(format!("{found} that stood only as a second copy are back in the list"));
   }
-  let again = site.index().forgives()?;
-  if !again.is_empty() {
-    told.push(format!("{} that stood aside may open again", again.len()));
-  }
-  for id in again {
-    // It can be what ended furb, and the log holds all of it.
-    there(fs::remove_file(site.folder(&id).join("heap"))).at(&site.home.0)?;
-  }
+  site.index().forgives()?;
   told.extend(site.faults().iter().map(ToString::to_string));
   drop(lock);
   Ok(told)

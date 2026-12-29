@@ -271,7 +271,7 @@ impl Session {
   /// `$FURB_ROOT`, so nothing else joins a path to it.
   fn real(&self, roots: &Places, path: &str) -> PathBuf { self.info.places(roots).real(&self.stand.cwd, path).components().collect() }
 
-  fn state(&self, roots: &Places, unread: Vec<i64>) -> State {
+  fn state(&self, roots: &Places, unread: BTreeSet<i64>) -> State {
     let mut runs = self.stand.runs();
     for one in &mut runs {
       one.stuck = row_of(&one.name).and_then(|row| self.calls.get(&row)?.stuck().cloned());
@@ -601,21 +601,16 @@ impl Core {
     for id in self.those(|one| one.info.project == project) {
       let Some(one) = self.sessions.get_mut(&id) else { continue };
       to.clone_into(&mut one.top);
-      let (was, cwd) = (json!(one.stand.cwd), one.real(&self.roots, "."));
-      let Ok(rest) = one.info.folder.strip_prefix(&from) else { continue };
-      one.info.folder = to.join(rest).components().collect();
-      self.acts.push(Act::Put(one.info.clone(), None));
-      if let Ok(rest) = cwd.strip_prefix(&from) {
-        self.comes(&id, Came::set(format!("if me.cwd == {was}: me.cwd = {}", json!(to.join(rest).components().collect::<PathBuf>()))));
+      if let Ok(rest) = one.info.folder.strip_prefix(&from) {
+        one.info.folder = to.join(rest).components().collect();
       }
       self.show(&id);
     }
   }
 
-  fn unread(&self, id: &str) -> Vec<i64> {
+  fn unread(&self, id: &str) -> BTreeSet<i64> {
     let came = self.sessions.values().flat_map(|one| &one.stand.words).filter(|(from, _)| from == id).map(|(_, row)| *row);
-    let all: BTreeSet<i64> = came.chain(self.sessions.get(id).into_iter().flat_map(|one| one.stand.outbox.iter().copied())).collect();
-    all.into_iter().collect()
+    came.chain(self.sessions.get(id).into_iter().flat_map(|one| one.stand.outbox.iter().copied())).collect()
   }
 
   fn tells(&mut self, told: &Told) { self.acts.extend(self.faces.keys().map(|face| Act::Tell { face: *face, told: told.clone() })); }
@@ -645,7 +640,7 @@ impl Core {
 
   /// Begins the replies that waited for a place, the oldest first.
   fn places(&mut self) {
-    let mut waits: Vec<(f64, String)> = self.sessions.iter().filter_map(|(id, one)| Some((one.stand.open.iter().find(|(row, open)| open.kind == "reply" && !one.works(**row))?.1.since, id.clone()))).collect();
+    let mut waits: Vec<_> = self.sessions.iter().filter_map(|(id, one)| Some((one.stand.open.iter().find(|(row, open)| open.kind == "reply" && !one.works(**row))?.1.since, id.clone()))).collect();
     waits.sort_by(|one, other| one.0.total_cmp(&other.0));
     for (_, id) in waits {
       self.begins(&id);
@@ -714,16 +709,15 @@ impl Core {
     let Stepped { mut stand, rows, kept, refused: no, back, todo, unheard, commands: kits, halted, mended: _ } = stepped;
     one.heard.retain(|row| stand.outbox.remove(row));
     let gone: Vec<String> = one.stand.open.iter().filter(|(row, _)| back && !stand.open.contains_key(row)).map(|(row, open)| open.name(row)).collect();
-    let taken: Vec<(String, String)> = one.stand.asked.iter().filter(|(name, _)| back && !stand.asked.contains_key(*name)).map(|(name, key)| (name.clone(), key.clone())).collect();
+    let mut taken = if back { one.stand.asked.clone() } else { BTreeMap::new() };
+    taken.retain(|name, _| !stand.asked.contains_key(name));
     let other = one.stand.model != stand.model;
     let cut = stand.cuts.last() > one.stand.cuts.last();
     let over = one.stand.open.iter().any(|(row, open)| open.kind == "reply" && !stand.open.contains_key(row));
     for name in gone {
       self.holds(id, "stop", &name);
     }
-    for (name, asked) in taken {
-      self.answers(&format!("{id} stop {name}"), &asked, Value::Null, "its session went back to before this question");
-    }
+    self.over(id, taken, "its session went back to before this question");
     let Some(one) = self.sessions.get_mut(id) else { return };
     let looks = one.faces.keys().filter_map(|face| self.faces.get(face)).any(|face| now < face.here + HERE);
     let (later, until) = (one.later.take(), now + if looks { HERE } else { STAYS });
@@ -742,7 +736,7 @@ impl Core {
       None => Phase::Ready { until, body },
     };
     // Who speaks hears at once that it found no place. The end of a call waits for the next try, and so does an answer to this agent.
-    let (refused, again): (Vec<Came>, Vec<Came>) = unheard.into_iter().partition(|came| came.key.as_ref().is_some_and(|key| came.kind() == "say" || self.waits.contains_key(key)));
+    let (refused, again): (Vec<_>, Vec<_>) = unheard.into_iter().partition(|came| came.key.as_ref().is_some_and(|key| came.kind() == "say" || self.waits.contains_key(key)));
     one.inbox.splice(..0, again);
     let name = one.info.name.clone();
     for came in refused {
@@ -798,7 +792,7 @@ impl Core {
       self.line(&whom, line, now);
     }
     self.leaves(id);
-    let ready: Vec<(f64, String)> = self.sessions.iter().filter_map(|(id, one)| if let Phase::Ready { until, .. } = one.phase { Some((until, id.clone())) } else { None }).collect();
+    let ready: Vec<_> = self.sessions.iter().filter_map(|(id, one)| if let Phase::Ready { until, .. } = one.phase { Some((until, id.clone())) } else { None }).collect();
     if ready.len() > MOST && let Some((_, oldest)) = ready.into_iter().min_by(|one, other| one.0.total_cmp(&other.0)) {
       self.rests(&oldest);
     }
@@ -900,7 +894,7 @@ impl Core {
             }
             json!(["done", name, row, null])
           }
-          Told::Hello(_) | Told::State(_) | Told::Rows(_) | Told::Grows { .. } | Told::Sessions(_) | Told::Removed(_) | Told::Notes(_) | Told::Settings(_) | Told::People(_) | Told::Accounts(_) | Told::Signs { .. } | Told::Kits(_) | Told::Newer(_) | Told::Notice(_) | Told::Faults(_) => return,
+          _ => return, // what a face alone is told ends no call
         };
         self.comes(&id.clone(), Came::new(done));
       }
@@ -996,6 +990,13 @@ impl Core {
     }
   }
 
+  /// Tells who asked these of a session that no answer comes.
+  fn over(&mut self, id: &str, asks: BTreeMap<String, String>, why: &str) {
+    for (name, asked) in asks {
+      self.answers(&format!("{id} stop {name}"), &asked, Value::Null, why);
+    }
+  }
+
   /// Lets each reply that has said nothing yet begin anew with what counts now: with the `other` model that somebody took, else only one
   /// that something keeps from going on. One that only waits its turn has a model that thinks, and its thought would be lost.
   fn renews(&mut self, id: &str, other: bool) {
@@ -1019,9 +1020,7 @@ impl Core {
     for (whom, key) in prints.into_values() {
       self.tell(&whom, Told::refused(key, "its session was removed"));
     }
-    for (name, asked) in stand.asked {
-      self.answers(&format!("{id} stop {name}"), &asked, Value::Null, "its session was removed");
-    }
+    self.over(id, stand.asked, "its session was removed");
     let looks = self.faces.iter().filter(|(face, one)| faces.contains_key(face) || one.list.as_ref().is_some_and(|list| list.is_empty() || *list == info.project));
     self.acts.extend(looks.map(|(face, _)| Act::Tell { face: *face, told: Told::Removed(info.id.clone()) }));
     // What it began belongs from here on to who began it, so no agent loses the person for whom it works.
@@ -1335,9 +1334,7 @@ impl Core {
         let (why, asked) = (format!("{who} ended {} before it answered", one.info.name), one.stand.asked.clone());
         // A birth holds the program below back, and what is asked meanwhile counts. So this ends at its own row what is owed, also what came to it a moment ago.
         one.inbox.push(Came::set(format!("[answer(Refused({}), id) for id in [*asks]]", json!(why))));
-        for (ask, asked) in asked {
-          self.answers(&format!("{id} stop {ask}"), &asked, Value::Null, &why);
-        }
+        self.over(&id, asked, &why);
         // What its kits began has no program, so stop() alone leaves it.
         self.speaks(&id, (whom, key, full), json!(["run", "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()", "furb", format!("{who} put this session away")]), false, false);
       }
@@ -1350,7 +1347,7 @@ impl Core {
       What::Allow { who, may, project: here } => {
         let project = if here { project } else { String::new() };
         // Each agent that somebody used within a week reads it with its next reply, and none is woken for it.
-        let had: Vec<(String, Option<May>)> = self.sessions.iter().filter(|(_, one)| !one.info.ended && now < one.stand.last + 7.0 * DAY).map(|(id, one)| (id.clone(), self.right(&who, &one.info.project))).collect();
+        let had: Vec<_> = self.sessions.iter().filter(|(_, one)| !one.info.ended && now < one.stand.last + 7.0 * DAY).map(|(id, one)| (id.clone(), self.right(&who, &one.info.project))).collect();
         self.people.retain(|(name, of, _)| (name, of) != (&who, &project));
         self.people.push((who.clone(), project.clone(), may));
         // A lost right acts at once, also on what he looks at.

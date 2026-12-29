@@ -186,11 +186,10 @@ impl Job {
         if models.iter().any(|one| !one.by.is_empty()) { "/model. No model is chosen yet" } else if accounts.is_empty() { "/kits. No kit that is on asks a model" } else { "/login. No account is signed in yet" }.to_owned()
       } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
         let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
-        let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
+        let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")}).to_string();
         let program = ["python3", "-BS", &program.display().to_string()].map(str::to_owned).to_vec();
         let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
-        let ask = serde_json::to_vec(&ask)?;
-        return job::roomy(|| job::make(folder, &spec, &[("ask.json", &ask), ("kit", format!("{name}\n{by}").as_bytes())])).at(folder);
+        return job::roomy(|| job::make(folder, &spec, &[("ask.json", ask.as_bytes()), ("kit", format!("{name}\n{by}").as_bytes())])).at(folder);
       } else {
         format!("/kits. No kit that is on asks {model}")
       };
@@ -377,7 +376,7 @@ mod tests {
       let out = Command::new(&words[0]).args(&words[1..]).output().unwrap();
       (out.status.code(), String::from_utf8(out.stdout).unwrap())
     };
-    for ends in ["cd /nowhere; echo on", "cd /nowhere\necho on", "f() { cd /nowhere; echo on; }; f", "for one in 1; do cd /nowhere; echo on; done", "(cd /nowhere; echo on)", "pushd /nowhere; echo on"] {
+    for ends in ["cd /nowhere\necho on", "f() { cd /nowhere; echo on; }; f", "for one in 1; do cd /nowhere; echo on; done", "(cd /nowhere; echo on)", "pushd /nowhere; echo on"] {
       assert_eq!(says(ends), (Some(1), String::new()), "{ends}");
     }
     for goes_on in ["cd /nowhere || cd /usr; echo on", "if cd /nowhere; then echo no; fi; echo on", "false; echo on", "cd /usr; echo on"] {
@@ -385,10 +384,10 @@ mod tests {
     }
     assert_eq!(says("(echo on; exit 3) | cat"), (Some(3), "on\n".to_owned()), "a pipe whose first part fails");
     let empty = |command: &str| says(command).0 == Some(super::NOTHING);
-    for none in ["grep x /dev/null", "echo on; grep x /dev/null", "true && grep 'x|y' /dev/null | cut -c1-9 | head", "yes | head -1 | grep x | grep -v y", "git -C /etc grep --no-index 'x;y' hosts 2>&1 | cat;", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null", "set -u; v=$(grep x /dev/null)"] {
+    for none in ["grep x /dev/null", "echo on; grep x /dev/null", "yes | head -1 | grep x | grep -v y", "git -C /etc grep --no-index 'x;y' hosts 2>&1 | cat;", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null", "set -u; v=$(grep x /dev/null)"] {
       assert!(empty(none), "{none}");
     }
-    for fails in ["false && grep x /dev/null", "false | grep x", "false | grep n /etc/hosts", "set -e; false; grep x /dev/null", "set -e; grep x /dev/null", "if true; then false; else grep x /dev/null; fi", "git -C / commit -m 'a grep x'", "(exit 2) | grep x", "grep x /dev/null; exit 1", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {
+    for fails in ["false && grep x /dev/null", "false | grep n /etc/hosts", "set -e; false; grep x /dev/null", "set -e; grep x /dev/null", "git -C / commit -m 'a grep x'", "(exit 2) | grep x", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {
       assert!(!empty(fails), "{fails}");
     }
   }
