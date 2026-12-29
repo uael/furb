@@ -146,7 +146,7 @@ footer span { margin-right: auto }
 <tr><th>Code modes</th><td>a script, as the input of a tool</td><td>in most of them, when the script is complete</td></tr>
 <tr class="furb"><th>furb</th><td>a program and nothing else</td><td>statement by statement, while it's being written</td></tr>
 </table>
-<p>With tool calls, when the next step depends on what a file holds or what another agent says, the result goes back to the model first. In furb that result is a Python value. The program can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads only what gets printed.</p>
+<p>With tool calls, what a tool returns, such as an edit or another agent's answer, goes back to the model before the next step. In furb the program itself gets that result, as a Python value. It can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads only what gets printed.</p>
 </section>
 
 <section>

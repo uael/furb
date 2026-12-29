@@ -50,7 +50,7 @@ if "Ran 5 tests" in r and "\nOK" in r:
 
 A program can also start other agents with `consult` and wait for their answers, for example two reviewers for the change it just made.
 
-A model with tool calls can send several at once, or chain commands in one shell line. But when the next step depends on what a file holds or what another agent says, the result goes back to the model first. In furb that result is a Python value. The program can test it with an `if`, loop over it or pass it to another agent, and the model reads only what gets printed. Variables and functions are saved too, so a later reply can use them, even after a restart.
+A model with tool calls can send several at once, or put several steps into one shell script. But what its other tools return, such as an edit or another agent's answer, goes back to the model before the next step. In furb the program itself gets that result, as a Python value. It can test it with an `if`, loop over it or pass it to another agent, and the model reads only what gets printed. Variables and functions are saved too, so a later reply can use them, even after a restart.
 
 ## How it differs from Pi, Claude Code and code modes
 
