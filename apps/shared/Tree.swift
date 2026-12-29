@@ -216,14 +216,12 @@ struct Sections: View {
   }
   /// To the section where furb brings him, and in it to the line that is marked. How tall all before it is shows only as it is drawn.
   private func goes(_ to: ScrollViewProxy) async {
-    guard over.goes.at > 0 else { return }
-    let key = over.goes.key
+    let key = over.goes.key; guard over.goes.at > 0 else { return }
     for n in 0..<12 {
       let lit = page.lit?(); if lit == true { return }
       let at = page.sections["\(over.id) \(key)"]?.it.rows.firstIndex { if case .code(let lines) = $0 { lines.contains { $0.how.fill == "mark" } } else { false } }
       if lit == nil, at != nil || n < 4 { to.scrollTo(at.map { "\(key)\n\($0)" } ?? key, anchor: .top) }
-      try? await Task.sleep(for: .milliseconds(60))
-      if Task.isCancelled { return }
+      guard (try? await Task.sleep(for: .milliseconds(60))) != nil else { return }
     }
   }
 }
@@ -279,31 +277,37 @@ struct Cells: View {
   let rows: [[[Piece]]]
   @Environment(\.letters) private var letters
   @State private var wide: CGFloat?
-  private var needs: CGFloat { rows[0].indices.reduce(0) { sum, at in sum + 20 + letters.words / 2 * CGFloat(min(20, rows.map { at < $0.count ? $0[at].text.count : 0 }.max()!)) } }
-  private func small(_ n: Int, _ from: Int = 0) -> Bool { rows.dropFirst(from).allSatisfy { n >= $0.count || $0[n].text.count < 14 } }
+  private func most(_ at: Int) -> Int { rows.map { at < $0.count ? $0[at].text.count : 0 }.max()! }
   var body: some View {
-    Group { if needs > wide ?? .infinity { stacked } else { grid } }.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
+    let needs = rows[0].indices.reduce(0) { $0 + 20 + letters.words / 2 * CGFloat(min(20, most($1))) }
+    Group { if needs > wide ?? .infinity { cards } else { grid } }.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
   }
-  private func fills(_ at: Int) -> Bool { !small(at) || rows[0].indices.allSatisfy { small($0) } }
+  private func reads(_ n: Int, _ at: Int, card: Bool = false) -> AttributedString {
+    letters.past { Node.cells([Array(rows[..<n].joined()) + rows[n][..<at]]).count(letters.seeks) }
+      .text(rows[n][at].trimmed, bold: n == 0 || card && at == 0, ink: card && at > 0 ? .dim : .words, seeks: true)
+  }
   private var grid: some View {
-    Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 0) {
+    let short = rows[0].indices.allSatisfy { most($0) < 14 }
+    return Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 0) {
       each(rows) { n, row in
         if n > 0 { Divider().gridCellUnsizedAxes(.horizontal) }
         GridRow {
-          each(row) { at, cell in
-            Text(letters.past { Node.cells([Array(rows[..<n].joined() + row[..<at])]).count(letters.seeks) }.text(cell.trimmed, size: letters.words - 0.5, bold: n == 0, seeks: true)).lineSpacing(3).textSelection(.enabled)
-              .fixedSize(horizontal: small(at), vertical: true).frame(maxWidth: fills(at) ? .infinity : nil, alignment: .leading).padding(.vertical, 8)
+          each(row) { at, _ in
+            Text(reads(n, at)).lineSpacing(3).textSelection(.enabled).fixedSize(horizontal: most(at) < 14, vertical: true)
+              .frame(maxWidth: short || most(at) > 13 ? .infinity : nil, alignment: .leading).padding(.vertical, 8)
           }
         }
       }
     }
   }
-  private func named(_ at: Int, _ cell: [Piece]) -> [Piece] { rows[0].count > 2 && at < rows[0].count ? [Piece((rows[0][at].text + "  ").replacing(" ", with: "\u{a0}"), "faint")] + cell : cell }
-  private var stacked: some View {
+  private var cards: some View {
     VStack(alignment: .leading, spacing: 0) {
-      each(Array(rows.dropFirst())) { n, row in
-        if n > 0 { Divider() }
-        Text(row.indices.dropFirst().reduce(letters.text(row.first ?? [], bold: true)) { $0 + letters.text([Piece($1 > 1 && small($1, 1) && small($1 - 1, 1) ? "   " : "\n")] + named($1, row[$1]), ink: .dim) }).lineSpacing(5).monospacedDigit().padding(.vertical, 11)
+      each(rows) { n, row in
+        if n > 1 { Divider() }
+        if n > 0 { Text(row.indices.dropFirst().reduce(reads(n, 0, card: true)) {
+          let name = rows[0].count > 2 && $1 < rows[0].count ? (rows[0][$1].text + "  ").replacing(" ", with: "\u{a0}") : ""
+          return $0 + letters.text([Piece(($1 > 1 && max(most($1), most($1 - 1)) < 14 ? "   " : "\n") + name, "faint")]) + reads(n, $1, card: true)
+        }).lineSpacing(5).monospacedDigit().padding(.vertical, 11) }
       }
     }.padding(.horizontal, 14).background(Color.wash, in: .rect(cornerRadius: 12))
   }
