@@ -249,7 +249,8 @@ struct Fills: View {
       }
     }.onAppear { text = said; writes = true }.onChange(of: writes) { if $1 { page.lets() } }.onChange(of: text) { if $1 != said { page.holds(inside?.id); page.says("fills", $1) } }
   }
-  private func does(_ key: String) { page.holds(inside?.id); page.says("key", key) }
+  /// Return can come before a change of the text is told.
+  private func does(_ key: String) { page.holds(inside?.id); if key == "enter" { page.says("fills", text) }; page.says("key", key) }
 }
 struct Turns: View {
   let item: Item

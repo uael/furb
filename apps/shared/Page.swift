@@ -44,7 +44,7 @@ nonisolated struct Talk: Hashable, Sendable {
 nonisolated struct Card: Hashable, Sendable {
   struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], shows: Node? }
   let key, from, who, final, waits: String, many, free, submits: Bool, ways: [Piece], tabs, asks: Node?, answers: [Answer]
-  var lit: Int, ready: Bool, marked: Set<Int>
+  var lit: Int, ready: Bool, marked: Set<Int>, gave = false
   /// Names what he marked, so nothing that comes in between changes it.
   var press: String { "submits \(key) " + (many ? marked.sorted() : [lit]).map { "\($0 + 1)" }.joined(separator: ",") }
   init(_ said: Said) {
@@ -53,10 +53,10 @@ nonisolated struct Card: Hashable, Sendable {
     answers = said["answers"].all.map { Answer(name: $0.name, weighs: $0.weighs, says: $0.says, shows: $0.shows) }
   }
 }
-/// What calls for him: a question with the presses that answer it, or that all work ended, which comes from no session.
+/// What calls for him: a question with presses that answer it, or that all work ended, by who spoke last.
 nonisolated struct Call: Hashable, Sendable {
   let id, from, who, says: String, free: Bool, answers: [[String]]
-  init(_ said: Said) { from = said.from; who = said.who; says = said.says; id = from.isEmpty ? says : said.key; free = said.free; answers = said["answers"].all.map { [$0[0].words, $0[1].words] } }
+  init(_ said: Said) { from = said.from; who = said.who; says = said.says; id = said.key; free = said.free; answers = said["answers"].all.map { [$0[0].words, $0[1].words] } }
 }
 nonisolated struct Item: Identifiable, Hashable, Sendable {
   var id: String { name.isEmpty ? "\n" + left.text : name }  // by its place alone, a row that a search moved would never change again
@@ -192,9 +192,9 @@ extension Dictionary where Key == String {
   @ObservationIgnored private(set) var wrote = 0
   /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back, as an unknown command.
   private(set) var leaves: Draft?
-  private(set) var behind = false  // that furb has not heard his last press, and what is done once it has
+  @ObservationIgnored var gives: ((String) -> Void)?
+  var behind = false  // that furb has not heard his last press, and what is done once it has
   @ObservationIgnored var settled: (() -> Void)?
-  @ObservationIgnored var fresh: (() -> Void)?  // what a newer furb hears before the draft that he wrote
   @ObservationIgnored var takesKeys: (() -> Void)?
   /// The place of what he seeks and looks at, once its words stand on the screen.
   @ObservationIgnored var shows: (() -> Bool)?
@@ -208,13 +208,13 @@ extension Dictionary where Key == String {
   func holds(_ id: String?) { held = id; if let id = id ?? (pane != nil || finds != nil ? "Input" : nil) { says("holds", id) } }
   func brings(_ files: [String]) { holds(nil); says("paste", files.map { $0.replacing(/[\s'"\\]/) { "\\" + $0.output } }.joined(separator: " ")) }
   func presses(_ name: String, in place: String?) { if place != nil { holds(place) }; says("click", name) }
-  /// A press on an answer, which shows at once, over a line that is away too. One that only marks he still sends.
+  /// Shows at once, also over a dead line. One that only marks he still sends.
   func answers(_ n: Int) {
     guard var one = card else { return }
     if one.many { one.marked.formSymmetricDifference([n]); one.ready = !one.marked.isEmpty } else { one.lit = n; one.ready = true }
-    card = one
+    one.gave = true; card = one
     let press = "answer \(one.key) \(n + 1)"
-    if one.submits { tells(["click", press]) } else { says("click", press) }
+    if one.submits { tells(["click", press]) } else if let gives { gives(press) } else { says("click", press) }
   }
   func seeks(older: Bool) { if let finds { says("holds", finds.id); says("key", older ? "enter" : "shift+enter") } }
 
@@ -250,8 +250,8 @@ extension Dictionary where Key == String {
     switch act {
     case .parts(let parts):
       late += parts
-      // The page before it stays until the session of a newer furb stands, for a second at most.
-      if anew, !head.id.isEmpty, !late.contains(where: { $0.word == "head" && !$0.name.isEmpty }) { Task { try? await Task.sleep(for: .seconds(1)); if anew { comes() } } } else { comes() }
+      // The page before it stays until the session of a newer furb stands, for five seconds at most.
+      if anew, !head.id.isEmpty, !late.contains(where: { $0.word == "head" && !$0.name.isEmpty }) { Task { try? await Task.sleep(for: .seconds(5)); if anew { comes() } } } else { comes() }
     case .form(let form):
       if form != 2 { ended = "This app and your furb are not of one age. Open the app again, and bring furb up to date by: furb update" }
       anew = true; late = []
@@ -303,7 +303,7 @@ extension Dictionary where Key == String {
     }
     // What has a name before what names it, since SwiftUI can draw in between.
     for one in parts.sorted(by: { $0.name > $1.name }) { one.sets(self) }
-    if again { fresh?(); if wrote > 0 { drafts() }; if behind { waits() } }
+    if again { settled?(); if wrote > 0 { drafts() }; if behind { waits() } }
   }
 }
 #if TRY

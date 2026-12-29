@@ -28,7 +28,7 @@ nonisolated struct Piece: Hashable, Sendable, Told {
   var text: String, look = "", on = ""
   init(_ said: Said) { text = said[0].words; look = said[1].words; on = said[2].words }
   init(_ text: String, _ look: String = "", on: String = "") { self.text = text; self.look = look; self.on = on }
-  var looks: Set<Substring> { Set(look.split(separator: " ")) }
+  var looks: [Substring] { look.split(separator: " ") }
   var icon: String? { look.split(separator: " ").first { $0.hasPrefix("icon-") }.map { String($0.dropFirst(5)) } }
   var blank: Bool { text.allSatisfy(\.isWhitespace) && icon == nil }
 }
@@ -119,7 +119,7 @@ nonisolated indirect enum Node: Hashable, Sendable {
     default: return nil
     }
   }
-  static func column(_ nodes: [Node]) -> Node? { let all = merged(nodes); return all.isEmpty ? nil : all.count == 1 ? all[0] : .column(all) }
+  static func column(_ nodes: [Node]) -> Node? { let all = merged(nodes); return all.count < 2 ? all.first : .some(.column(all)) }
   /// What stands below each other is read and marked as one. Code comes in pieces that draw at once.
   static func merged(_ nodes: [Node]) -> [Node] {
     nodes.flatMap { if case .column(let inner) = $0 { inner } else { [$0] } }.reduce(into: [Node]()) { all, one in

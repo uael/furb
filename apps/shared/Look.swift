@@ -74,7 +74,7 @@ struct Letters: Equatable {
         face = face.fontDescriptor.withSymbolicTraits(.traitItalic).map { Face(descriptor: $0, size: size) } ?? face
         #endif
       }
-      var how: [NSAttributedString.Key: Any] = [.font: face, .foregroundColor: looks.compactMap { (code ? coded : prose)[$0] }.first ?? ink]
+      var how: [NSAttributedString.Key: Any] = [.font: face, .foregroundColor: looks.compactMap { (code ? coded : prose)[$0] }.last ?? ink]
       func airs() { if chip, all.length > 0 { all.addAttribute(.kern, value: 3, range: NSRange(location: all.length - 1, length: 1)) } }
       if chip { how[.backgroundColor] = Ink.chip; airs() }
       if looks.contains("strike") { how[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
@@ -163,6 +163,6 @@ let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark
 struct Sign: View {
   let piece: Piece
   var body: some View {
-    if let icon = piece.icon { Image(systemName: signs[icon] ?? "circle.dotted").foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: String(piece.look.prefix { $0 != " " })) : Color(piece.looks.compactMap { prose[$0] }.first ?? .dim)) }
+    if let icon = piece.icon { Image(systemName: signs[icon] ?? "circle.dotted").foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: piece.look) : Color(piece.looks.compactMap { prose[$0] }.last ?? .dim)) }
   }
 }

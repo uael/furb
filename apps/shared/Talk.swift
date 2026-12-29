@@ -72,7 +72,7 @@ struct Ask: View {
   }
   private func row(_ n: Int, _ answer: Card.Answer) -> some View {
     // A finger that scrolls or reads could answer: a phone marks a weighed one first, and a button below sends it. With no weights the answer is the button.
-    let on = card.many ? card.marked.contains(n) : card.lit == n && (page.behind || !phone || card.submits), plain = phone && !card.submits && !on, form = card.many ? "square" : "circle", sign = on ? "checkmark.\(form).fill" : form
+    let on = card.many ? card.marked.contains(n) : card.lit == n && (card.gave || !phone || card.submits), plain = phone && !card.submits && !on, form = card.many ? "square" : "circle", sign = on ? "checkmark.\(form).fill" : form
     return Button { if !phone || card.many || !on { page.answers(n) } } label: {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
         if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).font(.system(size: letters.words + 2)) }
