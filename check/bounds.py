@@ -12,8 +12,8 @@ bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same co
 # ///
 import ast, collections, functools, hashlib, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
 
-TOKENS, LINES = 1_000_000, 27_300  # every file of the repository but MADE, and all code that ships, its kits too: 25,000, and 2,300 for the apps alone
-MADE = {"Cargo.lock", "LICENSE"}  # nobody writes these two
+TOKENS, LINES = 1_000_000, 27_300  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,000, and 2,300 for the apps alone
+UNREAD = r"(.*/)?[^/]+\.lock$|LICENSE$|docs/site/(?!.*\.py$)"  # lists that a program writes, the license, and the website, which a browser reads
 ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
 AREAS = {  # tokens of all files with their tests, lines that ship, and whose files these are: the first pattern that fits takes a file
   "texts": (300_000, 0, r"(.*/)?(AGENTS|CLAUDE)\.md$|README\.md$|docs/|\.agents/|kits/[^/]+/skills/"),
@@ -92,7 +92,7 @@ def held(files):
   """What each bound counts, file by file."""
   all_ = collections.defaultdict(dict)
   for path, raw in files.items():
-    if path in MADE: continue
+    if re.match(UNREAD, path): continue
     tokens, lines, read, least = measured(path, raw)
     if path.endswith(".min.py") and raw.decode().strip() == small(files.get(path[:-7] + ".py", b"").decode()): lines = least = 0  # made from the file beside it, which counts
     area = next((name for name, (*_, those) in AREAS.items() if re.match(those, path)), REST)
