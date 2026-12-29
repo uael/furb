@@ -152,7 +152,7 @@ struct Instead: View {
       .safeAreaBar(edge: .bottom) { Keys(over: over) }
   }
 }
-/// What stands beside the talk in place of the work, such as what changed or a file.
+/// What stands beside the talk, such as what changed or a file.
 struct Pane: View {
   let over: Over
   @Environment(Page.self) private var page
@@ -171,7 +171,7 @@ struct Pane: View {
 }
 
 private extension View {
-  /// A paper of its own over the talk. Glass turns dark over a grey message there, also in a light window.
+  /// A paper over the talk, since glass turns dark over a grey message, also in a light window.
   func paper(_ shape: some InsettableShape = .rect(cornerRadius: 14)) -> some View { background(.background, in: shape).overlay { shape.strokeBorder(Color.line) } }
 }
 /// Where he writes. A question stands right above his words, since these can be its answer.
@@ -279,7 +279,8 @@ struct Panel: View {
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
         Keys(over: over).pad(14, 9)
       }.frame(width: 620).paper(.rect(cornerRadius: 20)).shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
-    }.onAppear { sought = over.field?.text ?? over.sought; writes = true }.onChange(of: writes) { if $1 { page.lets() } }
+    }.onAppear { sought = over.field?.text ?? over.sought }.onChange(of: writes) { if $1 { page.lets() } }
+      .task { while !Task.isCancelled, !writes { writes = true; try? await Task.sleep(for: .milliseconds(50)) } }  // a side that comes in undoes the first
       .onChange(of: sought) { if $1 != (over.field?.text ?? over.sought) { page.says(over.field == nil ? "seeks" : "fills", $1) } }
       .onChange(of: over.field?.says) { sought = over.field?.text ?? over.sought }
       .onDisappear { page.takesKeys?() }
@@ -325,7 +326,7 @@ private struct ItemRow: View {
       .onHover { over = $0 }.onTapGesture { page.says("click", "sheet \(item.name)") }.accessibilityAddTraits(.isButton).help(item.says)
   }
 }
-/// What can be done with a list or a page, each as a button. The way out is a press beside it, and needs none.
+/// What can be done with a list or a page, each as a button, but for the way out, a press beside it.
 private struct Keys: View {
   let over: Over
   @Environment(Page.self) private var page

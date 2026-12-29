@@ -23,7 +23,7 @@ struct Opened: View {
       .onAppear { if furb == nil { opens(); returns() } }
       .onDisappear { furb?.ends(); furb = nil; page.calls = []; page.window = nil }
   }
-  /// After the app began anew its first window brings back the others, each at its place and the one that was in front last.
+  /// The first window of an app that began anew brings back the others, each at its place, the front one last.
   private func returns() {
     let those = UserDefaults.standard.array(forKey: "stood") as? [[String]] ?? []
     UserDefaults.standard.removeObject(forKey: "stood")
@@ -43,7 +43,7 @@ struct Opened: View {
     page.opened = { stood.session = $0; UserDefaults.standard.set($0, forKey: "last") }
   }
 }
-/// What holds for all windows: the notices of the Mac, and the keys and buttons that belong to none of what stands in one.
+/// What holds for all windows: the notices of the Mac, and the keys and buttons that are of no part of one.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
   /// What needs no notice any more.
   private static var told: Set<String> = []
@@ -82,7 +82,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     NSApp.activate()
     if let page = Page.all.allObjects.first(where: { $0.head.id == id }) { page.window?.makeKeyAndOrderFront(nil) } else { Page.front?.window?.makeKeyAndOrderFront(nil); Page.front?.says("click", "near \(id)") }
   }
-  /// The installer put a newer app in the place of this one. A window takes the newer furb once nobody uses it, and with the last of them the app begins anew.
+  /// A newer app stands in the place of this one. A window takes the newer furb once nobody uses it, and with the last of them the app begins anew.
   private static let file = number(), took = NSHashTable<Page>.weakObjects()
   private static func number() -> Int? { (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath!))?[.systemFileNumber] as? Int }
   static func renews(_ page: Page) {

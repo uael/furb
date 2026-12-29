@@ -12,7 +12,7 @@ extension NSScrollView {
   var sight: NSRect { let all = contentView.bounds, off = contentInsets; return NSRect(x: all.minX + off.left, y: all.minY + off.top, width: all.width - off.left - off.right, height: all.height - off.top - off.bottom) }
   func moves(_ x: CGFloat, _ y: CGFloat) { let clip = contentView; clip.scroll(to: clip.constrainBoundsRect(clip.bounds.offsetBy(dx: x, dy: y)).origin); reflectScrolledClipView(clip) }
 }
-/// Words that a person marks over all their paragraphs, looks up and copies, as in every text of the system.
+/// Words that a person marks, looks up and copies, as in every text of the system.
 struct Words: NSViewRepresentable {
   let words: NSAttributedString
   var hugs = false, gutter: Gutter?

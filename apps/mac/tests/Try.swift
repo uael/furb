@@ -60,7 +60,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
       case "click": firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0))
       case "press": Page.front!.presses(rest, in: nil)
       case "wheel":
-        // As a hand does: again, until the page went his way.
+        // As a hand does: until the page went his way.
         for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
       case "watch":
         func middle(_ view: NSView) -> CGFloat { view.convert(view.bounds, to: nil).midY }
@@ -77,7 +77,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
         func find(_ menu: NSMenu) -> (NSMenu, Int)? { for (n, one) in menu.items.enumerated() { if one.title == rest { return (menu, n) }; if let sub = one.submenu, let got = find(sub) { return got } }; return nil }
         if let (menu, n) = find(NSApp.mainMenu!) { menu.update(); print("menu", rest, menu.items[n].isEnabled); menu.performActionForItem(at: n) } else { print("menu", rest, "is not there") }
       case "board":
-        // On a board of its own, so that what he copied and drags stays his.
+        // On a board of its own, so what he copied and drags stays his.
         let own = NSPasteboard(name: .init("furb-try")); own.clearContents(); own.writeObjects(rest.split(separator: " ").map { NSURL(fileURLWithPath: String($0)) })
         Board.copied = own; Board.dragged = own
       case "drop":
@@ -106,7 +106,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
       }
     }
   }
-  /// What a reader of the screen for the blind finds, each with its role and where it stands in the window. It asks as such a program does, since SwiftUI says nothing before one is there.
+  /// What a reader of the screen for the blind finds, with role and place. It asks as such a program does, since SwiftUI says nothing before.
   static func told() -> [String] {
     for one in NSApp.windows { one.layoutIfNeeded() }  // as the next frame does
     (NSApp as NSObject).accessibilitySetValue(true as NSNumber, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
