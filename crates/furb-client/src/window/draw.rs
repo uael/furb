@@ -783,12 +783,12 @@ impl<'a> Frame<'_, 'a> {
         self.all([line])
       }
     };
-    let (most, named) = (opts.get("most").size(), opts.get("named").text());
-    if !named.is_empty() {
-      self.laid.push((named, lines.len()));
-    }
+    let (most, named, whole) = (opts.get("most").size(), opts.get("named").text(), lines.len());
     if most > 0 && tag != "e" {
       lines = self.fit(lines, most, opts.get("from").size(), opts.get("tail").yes());
+    }
+    if !named.is_empty() {
+      self.laid.extend([(named, whole), (text!(self.arena, "{named} high"), lines.len())]); // what it has, and what is seen of it
     }
     Self::beside(&mut lines, (&before, &after), inner);
     let (fill, on, stands) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()), opts.get("fill").text().starts_with("mark"));
@@ -918,11 +918,12 @@ impl<'a> Frame<'_, 'a> {
     let least = if nodes.iter().any(|node| grows(node) && !node.at(1).get("yields").yes()) { LEAST } else { 0 };
     let above = |made: &[Rows<'a>], at: usize| made.iter().take(at).map(List::len).sum::<usize>();
     while let over @ 1.. = (above(&made, nodes.len()) + least).saturating_sub(high) {
-      let free = made.iter_mut().filter(|lines| lines.len() > 1 && !lines.iter().flatten().any(|cell| cell.style.marks & CARET != 0));
-      let Some(tallest) = free.max_by_key(|lines| lines.len()) else { break };
+      let free = nodes.iter().zip(&mut made).filter(|(_, lines)| lines.len() > 1 && !lines.iter().flatten().any(|cell| cell.style.marks & CARET != 0));
+      let Some((node, tallest)) = free.max_by_key(|(_, lines)| lines.len()) else { break };
       let lines = mem::replace(tallest, self.list());
       let most = lines.len().saturating_sub(over).max(1);
-      *tallest = self.fit(lines, most, 0, false);
+      self.laid.push((text!(self.arena, "{} high", node.at(1).get("named").text()), most));
+      *tallest = self.fit(lines, most, node.at(1).get("from").size(), false);
     }
     let part = high.saturating_sub(above(&made, nodes.len())) / nodes.iter().filter(|node| grows(node)).count().max(1);
     for (node, lines) in nodes.iter().zip(&mut made).filter(|(node, _)| grows(node)) {

@@ -212,23 +212,20 @@ def done_by(command, failed=False):
   those = parts_of(command)
   if those and (failed or program_of(those[0]) in PREPARES): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])]  # what failed is the last one that is no look at what came
   return loop_of(command) or (brief(started(those[0])) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
-def worded(b, most=90):
-  verb, thing = sort_of(b)
-  if b.kind == "furb": return f"{verb} the {thing} {short(b.words[0].get('name') or b.words[0].get('in') or 'itself', most)}"
-  first = b.what if b.words else ""
-  if b.kind == "bash":
-    if by_ := by_command(b): return f"{verb} {by_}"
-    first = done_by(plain(first), (b.exit or b.error) and not stopped(b))
-  if b.kind == "look" and b.words[1:]: return f"{verb} {b.words[0]}: {short(brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
-  if b.kind == "ask": return f"{verb} {'' if first[:1] == '@' else first + '  '}{b.question(most)}"
-  return f"{verb} {short(untemp(first), most) if b.kind == 'bash' else tailed(untemp(inside(file_of(b))) if b.kind in ("read", "write") else inside(untemp(first)), most)}"
+def worded(b, most=90): return letters(lit_words(b, most))
 def lit_words(b, most=90):
-  """The same with its file in the ink of files, and one that it changed bold, as pieces."""
+  """What a call does, as pieces: its file in the ink of files, and one that it changed bold."""
+  verb, thing = sort_of(b)
+  does = lambda what: [(f"{verb} {what}", "dim")]
   if for_him(b): return [("Decided for you  ", "dim"), (b.question(most), "dim")]
-  if sort_of(b)[1] in ("question", "agent"): return [(f"{sort_of(b)[0]} ", "dim"), *whom([helper(b)]), (f"  {b.question(most)}" if b.kind == "ask" else "", "dim")]
-  if b.kind not in ("read", "write"): return [(worded(b, most), "dim")]
-  path = tailed(untemp(inside(file_of(b))), most)
-  return [("Changing " if b.kind == "write" and b.end is None else f"{sort_of(b)[0]} ", "dim"), *named(path, "folder" if path[-1:] == "/" else "file", lit=b.kind == "write" and not b.error, sign=False)]
+  if thing in ("question", "agent"): return [(f"{verb} ", "dim"), *whom([helper(b)]), (f"  {b.question(most)}" if b.kind == "ask" else "", "dim")]
+  if b.kind == "furb": return does(f"the {thing} {short(b.words[0].get('name') or b.words[0].get('in') or 'itself', most)}")
+  if b.kind in ("read", "write"):
+    path = tailed(untemp(inside(file_of(b))), most)
+    return [("Changing " if b.kind == "write" and b.end is None else f"{verb} ", "dim"), *named(path, "folder" if path[-1:] == "/" else "file", lit=b.kind == "write" and not b.error, sign=False)]
+  if b.kind == "bash": return does(by_command(b) or short(untemp(done_by(plain(b.what), (b.exit or b.error) and not stopped(b))), most))
+  if b.kind == "look" and b.words[1:]: return does(f"{b.words[0]}: {short(brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}")
+  return does(tailed(inside(untemp(b.what if b.words else "")), most))
 def lines_changed(those):
   more, less = (sum(getattr(b, what) or 0 for b in those if not b.error) for what in ("lines", "gone"))
   return [(f" +{more}" * bool(more), "good"), (f" −{less}" * bool(less), "bad")]

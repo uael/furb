@@ -87,14 +87,14 @@ def screen(below):
   if middle_ and not whole_.over:
     under_ = [paged(show("list"), lift=True), paged(show("input")), *air] if whole_.writes else []
     return column(paged(show("top")), paged(show("asks in a row", questions()[0])) if questions() else "", middle_, paged(column(*(told_ or [""]), *floats)), *under_, paged(show("foot")))
-  over_ = drawn_(*(v for v in those if not v.room and not v.floats))
+  over_ = {v: node for v in those if not v.room and not v.floats for node in drawn_(v)}
   if not view.talk.come: sight.low = draft.born
-  if not middle_ and is_first(): return opening(over_, told_, floats)
+  if not middle_ and is_first(): return opening([*over_.values()], told_, floats)
   far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
   sight.over = column("", told_) if told_ and not middle_ else None
   if middle_ and told_ and tall(paged(both_ := column(told_, "", middle_)), me.width) < me.height - len(air): middle_, told_ = both_, None  # above the list, where it hides none of its rows
   told_ = paged(told_, lift=True) if told_ else None
-  return column(far(paged(show("top"))), far(paged(asked_above())) or "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
+  return column(far(paged(show("top"))), far(paged(asked_above())) or "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items()], None if middle_ else paged(show("list"), lift=True),
     far(paged(show("input"))), paged(middle_, lift=True), *air, told_ if middle_ else None, *floats, paged(show("foot")))
 
 

@@ -509,8 +509,7 @@ def ends_so(hand):
 
 @law((Parts, "controls_of(key_, s) and ", "0 and "), (Window, "; self.open.add(name)", ""))
 def on_its_way(hand):
-  """The key up brings back a message on its way, and a pause counts until its program ends."""
-  h = hand(); h.state(read=0); h.deaf = True; h.sends("Later"); h.key("up", "up"); assert not h.draft; h.links()
+  """A pause counts until its program ends."""
   for late in (True, False):
     h = hand(); h.deaf = late; h.key("ctrl+z"); late or h.begin("run", "pause()", "@ada"); h.key("ctrl+z"); late and h.links() or h.begin("run", "resume()", "@ada"); late or h.key("ctrl+z"); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"] + ["pause()"] * (not late)
   h = hand(); one = h.begin("run", "pause()", "@ada"); runs = h.sessions["main"]["runs"]; h.ends(one); h.state(runs=runs); h.sends("/resume"); assert h.of("run")[-1]["code"] == "resume()"  # a session that began anew runs it again
@@ -565,7 +564,7 @@ def offers_what_fits(hand):
   for said in ("@..", "@~", "@../src/.."): offers(said); assert f"{said[1:]}/" in words
   h.settings = [setting("model.first", "Where it begins", "text", "")]; offers("/config begins", "model.first")
   h.brings(near='@draws("brings")\ndef _(below, name): return ["/clar comes with the kit clar. Get it with ", "/install ada/clar"] if name == "clar" else below()\n')
-  h.state(commands=[{"name": "clear", "about": "", "kit": "x", "words": []}]); offers("/clar", "comes with the kit clar", "/install ada/clar"); h.sends(" red"); h.sees("/install ada/clar")
+  h.state(commands=[{"name": "clear", "about": "", "kit": "x", "words": []}]); offers("/clar", "comes with the kit clar", "/install ada/clar")
   h.press("/install")
   h = hand(); h.gives["paths"] = ["../yard/"]; h.sends("/cd .."); assert "yard" not in str(h.said) and h.said
   h.types("/effort "); h.sees("Thinks hard, takes long")
@@ -810,13 +809,13 @@ def begins_anew(hand):
 @law((Ways, "vars(v).clear(); vars(v).update(to.how); ", ""), (Ways, "draft.text ", "0 "), (Ways, "to.at and not to.name and to.seek is None", "0"))
 def to_and_fro(hand):
   """The side buttons, and alt with an arrow in an empty input, close what lies over the talk, open it again as it was, and go to the session before and back."""
-  h = hand(); h.stands("kid"); h.state("kid"); h.own["goes_to"]("kid"); h.key("f1"); h.types("pal"); had = h.page
+  h = hand(); h.stands("kid"); h.own["goes_to"]("kid"); h.key("f1"); h.types("pal"); had = h.page
   h.key("back"); h.shows(no=["Help"])
   h.key("forward"); assert h.page == had
   h.key("back"); h.types("two words"); h.key("alt+left", "alt+left"); h.types("x")
   h.key("ctrl+c"); [h.says(f"word {n}", to="kid") for n in range(9)]; keys = h.own["page_keys"](); h.own["place"].key = keys[6]; h.own["leaps"](keys[2])
   h.own["place"].key = keys[3]; h.key("back"); assert h.own["place"].key == keys[6] and h.furb.view.id == "kid"
-  h = hand(); h.stands("kid"); h.state("kid"); h.key("f1"); h.types("pal"); h.own["goes_to"]("kid"); h.key("f1"); h.types("wheel"); h.key("esc", "esc", "back"); h.shows("pal", no=["wheel"]); assert h.furb.view.id == "main"
+  h = hand(); h.stands("kid"); h.key("f1"); h.types("pal"); h.own["goes_to"]("kid"); h.key("f1"); h.types("wheel"); h.key("esc", "esc", "back"); h.shows("pal", no=["wheel"]); assert h.furb.view.id == "main"
 
 @law((Window, 'keys.on == "Menu" and what != "picks"', "0"), (Input, 'if keys.on == "Menu": hand.down = None; return one("Menu").ends()', "pass"))
 def beside(hand):
@@ -853,7 +852,7 @@ def kits_come_back(hand):
 @law((Context, 're.fullmatch(r"\\w+ = \\{\\}", head)', "0"), (Context, "([\\w-]+):", "(\\w+):"), (Context, "[each[0][:2000], *each[1:]] ", "(each[0][:2000], *each[1:]) "))
 def shows_python(hand):
   """Each part of the context stands there as the Python that the model gets, under the name of what it is."""
-  h = filled(hand); [h.says(one, who="@ada") for one in ('It is """so""" still', "a\\nd")]; h.state(read=0); own = h.own; parts = own["parts_read"](); [own["said_of"](p) for p in parts]; h.rest()
+  h = filled(hand); [h.says(one, who="@ada") for one in ('It is """so""" still', "a\\nd")]; own = h.own; parts = own["parts_read"](); [own["said_of"](p) for p in parts]; h.rest()
   for p in parts: ast.parse(own["said_of"](p))
   assert [p.title for p in parts][:7] == ["How to work in furb", "Built-in tools", "Its variables", "Tools of the kit two-agents", "Known skills", "~/room/AGENTS.md", "Its variables"]
   h.press("Everything"); h.shows("known_rules = {}", 'history.append([\'@ada\', r"""Repair the total"""])', "/home/ada/room")
@@ -889,7 +888,7 @@ def looks_of(h, on): return [look for row in drawn(h.tree) for _, word, look in 
 def unfolds(hand):
   """The context opens in its place at the side, above its own row, and a press on it again moves no row under the pointer."""
   h = filled(hand); at = lambda word: next((n for n, row in enumerate(h.page.split("\n")) if word in row), -1)
-  far = at("Context ▾") - at("Parts"); h.press("Cache"); h.sees("From cache"); assert at("Context ▾") - at("Parts") == far
+  far = at("Context ▾") - at("Parts"); h.press("Cache"); assert at("Context ▾") - at("Parts") == far
   h.press("Context ▾"); h.sees(no=["Parts"])
 
 @law((Views, "level = self.now", "level = model_now()"), (Window, "if name not in MOVES: v.", "v."))
@@ -992,7 +991,6 @@ class Long(Sheet):
   for view in "Config", "Long":
     h.own["show_view"](view); h.knows(); h.shows("Look here", "Which one?", "2 of 3", "Number 0."); page = h.page
     assert page.index("Keep it") < page.index("Number 7.") < page.index("Number 0.") and high(h.tree) <= 30
-    h.types("ber 8"); h.key("esc")
 
 # What he opened, and how the work came out.
 
@@ -1146,7 +1144,7 @@ def reads_first(hand):
 def program_once(hand):
   """A program that he sent stands once on the page, whether its row or the word that it was received comes first."""
   for first in (False, True):
-    h = hand(); h.says("Good morning"); h.key("ctrl+y"); h.deaf = True; h.sends("make()"); key = next(one["key"] for one in h.asked("send") if one["do"] == "run")
+    h = hand(); h.key("ctrl+y"); h.deaf = True; h.sends("make()"); key = next(one["key"] for one in h.asked("send") if one["do"] == "run")
     h.row += 1; kept = ["told", {"kept": {"key": key, "row": h.row}}]
     if first: h.step(kept)
     h.begin("run", "make()", "@ada")

@@ -777,6 +777,7 @@ class View:
     if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.__name__}.{odd[0]} is a method, and for furb it is a value: give it another name")
     cls.name, cls.kit = cls.__name__, loading
     if cls.__module__ != "window": bring("view", cls.name)(cls())
+  first = 0  # from which row it shows where the screen cuts it
   def stands(self): return False
   def seeks(self): """What furb still looks for, so that an enter of now has nothing to take."""; return ""
   def draw(self): """Its rows."""

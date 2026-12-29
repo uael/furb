@@ -1252,8 +1252,10 @@ wait
 key ctrl+c
 see was refused'''
 touch = '''questions window | A finger or the wheel reads each part of a card to its end, a tap opens one whole, and nothing else moves
-model say(chr(10).join(f"talk {n}" for n in range(90)))\nd = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(40)) + chr(10) + "```"\nv = await choose(chr(10).join(["How should it be repaired?", *[f"Fact {n} holds" for n in range(50)]]), {n: [w, "It keeps the test. " * (w // 3) + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\n$SO
-go 70x28
+$ python3 -c "import sys; sys.stdout.buffer.write(b'\\x89PNG' + bytes(14) + b'\\3\\0\\0\\0\\3' + bytes(99))" > a.png
+model say(chr(10).join(f"talk {n}" for n in range(90)))\nd = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(40)) + chr(10) + "```"\nv = await choose(chr(10).join(["How should it be repaired?", *[f"Fact {n} holds" for n in range(50)]]), {n: [w, "It keeps the test. " * (w // 3) + chr(10) * 2 + "![](a.png)" * (w < 50) + chr(10) * 2 + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\n$SO
+open 70x28 kitty(0.41.1)
+send Go
 see 4 as a fraction
 wait
 wheel down 40 Fact 1
@@ -1268,15 +1270,20 @@ gone recommended preview
 press preview
 see AS DECIMALS HAS ITS END
 press back
-size 150x60
+size 50x15
+see 2 more rows
+wait
+wheel down 60 main asks
+see Submit
+size 200x70
+see Submit
+press 1  by hundred
 see row = 1
 wait
-wheel down 40 Fact 1
-see Fact 49
 wheel down 40 row = 1
 see row = 39
 press Submit
-see so as decimals'''
+see so by hundred'''
 change = '''questions window | After his answer the window says for some seconds what it was, and one press brings its card back for another one or his own words
 model say("so " + await choose("How should the discount be repaired, so that each price stays whole?", {n: [60, "It holds"] for n in ("by hundred", "with a check", "as decimals", "as a fraction")}))
 model say("I take " + message_ if (message_ := [t for n, t in history if n[:1] == "@"][-1]) else "")
