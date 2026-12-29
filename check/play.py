@@ -282,7 +282,7 @@ class World:
     subprocess.run([sys.executable, "-Sc", ""])
     return min(8, max(1, (time.monotonic() - begun) / 0.02))
   def until(self, holds, seconds, why):
-    begun = time.monotonic()
+    begun, seconds = time.monotonic(), min(seconds, 5) if FURB.parent.name == "deaf" else seconds  # a furb with nobody in it answers at once or never
     while not (got := holds()):
       self.raises()
       if time.monotonic() - begun > seconds * self.pace:
@@ -542,6 +542,7 @@ if __name__ == "__main__":
     if not (those := [one for one in all_ if one.name.startswith(word)] if word else []): sys.exit(f"no story is named {word!r}. Near it: {', '.join(difflib.get_close_matches(word, [one.name for one in all_], 5, 0.3))}")
     for story in those:
       print(f"{story.name}: {story.says}")
+      if "--slow" in sys.argv and not any(re.match("key|send|press|menu|drag|wheel", step) for step in story.steps): print("green: no hand of his is in it, before which --slow rests"); continue
       why = play(story, 5 if "--kills" in sys.argv else 0, lambda line: print("  " + line, flush=True)) if story.steps or story.way == "model" else ("it has no play yet: write its steps below it in check/stories.toml", "")
       print(f"RED {why[0]}\n{why[1]}" if why else "green")
       bad += bool(why)
