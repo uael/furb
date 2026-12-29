@@ -280,10 +280,10 @@ fn item(key: &str) -> u64 {
   hash.finish() | 1
 }
 
-/// What a row says, as one number, whatever its colors are, and 0 when it is empty.
+/// What a row says, as one number, whatever its colors are, and 0 with no letter, since empty rows and bars are alike in all texts.
 fn said(line: &[Cell]) -> u64 {
-  let signs = line.iter().map(|cell| u64::from(cell.glyph)).filter(|sign| *sign != u64::from(b' '));
-  signs.fold(0, |all, sign| (all ^ sign).wrapping_mul(0x0100_0000_01b3).rotate_left(23))
+  let letters = line.iter().map(|cell| cell.glyph).filter(|sign| char::from_u32(*sign).is_some_and(char::is_alphanumeric));
+  letters.fold(0, |all, sign| (all ^ u64::from(sign)).wrapping_mul(0x0100_0000_01b3).rotate_left(23))
 }
 
 impl Painter {

@@ -1,4 +1,4 @@
-"""What a key, a press or a word of a person does in the window: the widgets alone in front of a small daemon.
+"""What a key, a press or a word does in the window: the widgets alone before a small daemon.
 
 uv run -q --no-project -p 3.14 python -B check/hands.py [--once] [LAW ..]    --once says only which fault lost its place
 
@@ -112,7 +112,7 @@ class Hand:
     return rows(talk)[:-below or None][-34:]
   @property
   def page(self):
-    """The page as text, where no row wraps: a law on a height asks h.own["tall"](node, columns). What no act of his brought is drawn five times a second at most: h.rest() stands before it."""
+    """The page as text, where no row wraps: a law on a height asks h.own["tall"](node, columns). What no act of his brought is drawn five times a second at most, behind h.rest()."""
     return "\n".join("".join(one[0] for one in row).rstrip() for row in drawn(self.tree)).replace("\u00a0", " ")
   @property
   def feed(self): return nodes(self.tree, "f")[0][1]
@@ -137,10 +137,10 @@ class Hand:
     self.rows.setdefault(to, []).append({"row": self.row, "at": self.now, "cause": self.row, "key": "", "left": 0, "did": did, **{k: v.replace("#", str(self.row)) if k == "name" else v for k, v in words.items()}})
     return self.row
   def tells(self, to="main", last=1): self.step(["told", {"rows": {"in": to, "rows": self.rows[to][-last:]}}])
-  def at_once(self, does):
-    """What the daemon says of all this comes in one step, as when it was behind: a long past costs one page, and not one for each row."""
+  def at_once(self, does, far=1):
+    """All that the daemon says of this comes in one step: a long past costs one page, and not one for each row."""
     told = []; self.step = lambda *events, **_: told.extend(events)
-    does(); del self.step; self.step(*told, far=1)
+    does(); del self.step; self.step(*told, far=far)
   def begin(self, kind, *words, by="", line=1, to="main", text=""):
     row = self.makes("call", to, name=f"{kind}#", kind=kind, by=by, line=line if by else None, words=[*words])
     self.tells(to)
@@ -411,7 +411,7 @@ def in_words(hand):
 
 @law((Work, 'click twice to stop it", acts=True', '"'), (Window, " and sure.of != name", ""), (Window, 'x[0] not in ("enter", sure.of)', "0"))
 def just_moved(hand):
-  """What would stop or send something takes no press as it comes under the hand, and says so. A second click on what the first asked needs no wait, and it asks until he does something else."""
+  """What stops or sends takes no press as it comes under the hand, and says so. A second click on what the first asked needs no wait, until he does something else."""
   h = hand(); one = h.replies("await bash('sleep 60')"); h.bash("sleep 60", one); h.rest(2)
   h.clicks(f"stop {one}", 0.1); h.sees("just moved", no=["sleep 60?"])
   h.clicks(f"stop {one}", 0.5); h.key("left"); h.sees(no=["sleep 60?"])
@@ -444,7 +444,7 @@ def stopped_first(hand):
 @law((Work, 'f"open {name}|', '"'), (Work, "\\A[a-z]+", "9"), (Work, "whole_ - room) > 0", "0)"), (Work, " - 5 - len(name_)", ""), (Work, "(closer(node)", "(node"),
   (Work, "begun_by(those[0], most) if those else ", ""), (Work, " s and rows[at - 1] is not", ""))
 def one_row(hand):
-  """All work between two answers is one row: its purpose, or the words that began it, what ran, and what the last command said. A failed one leads to the next try, with as much air above as below."""
+  """All work between two answers is one row: its purpose or first words, what ran and what the last command said. A failed one leads to the next try, with even air."""
   h = hand()
   def works(program_, run, ok=None, **ended):
     one = h.replies(program_); h.ends(h.begin("bash", run, "", 600, ".", ok, by=one, line=2), **ended); h.done(one)
@@ -460,7 +460,7 @@ def one_row(hand):
 @law((Work, ', "raise Refused("', ""), (Work, "if b.error or way_(b) not in known_", ""), (Work, " and not wrote_[0].cut", ""), (Work, "some.pop()", "break"), (Work, " or agent_of(b)", ""), (Work, "asked_[1:]", "0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"),
   (Work, "p.code or ", ""), (Work, "n < last_", "0"), (Work, 'OPTIONS.sub("", code_)', "code_"), (Work, "one_ or", ""), (Work, "(map(asks_me, those)", '(b.kind == "ask" for b in those'))
 def says_itself(hand):
-  """A closed row shows a small change once whole, what each agent found, whether all went well and how far a stopped command came. What failed is red until its agent does more than speak, or writes at all where no program came."""
+  """A closed row shows a small change whole, what each agent found, if all went well and how far a stopped command came. A failure is red until its agent does more than speak, or writes where no program came."""
   h = hand(wide=70); one = h.replies("t = await read('a.py')\nawait write(t)"); h.ends(h.begin("read", "a.py", ".", by=one), value="x")
   two = h.begin("write", "a.py", "one\nnew\n\n", ".", "one\nold\n\n", by=one, line=2); h.ends(two, lines=1, gone=1); act = h.own["view"].talk.acts[two]; act.cut = 9; h.done(one); h.sees("Changed a.py", no=["new"])
   act.cut = 0; h.says("So"); h.shows("2 − old", "2 + new", no=["read a.py", "\n3"])
@@ -497,7 +497,7 @@ def sum_stays(hand):
 
 @law((Work, ": return halted_by(b)", ": return 'stopped'"), (Work, ' by.who if by and by.kind == "run" and by.who else', ""), (Work, "-most:])], why_", ""), (Work, "(each.exit or each.fails)", "each.exit"), (Work, 'b.last == a.fault["cause"]', "0"), (Work, r're.sub(r"\A\s*\n", "", said.replace("\r\n", "\n"))', "said"))
 def ends_so(hand):
-  """A command that failed shows its output like any other, with the reason below it where furb ended it. One that was stopped says by whom: him, another one or its own agent."""
+  """A command that failed shows its output like any other, with the reason below it where furb ended it. A stopped one says by whom."""
   def works(h, **ended):
     one = h.replies("await bash('make')"); two = h.begin("bash", "make", "", 600, ".", [0], by=one); h.ends(two, **ended)
     said = ended.get("error") or str(ended.get("value") or "It wrote nothing"); h.makes("told", name=one, text=said, fault={"line": 1, "why": f"furb.Refused: {said}".rpartition("\n")[2]}); h.rows["main"][-1]["cause"] = h.row - 1; h.tells(); h.done(one); return one
@@ -691,7 +691,7 @@ def runs_once(hand):
   h.key("ctrl+c"); h.sends("/allow bob "); assert "read" in ran()[-1] and "all" not in ran()[-1].replace("allow", "")
 @law((Tips, "(when(float", "(clock(float"), (Window, "file[1] in FILES", "1"), (Tips, "because_of(b) if wrong(b) or failing(b) else", ""), (Tips, "room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "0"), (Tips, 'known.get("by") ', "0 "))
 def tells(hand):
-  """The foot says what the pointer rests on, then what a press does: a path, an address, when and why work ran, what came of a line, who pays for the model."""
+  """The foot says what the pointer rests on, then what a press does."""
   h = hand(); h.gives["models"][0]["version"] = "Opus 9"
   def foot(name): h.step(["rest", name, 1, 1]); return h.foot.strip()
   h.says('See [the plan](docs/plan.md) and https://example.com/a/door', who="@ada")
@@ -787,7 +787,7 @@ def goes_on_itself(hand):
 
 @law((Window, "is_removed(): drops(view.id)", "0: pass"), (Window, "words_: ", "0: "), (Window, "view.was and goes_to(view.was.pop().id, back=True)", "0"))
 def removed(hand):
-  """A session that he removes gives way to the one before it. When somebody else did it the page and his draft stay, his words go nowhere else, and no way leads back."""
+  """A session that he removes gives way to the one before it. When another did it the page and his draft stay, his words go nowhere else, and no way leads back."""
   h = hand(); own = h.own; lost = lambda name: (h.step(["told", {"removed": name}]), h.rest())
   h.goes("kid"); own["me"].acting = True; own["send"]("remove"); lost("kid")
   h.goes("one"); h.goes("two"); lost("one")
@@ -811,7 +811,7 @@ def begins_anew(hand):
 
 @law((Ways, "vars(v).clear(); vars(v).update(to.how); ", ""), (Ways, "draft.text ", "0 "), (Ways, "to.at and not to.name and to.seek is None", "0"))
 def to_and_fro(hand):
-  """The side buttons, and alt with an arrow in an empty input, close what lies over the talk, open it again as he left it, and go to the session before and back."""
+  """The side buttons, and alt with an arrow in an empty input, close what lies over the talk, open it again as it was, and go to the session before and back."""
   h = hand(); h.stands("kid"); h.state("kid"); h.own["goes_to"]("kid"); h.key("f1"); h.types("pal"); had = h.page
   h.key("back"); h.shows(no=["Help"])
   h.key("forward"); assert h.page == had
@@ -969,7 +969,7 @@ def saved_form(hand):
 
 @law((Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, " isinstance(v := holder(), Sheet)", " (v := holder())"), (f"{Widgets}/settings.py", "far(part[1][0])", "0"))
 def grouped(hand):
-  """Each kit stands in its group, whose head counts those that are on. The one that he types comes first. One that he turns goes to the other at once, still lit, as does one that failed, with why."""
+  """Each kit stands in its group, whose head counts what is on. The one that he types comes first. One turned goes to the other at once, still lit, as one that failed does, with why."""
   h = hand(); row = lambda word: h.page.index(word) if word in h.page else 9 ** 9; sets = lambda **on: [{"key": f"kits.{name}.on", "type": "yes or no", "about": "", "value": now} for name, now in on.items()]
   h.settings = sets(paint=True, draw=False, cut=True, bad=True); h.links({"kits": [h.kit("paint"), h.kit("draw", on=False), h.kit("cut", about="It can draw"), h.kit("bad", "1/0")]}); h.sends("/kits")
   h.sees("ZeroDivisionError", "2 on")
@@ -1045,13 +1045,14 @@ def foot_still(hand):
   one = h.begin("reply"); h.rest(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); h.rest(0.1); works = keys_(); h.rest(3); counts = keys_()
   assert "Thinking" in thinks[0] and "Working" in works[0] and re.search(r"\d+s", counts[0]) and len({thinks[1], works[1], counts[1]}) == 1
 
-@law((Work, " and (b.lasted >= 0.3 or again(0.3))", ""), (Work, "me.now - b.at < 0.5: again(0.5)", "0: 0"), (Work, ".5); continue", ".5)"), (Work, "key_ not in me.laid and ", ""), (Side, 'is_his(x) and x.row > s["row"]', "False"), (Side, '"rests") ', '"") '))
+@law((Work, " and (b.lasted >= 0.3 or again(0.3))", ""), (Work, "me.now - b.at < 0.5:", "0:"), (Work, "key_ not in me.laid: continue", "0: 0"), (Work, "key_ not in me.laid: ", "1: "), (Work, "waits_ = key_ in folded_", "pass"), (Work, "key_ in folded_", "0"), (Side, 'is_his(x) and x.row > s["row"]', "False"), (Side, '"rests") ', '"") '))
 def no_blink(hand):
-  """What is over in a moment lights no line and puts no word over a draft. What he said is work before the session knows of it, until its end is on the page."""
+  """What is over in a moment lights no line, folds no answer and puts no word over a draft. What he said is work before the session knows of it, until its end is on the page."""
   lit = lambda: "live" in [one[1].get("fill") for one in nodes(h.tree, "t")]
   h = hand(); h.done(h.replies("await bash('make')")); h.says("Go", "@ada"); assert "Done" not in h.foot
   one = h.begin("reply"); h.state(does="rests"); h.rest(); assert "Done" not in h.foot; h.grows(one, "await bash('ls')\nawait bash('ps')\nsay('It holds')\n"); two = h.bash("ls", one); h.sees(no=["Will say", "It holds"]); assert not lit()
-  h.rest(2); h.lies(); h.ends(two); two = h.bash("ps", one, 2); h.sees("Will say", "It holds"); h.ends(two); h.sees("It holds", no=["Will say"])
+  h.rest(2); h.lies(); h.at_once(lambda: [h.ends(two), h.bash("ps", one, 2)], 0.3); h.sees("Will say", "It holds"); h.ends(f"bash{h.row}"); h.sees("It holds", no=["Will say"])
+  h.done(one); one = h.replies("await bash('ls')\nsay('It is blue')\n"); h.lies(); two = h.bash("ls", one); h.sees("It is blue", no=["Will say"]); h.rest(0.6); h.sees("Will say")
 
 @law((Work, '" and (busy ', '" and (busy and lately(each) '), (Work, '(b.end or b.kind != "bash"', "not lately(b"))
 def stands_below(hand):
@@ -1084,7 +1085,7 @@ def draft_on_disk(hand):
 
 @law((Window, '] + had["took"', ""), (Window, "not known and ", ""), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"', ""), (Window, ' and had["every"] < 3600', ""))
 def late_look(hand):
-  """A late look leaves what stood there and is asked again soon, even a rare one. All that fail for one reason say so once. What holds for an hour is not asked again because he did something."""
+  """A late look leaves what stood there and is asked again soon, even a rare one. All that fail for one reason say so once. What holds for an hour is not asked again at his next act."""
   h = hand(); asked, hears = {}, h.hears; h.hears = lambda line: asked.setdefault(line["kit"], []).append(line["key"]) or [] if line["do"] == "look" else hears(line)
   gives = lambda kit, how, **told: (h.step(["told", {how: {"key": asked[kit][-1], **told}}]), h.rest(0.2))
   h.brings(**{kit: f'@draws("foot")\ndef _(below): return column(below(), text(look("{kit}", "says", every={every}) or "{kit} still looks"))' for kit, every in (("slow", 600), ("old", 5), ("rare", 3600))})

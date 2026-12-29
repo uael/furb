@@ -4,9 +4,7 @@ uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py [--control]
 
   jump   rows of text that change their place, where the scenario lets none move that way
   flash  cells that change and come back within 0.3 s with no key between
-  late   the time from a key, a turn of the wheel, a move of the pointer or a new size to the frame that shows it
-
-`Film` keeps each frame of a window of check/play.py, with its moment and each key before it."""
+  late   the time from a key, a turn of the wheel, a move of the pointer or a new size to the frame that shows it"""
 import collections, concurrent.futures, contextlib, copy, itertools, os, pathlib, random, re, sys, tempfile, time, types
 import play
 
@@ -235,7 +233,7 @@ def ends(kit, size, half):
   """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two with one between them."""
   long = lambda of, many=14: f'say("""{parts(many, of)}""")'
   told, broke = [], []
-  ways = {"first": f"# slowly\ngot = await bash('sleep 1.5; echo one; sleep 2.5')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "last": long("last"), "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 2; echo two')\n{long('fourth', 3)}"}
+  ways = {"first": f"# slowly\ngot = await bash('sleep 1.5; echo one; sleep {3.2 if size == '70x55' else 2.5}')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "last": long("last"), "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 2; echo two')\n{long('fourth', 3)}"}
   with opened(f"say({parts(14, 'start')!r})", *[*ways.values()][half::2], kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
     film = Film(w)
     for way in [*ways][half::2]:

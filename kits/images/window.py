@@ -54,7 +54,7 @@ def leads(node, was, to): return [leads(x, was, to) for x in node] if isinstance
 
 @draws("picture")
 def drawn(below, path, name="", wide=0):
-  """Each kind of image, by the PNG that look.py makes of it. A film plays twice, and again while the pointer rests on it: one that never ends would draw the page all day."""
+  """Each kind of image, by the PNG that look.py makes of it. A film plays twice, and again under the pointer: one that never ends would draw the page all day."""
   if path in ready: return below()
   film, own = FILM.search(path), f"file {path}"
   got = (look("images", "shown", path, every=600) or {}) if me.cell else {"why": ""}

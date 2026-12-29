@@ -18,7 +18,7 @@ NAMES_IT = re.compile(r"^\W{0,8}(?:(?:line )?\S*:\s+)*(?:(?i:(?:\w+ )?[\w.]*(?:e
 ENDS_AS = {124: "ran out of time", 126: "may not be run", 127: "no such command", 130: "interrupted", 137: "killed", 139: "crashed", 143: "ended from outside"}
 def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # without the colors that a command gave it: in an error only the number of each is left
 def reason_in(said, command):
-  """The last line like a fault, or said by a program of the command in its name, or the only one. One named within a line is no reason."""
+  """The last line like a fault, or said by a program of the command in its name, or the only one."""
   rows = [r.strip() for r in unlit(said[-8000:]).split("\n") if re.search(r"\w", r)]
   return next((r for r in reversed(rows) if NAMES_IT.search(r) or re.search(rf"(?:^|[|;&(/\n])\s*{re.escape(r.partition(': ')[0])}\s", command)), rows[0] if len(rows) == 1 else "")
 def because_of(b):
@@ -28,7 +28,7 @@ def because_of(b):
   return ": ".join(filter(None, [ENDS_AS.get(b.exit, f"exit {b.exit}"), reason_in(said, b.words[0])])) if b.exit else unlit(b.error).strip().rpartition("\n")[2]
 def came_after(a): return a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):]
 def passed(a):
-  """The reply that went on after it, so its fault is past. Words alone mend only what came to no program, which furb keeps as a refusal."""
+  """The reply that went on after it, so its fault is past. Words alone mend only what came to no program."""
   first_ = a.code[:14] in ("", "raise Refused(")
   return next((p for p in came_after(a) if is_a("reply", p) and (first_ and p.code or any(map(shown, p.acts)))), None)
 def red(a): return "dim" if passed(a) else "bad"
@@ -577,7 +577,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """What a person can read of a program while it comes, each text with its begin and end: "said" of a say(), "named" what one says by its name, "quiet" a long text before that, and "waits" one with too little there."""
+  """What a person can read of a program as it comes, each with its begin and end: "said" in a say(), "named" said by its name, "quiet" a long one before that, "waits" one too short to tell."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
     at, said, open_, each, listed = m.end(), "", True, None, "[" in m[0] or m["join"]
@@ -612,7 +612,7 @@ def unsaid(a):
   return [t for t in texts_of(a.code) if t[3] != "waits" and key_in(a, t) not in a.said]
 @draws("key")
 def key_said(below, a, said):
-  """The key that these words had while their program was written: that of the text which begins so, or of the next one whose beginning nobody knew then."""
+  """The key that these words had while their program was written: of the text which begins so, or of the next one whose beginning nobody knew."""
   those = [(re.split("…", t[2])[0].strip()[:60], key_in(a, t)) for t in unsaid(a)]
   return next((key_ for begins_, key_ in those if begins_ and begins_ in said), "") or next((key_ for begins_, key_ in those if not begins_), "")
 def will_say(a, t):
@@ -644,11 +644,16 @@ def spread(below, a):
   if a.end is not None: return [a]
   code_, _ = spoken(a.code)
   lines_, above_, below_, stood = code_.split("\n"), [], [], False
+  folded_, a.folded = a.folded, []
   for t in unsaid(a):
     if not t[2].strip() or a.wrote is not None and not will_say(a, t): continue
     if stands_half(a, t): stood = True; continue
     waits_, said_, key_ = never_sure(a, t), t[2], key_in(a, t)
-    if waits_ and key_ not in me.laid and (b := awaited(a.talk)) and me.now - b.at < 0.5: again(0.5); continue  # else it folds a moment later
+    if waits_ and (b := awaited(a.talk)) and me.now - b.at < 0.5:  # what runs can be over in a moment
+      again(0.5)
+      if key_ not in me.laid: continue
+      waits_ = key_ in folded_
+    if waits_: a.folded += key_,
     if waits_ and "…" in said_ and not (said_ := re.match(r"(?s)(?:.*(?:(?<!\d)[.!?](?=\s)|\n))?", said_.partition("…")[0])[0].rstrip()): continue  # no sentence without its end
     (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, said_, by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[3] == "quiet", key=key_))
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
