@@ -16,7 +16,7 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 
 - A file on which a play stands without naming it gets its place in `check/needs.py`, or what it breaks is seen only in the night.
 - **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended.
-- **More machines never make up for a slow suite**: what waits in the row at GitHub is cured by checks that ask for less. Time each law of a slow check alone, since two of 98 took four fifths of one, and profile them.
+- **More machines never make up for a slow suite**: what waits in the row at GitHub is cured by checks that ask for less. Time each law of a slow check alone, and profile it.
 - **Change the tool here whose seconds times its runs of a day are the most.** Play both on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen: seek its bare name, since that file writes `check/{hands,inks}.py`.
 
 ## Write one
@@ -42,7 +42,7 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 
 ## The window in a play
 
-- A press goes to the middle of the first place of its words, also in the code of a reply and at the side: name the neighbor too, as in `press 2  blue`. An enter does nothing before its row stands: in a list `type`, `see` that row, then `key enter`, and never `send`. A wheel moves the light there by three rows and not the list, which `unlike ROW | NEXT` sees. In a law of `check/hands.py` `h.step(["click", "kind Files", 1, 1])` takes a thing by its name, and what the daemon answers is drawn one `h.rest()` later.
+- A press goes to the middle of the first place of its words, also in the code of a reply and at the side: name the neighbor too, as in `press 2  blue`. An enter does nothing before its row stands: in a list `type`, `see` that row, then `key enter`, and never `send`. A wheel moves the light there by three rows and not the list, which `unlike ROW | NEXT` sees. In a law of `check/hands.py` `h.step(["click", "kind Files", 1, 1])` takes a thing by its name, and what the daemon answers is drawn one `h.rest()` later. The programs of its rows run there until `h.row` is the last and `h.state()` said so.
 - What he types stands in its field at once, also when the session refuses it: wait for what only the saved state shows, and behind keys that filter a list for words that the whole list lacks.
 - What furb or a kit tells the agent alone is no row of the window: `read TEXT`, or `holds furb log main | grep -F 'TEXT'` where no model is asked after it.
 - A question takes no key, word or press before it stood for 0.7 s: `wait 1` behind the `see` of each, the second one too.
@@ -51,7 +51,7 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 - The window of a guest, `open 120x40 @bob`, takes the kits of its own machine, and none of the session.
 - `pyte` knows no second screen: a law on an empty or a wrong page reads what was written behind the last `\x1b[?1049l`, by `raw`.
 - A notice has two rows, what happened and below it why, so `see` words of one. `ctrl+u` empties a draft, `type` drops a blank at its end, and a second `ctrl+c` closes the window.
-- Play a view at 150x60, 70x55 and 70x28: each has faults of its own, and the image of the first fault of each law comes before your belief in the law. After the plays a bare agent judges some ten images of one kind of view, in rows of `image | the words there | what he would ask | what would answer it`: of ten faults that one named no law sees eight.
+- Play a view at 150x60, 70x55 and 70x28: each has faults of its own, and you look at the first fault of each law before you believe it. After the plays a bare agent judges some ten images of one kind of view, in rows of `image | the words there | what he would ask | what would answer it`: of ten faults that one named no law sees eight.
 
 ## A session in a play
 
@@ -65,5 +65,5 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 ## How a play does harm
 
 - `kill daemon` ends it at that moment, and `check/wall.py --kills` at moments of chance. An open window begins the next one within moments, so what a play takes away goes before the kill, behind `$ kill -STOP $DAEMON`. Before one while a command runs, wait for what that command wrote, as `holds ls began`: `state` names a command before it began.
-- A session that lives and does not answer: `$ kill -STOP $DAEMON`, then what he does, then `-CONT`. Never ask `lsof` for it, which stood in the kernel of a full Linux for half a minute.
+- A session that lives and does not answer: `$ kill -STOP $DAEMON`, then what he does, then `-CONT`. `lsof` on it can stand still for half a minute.
 - To play the furb of now over an older one, or the way back, move the link to the program, as an install does. A session reads the newer engine only once its past is cut, by `furb run one 'forget([], "cut")'`. A window of the older one opens by a script `../furb` with `exec env -u FURB_ROOT OLD "$@"` in it: his stands open for days, and takes what the newer one sends. `FURB_PLAYED` with an older program shows a fault of the Rust alone, by the texts of this tree: one of the engine, the kernel or a kit is red by `trial.py` with the story as its only path.

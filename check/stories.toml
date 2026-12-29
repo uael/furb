@@ -8275,11 +8275,9 @@ link = '''dx window 3 | His link hangs, is gone and comes back while he writes: 
 open 150x50
 send Hello
 see heard: Hello
-wait 3
-calm/1 main
 $HALT
 send Are you there
-moves/2 main
+moves/3 sending
 key ctrl+z
 see You paused the agent
 key ctrl+z

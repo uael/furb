@@ -177,6 +177,7 @@ class Window:
   def at(self, text):
     for y, row in enumerate(self.screen.display, 1):
       if text in (row := row.replace("\u00a0", " ")): return row.index(text) + 1 + len(text) // 2, y
+  def signs(self, text, x, y): return [self.screen.buffer[y - 1][x - 1 - len(text) // 2 + n] for n in range(len(text))]
   def faint(self, least, of):
     """The first letters whose contrast to their paper is less, as WCAG counts it."""
     def light(color): return sum(share * (one / 12.92 if one <= 0.04045 else ((one + 0.055) / 1.055) ** 2.4) for share, one in zip((0.2126, 0.7152, 0.0722), (int(color[n:n + 2], 16) / 255 for n in (0, 2, 4))))
@@ -334,8 +335,7 @@ class World:
         self.step("do " + json.dumps({"do": what, "in": name, {"say": "text", "run": "code"}[what]: text.replace("\\n", "\n")} if verb == "in" else {"do": verb, "name": name, "value": json.loads(rest), "place": "person"}))
       case "paste": self.face.put("\x1b[200~" + rest.replace("\\n", "\n") + "\x1b[201~")
       case "key":
-        for name in rest.split():
-          self.face.key(name)
+        for name in rest.split(): self.face.key(name)
       case "press" | "menu" | "drag" | "point":
         far, rest = re.match(r"(?:([+-]\d+) )?(.*)", rest).groups()
         where, since = self.until(lambda: self.face.at(rest), seconds or 20, f"nothing to press: {rest}"), time.monotonic()
@@ -400,15 +400,16 @@ class World:
       case "moves" | "calm":
         looks, end = set(), time.monotonic() + seconds
         while time.monotonic() < end:
-          if at := self.face.at(rest): looks.add(tuple(self.face.screen.buffer[at[1] - 1][at[0] - 1 - len(rest) // 2 + n].fg for n in range(len(rest))))
+          if at := self.face.at(rest): looks.add((at, *(sign.fg for sign in self.face.signs(rest, *at))))
           time.sleep(0.02)
-        if (len(looks) > 1) != (verb == "moves") or not looks: raise Red(f"its letters had {len(looks)} looks: {rest}")
+        if (len(looks) > len({at for at, *_ in looks})) != (verb == "moves") or not looks: raise Red(f"its letters had {len(looks)} looks: {rest}")
       case "unlike":
-        ink = lambda text: (at := self.face.at(text)) and (sign := self.face.screen.buffer[at[1] - 1][at[0] - 1 - len(text) // 2]) and (sign.fg, sign.bg, sign.reverse, sign.blink)
+        ink = lambda text: (at := self.face.at(text)) and (sign := self.face.signs(text, *at)[0]) and (sign.fg, sign.bg, sign.reverse, sign.blink)
         one, two = rest.split(" | ")
         self.until(lambda: ink(one) and ink(two) and ink(one) != ink(two), seconds, f"one of them is not there, or both look alike: {rest}")
       case "reads":
-        if bad := self.face.faint(float(rest.split()[0] if rest else 3), rest.partition(" ")[2]): raise Red(f"too faint to read: {bad}")
+        least, _, of = rest.partition(" ")
+        if bad := self.face.faint(float(least or 3), of): raise Red(f"too faint to read: {bad}")
       case "name": self.names.append(self.until(lambda: re.search(rest, shows()), seconds, f"nothing is named {rest}")[1])
       case "read": self.until(lambda: rest in self.given(), seconds, f"the model never reads: {rest}")
       case "unread":
