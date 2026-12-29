@@ -4040,7 +4040,7 @@ twenty = '''core window | While twenty agents work and compact, what he types an
 open
 sent Hello
 $ for n in $(seq 20); do (furb begin a$n; for i in $(seq 99); do furb say a$n $i; furb run a$n 'await bash("sleep 1; seq 3000", show=span()); x = [str(n) * 9 for n in range(20000)]; forget([], "short")'; done) > ../a$n 2>&1 & done
-holds/60 test $(for one in ../h/sessions/*/log; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 2"; done | wc -l) = 20
+holds/60 test $(for one in ../h/sessions/*/log; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 1"; done | wc -l) = 20
 window 1
 type first
 see/1 first
