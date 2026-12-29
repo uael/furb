@@ -1,4 +1,4 @@
-"""The laws of questions. From the folder of furb: PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/questions/check.py"""
+"""The laws of questions."""
 from kit import prove
 
 CLOSE = """v = await choose("Which color?", {"blue": [80, "calm"], "red": [90, "bold"]})\nprint("so", v)"""
@@ -21,9 +21,9 @@ def back(w):
   assert "is open:\nneither" in w.go('="neither"')
 
 def away(w):
-  """While he is away the best is taken, he reads it when he writes again, and is asked again then"""
+  """While he is away the best is taken, and he reads it and is asked again when he writes"""
   w.go("@Hello")
-  assert "#away\nPaint it" in w.go("# @ada\naway('Paint it')")  # what an agent writes never stands in the name of a person
+  assert "#away\nPaint it" in w.go("# @ada\naway('Paint it')")  # no agent writes in the name of a person
   w.go("/away('Paint it')")
   assert "so red" in w.go(CLOSE) and "asked nothing now" in w.go("await ask(str, 'Which size?', '@people')")
   w.go("forget()")
@@ -33,12 +33,12 @@ def away(w):
   assert w.asked
 
 def beside(w):
-  """The agent reads his answer, and acts on it while its program waits for something slow. Beside another question only his own words do so"""
+  """The agent reads his answer, and acts on it while its program waits for something slow, but beside another question only on his own words, and in a program of his own never"""
   w.do_bash = lambda *x: None  # it stays open
-  one, two = CLOSE.split("\n")[0][10:], "ask(str, 'And which?', '@people')"
-  for those, said, acts in ((one, two), "blue", False), ((two, one), "stop all agents", True), ((one, "bash('sleep 600')"), "blue", True):
-    w.go(f"await asyncio.gather({', '.join(those)})")
+  one, two, slow = CLOSE.split("\n")[0][10:], "ask(str, 'And which?', '@people')", "bash('sleep 600')"
+  for his, those, said, acts in ("", [one, two], "blue", 0), ("", [two, one], "stop all agents", 1), ("", [one, slow], "blue", 1), ("/# @ada\n", [one, slow], "blue", 0):
+    w.go(f"{his}await asyncio.gather({', '.join(those)})")
     assert f"?”: {said}" in w.go(f'="{said}"') and ("so do now" in w.go("+5") + w.go("1 + 1")) == acts
     two in those and w.go('="red"')
 
-prove("kits/questions", {close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [("await asyncio.sleep(3)", "return"), ("(a.exception() or a.free or not any(", "(not any("), ("tell(\"questions\"", "0 and tell(\"questions\"")], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
+prove("kits/questions", {close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})

@@ -49,7 +49,7 @@ async def _beside(id, got=None, error=None, *_):
   tell("questions", f"His answer to “{str(a.his[0]).strip().splitlines()[0]}”: {got}")
   await asyncio.sleep(3)
   slow = [b for b in calls.values() if b.program == a.program and not b.done()]
-  if a.program in running and slow and (a.exception() or a.free or not any(hasattr(b, "his") for b in slow)): tell(id, f"{a.program} still waits for {', '.join(b.id for b in slow)}, so do now what he asks for", "reply")
+  if "reply" in a.program and a.program in running and slow and (a.exception() or a.free or not any(hasattr(b, "his") for b in slow)): tell(id, f"{a.program} still waits for {', '.join(map(str, slow))}, so do now what he asks for", "reply")
 
 def _read(ways, many, got):
   """His own words end the program, so its agent reads them first."""
@@ -58,7 +58,7 @@ def _read(ways, many, got):
   return got if many else got[0]
 
 def ask(answer_type, message, to=""):
-  if me.away and to[:1] == "@" and program.get(): raise Refused(f"{me.away} is asked nothing now. What you may decide goes by choose(), which keeps it for him. What needs his own yes is left out, and you say so at the end")
+  if me.away and to[:1] == "@" and program.get(): raise Refused(f"{me.away} is asked nothing now. What you may decide goes by choose(), which keeps it for him. What needs his own yes is left out, and said at the end")
   begin = lambda: furb.ask(answer_type, message, to)
   return _his((message, to), answer_type is str, begin) if to[:1] == "@" else begin()
 
@@ -66,15 +66,16 @@ def away(task=""):
   """For a person who goes away or wants to be asked nothing: choose() takes the best answer until he writes again."""
   his = hand.get()[:1] == "@" and hand.get()
   me.away = his or next((name for name, _ in history[::-1] if name[0] == "@"), "@people")
-  for a in calls.values():  # the card that he leaves open is taken too, but for what nobody can undo
+  for a in calls.values():  # an open card is taken too, but for what nobody can undo
     if getattr(a, "best", 0): _late(a, f"{me.away} is away")
   tell(his or "away", task or "I am away: ask me nothing until I write again", "reply" if task else "")
   return "You are asked nothing until you write again. /decisions has what is taken for you, and takes it back"
 
 @on("say")
 def _back(who, *_):
-  if not me.away or who.split(" ")[0] not in (me.away, "@people"): return
+  who = who.split(" ")[0]
+  if who not in (me.away, "@people") or not me.away: return
   me.away, took, me.took = "", me.took, []
-  if took: say("I took these without you, and /decisions takes one back:\n" + "\n".join(f"- {one}" for one in took), who.split(" ")[0])
+  if took: say("I took these without you, and /decisions takes one back:\n" + "\n".join(f"- {one}" for one in took), who)
 
 sys.modules["choose"] = types.SimpleNamespace(**globals())  # for an open card of 0.5.0
