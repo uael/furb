@@ -14,9 +14,9 @@ furb is a coding agent. Every reply from the model is a Python program, and furb
 
 On ten tasks, with one try each, it solved as many as Claude Code and Codex and one fewer than Pi, and cost 11 to 43% less at list price. [How we measured](#numbers)
 
-<img src="docs/window.webp" width="900" alt="A session in furb. The first request is a test that fails now and then, and it gets fixed. The second asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The third changes a price limit: the row turns red while the model is still at work, then green.">
+<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb fixes a test that fails now and then, adds a row with the test results to its own window, and changes a price limit: the row turns red, then green."></picture>
 
-*The whole session with Claude Sonnet, which cost $0.17 at list price. The bug is shown at 4x speed, the row with the test results, which took 2 minutes 15 seconds to build, at 10x, and the last change at 2x.*
+*The whole session with Claude Sonnet, which cost $0.17 at list price. The bug is shown at 4x speed, the row with the test results, built in 2 minutes 15 seconds, at 10x, and the last change at 2x. A phone shows the bug alone, played again from its log.*
 
 ## Install
 
