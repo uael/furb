@@ -373,7 +373,7 @@ $ printf 'import time\nx = []\nfor i in range(60):\n  x.append(bytearray(1000000
 model await bash("python3 big.py")
 model say("So")
 go 70x55
-see/30 it may hold
+see/30 may hold
 see by the setting memory'''
 in-words = '''client window 1 | The row of finished work says what was done in his words: no word of the shell, no command that a kit ran for itself, no failure where a pipe had enough, and of a failure the line that names it
 $ printf '# Shop\nRun the tests: make\n' > notes
