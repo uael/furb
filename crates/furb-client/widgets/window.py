@@ -1544,7 +1544,7 @@ def receive(kind, *x):
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
     case ["cell", size]: me.cell = size
     case ["laid", those, skip, rows, hits, *room]:
-      if not me.laid: me.near = me.now  # what is measured first moves the bar, so it shows at once
+      if not me.laid or bool(skip) != bool(me.skip): me.drawn = -1.0  # the bar and the foot of that page are wrong, so the next one shows at once
       me.laid.update(those); me.skip, me.rows, me.hits, me.room = skip, rows, hits, *(room or [me.height - 6])
     case ["paper", color]: me.paper = color
     case ["focused", value]: me.focused = bool(value)

@@ -96,11 +96,14 @@ def _(*_):
 
 @still
 def people_said(): return [(n, each) for n, each in enumerate(settled()[0]) if is_a("talk", each) and each.who[:1] == "@"]
+topped = types.SimpleNamespace(said=None)
 def asked_above():
-  """What a person asked, in one row, once it stands above the screen and no other message of a person is on it."""
+  """What a person asked, in one row, once it stands above the screen and no other message of a person is on it. A part that no frame measured changes nothing."""
   at = nth(keys := page_keys(), place.key, len(keys) - 1)
   first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))
-  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, edge="bar", style="you" if is_his(said) else "dim", on=f"asked_above {said.key}") if said and any(tall_ >= place.skip + me.room for tall_ in itertools.accumulate(me.laid.get(k, 4) for k in keys[at:first_:-1])) else ""
+  those = keys[at:first_:-1]
+  topped.said = said if said and (said is topped.said and not {*those} <= me.laid.keys() or any(tall_ >= place.skip + me.room for tall_ in itertools.accumulate(me.laid.get(k, 4) for k in those))) else None
+  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, edge="bar", style="you" if is_his(said) else "dim", on=f"asked_above {said.key}") if topped.said else ""
 press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
   """The question with which the page ends."""

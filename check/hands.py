@@ -714,13 +714,13 @@ def rests_under(hand):
   h = hand(wide=70); h.sends("/context")
   was = high(h.tree); h.step(["menu", "", 5, 5]); assert "Copy the last answer" in h.page and high(h.tree) == was > 2
 
-@law((Window, "me.next = me.was ", "pass "), (Window, "min(me.was, me.now // 1 + 1)", "me.next"), (Window, "me.late is None ", "0 "), (Window, " or me.near != me.now", ""))
+@law((Window, "me.next = me.was ", "pass "), (Window, "min(me.was, me.now // 1 + 1)", "me.next"), (Window, "me.late is None ", "0 "), (Window, " or me.near != me.now", ""), (Window, " or bool(skip) != bool(me.skip)", ""))
 def at_rest(hand):
-  """A window that nobody touches draws no page for an answer that is the same, and one a second at most for what others do. A turn of the wheel draws one."""
+  """A window that nobody touches draws no page for an answer that is the same, and one a second at most for what others do. A turn of the wheel draws one, but where the end comes or goes."""
   h = hand(wide=150); h.stands("kid", does="works"); h.knows(70); h.sends("/sessions"); h.rest(70)
   assert len({h.step(far=0.5) or h.furb.me.drawn for _ in range(200)}) < 16
   assert len({h.sessions["kid"].update(since=h.now) or h.knows() or h.step(far=0.07) or h.furb.me.drawn for _ in range(25)}) < 12
-  h = hand(); h.says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.furb.me.drawn == at
+  h = hand(); h.says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.furb.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.furb.me.drawn == h.now
 
 @law((Window, ".seq - 1", ".seq"), (Window, "me.seq -= got in ", "0 and "), (Window, "me.seq -= not ", "not "))
 def others_words(hand):
@@ -873,6 +873,13 @@ def says_what_comes_back(hand):
   """His terminal hears which session stands in the window, and anew once he goes to another one."""
   h = hand(); h.stands("kid"); h.state("kid"); h.own["goes_to"]("kid"); h.rest()
   assert [one["opens"] for one in h.asked("act") if "opens" in one] == ["main", "kid"]
+
+@law((News, "said is topped.said and not {*those} <= me.laid.keys() or ", ""))
+def stays_above(hand):
+  """His words above the page stay there as the program goes on behind an answer that no frame measured whole."""
+  h = hand(); h.says("Go", "@ada"); one = h.begin("reply"); two = ["\n\n".join(f"Part {n}" for n in range(many)) for many in (11, 9)]; above = lambda: "asked_above" in json.dumps(h.tree)
+  h.grows(one, f'say("""{two[0]}""")\n'); h.speaks(two[0], by=one); h.tells(); h.lies(2); h.grows(one, f'say("""{two[1]}', at=len(two[0]) + 13); h.lies(2); assert above()
+  h.speaks(two[1], by=one, line=40); h.tells(); h.step(far=0.2); assert above()
 
 def looks_of(h, on): return [look for row in drawn(h.tree) for _, word, look in row if word == on]
 
