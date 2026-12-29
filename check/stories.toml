@@ -528,10 +528,7 @@ run resume()
 see heard: While
 run gate = bash("echo x >> gated"); pause(gate.id)
 kill daemon
-run print("up again")
-see up again
-wait 2
-holds test ! -e gated
+holds furb sessions; sleep 2; test ! -e gated
 run resume(gate.id)
 holds test $(wc -l < gated) = 1'''
 words = '''client window 3 | What he says to a paused agent stands there as waiting, and is read first once it goes on
@@ -2042,14 +2039,19 @@ slow = '''core 7 | Who was away while much came gets all of it, however slow his
 $ furb begin one; furb run one 'for n in range(2200): say("x" * 8000)'; mkfifo in
 $ furb link < in | (read hello; echo '{"key": "a", "in": "one", "do": "open", "after": 1}' >&3; furb run one 'say("the end")'; grep -q "the end" && echo all of it) 3> in
 see all of it'''
-typed = '''core | An agent that asks another one gets the type that it asked for: the other one reads it, and a value of another type is refused to him
-begin judge
-model got = await ask(bool, "Is the door cheap?", "judge"); say(f"it is {got!r}")
+typed = '''core | An agent that asks another one gets the type that it asked for: the other one reads it, and a value of another type is refused to him. One that he ends while it owes an answer asks no model any more
+begin two
+model got = await ask(bool, "Is the door cheap?", "two"); say(f"it is {got!r}")
 model try: answer("no", [*asks][0])\nexcept Refused as x: print("so not:", x)\nanswer(True, [*asks][0])
 say Go
 see it is True
-log judge "asks and waits for bool"
-log judge "'no' is no answer to main.ask"'''
+log two "asks and waits for bool"
+log two "'no' is no answer to main.ask"
+model await bash("sleep 4340")
+run await ask(str, "What?", "two")
+holds $ASLEEP 4340
+$ furb end two; sleep 3
+holds/1 test $(sqlite3 $TWO/log "select count(*) from log where kind = 'reply'") = 2'''
 stop = '''core 7 | A stop holds also when the link was cut before it arrived, and a message that he stopped before it arrived never starts
 model await bash("sleep 3; echo x >> ran")
 say Go
@@ -2236,16 +2238,18 @@ $PAIR
 holds cat $(find ../h/spares -type f) | grep -a "heard: Hello"
 wait 2
 kill link
-$ log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; rm -f ../h/index-*; echo this is no list > ../h/index; furb repair
+$ rm -rf ../h/spares/$(sqlite3 ../h/index "select id from session where name = 'main'")*; log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; rm -f ../h/index-*; echo this is no list > ../h/index; furb repair
 see The list of the sessions could not be read
+holds furb log main | grep told
 $ furb ask two "What is it?" && furb log two
 see heard: Hello
 see You go on from its second copy'''
 killed-at-birth = '''core 6 | A furb that something kills in its first moments begins again by itself
 $ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && furb sessions | grep -q ^one && echo it began
 see it began'''
-starter = '''core 7 | A new build that does not serve gives way by itself to the one before
-$ $ALONE && furb begin one && furb say one Hello && $MARKED; furb restart; export FURB_INTERPRETER=/nowhere; $WHAT; furb log one
+starter = '''core 7 | A new build that does not serve gives way by itself to the one before. The clock of an agent is that of his person
+$ $ALONE && export TZ=AAA-5 && furb begin one && furb run one 'print(time.strftime("%z"), time.localtime(0)[3], time.mktime(time.gmtime(0)))' && furb say one Hello && $MARKED; furb restart; export FURB_INTERPRETER=/nowhere; $WHAT; furb log one
+see +0500 5 -18000.0
 see heard: What is it?
 see heard: Hello
 see The furb of now does not start
@@ -2262,8 +2266,9 @@ $ rm -rf $TWO; furb ask two "What is it?"; furb log two; sleep 2; echo it ran $(
 see heard: What is it?
 see nobody knows whether it ran
 see/1 it ran 1 times'''
-twice = '''core | What a program did after the last copy of a lost log is not done a second time, and its agent still owes him his answer
+twice = '''core | What a program did after the last copy of a lost log is not done a second time, its agent still owes his answer, and a command that runs on tells its end
 begin two
+in two: run globals().update(b=bash("sleep 40; echo the end"))
 model await bash("touch asleep")\nawait asyncio.sleep(8)\nawait bash("echo ran >> ran")\nawait asyncio.sleep(600)
 in two: say Go
 holds test -e asleep
@@ -2273,7 +2278,8 @@ holds for one in ../h/spares/*; do sqlite3 $one "select kind from log where said
 holds grep ran ran
 kill link
 model say(f"owed {'a person a say()' in [text for who, text in history if who == 'turn'][-1]}")
-$ rm -rf $TWO; furb run two pass
+$ rm $TWO/log*; furb run two 'print(await b)'
+see the end
 log two "owed True"
 holds test $(wc -l < ran) = 1'''
 refused = '''core | A log that nobody can read for a moment is no damage: its session waits, and goes on by itself with its work and all that it knew
@@ -2566,22 +2572,18 @@ holds furb -c --version && furb --continue --version && furb resume 2>&1 | grep 
 $ printf '#!/bin/sh\nexec %s --resume\n' $WRAPS
 open
 see Paint the door blue'''
-rest = '''core | At rest furb takes almost no processor and little memory, however many sessions stand, and holds no log open, nor of one that he left
-said Hello
-begin two
-$ (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 30) | furb link) > /dev/null 2>&1 &)
-wait 12
-holds ! lsof $TWO/log
-holds p=$DAEMON; s() { ps -o cputime= -p $p | awk -F'[:.]' '{ print $1 * 6000 + $2 * 100 + $3 }'; }; a=$(s); sleep 5; test $(($(s) - a)) -le 5 && test $(ps -o rss= -p $p) -lt 200000'''
-wakes = '''core | What nobody needs of a session leaves the memory by itself, and his next word finds all as it was
+rest = '''core | At rest furb takes almost no processor and little memory, however many sessions stand, and holds no log open, nor of one that he left, and his next word finds all
 model bash("sleep 66.6")\nx = 41 + 0 * len("a" * 700_000_000)\nsay("one")
 say Hi
 see one
-wait 12
+begin two
+$ (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 30) | furb link) > /dev/null 2>&1 &)
+wait 20
+holds ! lsof $TWO/log
+holds p=$DAEMON; s() { ps -o cputime= -p $p | awk -F'[:.]' '{ print $1 * 6000 + $2 * 100 + $3 }'; }; a=$(s); sleep 5; test $(($(s) - a)) -le 5 && test $(ps -o rss= -p $p) -lt 200000
 model say(f"it is {x + 1}")
 say Go
-see it is 42
-holds/1 test $(ps -o rss= -p $DAEMON) -lt 300000'''
+see it is 42'''
 disk = '''core | What agents leave on the disk has a bound and goes by itself, and who lives is told before
 begin two
 in two: run await asyncio.gather(*[bash('mkdir -p $TMPDIR/old $TMPDIR/work; touch -t 202001010000 $TMPDIR/old/a $TMPDIR/old; dd if=/dev/null of=$TMPDIR/work/holes bs=1 seek=6442450944') for _ in range(80)])
@@ -2651,8 +2653,9 @@ holds/1 sh turn.sh $DAEMON && sh turn.sh $(lsof -t -a -c furb -d cwd "$P" | head
 waits = '''core | A hundred commands that only wait take less than a third of one core together
 run for n in range(100): bash(f"sleep 30{n}.5")
 holds/60 test $(pgrep -f "^sleep 30[0-9]*.5" | wc -l) -ge 100
+$ kill -9 $($KEEPS | head -3)
 wait 22
-$ k=$(pgrep -f "[f]urb keep .*$(dirname "$P" | sed 's#^/private##')"); s() { for p in $k; do awk '{ print "0:0:" $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p; done | awk -F'[:.]' '{ t += $1 * 6000 + $2 * 100 + $3 } END { print t }'; }; a=$(s); sleep 10; t=$(($(s) - a)); echo "$(echo $k | wc -w) take $((t / 333)) thirds: $t"
+$ k=$($KEEPS); s() { for p in $k; do awk '{ print $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p | tr -d :.; done | awk '{ t += $1 } END { print t }'; }; a=$(s); sleep 10; t=$(($(s) - a)); echo "$(echo $k | wc -w) take $((t / 333)) thirds: $t"
 see 100 take 0 thirds'''
 together = '''core | All commands of all sessions, and what they left running, share one bound of memory: the heaviest end first and their agents read why, and what has room goes on
 file eat.py import os, time\nheld = b"1" * int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * 0.0075)\nwhile not os.path.exists("go"): time.sleep(0.1)\nprint("whole")\n
@@ -2686,7 +2689,8 @@ holds ! pgrep -f "[s]leep.77.4.* $P"
 holds furb log main | grep -c "left running: furb ended" | grep 2'''
 floods = '''core | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
-see/60 wrote more than 1 GB'''
+see/60 wrote more than 1 GB
+holds test $(cat ../h/sessions/*/jobs/bash*/out | wc -c) -lt 20000000'''
 [feels-finished]
 look = '''client eye 1 | He accepts how it looks, on images of a real session'''
 lights = '''client window 2 | Each part that takes a press lights under the pointer, says what it does, and answers to a key and a command too
@@ -3395,20 +3399,15 @@ holds ! $KEEPS
 $ sleep 1; furb log main
 see Refused
 in two: say Are you there?
-$ furb run two "print(kept + 1)"
-see 42'''
+kill daemon
+$ furb run two "print(kept + 1)"; furb sessions
+see 42
+see two'''
 said-where = '''core 4 | Each message that he sent before names the session in which he said it
 $PAIR there
 log two "heard: Hello there"
 $ furb run two 'mine = {one["id"]: one["name"] for one in $DOES "sessions"})}; print("said in", [mine[one["in"]] for one in $DOES "sent", "most": 5}) if one["text"] == "Hello there"])'; true
 see said in ['two']'''
-ends-owing = '''core 5 | A session that he ends while it owes an answer asks no model any more
-begin two
-model await bash("sleep 4340")
-run await ask(str, "What?", "two")
-holds $ASLEEP 4340
-$ furb end two; sleep 3
-holds/1 test $(sqlite3 $TWO/log "select count(*) from log where kind = 'reply'") = 1'''
 closes = '''client window 5 | When he closes the last window on work that runs, he says whether it goes on, pauses or ends
 model await bash("echo $$ > pid; exec sleep 99")
 go
@@ -4698,15 +4697,6 @@ see kept words
 set kits.agents.rest 900
 in two: say Are you there?
 holds furb sessions | grep two && furb log two | grep "heard: Are you there?"'''
-most = '''core | He sets how many agents work at once, for all or for one model: one above it waits and goes on by itself
-set agents.limits {"scripted": 1}
-begin two
-model pause 4\nawait bash("touch over")\npause 1
-model await bash("ls over")\nsay("next is " + me.name)
-say Go
-log main "began reply"
-run say("Work", "two")
-log two "next is two"'''
 anew = '''core | A reply that waits at a limit takes a new setting at once, also with no window and its memory put away
 begin two
 model waits the limit is reached\npause 60\nsay("late")
@@ -4721,22 +4711,27 @@ try home 'a=limit 3600'
 begin two
 $ (furb say two Go $MUTE &)
 holds furb run main 'print([one["why"] for one in $DOES "sessions"}) if one["name"] == "two" and one.get("until", 0) > one["since"] + 3000])' | grep limit'''
-places = '''core | With each place taken a person still gets his answer at once, and who waits has the next place before another reply of the one who had it
+places = '''core | He sets how many agents work at once, for all or one model. Who waits goes on before another reply of the one who had the place, and a person at once
 set agents.most 1
 begin two
-model pause 4\nprint("one")
-model say("next is " + me.name)
+model pause 3\nawait bash("touch over")\npause 1\nprint("one")
+model await bash("ls over")\nsay("next is " + me.name)
 say Go
 log main "began reply"
 run say("Work", "two")
 log two "next is two"
 wait 4
+set agents.most 0
+set agents.limits {"scripted": 1}
 begin three
-model pause 30\nsay("late")
+model pause 9\nawait bash("touch more")
 say Again
 wait 2
 in three: say Hi
-log three "heard: Hi"'''
+log three "heard: Hi"
+model await bash("ls more")\nsay("then " + me.name)
+run say("More", "two")
+log/20 two "then two"'''
 aside = '''engine window | /btw asks something aside, and the answer neither turns the work nor stays in what the agent reads
 open
 sent Hello
@@ -4872,11 +4867,6 @@ say Go
 read /t.py", line 2, in f
 run print(x + 1)
 see 42'''
-name = '''core | A name with a sign in it that no file can bear ends nothing, and the daemon goes on
-said Hello
-$ echo $DAEMON > ../pid; furb run main 'a = bash("sleep 60"); pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1; furb ask main Again
-see heard: Again
-holds test "$DAEMON" = "$(cat ../pid)"'''
 locked = '''core | A disk that takes no draft for a while ends one write, and the daemon goes on
 said Hello
 $ echo $DAEMON > ../pid; (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 9) | sqlite3 ../h/index & until test -f ../locked; $WAITS; (echo '{"key": "1", "do": "note", "name": "draft.x", "value": "half"}'; sleep 8) | furb link > /dev/null; furb ask main Again
@@ -4928,10 +4918,11 @@ log two "began say.*it came back"
 log/30 three "began say.*It goes on"
 log four "began say.*It goes on"
 holds test $(cat ../ran | wc -l) = 1'''
-denied = '''core 2 | What the disk refuses is told with its reason: a stop, a command that cannot begin, and what goes by itself
+denied = '''core 2 | What the disk refuses is told with its reason: a stop, a command that cannot begin, and what goes by itself. A name that no file can bear ends nothing
 said Hello
 run a = bash("sleep 3456")
-holds $ASLEEP 3456
+$ echo $DAEMON > ../pid; furb run main 'pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1; furb sessions
+holds $ASLEEP 3456 && test $DAEMON = $(cat ../pid)
 $ chmod 500 ../h/sessions/*/jobs/bash* ../h/sessions/*/jobs; furb run main 'stop(a.id); await asyncio.sleep(5)'
 see could not be stopped: Permission denied
 run try: await bash("true")\nexcept Exception as x: print(x)
@@ -4942,20 +4933,19 @@ $ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; mkdir -p $at/writes; touch 
 kill daemon
 $ furb sessions
 holds/40 test $(grep -cE '(write1|made/.*): Perm' ../h/faults) = 2'''
-parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, and a letter that a command wrote in two parts as one
+parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, a letter that a command wrote in two parts as one, and each exit of a pipe
 said Hello
+run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))
+see it was 1 0
+see then 0 3 4 0
 $ mkdir sub; touch e a d c b sub/x
 run print("so", (await read(".")).lines)
 see so ['.git/', 'a', 'a.py', 'b', 'c', 'd', 'e', 'sub/']
 $ (echo '{"key": "o", "in": "main", "do": "open", "most": 1}'; sleep 5) | furb link > ../saw & furb run main 'await bash("printf \"caf\\303\"; sleep 2; printf \"\\251\"; sleep 1")'; wait
 holds grep '"from":3,"text":"é"' ../saw'''
-piped = '''core | The exit of each part of a pipe that failed can be asked for behind it, so a check that fails before `| tail` is no success
-run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))
-see it was 1 0
-see then 0 3 4 0'''
 its-end = '''core | The last line of a long output is what the command wrote last, and its first one names the file that holds all of it. Of a long list a window gets the first part
-run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1]); print(out.path)
-see last: the very end
+run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1], "bytes left out: all" in out); print(out.path)
+see last: the very end True
 see its two ends: all of it stands in
 run a = ask([str], "Names?"); await bash("sleep 1"); answer(["a name"] * 9000, a.id); print(len(await a), "names")
 see 9000 names
@@ -4971,9 +4961,6 @@ $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x
 holds/30 f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1) && test $(od -An -tu8 -j16 -N8 $f) -gt 360000000
 $ f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1); kill -9 $(od -An -tu4 -j4 -N4 $f) $(od -An -tu4 -N4 $f)
 log/30 main "It had held 0.4"'''
-clock = '''core | The clock of an agent is that of his person
-$ $ALONE; export TZ=AAA-5; furb begin one; furb run one 'import time, datetime; print(time.strftime("%z"), datetime.datetime.fromtimestamp(0), time.mktime(time.gmtime(0)))'
-see +0500 1970-01-01 05:00:00 -18000.0'''
 chance = '''core | Two copies of one agent draw other numbers, and so do two new ones
 said Hello
 $ furb run main 'import random; await fork("a"); await fork("b")'; furb begin c; furb begin d
@@ -6077,11 +6064,14 @@ holds grep '"removed"' ../saw && ! grep hush ../saw
 $ FURB_AS=@bob furb say main "Still here"; FURB_AS=@bob furb log main
 see @bob has no right here
 gone Hello'''
-right = '''core | A right gives what it names and nothing more, also to what an agent does for somebody, and an act that is unknown or has no end is refused
+right = '''core | A right gives what it names and nothing more, also to what an agent does for somebody, and an act that is unknown or has no end is refused. Where a key stands only its owner reads
 said Hello
 allow @bob "read"
-$ export FURB_AS=@bob; furb log main; furb say main Hi
+set kits.providers.accounts [{"name": "b", "of": "groq", "key": {"file": "/akey"}}]
+$ export FURB_AS=@bob; furb log main; (echo '{"key": "k", "in": "main", "do": "settings"}'; sleep 1) | furb link > ../his; furb say main Hi; FURB_AS=@eve furb sessions
 see heard: Hello
+see @eve has no right here
+holds grep kits.providers.accounts ../his && ! grep /akey ../his
 see @bob may not do that here
 allow @bob "speak"
 $ export FURB_AS=@bob; furb say main Hi && furb run main "print('ran' * 2)"
@@ -6097,15 +6087,29 @@ $ furb run his 'await call("furb", {"do": "begin", "folder": me.cwd, "name": "ki
 do {"do": "remove", "in": "his"}
 kill daemon
 $ furb run kid 'await call("furb", {"do": "allow", "who": "@eve", "may": "read"})'
-see @bob may not do that here'''
-unheard = '''core 2 | A question that is taken back before the other agent heard it is never heard there, and the one beside it is
+see @bob may not do that here
+allow @bob null
+$ export FURB_AS=@bob; furb sessions
+see @bob has no right here'''
+unheard = '''core 2 | A question that is taken back before the other agent heard it is never heard there, the one beside it is, and what he had in hand goes on
+run 1
 begin two
 $ (furb run two "await bash('touch go'); sum(1 for _ in range(10 ** 8))" > ../ran 2>&1 &); $GO; sleep 0.5
-run a, b = ask(str, "First?", "two"), ask(str, "Second?", "two"); await asyncio.sleep(0.1); a.cancel(); print("so", await b)
-see so heard:
+run a, b = ask(str, "First?", "two"), ask(str, "Second?", "two"); await asyncio.sleep(0.1); a.cancel(); print(await b)
+see heard:
 $ furb log two
 see Second?
-gone First?'''
+gone First?
+$ rm go
+model await bash("$GO")\nsay("push" + "ed")
+in two: say Go
+holds pgrep -f "[w]hile . ! -e go"
+run gone = ask(str, "How long?", "two")
+log two 'How long'
+run stop(gone.id)
+log two 'stop("main.ask'
+$ touch go
+log two pushed'''
 copied = '''core | A copy is told in the list by what is said to it, and never by the words to its source
 said Hello dear source
 begin twin in $P from main
@@ -6153,17 +6157,6 @@ holds $ASLEEP 4325
 do {"do": "name", "name": "other"}
 run stop(gone.id)
 holds ! $ASLEEP 4325'''
-in-hand = '''core | Who takes back a question ends no work that the other agent had in hand when it came
-begin two
-model await bash("$GO")\nsay("push" + "ed")
-in two: say Go
-holds pgrep -f "[w]hile . ! -e go"
-run gone = ask(str, "How long?", "two")
-log two 'How long'
-run stop(gone.id)
-log two 'stop("main.ask'
-$ touch go
-log two pushed'''
 asleep = '''core | A session that he put away works on for an agent that asks it, by its clock too, and stays away
 run 1
 kit slow Its start takes a while

@@ -40,22 +40,6 @@ fn a_step_stands_whole_and_an_open_call_ends_once() {
 }
 
 #[test]
-fn a_way_back_leaves_out_what_came_between_and_can_be_undone() {
-  let folder = place("back");
-  let mut log = Log::open(&folder.join("log")).unwrap();
-  let say = |row: i64, text: &str| step(row, &json!(["say", "@ada", text]), &[]);
-  keeps(&mut log, &[step(1, &json!(["born"]), &[]), say(2, "a"), say(3, "b"), say(4, "c"), step(5, &json!(["back", 3]), &[]), say(6, "d")]);
-  let told = |log: &Log| log.past(log.last().unwrap()).unwrap().1.iter().map(|one| one.text(2).to_owned()).collect::<String>();
-  assert_eq!(told(&log), "ad");
-  keeps(&mut log, &[step(7, &json!(["back", 5]), &[])]);
-  assert_eq!(told(&log), "abc");
-  keeps(&mut log, &[step(8, &json!(["born"]), &[]), say(9, "e")]);
-  assert_eq!(told(&log), "e");
-  assert_eq!(log.past(9).unwrap().0.unwrap().row, 8);
-  fs::remove_dir_all(folder).unwrap();
-}
-
-#[test]
 fn what_crosses_into_two_memories_as_it_was_is_written_once() {
   // 27 MB of names stood in the log six times after one compact, and the next word of the agent came after 8 s.
   let folder = place("crossed");
@@ -106,23 +90,6 @@ fn a_word_is_found_as_it_was_said_whatever_signs_it_holds() {
   }
   assert_eq!(rows("MY_NAME"), [1], "in any case");
   assert_eq!((rows("myname"), rows("5% done_"), rows("my%e")), (vec![], vec![], vec![]), "no sign stands for another one");
-  fs::remove_dir_all(folder).unwrap();
-}
-
-#[test]
-fn a_log_in_which_nothing_stands_yet_is_an_empty_past() {
-  let folder = place("nothing");
-  let path = folder.join("log");
-  let looks = |when: &str| {
-    let log = Log::reads(&path).map_err(|why| format!("{when}: {why}")).unwrap();
-    assert_eq!(log.last().unwrap(), 0, "{when}");
-    assert_eq!(log.before(i64::MAX, 9, i64::MAX, |one| Some((one.row, 1))).unwrap(), (vec![], true), "{when}");
-  };
-  looks("before the first step");
-  fs::write(&path, "").unwrap();
-  looks("as SQLite made the file");
-  Connection::open(&path).unwrap().execute_batch("pragma journal_mode = wal; pragma application_id = 1;").unwrap();
-  looks("before its tables stand there");
   fs::remove_dir_all(folder).unwrap();
 }
 

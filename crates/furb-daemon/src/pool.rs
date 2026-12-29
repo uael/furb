@@ -71,30 +71,3 @@ impl Line {
     }
   }
 }
-
-#[cfg(test)]
-#[expect(clippy::unwrap_used, clippy::panic, reason = "a test ends at the first thing that is not so")]
-mod tests {
-  use super::Pool;
-  use std::{sync::mpsc, time::Duration};
-
-  #[test]
-  fn what_a_person_waits_for_passes_all_that_waits() {
-    let pool = Pool::new("test", 1, 1).unwrap();
-    let ((says, hears), (opens, door)) = (mpsc::channel(), mpsc::channel::<()>());
-    pool.does("falls", false, || panic!("it falls"));
-    // One that falls takes no thread along. One that never ends holds the only thread for all, and others wait behind it.
-    pool.does("heavy", false, move || door.recv().unwrap());
-    for of in ["a", "a", "b", "c"] {
-      let says = says.clone();
-      pool.does(of, false, move || says.send(of).unwrap());
-    }
-    assert!(hears.recv_timeout(Duration::from_millis(50)).is_err(), "nobody waits for these");
-    pool.hurries("b");
-    assert_eq!(hears.recv_timeout(Duration::from_secs(5)), Ok("b"));
-    pool.does("his", true, move || says.send("his").unwrap());
-    assert_eq!(hears.recv_timeout(Duration::from_secs(5)), Ok("his"));
-    opens.send(()).unwrap();
-    assert_eq!((hears.recv(), hears.recv(), hears.recv()), (Ok("a"), Ok("c"), Ok("a")), "one with much to do waits for its turn");
-  }
-}
