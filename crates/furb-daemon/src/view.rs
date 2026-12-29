@@ -74,7 +74,7 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
 
 fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Did {
   let value = entry.said.get(2).unwrap_or(&Value::Null);
-  let part = |at: usize| value.get(at).and_then(Value::as_str).unwrap_or_default();
+  let part = |at: usize| value[at].as_str().unwrap_or_default();
   let count = |text: &str| text.lines().count() as u64;
   let who = match call.filter(|call| call.kind() == "ask") {
     Some(call) => entry.key.as_deref().and_then(|key| key.split_once(' ')).map_or("", |(who, _)| if who.starts_with('@') { who } else { call.text(1) }).to_owned(),
@@ -85,7 +85,7 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
   let value = match call.map(Entry::kind) {
     Some("bash") => {
       lines = count(part(1));
-      code = value.get(2).and_then(Value::as_i64).and_then(|code| i32::try_from(code).ok());
+      code = value[2].as_i64().and_then(|code| i32::try_from(code).ok());
       cut(part(1), true, left, most / 2).into()
     }
     Some(kind @ ("read" | "write")) => {

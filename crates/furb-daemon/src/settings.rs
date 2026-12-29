@@ -247,6 +247,6 @@ impl Joined {
   }
 }
 
-pub(crate) fn text(of: &Value, key: impl Index) -> String { of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned() }
+pub(crate) fn text(of: &Value, key: impl Index) -> String { of[key].as_str().unwrap_or_default().to_owned() }
 
-pub(crate) fn each<'a>(of: &'a Value, key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> { of.get(key).and_then(Value::as_object).into_iter().flatten() }
+pub(crate) fn each<'a>(of: &'a Value, key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> { of[key].as_object().into_iter().flatten() }

@@ -166,7 +166,7 @@ impl Site {
     let mut all = Offers::default();
     thread::scope(|threads| {
       // All of them run before the first one is waited for.
-      let asked: Vec<_> = counts.kits.iter().filter(|(name, _)| counts.on(name)).filter_map(|(name, (folder, kit))| {
+      let asked: Vec<_> = counts.lives().filter_map(|(name, (folder, kit))| {
         let program = folder.join(kit.pointer("/provider/program")?.as_str()?);
         let given = json!({"settings": counts.given(name, kit)}).to_string();
         Some((name, kit, threads.spawn(move || {

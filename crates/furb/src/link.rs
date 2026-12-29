@@ -282,7 +282,7 @@ fn shell(why: &str) -> String {
 fn stays(why: &str) -> Fault { Fault(format!("{why}\nWhat you asked stays with the session, and `furb log` tells what comes of it")) }
 
 fn options(form: &Value) -> impl Iterator<Item = (&str, &Value)> {
-  form.get("options").and_then(Value::as_array).into_iter().flatten().filter_map(|one| Some((one.get("label")?.as_str()?, one.get("value")?)))
+  form["options"].as_array().into_iter().flatten().filter_map(|one| Some((one.get("label")?.as_str()?, one.get("value")?)))
 }
 
 /// What somebody typed as the value that a question wants. An option goes by its number or by its words.
@@ -291,7 +291,7 @@ fn answers(form: &Value, text: &str) -> Option<Value> {
     let found = (1..).zip(options(form)).find(|(at, (label, _))| *label == text || text == at.to_string());
     found.map(|(_, (_, value))| value.clone()).or_else(|| form.get("free").is_some().then(|| json!(text)))
   };
-  match form.get("kind").and_then(Value::as_str)? {
+  match form["kind"].as_str()? {
     _ if text.is_empty() => None,
     "text" => Some(json!(text)),
     "yes" => ["no", "n", "yes", "y"].iter().position(|word| *word == text).map(|at| json!(at > 1)),

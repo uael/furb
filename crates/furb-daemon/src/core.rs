@@ -206,7 +206,6 @@ struct Waits {
 #[derive(Default)]
 pub(crate) struct Core {
   hello: Hello,
-  /// Where the paths of every agent lie, but for its own folders.
   roots: Places,
   sessions: BTreeMap<String, Session>,
   projects: BTreeMap<String, PathBuf>,
@@ -319,7 +318,7 @@ fn commands(kits: &Value) -> Vec<Command> {
   let mut all = Vec::new();
   for (kit, one) in kits.as_object().into_iter().flatten() {
     for (name, told) in one.as_object().into_iter().flatten() {
-      let words = told.get(0).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(word).collect();
+      let words = told[0].as_array().into_iter().flatten().filter_map(Value::as_str).map(word).collect();
       all.push(Command { name: name.clone(), kit: kit.clone(), about: text(told, 1), words });
     }
   }

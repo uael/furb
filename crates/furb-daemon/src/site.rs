@@ -105,7 +105,6 @@ pub(crate) struct Site {
   /// The program of furb as this daemon began. What is started goes through `program()`.
   pub(crate) program: PathBuf,
   pub(crate) interpreter: Arc<Interpreter>,
-  /// Those of older sessions.
   older: Mutex<BTreeMap<String, Arc<Interpreter>>>,
   pub(crate) cache: PathBuf,
   /// The copies of kits, each by its digest. All homes share them by one path, so those that begin with the same kits share a snapshot.
@@ -190,7 +189,6 @@ impl Site {
     log.entry(log.last()?)
   }
   fn made(&self, folder: &Path) -> Result<bool> { Ok(self.index().notes(SPARE)?.contains_key(&*folder.to_string_lossy())) }
-  /// Brings the second copy of a session up to its log.
   pub(crate) fn spares(&self, id: &str) -> Result<()> {
     let (_alone, log) = (held(&self.copies), self.folder(id).join("log"));
     let own = Log::reads(&log)?;
@@ -444,8 +442,7 @@ impl Site {
       waits.push((self.own.clone(), 1, format!("the files of furb are gone from there, so it goes on with their copy in {}", root.display())));
     }
     let own = [root.join("kits"), self.home.0.join("kits")];
-    let lie = own.iter().filter_map(|all| fs::read_dir(all).ok()).flatten().filter_map(|one| {
-      let path = one.ok()?.path();
+    let lie = own.iter().flat_map(|all| inside(all)).filter_map(|path| {
       path.join("kit.toml").exists().then(|| Some((path.file_name()?.to_str()?.to_owned(), path.clone())))?
     });
     let (mut kits, mut was) = (BTreeMap::new(), BTreeMap::new());
@@ -543,7 +540,6 @@ impl Site {
     Limits { most: joined.get("agents.most").and_then(|most| most.as_u64()).unwrap_or(0), models, names: offers.all(&joined), full: false }
   }
 
-  /// Notes that the end that comes now was asked for.
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
 
   /// Which sessions were at work and wait for a person now, since nobody asked for the last end and he set it so.
@@ -579,7 +575,7 @@ impl Site {
     if !info.id.is_empty() {
       // A kit can bring programs, which stand before those of the machine.
       let counts = self.counts(info);
-      let own = counts.kits.iter().filter(|(name, _)| counts.on(name)).map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir());
+      let own = counts.lives().map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir());
       let path = own.map(|bin| bin.display().to_string()).chain([self.path()]).collect::<Vec<_>>().join(":");
       all.extend([("PATH", path), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
     }
@@ -641,7 +637,6 @@ impl Site {
 
   pub(crate) fn version(&self) -> u64 { self.version.load(Ordering::Relaxed) }
 
-  /// Makes it grow, for a setting that changed just now.
   pub(crate) fn moves_on(&self) { self.version.fetch_add(1, Ordering::Relaxed); }
 
   /// What a face and the sessions need of the settings, the kits and the projects, when any of it is not as at the last look.
@@ -690,7 +685,7 @@ impl Site {
     if was == now {
       return Ok(None);
     }
-    let beside = |was: &Value| fs::read_dir(folder.parent()?).ok()?.filter_map(|one| one.ok().filter(|one| was.get(0).and_then(Value::as_u64) == Some(one.ino())).map(|one| one.path())).find(|path| mark(path).as_ref() == Some(was));
+    let beside = |was: &Value| fs::read_dir(folder.parent()?).ok()?.filter_map(|one| one.ok().filter(|one| was[0].as_u64() == Some(one.ino())).map(|one| one.path())).find(|path| mark(path).as_ref() == Some(was));
     let new = was.as_ref().and_then(beside);
     match (&new, now) {
       (Some(new), _) => self.index().moves(id, new)?,
@@ -779,7 +774,7 @@ impl Counts {
   /// once. Those of furb go before those of a person, and then the name decides. A verb of the engine is free, since each kit around it
   /// goes on to the one below.
   fn clashes(&self, root: &Path) -> BTreeMap<String, (&'static str, usize, String)> {
-    let mut on: Vec<(bool, &String, &PathBuf)> = self.kits.iter().filter(|(name, _)| self.on(name)).map(|(name, (folder, _))| (!folder.starts_with(root), name, folder)).collect();
+    let mut on: Vec<(bool, &String, &PathBuf)> = self.lives().map(|(name, (folder, _))| (!folder.starts_with(root), name, folder)).collect();
     on.sort();
     let engine = fs::read_to_string(root.join(ENGINE)).unwrap_or_default();
     let free: BTreeSet<&str> = engine.lines().filter_map(verb).collect();
@@ -812,7 +807,7 @@ impl Counts {
 
   /// Each kit that is on and answers for models: its name, its folder, what it says, and the kit whose program asks, which is itself or the one to which it brings a maker.
   fn brings(&self) -> impl Iterator<Item = (&str, &Path, &Value, &str)> {
-    self.kits.iter().filter(|(name, _)| self.on(name)).filter_map(|(name, (folder, kit))| {
+    self.lives().filter_map(|(name, (folder, kit))| {
       let by = kit.get("provider")?.get("with").map_or(Some(name.as_str()), Value::as_str)?;
       Some((name.as_str(), folder.as_path(), kit, by))
     })
@@ -842,6 +837,8 @@ impl Counts {
 
   /// Whether a kit is on. Each one that is here is, until he turns it off.
   pub(crate) fn on(&self, name: &str) -> bool { !self.broken.contains_key(name) && !self.off(name) }
+
+  pub(crate) fn lives(&self) -> impl Iterator<Item = (&String, &(PathBuf, Value))> { self.kits.iter().filter(|(name, _)| self.on(name)) }
 
   pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()) == Some(false) }
 
@@ -907,14 +904,16 @@ fn spares(home: &Path) -> (PathBuf, Option<PathBuf>) {
   }
 }
 
-/// The kits that settings name by their folder, which counts from the project or the folder of its file.
 fn named(joined: &Joined) -> BTreeMap<String, PathBuf> {
-  joined.keys.iter().filter_map(|(key, said)| {
-    let (name, (from, file, _)) = (key.strip_prefix("kits.")?.strip_suffix(".from")?, said.last()?);
-    let near = file.parent().map(|near| if near.ends_with(".furb") { near.parent().unwrap_or(near) } else { near })?;
-    let folder = near.join(his(from.as_str()?));
-    (folder.join("kit.toml").exists() && names(name)).then(|| (name.to_owned(), folder.clone()))
-  }).collect()
+  joined.keys.iter().filter_map(|(key, said)| said.last().and_then(|(from, file, _)| led(key, from, file)?.ok())).collect()
+}
+
+/// The kit that a setting names by its folder, which counts from the project or the folder of its file.
+pub(crate) fn led(key: &str, from: &Value, file: &Path) -> Option<Result<(String, PathBuf)>> {
+  let name = key.strip_prefix("kits.")?.strip_suffix(".from").filter(|name| names(name))?;
+  let near = file.parent().map(|near| if near.ends_with(".furb") { near.parent().unwrap_or(near) } else { near })?;
+  let folder = near.join(his(from.as_str()?));
+  Some(if folder.join("kit.toml").exists() { Ok((name.to_owned(), folder)) } else { Err(Fault(format!("no kit.toml stands in {}", folder.display()))) })
 }
 
 /// Whether a kit can have a name. It becomes a folder of its copy, so it is none that leads out of there.

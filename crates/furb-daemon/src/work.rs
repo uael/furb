@@ -3,7 +3,7 @@
 //! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then
 //! the log takes all of it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
 
-use crate::{looks, note, site::{Info, Site}, stand::{Stand, read, tokens}, tidy, view};
+use crate::{looks, note, site::{Info, Site}, stand::{Stand, read, tokens}, tidy::{self, inside}, view};
 use furb_agent::{Sandbox, Said, Start, Stopped};
 use furb_log::{Entry, Fault, Log, Result, Step};
 use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
@@ -384,7 +384,7 @@ fn ahead(queue: &mut VecDeque<Came>, all: Vec<Came>) { all.into_iter().rev().for
 fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Vec<Came> {
   let counts = site.counts(info);
   // One that cannot be read is left out, and the settings name it.
-  let (on, model) = (counts.kits.keys().filter(|name| counts.on(name)).filter_map(|name| site.load(&counts, name).ok()).collect::<Vec<_>>(), counts.model());
+  let (on, model) = (counts.lives().filter_map(|(name, _)| site.load(&counts, name).ok()).collect::<Vec<_>>(), counts.model());
   let zone = zone(now);
   let mut all: Vec<Came> = (mem::replace(&mut stand.zone, zone) != zone).then(|| Came::set(format!("me.zone = {zone}"))).into_iter().collect();
   let gone = stand.loaded.extract_if(.., |name, _| !on.iter().any(|one| one.name == *name));
@@ -544,8 +544,7 @@ fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
     there(fs::rename(folder.join(name), aside.join(name))).at(&folder)?;
   }
   // Nobody would hear of these any more.
-  for one in fs::read_dir(folder.join("jobs")).into_iter().flatten() {
-    let path = one?.path();
+  for path in inside(&folder.join("jobs")) {
     if path.file_name().and_then(|name| furb_log::row_of(name.to_str()?)).is_some_and(|row| row > last) {
       job::stop(&path)?;
     }

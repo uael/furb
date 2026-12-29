@@ -1,6 +1,6 @@
 //! What a face asks for that only the disk knows. Each look has a thread, and the loop goes on meanwhile.
 
-use crate::{paths::paths, settings::{secret, set as write}, site::{Counts, Info, Site}, stand::line as first, view};
+use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, led}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
 use furb_machine::At as _;
 use furb_machine::files::digest;
@@ -138,7 +138,12 @@ pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Sc
     site.trust(info, value.as_bool().unwrap_or(false))?;
     return Ok(value.clone());
   }
-  let Counts { known, was, .. } = site.counts(info);
+  let Counts { mut known, was, .. } = site.counts(info);
+  // By its line `from` furb learns of a kit, so none is known before it.
+  if let Some(kit) = led(name, value, &path) {
+    let (kit, folder) = kit?;
+    known.extend(knows(&[(kit, (folder, Value::Null))].into()));
+  }
   let setting = known.iter().find(|one| one.key == name).ok_or_else(|| Fault(format!("no setting is named {name}")))?;
   if place == Scope::Project && let Some(file) = site.waits(info) {
     return Err(Fault(format!("{} waits for your yes, since it came with the project, and this would say it unread. Read it and say yes by the setting trust, or set {name} in the place private, for yourself alone", file.display())));
