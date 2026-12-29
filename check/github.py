@@ -76,14 +76,14 @@ def owes():
 def fell(run):
   return {row.partition(":")[0] for rows in reds.reds(reds.gh("run", "view", run, "-R", REPO, "--log-failed"), "").values() for row in rows if row}
 
-def room(many):
-  """All trials of this Mac share twelve of the twenty machines, so that a push finds its own. A lock ends with who holds it."""
+def room(many, places=range(18)):
+  """All trials of this Mac share 18 of the twenty machines, so two of all go at once beside a search. A lock ends with who holds it."""
   held, said, at = {}, False, PLAYED.with_name("machines")
   at.mkdir(parents=True, exist_ok=True)
-  with open(at / "row", "w") as row:
+  with open(at / f"row{len(places)}", "w") as row:
     many and fcntl.flock(row, fcntl.LOCK_EX)  # who came first begins first. Some need none
     while True:
-      for n in range(12):
+      for n in reversed(places):
         if len(held) == many: return held
         try: n in held or fcntl.flock(one := open(at / str(n), "w"), fcntl.LOCK_EX | fcntl.LOCK_NB) or held.update({n: one})
         except OSError: pass
@@ -92,7 +92,7 @@ def room(many):
 
 def begins(said, tree, head):
   """The run of a trial, once it ended: the message of its commit is what `plan` says at a push"""
-  held = room(min(12, sum(len(one) if isinstance(one, list) else one is True for one in map(said.get, ("linux", "text", "year", "hand")))))
+  held = room(min(18, len(said.get("linux") or ()) + (said.get("text", 0) + said.get("year", 0) + len(said.get("hand") or ()) + 1) // 2))  # the short jobs are over after half of the time
   branch = f"trial-{time.time_ns()}-{os.getpid()}"  # by it its run and its claims are found
   sha = ran("git", "commit-tree", tree, "-p", head, stdin=json.dumps(said))
   signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
