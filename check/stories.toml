@@ -5589,13 +5589,13 @@ one-session = '''engine window | A kit that his agent makes for this session alo
 file tally/kit.toml title = "Tally"\n
 file tally/agent.py def tally(): return 42\n
 file tally/window.py @$FOOTseven tallied", lead="  "))\n
-model await bash("d=$FURB_HOME/sessions/$FURB_SESSION/kits; mkdir -p $d && cp -R tally $d")\n$DOES "set", "name": "kits.tally.from", "value": "kits/tally", "place": "session"})\nawait kit("tally")\nsay(f"so {tally()}")
+model await bash("d=$FURB_HOME/sessions/$FURB_SESSION/kits; mkdir -p $d && cp -R tally $d")\n$DOES "set", "name": "kits.tally.from", "value": "kits/tally", "place": "session"})\nawait kit("tally")
 go
-see so 42
 see seven tallied
-$ furb begin two; furb restart; for one in main two; do furb run $one 'print("has", "tally" in kits)'; done
-see has True
-see has False
+$ furb begin two; furb run main 'await fork("three")'; furb restart; for one in main two three; do furb run $one 'print(await kit("tally"), me.name)'; done
+see on main
+see on three
+gone on two
 open 120x40 two
 press main
 see seven tallied
