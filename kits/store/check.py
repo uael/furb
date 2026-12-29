@@ -94,10 +94,11 @@ def official(w):
   fresh()
   shutil.copytree(theirs / "uael", theirs / "uae1")
   w.furb, dew = lambda line: {"keys": []}, "uael/furb-dew"
+  commits("Fog", dew, kit_toml='name = "fog"\n' + (toml := theirs / dew / "kit.toml").read_text())
   for n, other in enumerate(("uael/furb-gale", "uae1/furb-dew", "https://evil.example/github.com/" + dew), 1):
     w.go(f"/# @ada\ninstall('{other}')")
     assert len(w.asked) == n and "with your rights" in w.asked[-1][2] and "Refused" not in w.go('="Not now"'), (other, w.asked)
-  commits("Asks", dew, kit_toml=(theirs / dew / "kit.toml").read_text() + "asks = true\n")
+  commits("Asks", dew, kit_toml=toml.read_text() + "asks = true\n")
   for who in "/# @ada\n", "await ":
     w.go(f"{who}install('{dew}')")
     assert w.asked[-1][2] == "**Dew**, an official kit from uael/furb-dew: Falls softly", w.asked
@@ -108,13 +109,13 @@ def official(w):
     w.go(f"await choose('Do you want {other}?', {{'Dew, by {other}': [80, 'It falls'], 'None': [79, 'It is dry']}}, many=True)\nprint(await install('{other}'))")
     w.go(f'=["{pick}"]')
     assert len(w.asked) == n + 1 + more, w.asked[n:]
-    w.go('="Not now"' if more else "await uninstall('dew')")
-  w.go(f"/# @ada\ninstall('{dew}')")
+    w.go('="Not now"' if more else "await uninstall('fog')")
+  assert "kit fog is on" in (got := w.go(f"/# @ada\ninstall('{dew}')")), got
   commits("Dew at noon", dew, agent_py="1\n")
   (theirs / "install.sh").write_text("")
   w.env["FURB_ROOT"] = "/x/furb/0.0.0-1a2b3c"
   n, got = len(w.asked), w.go("/# @ada\nupdate('furb')")
-  assert "furb is updated" in got and "dew is updated" in got and len(w.asked) == n and w.do_look("", "store", "here", [40])[0]["got"][0]["by"] == "official", (got, w.asked)
+  assert "furb is updated" in got and "fog is updated" in got and len(w.asked) == n and w.do_look("", "store", "here", [40])[0]["got"][0]["by"] == "official", (got, w.asked)
 
 def gone(w):
   """One whose repository is gone is named and holds up no other, and two that are newer take one yes. Nothing is taken from a repository that went to somebody else"""
@@ -228,10 +229,10 @@ if stands_in:
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
 prove(f"{here} {here.parent / 'questions'}", {
-  installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / coming, at)", "COMING / coming, COMING / 'x')"), ('"%s.%d" % (name, time.time_ns())', "name"), ('finally: _store("drop", one["at"])', "finally: pass"), ('partition(".")[0]).exists()', 'partition(".")[0]) == 0'), ("drop(at.name); raise", "raise"), ("raise Refused(said)", "return said"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
+  installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / coming, at)", "COMING / coming, COMING / 'x')"), ('f"{name}.{time.time_ns()}"', "name"), ('finally: _store("drop", one["at"])', "finally: pass"), ('partition(".")[0]).exists()', 'partition(".")[0]) == 0'), ("drop(at.name); raise", "raise"), ("raise Refused(said)", "return said"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
   updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass")],
   renamed: [("at.rename(KITS / now)", "pass"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0"), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
-  official: [('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('.rpartition("”: ")[2] for who, said', ' for who, said'), ('one.get("free") and _picked(', '_picked(')],
+  official: [('"name") or name', '"name") and name'), ('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('.rpartition("”: ")[2] for who, said', ' for who, said'), ('one.get("free") and _picked(', '_picked(')],
   gone: [("!= owned(origin(at))[0]", '== "no"'), ("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"')],
   gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],
