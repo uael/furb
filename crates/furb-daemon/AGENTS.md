@@ -12,7 +12,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - A program waits until the birth of its session is whole, a `set` does not. So what must hold from its row on, as an end that takes back each question, is a `set`.
 - `begins` in `src/core.rs` and `run` in `src/jobs.rs` answer each kind of call, so a start does an open one again. What `follows` in `src/work.rs` answers at once has no such net: a kill behind a failed step leaves it open for ever. So only what fails by no ordinary cause goes there. Play each new kind once on the real program: `check/kit.py` plays a kit well with one that nobody answers.
 - A call that is open over a restart begins again as it was asked: what it needs beside its words, as the kit whose text asked it, stands with it in `Open`, and is never taken from what the session has by then.
-- An agent keeps the text of furb with which it began until its past is cut or, after a release, until nothing runs (`renews`), and a value is told once: the case in the engine lands before an event gets a new word. A closed set of words is an enum.
+- An agent keeps the text of furb with which it began until its past is cut or, after a release, until nothing runs (`renews`), and a value is told once: the case in the engine lands before an event gets a new word.
 - Each folder in `sessions` of the home is one session, by its id, so nothing else stands there. `bash41` is a name in every session: name what stands outside by the path of its job.
 - A question to the log at each event, and a look at a file for each job and client in each round, cost with all of them. `offers()` waits up to 20 s for each provider, once after each changed setting, so no look and no turn of the loop calls it. Ask after the events that can change the answer, by an index. What a session tells of itself stands in `Stand`, which `hears` in `src/stand.rs` moves on with each step. A new field there has a default, and none goes or changes its type, since the furb of before reads it too. A cut of the past holds from its row on: the `begin` waits until no program runs, so replies and a second cut can come before it.
 - An error that goes up by `?` out of a look or a help for later ends the daemon, and the next one at the next look: `note` it and go on.
@@ -34,6 +34,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The one to go back to served for an hour, or for 10 s while none stands there (`PROVED` and `GOOD` in `src/lib.rs`, `src/before.rs`; 88; the last one 60).
 - The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings that file along, and it names the daemon of the first one (90; the place of the file in the sign too 70: an older daemon has none).
 - While the system begins no program a command waits as a reply does, and `programs` says why (90; it fails 40: its agent asks a person how to go on). `watch` in `src/jobs.rs` tries again.
+- A command finds the `rm` of furb first, in `bin` (88; in a kit 60: he can turn it off; a function of the shell 45: xargs passes it).
 - A damaged log comes back as its session opens, and by nothing else (88; by `furb repair` too 45).
 - Who computed for too long at an event says the kernel, before each turn, by the door for modules (`runs` in `furb-agent`; 90; who waited for that event 40: it stopped another one, the event was lost, and a birth hung for ever). That program alone is stopped, by a `set`, and the event comes again.
 - An engine that hears nothing, since a program broke a module below it, gets its modules back (`mends` in `src/work.rs`; 92), then a new memory (82), and is halted only after both.
@@ -46,16 +47,16 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - What is large in a `$TMPDIR`, or in a folder there, is told at once, and goes after three days with no use (82; after hours, with no word 40): on a Mac no read leaves a mark, so what only runs looks unused. Of an agent that ended its log alone stays after a day (86; a week 40: 110 ended on one day of work, with 4.5 GB).
 - The words of a person open an agent that ended, and it plays its past (88, 72). An agent, a question and a command open nothing.
 - The owner of a home has one name for good, that of the first start that knew it (`owner` in `src/site.rs`; 92; by `$USER` at each start 0: one begun with none shut him and each agent out; by the system 55: who worked as `@owner` in a container would lose his right).
-- Each look of a kit has a Python of its own, without `site` (85; one that waits and forks 45: 11 MB more, and a fork breaks what loads frameworks). What the providers said within a minute serves a face that comes.
+- Each look of a kit has a Python of its own, without `site` (85; one that waits and forks 45: 11 MB more, and a fork breaks what loads frameworks).
 - Who takes back a question ends all that the other agent does only where that one works for him alone (`alone` in `src/stand.rs`; 88; the question alone 70; the calls since it came 60: a later reply goes on with older work too). A guest who loses his right ends all, since who took it looks on.
 - A way back opens the old moment first and stops what came later once that stands (92).
 - What was at work goes on by itself after each end, or with `goes_on` off is paused once nobody asked for that end: an asked one stands as `asked` in the notes of the index, and the next start takes it out. A paused agent begins no call of its replies again before it goes on.
 
 ## Settings and trust
 
-`src/settings.rs` reads and writes them, `src/site.rs` joins them for a session, and `kits/README.md` says what a kit may declare. What was decided on files, their order, a mistake, a kit for one session, a secret and trust, each with its weight, stands in the skill `design-settings`: load it before you change one of these.
+`src/settings.rs` reads and writes them, `src/site.rs` joins them for a session, and `kits/README.md` says what a kit may declare. The decisions stand in the skill `design-settings`: load it before you change one.
 
-One table, `OWN`, holds the settings of furb itself, as a kit names its own. The defaults, `/config`, the form and the messages come from it, so none can differ. One function, `Site::counts`, reads the files and gives a value. Nothing else looks for a setting, so a test gets its own.
+One table, `OWN`, holds the settings of furb itself, as a kit names its own. The defaults, `/config`, the form and the messages come from it, so none can differ. One function, `Site::counts`, reads the files and gives a value. Nothing else looks for a setting.
 
 - `Site::changed` looks at the files only while somebody looks on or work runs, since that was nearly all that furb did at rest.
 - **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so: the last whole text of each file stands in the index of the home, and counts until the file can be read again or is deleted.

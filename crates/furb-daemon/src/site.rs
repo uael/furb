@@ -577,11 +577,11 @@ impl Site {
   pub(crate) fn env(&self, info: &Info) -> Vec<(String, String)> {
     let mut all = vec![("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string()), ("PATH", self.path())];
     if !info.id.is_empty() {
-      // A kit can bring programs, which stand before those of the machine.
+      // A kit can bring programs, which stand before those of the machine, and between them the `rm` that deletes no home.
       let counts = self.counts(info);
       let own = counts.lives().map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir());
-      let path = own.map(|bin| bin.display().to_string()).chain([self.path()]).collect::<Vec<_>>().join(":");
-      all.extend([("PATH", path), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
+      let path = own.map(|bin| bin.display().to_string()).chain([self.root().join("crates/furb-daemon/bin").display().to_string(), self.path()]).collect::<Vec<_>>().join(":");
+      all.extend([("PATH", path), ("FURB_USER_HOME", self.roots().home.display().to_string()), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
     }
     // Many commit in one folder, and two that packed its objects at once took commits away. So none packs by itself, unless he set these.
     if env::var_os("GIT_CONFIG_COUNT").is_none() {

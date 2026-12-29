@@ -1,0 +1,29 @@
+#!/bin/sh
+# The rm that a command of an agent finds first. It takes away no home of a person, nothing that holds one and not all that stands in one: the
+# rm behind this folder never hears of that. It begins no other program for it, since a build calls rm a thousand times.
+home=${FURB_USER_HOME:-$HOME} all=:$PATH: own=${0%/*} last='' seen=0 dots=0
+no() { echo "rm: refused, and nothing was deleted: $1 the home folder of a person. Check the path, then name the one folder in it that shall go" >&2; exit 1; }
+names() { [ $# -le $(($1 + 1)) ]; }
+for one; do
+  case $one in '' | -*) continue ;; esac
+  if [ -L "$one" ]; then :; elif [ -d "$one" ]; then
+    up=$home rest=
+    while :; do
+      if [ "$one$rest" -ef "$home" ]; then no "$one is or holds"; fi
+      [ "$up" ] || break
+      rest=/${up##*/}$rest up=${up%/*}
+    done
+  else [ -e "$one" ] || continue; fi
+  bare=${one%/}
+  case $bare in */*) in=${bare%/*}/ ;; *) in=. ;; esac
+  if [ "$in" = "$last" ] || [ "$in" -ef "$home" ]; then
+    last=$in
+    case ${bare##*/} in .*) dots=$((dots + 1)) ;; *) seen=$((seen + 1)) ;; esac
+  fi
+done
+if { [ $seen -gt 1 ] && names $seen "$home"/*; } || { [ $dots -gt 1 ] && names $dots "$home"/.[!.]*; }; then no "this names all that stands in"; fi
+IFS=:
+set -f
+for at in ${all#*":$own:"}; do [ -x "$at/rm" ] && exec "$at/rm" "$@"; done
+echo "rm: command not found" >&2
+exit 127

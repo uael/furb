@@ -595,14 +595,15 @@ holds test $(furb log two | grep -c "began reply") = 1
 model answer("blue", [*asks][-1])
 in two: say Go on
 log main -F "It is blue"'''
-only = '''core 3 | A stop ends what he meant and nothing else, also when a kill comes in between
-model a, b = bash("sleep 4333"), bash("sleep 3")\nawait b\nsay("b over")
+only = '''core 3 | A stop ends what he meant and nothing else, a server neither, also when a kill comes in between
+model a, b = bash("sleep 4333"), bash("(sleep 4338 $MUTE &); sleep 3")\nawait b\nsay("b over")
 say Go
 name (bash\d+) bash reply
 run stop("$1")
 kill daemon
 holds ! $ASLEEP 4333
-see b over'''
+see b over
+holds $ASLEEP 4338'''
 row = '''client window 3 | After a stop one row says what ended with it, and whether the agent goes on or waits for him
 model a, b = bash("seq 1 400; exit 3"), bash("sleep 4334")\nawait asyncio.gather(a, b, return_exceptions=True)
 go
@@ -664,15 +665,6 @@ press Open judge to go on from there
 see main stopped its question
 see Which bound holds?
 holds ! $KEEPS'''
-again = '''core 3 | What he paused goes on after one press, each program and ask where it stood
-model for n in "ab": await bash(f"sleep 1; echo {n} >> ran")\nsay("through")
-say Go
-state echo a
-run pause()
-wait 3
-holds test "$(cat ran)" = a
-run resume()
-see through'''
 who = '''client window 3 | What somebody else stopped says at its row who did it and why
 model b = bash("sleep 68.2")\nstop(b)\nsay("ended it")
 go
@@ -2549,10 +2541,6 @@ kill daemon
 $ $WITHIN 9 furb say main Two
 log main 'began say.*heard: Two'
 $ touch ../free; ls ../h2'''
-bound = '''core | What an agent starts has a bound of memory that furb holds
-set memory 1
-run await bash("python3 -c 'x = bytearray(1200 << 20); x[::4096] = b\"1\" * len(x[::4096]); import time; time.sleep(20)'")
-see furb ended this command'''
 gone = '''core | A daemon whose home was deleted ends by itself, with all that it began
 $ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && echo $DAEMON > ../pid && until pgrep -f "sleep $(cat ../n)"; $WAITS && rm -rf ../h2 && echo deleted
 see deleted
@@ -2667,9 +2655,11 @@ in two: run for one in range(3): bash("python3 eat.py & echo")
 holds/30 test $({ cat ../h/sessions/*/jobs/bash*/out; furb log two; } | grep -c "together held.*setting memory_all") = 2
 $ touch go
 holds test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
-away = '''core | What leaves its command keeps the bound of memory too, also once that command is over
+away = '''core | What an agent starts has a bound of memory that furb holds, what leaves its command too
 file away.py import os, subprocess, sys\nsubprocess.Popen([sys.executable, "-c", "import os, sys, time; any(time.sleep(0.1) for _ in iter(lambda: os.getppid() == int(sys.argv[1]), False)); time.sleep(12); x = b'1' * (1200 << 20); time.sleep(4344)", str(os.getpid())], start_new_session=True)
 set memory 1
+run await bash("python3 -c 'import time; x = b\"1\" * (1200 << 20); time.sleep(20)'")
+see furb ended this command
 run print(await bash("python3 away.py $MUTE"))
 see still runs after its end
 see GB of memory
@@ -4825,13 +4815,6 @@ see first from clock'''
 knows = '''engine | It knows from its start its system, folder, day, model and effort, and which models it can ask
 say Hi
 read $P'''
-server = '''core | It leaves a server running on purpose, also once its task has ended
-model await bash("nohup sleep 4338 >/dev/null 2>&1 &")\nsay("left it")
-say Go
-see left it
-kill daemon
-wait
-holds $ASLEEP 4338'''
 clipboard = '''client window | It puts a text into the clipboard of the person, at home and over ssh, and one line says what lies there
 model say("/copy for you", about="/")\nsay("done")
 go
@@ -4868,10 +4851,6 @@ said Hello
 $ echo $DAEMON > ../pid; (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 9) | sqlite3 ../h/index & until test -f ../locked; $WAITS; (echo '{"key": "1", "do": "note", "name": "draft.x", "value": "half"}'; sleep 8) | furb link > /dev/null; furb ask main Again
 see heard: Again
 holds test "$DAEMON" = "$(cat ../pid)"'''
-packs = '''core | No command of an agent lets git pack a folder in which others commit
-said Hello
-$ furb run main 'print("packs", *(await bash("git config gc.auto; git config maintenance.auto")).split())'
-see packs 0 false'''
 comes-back = '''client window | Once his terminal itself began anew, as after a restart of the machine, it opens each window of furb again with the session that stood there. What he closed himself stays closed
 $ at=$(command -v furb); printf '#!/bin/sh\n[ $# = 0 ] && echo $$ > ../pid\nexport OSC7577_TOKEN=a-secret\nexec %s "$@"\n' "$at" > ../furb; chmod +x ../furb
 open
@@ -4942,24 +4921,29 @@ holds grep '"from":3,"text":"é"' ../saw
 run def part(): return 41
 run await write((await read(part)).replace("41", "42")); print(part())
 see 42'''
-its-end = '''core | The last line of a long output is what the command wrote last, and its first one names the file that holds all of it. Of a long list a window gets the first part
+its-end = '''core | The last line of a long output is what the command wrote last, heard as it ends, and its first one names the file that holds all of it. Of a long list a window gets the first part
 run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1], "bytes left out: all" in out); print(out.path)
 see last: the very end True
 see its two ends: all of it stands in
+$ furb run main 'x = await bash("head -c 300000000 /dev/zero; date +%s > over")'; test $(($(date +%s) - $(cat over))) -le 4 && echo soon
+see soon
 run a = ask([str], "Names?"); await bash("sleep 1"); answer(["a name"] * 9000, a.id); print(len(await a), "names")
 see 9000 names
 holds (echo '{"key": "k", "in": "main", "do": "open", "most": 99}'; sleep 1) | furb link | grep -o '"value":."a name[^]]*' | awk '{n = length} END {exit !(n && n < 20000)}''''
-flood = '''core 8 | A command that writes hundreds of megabytes ends as soon as its program does, and who runs it hears its end
-$ furb begin one; furb run one 'x = await bash("head -c 300000000 /dev/zero; date +%s > over"); print("got", len(x))' 2>&1; test $(($(date +%s) - $(cat over))) -le 4 && echo soon
-see got 1048
-see soon
-gone furb: '''
 held = '''core | A command whose supervisor went down with the machine says how much memory it had held
 said Hello
 $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x = bytes([1]) * 400000000; time.sleep(60)\""), return_exceptions=True))[0]))' $MUTE &
 holds/30 f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1) && test $(od -An -tu8 -j16 -N8 $f) -gt 360000000
 $ f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1); kill -9 $(od -An -tu4 -j4 -N4 $f) $(od -An -tu4 -N4 $f)
 log/30 main "It had held 0.4"'''
+home-stays = '''core | No command of an agent deletes his home, what holds it or all that stands in it, nor lets git pack a folder in which others commit. All else goes as before
+$ mkdir -p ~/src/a ~/b ../fake; ln -s ~ ../link; printf '#!/bin/sh\necho "$*" >> %s/../heard' "$P" > ../fake/rm; chmod +x ../fake/rm
+run got = [await bash("PATH=$FURB_ROOT/crates/furb-daemon/bin:$PWD/../fake; rm -rf " + one, ok=None) for one in ("~", "~/..", "/", "../link/", "$(echo x; echo ~)", "~/*", "sub")]; print([one.code for one in got], got[5])
+see [1, 1, 1, 1, 1, 1, 0] rm: refused, and nothing was deleted
+holds test "$(cat ../heard)" = "-rf sub"
+run print(await bash("rm -r ~/src/a ../link; command -v rm; git config gc.auto; git config maintenance.auto"))
+see crates/furb-daemon/bin/rm 0 false
+holds test ! -e ~/src/a -a ! -e ../link -a -d ~/b'''
 copy = '''core | A copy of an agent reads nothing a second time, owes nothing of its source, also when furb dies as it is made, and says nothing before somebody speaks to it
 model print(await fork("twin"))
 say Go

@@ -17,7 +17,7 @@ sed "s/ NEW='[^']*'/ NEW='0.0.1-$old'/" "$at/new/install.sh" > "$at/new/old.sh"
 sed -e "s/ NEW='[^']*'/ NEW='9.9.9-bad'/" -e "s/^\(SUMS='\)\{0,1\}[0-9a-f]\{64\} /0000 /" -e "s/SUMS='[0-9a-f]\{64\} /SUMS='0000 /" "$at/new/install.sh" > "$at/new/bad.sh"
 
 wants "sh $at/new/old.sh" "Next: open a new terminal" "one command installs it"
-wants ". ~/.profile; furb begin one && furb run one 'kept = 41'; furb run one 'print(kept + 1)'" 42 "a new terminal finds it, and a session of it runs a program"
+wants ". ~/.profile; furb begin one && furb run one 'kept = 41'; furb run one 'print((await bash(\"command -v rm\")).split(), kept + 1)'" "daemon/bin/rm'] 42" "a new terminal finds it, and a session of it runs a program"
 wants "cp -R ~/.local/share/furb/0.0.1-$old ~/.local/share/furb/0.0.0-kept; export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb begin k && ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 4)'" 44 "another FURB_HOME runs from an older one"
 wants "sh $at/new/install.sh" "New since the one before:" "a newer one says what changed"
 wants "export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 5)'; ~/.local/share/furb/0.0.0-kept/furb restart" 45 "the older one stays while something runs from it"
