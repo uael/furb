@@ -3,8 +3,9 @@ KNOWN = [["codex", "Your ChatGPT plan, with its limits shown"], ["chatgpt", "The
 WIDE = 24
 wide = lambda name: (f"{name:<12}", "fills")
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
-outside = lambda: {name: OUTSIDE[name] for name in look("providers", "here", *OUTSIDE, every=60) or [] if OUTSIDE[name][1] not in me.kits}
-services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if serving(of) else f"Your {OUTSIDE.get(of, [of])[0]} account, not signed in yet"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
+served = lambda: {a["of"]: 0 for a in me.accounts}
+outside = lambda: {name: OUTSIDE[name] for name in look("providers", "here", *OUTSIDE, every=60) or [] if OUTSIDE[name][1] not in me.kits and name not in served()}
+services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if serving(of) else f"Your {OUTSIDE.get(of, [of])[0]} account, not signed in yet"] for of in served() if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs"}  # what tells no limits
 NO_LIMIT = {"billed by use": "no limit, each reply is billed"}
@@ -22,7 +23,7 @@ class Accounts(Sheet):
   title, empty, doing = "Accounts, used in this order", "No account yet", None  # doing: the sign-in that runs
   def rows(self):
     if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*[text((d.says, "dim"))] * bool(d.page or not self.field), *[text((d.page, "link", "link " + d.page), cut=True)] * bool(d.page), ""])]
-    given("models", 10)  # by which the daemon tells how the accounts stand at that moment
+    given("models", 10)  # the daemon then tells how they stand
     made, own = [], serves()
     able = ables()
     then_ = next((a["name"] for a in able if a["name"] != own and not a.get("why") and any(b["name"] == own and b["of"] == a["of"] for b in able)), "")
@@ -41,10 +42,9 @@ class Accounts(Sheet):
     else: self.begins(service)
   def begins(self, service, name=""):
     if service == "another" and not name: return self.asks("Its name, such as mistral", lambda said: self.adds("-".join(re.findall(r"\w+", said.lower())) or service), text="")
-    if service in OUTSIDE:
-      _, kit = OUTSIDE[service]
-      if kit not in me.kits: return takes(kit)
-      if not me.kits[kit]["on"]: return order(f"/kits {kit}")
+    if service in OUTSIDE and service not in served():
+      kit = OUTSIDE[service][1]
+      return order(f"/kits {kit}") if kit in me.kits else takes(kit)
     self.leaves()
     self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", says="Asking for the page")
     send("login", "", then=lambda value, why: self.came(d, value, why), service=service, name=name)
@@ -82,7 +82,7 @@ press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name:
 
 @press("takes", tip="click to read what it can do")
 def takes(kit):
-  """The same as his command, so its question stands at his input."""
+  """As his command, so its question stands at his input."""
   keys.on = ""
   run("await install({kit})", then=lambda got, why: (why and notice(why, "bad", 30), emit("took")), says=f"Add the kit {kit}", kit=f"uael/furb-{kit}")
 
@@ -93,7 +93,7 @@ def _(below): return [*(below() or []), *[text((f"Use the {title} on this machin
 
 def serves(): return show("model now").get("by")  # the account that answers here
 def his():
-  """The accounts that answer or that he set up. Any other stands only where he signs in."""
+  """The accounts that answer or that he set up."""
   named = [one["name"] for one in setting("kits.providers.accounts") or []]
   return [a for a in me.accounts if not a.get("why") or a.get("who") or a["name"] in named]
 @draws("accounts")

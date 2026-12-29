@@ -337,7 +337,7 @@ def listen(t, program):
           over.set()
           tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
           say(used=t.cost())
-          t.kept = 0  # told, so the next reply tells only what comes later
+          t.kept = 0  # told, so the next tells what comes later
           say(done="")
           threading.Timer(5, t.stop).start()  # only its last words are still to come
       if program.over == "made up": return
@@ -450,16 +450,16 @@ def main():
         continue
       with changes(agent, {}) as known: known["stops"] = stops, why
       if others: no.kind = "cut"  # what ran stays, and the next reply is of the other one
+    gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(str(no), way.account.name)
     if program.text or no.kind in FINAL:
       say(used=t.cost())
-      return say(done="%s: %s%s" % (no.kind if no.kind in FINAL else "cut", no, FINAL.get(no.kind, "")))
+      return say(done="%s: %s%s" % (no.kind, no, FINAL[no.kind]) if no.kind in FINAL else "cut: " + gone)
     if no.kind in ("limit", "person", "shut"): continue
     tries += 1
     until, path = time.time() + min(60, 2 ** tries), stands("down", way.service)
     known = load(path)
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one moment for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
-    gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(str(no), way.account.name)
     if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() >= until or here() != t.at, down=round(since))
     if here() != t.at: tells("")
 
