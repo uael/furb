@@ -250,10 +250,12 @@ class Context(Page):
       made_ += [(f"part {alone_} {p.at}.{k} {said is None}", lambda p=p, k=k, late=late: self.drawn(p, k, late)) for k in range(many_)]
     if alone_ and (then := self.next()): made_.append(("next", lambda: column("", text(("Next  ", "dim"), (then.title, ""), (then.how, "dim"), right=(f"  {size(then.tokens)}", "dim"), cut=True, on=f"reading {then.at}"))))
     return made_
+  def sections(self): return [["full", None, self.says(60)]] * (self.part is None and not (self.kind or self.sought)) + super().sections()
   def says(self, wide):
     """What no side says here: how full it is, what the session cost and how much of each limit is used."""
     used, whole_ = filled()
-    return [*([text((f"{used / whole_:.0%} full", full(used / whole_)), (f", {size(max(0, whole_ - used))} of {size(whole_)} tokens left", "dim"))] if whole_ else []), costs(wide), "", show("accounts", wide)]
+    limits = [text((f"{share:.0%} of the {name} limit of {a['name']} used", full(share)), (f", resets {clock(until)}" if until else "", "dim")) for a in me.accounts if known_now().get("by") in (None, "", a["name"]) for name, share, until in a.get("limits") or []]
+    return [*([text((f"{used / whole_:.0%} full", full(used / whole_)), (f", {size(max(0, whole_ - used))} of {size(whole_)} tokens left", "dim"))] if whole_ else []), costs(wide), *(limits if me.parts else ["", show("accounts", wide)])]
   def largest(self, wide):
     those = once(("largest", self.kind), lambda: sorted(by_file(p for p in parts_read() if self.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6])
     return [text((f"Largest{' in ' * bool(self.kind)}{self.kind}", "dim")), *[kind_line(tailed(p.title, wide - 10) if p.kind in FILED else p.title, p.at == self.part, f"reading {p.at}", (size(p.tokens), "dim")) for p in those], ""]
@@ -273,7 +275,7 @@ class Context(Page):
     alone_, rows = self.part is not None, inked(p.texts, p.lang)
     lo = k * ROWS
     hi = lo + ROWS if alone_ else MOST if len(rows) > MOST + 3 else len(rows)  # no row says that one more follows
-    more_ = [text((f"{many(len(rows) - hi, 'more line')}", "accent"), lead="  ", on=f"reading {p.at}")] if not alone_ and len(rows) > hi else []
+    more_ = [text((many(len(rows) - hi, "more line"), "accent"), lead="  ", on=f"reading {p.at}")] if not alone_ and len(rows) > hi else []
     return column(*head, *[text(*inks_, lead=(f"{n:>5}  ", "faint aside"), fill="quiet", role="code", inset=2) for n, inks_ in enumerate(rows[lo:hi], lo + 1)], *more_, *[""] * (hi >= len(rows) or not alone_))
   def head(self):
     those = self.those()

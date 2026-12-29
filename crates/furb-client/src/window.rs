@@ -26,7 +26,7 @@ const FUEL: u64 = 10_000_000_000;
 /// So many faults, each within so many seconds of the last, end a window, which says why.
 const FAULTS: u32 = 3;
 const CALM: f64 = 30.0;
-/// What the widgets keep in their memory before the name of the kit whose code runs now, which zeros fill up to so many bytes: `runs` in window.py.
+/// What the widgets keep before the name of the kit whose code runs now, which zeros fill up to so many bytes: `runs` in window.py.
 const RUNS: &[u8] = b"\x01kit\x02";
 const NAMED: usize = 64;
 /// In `HANDED` for a furb that a window tries first: that one draws its first page for nobody, and its end says whether it can.
@@ -49,7 +49,6 @@ impl Events {
   fn first(&mut self, event: &str) { self.0.splice(..0, iter::once(b',').chain(event.bytes())); }
 
   fn whole(&mut self) -> &[u8] {
-    // The comma before the first one keeps the place of the bracket.
     if let Some(first) = self.0.first_mut() { *first = b'['; } else { self.0.push(b'['); }
     self.0.push(b']');
     &self.0
@@ -228,8 +227,8 @@ impl Window<'_> {
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
-  /// The lines that wait in the files of other windows, killed ones most of all. From here on they stand in that of this one.
-  /// What cannot be read stays beside them, and is named.
+  /// The lines that wait in the files of other windows, such as killed ones. From here on they stand in that of this one. What cannot be read stays, and is
+  /// named.
   fn waited(&mut self, id: &str) -> (Vec<Value>, Vec<PathBuf>) {
     // What he said to another machine, or as somebody else, is for no other daemon.
     let whose: String = [at(), env::var("FURB_AS").ok()].into_iter().flatten().collect();
@@ -414,7 +413,7 @@ impl Window<'_> {
     if alone { Ok(()) } else { self.next.add(&("note", format!("the window failed and began again: {last}"))) }
   }
 
-  /// Keeps a fault in the home, one line by one write, or two windows tear it. A furb that does not start seeks its own there, past each `note: `.
+  /// Keeps a fault in the home by one write, or two windows tear it. A furb that does not start seeks its own there, past each `note: `.
   fn notes(&self, why: &str) -> Result<()> {
     let faults = self.here.place.home.faults();
     let line = format!("note: {:.0} the window of {}{}\n", now(), self.here.place.root.display(), why.trim_end().replace('\n', " "));

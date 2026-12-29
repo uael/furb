@@ -6,7 +6,7 @@ struct Tree: View {
   @Environment(\.plated) private var plated
   var body: some View {
     switch node {
-    case .words(let lines): Words(words: letters.page(lines)).frame(maxWidth: letters.line, alignment: .leading)
+    case .words(let lines): Words(words: letters.page(lines)).alignmentGuide(.firstTextBaseline) { _ in letters.words }.frame(maxWidth: letters.line, alignment: .leading)
     case .code(let lines): Code(lines: lines)
     case .fence(let lines): Code(lines: lines, fence: true)
     case .line(let line): Row(line: line)
@@ -149,7 +149,7 @@ struct Code: View {
       }
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
   }
-  /// On a phone nothing moves sideways: each line of a program stands in one row, and a press opens it whole. While he seeks in it all of it does.
+  /// On a phone nothing moves sideways: each line of a program is one row, and a press opens it whole. While he seeks in it all of it does.
   private func rows(_ gutter: Gutter?) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       each(lines) { n, line in
@@ -209,7 +209,7 @@ struct Sections: View {
                 each(one.rows) { n, node in
                   Group { if case .code = node { Tree(node: node) } else { Tree(node: node).pad(14, 5) } }.id("\(key)\n\(n)")
                 }
-                if one.head != nil, !one.rows.isEmpty { Color.clear.frame(height: 14) }
+                if !one.rows.isEmpty { Color.clear.frame(height: 14) }
               } header: { if let head = one.head { Tree(node: head).pad(14, 8).background(.bar) } }
             }
           }
@@ -258,7 +258,6 @@ struct Fills: View {
   }
   private func does(_ key: String) { page.holds(inside?.id); page.says("key", key) }
 }
-/// An image of the session, whose bytes come once.
 struct Shot: View {
   let sha, name, on: String, size: CGSize
   @Environment(Page.self) private var page
@@ -324,7 +323,6 @@ func copies(_ words: String) {
 }
 
 extension Seen { func inside<One: Seen>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
-/// Code as both systems show it.
 extension Paper {
   /// What is new of it. `lit` and `shows` of the page then ask here.
   func takes(_ words: NSAttributedString, _ new: Gutter?) {

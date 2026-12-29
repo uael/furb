@@ -58,9 +58,13 @@ nonisolated struct Call: Hashable, Sendable {
   let id, from, who, says: String, free: Bool, answers: [[String]]
   init(_ said: Said) { from = said.from; who = said.who; says = said.says; id = from.isEmpty ? says : said.key; free = said.free; answers = said["answers"].all.map { [$0[0].words, $0[1].words] } }
 }
-nonisolated struct Item: Hashable, Sendable {
-  let name, says: String, left, right: [Piece]
-  init(_ said: Said) { name = said[0].words; left = .init(said[1]); right = .init(said[2]); says = said[3].words }
+nonisolated struct Item: Identifiable, Hashable, Sendable {
+  var id: String { name.isEmpty ? "\n" + left.text : name }  // by its place alone, a row that a search moved would never change again
+  let name, says, about, picked: String, left, right, picks, ways: [Piece], on: Bool?
+  init(_ said: Said) {
+    name = said[0].words; left = .init(said[1]); right = .init(said[2]); says = said[3].words
+    let app = said[4]; about = app.about; picks = app.picks; picked = app.picked; ways = app.ways; on = app["on"].stands ? app.on : nil
+  }
 }
 nonisolated struct Sect: Hashable, Sendable {
   let head: Node?, rows: [Node]
@@ -84,13 +88,13 @@ nonisolated struct Over: Hashable, Sendable {
   }
 }
 nonisolated struct Draft: Hashable, Sendable {
-  struct Name: Hashable, Sendable { let name, what: String }
+  struct Name: Hashable, Sendable { let name, what, beside: String, shown: [Piece] }
   /// `turn` says from which text of furb it was written on: furb puts in what changed there. The field gives its own, since this page can be ahead of it.
   var n = 0, turn = 0, text = "", at = 0, things: [Piece] = [], python = false, hint = "", does = "", names: [Name] = [], lit = -1
   init() {}
   init(_ said: Said) {
     n = said.n; turn = said.turn; text = said.text; at = said.at; things = said["things"].all.map { Piece($0[1].words, $0[0].words) }; python = said.python; hint = said.hint
-    does = said.does; names = said["names"].all.map { Name(name: $0[0].words, what: $0[1].words) }; lit = said.lit
+    does = said.does; names = said["names"].all.map { Name(name: $0[0].words, what: $0[1].words, beside: $0[3].words, shown: .init($0[2])) }; lit = said.lit
   }
 }
 
@@ -153,7 +157,6 @@ extension Dictionary where Key == String {
   var beside = Beside()
   var accounts: [Account] = []
   var notices: [[Piece]] = []
-  /// That a newer furb is out, with the press that takes it.
   var newer: [Piece] = []
   var talk = Talk()
   var card: Card?
@@ -189,14 +192,13 @@ extension Dictionary where Key == String {
   @ObservationIgnored private var marked: Card?
   /// How often he changed the draft. It counts before the change, since SwiftUI can draw in the middle of one.
   @ObservationIgnored private(set) var wrote = 0
-  /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back, as a command that it does not know.
+  /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back, as an unknown command.
   private(set) var leaves: Draft?
   /// That furb has not heard his last press, and what is done once it has.
   private(set) var behind = false
   @ObservationIgnored var settled: (() -> Void)?
   /// What a newer furb hears before the draft that he wrote.
   @ObservationIgnored var fresh: (() -> Void)?
-  /// Where what a person types goes when nothing else has the keys.
   @ObservationIgnored var takesKeys: (() -> Void)?
   /// The place of what he seeks and looks at, once its words stand on the screen.
   @ObservationIgnored var shows: (() -> Bool)?

@@ -490,7 +490,7 @@ def command(f): return bring("command", f.__name__.strip("_"))(f)
 def load(name, code, **given):
   """Take a kit in place of its version before. With no code it goes, and one that raises gives nothing."""
   global loading
-  if name == "furb" and made: raise SyntaxError(f"window.py brings {made[0][1:3]} itself, which this load would drop: put it into another file")
+  if name == "furb" and made: raise SyntaxError(f"window.py brings {made[0][1:3]} itself, which this load drops: put it into another file")
   was = [m for m in made if m[0] != name]
   loading, made[:] = name, was
   space = {**{k: v for k, v in globals().items() if k[0] != "_"}, "__name__": name, **given}
@@ -833,10 +833,10 @@ class Page(View):
 def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
   return (f"{name:<{wide}}", look)
-def item(name, left, right="", does=(), below=None, find="", said=""):
-  """A row of a Sheet, or with no name a heading. does: its keys, as [("enter", "open", f)]. below: nodes under it while he stands on it. said: what a list over the talk says of it below its field."""
+def item(name, left, right="", does=(), below=None, find="", said="", **app):
+  """A row of a Sheet, or with no name a heading. does: its keys, as [("enter", "open", f)]. below: nodes under it while he stands on it. said: what a list over the talk says of it below its field. app: what its row has in an app alone: `about` below its name, `on` as a switch, `picks` as a menu at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
-  return types.SimpleNamespace(said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
+  return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in the place of the talk: rows() gives its items. The arrows move, letters find, enter does the first thing of a row."""
   over, first, hint, lines, tells, reads, slash = False, 0, "Type to find", 28, 2, False, False  # reads: a press only opens what stands below a row. slash: what he seeks here can begin with /, as a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: the rows below its field for what the lit row says
@@ -917,7 +917,7 @@ class Sheet(Page):
     more = text((f"{lo + 1} to {hi} of {len(those)}", "faint"), left=2) if hi - lo < len(those) else None
     return column(paged(self.head()), "", paged(says_), paged(column(*drawn or [self.none_(left=2)], more)), grow=True)
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
-  def none_(self, **how): return text(*looks_for(self.sought), **how) if self.sought and self.seeks() else text((self.nothing(), "dim"), **how)
+  def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
   def under(self, each): return each and (each.below() if callable(each.below) else each.below) or []
   def lies(self, those, each):
     """A list over the talk, on one plate that grows up from the input."""

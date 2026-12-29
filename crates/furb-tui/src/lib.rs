@@ -1,7 +1,7 @@
 //! The terminal as a face of a window.
 //!
-//! It turns pages into the bytes that change what stands on the screen, and the bytes of keys, the mouse and the terminal itself into inputs. It knows no
-//! session, no widget and no layout: those stand in [`furb_client`].
+//! Pages become the bytes that change the screen, and the bytes of keys, the mouse and the terminal become inputs. It knows no session, no widget and no
+//! layout: those stand in [`furb_client`].
 
 use furb_client::{Here, Result};
 use furb_protocol::Place;
@@ -9,9 +9,9 @@ use furb_protocol::Place;
 mod back;
 mod term;
 
-/// Opens a window in the terminal of this process, and returns once the person closes it. The terminal then stands as it stood before.
+/// Opens a window in the terminal of this process until the person closes it, and leaves the terminal as it was.
 ///
-/// `session` is an id or a name, or an empty text for the one that the window chooses for the folder of this process.
+/// `session` is an id or a name, or empty for the one that the window chooses for this folder.
 pub fn open(place: &Place, session: &str) -> Result<()> {
   // A window that begins in the place of another one can fail before it has the terminal, which that one left for it.
   furb_client::open(&Here { place, session, words: &[], face: &|| Ok(Box::new(term::Term::enter(place)?)) }).inspect_err(|_| term::gives_back())

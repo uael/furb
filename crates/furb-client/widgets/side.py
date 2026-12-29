@@ -66,7 +66,7 @@ def awaited(t):
   return min((b for b in running(t) if shown(b) and b.kind not in ("reply", "run")), key=lambda b: (bool(held_ & {b.name, b.by}), b.row), default=None) if t else None
 def dry_in(t): return next((a for a in running(t) if a.kind == "reply" and a.wrote is None and (a.runs or {}).get("stuck")), None)
 TURN = "as many agents work as the settings allow"  # they wait for one another, and each goes on by itself
-def held_since(s): return next((r["since"] for r in s.get("runs", ()) if r.get("stuck")), s.get("last", 0))  # what ends beside it moves `last`
+def held_since(s): return next((r["since"] for r in s.get("runs", ()) if r.get("stuck")), s.get("last", 0))  # an end beside it moves `last`
 def held_back(s):
   """Whether furb itself failed at it, or no reply comes for a reason that stood longer than a moment."""
   if s.get("does") != "works" or s.get("why") in (None, "", TURN): return s.get("does") == "halted"

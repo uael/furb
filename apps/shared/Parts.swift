@@ -41,7 +41,6 @@ nonisolated extension [Piece] {
   var signs: [Piece] { filter { $0.icon != nil } }
   var words: [Piece] { filter { $0.icon == nil } }
   var text: String { map(\.text).joined() }
-  /// With one gap between what stands in columns.
   var close: [Piece] {
     var all: [Piece] = [], open = false
     for one in trimmed {
@@ -151,7 +150,6 @@ nonisolated indirect enum Node: Hashable, Sendable {
 nonisolated extension Node {
   /// Without its own plate, where what holds it is one already.
   var bare: Node { if case .plate(let how, let inner) = self, how.ink != "you", how.on.isEmpty { inner } else { self } }
-  /// How often the words stand in it, as the widgets count.
   func count(_ sought: String) -> Int {
     func has(_ text: String) -> Int { text.lowercased().components(separatedBy: sought.lowercased()).count - 1 }
     return switch self {

@@ -15,7 +15,7 @@ const ENTER: &str = "\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h\x1b
 const LEAVE: &str = "\x1b]2;\x07\x1b]22;\x1b\\\x1b]7501;state=clear\x1b\\\x1b[<u\x1b[?2031l\x1b[?2048l\x1b[?2027l\x1b[?1004l\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l";
 /// Asks whether it took that release, and for the color of its paper.
 const ASKS: &str = "\x1b[?u\x1b]11;?\x1b\\";
-/// How each terminal names itself that draws an image in the place of the signs that stand for it. Another one that knows images shows these signs.
+/// How each terminal names itself that draws an image in the place of the signs for it. Another one that knows images shows these signs.
 const DRAWS: [&str; 3] = ["kitty(", "ghostty ", "rex "];
 const CODES: [(u16, u8); 6] = [(BOLD, 1), (DIMMED, 2), (ITALIC, 3), (UNDER, 4), (STRIKE, 9), (REVERSE, 7)];
 /// Opens a file in his own editor. Its name stands in words of a shell, since people set it with options, as `code --wait`. An interrupt is for the editor alone.
@@ -353,7 +353,7 @@ impl Face for Term {
 }
 
 impl Rest {
-  /// When nobody waits any longer for the end of these bytes. An answer of the terminal comes in one piece, and a paste over a slow link does not.
+  /// When nobody waits any longer for the end of these bytes. An answer of the terminal comes whole, and a paste over a slow link does not.
   fn due(&self) -> Option<f64> {
     let most = match *self.bytes {
       [] => return None,
@@ -390,7 +390,6 @@ impl Rest {
     let mut rest = all;
     while let Some((input, size)) = next(rest, arena).or_else(|| (late && rest.len() == all.len()).then(|| (Input::default(), 1))) {
       rest = rest.get(size..).unwrap_or_default();
-      // Of many moves that come at once only the last one counts.
       if matches!(input.what, "move" | "drag") && got.last().is_some_and(|before: &Input| before.what == input.what) {
         got.pop();
       }
@@ -408,7 +407,6 @@ impl Rest {
 
 impl Drop for Term {
   fn drop(&mut self) {
-    // A terminal that is gone needs none of it.
     for number in self.images.take().into_iter().flatten() {
       drop(self.write(&format!("\x1b_Ga=d,d=I,i={number},q=2\x1b\\")));
     }

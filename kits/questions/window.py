@@ -31,7 +31,6 @@ def numbers():
     nums[q.key] = [(again_ or [max([n for n, _ in nums.values()], default=0) + 1])[0], q.text]; held[nums[q.key][0]] = q
   return dict(sorted(held.items()))
 
-# The card.
 
 def last_of(name): return max(0, me.laid.get(name, 0) - parts[name])  # the row from which its end shows
 @press("stands", tip="click to see the next answers")
@@ -159,7 +158,6 @@ def _(said):
     send("answer", q.talk.id, name=q.name, value=hit if q.form["kind"] == "many" else hit[0])
   return True
 
-# For later.
 
 @key("ctrl+l")
 def later():
@@ -182,7 +180,6 @@ class Later(View):
   def stands(self): return bool(self.those())
   def draw(self): return text(("for later  ", "faint"), *[(short(unmarked(a["text"]), max(24, (me.width - 40) // len(self.those()))) + "    ", "dim", f"takeup {t.id} {a['name']}") for t, a in self.those()], right=[("  ", ""), (keyed("ctrl+l"), "dim"), (" answer it", "faint")][me.parts and 2:], lead="  ", cut=True, on=f"takeup {self.those()[0][0].id} {self.those()[0][1]['name']}")
 
-# What is over.
 
 @still
 def taken_back():

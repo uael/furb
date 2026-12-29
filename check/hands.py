@@ -890,7 +890,7 @@ def unfolds(hand):
   far = at("Context ▾") - at("Parts"); h.press("Cache"); h.sees("From cache"); assert at("Context ▾") - at("Parts") == far
   h.press("Context ▾"); h.sees(no=["Parts"])
 
-@law((Views, ", now), ", "), "), (Window, "if name not in MOVES: v.", "v."))
+@law((Views, ', now), said=to', '), said=to'), (Window, "if name not in MOVES: v.", "v."))
 def held_arrow(hand):
   """A step holds all arrows that came during the one before it, and in the longest list they cost it no more than one."""
   h = hand(); h.gives["models"] = [{"name": f"m{n}", "kit": "furb", "efforts": ["low", "high"], "window": 9000, "version": "", "by": "ada", "why": ""} for n in range(500)]; h.key("f2"); h.rest(61); h.rest()
@@ -1163,6 +1163,34 @@ def app_beside(hand):
   h = hand(opens={"parts": True}); h.brings(aside=ASIDE); h.step(["draft", "/aside", 6, 1]); h.key("enter")
   h.step(["holds", "Input"]); assert h.parts()["view Aside"]
   h.step(["holds", "Aside"]); h.step(["leaves", "Aside"]); assert "view Aside" not in h.parts()
+
+@law((Settings, '{"on": bool(value)} if', '{} if'), (Settings, 'k["key"] == name), value)', 'k["key"] == name), k["value"])'), (Settings, ' if self.deep else k["about"].partition(". ")[0]', ""), (Views, "if me.parts: made.append(self.in_app(m, now)); continue", ""), (Views, 'or "default"} if m["efforts"]', 'and ""} if m["efforts"]'), (Views, 'f"sheet {m[\'name\']}"', '""'))
+def app_rows(hand):
+  """A row of a list in an app bears what he changes there: a switch, a menu or a button, and under its name what it does."""
+  h = settled(hand, setting("motion", "Motion", "yes or no", True, about="Lights move. Or none"), setting("bars", "Bars", "wide or thin", "wide"), opens={"parts": True})
+  rows = lambda: {one[0]: one[4] for key, those in h.parts().items() if key[:5] == "rows " for one in those}
+  assert rows()["motion"] == {"about": "Lights move", "on": True}
+  h.clicks(rows()["bars"]["picks"][1][2]); h.rest(); assert rows()["bars"]["picked"] == "thin"
+  h.key("esc"); h.gives["models"].append({**h.gives["models"][2], "name": "lone", "why": "/login acme"}); h.rest(61); h.sends("/model"); h.rest()
+  assert rows()["swift"]["picked"] == "high" and "200k" in rows()["swift"]["about"] and rows()["lone"]["ways"] == [["/login acme", "", "sheet lone"]]
+
+@law((App, "[icon(sort) if sort else", '[("", "") if sort else'), (App, "lettered(last, ", "lettered(name, "), (App, 'word()[1].rpartition("/")[2]', '""'))
+def app_names(hand):
+  """A file that he can name in an app has its sign, the letters that match lit, and its folder beside it."""
+  h = hand(opens={"parts": True}); h.gives["paths"] = ["src/cart.py"]; h.step(["draft", "@car", 4, 1]); h.rest()
+  name, _, shown, folder = h.parts()["draft"]["names"][0]; assert (name, folder) == ("src/cart.py", "src") and [one[0] for one in shown][1:] == ["car", "t.py"] and shown[0][0].strip()
+
+@law((Input, "if me.parts and not place.key: return []", ""), (Work, ' * (not me.parts or name[:5] != "reply")', ""), (Work, '"another model" if to == "/model" else', ""))
+def app_once(hand):
+  """An app says once what goes on: its one stop stands where he writes, and a reason names a press and no command."""
+  h = hand(opens={"parts": True}); h.says("Go", "@ada"); h.begin("reply", "opus/high"); h.rest(9); all_ = h.parts()
+  assert not all_["head"]["stands"] and "stop reply" not in str([said for key, said in all_.items() if key[:4] == "row "]) and h.own["reasons"]("Take /model")[-1][0] == "another model"
+
+@law((Context, "* (self.part is None", "* (0"), (Context, 'if known_now().get("by") in (None, "", a["name"])', ""))
+def app_full(hand):
+  """The page Context of an app begins with how much is used and what is left of each limit."""
+  h = hand(opens={"parts": True}, used=100000); h.furb.me.accounts = [{"name": name, "limits": [["week", share, None]]} for name, share in (("ada", 0.9), ("bob", 0.8))]; h.sends("/context"); h.rest(); said = str(h.parts())
+  assert "50% full" in said and "90% of the week limit of ada" in said and "80%" not in said
 
 @law((App, "seen and", "0 and"), (App, "app.wrote if seen == app.seen else ", ""), (App, " seen and", ""))
 def app_draft(hand):

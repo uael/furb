@@ -470,8 +470,8 @@ impl Painter {
     }).collect()
   }
 
-  /// How tall each item of the feed is, how many of its rows are hidden below, where each row of the input begins, and how many rows a search found and the
-  /// feed has, when it changed.
+  /// How tall each item of the feed is, its rows hidden below, where each row of the input begins, and the rows that a search found and the feed has, when it
+  /// changed.
   pub(crate) fn news(&mut self) -> Option<&str> {
     self.tells.take().and_then(|_| str::from_utf8(&self.news).ok())
   }
@@ -538,7 +538,6 @@ impl Painter {
     for (x, y, lines) in floats {
       let (x, y) = ((*x).min(wide.saturating_sub(widest(lines))), (*y).min(high.saturating_sub(lines.len())));
       for (y, line) in (y..high).zip(lines) {
-        // what is under the blanks before its words and behind them stays
         let (line, bare) = (clip(line, wide - x), |cell: &Cell| Cell { glyph: GAP, wide: gap.wide, ..*cell } == gap && blank(cell));
         let before = line.iter().take_while(|cell| bare(cell)).count();
         let end = line.iter().rposition(|cell| !bare(cell)).map_or(before, |last| last + 1);
@@ -857,7 +856,6 @@ impl<'a> Frame<'_, 'a> {
         let gap = body.get(part.end..next.start).unwrap_or_default();
         if gap.iter().all(blank) {
           last.style.marks |= if gap.is_empty() && !blank(last) { ON } else { SPACED };
-          // a ground ends with the last word of its row
           row.iter_mut().rev().take(part.len()).take_while(|cell| blank(cell)).for_each(|cell| cell.style.paper = 0);
         }
       }
@@ -956,9 +954,9 @@ impl<'a> Frame<'_, 'a> {
 
   /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Only the wheel or what a person
   /// seeks moves rows. At the end they go up alone: what gets shorter there leaves empty rows for what comes next, two at most once it is `calm`, or those
-  /// that he made himself when he closed something there. The end gives way to `clear`, a widget that lies over it. `first` begins at the first row of that
-  /// widget, or at the end where all from there on fits, and `into`, a row and how many it had then, as far into it: a page that was left at another size.
-  /// What is `far` stands below the screen, and is only measured. `top` hides so many rows from the first.
+  /// that he made when he closed something. The end gives way to `clear`, a widget over it. `first` begins at the first row of that widget, or at the end
+  /// where all from there on fits, and `into`, a row and how many it had then, as far into it: a page left at another size. What is `far` stands below the
+  /// screen, and is only measured. `top` hides so many rows from the first.
   fn feed(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
     let opts = node.at(1);
     let (skip, high) = (opts.get("skip").size(), high.unwrap_or(usize::MAX / 4));
@@ -1005,7 +1003,7 @@ impl<'a> Frame<'_, 'a> {
     let mut votes = self.list();
     votes.resize(lines.len() + self.painter.were.len() + 1, 0_usize);
     let Painter { ids, before, words, were, rest, moved, .. } = &mut *self.painter;
-    // All that follows counts the rows that stand below the screen. Under zero it is how many are empty, and `most` shows the first row at the top.
+    // All that follows counts the rows below the screen. Under zero it is how many are empty, and `most` shows the first row at the top.
     let [most, hidden, rows] = [lines.len().cast_signed() - high.cast_signed(), skip.cast_signed(), high.cast_signed()];
     // Where the first row of the frame before that is still here and that this fits stays in its place.
     let stays = |fits: &dyn Fn(&Id) -> bool| before.iter().enumerate().filter(|(_, id)| fits(id)).find_map(|(y, id)| Some(most - ids.iter().position(|one| one == id)?.cast_signed() + y.cast_signed()));
@@ -1027,7 +1025,6 @@ impl<'a> Frame<'_, 'a> {
     } else if let Some(row) = begins.filter(|row| most > *row || skip > 0) {
       (most - row).max(0)
     } else if let Some(row) = sought {
-      // In the middle, or where it is in sight already.
       any.filter(|below| (most - below..most - below + rows).contains(&row)).unwrap_or((most - row + rows / 2).max(0))
     } else if let Some(held) = held {
       // What he opened is seen whole, or from its first row on when it is taller than the screen.

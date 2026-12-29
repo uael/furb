@@ -97,7 +97,7 @@ struct Ask: View {
   private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [CGSize] = [], rest: Task<Void, Never>?, hears: [NSKeyValueObservation] = []
   private weak var ground: Ground.Plain?
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
-  /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, with how far it went on below.
+  /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, and its part below.
   private var said = "", asked = 0, stood: [String: (key: String, off: CGFloat)] = [:]
   /// The rows as he read the end, in each session.
   private var newest: [String: [String]] = [:]

@@ -54,7 +54,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
       case "type": for one in rest { press(String(one), 0, [], window) }
       case "key":
         let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "tab": (48, "\t"), "up": (126, "\u{f700}"), "down": (125, "\u{f701}"), "left": (123, "\u{f702}"), "right": (124, "\u{f703}"), "delete": (51, "\u{7f}"), "pageup": (116, "\u{f72c}")]
-        let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = codes[parts.last!]
+        let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = parts.last!.count > 1 ? codes[parts.last!]! : nil
         if with.contains(.command) { try? await Task.sleep(for: .milliseconds(300)) }  // it acts at once, and what he typed before it is still on its way
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
       case "click": firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0))
@@ -63,31 +63,22 @@ private final class Dragged: NSObject, NSDraggingInfo {
         // As a hand does: again, until the page went his way.
         for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
       case "watch":
-        // Says how long the page stood empty or beside its end, and how far what he reads moved.
         func middle(_ view: NSView) -> CGFloat { view.convert(view.bounds, to: nil).midY }
-        let half = window.frame.height / 2, begun = Date()
+        let half = window.frame.height / 2, ends = Date().addingTimeInterval(Double(rest)!); var places: [CGFloat] = []
         let reads = window.contentView!.inside(Paper.self).filter { !$0.visibleRect.isEmpty && $0.frame.height < 300 }.min { abs(middle($0) - half) < abs(middle($1) - half) }
-        var tick = begun, stall = 0.0, empty = 0.0, beside = 0.0, places: [CGFloat] = []
-        while tick.timeIntervalSince(begun) < Double(rest)! {
-          try? await Task.sleep(for: .milliseconds(16))
-          let took = Date().timeIntervalSince(tick); tick += took; stall = max(stall, took)
-          if let reads, reads.window != nil { places.append(middle(reads)) }
-          guard let page = talk(window), let all = page.documentView else { continue }
-          if all.inside(Paper.self).allSatisfy(\.visibleRect.isEmpty) { empty += took } else if abs(all.frame.height + page.contentInsets.bottom - page.contentView.bounds.maxY) > 4 { beside += took }
-        }
-        print("watched", Page.front!.talk.rows.count, "rows, empty", empty, "s, beside the end", beside, "s, what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points, longest stall", Int(stall * 1000), "ms")
+        while Date() < ends { try? await Task.sleep(for: .milliseconds(16)); if let reads, reads.window != nil { places.append(middle(reads)) } }
+        print("what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points")
       case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
       case "answers":
-        // As a press in a notice: `answers Ship it?|Yes`. Other words are his own.
-        let two = rest.components(separatedBy: "|"), one = Page.front!.calls.first { $0.says == two[0] }!, on = one.answers.first { $0[0] == two[1] }?[1]
-        Stays.takes(on ?? "gives \(one.id)", on == nil ? two[1] : nil, of: one.id, in: one.from)
+        // As a press in a notice: `answers Ship it?|Yes`.
+        let two = rest.components(separatedBy: "|"), one = Page.front!.calls.first { $0.says == two[0] }!
+        Stays.takes(one.answers.first { $0[0].capital == two[1] }![1], nil, of: one.id, in: one.from)
       case "menu":
         func find(_ menu: NSMenu) -> (NSMenu, Int)? { for (n, one) in menu.items.enumerated() { if one.title == rest { return (menu, n) }; if let sub = one.submenu, let got = find(sub) { return got } }; return nil }
         if let (menu, n) = find(NSApp.mainMenu!) { menu.update(); print("menu", rest, menu.items[n].isEnabled); menu.performActionForItem(at: n) } else { print("menu", rest, "is not there") }
       case "board":
         // On a board of its own, so that what he copied and drags stays his.
-        let own = NSPasteboard(name: .init("furb-try")), what = rest.prefix { $0 != " " }, said = String(rest.dropFirst(what.count + 1)); own.clearContents()
-        if what == "words" { own.setString(said, forType: .string) } else if what == "picture" { own.setData(try! Data(contentsOf: URL(fileURLWithPath: said)), forType: .png) } else { own.writeObjects(said.split(separator: " ").map { NSURL(fileURLWithPath: String($0)) }) }
+        let own = NSPasteboard(name: .init("furb-try")); own.clearContents(); own.writeObjects(rest.split(separator: " ").map { NSURL(fileURLWithPath: String($0)) })
         Board.copied = own; Board.dragged = own
       case "drop":
         let info = Dragged(place(0), window)

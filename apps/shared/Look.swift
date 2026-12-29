@@ -161,6 +161,6 @@ let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark
 struct Sign: View {
   let piece: Piece
   var body: some View {
-    if let icon = piece.icon { Image(systemName: signs[icon] ?? "circle.dotted").foregroundStyle(icon == "unread" ? .blue : Color(piece.looks.compactMap { prose[$0] }.first ?? .dim)) }
+    if let icon = piece.icon { Image(systemName: signs[icon] ?? "circle.dotted").foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: String(piece.look.prefix { $0 != " " })) : Color(piece.looks.compactMap { prose[$0] }.first ?? .dim)) }
   }
 }

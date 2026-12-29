@@ -30,7 +30,7 @@ private struct Left: View {
     VStack(alignment: .leading, spacing: 5) {
       Text(account.name).foregroundStyle(account.own ? .primary : .secondary)
       ForEach(account.limits, id: \.name) { one in
-        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: phone ? 76 : 56, alignment: .leading).lineLimit(1); ProgressView(value: min(max(one.used, 0), 1)).controlSize(.small).tint(one.used > 0.9 ? .red : .secondary); Text("\(Int(one.used * 100)) %").foregroundStyle(.secondary).monospacedDigit().frame(width: phone ? 54 : 42, alignment: .trailing) }
+        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: phone ? 76 : 56, alignment: .leading).lineLimit(1); ProgressView(value: min(max(one.used, 0), 1)).controlSize(.small).tint(one.used > 0.9 ? .red : .secondary); Text("\(Int((one.used * 100).rounded()))%").foregroundStyle(.secondary).monospacedDigit().frame(width: phone ? 54 : 42, alignment: .trailing) }
           .help(one.until > 0 ? "It opens again \(Date(timeIntervalSince1970: one.until).formatted(date: .abbreviated, time: .shortened))" : "")
       }
     }

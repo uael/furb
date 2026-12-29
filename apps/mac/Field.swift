@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Where he writes: a text field of the system. It tells furb each change, and takes what furb makes of it, such as a name that it completed.
+/// Where he writes: a text field of the system. It tells furb each change, and takes what furb makes of it, such as a completed name.
 struct Field: NSViewRepresentable {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
@@ -20,14 +20,15 @@ struct Field: NSViewRepresentable {
   }
   func sizeThatFits(_ proposal: ProposedViewSize, nsView around: NSScrollView, context: Context) -> CGSize? {
     let wide = proposal.width ?? 400, line = ceil(letters.words * 1.3)
-    return CGSize(width: wide, height: min(max((around.documentView as! Writes).high(wide), line), line * 9))
+    return CGSize(width: wide, height: min(max((around.documentView as! Writes).high(wide), line), max(line * 9, (around.window?.frame.height ?? 0) * 0.45)))
   }
 }
 
 final class Writes: NSTextView, NSTextViewDelegate {
   private unowned var page: Page!
   private var draft = Draft(), takesNow = false, whose = ""
-  var size: CGFloat = 14 { didSet { if size != oldValue { typingAttributes = how; textStorage?.addAttributes(how, range: NSRange(location: 0, length: textStorage!.length)) } } }
+  var size: CGFloat = 14 { didSet { if size != oldValue { inks() } } }
+  private func inks() { typingAttributes = how; textStorage?.addAttributes(how, range: NSRange(location: 0, length: textStorage!.length)) }
   private var how: [NSAttributedString.Key: Any] { [.font: draft.python ? NSFont.monospacedSystemFont(ofSize: size - 1, weight: .regular) : .systemFont(ofSize: size), .foregroundColor: NSColor.labelColor] }
 
   convenience init(_ page: Page) {
@@ -50,18 +51,18 @@ final class Writes: NSTextView, NSTextViewDelegate {
     return ceil(lays.usedRect(for: room).height)
   }
 
-  /// What stands in it, as furb writes it: each thing as its one sign.
   private var plain: String { textStorage!.signed(NSRange(location: 0, length: textStorage!.length)) }
   private func tells() { if !takesNow { page.writes(plain, textStorage!.signed(NSRange(location: 0, length: selectedRange().location)).unicodeScalars.count, draft.turn) } }
   func textDidChange(_ note: Notification) { page.held = nil; tells(); enclosingScrollView?.invalidateIntrinsicContentSize() }
   func textViewDidChangeSelection(_ note: Notification) { if let event = NSApp.currentEvent, event.type != .keyDown || event.specialKey != nil, plain == draft.text { tells() } }
 
   func takes(_ new: Draft) {
-    let hinted = new.hint != draft.hint, comes = page.wrote == 0 || whose != page.head.id
+    let hinted = new.hint != draft.hint, turned = new.python != draft.python, comes = page.wrote == 0 || whose != page.head.id
     whose = page.head.id
     // What stood there before him is no step of his: cmd+z would empty it, or bring the draft of another session.
     defer { if comes { breakUndoCoalescing(); undoManager?.removeAllActions() } }
     draft = new
+    if turned { inks() }
     if hinted { needsDisplay = true }
     guard new.n == page.wrote, new.text != plain else { return }
     takesNow = true; defer { takesNow = false }

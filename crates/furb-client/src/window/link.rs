@@ -1,12 +1,12 @@
-//! link: how a window stands in touch with the daemon, and with the programs beside it. One thread joins the daemon, reads each line, and joins again once it
-//! is gone. Another one writes. So neither a daemon that hangs nor a full socket ever holds a key. A program has such threads of its own.
+//! link: the daemon and the programs beside a window. One thread joins the daemon, reads each line, and joins again once it is gone. Another one writes, so
+//! neither a daemon that hangs nor a full socket ever holds a key. A program has such threads of its own.
 use super::Events;
 use crate::{Fault, Result, face::SECRET};
 use furb_protocol::{Mouth, Place, join};
 use serde_json::value::RawValue;
 use std::{collections::{HashMap, HashSet}, io::{BufRead as _, BufReader, Read as _, Write as _}, os::unix::{net::UnixStream, process::CommandExt as _}, process::{Command, Stdio}, sync::{Arc, mpsc::{Receiver, SyncSender, channel, sync_channel}}, thread, time::{Duration, Instant}};
 
-/// The milliseconds before it joins again, by how many links ended since one stood for [`LONG`]. The first come soon, since a kill is over at once.
+/// The milliseconds before it joins again, by how many links ended since one stood for [`LONG`]. The first are few: a kill is over soon.
 const AGAIN: [u64; 6] = [0, 50, 100, 250, 1000, 5000];
 const LONG: Duration = Duration::from_secs(10);
 /// So many lines wait at most, for the widgets as for the daemon.
@@ -32,7 +32,6 @@ struct Says(SyncSender<Heard>, Arc<UnixStream>);
 impl Says {
   fn say(&self, heard: Heard) -> bool {
     let goes_on = self.0.send(heard).is_ok();
-    // One that is full wakes the window already.
     let _full = (&*self.1).write(&[1]);
     goes_on
   }
@@ -99,7 +98,7 @@ impl Link {
     Ok(())
   }
 
-  /// Says a line. With no link it is gone, and so is the link of a daemon that takes none for so long: the widgets say all again that has no answer.
+  /// Says a line. With no link it is gone, as is the link of a daemon that takes none so long: the widgets say again what has no answer.
   pub(super) fn give(&mut self, line: &str) {
     if self.way.as_ref().is_some_and(|(gives, _)| gives.try_send(line.to_owned()).is_err()) {
       self.way = None;

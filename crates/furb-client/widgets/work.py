@@ -1,6 +1,6 @@
 # The programs of an agent.
 
-ROLLS, TAIL, WHOLE, SMALL = 7, 40, 400, 12  # the lines that show of a program that runs, an output, one he opened, and a change with no press
+ROLLS, TAIL, WHOLE, SMALL = 7, 40, 400, 12  # the lines that show of a program at work, an output, one he opened, and a change with no press
 OPTIONS = re.compile(r"""(?<=["')\d])(?:, (?:ok|show)=(?:\([^()\n]*\)|\w+(?:\([^()\n]*\))?))+(?=[,)])""")  # what serves its agent alone
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
@@ -482,7 +482,7 @@ def controls(name, runs_=()):
   if me.may != "command": return []
   if is_ending(name): return ENDS
   way, those = steered(name, runs_)
-  return [("  ", ""), (way, "faint", f"{way} {those}"), *stopping(f"stop {name}", ends_with(name))]
+  return [("  ", ""), (way, "faint", f"{way} {those}"), *stopping(f"stop {name}", ends_with(name)) * (not me.parts or name[:5] != "reply")]  # an app has that stop where he writes
 def thing_of(b, most=24):
   return ("the question" if helper(b)[:1] == "@" else name_of(helper(b))) if b.kind == "ask" else short(worded(b, most).partition(" ")[2], most)
 def under_it(name=""):
@@ -653,12 +653,13 @@ def spread(below, a):
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
 def reasons(why):
   """Why no reply comes, as pieces, in which each command that he can give is a press."""
-  return [(part_, "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
+  said = lambda to: to if not me.parts else "another model" if to == "/model" else (show("way", f"orders {to}") or [to])[0]
+  return [(said(part_), "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
   """Why no reply comes. What goes on by itself takes one row, with its reason where that fits, else a press opens it. What waits for him says it whole."""
   until, parts_, name = stuck.get("until"), [*reasons(short(stuck["why"], 600)), *(show("tries again", stuck) or [])], f"{a.key}|why"
-  orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name))
+  orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
   says_, open_, behind_ = f"furb tries again {at_or_in(until)}", bool(folds.get(name)), [x for each in orders_ for x in (("  ", ""), each)]
   first, fits_ = (f"{says_}, and nothing is lost", "warn"), lambda those: measured([first, *those, *stops_]) + 6 <= within()

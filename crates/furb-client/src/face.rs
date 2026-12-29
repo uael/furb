@@ -72,7 +72,7 @@ pub struct Page<'a> {
   pub rows: &'a [Row],
   pub wide: usize,
   pub high: usize,
-  /// These rows, in these columns, stood so many rows higher on the last page, or lower below 0: a face can move them before it seeks what changed.
+  /// These rows, in these columns, stood so many rows higher on the last page, or lower below 0: a face can move them first.
   pub rolls: (Range<usize>, Range<usize>, isize),
   /// What a glyph from [`CLUSTERS`] on stands for.
   pub signs: &'a Signs,

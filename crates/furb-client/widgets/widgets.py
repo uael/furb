@@ -97,7 +97,6 @@ def screen(below):
   return column(far(paged(show("top"))), far(paged(asked_above())) or "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
     far(paged(show("input"))), paged(middle_, lift=True), *air, told_ if middle_ else None, *floats, paged(show("foot")))
 
-# The first screen.
 
 def is_first():
   """Whether nobody spoke here yet, so the input stands in the middle. What he began to write at the foot keeps it there."""

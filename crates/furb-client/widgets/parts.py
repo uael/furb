@@ -82,17 +82,22 @@ def views_part():
       v.seen = those = v.all_()
       each, f = v.here(), v.field
       said |= {"sought": v.sought, "hint": v.hint, "empty": "".join(p[0] for p in v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
-      yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else ""] for i in those]
+      yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else "", i.app] for i in those]
     elif those := v.sections():
       head_ = v.head()
       said |= {"head": head_[2] if head_ and head_[0] == "t" else [], "sections": [key_ for key_, *_ in those]}
       yield from ((f"section {v.name} {key_}", [top_, nodes(rows)]) for key_, top_, rows in those)
     else: said["body"] = nodes([v.draw()])
     yield f"view {v.name}", said
+def as_name(name, what, *_):
+  """A name with its sign, the letters that match in its last part, and beside it its folder or what it is."""
+  sort = SORTS.get(what.partition(" ")[0], "")
+  folder_, _, last = name.rstrip("/").rpartition("/") if sort in ("file", "folder") else (what, "", name)
+  return [name, what, pieces([icon(sort) if sort else ("", "")] + [("/", "")] * (word()[0] == "/") + lettered(last, word()[1].rpartition("/")[2], "")), folder_]
 def draft_part():
   q, (does_, to) = asked_here(), aims()
   if draft.text != app.told.get(app.turn): app.turn = max(app.turn + 1, int(me.now * 99)); app.told[app.turn] = draft.text
-  yield "draft", {"n": app.n, "turn": app.turn, "text": draft.text, "at": draft.caret, "things": [[t[0], words_in(*t)] for t in draft.things], "python": draft.python, "hint": hinted(q, to), "does": does_, "names": [w[:2] for w in found()[:60]], "lit": lit_name()}
+  yield "draft", {"n": app.n, "turn": app.turn, "text": draft.text, "at": draft.caret, "things": [[t[0], words_in(*t)] for t in draft.things], "python": draft.python, "hint": hinted(q, to), "does": does_, "names": [as_name(*w) for w in found()[:60]], "lit": lit_name()}
 @draws("parts")
 def parts(below):
   """Tell the app what changed since the last frame. What is gone comes with nothing."""

@@ -100,7 +100,6 @@ def pastes(said):
   lo, hi = picked() or (draft.caret, draft.caret)
   change(lo, hi, " " * bool(lo and not draft.text[lo - 1].isspace()) + new + " " * (not draft.text[hi:hi + 1].isspace()))
 draws("left")(lambda below: whole() or "".join(past_.said[-1:]).removeprefix("/run "))  # what he wrote last
-# What comes back.
 
 def keeps(said):
   if said.strip(): past_.said = [*(p for p in past_.said[-60:] if p != said), said]
@@ -324,6 +323,7 @@ def _(name, said=None):
   for key_ in keys_: his(strikes, *(("type", " ") if waits_ and key_[0] in ("enter", "tab") else key_))
   if waits_: notice(f"furb is still looking for {waits_}, so {keyed(keys_[0][0])} did nothing" + ": press it again to send this as it is" * (keys_[0][0] == "enter"), "warn", of="order")
 
+SORTS = {"file": "file", "folder": "folder", "session": "agent"}
 @draws("list")
 def listed(below):
   """The names that fit, over the input, and below them what the chosen row cuts."""
@@ -337,8 +337,7 @@ def listed(below):
   lit_, (sign, low, _), room_ = lit_name(), word(), within() - 4
   at = max(lit_, 0) % len(got)
   sign = sign if sign in ("/", "$") else ""
-  kinds = {"file": "file", "folder": "folder", "session": "agent"}
-  sort = lambda about: kinds.get(about.partition(" ")[0], "")
+  sort = lambda about: SORTS.get(about.partition(" ")[0], "")
   lo = max(0, min(at - 3, len(got) - fit))
   long_ = sorted(len(w[0]) for w in got)  # the few longest of many names are cut, so that the words of all others have their room
   wide = min(long_[-1 if len(got) <= 8 or long_[-1] <= 24 else len(got) * 3 // 4] + 4, me.width // 2)
@@ -513,7 +512,6 @@ def _(rest_):
   elif marks: stands_at(q); choice.at, choice.by = n, draft.text
   else: answers(q, picks(q)[n]["value"])
 
-# What he does with it.
 
 def sends(took=False):
   """Enter does what aims() says. The one right behind one that ran a choice of the list was meant for that too."""
@@ -770,7 +768,6 @@ def quiet():
   if before(hand.missed): return [("no match in what you sent" if draft.text else "you haven't sent anything yet", "faint")]
   if rest(): return [(keyed("right"), "dim", "key right"), (" accept", "faint", "key right")]
   return [("draft saved  ", "faint", "aside"), (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
-# The foot.
 
 @draws("standing")
 def standing(below):
@@ -790,7 +787,8 @@ def standing(below):
     return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()
   if how == "asks": return [("Waiting", "dim"), ago(at), ("  for your answer", "dim")]
-  if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]  # why stands in the talk
+  if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]
+  if me.parts and not place.key: return []  # the talk itself says it, right above
   if how == "waits":
     if dry_in(view.talk): return [("Waiting", "warn"), ago(at)]
     runs_ = getattr(awaited(view.talk), "kind", "") == "bash"

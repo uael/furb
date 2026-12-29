@@ -45,7 +45,7 @@ struct Opened: View {
 }
 /// What holds for all windows: the notices of the Mac, and the keys and buttons that belong to none of what stands in one.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
-  /// What has or needs no notice any more, as what came where he looked.
+  /// What needs no notice any more.
   private static var told: Set<String> = []
   /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
   static func calls() {
@@ -94,7 +94,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     how.createsNewApplicationInstance = true; how.activates = NSApp.isActive; how.arguments = ["-ApplePersistenceIgnoreState", "YES"]
     NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { next, _ in if next != nil { DispatchQueue.main.async { NSApp.terminate(nil) } } }
   }
-  /// What he types while words are marked or the side has the keys goes to where he writes. The side buttons of a mouse go back and forward.
+  /// What he types while words are marked or the side has the keys goes to where he writes. The side buttons go back and forward.
   private static var held: [NSEvent] = []
   static func leads(_ event: NSEvent) -> NSEvent? {
     guard let page = Page.front, event.window === page.window else { return event }

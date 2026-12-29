@@ -8,7 +8,6 @@ def _(name):
   if (i := v.here()) and i.name == name and i.does and not (v.reads and i.below): i.does[0][2]()
 press("field", tip="click to choose it")(lambda n: holder().field and holder().takes(int(n)))
 
-# The sessions.
 
 def asks_at(id, *what, **more): show_view("Sessions", at=id); one("Sessions").asks(*what, **more)
 def renames(s):
@@ -108,7 +107,6 @@ def new_(name=""):
   begins(name)
 key("ctrl+n")(lambda: begins())
 
-# Where a new session works.
 
 def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not page())  # what furb or a kit told the agent alone is no row there
 def begins_in(folder):
@@ -137,7 +135,6 @@ def _(below, room_):
   if left_ >= min(6, len(own_)): those.insert(those[0][0] == "this machine", (short(own_, left_), "projects"))
   return [each for word_, name in those for each in (("  ", ""), (word_, "", f"view {name}"), (" ▾", "faint", f"view {name}"))]
 
-# What he sent before.
 
 class History(Sheet):
   title, empty, over, slash, hint, began = "Messages", "You haven't sent anything in this project yet", True, True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
@@ -176,7 +173,6 @@ def _():
   seen.pop(json.dumps(["sent", view.id, {"most": 500}]), None)  # the list of before lacks what he sent since
   show_view("History", sought=said, began=said)
 
-# The model.
 
 def model_now(named=None):
   """The model of the session, and how much it thinks. The name of a model can hold a slash itself."""
@@ -235,8 +231,9 @@ class Model(Finds):
     for m in those:
       if not self.sought.strip() and of_(m) != group:
         group = of_(m)
-        shared = set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
+        shared = () if me.parts else set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
+      if me.parts: made.append(self.in_app(m, now)); continue
       lit, name = m["name"] == at, m["name"].removeprefix(f"{(group or '').lower()}/")
       bar_ = self.bar(m, lit, now, room_ - len(name) - 2)
       wide = broad if len(name) + 2 <= broad else min(len(name) + 2, room_ - measured(bar_) - 2)
@@ -246,6 +243,11 @@ class Model(Finds):
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
       made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_ + " per million tokens at list price" * ("$" in told_)))
     return made + ways_ * (not self.sought.strip())
+  def in_app(self, m, now):
+    """Its row in an app, which has room for its whole name: its effort is a menu, and what makes it ready a button."""
+    to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m))
+    ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each or "default", "", f"model {m['name']} {each}"] for each in ("", *m["efforts"])], "picked": self.level(m, now) or "default"} if m["efforts"] else {}
+    return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == now[0]), "accent")], "", self.does(m, now), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
   def bar(self, m, lit, now, room_):
     """How much a model can think: while it is lit each level is a button."""
     if m.get("why") or not m["efforts"]: return []
@@ -312,7 +314,6 @@ class Returned(View):
     row_ = lambda s: text((name_of(s["id"]), ""), (f"  {short(unmarked((s.get('said') or {}).get('text', '')), 120)}", "dim"), lead=icon("done"), right=(f"  {clock(s['since'])}", "faint"), cut=True, on=f"goes {s['id']}")
     return column(plate(column(text(("While you were away", "bold"), (f"  {many(len(away.rows), 'session')} ended", "dim"), right=("esc", "faint", "key esc")), *[row_(s) for s in away.rows[:fit]], text((f"{len(away.rows) - fit} more", "dim"), on="view sessions") if len(away.rows) > fit else None), "quiet", edge="bar", style="dim"), "")
 
-# All that he can do.
 
 HELP = """Write
 enter|Send, or answer the question above

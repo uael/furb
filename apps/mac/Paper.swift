@@ -9,7 +9,6 @@ extension NSView { func settles() { layoutSubtreeIfNeeded() } }
 extension NSScrollView {
   var inner: NSView { documentView! }
   var whole: CGSize { inner.frame.size }
-  /// What of its page no bar covers.
   var sight: NSRect { let all = contentView.bounds, off = contentInsets; return NSRect(x: all.minX + off.left, y: all.minY + off.top, width: all.width - off.left - off.right, height: all.height - off.top - off.bottom) }
   func moves(_ x: CGFloat, _ y: CGFloat) { let clip = contentView; clip.scroll(to: clip.constrainBoundsRect(clip.bounds.offsetBy(dx: x, dy: y)).origin); reflectScrolledClipView(clip) }
 }
@@ -58,11 +57,10 @@ final class Paper: NSTextView, NSTextViewDelegate {
     room.size = NSSize(width: own, height: .greatestFiniteMagnitude)
     lays.ensureLayout(for: room)
     let need = CGSize(width: own + beside, height: ceil(lays.usedRect(for: room).height))
-    room.size = frame.width > beside ? NSSize(width: frame.width - beside, height: had.height) : had  // it was only asked, and stands as wide as before
+    room.size = frame.width > beside ? NSSize(width: frame.width - beside, height: had.height) : had  // only asked, it stays as wide
     sizes[wide] = need
     return need
   }
-  /// How large its words are in each width for which that was asked.
   var sizes: [CGFloat: CGSize] = [:]
 
   override func draw(_ dirty: NSRect) {

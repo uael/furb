@@ -84,7 +84,10 @@ class Config(Values):
       if group_(k) != of: of = group_(k); made.append(item("", [cell(title_of(of), wide + 2, "bold fills"), ("off" * (not (me.kits.get(of) or {}).get("on", True)), "faint")]))
       those_ = [*map(told, value)] if isinstance(value, list) else []
       said = "not saved" if waits_ else str(len(value)) if value and one_of(k) == "table" else next((w for n in range(len(those_), 0, -1) if len(w := some_of(those_, n)) < room_ or n < 2), in_words(k, value))
-      made.append(item(k["key"], [cell(short(name, wide - 1), wide, "fills"), (ended_(said, room_), "warn" if waits_ else "accent" if k.get("file") else "")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}"))
+      ways_ = k["type"].split(" or ")
+      app_ = {} if not me.parts or not ways_[1:] else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)}
+      says_ = f"{k['about']}\n{k['key']}   {k['type']}, default {in_words(k, k['default'])}" if self.deep else k["about"].partition(". ")[0]
+      made.append(item(k["key"], [cell(short(name, wide - 1), wide, "fills"), (ended_(said, room_) * (not app_), "warn" if waits_ else "accent" if k.get("file") else "")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
     return made
   def told(self, k):
     file, wide = k.get("file"), within() - 6
@@ -100,6 +103,10 @@ class Config(Values):
       show_view("Form")
       if not drafted(k): one("Form").adds()
     else: self.asks_for(name, k, k["type"], k["value"], lambda value: sets(k, value))
+@press("sets")
+def _(to):
+  name, _, value = to.partition(" ")
+  sets(next(k for k in settings_() if k["key"] == name), value)
 @command
 def config_(words_: "setting" = ""):
   """Change a setting, or see what each one does."""
