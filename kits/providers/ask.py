@@ -28,12 +28,13 @@ MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, an
 
 
 def brings(settings):
-  """What other kits bring. Of two for one service the last counts, as for furb."""
+  """The settings, once what other kits bring is known. Of two for one service the last counts, as for furb."""
   for one in settings.get("makers") or (): BROUGHT[os.path.basename(one["path"])[:-3]] = one
   for one in settings.get("accounts") or (): one.setdefault("of", one["name"])
+  return settings
 
 
-def bare(service): return any("/" not in name for name in BROUGHT.get(service, {"models": ()})["models"])
+def whole(service, name): return name if any("/" not in one for one in BROUGHT.get(service, {"models": ()})["models"]) else "%s/%s" % (service, name)
 
 
 def named(model):
@@ -76,6 +77,17 @@ def ways(models, settings):
       yield types.SimpleNamespace(rank=rank, model=model, service=service, name=name, effort=effort, account=account, maker=maker(service), without=set(), unseen={})
 
 
+def instead(ask, asked):
+  """Who gives one reply for a model that a safety check stopped twice: those that he named, else of each maker the dearest model that is no dearer, that of another maker first. What is billed by use he names himself."""
+  settings, names, size = ask["settings"], ask["settings"]["fallback"], len(str(ask["history"])) / 2.3  # letters for a token, at the least
+  if not settings.get("steps_in"): return []
+  own, cost = listed(asked.service).get(asked.name) or {}, lambda one: (one.get("price") or [0, 0])[1]
+  for service in () if names else sorted(serving(settings), key=asked.service.__eq__):
+    fit = sorted((cost(one), whole(service, name) + ("/" + asked.effort if asked.effort in (one.get("efforts") or ()) else "")) for name, one in listed(service).items() if maker(service) is not openai and one.get("model", name) != own.get("model", asked.name) and size <= (one.get("reads") or size) and cost(one) <= (cost(own) or 1e9))
+    names = names + [name for _, name in fit[-1:]]
+  return [one for one in ways([asked.model, *names], settings) if one.rank and one.account.ready(one.name, 60) and (settings["fallback"] or "key" not in one.account.given or "key" in asked.account.given)]
+
+
 def turns(history):
   """The past as [what the model wrote, what it read then], a pair for each row `turn`. What a cut left of its programs stands behind all that it begins with."""
   made, words, read = [], {}, []
@@ -114,7 +126,7 @@ class Try:
     self.shared = self.places[-2:-1] or self.marked  # what others begin with too: forks all but the last turn
     warm = self.warm()
     self.model = warm.get("model") if warm.get("account") == self.account.name else None  # its whole name while the cache lasts, since a newer one behind a short name reads none of it
-    self.used, self.thought, self.kept, self.since, self.heard, self.first, self.shown, self.stop = {}, [], 0, time.time(), False, None, set(), lambda: None
+    self.used, self.thought, self.kept, self.since, self.first, self.shown, self.stop = {}, [], 0, time.time(), None, set(), lambda: None
     self.blind = stands("unseen", "%s %s" % (way.service, way.name))
     self.unseen = dict(load(self.blind), **way.unseen)
     self.read, self.pictures, self.left, total, most = self.since, {}, {}, 0, 20 << 20
@@ -185,8 +197,7 @@ class Try:
     """Whether an image was refused. The last ones go no more to this model, since it took those before. After one more refusal none goes."""
     names = [name for name in named_in(self.turns[-1:]) if name in self.pictures] or [*self.pictures]
     if not names or not re.search("image", why, re.I): return False
-    self.way.unseen.update(dict.fromkeys(names, why))
-    with changes(self.blind, {}) as known: known.update(self.way.unseen)
+    with changes(self.blind, self.way.unseen) as known: known.update(dict.fromkeys(names, why))
     tells("%s does not see %s: %s" % (self.name, ", ".join(names), why))
     return True
 
@@ -194,17 +205,16 @@ class Try:
     """The line `used`."""
     one, known, used = listed(self.way.service).get(self.name) or {}, self.account.known(), dict(dict.fromkeys(("read", "written", "new", "out"), 0), **self.used)
     was, price = one.get("model"), one.get("price")
-    usd = used.pop("usd", None)
-    if usd is None and price and None not in price: usd = (worth(used, price) + self.kept * price[0]) / 1e6
+    if used.get("usd") is None: used["usd"] = (worth(used, price) + self.kept * price[0]) / 1e6 if price and None not in price else None
     who = known.get("who")
     keeps = self.maker.KEEPS
-    return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, usd=usd, plan="key" not in self.account.given and (self.maker is not openai or self.way.service == "local") and not known.get("billed"),
+    return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, plan="key" not in self.account.given and (self.maker is not openai or self.way.service == "local") and not known.get("billed"),
       by=self.account.name + (" (%s)" % who if who else ""), model=used.get("model") or self.name, was=was if used.get("model", was) != was else None, reads=used.get("reads") or one.get("reads"), limits=known.get("limits") or {})
 
 
 class Program:
   """The reply by whole lines, with no fence around it. It is over before what a model can only make up."""
-  def __init__(self): self.text, self.rest, self.words, self.fenced, self.begun, self.over = "", "", [], False, False, ""
+  def __init__(self, head=""): self.head, self.text, self.rest, self.words, self.fenced, self.begun, self.over = head, "", "", [], False, False, ""
 
   def add(self, words, last=False):
     self.rest += words
@@ -236,6 +246,7 @@ class Program:
       self.over = "fence" if fence else "made up"
       if fence: return
       line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.text else "raise Refused('This reply began with a result, which the world alone gives: write a program')\n"
+    if not self.text: line = self.head + line
     self.text += line
     say(text=line)
     if self.text.count("\n") % 40 == 0 and re.search(r"(.{20,400}?)\1{15}\Z", self.text[-7000:], re.S):
@@ -300,21 +311,14 @@ def patient(t):
 
 def listen(t, program):
   """Say one reply as it comes, or raise why it did not."""
-  ended, over = False, threading.Event()
-
-  def ends():
-    tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
-    say(used=t.cost())
-    t.kept = 0  # told, so the next reply tells only what comes later
-    say(done="")
-    threading.Timer(5, t.stop).start()  # only its last words are still to come
+  over = threading.Event()
   try:
     for line in patient(t):
       try: event = json.loads(line)
       except ValueError: raise Fault("cut", "a part of the reply was lost")
       for what, value in t.maker.hear(t, event):
         t.spoke = time.time()
-        if ended: break
+        if over.is_set(): break
         if what == "text":
           tells("")
           t.stall = min(t.stall, 2 * t.settings["quiet"])
@@ -322,22 +326,24 @@ def listen(t, program):
         elif what == "thinks": say(thinks=value)
         elif what == "thought": t.thought.append(value)
         elif what == "used":
-          t.used.update(value)
+          begins, t.used = not t.used, dict(t.used, **value)
           say(used=t.cost())
-          if not t.heard:
-            t.heard = True
+          if begins:
             tidy(lambda: t.account.answers(t.since, t.name), t.shares)
             tells("")
             if t.maker.KEEPS and t.settings["keep"]: threading.Thread(target=keeps, args=(t, None, over), daemon=True).start()
         elif what == "end": program.add("", last=True)
         if what == "end" or program.over == "made up":
-          ended = True
           over.set()
-          ends()
+          tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
+          say(used=t.cost())
+          t.kept = 0  # told, so the next reply tells only what comes later
+          say(done="")
+          threading.Timer(5, t.stop).start()  # only its last words are still to come
       if program.over == "made up": return
-    if not ended: raise Fault("cut", "the reply broke off")
+    if not over.is_set(): raise Fault("cut", "the reply broke off")
   except Exception:
-    if not ended: raise
+    if not over.is_set(): raise
   finally:
     over.set()
     if t.first: t.first.close()
@@ -346,12 +352,10 @@ def listen(t, program):
 def keeps(t, left, over):
   """Read the past again just before its maker lets go of it: while a reply is written, and `left` times after it, until the agent asks anew."""
   agent = stands("agents", t.agent)
-  while left != 0:
-    while True:  # it looks before each read, however long the last one took
-      if over.is_set() or load(agent).get("ask") != START: return
-      if time.time() >= t.read + t.maker.KEEPS - 50: break
+  while left != 0 and not over.is_set() and load(agent).get("ask") == START and time.time() <= t.read + t.maker.KEEPS:  # the machine slept
+    if time.time() < t.read + t.maker.KEEPS - 50:
       time.sleep(min(1, t.maker.KEEPS / 50))
-    if time.time() > t.read + t.maker.KEEPS: return  # the machine slept
+      continue  # it looks before each read, however long the last one took
     left, again, at = left and left - 1, copy.copy(t), time.time()
     try: used = next(value for line in patient(again) for what, value in t.maker.hear(again, json.loads(line)) if what == "used")
     except (StopIteration, ValueError, Fault, *LOST) as no: return print("note: the past was not kept: %s" % no, file=sys.stderr)
@@ -400,27 +404,27 @@ def pick(all_, settings, ask, soonest):
 
 def main():
   with open("ask.json") as file: ask = json.load(file)
-  settings, agent = ask["settings"], stands("agents", ask["agent"])
-  brings(settings)
-  with changes(agent, {}) as known: kept, known["ask"] = known.pop("kept", 0), START
-  all_, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10
+  settings, agent = brings(ask["settings"]), stands("agents", ask["agent"])
+  with changes(agent, {}) as known: kept, known["ask"], (stops, why) = known.pop("kept", 0), START, known.pop("stops", (0, ""))
+  own, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10
   tells("")  # furb begins one with no line anew for ever, so this comes before what costs
+  all_ = stops > 1 and own and instead(ask, own[0]) or own
   while True:
-    way, soonest = pick(all_, settings, ask, soonest), 60
+    way, soonest = pick(all_, settings, ask, soonest) or pick(own, settings, ask, soonest), 60
     if not way:
       # With no `until` he has to act, so his command stands first
-      till = lambda: [one.account.ends(one.name) for one in all_]
+      till = lambda: [one.account.ends(one.name) for one in own]
       were = till()
       ends, whys, does = [end for end in were if end > time.time()], {}, ""
-      for one in all_:
+      for one in own:
         why = one.account.out[2] or one.account.known().get("why") or "not signed in"
         his, why = "" if one.account.ends(one.name) > time.time() else helps(one.account, why), re.split("[.,] /login", why)[0]
         whys.setdefault(why + (", " + his if his and ends else ""), {})[one.account.name], does = 1, does or his + ". "
       why = "; ".join(so(why, *names) for why, names in whys.items()) or ("/login. No account" if named(ask["model"])[1] else "/kits. No kit that is on") + " answers for " + ask["model"]
-      wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in all_), **{"down": round(min(ends) / 600) * 600} if ends else {})
+      wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in own), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
-    program, t = Program(), Try(ask, way)
+    program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank else ""), Try(ask, way)
     t.at = here()
     try:
       if t.waits(): continue  # its past is in the cache now, of the account that asked first
@@ -438,11 +442,15 @@ def main():
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
-    if program.text or no.kind in FINAL:
-      others = [one for one in all_ if one.rank > way.rank]
-      if no.kind == "refused" and not program.text and others:  # a model that he named replies once
-        all_ = others
+    if no.kind == "refused":  # once more by the same one, since the reason in the past helps 9 of 10, then once by another
+      stops, why = stops + 1, " ".join(str(no).split())
+      others = [one for one in instead(ask, own[0]) if one.rank > way.rank] if stops > 1 else []
+      if others and not program.text:
+        all_, lost = others, ""
         continue
+      with changes(agent, {}) as known: known["stops"] = stops, why
+      if others: no.kind = "cut"  # what ran stays, and the next reply is of the other one
+    if program.text or no.kind in FINAL:
       say(used=t.cost())
       return say(done="%s: %s%s" % (no.kind if no.kind in FINAL else "cut", no, FINAL.get(no.kind, "")))
     if no.kind in ("limit", "person", "shut"): continue
@@ -468,8 +476,7 @@ def sweep():
 
 def models():
   """Print which models there are, who would answer for each, and what is known of each account."""
-  settings, told, rows = json.load(sys.stdin)["settings"], {}, []
-  brings(settings)
+  settings, told, rows = brings(json.load(sys.stdin)["settings"]), {}, []
 
   def look(service):
     own, all_ = accounts(service, settings), {}
@@ -489,7 +496,7 @@ def models():
       if no and not re.search(r"(^| )/[a-z]", no): no = "%s. %s" % (no.rstrip("."), helps(account, no))
       rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "said": known.get("said"), "until": end if end > time.time() else None, "limits": limits})
     for name, one in (all_ or own and listed(service) or {}).items():
-      full = name if bare(service) else "%s/%s" % (service, name)
+      full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it
       able = [account for account in own if account.ready(name, 1e9)]
       told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price")}, "efforts": one.get("efforts") or [], "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
@@ -506,8 +513,7 @@ def models():
 
 def login(service, name=""):
   """Sign in, or take a key, and say what the settings hold then. -NAME signs out: a row that is off holds its place against this machine's own."""
-  settings = json.loads(sys.stdin.readline())["settings"]
-  brings(settings)
+  settings = brings(json.loads(sys.stdin.readline())["settings"])
   own = [dict(one.given, of=service) for one in accounts(service, settings)]
   out, name = name[:1] == "-", name.lstrip("-") or (own[0]["name"] if own else service)
   others = [one for one in settings["accounts"] if one["of"] != service or one.get("off") and one["name"] != name]

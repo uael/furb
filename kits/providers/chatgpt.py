@@ -19,9 +19,10 @@ def accounts(service, settings):
   return [{"name": "codex", "login": {"file": mine if os.path.exists(mine) or not os.path.exists(os.path.expanduser(THEIRS)) else THEIRS}}]
 
 
-def claims(token):
-  part = token.split(".")[1]
-  return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+def claims(token): return json.loads(base64.urlsafe_b64decode(token.split(".")[1] + "=="))  # what is too much of `=` is passed over
+
+
+def whose(token): return claims(token)["https://api.openai.com/auth"]["chatgpt_account_id"]
 
 
 def signed(path):
@@ -29,7 +30,7 @@ def signed(path):
   held = load(path)
   try:
     access = held["tokens"]["access_token"]
-    return {"access": access, "expires": claims(access)["exp"] * 1000, "account": claims(access)["https://api.openai.com/auth"]["chatgpt_account_id"]}
+    return {"access": access, "expires": claims(access)["exp"] * 1000, "account": whose(access)}
   except (KeyError, IndexError, TypeError, ValueError): return held if "access" in held else {}
 
 
@@ -61,7 +62,7 @@ def trades(path, client=None, nonce="", **fields):
       file.flush()
       os.fsync(file.fileno())
       with urllib.request.urlopen(urllib.request.Request(AUTH + url, urllib.parse.urlencode(dict(fields, **more)).encode()), timeout=20) as answer: new = json.load(answer)
-      held = {"access": new["access_token"], "refresh": new.get("refresh_token") or fields.get("refresh_token"), "expires": int(time.time() + new["expires_in"]) * 1000, **({"client": client} if client else {"account": claims(new["access_token"])["https://api.openai.com/auth"]["chatgpt_account_id"]})}
+      held = {"access": new["access_token"], "refresh": new.get("refresh_token") or fields.get("refresh_token"), "expires": int(time.time() + new["expires_in"]) * 1000, **({"client": client} if client else {"account": whose(new["access_token"])})}
       if nonce:  # OpenAI itself gave it by TLS, which stands for its signature: OpenID Connect Core, 3.1.3.7
         said = claims(new["id_token"])
         if [said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or said["aud"] not in (client, [client]): raise Fault("refused", "that sign-in was not for furb")

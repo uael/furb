@@ -32,12 +32,11 @@ def comments(path, line):
   """Make a setting that counts as not there into a comment, with all of its lines."""
   if os.path.basename(path) != "furb.toml": raise ValueError(path + " holds no settings")
   with open(path, encoding="utf-8") as file: rows = file.read().split("\n")
-  n, depth = line - 1, 0
-  while n < len(rows):
+  depth = 0
+  for n in range(line - 1, len(rows)):
     bare = re.sub(r'"(?:\\.|[^"\\])*"|\'[^\']*\'|#.*', "", rows[n])
     if not (n == line - 1 and bare.lstrip()[:1] == "["): depth += len(re.findall(r"[\[{]", bare)) - len(re.findall(r"[\]}]", bare))
     rows[n] = "# " + rows[n]
-    n += 1
     if depth <= 0: break
   with open(path, "w", encoding="utf-8") as file: file.write("\n".join(rows))
 

@@ -21,7 +21,6 @@ def _plain(content):
 def _those(row, kind):
   content = _part(row, "attachment").get("prompt") or _part(row, "message").get("content")
   return [one for one in content if isinstance(one, dict) and one.get("type") == kind] if isinstance(content, list) else []
-def _results(row): return _those(row, "tool_result")
 
 def _his(row):
   """What the person said by this row. A program writes most rows of the type user."""
@@ -30,9 +29,9 @@ def _his(row):
     his = one.get("type") == "queued_command" and one.get("commandMode", "prompt") == "prompt" and not one.get("isMeta") and _part(one, "origin").get("kind", "human") == "human"
     return _plain(one.get("prompt")) if his else ""
   if row.get("type") != "user" or row.get("isCompactSummary"): return ""
-  if _results(row):
+  if _those(row, "tool_result"):
     if answers := _part(row.get("toolUseResult"), "answers"): return "\n".join("%s\n→ %s" % (asked, ", ".join(map(str, said)) if isinstance(said, list) else said) for asked, said in answers.items())
-    return "\n".join(filter(None, (_plain(one.get("content")).partition("the user said:")[2].strip() for one in _results(row) if one.get("is_error"))))
+    return "\n".join(filter(None, (_plain(one.get("content")).partition("the user said:")[2].strip() for one in _those(row, "tool_result") if one.get("is_error"))))
   if row.get("isMeta") or _part(row, "origin").get("kind", "human") != "human" or row.get("promptSource") == "system" or row.get("turnOrigin") in ("peer", "task_notification", "scheduled"): return ""
   text = _plain(_part(row, "message").get("content")).strip()
   if text.startswith("<command-"):
@@ -72,7 +71,7 @@ def _way(path):
       id = row.get("uuid")
       if not id or id in rows or row.get("isSidechain") or row.get("type") not in ("user", "assistant", "system", "attachment"): continue
       reply = row["type"] == "assistant" and _part(row, "message").get("id")
-      rows[id] = here, row.get("parentUuid") or row.get("logicalParentUuid"), reply, bool(_results(row)) and row.get("sourceToolAssistantUUID", ""), len(order)
+      rows[id] = here, row.get("parentUuid") or row.get("logicalParentUuid"), reply, bool(_those(row, "tool_result")) and row.get("sourceToolAssistantUUID", ""), len(order)
       order.append(id)
   on, id = set(), order[-1] if order else None
   while id and id not in on:
@@ -103,9 +102,8 @@ def _turns(path):
           calls[one.get("id")] = turns[-1]
           if name == "ExitPlanMode" and given.get("plan"): adds(row, "agent", "Plan:\n%s" % given["plan"])
         continue
-      for one in _results(row):
-        if not (turn := calls.get(one.get("tool_use_id"))): continue
-        turn.update(output=_plain(one.get("content")), failed=bool(one.get("is_error")))
+      for one in _those(row, "tool_result"):
+        if turn := calls.get(one.get("tool_use_id")): turn.update(output=_plain(one.get("content")), failed=bool(one.get("is_error")))
       if row.get("isCompactSummary"): adds(row, "summary", _plain(content))
       said = _his(row)
       if row["type"] == "attachment":

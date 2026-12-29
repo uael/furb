@@ -34,7 +34,13 @@ about = "Earliest reset: first an account with an hourly limit, then the one who
 title = "Fallback models"
 type = "list of models"
 default = []
-about = "Used when every account of a model is at its limit, or when a safety check stops a reply. Your own model comes back by itself. If you set none, the work waits"
+about = "Used when every account of a model is at its limit. Your own model comes back by itself. If you set none, the work waits"
+
+[settings.steps_in]
+title = "Let another model step in after a safety check"
+type = "yes or no"
+default = true
+about = "Stopped twice, a reply comes once from a fallback model, or from another one at no extra cost. It reads the whole session"
 
 [settings.keep]
 title = "Keep the cache warm while idle"

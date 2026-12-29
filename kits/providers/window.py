@@ -15,6 +15,9 @@ def ways(begins):
 @draws("no model")
 def _(below): return [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))]
 
+@draws("went on")
+def _(below, a, b): return (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1]
+
 class Accounts(Sheet):
   title, empty, doing = "Accounts, used in this order", "No account yet", None  # doing: the sign-in that runs
   def rows(self):

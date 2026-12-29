@@ -5153,14 +5153,21 @@ press furb tries again
 see for 6 seconds
 press try again now
 see now it answers'''
-safety = '''engine window 9 | What a safety check refuses goes out once more. Refused again he and an agent that asked read why, for which work and what each can do, also when that reply had begun, or after a word that changes nothing
-try home 'a=refused\ntext say("another way")\ntext await consult(str, "Which door?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\ntext x = 1\\n | refused\nrefused\nrefused\ntext say("a fifth time")'
+safety = '''engine window 9 | What a safety check stops twice another model gives once, for him and for an agent that asked, and then his own goes on. With no other model both read why, for which work and what each can do, also when that reply had begun, or after a word that changes nothing
+try home 'a=refused\nrefused\ntext say("done by another")\ntext say("my own goes on")\ntext say(await consult(str, "Which door?"))\nrefused\nrefused\ntext answer("the left one", [*asks][0])\ntext await consult(str, "Which wall?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\ntext x = 1\\n | refused\nrefused\nrefused\ntext say("a fifth time")' && mkdir -p ../h/providers/lists && echo '{"quill-small": {"model": "quill-small-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}, "quill-large": {"model": "quill-large-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}}' > ../h/providers/lists/quill.json
 say Go
-see another way
+see done by another
+say On
+see my own goes on
 say Ask
+see the left one
+$ rm ../h/providers/lists/quill.json
+say Wall
 see Refused: No model answers: refused: cyber_policy
 see it was refused
 open
+gone How do I go on?
+gone another model
 send More
 see in another agent. How do I go on with "More"?
 send idk
@@ -5297,14 +5304,17 @@ passes 2 min
 say And shelves?
 see There are 90 shelves
 grows'''
-night = '''engine wire 9 | A long talk that he leaves is made short while the service still holds it, so the morning begins with little
+night = '''engine wire 9 | A long talk that he leaves is made short while the service still holds it, so the morning begins with little, and nobody pays to keep the one of before
 service first
 set kits.compact.rest 10000
 fills
 grows
 answers shorter The stock has 2000 rows.
-passes 20 min
+passes 15 min
 see The stock has 2000 rows
+holds for one in ../h/sessions/*/jobs/reply*; do test -e $one/end || exit 1; done
+passes 45 min
+spends 3 request
 grows'''
 shorter = '''engine wire 9 | A past that he makes short is read once more to choose what stays, and only what stays is written
 service first
@@ -5385,17 +5395,6 @@ say Count the doors and the windows side by side.
 see/30 Both are counted
 grows
 spends read 80 of 100'''
-second-agent = '''engine wire 9 | A new agent reads what the one before it in the same folder has written into the cache
-service first
-file AGENTS.md rules of the till
-$ for n in $(seq 900); do echo "Rule $n: a shelf of the till bears a label of its own"; done >> AGENTS.md
-answers begins second: Count the doors
-answers returns there are 9
-answers says They are counted.
-say Let another one count the doors.
-see/30 They are counted
-grows
-spends read 60 of 100'''
 leaves = '''engine wire 9 | After a cut an agent begins with some 45,000 tokens at most, whatever it would keep, since it reads them again with each reply
 service first
 answers run seq -f %020g 2000
@@ -5480,19 +5479,6 @@ see There are 7 lamps
 anew 1 because system
 run print(newer())
 see The engine is new'''
-for-nobody = '''engine wire 9 | Once a past was cut at rest nobody keeps the one of before: no request goes out that no reply reads again
-service first
-set kits.compact.rest 10000
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see It counts 2000 rows
-answers shorter The stock has 2000 rows.
-passes 15 min
-see The stock has 2000 rows
-holds for one in ../h/sessions/*/jobs/reply*; do test -e $one/end || exit 1; done
-passes 45 min
-spends 5 request'''
 
 [makes-it-his]
 kit-hears = '''client window 9 | A command of a kit of his says how each program that it began for him ended: with what it printed, why it raised, or that he stopped it

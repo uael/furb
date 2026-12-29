@@ -136,10 +136,10 @@ def hear(t, event):
     if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
     elif t.calls and not t.opened: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"
     if t.details: yield "thought", {"id": t.id, "details": t.details}
-    yield "used", dict(spent(t.counts, "prompt_tokens", "completion_tokens"), **{"usd": t.counts["cost"]} if t.counts.get("cost") is not None else {})
+    yield "used", dict(spent(t.counts, "prompt_tokens", "completion_tokens"), usd=t.counts.get("cost"))
     yield "end", None
     return
-  if not t.heard: yield "used", {"model": event.get("model") or t.name}
+  if not t.used: yield "used", {"model": event.get("model") or t.name}
   t.counts = event.get("usage") or t.counts
   for choice in event.get("choices") or []:
     delta, t.why = choice.get("delta") or {}, choice.get("finish_reason") or t.why

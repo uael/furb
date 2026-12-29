@@ -240,7 +240,7 @@ def here_(most=5):
   for at in clones():
     try: was[at] = json.loads((at / ".git/furb.json").read_text())
     except (OSError, ValueError): was[at] = {"at": 0, "row": {"name": at.name}}
-  rows, rest, until = {at: dict(one["row"], late=True) for at, one in was.items()}, sorted(was, key=lambda at: -was[at]["at"]), time.time() + most
+  rows, rest, until = {at: dict(one["row"], late=True) for at, one in was.items()}, iter(sorted(was, key=lambda at: -was[at]["at"])[::-1]), time.time() + most
   def asks(at):
     one, now = was[at], touched(at)
     old = time.time() - one["at"] > 600
@@ -257,10 +257,7 @@ def here_(most=5):
     keeps(touched=now, row=row)
     return row
   def goes_on():
-    with contextlib.suppress(IndexError):
-      while True:
-        at = rest.pop()
-        rows[at] = asks(at)
+    for at in rest: rows[at] = asks(at)
   threads = [threading.Thread(target=goes_on, daemon=True) for _ in range(8)]
   for one in threads: one.start()
   for one in threads: one.join(max(0, until - time.time()))

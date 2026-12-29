@@ -413,6 +413,24 @@ def all_out(world):
 
 
 @play()
+def steps_in(world):
+  """A reply that a safety check stops twice in a row another model gives once, also when words of it ran, and nobody pays for it by use. Then the one before goes on. He can turn it off."""
+  w = world(a="text x\\n\nrefused\nrefused\ntext y\\n\ntext z\\n\nrefused\ntext p\\n | refused\ntext q\\n\nrefused\nrefused\nrefused")
+  w.settings["accounts"] += home(w.at, "anthropic", {"b": ""}, service(w.at))["accounts"]
+  small, large = SMALL[w.of]
+  for name, those in (w.of, {small: {}, large: {}}), ("anthropic", {"claude-haiku-5-5": {}}): save("%s/home/providers/lists/%s.json" % (w.at, name), those)
+  w.settings["steps_in"] = True
+  w.done()
+  for before, text in ("refused", "y"), ("cut", "q"):
+    w.ask().done("refused")
+    if before == "cut": w.ask().done("cut")
+    one = w.done()
+    holds(one.text.startswith("# %s gives this one reply, since %s was stopped twice: a safety check" % (large, small)) and one.text.endswith(" stopped it\n%s\n" % text) and large in one.last("used")["model"], one.rows)
+    if text == "y": holds(small in w.done().last("used")["model"], "it did not come back")
+  for _ in range(3): w.ask(steps_in=False).done("refused")
+
+
+@play()
 def fallback(world):
   """Another model goes on at a limit, also that of another maker, and the one before comes back by itself."""
   w = world(a="limit 6 of this model")
@@ -849,20 +867,21 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "down": [('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
     "hangs.desk": [(" or told and here() != t.at", "")],
     "hangs": [('tells("")  #', "0  #"), ("came + quiet: told", "t.spoke + quiet: told"),
-      ("if time.time() >= end or", "if time.time() >= end and not t.heard or"), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
+      ("if time.time() >= end or", "if time.time() >= end and not t.used or"), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
-    "unseen": [("known.update(self.way.unseen)", "pass"), (" or [*self.pictures]\n", "\n"),
+    "unseen": [("known.update(dict.fromkeys(names, why))", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not'),
       ("if name in self.unseen: self", "if False: self")],
     "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place")],
     "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
-    "keeps": [("if time.time() > t.read + t.maker.KEEPS: return", "if False: return"), ("left and left - 1", "left - 1 if left else 0"),
+    "keeps": [(" and time.time() <= t.read + t.maker.KEEPS:", ":"), ("left and left - 1", "left - 1 if left else 0"),
       ("""if t.maker.KEEPS and t.settings["keep"]: threading""", "if False: threading"), ("      t.shown = set()", "      pass"),
-      ('if over.is_set() or load(agent).get("ask") != START: return', "pass"),
-      ("    while True:  #", "    while time.time() < t.read + t.maker.KEEPS - 50:  #"),
+      (' and not over.is_set() and load(agent).get("ask") == START', ""),
+      ('not over.is_set() and load(agent).get("ask") == START', '(time.time() >= t.read + t.maker.KEEPS - 50 or not over.is_set() and load(agent).get("ask") == START)'),
       ("t.kept = 0  #", "pass  #")],
     "fallback": [("digest(4, way.service, way.name, ", "digest(4, way.service, ")],
+    "steps_in": [("if stops > 1 else []", "if stops else []"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('"key" not in one.account.given or', "True or"), ('if not settings.get("steps_in")', "if False")],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
       ("named_in(self.turns[:n])", "()"), ('if kept.get("beside") == self.beside(n, *more) and', 'if False and')],
     "newer": [('self.model = warm.get("model") if', "self.model = None if"), ("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)")],

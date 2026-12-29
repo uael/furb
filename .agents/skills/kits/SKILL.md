@@ -16,8 +16,6 @@ KIT="uv run -q --no-project -p 3.14 python -B check/kit.py"
 $KIT .agents/skills/kits/green "print(await green('test ! -e b')); say('kept')" "say('done'); await write('b', 'x')" 'forget()' '/green("ls", keep=False)'   # all that the agent reads, step by step
 ```
 
-Play yours so after each change, and read each line as an agent that knows nothing else.
-
 ## 1. Is it a kit?
 
 Ask: does furb still work without it? Then it is a kit, however useful it is.
@@ -65,15 +63,15 @@ async def green(command: str, keep: bool = True) -> str:
 - The text in `COMMANDS` says in a few words what a verb does to people, since the docstring is for a model.
 - A verb whose argument is code is no command of a person, so `green` stands in no `COMMANDS`: one typed plain words behind the command `goal`, and they ran in the shell. Let a `@command` in `window.py` send them by `send("say", text=..)`, and the agent names the code, as `goal` in the kit `tasks`. Only `/sh` takes code, since to run it is all that it says.
 - A name says what the verb does to a person who read no guide, as `drop_wish` and `pr_threads`, since names of all kits stand in one list and one program: `drop` or `account` says neither of what nor whose. A command of the window with the same name goes first, in silence: `git grep -nE 'def NAME_?\(' crates/furb-client/widgets`. When you change a name, look for the old word alone in quotes too, since a line can be put together, as `"/" + what`. Who types an older word of furb itself is led by `OLDER` in `crates/furb-client/widgets/input.py`.
-- Each name with no `_` in front is a verb beside those of all kits, and `design-kits` says which of two with one name stays. So `def _runs(...)` for what is yours alone, and a verb without a docstring for what only another kit or a command calls.
+- `design-kits` says which of two verbs with one name stays. One that only another kit or a command calls has no docstring.
 - A verb with nothing given is a look: it says what stands, what is used of it and the words that change or end it. People type the name alone to see where they are. Only a value that somebody wrote ends a thing, and `None` stands for what he left out.
 - What a verb returns is told to the person who typed it, so a `say()` of the same words beside it tells him twice. Say it only when a hook ends the thing by itself.
-- An agent seldom prints what a verb returned. What it needs at a later step, such as the call that comes next, goes by `tell(name, text)`.
+- An agent seldom prints what a verb returned: what it needs later, such as the next call, goes by `tell(name, text)`.
 - What cannot be done raises `Refused` before the verb has changed anything, with the call that works and the real names in it: `` `cargo tset` is not kept. Kept true, …: `cargo test` holds ``. `False` or "nothing found" is read as done. It is one line, since a person sees only the last one.
 - First seek a way in which nobody has to be asked, such as one that can be taken back: the kit `guard` asked before a folder went and was turned off after one evening, so now the folder goes into the trash. A question that is left gives him the acts to press, `await ask(typing.Literal["Take it", "Not now"], said, to="@people") == "Take it"`: a `bool` shows `yes` and `no`, which say nothing by themselves. When nobody can undo the yes, `"final": "why"` in the form of `call("ask", "@people", "str", said, {"options": [..], "final": "why"})` lights no answer, as `_card` in the kit `guard`. What he must judge stands in facts of two columns, and of a long text only its first rows with the way to all of it.
 - What the text says must be true at each moment. `green` awaits the first run before it says "holds".
 
-The words themselves are a craft of their own: the skill `model-text`.
+The words themselves: the skill `model-text`.
 
 ## 4. State
 

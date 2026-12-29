@@ -205,16 +205,15 @@ class Account:
 
   def fails(self, no, name):
     """Learn from a fault that another account may not meet, and say whether that is new."""
-    now, was = time.time(), self.known()
-    if no.kind == "person":
-      self.out = self.out[0] + 1, now, str(no)
-      with self.changes() as known: known.update(no=str(no), lacks=dict(known.get("lacks") or {}, **{name: now}))  # what the window says of it, and nothing that stops another reply
-    else:
-      with self.changes() as known:
-        known["why"] = str(no)
-        if no.kind == "shut": known["shut"] = now + 86400  # each ask only adds to that
-        else: known.update(parked=now, tried=now, full=dict(known.get("full") or {}, **{name if no.only != "all" else "all": max(no.until or now + 300, now + 5)}))
-    return str(no) not in (was.get("no"), was.get("why"))
+    now = time.time()
+    with self.changes() as known:
+      new = str(no) not in (known.get("no"), known.get("why"))
+      if no.kind == "person":
+        self.out = self.out[0] + 1, now, str(no)
+        known.update(no=str(no), lacks=dict(known.get("lacks") or {}, **{name: now}))  # what the window says of it, and nothing that stops another reply
+      elif no.kind == "shut": known.update(why=str(no), shut=now + 86400)  # each ask only adds to that
+      else: known.update(why=str(no), parked=now, tried=now, full=dict(known.get("full") or {}, **{name if no.only != "all" else "all": max(no.until or now + 300, now + 5)}))
+    return new
 
   def lacks(self, name):
     """Whether a reply of the last half hour found nobody signed in there. It stops none, but others come first."""
