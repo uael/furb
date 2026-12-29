@@ -55,7 +55,7 @@ Keep three groups: now, next and later. Take them in this order, and the first a
 
 What is now is small enough that each line of it has somebody at work. Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
 
-How it looks and feels stands in the first rank of each plan, beside what works. When he will judge a thing by eye, its first step is a picture for him, before any code of it.
+How it looks and feels stands in the first rank of each plan, beside what works. When he will judge a thing by eye, its first step is a picture for him, before any code of it, and one of the terminal, or that moves, is the real window in a pane of his.
 
 ## Who has it
 
