@@ -1,7 +1,7 @@
 """What a person does in the real app, behind all windows: python3 -B apps/mac/tests/play.py APP [FURB [NAME ..]], with the APP of `release/make.py app APP -Onone -D TRY`
 
-Each play says steps of Try.swift, and looks at what a reader of the screen finds.
-check/door.py shuts the windows of a Mac, so only its furb stands behind it."""
+The steps stand in Try.swift.
+Only its furb stands behind check/door.py, which shuts windows."""
 import concurrent.futures, os, pathlib, re, subprocess, sys, tempfile
 
 ROOT, words = pathlib.Path(__file__).resolve().parents[3], sys.argv[1:]
@@ -14,12 +14,13 @@ printf '#!/bin/sh\nexport FURB_ROOT={ROOT} FURB_HOME=%s/h FURB_INTERPRETER=%s/.c
 
 red, lines = [], {}
 def later(what, session, *steps, **how):
-  """A play goes on from the one before it in its session, beside those of other sessions."""
+  """Goes on from the play before it in its session, beside other sessions."""
   lines.setdefault(session, []).append(lambda: plays(what, session, *steps, **how))
 def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kills=False, bars="WhenScrolling"):
   if NAMES and not any(name in what for name in NAMES): return
   does = pathlib.Path(KEPT.name, str(id(steps))); does.write_text("\n".join(["size 1100 800", *["until row 90"] * (session in ("long", "wide")), *steps, "tells", "quit", ""]))
-  app = subprocess.Popen([APP, "-ApplePersistenceIgnoreState", "YES", "-AppleShowScrollBars", bars, "-last", session], env={**os.environ, "FURB": furb or f"{home}/furb", "TRY_DOES": str(does)}, stdout=subprocess.PIPE, text=True)
+  # all apps share the setting of the side
+  app = subprocess.Popen([APP, "-ApplePersistenceIgnoreState", "YES", "-AppleShowScrollBars", bars, "-last", session, *["-beside", "YES"] * ("key ctrl+cmd+i" not in steps)], env={**os.environ, "FURB": furb or f"{home}/furb", "TRY_DOES": str(does)}, stdout=subprocess.PIPE, text=True)
   told = ""
   if kills:
     while "does tells" not in (line := app.stdout.readline()) and line: told += line
@@ -33,19 +34,19 @@ def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kill
   print("RED:" if wrong else "holds:", what, *[f"\n{wrong}, and there stood\n{told}"] * bool(wrong), flush=True)
 
 def stands(told, words, nth=0):
-  """Where these words stand in the window at each look, as x, y, width and height."""
+  """Where these words stand at each look: x, y, width, height."""
   return [[*map(int, at)] for look in told.split("does tells")[1:] for at in re.findall(rf'"{words}.*" @(\S+) (\S+) (\S+) (\S+)', look)[nth:nth + 1]]
 def read_best(told):
   row, said, sends, answer = (stands(told, it, n) for it, n in (("row 90", 0), ("Paint the café", 0), ("Send", 0), ("Paint the café", 1)))
-  if not all(one[2] < 620 if n == 0 else 660 < one[2] < 680 for n, one in enumerate(row)): return f"how wide lines are: {row}"
-  if any(abs(his[0] + his[2] + 14 - at[0] - at[2] - 16) > 3 for his, at in zip(said, sends)): return f"the edge of what he said beside that of the input: {said} {sends}"
-  if any(not (0 < at[1] - his[1] - his[3] < 50 and 0 < at[1] < 800) for his, at in zip(said, answer)): return f"how far the answer stands from his words: {said} {answer}"
+  if not all(one[2] < 620 if n == 0 else 660 < one[2] < 680 for n, one in enumerate(row)): return f"the widths: {row}"
+  if any(abs(his[0] + his[2] - at[0] - at[2] - 2) > 3 for his, at in zip(said, sends)): return f"his words beside the input: {said} {sends}"
+  if any(not (0 < at[1] - his[1] - his[3] < 50 and 0 < at[1] < 800) for his, at in zip(said, answer)): return f"the answer: {said} {answer}"
 def keeps(told):
   looks = [{n: at for n in range(1, 91) for at in stands("does tells" + look, f"row {n} ")} for look in told.split("does tells")[1:]]
   first = min((n for n, at in looks[0].items() if at[1] + at[3] > 56), default=0)
-  if not first: return "that no row stands in sight"
-  tops = [max(look[first][1], 50) for look in looks]
-  if max(tops) - min(tops) > 25 or tops[0] > 300: return f"where row {first} went: {[look[first] for look in looks]}"
+  if not first: return "no row in sight"
+  looks = [look.get(first, [0, 0]) for look in looks]; tops = [max(at[1], 50) for at in looks]
+  if max(tops) - min(tops) > 25 or tops[0] > 300: return f"where row {first} went: {looks}"
 sizes = [step for wide in (640, 1400, 2200) for step in (f"size {wide} 800", "wait 1", "tells")]
 door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 home = door.stdout.readline().strip() or sys.exit("no furb began behind the door")
