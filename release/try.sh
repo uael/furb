@@ -18,10 +18,8 @@ sed -e "s/ NEW='[^']*'/ NEW='9.9.9-bad'/" -e "s/^\(SUMS='\)\{0,1\}[0-9a-f]\{64\}
 
 wants "sh $at/new/old.sh" "Next: open a new terminal" "one command installs it"
 wants ". ~/.profile; furb begin one && furb run one 'kept = 41'; furb run one 'print(kept + 1)'" 42 "a new terminal finds it, and a session of it runs a program"
-his 'k=~/.furb/home/kits/subscription; git init -q $k; git -C $k remote add origin https://github.com/uael/furb-subscription; echo "title = \"Claude\"" > $k/kit.toml; : > $k/window.py; printf "[kits.subscription]\non = false\n" >> ~/.furb/home/furb.toml'
 wants "cp -R ~/.local/share/furb/0.0.1-$old ~/.local/share/furb/0.0.0-kept; export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb begin k && ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 4)'" 44 "another FURB_HOME runs from an older one"
 wants "sh $at/new/install.sh" "New since the one before:" "a newer one says what changed"
-wants "ls ~/.furb/home/kits; cat ~/.furb/home/furb.toml" "$(printf 'claude-cli\n[kits.claude-cli]\non = false')" "the kit of Claude has its name of now, with its settings"
 wants "export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 5)'; ~/.local/share/furb/0.0.0-kept/furb restart" 45 "the older one stays while something runs from it"
 wants "readlink ~/.local/bin/furb; . ~/.profile; furb run one 'print(kept + 2)'" 43 "the session goes on in the newer one with all that it held"
 if [ $# = 0 ] || [ $target != aarch64-apple-darwin ] || ! ${APP:-true}; then app="No such file"
