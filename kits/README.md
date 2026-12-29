@@ -1,6 +1,6 @@
 # Write a kit
 
-A kit is a folder with a little Python that adds one thing to furb: something the agent can do, a command, a page in the window, or a job that goes on by itself. Your agent can write one: it reads this page first.
+A kit is a folder with a little Python that adds one thing to furb: something the agent can do, a command, a page in the window, or a job that goes on by itself. Your agent can write one.
 
 | File | What goes in it |
 |---|---|
@@ -10,7 +10,15 @@ A kit is a folder with a little Python that adds one thing to furb: something th
 | `window.py` | code in each open window |
 | `bin/` | programs that come first in the `PATH` of each command. They get the name of the call in `FURB_CALL` and the folder of the project in `FURB_TOP` |
 
-Put yours in `~/.furb/home/kits/<name>`, which an agent knows as `$FURB_HOME/kits`. It's on at once, open sessions pick up each change within seconds, and `/kits` turns it off.
+Take the first place that is enough:
+
+| For | Folder | On by |
+|---|---|---|
+| this session | `$FURB_HOME/sessions/$FURB_SESSION/kits/<name>` | `await call("furb", {"do": "set", "name": "kits.<name>.from", "value": "kits/<name>", "place": "session"})` |
+| this project | `.furb/kits/<name>` | the same with `".furb/kits/<name>"` and `"project"` |
+| all sessions | `$FURB_HOME/kits/<name>`, in `~/.furb/home` | its `kit.toml` |
+
+`/kits` turns it off.
 
 # In the agent
 
@@ -74,9 +82,9 @@ _again()
 
 ## What the agent reads
 
-An agent reads the docstring of the module, and the signature and docstring of each def and class that has one. A name that begins with `_` stays private to your kit. Say what a verb returns and what its name doesn't tell, in about 100 tokens for the kit, 1,000 at most.
+At its start an agent reads the docstring of the module, `more_kits = {'watch': 'runs a command ..'}`: one line that says when it wants the kit. `await kit("watch")` shows the signature and docstring of each def and class that has one. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
 
-At its start an agent reads one entry for your kit, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows the rest. So the docstring of the module says in one line when an agent wants the kit. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
+Say what a verb returns and what its name doesn't tell, in about 100 tokens for the kit, 1,000 at most. A name that begins with `_` stays private to your kit.
 
 ## What `agent.py` can define
 
@@ -114,7 +122,7 @@ Your code also has `settings`, the current values, and `folder`, a copy of your 
 
 | Event | Arguments |
 |---|---|
-| `"begin"` | none. Saved values are back |
+| `"begin"` | none |
 | `"say"` | `who, text`, and a type when the message is an `ask`. A name with `@` is a person |
 | `"call"` | `kind, *words` of each call that a program makes, including `say`, `answer`, `stop`, `pause` and `resume` |
 | `"done"` | `id, value, error` of each call that ended |
@@ -138,7 +146,7 @@ A compact, `/clear` and an update of furb each put the agent into a new memory. 
 uv run -q --no-project -p 3.14 python -B check/kit.py kits/watch 'watch("date", 5)' +60 '/watch("ls")'
 ```
 
-This prints what the agent reads, and `"forget()"` is a compact. The top of `check/kit.py` lists the rest. Without a clone of furb an agent runs `python3.14 -B $FURB_ROOT/check/kit.py $FURB_HOME/kits/watch ..`.
+This prints what the agent reads, and `"forget()"` is a compact. The top of `check/kit.py` lists the rest.
 
 Tests go in `check.py`. Each one has to pass on your kit and fail once `prove` has planted its bug, a pair (old, new):
 
@@ -154,9 +162,9 @@ def wakes(w):
 prove("kits/watch", {wakes: ("last not in (None, out)", "not last")})
 ```
 
-`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. For a kit in `~/.furb/home/kits` an agent runs the same in `$FURB_HOME`, with `PYTHONPATH=$FURB_ROOT/check`. With uncommitted changes it runs only the tests that they touch. `--all` runs every test, and `wakes` that one.
+`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. Without a clone of furb both run by `python3.14 -B` from the folder above `kits`, with `$FURB_ROOT/check` in place of `check`. With uncommitted changes it runs only the tests that they touch. `--all` runs every test, and `wakes` that one.
 
-`w.go(step)` returns what the agent reads of a step, `w.past()` its context, `w.said` what it said, `w.asked` what it asked, and `w.folder` is where it works, with your kit in its `home/kits`. `prove(.., files={"a.txt": "one"})` puts files there first, and `w.furb = f` answers the `furb` calls.
+`w.go(step)` returns what the agent reads of a step, `w.past()` its context, `w.said` what it said, `w.asked` what it asked, and `w.folder` is where it works. `prove(.., files={"a.txt": "one"})` puts files there first, and `w.furb = f` answers the `furb` calls.
 
 # In the window
 
@@ -216,7 +224,7 @@ key("f6")(lambda: show_view("Branches"))
 | `class Mine(Page)` | one long page that scrolls. `body()` returns its widgets |
 | `class Mine(View)` | rows above the input that stay as long as `stands()` is true. `draw()` returns them, and `keys()` its keys, which it has after `keys.on = "Mine"` |
 | `@command` | `def name(words)` is `/name`, with its docstring in the list of commands. A type in quotes completes an argument, as in `agent.py` |
-| `@completes("branch")` | `f(word)` returns the choices for an argument of that type, each as `[name, what it is]`. The last argument takes the rest of the line, with its spaces, and enter on a choice runs the command. So offer no examples, and end a choice that needs more typing with `:` or `/` |
+| `@completes("branch")` | `f(word)` returns the choices for an argument of that type, each as `[name, what it is]`. Enter on a choice runs the command, so offer no examples, and end one that needs more typing with `:` or `/` |
 | `@press("branch", tip="..")` | `f(rest)` gets a click on anything whose `on=` is `branch`, with the words that follow it. `tip`, a text or a function of `rest`, shows in the last row while the pointer is there. Set `acts=True` for a click that sends or stops something: it then does nothing on what has just appeared. `is_sure(name)` is true at the second click |
 | `@menu("session")` | `f(rest)` returns what a right click offers there, each as `[words, function]` |
 | `@key("f6")` | runs on a key that nothing else uses at that moment. `/help` shows its docstring |

@@ -4,7 +4,7 @@ description: Use when a person wants to add something to furb itself: a command,
 ---
 # A kit of his own
 
-A kit is a folder, `$FURB_HOME/kits/NAME`, for all his projects. It is on as soon as its `kit.toml` stands there, and each open session takes each later change within seconds, with no restart. `/kits` turns it off, and without its folder it is gone.
+A kit is a folder. When he wants it in this session or in this project alone, the table `For` of `$FURB_ROOT/kits/README.md` names its folder and the line that turns it on. In `$FURB_HOME/kits/NAME` each session of his has it, and it is on as soon as its `kit.toml` stands there. Each open session takes each later change within seconds, with no restart. `/kits` turns it off, and without its folder it is gone.
 
 1. Say in one sentence what he will do and what he then sees. Look first whether it is there: a setting in `/config`, or a kit of others in `/kits`.
 2. Take a name that no folder in `$FURB_HOME/kits` and `$FURB_ROOT/kits` has, and for each verb, command and class of a window one that `git grep -w` or `grep -rw` finds in neither: two that share a name break each other. Write the folder, and `kit.toml` last.

@@ -24,7 +24,7 @@ It comes with furb, since what installs the kits of others cannot itself be one 
 
 ## What an agent makes for its session
 
-No verb is here for it: an agent writes a kit into `$FURB_HOME/kits/NAME` as any file, and an open session takes it with each change. For one session alone it runs `load(NAME, code)`, and `load(NAME)` ends that.
+No verb is here for it: an agent writes a kit as any file into the folder that the table `For` of `kits/README.md` names, for one session, one project or all, and an open session takes each change. With no file `load(NAME, code)` runs one, and `load(NAME)` ends it.
 
 ## What it adds to `/kits`
 
