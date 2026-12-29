@@ -1856,16 +1856,16 @@ files = '''dx 1 | What an agent writes goes in beside what another hand wrote at
 $ ln -s a.py l.py; printf 'one\ntwo\nthree\n' > t; chmod 755 t; echo ready
 run globals().update(t=await read("t"), l=await read("l.py")); print("he" + "ld")
 see held
-$ echo four >> t && echo changed
+$ printf 'ONE\ntwo\nthree\n' > t; echo changed
 run await write(l.replace("x = 1", "x = 5"))
 holds grep "x = 5" a.py
-run t = await write(t.replace("one", "ONE"))
-holds grep ONE t && grep four t
-$ printf 'ONE\n2\nthree\nfour\n' > t; echo changed
-run await write(t.replace("two", "II"))
-see was changed meanwhile at them, and yours changes them too
+run t = await write(t.replace("two", "TWO"))
+see t, 1 of 3 lines
+holds test "$(echo $(cat t))" = "ONE TWO three"
+$ echo 8 > t; echo changed
+run await write(t.replace("ONE", "1").replace("three", "3"))
+see there now: @1 8 t was changed meanwhile at them, and yours changes them too
 $ cat t; ls -lA
-see four
 see l.py -> a.py
 see rwxr-xr-x
 gone .part
