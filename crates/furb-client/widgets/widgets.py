@@ -12,7 +12,7 @@ def seen_on(color, paper, least):
   return made
 @draws("inks")
 def inks(below, dark):
-  """What each look is mixed from. A kit can give others, and all are made to be read on the paper."""
+  """What each look is mixed from, to be read on the paper. A kit can give others."""
   return dict(ink="#e8e8f4", accent="#a78bfa", you="#6cc7ff", good="#5eead4", bad="#ff6f91", warn="#fbbf5a", keyword="#c4a5ff", string="#93e6c8", number="#ffb48f", call="#8fbcff", rose="#f7a1c8", link="#8ecbff") if dark else \
     dict(ink="#1c1a2c", accent="#6d3fdc", you="#0a6fae", good="#0a7a6c", bad="#c81e4f", warn="#8f5b00", keyword="#7a3fc6", string="#0c7159", number="#a94a12", call="#2a5cc9", rose="#ab3576", link="#1767a6")
 @functools.lru_cache(4)
@@ -36,7 +36,7 @@ def theme(below):
   still_ = {} if setting("motion", True) else dict.fromkeys(("glow", "turns"), "")  # with no look of its own such a word stands still
   return looks_ | still_ | {f"chip-{kind}": f"{seen_on(looks_[hue], looks_['float'][3:], 4.5)} {looks_['float']}" for kind, hue in dict(picture="keyword", paste="number", file="call", skill="rose", agent="keyword").items()}
 def trouble(what, why="", look="bad", right="", acts=(), on="", lead=None, most=6):
-  """What went wrong, in one form everywhere: its sign alone has the color, then what it means for him, and dim why and what he can do."""
+  """What went wrong, in one form: its sign alone has the color, then what it means for him, and dim why and what he can do."""
   lead, what, why_, hour = lead or icon({"bad": "failed", "warn": "warns"}.get(look, look if look in ICONS else "notice")), pieces(what), reasons(why), (f"  {right}" * bool(right), "faint")
   acts_ = [(f"   {word_}", "accent", on_) for word_, on_ in acts]
   if "\n" not in why and measured([*what, *why_, *acts_, hour]) + 9 <= within(): return text(*what, ("   " * bool(why), ""), *why_, lead=lead, right=[*acts_, hour], on=on)
@@ -127,7 +127,7 @@ def welcome(below):
 
 draws("newer")(lambda below: [("a new version is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
 def is_gone():
-  """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, so nothing blinks for that."""
+  """Whether the link is cut and he should know: a daemon that begins anew is back within two seconds."""
   return not me.linked and not (view.talk.come and before(me.since + 2))
 @draws("top")
 def top(below):
@@ -140,8 +140,7 @@ def top(below):
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
   room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces([*why, *filled_]))
-  beside_ = counted(those, room_ - len(last) - 2)  # the folder keeps its name: where the agent is goes first, then who is paused or works
-  if not counted([s for s in those if s["id"] != view.id]): beside_ = [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)
+  beside_ = counted(others(those), room_ - len(last) - 2) or [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)  # the folder keeps its name
   room_ -= measured(beside_)
   if room_ - min(len(off) + 6, 30) < len(last) + 2: off = ""
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_ - min(len(off) + 6, 30) * bool(off)).rpartition("/")
@@ -173,7 +172,7 @@ def typed_as(code_, did=""):
   except ValueError: return code_
   return " ".join([f"/{node.func.id}", *words_])
 def controls_of(key_, s):
-  """A stop, a pause or a resume that is on its way, in the words that it will have: he never wrote its code."""
+  """A stop, a pause or a resume on its way, in the words that it will have, and no code."""
   acts_ = [re.fullmatch(r"(stop|pause|resume)\((?:'([^']*)')?\)", each) for each in s.line.get("code", "").strip().split("; ")]
   if not all(acts_): return None
   names = [each[2] for each in acts_ if each[2]]
@@ -413,7 +412,7 @@ def beyond(said, key_):
 press("part", tip="click to open or fold it")(lambda rest: holds(rest.partition(" ")[0], f"part {rest}"))
 press("more", tip=lambda key_: of_words(key_))(lambda key_: holds(key_, f"more {key_}"))
 def whole_of(s, what="text"):
-  """The whole text of a row, which holds 8 kB of it. The rest comes once he sees or seeks it."""
+  """The whole text of a row, which holds 8 kB: the rest comes once he sees or seeks it."""
   left, row = "cut" if what == "words" else "left", s.last if what == "value" else s.row
   if getattr(s, left) and (got := given("whole", 1e9, row=row)):
     if sight.opened: sight.hold = sight.opened  # what comes stands above what he saw of it, and the row that he pressed stays
@@ -421,7 +420,7 @@ def whole_of(s, what="text"):
   return getattr(s, what)
 
 def hour_beside(said, right):
-  """A message with its hour in its first row, which is one of its own only where a list or a fence begins it."""
+  """A message with its hour in its first row, or in one of its own above a list or a fence."""
   first, _, more_ = said.partition("\n")
   if "[" in first or not re.match(r"(?!\d+[.)] )[^\W_]", first) or more_[:1] not in ("", "\n"): return column(text("", right=right), markdown(said))
   return column(text(*inline(first), right=right), *["", markdown(more_.strip("\n"))] * bool(more_.strip()))
@@ -453,8 +452,9 @@ def talk(below, s):
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))
     return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), **BARE))
-  until_ = s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else "the work above is done" if (b := awaited(s.talk)) and (me.now - b.at >= 0.5 or again(0.5)) else "")
-  if until_: return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if folds.get(f"more {s.key}") else "folded"), **INSET, **unfolds(s)), what="text")
+  b = s.quiet == "waits" and awaited(s.talk)
+  if b and me.now - b.at < 0.5: again(0.5); return column()  # else they fold a moment later
+  if until_ := s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else b and "the work above is done"): return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if folds.get(f"more {s.key}") else "folded"), **INSET, **unfolds(s)), what="text")
   return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why else [])), **BARE))
 
 @draws("cut")

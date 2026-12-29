@@ -21,8 +21,7 @@ pub(super) struct Hand {
   /// It goes by keys: alt with up and down take it to each thing that takes a press.
   by_key: bool,
   shape: &'static str,
-  /// Until when its last move with no button down can begin a rest. A tap and a wheel begin none: a phone sends no more than a press, and a tip would stand
-  /// there for ever.
+  /// Until when its last move with no button down can begin a rest. A tap and a wheel begin none, or a tip would stand for ever on a phone.
   moves: f64,
   /// The number of the thing on which it rests, as the widgets heard it, or 0. They hear too when it leaves.
   rests: u32,

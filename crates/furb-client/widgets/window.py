@@ -1163,7 +1163,7 @@ class Talk:
       if (up := self.acts.get(a.by)) and up.end: up.end = max(up.end, a.end)  # one that was stopped ends before its calls do
     if a.kind in ("bash", "write", "look"): me.did = me.now
   def lets_go(self, most, top):
-    """Once more than so many are here, let go of the older half by their keys, but of nothing from the row at which the screen begins. What runs or ended since stays whole."""
+    """Above so many, let go of the older half by their keys, but of nothing from the row at which the screen begins. What runs or ended since stays whole."""
     if not top or len(self.log) + sum(bool(a.by) for a in self.acts.values()) <= most: return []  # no top: the screen waits for older rows
     half, gone = int(sorted([each.row for each in self.log] + [a.row for a in self.acts.values() if a.by])[-most // 2]), []
     at = first = max(self.first, min(top, half))

@@ -58,7 +58,7 @@ class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted(near(rooted()))
   def rows(self):
-    """Who waits for him, this project by day, his groups, the other projects, and in each what he pinned, what works, then the newest."""
+    """Who waits for him, this project by day, his groups, the other projects, each with the pinned, what works, then the newest."""
     all_, places, made = [s for s in every_session() if s["id"] != view.id or not fresh()], {}, []
     own, groups = in_view().get("project"), me.notes.get("groups") or {}
     chosen = [s for s in all_ if s["id"] in self.chosen]
@@ -181,7 +181,7 @@ def model_now(named=None):
   return name, whole_[len(name) + 1:]
 def models(): return given("models", 60) or []
 def known_now():
-  """All that is known of the model of the session, and no other place seeks it: the list can hold hundreds."""
+  """All that is known of the model of the session, sought here alone: the list can hold hundreds."""
   name, _ = model_now()
   return next((m for m in models() if m["name"] == name), {})
 draws("model now")(lambda below: known_now())  # for a kit
@@ -244,7 +244,7 @@ class Model(Finds):
       made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_ + " per million tokens at list price" * ("$" in told_)))
     return made + ways_ * (not self.sought.strip())
   def in_app(self, m, now):
-    """Its row in an app, which has room for its whole name: its effort is a menu, and what makes it ready a button."""
+    """Its row in an app, with room for its whole name: its effort is a menu, what makes it ready a button."""
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m))
     ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each or "default", "", f"model {m['name']} {each}"] for each in ("", *m["efforts"])], "picked": self.level(m, now) or "default"} if m["efforts"] else {}
     return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == now[0]), "accent")], "", self.does(m, now), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
@@ -274,7 +274,7 @@ def _(to):
   v.at, v.levels = name, {**v.levels, name: level_ * (level_ != "default")}
 READY = re.compile(r"/[a-z_]+( [\w-]+)*")
 def facts_of(m):
-  """What a list says of a model: which one a short name means now and what it holds, or what it needs first."""
+  """What a list says of a model: what its short name means now and what it holds, or what it needs first."""
   if m.get("why"): return [f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
   return [*filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in m["name"].split("/")), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
@@ -291,7 +291,7 @@ key("f2")(model_)
 away = types.SimpleNamespace(rows=[], asked=False, tells=False)
 @on("goes")
 def leaves_it(*_):
-  """He looks elsewhere, or closes this window: what each session had cost by now tells later how much it did meanwhile."""
+  """He looks elsewhere or closes this window: what each session cost by now tells later what it did meanwhile."""
   note("left", {"at": me.now, "cost": {s["id"]: s.get("cost", 0) for s in stands.values()}})
 def comes_back():
   """What ended meanwhile and he saw in no other window, the largest work first."""
@@ -397,7 +397,7 @@ def deed(name, does, slash="", about="", key="", group="Here", now_="", says="ru
   """A row of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
   return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key="" if me.parts else key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
 def fits_word(word_, each):
-  """How well his word fits a thing, 0 for best, with the places in its name that fit, or None."""
+  """How well his word fits a thing, 0 for best, and where in its name, or None."""
   low, own_ = each.name.lower(), re.escape(word_)
   m, more_ = re.search(rf"\b{own_}", low), bool(each.slash)  # the name of a command counts before what stands in the text on it
   if each.slash[1:].lower().startswith(word_): return 0, range(*m.span()) if m else ()

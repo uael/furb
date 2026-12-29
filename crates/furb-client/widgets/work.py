@@ -292,7 +292,7 @@ def remarks(code_):
   return made_
 TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)[ =]?(?:"([^"$\n]+)|'([^'\n]+))""")
 def purpose(those, most=60):
-  """What some programs were for: the title of their commit, else what the agent wrote over the lines that did something. Where not all fits the end tells more."""
+  """What programs were for: the title of their commit, else what the agent wrote over lines that did something. Where not all fits the end tells more."""
   for b in reversed([b for a in those for b in a.shown if b.kind == "bash"]):
     if b.end is not None and not b.error and not b.exit and "commit" in b.what and (m := TITLED.search(b.what)): return short((title := re.sub(r"\A[a-z]+(?:\([^)]*\))?!?: ", "", m[1] or m[2]))[:1].upper() + title[1:], most)
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
@@ -577,7 +577,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """What a person can read of a program while it comes, each text with its begin and end there: "said" of a say(), "named" what one says by its name, "quiet" a long text of words before that, and "waits" one of which too little is there."""
+  """What a person can read of a program while it comes, each text with its begin and end: "said" of a say(), "named" what one says by its name, "quiet" a long text before that, and "waits" one with too little there."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
     at, said, open_, each, listed = m.end(), "", True, None, "[" in m[0] or m["join"]

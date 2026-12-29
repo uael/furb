@@ -23,7 +23,7 @@ def cut_at(row_):
   return next((at for at, _ in cuts_of() if at >= row_), 0) if row_ else 0
 def up_to(row_): return {"upto": row_ - 1} if row_ else {}  # a cut stands at the first row of what comes after it
 def text_at(n, size_, head_=""):
-  """All that a part of the past says, or None until the daemon gave it: until then its time of asking stands there."""
+  """All that a part of the past says, or None while only its time of asking stands there."""
   key_ = view.id, past_of(), n, size_, head_
   def comes(got, why): texts[key_] = got[0].get("text", "") if got else ""; me.seq += 1
   if key_ not in texts: texts[key_] = me.now; send("context", then=comes, part=n, **up_to(past_of()))
@@ -33,7 +33,7 @@ FILE = re.compile(r"(?!\$ |https?:)([^\s,]*[./][^\s,]*), (\d+ of )?\d+ lines")
 ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as the Python that it is: what stands before its words, also the name that it gives them, the quotes, and they
 def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of its Python
 def told_as(name, head):
-  """The kind of a part, its name for a person, what it did, and the language of its words: None for Python to its end."""
+  """The kind of a part, its name for a person, what it did and its language: None for Python to its end."""
   first, at = name.split(" ")[0], lambda each: f"  {clock(view.talk.acts[each].at)}" if each in view.talk.acts else ""
   if name == "first" and (of_ := re.match(r'"""([\w-]+):', head)) or first == "kit": return "Tools", f"Tools of the kit {of_[1] if name == 'first' else name[4:]}", "", None
   if name == "first":  # what a kit bound at the start: a name, or one thing in it
@@ -211,6 +211,7 @@ def _(below, wide, whole=False):
   """Its share, its bar and its cost, below what fills it while it is open. whole: also while folded."""
   (_, all_), open_ = filling(), reads.open or whole
   used, whole_ = filled()
+  if not used and not open_: return None
   mine = paid_by() if open_ and reads.tab == "Cache" and not fresh_cut() and not past_of() else all_
   counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")] if not open_ or not whole_ else []
   return column(*(panel(wide) if open_ else []), text(("Context", "bold"), icon(" open" if open_ else " folded"), right=[*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], cut=True, on="context"),
@@ -300,9 +301,9 @@ class Context(Page):
     return self.scrolled(self.hid, made_, bar=[sum(rows[:self.at]) + self.hid, me.room, sum(rows)])
   def moves(self, rows):
     """Down by so many rows, to the last one at most, where it stays while more text comes in."""
+    if rows: self.low = rows >= 1 << 20  # of an empty page too
     if not getattr(self, "shown", None): return
     last, high = len(self.shown) - 1, lambda n: self.tall(n) or tall(self.shown[n][1](), me.width)  # one that no frame showed is measured
-    if rows: self.low = rows >= 1 << 20
     if self.low: self.at, self.hid, rows = last, high(last), 0
     if rows <= -1 << 20: self.at = self.hid = rows = 0
     self.hid += rows

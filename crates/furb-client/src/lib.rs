@@ -1,8 +1,6 @@
-//! What each face with a page shares, whatever draws it.
-//!
-//! A *window* shows sessions of the daemon on a [`face::Face`], such as a terminal. All that it draws and each key that it knows is Python, its *widgets*,
-//! which run in a closed box. This crate holds what they cannot reach: how wide a sign is and where it stands, the clock, the mouse, and the link to the
-//! daemon.
+//! What each face shares. A *window* shows sessions of the daemon on a [`face::Face`], such as a terminal. All that it draws and each key that
+//! it knows is Python, its *widgets*, in a closed box. This crate holds what they cannot reach: how wide a sign is and where it stands, the
+//! clock, the mouse and the link to the daemon.
 
 pub use furb_machine::{Fault, Result};
 

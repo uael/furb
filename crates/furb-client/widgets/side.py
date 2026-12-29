@@ -50,7 +50,7 @@ def now_of(s):
   if s.get("id") == view.id and how not in ("ended", "opens"):
     held_ = held_of(s)
     if "" in held_ and how != "paused": return "paused", max([one.at for one in unsent() if one.sort == "pause"], default=me.now)
-    if how == "paused" and not held_: how, at = ("works", began) if running(t) else ("rests", at)
+    if how in ("paused", "rests") and not held_: how, at = ("works", began) if goes_now() else ("rests", at)
     s = {**s, "does": how}
   if (dry := dry_in(t) if t else None) and s["id"] == view.id or held_back(s):  # of the one in view the talk says why at once
     why_ = dry.runs["stuck"] if dry else s
@@ -110,6 +110,7 @@ def aged(s):
   if how != "rests" or past < 3600: again(1 - me.now % 1 if past < 60 and how != "rests" else 60 - past % 60)
   return "now" if how == "rests" and past < 60 else "" if past < 1 else seconds(int(past)).split(" ")[0] if past < 86400 else f"{past // 86400:.0f}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
+def others(those): return [s for s in those if s["id"] != view.id]  # what the one in view does stands at the foot
 def counted(those, wide=999):
   """How many ask him, work and are held, as much as fits. One that waits for its own command works."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
@@ -198,7 +199,7 @@ def _(below, wide, high=0):
   """His sessions under their projects. What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
-  counts_, key_ = [("Sessions", "bold"), *counted([s for s in alive() if s["id"] != view.id], wide - 8)], keyed("ctrl+b")
+  counts_, key_ = [("Sessions", "bold"), *counted(others(alive()), wide - 8)], keyed("ctrl+b")
   head = text(*counts_, right=(key_, "faint", "key ctrl+b") if measured(counts_) + measured([(key_, "")]) < wide else None, cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
@@ -289,7 +290,7 @@ def _(below, wide):
   those = [(a, max(a.get("limits") or [], key=lambda each: each[1], default=None), show("account", a, room_)) for a in me.accounts]
   silent = {}
   for a, most, says in those:
-    if a["name"] == own and not most and not says: says = text(("in use", "dim"))
+    if a["name"] == own and not most and not says and (any(m or s for _, m, s in those) or not breadth()): says = text(("in use", "dim"))
     if says: silent.setdefault(str(says), (says, []))[1].append(a["name"])
   those = [(a["name"], most, says) for a, most, says in those if most and not says] + [(names_[0] if len(names_) == 1 else many(len(names_), "account"), None, says) for says, names_ in silent.values()]
   those.sort(key=lambda each: each[0] != own)
@@ -313,7 +314,7 @@ def _(below):
   left_ = lambda *those: me.height - sum(tall(x, inner) for x in those if x)
   if left_(context, accounts_, work_) < 9: work_ = None  # an open context needs the height
   if left_(context, accounts_) < 9: accounts_ = None
-  return column(show("sessions", inner, left_(context, accounts_, work_) - 3), work_, column(grow=True), accounts_, context, w=wide, **INSET, on="tell side")
+  return column(show("sessions", inner, left_(context, accounts_, work_) - 3) if others(filter(awake, stands.values())) else None, work_, column(grow=True), accounts_, context, w=wide, **INSET, on="tell side")
 class Beside(Sheet):
   """The same column over the page, for a window with no room beside it."""
   over, about = True, "Sessions"
@@ -324,7 +325,7 @@ class Beside(Sheet):
     if breadth(): keys.on = ""; return None
     inner = within() - 4
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
-    head = text(way("Sessions"), "   ", way("Usage"), right=way_out(*(counted(alive()) if self.about == "Sessions" else ())), cut=True)
+    head = text(way("Sessions"), "   ", way("Usage"), right=way_out(*(counted(others(alive())) if self.about == "Sessions" else ())), cut=True)
     if self.about == "Usage":
       made = [show("accounts", inner), show("filling", inner, True)]
       if sum(tall(x, inner) for x in made if x) > me.height - 9: made[1] = show("filling", inner)

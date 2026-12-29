@@ -7,7 +7,7 @@ uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py [--control]
   late   the time from a key, a turn of the wheel, a move of the pointer or a new size to the frame that shows it
 
 `Film`, for your own scenario too, keeps each frame of a window of check/play.py, with its moment and each key before it."""
-import collections, concurrent.futures, contextlib, copy, os, pathlib, random, re, sys, tempfile, time, types
+import collections, concurrent.futures, contextlib, copy, itertools, os, pathlib, random, re, sys, tempfile, time, types
 import play
 
 END = b"\x1b[?2026l"
@@ -101,7 +101,7 @@ def judged(name, frames, keys, took, may=lambda down: False, loose=0):
   if len(frames) < 6: return f"{name} proves nothing: it drew {len(frames)} frames", ["blind: too few frames"]
   jumped, flashed, took = jumps(frames, may), flashes(frames, keys), sorted(took)
   rows, half, free, broken = sum(n for _, _, n, _ in jumped), took[len(took) // 2] * 1000, os.getloadavg()[0] < os.cpu_count(), []
-  if jumped:  # with the page before and after the first one, since a time and a row name no cause
+  if jumped:  # a time and a row name no cause
     a, b = next((a, b) for a, b in zip(frames, frames[1:]) if any(not may(down) for down in moves(a, b)))
     broken.append("\n".join([f"jump: {rows} rows moved where none may, as (seconds, rows down, how many, one of them): {jumped[:6]}", "it was", *filter(str.strip, a.texts), "it became", *filter(str.strip, b.texts)]))
   if flashed or loose: broken.append(f"flash: cells changed and came back, as (seconds, how many, their row): {[(round(frames[n].at - frames[0].at, 2), *one) for n, one in flashed.items()][:6]}, and the screen was emptied {loose} times")
@@ -121,7 +121,7 @@ def reply(ask):
   yield 2.4  # `Thinking` gets its clock within the second second, and what goes right behind that would be a flash
   for one in whole(ask):
     slow = slow or str(one).startswith("# slowly")
-    for at in range(0, len(one), 9) if slow and isinstance(one, str) else (): yield one[at:at + 9]; yield 0.02
+    for at in range(0, len(one), 18) if slow and isinstance(one, str) else (): yield one[at:at + 18]; yield 0.02
     if not (slow and isinstance(one, str)): yield one
 """
 
@@ -231,14 +231,14 @@ def reads(kit):
     if not all(stood[next(n for n, y in enumerate(stood) if y):]) or not 0 < stood[-1] < 9: b.append("jump: the first row of the answer went off the screen, or does not stand at its top:\n" + "\n".join(frames[-1].texts))
     return "\n".join([*told, a]), broke + b
 
-def ends(kit, size):
+def ends(kit, size, half):
   """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two with one between them."""
   long = lambda of, many=14: f'say("""{parts(many, of)}""")'
   told, broke = [], []
-  ways = {"first": f"# slowly\ngot = await bash('sleep 1.5; echo one; sleep 2.5')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}", "last": long("last")}
-  with opened(f"say({parts(14, 'start')!r})", *ways.values(), kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
+  ways = {"first": f"# slowly\ngot = await bash('sleep 1.5; echo one; sleep 2.5')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "last": long("last"), "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 2; echo two')\n{long('fourth', 3)}"}
+  with opened(f"say({parts(14, 'start')!r})", *[*ways.values()][half::2], kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
     film = Film(w)
-    for way in ways:
+    for way in [*ways][half::2]:
       for step in ("key end", "wait 0.5"): world.step(step)
       film.cut()
       for step in ("send more", f"see/40 Part 1 of the {way}", "wait 1", "see/40 Done", "wait 0.5"): world.step(step)
@@ -246,15 +246,14 @@ def ends(kit, size):
       a, b = judged(f"the end of the {way} at {size}", frames, keys, [0.0], lambda down: down < 0, film.loose)
       stood = [any(f"Part 1 of the {way}" in text for text in f.texts) for f in frames]
       if gone := [n for n in range(stood.index(True), len(stood)) if not stood[n]]: b.append(f"jump: its first row was gone after {frames[gone[0]].at - frames[0].at:.2f} s, in {len(gone)} of {len(frames)} frames:\n" + "\n".join(filter(str.strip, frames[gone[0]].texts)))
-      # An answer that comes whole can outgrow the screen in the step in which its reply ends.
       if len(feet := {f.texts[-1] for f, there in zip(frames, stood) if there and "Done" in f.texts[-1]}) > 1: b.append(f"flash: the foot said {feet}")
       told.append(a); broke += [f"{way}: {one}" for one in b]
   return "\n".join(told), broke
 
-SCENARIOS = {f.__name__: f for f in (ends, reads, streams, wheels, resizes, hovers)}  # the longest first
+SCENARIOS = {f.__name__: f for f in (ends, reads, streams, wheels, resizes, hovers)}
 GROWS = '@draws("top")\ndef grows(below): return column(below(), text("one row more")) if running() and int(me.now * 2) % 2 else below()\n'
 PLANTS = {  # each fault as the window.py of a kit, and the law that must see it
-  **dict.fromkeys(("streams", "reads", "ends"), ("jump", GROWS)),  # a part above the room that comes and goes
+  **dict.fromkeys(("streams", "reads", "ends"), ("jump", GROWS)),
   "resizes": ("jump", 'seen = []\n@draws("top")\ndef twice(below):\n  if not seen or seen[-1][0] != me.width: seen.append((me.width, me.now))\n  if me.now - seen[-1][1] < 0.15: again(0.05); return column(below(), text("one row too many"))\n  return below()\n'),
   "wheels": ("late", 'were = []\n@draws("screen")\ndef old(below):\n  were.append((me.now, below())); again(0.02)\n  while len(were) > 1 and were[1][0] <= me.now - 0.25: were.pop(0)\n  return were[0][1]\n'),
   "hovers": ("flash", '@draws("foot")\ndef blinks(below):\n  again(0.1); n = int(me.now * 10) % 4\n  return text("") if n == 1 else text("something else that stands there for a moment") if n == 2 else below()\n'),
@@ -267,8 +266,9 @@ def plays(name, kit="", *size):
 def main(words):
   control, names = "--control" in words, [one for one in words if one[0] != "-"] or [*SCENARIOS]
   print(play.which_furb())
-  with concurrent.futures.ProcessPoolExecutor(4) as pool: films = [(PLANTS[name][0], pool.submit(plays, name, PLANTS[name][1] if control else "", *size)) for name in names for size in ((("150x45",), ("70x55",), ("70x28",)) if name == "ends" else [()])]
-  bad = 0
+  films, bad = [], 0
+  for those, many in ("ends reads", 7), ("streams wheels resizes hovers", 4):  # who counts milliseconds has no more beside him
+    with concurrent.futures.ProcessPoolExecutor(many) as pool: films += [(PLANTS[name][0], pool.submit(plays, name, PLANTS[name][1] if control else "", *size)) for name in those.split() if name in names for size in (itertools.product(("150x45", "70x55", "70x28"), (0, 1)) if name == "ends" else [()])]
   for law, film in films:
     said, broken = film.result()
     seen = [one for one in broken if law + ": " in one]

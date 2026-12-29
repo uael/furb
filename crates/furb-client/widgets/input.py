@@ -493,7 +493,7 @@ def by_words(key_):
 def just_came(): notice("this question has just appeared: press again", "dim")
 @press("submits", tip="click to answer so", acts=True)
 def _(rest_):
-  """Enter. An app names the question and what he marked there, as `submits ID ask1 2,3`: nothing that came between can change that."""
+  """An app names the question and what he marked there, as `submits ID ask1 2,3`: nothing that came between changes that."""
   key_, _, those = rest_.rpartition(" ")
   if not key_: return sends()
   if not (q := asked_by(key_)): return
@@ -780,7 +780,7 @@ def standing(below):
   if how == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(at), ("  it takes no more messages" if is_removed() else "  a message opens it again", "faint")]
   if any(q.talk.id == view.id for q in questions()[:1]): return []  # its card says so
   if how == "rests":  # who comes back later asks since when nothing moves
-    if stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and stays(a)), None)): return []
+    if fresh() or stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and stays(a)), None)): return []
     over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
     word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"

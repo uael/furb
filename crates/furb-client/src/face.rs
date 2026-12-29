@@ -1,6 +1,5 @@
-//! face: the one border between what each window shares and what draws it.
-//!
-//! A window gives its face whole pages and acts, and hears inputs. It knows no byte of a terminal and no pixel.
+//! face: the one border between a window and what draws it. A window gives its face whole pages and acts, and hears inputs. It knows no byte
+//! of a terminal and no pixel.
 mod cells;
 
 pub(crate) use cells::{blank, clip, span};

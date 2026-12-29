@@ -1,5 +1,5 @@
-//! link: the daemon and the programs beside a window. One thread joins the daemon, reads each line, and joins again once it is gone. Another one writes, so
-//! neither a daemon that hangs nor a full socket ever holds a key. A program has such threads of its own.
+//! link: the daemon and the programs beside a window. One thread joins the daemon, reads it, and joins again once it is gone. Another one
+//! writes, so no daemon that hangs and no full socket holds a key. A program has two of its own.
 use super::Events;
 use crate::{Fault, Result, face::SECRET};
 use furb_protocol::{Mouth, Place, join};

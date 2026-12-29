@@ -136,6 +136,10 @@ class Hand:
     self.rows.setdefault(to, []).append({"row": self.row, "at": self.now, "cause": self.row, "key": "", "left": 0, "did": did, **{k: v.replace("#", str(self.row)) if k == "name" else v for k, v in words.items()}})
     return self.row
   def tells(self, to="main", last=1): self.step(["told", {"rows": {"in": to, "rows": self.rows[to][-last:]}}])
+  def at_once(self, does):
+    """What the daemon says of all this comes in one step, as when it was behind: a long past costs one page, and not one for each row."""
+    told = []; self.step = lambda *events, **_: told.extend(events)
+    does(); del self.step; self.step(*told, far=1)
   def begin(self, kind, *words, by="", line=1, to="main", text=""):
     row = self.makes("call", to, name=f"{kind}#", kind=kind, by=by, line=line if by else None, words=[*words])
     self.tells(to)
@@ -626,11 +630,11 @@ def lets(hand):
   for name in many_: h.state(name, asks=[], does="rests")
   h.knows(12); h.knows()
   h.step(["told", {"rows": {"in": "kid3", "rows": h.rows["kid3"]}}]); assert [*own["talks"]] == ["main"]
-  for n in range(60): works(n)
+  for n in range(60): h.at_once(lambda: works(n))
   h.says("Now"); t = own["view"].talk; assert len(t.log) <= 70
   one = h.replies("while True: await bash('make')")
-  for n in range(90): h.ends(h.begin("bash", "make", by=one), value="built")
-  for n in range(60): works(n, no=1)
+  h.at_once(lambda: [h.ends(h.begin("bash", "make", by=one), value="built") for n in range(90)])
+  for n in range(60): h.at_once(lambda: works(n, no=1))
   h.says("Still"); assert len(t.acts[one].acts) <= 80 and own["running"]()
   for _ in range(40): h.key("pageup")
   h.sees("Step 9 holds")
@@ -646,7 +650,8 @@ def lets(hand):
 def fills(hand):
   """A screen that needs thousands of old rows gets them however long each page of them takes, and asks for none again and again."""
   for calls, most in (30, 4), (90, 8):
-    h, g, asks, late = hand(), hand(), [], []; hears, g.rows, g.sessions, g.own["lets"].most = g.hears, h.rows, h.sessions, 80
+    h, g, asks, late = hand(), hand(), [], []; h.step = lambda *_, **more: None  # it only makes the past, so nothing of it is drawn
+    hears, g.rows, g.sessions, g.own["lets"].most = g.hears, h.rows, h.sessions, 80
     def runs(n): one = h.replies("make()"); [h.ends(h.begin("bash", "make", by=one), value="built") for _ in range(n)]; h.ends(one)
     for _ in range(60): runs(1); h.says("Done")
     for n in calls, *[1] * 60: runs(n)
@@ -759,7 +764,7 @@ def stops_all(hand):
   breaks = lambda h: (h.step(["told", {"faults": [{"of": "programs", "stops": True, "says": "furb can't start any program.", "why": "nul byte"}]}]), h.rest(3))
   h.own["stands"].pop("main"); breaks(h)
   h.press("See what happened"); h.sees("nul byte"); h.key("esc"); h.sees("furb can't start", no=["Restart"]); h.press("open"); h.sees("Restart furb"); h.step(["told", {"faults": []}]); h.shows(no=["No agent"])
-  h = hand(); h.done(h.replies("say('It holds')")); h.rest(2); h.sees("Done"); breaks(h); h.sees("No agent", no=["Done"])
+  h = hand(); h.says("Go", "@ada"); h.done(h.replies("x = 1")); h.rest(2); h.sees("Done"); breaks(h); h.sees("No agent", no=["Done"])
 
 @law((Parts, " if w[\"of\"] != \"setting\"", ""), (Parts, "not those[1:] ", "1 "), (Parts, "*map(json.dumps, json.loads(those_))", "those_"))
 def many_wrong(hand):
@@ -914,10 +919,12 @@ def earlier_ones(hand):
   h.press("Cache"); h.sees("From cache", "The cache ends at")
   h.rest(700); h.sees("The cache ended at")
 
-@law((Context, ", cut_.row if cut_ else 0", ""))
+@law((Context, ", cut_.row if cut_ else 0", ""), (Context, "    if rows: self.low", "    if rows and getattr(self, 'shown', 0): self.low"))
 def after_a_cut(hand):
-  """Right after a compact the context shows what stayed, as the next reply will read it, and nothing of what went."""
+  """Right after a compact the context shows what stayed, as the next reply will read it, and nothing of what went. An end that he presses while it has no part holds."""
   h = filled(hand); h.says("It holds"); h.state(used=30000, read=h.row); h.press("Everything"); h.shows("Repair the total")
+  was, h.gives["context"] = h.gives["context"], []; h.state(used=1); h.rest(); h.sees("Nothing yet"); h.key("end")
+  h.gives["context"] = was; h.state(used=2); h.rest(); assert h.page.index("12 passed") < h.page.index("Work in small steps")
   h.gives["context"] = [h.gives["context"][0], part_in("past", "history.append(['past', 'Paint it blue'])"), part_in("@ada", "history.append(['@ada', 'Keep the door'])")]
   h.makes("cut", text="Paint it blue", clear=False); h.tells(); h.state(cuts=[[h.row, h.now]]); h.rest()
   h.sees("Keep the door", no=["Repair the total"]); assert h.page.count("Summary of the earlier past") == 2
@@ -1039,13 +1046,13 @@ def foot_still(hand):
   one = h.begin("reply"); h.rest(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); h.rest(0.1); works = keys_(); h.rest(3); counts = keys_()
   assert "Thinking" in thinks[0] and "Working" in works[0] and re.search(r"\d+s", counts[0]) and len({thinks[1], works[1], counts[1]}) == 1
 
-@law((Work, " and (b.lasted >= 0.3 or again(0.3))", ""), (Parts, ' if (b := awaited(s.talk)) and (me.now - b.at >= 0.5 or again(0.5)) else ""', ""), (Side, 'is_his(x) and x.row > s["row"]', "False"))
+@law((Work, " and (b.lasted >= 0.3 or again(0.3))", ""), (Parts, "me.now - b.at < 0.5: again(0.5)", "0: 0"), (Parts, "again(0.5); return column()", "again(0.5)"), (Side, 'is_his(x) and x.row > s["row"]', "False"), (Side, '"rests") and', '"") and'))
 def no_blink(hand):
-  """What is over in a moment lights no line and puts no word over a draft. What he said is work before the state of the session knows of it."""
+  """What is over in a moment lights no line and puts no word over a draft. What he said is work before the state of the session knows of it, until its end is on the page."""
   lit = lambda: "live" in [one[1].get("fill") for one in nodes(h.tree, "t")]
   h = hand(); h.done(h.replies("await bash('make')")); h.says("Go", "@ada"); assert "Done" not in h.foot
-  one = h.begin("reply"); h.grows(one, "await bash('ls')\nsay('It holds')\n"); h.bash("ls", one); h.sees("It holds", no=["Will say"]); assert not lit()
-  h.rest(2)
+  one = h.begin("reply"); h.state(does="rests"); h.rest(); assert "Done" not in h.foot; h.grows(one, "await bash('ls')\nsay('It holds')\n"); two = h.bash("ls", one); h.sees(no=["Will say", "It holds"]); assert not lit()
+  h.rest(2); h.sees("Will say", "It holds"); h.ends(two); h.sees("It holds", no=["Will say"])
 
 @law((Work, '" and (busy ', '" and (busy and lately(each) '), (Work, '(b.end or b.kind != "bash"', "not lately(b"))
 def stands_below(hand):
@@ -1148,6 +1155,12 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3); assert h.page.count("make()") == 1
 
+@law((Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id]  # what', ']  # what'), (Side, " if others(filter(awake, stands.values())) else None", ""), (Context, "  if not used and not open_: return None\n", ""), (Input, "if fresh() or", "if"))
+def says_what_is_new(hand):
+  """The side leaves out a session alone, an empty past and the one account that answers, and the foot a program with no row. The heads count what works beside the one in view."""
+  h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": []}]; h.done(h.begin("run", "tell('x')", "@ada")); h.sees("What should we", no=["Sessions", "Context", "in use", "Done"])
+  h.stands("b", does="works"); h.state(does="works", used=1000); h.knows(1); h.sees("Sessions  1 working", "Context")
+
 @law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Side, ' if measured(counts_) + measured([(key_, "")]) < wide else None', ""), (Parts, ", room_ - len(last) - 2", ""))
 def counts_whole(hand):
   """The head of the sessions names each count whole or not at all, and its key goes before the last of them. So does the first row of a narrow window, before the folder loses its name."""
@@ -1173,6 +1186,12 @@ def app_rows(hand):
   h.clicks(rows()["bars"]["picks"][1][2]); h.rest(); assert rows()["bars"]["picked"] == "thin"
   h.key("esc"); h.gives["models"].append({**h.gives["models"][2], "name": "lone", "why": "/login acme"}); h.rest(61); h.sends("/model"); h.rest()
   assert rows()["swift"]["picked"] == "high" and "200k" in rows()["swift"]["about"] and rows()["lone"]["ways"] == [["/login acme", "", "sheet lone"]]
+
+@law((Settings, "short(address or last, most)", "short(last, most)"), (Settings, " if address or len(last) > most - 2", " if address"), (Settings, "len(said) <= most or ", ""))
+def cut_values(hand):
+  """A value longer than its row keeps what tells it: an address its start, a model its last part."""
+  h = settled(hand, setting("small", "Small", "model", "openrouter/google/gemini-3.5-flash-lite"), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), wide=40)
+  h.sees(" gemini-3.5", " openrouter.ai/", "https://a.b/c")
 
 @law((App, "[icon(sort) if sort else", '[("", "") if sort else'), (App, "lettered(last, ", "lettered(name, "), (App, 'word()[1].rpartition("/")[2]', '""'))
 def app_names(hand):

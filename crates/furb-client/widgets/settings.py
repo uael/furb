@@ -6,7 +6,7 @@ def lasts(n):
   """In the largest unit that holds them whole, but one minute as 60 seconds."""
   return next(many(int(n // of) if of > 1 else n, word_) for word_, of in UNITS.items() if of == 1 or n >= of and not n % of and n != 60)
 def in_words(k, value):
-  """A value as it stands in its row, with its unit. `words` of a setting names single values, and all others by a `*`."""
+  """A value as its row says it, with its unit. `words` of a setting names single values, all others by a `*`."""
   if k["type"] == "secret": return "set" if value else "none"
   if isinstance(value, (list, dict)): return told(value) if value else "none"
   if type(value) is bool: said = "yes" if value else "no"
@@ -15,11 +15,13 @@ def in_words(k, value):
   words_ = {} if value is None else k.get("words") or {}
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
 def ended_(said, most):
-  """A path or a model tells more by its end."""
-  return short(said, most) if "/" not in said or ", " in said else tailed(said, most)
+  """An address tells more by its start, a path or a model by its last part."""
+  address, last = said.partition("://")[2], said.rpartition("/")[2]
+  if len(said) <= most or "/" not in said or ", " in said: return short(said, most)
+  return short(address or last, most) if address or len(last) > most - 2 else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
-  """Change a setting in the file that gives it now, or in his own. It shows at once, until the daemon says no."""
+  """Change a setting in the file that gives it now, or in his own. It shows until the daemon says no."""
   was, k["value"] = k["value"], k.get("default") if value is None else value
   def comes(got, why):
     if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30, k["key"])
@@ -198,7 +200,7 @@ class Kits(Values):
     self.more_ = sum(bool(i.name and i.does) for i in others)
     return made + others
   def kit_row(self, name, title, about, wide, look_, right, does, from_=None):
-    """A row. Its first sentence says what a kit is for. from_: a node below its words while he stands there."""
+    """A row. Its first sentence says what a kit is for. from_: a node below while he stands there."""
     room_ = within() - 8 - wide
     return item(name, [cell(short(title, wide - 1), wide), (about if len(about) <= room_ else re.split(r"(?<=[.!?]) ", about)[0], look_)], right, does, find=about, said=(lambda: column(text((short(about, 2 * within() - 20), "dim"), left=2), from_() if callable(from_) else from_)) if from_ else about)
 @command

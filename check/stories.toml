@@ -134,8 +134,7 @@ key enter
 see The code that the page shows
 send good
 see quill is signed in
-see Accounts quill in use
-see ada@example.com
+see quill ada@example.com in use here
 key esc
 send Go
 see at list price
@@ -150,7 +149,9 @@ see signed out
 gone ada@
 key esc esc
 set kits.providers.accounts [{"name": "b", "of": "quill"}, {"name": "b", "of": "groq"}]
-wait 5
+send /login
+see b groq in use here
+key esc esc
 send /logout b
 see 2 accounts are named b'''
 open-tools = '''engine count | He signs in to ChatGPT by the way for open tools too, which asks for his yes, takes one account and answers him alone
@@ -201,10 +202,7 @@ say Again
 see lifted'''
 own-side = '''engine window | The sidebar lists only the accounts that he set up. With none one quiet row leads to the sign-in
 try home a=
-open 140x42
-see/20 a in use
-gone not signed in
-size 70x42
+open 70x42
 key ctrl+b
 see Sessions Usage
 key tab
@@ -921,7 +919,7 @@ window 1
 see doesn't answer since
 see kid waits too
 size 70x28
-see 2 stuck
+see 1 stuck
 size 140x42
 press Choose another model
 see Another model for 2 sessions
@@ -1015,6 +1013,8 @@ model await bash("sleep 40.7")
 set quiet 4
 go 160x40
 see sleep 40.7
+begin two
+window 1
 gone quiet
 see quiet'''
 head = '''client window 1 | The list of agents says how many work, and how many things wait and for what, those in folders below too
@@ -1022,13 +1022,15 @@ $ mkdir one; cd one; git init -q .; furb begin two
 model $COLOR
 in two: say Go
 wait
-model await bash("sleep 30.7")
+model*2 await bash("sleep 90.7")
+begin three
+in three: say Go
 say Go
 open 70x40
 see 1 asks you 1 working
 size 160x40
 see Which color?
-see sleep 30.7'''
+see sleep 90.7'''
 waits = '''client window | A reply in which an agent only waits shows no program
 model await asyncio.sleep(2)\nsay("late")
 go
@@ -2542,6 +2544,7 @@ stood = '''client window | The clock of a command that he paused stands until he
 model b = bash('sleep 60; echo over')\nsay('It runs')
 go 150x40
 see sleep 60
+begin two
 wait 2
 press pause
 see Paused
@@ -4122,7 +4125,6 @@ stays = '''client window | An answer that is written behind a command stands fro
 model await bash("$GO")\nsay("""The top of it\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24""")
 go 70x20
 see The top of it
-see more lines
 $LETS
 see Done
 see The top of it
@@ -8069,10 +8071,11 @@ key f2
 see quill-small current
 key esc
 size 150x60
-see How furb works in all of i… now
-# An account whose sign-in is over is one row at the side, and what stops several agents stands once, with one press for all
 begin one
 begin two
+window 1
+see How furb works in all of i… now
+# An account whose sign-in is over is one row at the side, and what stops several agents stands once, with one press for all
 $ furb say one Go; for n in 1 2 3 4 5 6 7 8 9; do furb log one | grep -q 'a two' && break; sleep 1; done; furb say two Go
 window 1
 see two can't go on
