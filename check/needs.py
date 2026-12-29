@@ -21,7 +21,7 @@ WALL = "uv run -q --with pyte python check/wall.py --since=$SINCE --part=$SHARE/
 PLAYER = re.compile(r"check/((play|door)\.py|scripted/|deaf/)")  # each play stands on it
 WINDOW = re.compile(r"crates/furb-(client|tui)/|kits/[\w-]+/window\.py$")  # only a play with a window meets it
 BESIDE = re.compile(r"(docs|\.agents|apps|release|check|\.github)/|kits/[\w-]+/(check\.py$|tests/)|(.*/)?(AGENTS|README|PROVIDER|needs|LICENSE)[\w.]*$|\.git")  # only a play that names its folder meets it
-SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -|tests/")  # what each system does its own way. `packs` plays an install
+SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -(?!STOP|CONT)|tests/")  # what each system does its own way. `packs` plays an install
 
 def git(*words, stdin=None, **env):
   got = subprocess.run(["git", *words], cwd=ROOT, input=stdin, capture_output=True, text=True, env=os.environ | env)
