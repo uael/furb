@@ -132,7 +132,7 @@ def hear(t, event):
   if event.get("error"): raise refusal(500, json.dumps(event))
   if event.get("over"):
     if t.why == "length": raise Fault("too much", LONG)
-    if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the reply broke off" if t.why is None else "it stopped: %s" % t.why)
+    if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the connection broke off" if t.why is None else "it stopped: %s" % t.why)
     if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
     elif t.calls and not t.opened: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"
     if t.details: yield "thought", {"id": t.id, "details": t.details}

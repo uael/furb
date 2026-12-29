@@ -341,7 +341,7 @@ def listen(t, program):
           say(done="")
           threading.Timer(5, t.stop).start()  # only its last words are still to come
       if program.over == "made up": return
-    if not over.is_set(): raise Fault("cut", "the reply broke off")
+    if not over.is_set(): raise Fault("cut", "the connection broke off")
   except Exception:
     if not over.is_set(): raise
   finally:
@@ -442,7 +442,7 @@ def main():
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
-    if no.kind == "refused":  # once more by the same one, since the reason in the past helps 9 of 10, then once by another
+    if no.kind == "refused":  # once more by the same, since the reason in the past helps 9 of 10, then once by another
       stops, why = stops + 1, " ".join(str(no).split())
       others = [one for one in instead(ask, own[0]) if one.rank > way.rank] if stops > 1 else []
       if others and not program.text:
@@ -450,7 +450,7 @@ def main():
         continue
       with changes(agent, {}) as known: known["stops"] = stops, why
       if others: no.kind = "cut"  # what ran stays, and the next reply is of the other one
-    gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(str(no), way.account.name)
+    gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(str(no), way.service)
     if program.text or no.kind in FINAL:
       say(used=t.cost())
       return say(done="%s: %s%s" % (no.kind, no, FINAL[no.kind]) if no.kind in FINAL else "cut: " + gone)
@@ -458,7 +458,7 @@ def main():
     tries += 1
     until, path = time.time() + min(60, 2 ** tries), stands("down", way.service)
     known = load(path)
-    since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one moment for all that this host leaves alone
+    since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
     if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() >= until or here() != t.at, down=round(since))
     if here() != t.at: tells("")

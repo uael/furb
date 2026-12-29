@@ -314,7 +314,7 @@ def cut(world):
   """What broke off before its first line is asked again, and what ran is never written twice."""
   w = world(a='thinks x | cut\nstatus 503 overloaded\ntorn\ntext x = 1\\ny | cut')
   one = w.ask().done("cut", 30)
-  holds(one.text == "x = 1\n" and len(w.asked()) == 4 and "a is not answering (since" in one.waits and "overloaded" not in one.waits, one.rows)
+  holds(one.text == "x = 1\n" and len(w.asked()) == 4 and w.of + " is not answering (since" in one.waits and "overloaded" not in one.waits, one.rows)
   w = world(a="status 000 no network\n\nstatus 413 x")
   one = w.done()
   holds("answer (since" in one.waits, "nobody hears that the network is gone:", one.rows)
@@ -363,7 +363,7 @@ def hangs(world):
   w = world(a="")
   own = w.of == "desk"
   w.puts("a", "pause 60\n" + "stray | " * (not own) + "pause 5 | text x = 1\\n")
-  for one in w.done(quiet=1, stall=7 if own else 99), world(a="text x = 1\\ny | pause 60").ask(quiet=1).done("cut: a: no word for 2 seconds"):
+  for one in w.done(quiet=1, stall=7 if own else 99), world(a="text x = 1\\ny | pause 60").ask(quiet=1).done("cut: %s: no word for 2 seconds" % w.of):
     holds(one.rows[0]["waits"] == "" and "No word from a" in one.waits and one.text == "x = 1\n", one.rows)
   for script, code, name in ("pause 60", "here = lambda: (1, os.path.exists('../net'))", "net"), ("pause 60", "x = 0", "home/providers/again.json"), ("status 503 busy", "min = lambda *of: 60 if 60 in of else min(of)", "home/providers/again.json"):
     w = world(a=script)
