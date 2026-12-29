@@ -6,7 +6,7 @@ tokens = 20026
 why = "One program asks every model. The rest is the view of the accounts, what all agents share in the cache, how a service or an account fails, and the laws that hold them"
 
 [engine]
-tokens = 27530
+tokens = 27796
 lines = 911
 why = "The engine, with engine.min.py, which is made from it, the interpreter, what brings each name of an agent into a new memory, the four kits that make an agent, their laws, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
@@ -16,11 +16,11 @@ lines = 2692
 why = "The owner of furb gave 5,000 lines more so that the best of the window before comes back, and what is not needed for that goes back to the reserve. 1,700 came from daemon for the parts that the apps draw"
 
 [texts]
-tokens = -121779
+tokens = -122122
 why = "An agent reads the pages and skills, so they are to become shorter and not longer"
 
 [proofs]
-tokens = 46949
+tokens = 47026
 why = "The plays of the stories, with the many that the owner of furb wants for sessions that never end, the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
 
 [apps]
