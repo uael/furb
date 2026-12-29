@@ -332,7 +332,7 @@ def calls(w):
   w.page.evaluate("cut.abort()")
   comes(("door", False), 45)  # and not after the minute of one who looks
   assert came[-1]["notification"]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
-  w.step(f"holds grep -rq door {w.home}/remote/notices")  # a door that dies before calls twice
+  w.step(f"holds grep -rq --exclude='*.new' door {w.home}/remote/notices")  # a door that dies before calls twice
   if sys.platform == "darwin": w.dies()  # launchd alone begins it again
   w.kill("daemon")
   asks("wall")
