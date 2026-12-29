@@ -275,7 +275,7 @@ def summed(those, most=90):
   return made_
 # What work was for, what it came to, and who mended it.
 
-@functools.lru_cache(300)
+@functools.lru_cache(2000)
 def remarks(code_):
   """The words that an agent wrote above its lines, each with the lines up to the next words, an empty line or the end."""
   try: parts = [*ast.walk(ast.parse(code_))]
