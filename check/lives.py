@@ -7,7 +7,7 @@ It asks for rows alone, so no session wakes and nothing counts as read."""
 import contextlib, json, os, pathlib, re, socket, subprocess, sys, time
 import hands
 
-MANY, ROWS, MOST = 40, 1000, 1.5  # sessions, rows of each, and the seconds of a step at most
+MANY, ROWS, MOST = 40, 1000, 0.5  # sessions, rows of each, and the seconds of a step at most
 KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ctrl+b", "ctrl+b", "f2", "esc", "f3", "esc", "f4", "pagedown", "pageup", "esc"]
 # By the words that name it.
 PLANTS = {"in his context": ((f"{hands.Widgets}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.Parts, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.Parts, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
@@ -33,6 +33,8 @@ def asked(*lines):
   except OSError as why: nothing(f"no daemon answered, {why}")
   nothing("the daemon ended")
 
+def newest(page): return max((row["row"] for row in page["rows"]), default=0)
+
 def lives(page, change=(), kits=()):
   page, context = page
   h = None
@@ -42,7 +44,7 @@ def lives(page, change=(), kits=()):
       if h: h.step([act, what])
       else:
         h = hands.Hand(change, kits)
-        h.gives["context"] = context
+        h.gives["context"], h.row = context, newest(page); h.state()  # by this row it knows which programs are over: without it all of them run at the same time
       LONG.append(took := time.process_time() - begun)
       if took > MOST: return f"{act} {'its rows' if act == 'told' else what or 'a window'} took {took:.1f} s of the processor"
   except AssertionError as why: return str(why)
@@ -64,8 +66,8 @@ def views(one, page, change=()):
   Real.real, Real.at, name = one["id"], one["folder"], "the first page"
   try:
     h = Real(change, [str(at.parent) for root in (hands.ROOT, HOME) for at in sorted(root.glob("kits/*/window.py"))])
+    h.row = newest(page)  # what he sends here comes behind them
     h.state(cwd=one["folder"]); h.step(["told", {"rows": {**page, "in": "main"}}])
-    h.row = max((row["row"] for row in page["rows"]), default=0)  # what he sends here comes behind them
     for name in VIEWS:
       h.types(f"/{name}"); h.rest(); h.key("enter"); h.rest(); assert not h.of("say"), "it went to the agent"
       h.key("pagedown", "down", "enter"); h.rest(); h.key("esc", "esc", "esc", "ctrl+u"); h.rest()
