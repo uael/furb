@@ -5793,7 +5793,7 @@ values = '''client window 5 | The settings stand in one column, and a list opens
 open
 send /config
 type CLAUDE.local
-see Rule files AGENTS.md and 5 more
+see CLAUDE.md and 3 more
 key enter
 see 1 AGENTS.md
 press add one

@@ -1,8 +1,8 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0)  # first: the first row of the list. seen: the session for which it was turned last. under: the rows below. files: each file has a row, from file on. id: the session under the pointer, and when it left
+aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the session for which it was turned last. files: each file has a row, from file on
 TINTS = "you", "keyword", "call", "rose", "number", "good"
 
 def breadth():
-  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and me.notes.get("side") is not False else 0
+  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and me.notes.get("side") is not False and not aside.none else 0
 def bar(parts, wide, of=1.0):
   """Shares of one whole as a line, each as (share, look). A cell looks as the share at its middle."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
@@ -308,15 +308,16 @@ def _(below, wide):
   return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used" * any(most for _, most, _ in those), "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(most, says), on=f"account {name}") for name, most, says in those], "")
 @draws("side")
 def _(below):
-  if not (wide := breadth()): return None
-  inner = wide - 4
-  context, accounts_, work_ = show("filling", inner), show("accounts", inner), show("work", inner)
+  aside.none = False
+  if (inner := breadth() - 4) < 0: return None
+  those, context, accounts_, work_ = others(filter(awake, stands.values())), show("filling", inner), show("accounts", inner), show("work", inner)
+  aside.none = is_first() and not (those or context or work_ or any(a.get("limits") for a in me.accounts))
   left_ = lambda *those: me.height - sum(tall(x, inner) for x in those if x)
   if left_(context, accounts_, work_) < 9: work_ = None  # an open context needs the height
   if left_(context, accounts_) < 9: accounts_ = None
-  return column(show("sessions", inner, left_(context, accounts_, work_) - 3) if others(filter(awake, stands.values())) else None, work_, column(grow=True), accounts_, context, w=wide, **INSET, on="tell side")
+  return column(show("sessions", inner, left_(context, accounts_, work_) - 3) if those else None, work_, column(grow=True), accounts_, context, w=inner + 4, **INSET, on="tell side") if breadth() else None
 class Beside(Sheet):
-  """The same column over the page, for a window with no room beside it."""
+  """The same column over the page."""
   over, about = True, "Sessions"
   def nodes(self):
     return {x[1]["on"]: x for x in self.drawn if x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")}
@@ -356,9 +357,10 @@ def shows_side():
   shown = me.notes.get("side") is False
   note("side", shown)
   opens("row side", shows_side if shown else None)
+  if shown and not show("side"): show_view("Beside")
 @key("ctrl+b")
 def _():
   """Show or hide the sidebar."""
-  if me.wide >= 110: shows_side()
+  if me.wide >= 110 and not aside.none: shows_side()
   elif keys.on == "Beside": keys.on = ""
   else: show_view("Beside")

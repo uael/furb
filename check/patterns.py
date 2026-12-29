@@ -1,5 +1,4 @@
-"""No regular expression of the window runs on for ever. One whose parts can take the same sign in two ways tries each of them once a text does not end: 34 line ends in an unfinished answer took all that a frame may compute, and the window ended with a red line.
-No play sees that before such a text comes, and no count of steps in Python, since one call of `re` holds them all.
+"""No regular expression of the window runs on for ever. One whose parts can take the same sign in two ways tries each of them once a text does not end: 34 line ends in an unfinished answer ended the window so.
 
 uv run -q --no-project -p 3.14 python -B check/patterns.py [FILE ..]    those of the widgets, of the colors of each language and of each kits/*/window.py, or those of these files
 

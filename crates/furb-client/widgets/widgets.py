@@ -102,7 +102,7 @@ def is_first():
   """Whether nobody spoke here yet, so the input stands in the middle. What he began to write at the foot keeps it there."""
   return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not unsent() and not questions() and not halts()
 def opening(over_, told_, floats):
-  """What to do here, the place to say it and its keys. The input goes to the foot with the first message."""
+  """What to do here, the place to say it and its keys."""
   wide, me.width = me.width, min(me.width, 84)
   try:
     list_ = show("list")
@@ -225,7 +225,7 @@ def room(below):
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
-  if place.key and place.key not in keys:  # it stands in one row with others now, or is gone, and the one above it is still there
+  if place.key and place.key not in keys:  # it went into a row with others, or is gone: the one above is still there
     was = above_it()
     to = next((key_of(each) for each in rows if isinstance(each, list) and any(x.key == place.key for x in each)), "") or next((k for k in was if k in keys), "")
     place.skip -= sum(me.laid.get(k, 1) for k in was[:was.index(to)]) if to in was else 0

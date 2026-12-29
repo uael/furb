@@ -1,4 +1,4 @@
-# What came that he has not seen: where it begins, how much of it there is, and the one press that leads there.
+# What came that he has not seen: where it begins, how much it is, and the one press that leads there.
 
 def is_his(each):
   """Whether he did or wrote it himself, a pause too, which bears the name of its program."""
@@ -8,7 +8,7 @@ def speaks(each): return isinstance(each, Said) and each.writes
 def born(each): return in_row(each)[0].row
 def says_it(each): return is_a("talk", each) and not is_his(each)
 def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
-new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the settled rows that begins which he has not seen, since a turn of the wheel asks six times
+new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the settled rows the unseen begins, since a turn of the wheel asks six times
 def unseen():
   """The rows of the page since he saw its end. His own words are not new, and what runs only once it speaks."""
   if not place.seen: return []
@@ -60,7 +60,7 @@ def looked():
   if starts(those) in me.laid: place.update(met=starts(those), high=me.laid[starts(those)])
   if not place.key: sees([each for each in those or page() if key_of(each) in me.laid])
 def to_new():
-  """To where that begins which he has not seen, and from there to its end."""
+  """To what he has not seen, and from there to its end."""
   those, _, way_ = ahead()
   if way_ and lacks() and me.linked: return reaches(then=to_new)
   if way_: news.first = news.line = key_of(those[0])
@@ -98,7 +98,7 @@ def _(*_):
 def people_said(): return [(n, each) for n, each in enumerate(settled()[0]) if is_a("talk", each) and each.who[:1] == "@"]
 topped = types.SimpleNamespace(said=None)
 def asked_above():
-  """What a person asked, in one row, once it stands above the screen and no other message of his is on it. What no frame measured changes nothing."""
+  """What a person asked, in one row, once it stands above the screen and no other message of his is on it."""
   at = nth(keys := page_keys(), place.key, len(keys) - 1)
   first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))
   those = keys[at:first_:-1]

@@ -1,4 +1,4 @@
-"""What moves in the window, judged on each frame that the program drew. Between two good images a block can jump, a line can flash and a key can wait, and no play sees that.
+"""What moves in the window, by each frame that the program drew: between two good images a block can jump, a line flash and a key wait.
 
 uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py [--control] [SCENARIO ..]    streams, resizes, wheels, hovers, reads, ends. With --control each sees the fault that is planted for it
 

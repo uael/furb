@@ -3,7 +3,7 @@ def settings_(on=False):
   return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] != "sidebar" or not me.parts)]  # an app has the side of its system
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
-  """In the largest unit that holds them whole, but one minute as 60 seconds."""
+  """In the largest unit that holds them whole, a minute as 60 seconds."""
   return next(many(int(n // of) if of > 1 else n, word_) for word_, of in UNITS.items() if of == 1 or n >= of and not n % of and n != 60)
 def in_words(k, value):
   """A value as its row says it, with its unit. `words` of a setting names single values, all others by a `*`."""
@@ -15,7 +15,7 @@ def in_words(k, value):
   words_ = {} if value is None else k.get("words") or {}
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
 def ended_(said, most):
-  """An address tells more by its start, a path or a model by its last part."""
+  """An address is told by its start, a path or a model by its last part."""
   address, last = said.partition("://")[2], said.rpartition("/")[2]
   if len(said) <= most or "/" not in said or ", " in said: return short(said, most)
   return short(address or last, most) if address or len(last) > most - 2 else tailed(said, most)
@@ -56,7 +56,7 @@ def named_value(said):
   if not name or not value: raise ValueError("enter a name and a value, such as opus = 300000")
   try: return name, json.loads(value)
   except ValueError: return name, value
-def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 4) * 5 // 8)  # how wide the names of a list stand, so that all values have one column
+def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 4) * 5 // 8)  # all values have one column
 class Values(Sheet):
   over, lines = True, 99
   def found(self):
@@ -79,7 +79,7 @@ class Config(Values):
     those = [k for k in settings_() if k["key"][-6:] != ".shown" or self.sought or k.get("file")]  # what each kit has comes with a search
     those.sort(key=lambda k: (k["key"] not in USUAL, group_(k) == "Advanced", title_of(group_(k)).lower(), nth(USUAL, k["key"], 0)))
     names, made, of = [k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize() for k in those], [], None
-    room_ = within() - 8 - (wide := room_of(names))
+    room_ = within() - 6 - (wide := room_of(names))
     if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(f"{homed(file)}:{line}", ""), (f"  {why}", "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))]) for file, line, why in me.wrong]]
     for k, name in zip(those, names):
       value, waits_ = drafted(k), k["key"] in form.drafts
@@ -115,7 +115,7 @@ def config_(words_: "setting" = ""):
   show_view("Config", sought=words_)
 key("f6")(config_)
 
-form = state("form", of="", path=[], drafts={})  # the list or table that he sees, the way down into it, and each one changed and not saved
+form = state("form", of="", path=[], drafts={})  # the list that he sees, the way down into it, and each one not saved
 class Form(Values):
   """A list or a table, a row for each value. What has parts in its parts waits here until he saves it."""
   hint = "Search its parts"

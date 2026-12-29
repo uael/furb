@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT]    each count that rose since HEAD or this commit, with its line and what says the same for every face
 
-What stood before may stay, and its count only falls, so no list holds a number. A file that the commit lacks begins at 0, but for what left another file in the same change. At each run one of each kind is planted in a new kit and must be refused."""
+What stood before may stay, and its count only falls. A file that the commit lacks begins at 0, but for what left another file in the same change. At each run one of each kind is planted in a new kit and must be refused."""
 import ast, collections, io, pathlib, re, subprocess, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

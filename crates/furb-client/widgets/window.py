@@ -75,7 +75,7 @@ def mix(one, two, share):
 def shine(word, look_="ember"):
   """A word that says what goes on, under the light of the page, which the window moves with no page."""
   return [(word, f"{look_} glow")]
-def spaced(*x): return [("  ", ""), *x]
+def spaced(*x): return [("  ", ""), *x] if any(y and y[0] for y in x) else []
 def waits_for(name): me.late = [me.now, (name, "")]
 def looks_for(said_):
   """That furb looks for something, and which of his keys wait for it."""
@@ -813,7 +813,7 @@ def headed(left, field, *more):
   left, right = pieces(left), pieces(way_out(*more))
   return row(text(*left, left=2, w=min(5 + measured(left), me.width - 30), cut=True), field, text(*right, w=measured(right)))
 class Page(View):
-  """A view in the place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it, and esc goes back."""
+  """A view in the place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
   room, title, skip, last = True, "", 0, 1 << 30
   def stands(self): return keys.on == self.name
   def body(self): return []

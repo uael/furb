@@ -337,7 +337,7 @@ def shows_too(those):
   small_ = changed_by(wrote_[0]) if len(wrote_) == 1 and not wrote_[0].error and 0 < (wrote_[0].lines or 0) + (wrote_[0].gone or 0) <= SMALL else []
   return [box(column(*small_), edge="none", left=2)] if small_ and not wrote_[0].cut and len(small_) <= 2 * SMALL else []  # one that is not here whole yet would show another change
 def mended(a):
-  """The program that went on after this one failed, with a word for it. After a failed command only one that runs a command does: words repair nothing."""
+  """The program that went on after this one failed, with a word for it. After a failed command only one that runs a command does."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or failing(b) or bool(b.exit) and bool(checks(b)))  # also a check that is green by now
   if not fault_in(a) and not any(map(red_, a.acts)): return None
   tried_ = lambda p, those=lambda b: b.kind == "bash": {ways_of(b)[1] for b in p.acts if those(b)}
@@ -658,7 +658,7 @@ def reasons(why):
   return [(said(part_), "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
-  """Why no reply comes. What goes on by itself takes one row, with its reason where that fits, else a press opens it. What waits for him says it whole."""
+  """Why no reply comes: in one row where it goes on by itself, which a press opens, and whole where it waits for him."""
   until, parts_, name = stuck.get("until"), [*reasons(short(stuck["why"], 600)), *(show("tries again", stuck) or [])], f"{a.key}|why"
   orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
