@@ -224,9 +224,9 @@ def pack():
     ends.append(f.tell())
   if p.lost: furb.tell("furb", f"You go on in the memory of before, since a new one cannot take these: {', '.join(f'{k} ({why})' for k, why in p.lost.items())}. Once you `del` them, the next cut brings the newest furb")
   told = [k for k, v in own.items() if k[:3] != "me." and not isinstance(v, furb.Call)] if not furb.me.sent else []  # a past that was not cut holds them
-  read = [{*re.findall(r"\w+", source(id))} for id in linecache.cache if id[:5] == "reply"]
-  late = [k for n, k in enumerate(told, 60) if n >= len(told) or sum(k in one for one in read) > 1]
-  lines = bool(n := len(told) - len(late)) * [f"# {n} older names are in globals()"] + [tells(k, own[k]) for k in late]
+  read = {*re.findall(r"\w+", "".join([source(id) for id in linecache.cache if id[:5] == "reply"][-10:]))}  # of 192 names an agent used 14, and 12 stood in what the cut kept
+  late = [k for k in told if k in read]
+  lines = bool(n := len(told) - len(late)) * [f"# {n} more names are in globals()"] + [tells(k, own[k]) for k in late]
   head, *parts = ("" if p.lost else base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
   return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or t[0] != "first"])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK  # kits read it
 

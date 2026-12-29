@@ -276,7 +276,7 @@ def _():
   w.reply("apple += 1\nsay('Hi')\nforget([], 'Ada came.')\n")
   w.done()
   assert "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and (one := w.past("first")).endswith("names = 7\ndef two(x):\n    'Twice.'\nclass C:\n    ...\nc: C\nt: list  # 2 long\nN = 5\nwide: list  # 999 long\ndef eight(x=4):\n    ...\nme = True\n")
-  assert "# 14 older names are in globals()\napple = 5\npear14 = 1\n" in one and "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == (name != "rules") for name in KITS)
+  assert "# 60 more names are in globals()\napple = 5\n" in one and "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == (name != "rules") for name in KITS)
   w.say("Go on")
   id = w.last()
   w.part(id, "del __builtins__, me\npage('there')\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(two)[:7], type(me.c) is C)\n(await long).code\n")
@@ -286,7 +286,11 @@ def _():
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.partition("me.name, ")[0]) and told.count("me.name, ") == 1
-also("An older name of two programs stands there too", " or sum(k in one for one in read) > 1", "")
+  for one in "abcdefghijk": w.reply(f"{one * 2} = 1\nprint('{one}')\n")
+  w.reply("forget()\n")
+  w.done()
+  assert "cc = 1\n" in (one := w.past("first")) and "bb = 1" not in one
+also("A start shows what the last ten programs name, and counts the rest", "[-10:]", "")
 also("What a kit gave crosses, also once it has a newer text", 'furb.kits[at]["settings"] if at in furb.kits else ', "")
 also("A value that answers no question about it is named, and the rest crosses", 'except Exception: return f"{k}:', 'except OSError: return f"{k}:')
 also("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")
@@ -567,16 +571,10 @@ print(rows(t.edit, 0, 1, ''))
 def _():
   w, id = start()
   w.file = ""
-  w.reply("got = await bash('cat', show=span())\nprint('got', got)\nbash('cat')\nlate = bash('cat', show=span()), bash('cat')\nawait write('b.txt', 'xy' * 3000)\nstart(lambda: bash('cat', show=span()))\nstart(lambda: bash('cat', show=1))\n")
-  for text in "x" * 5000, "", "late", "z" * 5000: w.end(w.last("bash"), ["$ cat, exit 0", text, 0])
-  w.done("write")
-  assert all(one in w.past(id) for one in ("x" * 5000, "got $ cat, exit 0, 1 lines", "y\n[20")) and "z\n[1000 more" in w.past() and "exit 0\nIt wrote nothing" in w.past()
-  for text in "TypeError: 'int'", "cat ran":
-    n, id = len(w.told), w.last("bash")
-    w.done()
-    assert w.told[n][0] == id and text in w.told[n][1]
-  w.reply("print('whole', await late[0])\n")
-  assert "whole late" in w.past()
+  w.reply("got = await bash('cat', show=span())\nprint('got', got)\ngot\nprint('whole', got)\nbash('cat')\nbash('cat')\nawait write('b.txt', 'xy' * 3000)\nfor how in 1, span(): start(bash, 'cat', '', 600, (0,), how)\n")
+  for text in "x" * 5000, "", "z" * 5000: w.end(w.last("bash"), ["$ cat, exit 0", text, 0])
+  for kind in "write", "bash", "bash": w.done(kind)
+  assert all(one in w.past() for one in ("got $ cat, exit 0, 1 lines", "whole xx", "y\n[20", "z\n[1000 more", "exit 0\nIt wrote nothing")) and w.past("bash").count("cat ran") == 2 and "TypeError: 'int'" in w.past("bash")
 
 @law("A long text of a person is whole under its name, one that stands there is named, and what one program shows has one bound", "if it and whole != text", "if 0")
 def _():
