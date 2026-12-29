@@ -28,7 +28,7 @@ nonisolated final class Chip: NSTextAttachment {
     bounds = CGRect(x: 0, y: -size * 0.38, width: room.width, height: room.height)
   }
   required init?(coder: NSCoder) { nil }
-  /// The words of a draft with each thing as its one sign, and how far its caret stands in them.
+  /// The words of a draft, and how far its caret stands in them.
   @MainActor static func words(_ draft: Draft, _ size: CGFloat, _ how: [NSAttributedString.Key: Any]) -> (NSAttributedString, Int) {
     let all = NSMutableAttributedString()
     var caret = 0
@@ -43,7 +43,6 @@ nonisolated final class Chip: NSTextAttachment {
 extension NSTextStorage {
   /// What each thing in it is called, for who does not see it.
   var names: [String] { var all: [String] = []; enumerateAttribute(.attachment, in: NSRange(location: 0, length: length)) { chip, _, _ in if let chip = chip as? Chip { all.append(chip.name) } }; return all }
-  /// What stands there, as furb writes it.
   func signed(_ range: NSRange) -> String {
     var all = ""
     enumerateAttribute(.attachment, in: range) { chip, part, _ in all += (chip as? Chip).map { String($0.sign) } ?? (string as NSString).substring(with: part) }

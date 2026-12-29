@@ -12,7 +12,6 @@ extension NSScrollView {
   var sight: NSRect { let all = contentView.bounds, off = contentInsets; return NSRect(x: all.minX + off.left, y: all.minY + off.top, width: all.width - off.left - off.right, height: all.height - off.top - off.bottom) }
   func moves(_ x: CGFloat, _ y: CGFloat) { let clip = contentView; clip.scroll(to: clip.constrainBoundsRect(clip.bounds.offsetBy(dx: x, dy: y)).origin); reflectScrolledClipView(clip) }
 }
-/// Words that a person marks, looks up and copies, as in every text of the system.
 struct Words: NSViewRepresentable {
   let words: NSAttributedString
   var hugs = false, gutter: Gutter?
@@ -38,15 +37,16 @@ final class Paper: NSTextView, NSTextViewDelegate {
   convenience init(_ page: Page) {
     self.init(usingTextLayoutManager: false)  // the older layout alone says where each line stands
     self.page = page
-    textContainer!.lineFragmentPadding = 0; isVerticallyResizable = false
+    room.replaceLayoutManager(Lays())
+    room.lineFragmentPadding = 0; isVerticallyResizable = false
     drawsBackground = false; isEditable = false; isSelectable = true; delegate = self
     linkTextAttributes = [.cursor: NSCursor.pointingHand]
     setContentHuggingPriority(.defaultLow, for: .horizontal)
-    addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+    addTrackingArea(.init(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
   }
   func sets(_ words: NSAttributedString) { signs.setAttributedString(words); sizes = [:]; needsDisplay = true }
   override var textContainerOrigin: NSPoint { NSPoint(x: gutter?.wide ?? 0, y: 0) }
-  /// Another size needs all drawn anew: what was there stood in the old one.
+  /// Another size needs all drawn anew.
   override func setFrameSize(_ size: NSSize) { let was = frame.size; super.setFrameSize(size); if size != was { fits(); needsDisplay = true } }
   private func fits() { if gutter != nil, frame.width > beside { textContainer!.size = NSSize(width: frame.width - beside, height: .greatestFiniteMagnitude) } }
   func needs(_ wide: CGFloat) -> CGSize {

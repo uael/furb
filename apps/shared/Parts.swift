@@ -62,8 +62,7 @@ nonisolated extension [Piece] {
   /// What stands before the room that a list fills between its two sides, and what stands behind it.
   var sides: ([Piece], [Piece]) {
     guard let at = firstIndex(where: { $0.looks.contains("fills") }) else { return (trimmed, []) }
-    // A name can bring the room behind it itself.
-    let left = self[at].blank ? self[..<at] : self[...at]
+    let left = self[at].blank ? self[..<at] : self[...at]  // a name can bring the room behind it itself
     return (Array(left).trimmed, self[left.endIndex...].filter { !$0.blank || !$0.looks.contains("fills") }.trimmed)
   }
   /// Beside each other what one press does.
@@ -80,7 +79,7 @@ nonisolated struct How: Hashable, Sendable {
     on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said["role"].words == "code" || said["mono"].yes; cut = said.cut; left = said.left
   }
 }
-nonisolated struct Line: Hashable, Sendable { var how: How, pieces: [Piece] }
+nonisolated struct Line: Hashable, Sendable { var how: How, pieces: [Piece]; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }
 
 /// What a widget draws, as an app needs it: with no row that is only air, and as one what a person marks as one.
 nonisolated indirect enum Node: Hashable, Sendable {
@@ -95,7 +94,7 @@ nonisolated indirect enum Node: Hashable, Sendable {
         // Of what stands before a line of code only its number is none of it.
         line.pieces = how.lead.filter { !$0.looks.contains("aside") } + line.pieces; line.how.lead = how.lead.filter { $0.looks.contains("aside") && !$0.text.contains("└") }
         self = .code([line])
-      } else if !how.rest.isEmpty && !line.pieces.contains(where: { $0.looks.contains("large") }) { self = .parting(line) }
+      } else if !how.rest.isEmpty && !line.heads { self = .parting(line) }
       else if line.pieces.blank && how.lead.blank && how.right.blank { return nil }
       else if !how.on.isEmpty || !how.right.blank { self = .line(line) }
       else { self = .words([line]) }
@@ -150,6 +149,7 @@ nonisolated indirect enum Node: Hashable, Sendable {
 nonisolated extension Node {
   /// Without its own plate, where what holds it is one already.
   var bare: Node { if case .plate(let how, let inner) = self, how.ink != "you", how.on.isEmpty { inner } else { self } }
+  var heads: Bool { if case .words(let lines) = self { lines[0].heads } else { false } }
   func count(_ sought: String) -> Int {
     func has(_ text: String) -> Int { text.lowercased().components(separatedBy: sought.lowercased()).count - 1 }
     return switch self {

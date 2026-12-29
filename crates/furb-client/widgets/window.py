@@ -388,7 +388,7 @@ def by_line(said):  # of a text that was colored as one, since a line inside of 
   return [[p for p in line if p[0]] for line in made]
 @keeping(200_000)
 def fenced(said, name, first=1, wide=0):  # a long line goes on below its own indent, and the name stands where the first line leaves room
-  made, rows = [], by_line(code(said, name)); high = len(rows) > 1 and name.lower() in LANGUAGES and len(str(first + len(rows) - 1))
+  made, rows = [], by_line(code(said, name)); high = len(rows) > 1 and (first > 1 or not me.parts) and name.lower() in LANGUAGES and len(str(first + len(rows) - 1))
   for n, line in enumerate(rows, first):
     if pad := re.match(" {0,24}", line[0][0] if line else "")[0]: line[0][0] = line[0][0][len(pad):]
     lead = [(f"{n:>{high or 1}}  ", "faint aside")] * bool(high) + [(pad, "")]
@@ -396,7 +396,7 @@ def fenced(said, name, first=1, wide=0):  # a long line goes on below its own in
     made.append(text(*line, lead=lead, mono=True, right=(f"  {name}", "faint aside") if label else None))
   return column(*made)
 def markdown(said, wide=0, base="", deep=0):
-  """A text as people and models write it. A row that is ![name](shot.png) shows that image, and a press opens what stands in <details>."""
+  """Markdown. A row ![name](shot.png) shows that image, and a press opens what stands in <details>."""
   if deep > 8: return text(("nested too deep to show", "faint"))
   made, late = marked(said, base), {"picture": picture, "part": part, "quote": quoted, "drawn": by_kit}
   return [*made[:2], [late[x[0]](*x[1:], wide, deep + 1) if x[0] in late else x for x in beside_(made[2], wide or within() - 6)]] if "![" in said or ">" in said or "```" in said or "~~~" in said or "|" in said else made
@@ -420,7 +420,7 @@ def part(at, shown, head, body, wide=0, deep=0):
   row_ = text(*inline(head), lead=icon("open" if open_ else "folded"), cut=True, on=key)
   return column(row_, box(markdown(body, wide, "", deep), **BARE)) if open_ else row_
 def quoted(head, hue, body, wide=0, deep=0):  # a note has a head and its hue. Each level has a bar of its own
-  inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, wide, "" if head else "dim", deep))
+  inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, wide, "" if head or me.parts else "dim", deep))
   if me.parts: return box(inside, edge="quote", style=hue)
   return ["b", {"before": [["▎ ", (hue or ("dim" if head else "faint")) + " aside"]]}, inside]
 REFERS = re.compile(r"^ {0,3}\[([^\]^\n]+)\]:[ \t]+<?(\S+?)>?(?:[ \t]+[\"'(].*)?(?:\n|\Z)", re.M)
@@ -448,7 +448,7 @@ def marked(said, base=""):
       head = re.match(r"\s*<summary[^>]*>([\s\S]*?)(</summary>|$)", body)
       made.append(["part", len(made), bool(m[1]), short(re.sub(r"</?\w[^>]*>", "", head[1]) if head else "Details"), body[head.end() if head else 0:].strip("\n")])
     elif m := re.fullmatch(r"\s*!\[([^\]]*)\]\(([^)]+)\)\s*", line): made.append(["picture", m[2], m[1]])
-    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' italic'}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))
+    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' large less' if me.parts else ' italic'}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))
     elif m := re.match(r"\s*\[\^(\w+)\]:\s+(.*)", line): made.append(text(*inline(m[2], "dim"), lead=(m[1].translate(RAISED) + " ", "faint"), measure=READS))
     elif re.match(r"\s*>", line):
       body = [line]
@@ -681,7 +681,7 @@ def words(f, rest):
   got, named = parted_words(rest, every, [name for name, p in every.items() if p.kind is p.KEYWORD_ONLY])
   return [as_typed(every[name], said) for name, said in got.items()], {name: as_typed(every[name], said) for name, said in named.items()}
 def aligned(old, new):
-  """What two lists of lines or words share. What each holds once leads, and difflib seeks between only if that is small, as it is slow."""
+  """What two lists of lines or words share: what each holds once, then, where the rest is small, by slow difflib."""
   def many(rows):
     of = {}
     for row in rows: of[row] = of.get(row, 0) + 1
@@ -1012,7 +1012,7 @@ def presses(name, *how):
 # The sessions.
 
 class Act:
-  """What a session did or does: a program, whose kind is reply or run, or a call that one made. end is None while it runs."""
+  """A program (its kind is reply or run) or a call that one made. end is None while it runs."""
   end = wrote = value = fault = exit = left = ways = None
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
@@ -1163,7 +1163,7 @@ class Talk:
       if (up := self.acts.get(a.by)) and up.end: up.end = max(up.end, a.end)  # one that was stopped ends before its calls do
     if a.kind in ("bash", "write", "look"): me.did = me.now
   def lets_go(self, most, top):
-    """Above so many, let go of the older half by their keys, but of nothing from the row at which the screen begins. What runs or ended since stays whole."""
+    """Above so many, let go of the older half by their keys, but of nothing from the screen on. What runs or ended since stays whole."""
     if not top or len(self.log) + sum(bool(a.by) for a in self.acts.values()) <= most: return []  # no top: the screen waits for older rows
     half, gone = int(sorted([each.row for each in self.log] + [a.row for a in self.acts.values() if a.by])[-most // 2]), []
     at = first = max(self.first, min(top, half))

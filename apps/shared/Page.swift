@@ -71,7 +71,6 @@ nonisolated struct Sect: Hashable, Sendable {
   let head: Node?, rows: [Node]
   init(_ said: Said) { head = Node(said[0]); rows = Node.merged(said[1].all.compactMap { Node($0) }) }
 }
-/// What lies over the talk or stands in its place: a list, a menu, a page or some rows.
 nonisolated struct Over: Hashable, Sendable {
   struct Key: Hashable, Sendable { let key, does: String }
   struct Asked: Hashable, Sendable { let says, text: String, those: [String], pick: Int, hidden: Bool }
@@ -182,11 +181,9 @@ extension Dictionary where Key == String {
   @ObservationIgnored weak var window: NSWindow?
   #endif
   @ObservationIgnored private(set) lazy var reads = Reads(self)
-  /// Nothing while he reads the end, else whether more came there since.
-  var below: Bool?
+  var below: Bool?  // nothing while he reads the end, else whether more came there since
   init() { Page.all.add(self) }
-  /// A newer furb took the place of the one before it, and tells all anew.
-  @ObservationIgnored private var anew = false
+  @ObservationIgnored private var anew = false  // a newer furb took the place of the one before it, and tells all anew
   @ObservationIgnored private var late: [Part] = []
   /// What stood in the talk before a newer furb came, which gets its rows a few at a time: they stay until it has them. And where that one leads first, which is no act of his.
   @ObservationIgnored private var older: (rows: [String], goes: Talk.Goes, first: Talk.Goes?)?
@@ -195,16 +192,13 @@ extension Dictionary where Key == String {
   @ObservationIgnored private(set) var wrote = 0
   /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back, as an unknown command.
   private(set) var leaves: Draft?
-  /// That furb has not heard his last press, and what is done once it has.
-  private(set) var behind = false
+  private(set) var behind = false  // that furb has not heard his last press, and what is done once it has
   @ObservationIgnored var settled: (() -> Void)?
-  /// What a newer furb hears before the draft that he wrote.
-  @ObservationIgnored var fresh: (() -> Void)?
+  @ObservationIgnored var fresh: (() -> Void)?  // what a newer furb hears before the draft that he wrote
   @ObservationIgnored var takesKeys: (() -> Void)?
   /// The place of what he seeks and looks at, once its words stand on the screen.
   @ObservationIgnored var shows: (() -> Bool)?
-  /// The same of a line that a view marks.
-  @ObservationIgnored var lit: (() -> Bool?)?
+  @ObservationIgnored var lit: (() -> Bool?)?  // the same of a line that a view marks
   @ObservationIgnored var takesFind: (() -> Void)?
   var finds: Over? { over.last { $0.finds != nil } }
   var pane: Over? { over.last { $0.beside } }

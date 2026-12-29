@@ -12,7 +12,6 @@ import SwiftUI
 }
 /// A window and the session in it. Two of them can show the same one.
 struct Stood: Codable, Hashable { var id = UUID(), session = "", place: String? }
-/// One window with its own furb, which opens again where it stood.
 struct Opened: View {
   @Binding var stood: Stood
   @Environment(\.openWindow) private var brings
@@ -45,7 +44,6 @@ struct Opened: View {
 }
 /// What holds for all windows: the notices of the Mac, and keys and buttons that are of no part of one.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
-  /// What needs no notice any more.
   private static var told: Set<String> = []
   /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
   static func calls() {
@@ -82,7 +80,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     NSApp.activate()
     if let page = Page.all.allObjects.first(where: { $0.head.id == id }) { page.window?.makeKeyAndOrderFront(nil) } else { Page.front?.window?.makeKeyAndOrderFront(nil); Page.front?.says("click", "near \(id)") }
   }
-  /// A newer app stands in the place of this one. A window takes the newer furb once nobody uses it, and with the last one the app begins anew.
+  /// A newer app stands in this one's place. A window takes the newer furb once nobody uses it, and with the last one the app begins anew.
   private static let file = number(), took = NSHashTable<Page>.weakObjects()
   private static func number() -> Int? { (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath!))?[.systemFileNumber] as? Int }
   static func renews(_ page: Page) {
@@ -116,7 +114,6 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     #endif
   }
   func applicationWillTerminate(_ note: Notification) { UNUserNotificationCenter.current().removeAllDeliveredNotifications(); _ = Furb.last.wait(timeout: .now() + 2) }
-  func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
 }
 private struct Fronts: NSViewRepresentable {
   let page: Page
@@ -157,11 +154,11 @@ struct Menus: Commands {
       order("Stop", "/stop", ".")
     }
   }
-  private func does(_ name: String, _ key: KeyEquivalent?, _ with: EventModifiers = .command, _ act: @escaping (Page) -> Void) -> some View {
+  func does(_ name: String, _ key: KeyEquivalent?, _ with: EventModifiers = .command, _ act: @escaping (Page) -> Void) -> some View {
     Button(name) { if let page = Page.front { act(page) } }.keyboardShortcut(key.map { KeyboardShortcut($0, modifiers: with) })
   }
-  private func says(_ name: String, _ how: String, _ what: String, _ key: KeyEquivalent? = nil, _ with: EventModifiers = .command) -> some View { does(name, key, with) { $0.says(how, what) } }
-  private func order(_ name: String, _ line: String, _ key: KeyEquivalent? = nil) -> some View { says(name, "click", "orders \(line)", key) }
+  func says(_ name: String, _ how: String, _ what: String, _ key: KeyEquivalent? = nil, _ with: EventModifiers = .command) -> some View { does(name, key, with) { $0.says(how, what) } }
+  func order(_ name: String, _ line: String, _ key: KeyEquivalent? = nil) -> some View { says(name, "click", "orders \(line)", key) }
 }
 private struct NewWindow: View {
   @Environment(\.openWindow) private var opens

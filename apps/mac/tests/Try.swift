@@ -2,14 +2,11 @@
 import AppKit
 import UniformTypeIdentifiers
 
-private final class Dragged: NSObject, NSDraggingInfo {
-  let draggingLocation: NSPoint, draggingDestinationWindow: NSWindow?, draggingPasteboard = Board.dragged, draggingSourceOperationMask: NSDragOperation = .every, draggingSource: Any? = nil, draggingSequenceNumber = 7, draggedImage: NSImage? = nil, springLoadingHighlight: NSSpringLoadingHighlight = .none
-  var draggedImageLocation: NSPoint { draggingLocation }
-  var draggingFormation: NSDraggingFormation = .default, animatesToDestination = false, numberOfValidItemsForDrop = 1
+/// A drag, by what is asked of it here.
+@objcMembers private final class Dragged: NSObject {
+  let draggingLocation: NSPoint, draggingDestinationWindow: NSWindow?, draggingPasteboard = Board.dragged, draggingSourceOperationMask: NSDragOperation = .every, draggingSequenceNumber = 7
+  var numberOfValidItemsForDrop = 1, draggingSource: Any?, draggingFormation = NSDraggingFormation.default, animatesToDestination = false
   init(_ at: NSPoint, _ window: NSWindow) { draggingLocation = at; draggingDestinationWindow = window }
-  func slideDraggedImage(to: NSPoint) {}
-  func resetSpringLoading() {}
-  func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions, for: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any], using: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
 }
 /// Only for a try: windows that look in use and stand behind all others. Each line of TRY_DOES is done, and says what it did.
 @MainActor enum Posed {
@@ -19,7 +16,6 @@ private final class Dragged: NSObject, NSDraggingInfo {
     var under = window.contentView?.superview?.hitTest(at)
     while let view = under { gives(type(of: view), ["acceptsFirstMouse:"], yes); under = view.superview }
   }
-  /// What a class says from here on to these.
   static func gives(_ kind: AnyClass, _ names: [String], _ says: Any) { for name in names { if let one = class_getInstanceMethod(kind, Selector(name)) { method_setImplementation(one, imp_implementationWithBlock(says)) } } }
   static func begins() {
     let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
@@ -63,25 +59,20 @@ private final class Dragged: NSObject, NSDraggingInfo {
         // As a hand does: until the page went his way.
         for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
       case "watch":
-        func middle(_ view: NSView) -> CGFloat { view.convert(view.bounds, to: nil).midY }
-        let half = window.frame.height / 2, ends = Date().addingTimeInterval(Double(rest)!); var places: [CGFloat] = []
-        let reads = window.contentView!.inside(Paper.self).filter { !$0.visibleRect.isEmpty && $0.frame.height < 300 }.min { abs(middle($0) - half) < abs(middle($1) - half) }
-        while Date() < ends { try? await Task.sleep(for: .milliseconds(16)); if let reads, reads.window != nil { places.append(middle(reads)) } }
-        print("what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points")
+        let one = talk(window)!.inside(Paper.self).first { !$0.visibleRect.isEmpty }!; var tops: Set<Int> = []
+        for _ in 0..<360 { try? await Task.sleep(for: .milliseconds(16)); tops.insert(one.window == nil ? 0 : Int(one.convert(one.bounds, to: nil).maxY)) }
+        print("what he reads moved", tops.max()! - tops.min()!, "points")
       case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
       case "answers":
         // As a press in a notice: `answers Ship it?|Yes`.
         let two = rest.components(separatedBy: "|"), one = Page.front!.calls.first { $0.says == two[0] }!
         Stays.takes(one.answers.first { $0[0].capital == two[1] }![1], nil, of: one.id, in: one.from)
-      case "menu":
-        func find(_ menu: NSMenu) -> (NSMenu, Int)? { for (n, one) in menu.items.enumerated() { if one.title == rest { return (menu, n) }; if let sub = one.submenu, let got = find(sub) { return got } }; return nil }
-        if let (menu, n) = find(NSApp.mainMenu!) { menu.update(); print("menu", rest, menu.items[n].isEnabled); menu.performActionForItem(at: n) } else { print("menu", rest, "is not there") }
       case "board":
         // On a board of its own, so what he copied and drags stays his.
         let own = NSPasteboard(name: .init("furb-try")); own.clearContents(); own.writeObjects(rest.split(separator: " ").map { NSURL(fileURLWithPath: String($0)) })
         Board.copied = own; Board.dragged = own
       case "drop":
-        let info = Dragged(place(0), window)
+        let info = unsafeBitCast(Dragged(place(0), window), to: (any NSDraggingInfo).self)
         // As the system does: the one on top that takes such a thing, by its kind.
         func takes(_ view: NSView) -> NSView? {
           guard !view.isHidden, view.bounds.contains(view.convert(info.draggingLocation, from: nil)) else { return nil }
@@ -106,10 +97,10 @@ private final class Dragged: NSObject, NSDraggingInfo {
       }
     }
   }
-  /// What a reader of the screen for the blind finds, with role and place. It asks as such a program does, since SwiftUI says nothing before.
+  /// What a reader of the screen for the blind finds, with role and place. It asks first, since SwiftUI says nothing before.
   static func told() -> [String] {
     for one in NSApp.windows { one.layoutIfNeeded() }  // as the next frame does
-    (NSApp as NSObject).accessibilitySetValue(true as NSNumber, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+    (NSApp as NSObject).accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
     func get(_ one: AXUIElement, _ what: String) -> Any? { var got: CFTypeRef?; return AXUIElementCopyAttributeValue(one, what as CFString, &got) == .success ? got : nil }
     func place(_ one: AXUIElement) -> CGRect { var at = CGRect.zero; if let got = get(one, "AXFrame") { AXValueGetValue(got as! AXValue, .cgRect, &at) }; return at }
     func walk(_ one: AXUIElement, _ from: CGPoint) -> [String] {

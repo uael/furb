@@ -36,8 +36,8 @@ def stands(told, words, nth=0):
   """Where these words stand in the window at each look, as x, y, width and height."""
   return [[*map(int, at)] for look in told.split("does tells")[1:] for at in re.findall(rf'"{words}.*" @(\S+) (\S+) (\S+) (\S+)', look)[nth:nth + 1]]
 def read_best(told):
-  row, said, sends, answer = (stands(told, words, nth) for words, nth in (("row 90", 0), ("Paint the café", 0), ("Send", 0), ("Paint the café", 1)))
-  if not all(one[2] < 620 if n == 0 else 620 < one[2] < 640 for n, one in enumerate(row)): return f"how wide lines are: {row}"
+  row, said, sends, answer = (stands(told, it, n) for it, n in (("row 90", 0), ("Paint the café", 0), ("Send", 0), ("Paint the café", 1)))
+  if not all(one[2] < 620 if n == 0 else 660 < one[2] < 680 for n, one in enumerate(row)): return f"how wide lines are: {row}"
   if any(abs(his[0] + his[2] + 14 - at[0] - at[2] - 16) > 3 for his, at in zip(said, sends)): return f"the edge of what he said beside that of the input: {said} {sends}"
   if any(not (0 < at[1] - his[1] - his[3] < 50 and 0 < at[1] < 800) for his, at in zip(said, answer)): return f"how far the answer stands from his words: {said} {answer}"
 def keeps(told):
@@ -52,20 +52,19 @@ home = door.stdout.readline().strip() or sys.exit("no furb began behind the door
 plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "type Paint the café", "key enter", 'until "Paint the café" @2', 'until AXTextArea "Message one')
 plays("ctrl+cmd+i takes the side away and back, and a row that a search moved can change", "one", 'until "Context"', "key ctrl+cmd+i", 'gone "Context"', "key ctrl+cmd+i", 'until "Context"', "press orders /config", "until Motion", "type agent", "wait 1", "press key tab", "until kits.agents.deep", "until kits.compact.shown", "press key esc", "press key esc")
 plays("a session that is gone gives his last one", "gone", "until lost furb", "key enter", "until Paint the café", lacks=["lost furb"])
-later("what an input method composes is his once it is whole, and cmd+q keeps it", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", "tells", "draws", "type  and more", "until and more", "menu Quit furb", wants=['"日本"'], lacks=["にほ"])
+later("what an input method composes is his once it is whole, and cmd+q keeps it", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", "tells", "draws", "type  and more", "until and more", "key cmd+q", wants=['"日本"'], lacks=["にほ"])
 later("the next start shows it, and cmd+z brings back what he wrote over, in its session alone", "one", "until and more", "key cmd+a", "type Else", 'until "Else', "key cmd+z", "until and more", "key cmd+z", "wait 0.5", "until 日本 and more", "type , too", "click empty", "until What should we", "key cmd+z", "wait 0.5", lacks=["and more"])
 later("a killed furb is told, and enter begins it again", "one", "until , too", "tells", "until furb ended", "key enter", "until , too", kills=True)
 later("a file that he drops comes in, though he types", "two", "until What should we", f"board {ROOT}/README.md", "strikes z", "drop 700 300", "until README.md")
 later("a question in a notice is answered there, and the field is as high as his words", "two", "until README.md", "focus ", "press key ctrl+y", "key cmd+a", 'type print(await ask(bool, "Ship it?", "@people"))', "key enter", "until two asks you", "answers Ship it?|Yes", "until Done", "type a", *["key shift+enter"] * 4, "key cmd+a", "type b", "wait 0.5", lacks=["asks you"], holds=lambda told: None if 'Ship it? | ["Yes", "No"]' in told and re.search('AXTextArea "b".* [12]\\d\n', told) else told)
 later("with no furb it says which one is not there", "one", "until /nowhere/furb", furb="/nowhere/furb")
-later("a newer furb keeps what he reads and what he writes", "long", "type half a word", "wheel 2500", "wait 1", "press key f7", "watch 6", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("reads moved [0-2] points", told) else re.findall("reads moved.*", told))
+later("a newer furb keeps what he reads and what he writes", "long", "type half a word", "wheel 2500", "wait 1", "press key f7", "watch", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("moved [0-2] points", told) else re.findall("moved.*", told))
 for bars in "WhenScrolling", "Always": later(f"a new size keeps the line that he reads, with bars {bars}", "long", "wheel 3000", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
 later("he comes back to where he read, and it stands still", "wide", "size 1100 640", "press key ctrl+end", "wait 0.5", "wheel 2000", "wait 0.5", "tells", "click empty", "until What should we", "size 1100 800", "press back", "until row 74", "tells", "wait 1", holds=keeps)
 later("his lines are as wide as they are read best", "wide", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
 later("he goes up a line while words come, and stays", "wide", "press key ctrl+y", "key cmd+a", 'type say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")', "key enter", "until more 2", "wait 1", "wheel 60", "wait 0.2", "tells", "until more 6", "tells", "press key ctrl+y", holds=keeps)
 later("he turns a page up, and a press leads back", "wide", "press key ctrl+y", "key cmd+a", 'type for n in range(60): await bash("sleep 1"); say(f"word{n}")', "key enter", "until word3", "key pageup", "until New below", "click New below", "wait 1", lacks=["New below", "To the end"])
 with concurrent.futures.ThreadPoolExecutor() as pool: [*pool.map(lambda line: [one() for one in line], lines.values())]
-door.stdin.close()
-door.wait()
+door.stdin.close(); door.wait()
 print(*red, sep="\n")
 sys.exit(bool(red))

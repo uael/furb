@@ -23,14 +23,12 @@ nonisolated final class Furb: @unchecked Sendable {
       }
       let why = String(decoding: wrong.fileHandleForReading.availableData.suffix(2000), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
       program.waitUntilExit()
-      // It says nothing when it was asked to close.
-      tells([.ended(why.isEmpty && program.terminationStatus != 0 ? "furb ended" : why)])
+      tells([.ended(why.isEmpty && program.terminationStatus != 0 ? "furb ended" : why)])  // it says nothing when it was asked to close
     }
     thread.qualityOfService = .userInteractive
     thread.start()
   }
-  /// What is not said yet, for which a quit waits.
-  static let last = DispatchGroup()
+  static let last = DispatchGroup()  // what is not said yet, for which a quit waits
   func says(_ line: Data) { says.async(group: Furb.last) { [self] in try? into.fileHandleForWriting.write(contentsOf: line) } }
   func ends() { says.async { [self] in try? into.fileHandleForWriting.close() } }
 }

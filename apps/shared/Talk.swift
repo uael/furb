@@ -99,13 +99,11 @@ struct Ask: View {
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
   /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, and its end from the top of the page.
   private var said = "", asked = 0, stood: [String: (key: String, off: CGFloat)] = [:]
-  /// The rows as he read the end, in each session.
-  private var newest: [String: [String]] = [:]
+  private var newest: [String: [String]] = [:]  // the rows as he read the end, in each session
   private unowned let page: Page
   init(_ page: Page) { self.page = page }
   private var view: Scrolls? { ground?.enclosingScrollView }
 
-  /// By so many pages, with two lines of the one before.
   func turns(_ by: CGFloat) { if let view { view.moves(0, by * (view.sight.height - 40)) } }
   func goes(_ to: Talk.Goes) {
     follows = to.key.isEmpty || !page.talk.rows.contains(to.key); led = follows ? nil : to; lines = []

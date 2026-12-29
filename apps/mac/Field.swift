@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Where he writes, a field of the system. It tells furb each change, and takes what furb makes of it, such as a completed name.
+/// Where he writes. It tells furb each change, and takes what furb makes of it, such as a completed name.
 struct Field: NSViewRepresentable {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
@@ -36,7 +36,6 @@ final class Writes: NSTextView, NSTextViewDelegate {
     self.page = page
     textContainer!.lineFragmentPadding = 0
     drawsBackground = false; allowsUndo = true; isRichText = false; importsGraphics = false; delegate = self; typingAttributes = how
-    // What he writes is often code, which must stay as he typed it.
     isAutomaticQuoteSubstitutionEnabled = false; isAutomaticDashSubstitutionEnabled = false; isAutomaticTextReplacementEnabled = false; isContinuousSpellCheckingEnabled = true
   }
   override func accessibilityPlaceholderValue() -> String? { draft.hint }
@@ -125,7 +124,6 @@ enum Board {
   /// A picture, and no words that hold one too, such as the cells of a table. A browser puts its address beside it.
   private static func pictures(_ board: NSPasteboard) -> Bool { board.canReadObject(forClasses: [NSImage.self]) && board.string(forType: .string).map { $0.hasPrefix("http") && !$0.contains(/\s/) } != false }
   static func holds(_ board: NSPasteboard) -> Bool { board.canReadObject(forClasses: [NSURL.self], options: only) || pictures(board) }
-  /// The paths of its files, and of a picture with no file that of a copy.
   static func files(_ board: NSPasteboard) -> [String]? {
     if let files = board.readObjects(forClasses: [NSURL.self], options: only) as? [URL], !files.isEmpty { return files.map(\.path) }
     guard pictures(board), let image = NSImage(pasteboard: board), let bytes = image.tiffRepresentation.flatMap({ NSBitmapImageRep(data: $0) })?.representation(using: .png, properties: [:]) else { return nil }
@@ -133,7 +131,6 @@ enum Board {
     return (try? bytes.write(to: at)).map { [at.path] }
   }
 }
-/// The whole talk takes what he drops, and says so while it is over it.
 struct Drops: ViewModifier {
   @Environment(Page.self) private var page
   func body(content: Content) -> some View {

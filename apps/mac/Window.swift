@@ -6,7 +6,7 @@ struct SessionWindow: View {
   @AppStorage("beside") private var beside = true
   @AppStorage("pane") private var pane = 560.0
   private var list: Over? { page.over.last { $0.list } }
-  private var instead: Over? { page.over.last { !$0.list && $0.those == nil && $0.room && !$0.beside && ($0.body != nil || !$0.sections.isEmpty) } }
+  var instead: Over? { page.over.last { !$0.list && $0.those == nil && $0.room && !$0.beside && ($0.body != nil || !$0.sections.isEmpty) } }
   private var tells: Bool { page.beside.work != nil || page.beside.used > 0 || page.accounts.contains { !$0.limits.isEmpty } }
   var body: some View {
     NavigationSplitView {
@@ -99,16 +99,17 @@ private struct SessionRow: View {
 }
 struct Detail: View {
   @Environment(Page.self) private var page
+  @Environment(\.letters) private var letters
   var body: some View {
     GeometryReader { room in
       ScrollView {
-        TalkRows().frame(maxWidth: 760).padding(.horizontal, 28).padding(.top, 18).padding(.bottom, 20).frame(maxWidth: .infinity).background(Ground())
+        TalkRows().frame(maxWidth: letters.line).padding(.horizontal, 28).padding(.top, 18).padding(.bottom, 20).frame(maxWidth: .infinity).background(Ground())
       }.id(page.head.id)
         .defaultScrollAnchor(.bottom, for: .alignment)
         .onChange(of: page.talk.goes) { page.reads.goes($1) }
         .scrollEdgeEffectStyle(.hard, for: .top)
         .overlay(alignment: .bottom) { if let new = page.below { Down(new: new).padding(12) } }
-        .safeAreaBar(edge: .bottom) { Foot(high: room.size.height * 0.8).frame(maxWidth: 760).padding(.horizontal, 28).padding(.bottom, 16).frame(maxWidth: .infinity) }
+        .safeAreaBar(edge: .bottom) { Foot(high: room.size.height * 0.8).frame(maxWidth: letters.line).padding(.horizontal, 28).padding(.bottom, 16).frame(maxWidth: .infinity) }
     }
   }
 }
@@ -145,14 +146,14 @@ private struct Finds: View {
 }
 struct Instead: View {
   let over: Over
+  @Environment(\.letters) private var letters
   @Environment(Page.self) private var page
   var body: some View {
-    Group { if let body = over.body { ScrollView { Tree(node: body).frame(maxWidth: 760).padding(28).frame(maxWidth: .infinity) } } else { Sections(over: over).contentMargins(.vertical, 20, for: .scrollContent).frame(maxWidth: 800) } }.frame(maxWidth: .infinity).scrollEdgeEffectStyle(.hard, for: .top)
+    Group { if let body = over.body { ScrollView { Tree(node: body).frame(maxWidth: letters.line).padding(28).frame(maxWidth: .infinity) } } else { Sections(over: over).contentMargins(.vertical, 20, for: .scrollContent).frame(maxWidth: 800) } }.frame(maxWidth: .infinity).scrollEdgeEffectStyle(.hard, for: .top)
       .onExitCommand { page.says("key", "esc") }
       .safeAreaBar(edge: .bottom) { Keys(over: over) }
   }
 }
-/// What stands beside the talk, as what changed or a file.
 struct Pane: View {
   let over: Over
   @Environment(Page.self) private var page
@@ -253,7 +254,6 @@ private struct Names: View {
   }
 }
 
-/// A list over the window with its search, as Spotlight has it.
 struct Panel: View {
   let over: Over
   @Environment(Page.self) private var page
@@ -336,7 +336,7 @@ private struct Keys: View {
       if let one = over.keys.first(where: { $0.key == main }) { press(one).buttonStyle(.borderedProminent).tint(.filled) }
     }.padding(over.list ? 0 : 6).glassEffect(over.list ? .identity : .regular, in: .capsule).padding(over.list ? 0 : 12).frame(maxWidth: .infinity, alignment: .trailing)
   }
-  private func press(_ one: Over.Key) -> some View { Button(one.does.capital) { page.holds(over.id); page.says("key", one.key); page.waits() } }
+  func press(_ one: Over.Key) -> some View { Button(one.does.capital) { page.holds(over.id); page.says("key", one.key); page.waits() } }
 }
 
 struct RightPress: NSViewRepresentable {
