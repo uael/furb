@@ -168,7 +168,7 @@ def _():
   assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who for who, _ in behind].count("first") == 1 and "'a.md': 'New'" in w.past("first", behind), behind
   w.reply("say('Yes')\nforget((), 'shorter')\nawait bash('longer')\n41\n")
   w.say("Four")
-  assert "New" in str(w.sent).partition("Cut")[0], w.sent
+  assert "New" in str(w.sent).partition("Cut")[0] and "rules ran" not in str(w.sent), w.sent
 also("A row that was read keeps its name until a newer start replaces it", 't[0] = "gone"', 't[0] = "old"')
 also("What a start had to put behind the words stands in front from the next cut on", 'key=lambda t: t[0] != "first"', "key=lambda t: 0")
 also("What stands at the start already is not told again behind it", '(row := ["first", one]) not in transcript', '(row := ["first", one])')
@@ -247,10 +247,11 @@ def _():
   assert "<function page" in w.past() and "def page(url: str, show=None):\n    \"\"\"Read a page.\"\"\"" in w.past("first") and "web heard Hello" in w.past()
   w.step("run", "page('b')")
   assert w.all("page") == ["b"]
-  w.load("web", KITS["web"].replace("heard", "HEARD"))
+  w.load("web", KITS["web"].replace("heard", "HEARD") + "async def _sees(): await call('look', 'web', 'now', [])\nstart(_sees)\n")
   w.say("Again")
   assert "web HEARD Again" in w.past() and "web heard Again" not in w.past()
   w.load("web")
+  assert w.told[-1][0] == "kit web" and not w.all("look")
   w.reply("page\n")
   assert "NameError" in w.past() and w.past("kit web") == "kits.pop('web', 0)\n"
 
@@ -308,9 +309,11 @@ def _():
   finally: del KITS["slow"], KITS["odd"]
   assert w.all("bash") == ["rules", "slow"]
   for _ in "ab": w.done()
-  told = w.past()
-  at = [told.index(one) for one in ("rules ran", "The kit odd: ", "# This folder", "slow ran", "me.name, ", "aside")]
-  assert at == sorted(at) and "class Lost(Exception):" in told and w.sent == []
+  told = "\n".join(text for who, text, *_ in w.told if who == "first")
+  at = [told.index(one) for one in ("rules ran", "The kit odd: ", "# This folder", "slow ran", "me.name, ")]
+  assert at == sorted(at) and "class Lost(Exception):" in told and ["first", "aside"] in w.told and w.sent == []
+  w.step("run", "print(known_rules['b.md'])")
+  assert w.told[-1][1] == 'He said "no"'
 also("What HERE fits stands behind all that is alike", 'k.get("HERE", "#")', '"#"')
 also("A kit with a wrong FIRST costs no other one its own", "except BaseException as x: told", "except KeyError as x: told")
 
@@ -418,7 +421,7 @@ def _():
     assert not w.replies()
     w.say("Good?", f"{who}.ask7", "bool")
     assert "Lunch?" in w.read
-    w.reply(f"answer(True, '{who}.ask7')\n")
+    w.reply(f"print(1)\nanswer(True, '{who}.ask7')\n")
     assert not w.replies() and "a person a say()" not in w.past("turn").splitlines()[-1]
     w.say("And this?")
     w.say("Good?", f"{who}.ask8", "bool")
@@ -428,7 +431,7 @@ also("What a person says to another one is read later, and wakes nobody", '" to 
 also("A word of a person that no reply began on stays owed when he asks something beside it", ".keys() - thinks}", "}")
 also("An answer to an agent takes no debt to a person", "news.discard(program.get())", "settled()")
 
-@law("A stop of one reply by its name holds until a person speaks too", 'name[:5] in "reply"', "not name")
+@law("A stop of a person ends what furb itself asks too, and nothing begins before he speaks, also when he stops one reply by its name", 'name[:5] in "reply"', "not name")
 def _():
   w, _ = start("x = 1\n")
   for by_name in False, True:
@@ -444,14 +447,14 @@ def _():
   assert w.replies()
 also("What a person holds or stopped stays so over a cut of the past", '"news", "held", ', '"news", ')
 
-@law("Replies with nothing new end in a question", "me.idle >= 4", "0")
+@law("Replies with nothing new, as in prose that is no program, end in a question", "me.idle >= 4", "0")
 def _():
   w, _ = start()
   w.say("Do it", "judge.ask7", "bool")
   w.say("And this", "@ada.ask8", "bool")
-  for n in range(9): w.reply(f"print('case {n}')\n")
+  for n in [*range(9), *"abcdefghi"]: w.reply(f"print('case {n}')\n")
   assert w.replies()
-  for _ in range(9): w.replies() and w.reply("print('same')\n")
+  for n in range(9): w.replies() and w.reply("print('same')\n" if n % 2 else f"I think {'so ' * n}is right\n")
   assert 'with "And this"?' in w.open[w.last("ask")][3] and not w.replies(), w.open
   assert '["ask", "reply", "@people"' in str(w.log)
   assert w.state["asks"] == ["@ada.ask8"] and '"judge.ask7", null, "My last replies' in str(w.log)
@@ -523,12 +526,12 @@ def _():
 @law("What another one runs stands in the past as by his hand, and not as a program of the agent", 'a.id[:3] == "run" or furb', "furb")
 def _():
   w = World()
-  w.step("run", "x = 1\nopen('a')\n", "@ada", "He pressed hold")
+  w.step("run", "x = 1\nbash('b'), open('a')\n", "@ada", "He pressed hold")
   assert "raised" not in str(w.told)
   w.done()
   [(who, text)] = [one for one in w.rows() if one[0][:11] == "by the hand"]
-  assert who[:32] == "by the hand of @ada, not yours: " and text == f"# {who}\n#· He pressed hold\nx = 1\nopen('a')\n" and "open('a')" not in w.past("program")
-  assert "line 2, in <module>\n    open('a')" in w.past(who[32:]) and "Only bash()" in w.past(), "line 1 of him is line 1"
+  assert who[:32] == "by the hand of @ada, not yours: " and text == f"# {who}\n#· He pressed hold\nx = 1\nbash('b'), open('a')\n" and not w.all("bash") and "open('a')" not in w.past("program")
+  assert "line 2, in <module>\n    bash('b'), open('a')" in w.past(who[32:]) and "Only bash()" in w.past(), "line 1 of him is line 1"
   assert ["raised"] in [more for _, _, *more in w.told], w.told
 also("The row at which a program raised says so", '"", "", "raised"', '"", ""')
 also("A program by hand finds the names of the start, however early it comes", '"first" in running:', "0:")
@@ -540,6 +543,74 @@ def _():
   w.end(w.last("bash"), ["$ make, exit 2", "one\n" * 5000, 2, True])
   w.end(w.last("bash"), ["$ slow", "half", None, True], "it was stopped", "@ada")
   assert "It says $ make, exit 2\none\n" in w.past() and "one\n\n[12000 more characters]\none\n" in w.past() and "it was stopped. It wrote:\nhalf\n" in w.past()
+
+@law("An agent reads what it picks of a file, changes it by its lines, and sees only what it cannot know yet", "row not in old and", "")
+def _():
+  w, id = start()
+  w.file = "def one():\n  return 1\n\ndef two():\n  return 2\n\nend = 3\n"
+  w.reply("""def rows(f, *a):
+  try: return len(f(*a).lines)
+  except Refused: return 0
+t = await read('a.py')
+print(*[t.show(how)[18:] for how in (grep('2', 1), span(-2), span(2, -5), defined(), defined('two'))])
+print(rows(t.edit, 0, 1, ''), rows(t.edit, 7, 8, ''), rows(t.edit, 8, 7, 'x'), rows(t.replace, 'return', ''), rows(t.replace, 'gone', '', 0), rows(t.replace, 'return', 'x', 0))
+await write(t.edit(5, 5, f'  return {4 * 5}').insert(1, 'a = 1').append('b = 2'))
+await write('a.py', 'all = 1')
+await write((await read(rows)).replace('0', '9'))
+print(rows(t.edit, 0, 1, ''))
+""")
+  for kind in "read", "write", "write", "read", "write": w.done(kind)
+  told = [text for who, text, *_ in w.told if who == id]
+  assert told[:4] == ["\n@4\ndef two():\n  return 2\n \n@6\n\nend = 3 \n@2\n  return 1\n \ndef one():\n@4\ndef two(): \n@4\ndef two():\n  return 2\n", "0 0 8 0 0 7", "a.py, 1 of 9 lines\n@6\n  return 20", "a.py, 0 of 1 lines"] and told[4].endswith("/rows, 1 of 3 lines\n@3\n  except Refused: return 9") and told[5] == "9" and w.file == "all = 1", told
+
+@law("What an agent picked of an output comes whole and once, and all else comes short", "value.shown = True", "pass")
+def _():
+  w, id = start()
+  w.file = ""
+  w.reply("got = await bash('cat', show=span())\nprint('got', got)\nbash('cat')\nlate = bash('cat', show=span()), bash('cat')\nawait write('b.txt', 'xy' * 3000)\nstart(lambda: bash('cat', show=span()))\nstart(lambda: bash('cat', show=1))\n")
+  for text in "x" * 5000, "", "late", "z" * 5000: w.end(w.last("bash"), ["$ cat, exit 0", text, 0])
+  w.done("write")
+  assert all(one in w.past(id) for one in ("x" * 5000, "got $ cat, exit 0, 1 lines", "y\n[20")) and "z\n[1000 more" in w.past() and "exit 0\nIt wrote nothing" in w.past()
+  for text in "TypeError: 'int'", "cat ran":
+    n, id = len(w.told), w.last("bash")
+    w.done()
+    assert w.told[n][0] == id and text in w.told[n][1]
+  w.reply("print('whole', await late[0])\n")
+  assert "whole late" in w.past()
+
+@law("A long text of a person is whole under its name, one that stands there is named, and what one program shows has one bound", "if it and whole != text", "if 0")
+def _():
+  w, _ = start("for n in range(5): print(str(n) * 40000)\n")
+  assert w.past("reply").count("[38000 more") == 3
+  w.say("long " * 12000)
+  for _ in "ab": w.say("same " * 200)
+  assert 60000 in [len(v) for k, v in w.twin.items() if k[:4] == "said"]
+  w.reply("print('same ' * 200)\n")
+  assert [who[:5] for who, text, *_ in w.told if text == "It stands in @ada"] == ["reply"]
+
+@law("furb hears each name that is held, goes on or ends, and a second stop ends a program that caught the first", "running.pop(k).cancel()", "pass")
+def _():
+  w, _ = start("bash('long')\n")
+  for verb, name in ("pause", "job1"), ("resume", "job1"), ("stop", "job1"), ("pause", w.last("bash")), ("stop", w.last("bash")):
+    w.step("run", f"{verb}({name!r})")
+    assert [verb, name] in [[kind, *words] for kind, _, *words in w.state["calls"]]
+  assert not w.state["held"]
+  w.say("Go on")
+  id = w.last()
+  w.reply("while 1:\n  try: await bash('stays')\n  except asyncio.CancelledError: print('caught')\n")
+  for _ in "ab": w.step("run", f"stop({id!r})")
+  assert str(w.told).count("caught") == 1 and id not in w.state["running"]
+
+@law("Of a kit that stands in one entry an agent reads the words once it asks for them", 'if kits[name]["settings"]["shown"]', "if 1")
+def _():
+  World.less = frozenset({"web"})
+  try:
+    w, _ = start()
+    w.load("web", KITS["web"].replace("pages", "sheets"))
+  finally: World.less = frozenset()
+  assert "'web': 'pages.'" in w.past("first") and not w.past("kit web")
+  w.step("run", "await kit('web')")
+  assert "def page" in w.past("kit web")
 
 
 DUTY = "for id in [*asks]: answer(True, id)\n"

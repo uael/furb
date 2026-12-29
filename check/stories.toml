@@ -27,7 +27,7 @@ send /rename blue moon
 log main 'heard: Hello'
 holds furb sessions | grep "blue moon"'''
 repair = '''engine model | A real model repairs a fault, runs its test and a slow command, and three kills on the way cost nothing'''
-beside = '''engine 1 | What he says while the agent has thought for long, or while its program runs, is answered at once, and that thought and that program go on
+beside = '''engine 1 | What he says while the agent has thought for long, or while its program runs, is answered at once, words in a row each in its turn, and that thought and that program go on
 model pause 20\nsay("the long thought")\nawait bash("sleep 4; echo x")\nsay("long over")
 say Paint the roof
 read Paint the roof
@@ -36,7 +36,9 @@ said Quick
 see the long thought
 state sleep 4
 say Twice
-see/3 heard: Twice
+say And this
+see/4 heard: Twice
+see/2 heard: And this
 see long over'''
 not-that = '''engine 1 | A word that comes while the agent thinks is read before that thought does anything, so a not yet comes in time
 model pause 18\nbash("touch pushed")
@@ -55,17 +57,6 @@ say Write b.py
 see b.py stands
 state rests
 holds grep -q z b.py'''
-three = '''engine 1 | Three messages in a row while a program runs are each answered, in their order, and none waits for that program
-model await bash("sleep 6")\nsay("long over")
-say Begin
-state sleep 6
-say One
-say Two
-say Three
-see/4 heard: One
-see/2 heard: Two
-see/2 heard: Three
-state sleep 6'''
 hours = '''engine 5 | Work goes on until a run shows it done, and he is asked only what nobody else can settle
 model print("not yet")
 model answer(6 > 5, [*asks][0])
@@ -596,31 +587,6 @@ gone Will say
 see went on'''
 
 [stops]
-compact = '''engine 8 | A stop of a person ends also what furb itself asks the agent, such as what stays of its past, and no reply is paid before he speaks
-model say("one")
-say Hello
-see one
-model await bash("sleep 64.7")
-run compact()
-state sleep 64.7
-run stop()
-wait 2
-holds $COUNTS "began reply") = 2
-model say("two")
-say Go on
-see two'''
-hidden = '''engine | A person who stops an agent finds the verb, also when the agent bound that name to a value, and no name of it hides its rules or its past
-file AGENTS.md The door is blue.
-model stop = rules = came = loaded = names = me = True\nawait bash("sleep 4332")
-say Go
-state sleep 4332
-run stop()
-holds ! $ASLEEP 4332
-model say("so")
-run forget((), "short")
-say And now?
-read short
-read The door is blue.'''
 owes = '''engine | An agent that a person stopped begins nothing until he speaks there, and who asked it reads why he waits
 begin two
 model v = await ask(str, "Which color?", "two")\nsay("It is " + v)
@@ -644,13 +610,6 @@ run stop("$1")
 kill daemon
 holds ! $ASLEEP 4333
 see b over'''
-question = '''engine engine 3 | A stop takes the questions of that work with it
-model v = await ask(bool, "Sure of it?", "@people")\nsay("never said")
-say Go
-state Sure of it?
-name (reply\d+)
-run stop("$1")
-gone Sure of it?'''
 row = '''client window 3 | After a stop one row says what ended with it, and whether the agent goes on or waits for him
 model a, b = bash("seq 1 400; exit 3"), bash("sleep 4334")\nawait asyncio.gather(a, b, return_exceptions=True)
 go
@@ -863,10 +822,6 @@ said Hi
 $ furb run main 'print(await kit("bad"))'; true
 see the kit bad is off: File "bad", line 1, in <module>: ZeroDivisionError: division by zero
 gone bad is on'''
-skill-broken = '''engine | A skill that is broken says so when it is turned on, with its file and what is wrong
-file .agents/skills/bad/SKILL.md ---\nname: [\n
-say $bad Hello
-read bad/SKILL.md'''
 held-up = '''engine window | While no reply comes he reads first that furb goes on by itself and when, and the reason of each account behind it
 try home "private=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 go 140x42
@@ -1584,17 +1539,6 @@ say Hi
 read Two of it.
 run print(twice(21), twice.mark)
 see 42 7'''
-cut-once = '''engine 8 | A past that was cut while a program runs is sent anew once. The new start stands behind what was read, and what it replaced goes with the next cut
-file AGENTS.md Red is warm
-run forget()\nawait bash("$GO")
-said Hello
-file AGENTS.md Blue is cold
-$ touch go
-holds furb run main 'print([t for t in transcript if t[0] == "gone"])' | grep 'Red is warm'
-run forget()\nawait bash("sleep 9")
-said More
-read Blue is cold
-unread Red is warm'''
 offers = '''engine count | The skills of a person, a project and his plugins are one list of 3,000 tokens at most
 $ PYTHONPATH=check $UV kits/skills/check.py bound
 see holds The list has 3,000 tokens at most'''
@@ -1623,11 +1567,6 @@ run q = ask(str, "Which color?", "main")
 holds sqlite3 ../h/sessions/*/log "select 'cut' from log where kind = 'told' and said like '%me.name, me.model%' and row > (select min(row) from log where kind = 'answer')" | grep cut
 run print("it says", await q)
 see it says red'''
-one-bound = '''engine 3 | What one reply shows has one bound, however much it looks at, so his past does not fill at once
-model for n in range(9): print(f"{n} " + "x" * 15000 + f" deep{n} " + "x" * 24000)
-say Go
-read/30 deep0
-unread deep8'''
 takes-any-form = '''engine 3 | Whatever form a model gives to what stays of its past, the past is cut at the first answer, and he reads no fault of it
 said Hello
 model answer("keep: reply9 (the clock haiku)" + chr(10) + "The number is 42", [*asks][-1])
@@ -1732,13 +1671,6 @@ see Everything
 see Largest
 press Cache
 see Added to cache'''
-changed = '''engine 3 | When others change a file that an agent has before it, it reads the changed lines with its next message
-model t = await read("a.py", span())
-say Go
-read y = 2
-file a.py x = 1\ny = 33\n
-say Hi
-read y = 33'''
 
 [never-lost]
 broken = '''core 8 | A program that breaks a module on which furb stands costs its agent no word and no name
@@ -1778,24 +1710,12 @@ see "te
 window 1
 type still here
 see still here'''
-overtaken = '''engine 6 | A person who asked gets his word, also when a command ends while the reply that owes it still thinks
-model bash("sleep 2; echo built", show=span())
-model pause 6\npass
-model pass
-model say("It is " + "built")
-say Go
-see/30 It is built'''
-over = '''engine 6 | A file that an agent read or wrote can be written anew as a whole, later too, and one that it never saw is refused with the true reason
-file README.md # Red\n
+over = '''engine 6 | A file that an agent read or wrote can be written anew as a whole, and one that it never saw is refused with the true reason
 file door.md # Old\n
-model r = await read("README.md")\nawait write("README.md", "# Blue")\nawait write("README.md", "# Green")\nsay("both are written")
+model await write("README.md", "# Blue")\nawait write("README.md", "# Green")\nawait write("door.md", "# New")
 say Go
-see both are written
-holds test "$(cat README.md)" = "# Green"
-model await write("README.md", "# Grey")\nawait write("door.md", "# New")
-say Again
 read stands there already
-holds test "$(cat README.md door.md)" = "# Grey# Old"'''
+holds test "$(cat README.md door.md)" = "# Green# Old"'''
 nowhere = '''core 5 | A file that is not there is told with the folder in which it was sought
 begin one
 holds furb run one 'await read("src/clock.js")' 2>&1 | grep "src/clock.js: no file stands there, in .*/src"'''
@@ -2126,9 +2046,6 @@ see over
 gone not told
 $ furb begin one; $WITHIN 20 furb run one '$DOES "restart"})'
 see run `furb login` or `furb restart`'''
-early = '''engine | What a script sends right behind the birth of a session, or behind a cut, finds all that the start brings
-$ furb begin two; for n in 1 2; do furb run two 'print("there:", len(machine) > 3)'; furb run two 'forget()'; done > said 2>&1
-holds test $(grep -c 'there: True' said) = 2'''
 no-answer = '''engine | A script that asks an agent which answers nothing ends with a fault that says so, and waits for nobody
 model*12 say("so")
 $ furb begin one; $WHAT < /dev/null
@@ -4563,10 +4480,6 @@ send /cd sub
 model say("in " + await bash("pwd"))
 send Go
 see p/sub'''
-skill = '''engine 2 | A message with /name or $name of a skill turns it on, with the words after it
-$TONED
-say $tone Hello
-read Say it softly.'''
 near = '''client window 2 | Behind @ the file nearest to the root is the first of those with one name, it takes the place of the whole name around the caret, and a path too long for its row keeps the name of its file
 file docs/notes.md a
 file notes.md a
@@ -4728,11 +4641,6 @@ see kid-39
 wheel down 30 kid-39
 gone kid-39
 see kid-00'''
-unready = '''engine 7 | When the program that prepares a new agent fails, that agent ends and is asked nothing, and who began it reads why
-run await consult(bool, "Is it red?", start_agent("judge", first="1/0"))
-see its first program failed
-see ZeroDivisionError
-holds ! furb sessions --json | grep -q '"name": *"judge"''''
 alike = '''engine | Agents of one folder read the same up to their name, and those of two folders all that is alike, so each beginning is billed once
 $ mkdir -p ~/.agents ../far && printf "Red is\\nwarm" > ~/.agents/AGENTS.md && echo Blue > ../far/AGENTS.md
 begin two
@@ -4888,13 +4796,6 @@ see two
 see heard: Which color?'''
 
 [strong-hands]
-never-ran = '''engine 4 | When he speaks while a program waits, the agent knows all that it wrote there, and what of it has not run yet
-model await bash("sleep 60")\nx = 1\npause 2\nprint("never" + "more")\npass
-say Go
-see/30 sleep 60
-wait 5
-say And you?
-read/30 print("never" + "more")'''
 half-known = '''engine 8 | An answer that he stops or that the network cuts in its middle is known to the agent as far as it came, so a word to go on goes on from there
 model say("""One is red.\nTwo is blue.\npause 60\nThree is green.""")
 model x = 1\nsay("""Four is grey.\nFive is white.\ndone cut: the network left
@@ -4905,24 +4806,6 @@ say Go on
 read Two is blue.
 read Five is white.
 unread Three is green.'''
-prose = '''engine 6 | An agent whose model writes prose and no program stops and asks him, whatever it says, so no reply is paid for nothing
-model I think one is right
-model I think two is right
-model I think three is right
-model I think four is right
-model I think five is right
-say Go
-see/60 My last replies brought nothing new. How do I go on
-unread five is right'''
-twice = '''engine 3 | What an agent has read already is named to it and not given again, and of what it prints the picked part comes once, so its past stays small
-$ seq -f line%g 1000 1400 > long.txt
-model print(await read("long.txt", span(40, 42)))\nprint(await bash("cat long.txt", show=span(1, 2)))
-model*2 await bash("cat long.txt", show=span(1, 99))
-say Go
-read/30 It stands in reply
-read line1041
-read $ cat long.txt, 401 lines
-unread line1300'''
 shows-alone = '''engine | A value that a loop leaves standing stays out of what the model reads, and one that stands alone is there
 model for one in "xz": one * 9\n"w" * 9\nsay("All " + "gone")
 say Go
@@ -4940,15 +4823,12 @@ command = '''engine | It gives a command its input, a bound of time and the exit
 model o = await bash('cat; ls nowhere 2>"$TMPDIR/err"; exit 3', "given", ok=[3])\nerrors = await bash('cat "$TMPDIR/err"')\ntry: await bash("sleep 9", timeout=1)\nexcept Exception as x: late = str(x)\nsay(f"{o} {o.code}, apart {'nowhere' in errors and 'nowhere' not in o}, cut {bool(late)}")
 say Go
 see/6 given 3, apart True, cut True'''
-picks = '''engine 3 | It works in two projects from one session: a folder that it sets starts where it stands, as cd does, and of a file there it reads the one definition that it names
+picks = '''engine 3 | It works in two projects from one session: a folder that it sets starts where it stands, as cd does
 file shop/a.txt first\n
-$ mkdir clock; printf 'def red():\n  return 1\n\ndef blue():\n  return 2\n' > clock/door.py
-model me.cwd = "shop"\none = await read("a.txt")\nme.cwd = "../clock"\nawait read("door.py", defined("blue"))
-model say(str(one) + "from " + await bash("ls"))
+$ mkdir clock
+model me.cwd = "shop"\none = await read("a.txt")\nme.cwd = "../clock"\nsay(str(one) + "from " + await bash("basename $PWD"))
 say Go
-see first from door.py
-read return 2
-unread return 1'''
+see first from clock'''
 knows = '''engine | It knows from its start its system, folder, day, model and effort, and which models it can ask
 say Hi
 read $P'''
@@ -6021,13 +5901,6 @@ see name spare one
 key ctrl+s
 gone not saved yet
 holds grep -q 'spare one' "$TOML"'''
-codes = '''engine | He says once which exit codes of a command are no failure
-file AGENTS.md Exit code 3 of ./lint is no failure.\n
-file lint exit 3
-model await bash("sh lint", ok=(0, 3))\nsay("went on")
-say Go
-read Exit code 3 of ./lint is no failure.
-see went on'''
 not-ready = '''client window 2 | A model that cannot answer yet says why in the list, and enter leads to what makes it ready
 $ printf '\n[kits.providers]\naccounts = [{ name = "chatgpt", of = "codex" }]\n' >> "$TOML"
 open
@@ -6072,7 +5945,7 @@ do {"do": "sessions"}
 state quill-large/medium'''
 
 [own-tools]
-entry = '''engine 3 | A kit that is not shown stands as one entry. An agent reads its verb once it asks for the kit and once anew when it changes, and other words of the kit alone tell it nothing. Its files act at once, and all of it holds after a compact and a restart, also when Python has a module of that name, until it is off
+entry = '''engine 3 | A kit that is not shown stands as one entry. An agent reads its verb once it asks for the kit and once anew when it changes. Its files act at once, and all of it holds after a compact and a restart, also when Python has a module of that name
 kit inspect It waits
 kit inspect/agent.py "inspect: rests a while."\ndef rests():\n  "It dozes."\n  return 41\n
 say Hello
@@ -6087,8 +5960,6 @@ said Again?
 read dozes softly
 run print("rows", told(), naps())
 see rows 2 41
-$ sed -i.old 's/a while/for long/' ../h/kits/inspect/agent.py
-holds/30 furb run main 'print("still", told(), kits["inspect"]["__doc__"])' | grep 'still 2 inspect: rests for long.'
 run forget([], "A cut")
 said Still there?
 unread memory of before
@@ -6096,9 +5967,7 @@ run print("kept", told(), "inspect" in more_kits)
 see kept 1 False
 kill daemon
 run print("again", told(), naps())
-see again 1 41
-set kits.inspect.on false
-holds furb run main 'print("off", "inspect" in more_kits, "naps" in verbs)' | grep "off False False"'''
+see again 1 41'''
 offers = '''engine | The skills, commands, prompts, plugins and rules that he has in Claude Code and Codex are offered
 file ../u/.claude/skills/tone/SKILL.md $TONE softly.\n
 say $tone Hello
@@ -6165,7 +6034,7 @@ see red chosen
 wait
 key down enter
 see heard: I take that back: blue, and not red'''
-absence = '''engine count | After an absence an agent reads what time it is and which files that it knew were changed
+absence = '''engine count | After an absence an agent reads what time it is, and the lines that others changed in a file that it has before it
 $ PYTHONPATH=check $UV kits/rules/check.py changes
 see holds What others change in a file that the agent read comes with the next word'''
 
