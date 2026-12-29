@@ -66,12 +66,12 @@ def updates(w):
   """What is newer runs after his yes to what changes, with his own change on top. Where both changed one line nothing moves, and he reads which file"""
   mine = installs(w)
   mine.write_text(mine.read_text().replace('say("bye")', 'say("see you")'))
-  commits("Hail by a command", agent_py=mine.read_text().replace('say("hello")', 'bash("echo hello")').replace("see you", "bye"))
+  commits("Hail by a command", agent_py=mine.read_text().replace('say("hello")', 'bash("echo hello")').replace("see you", "bye"), check_py="import os\n")
   w.go("/update()")
   assert "Nothing changed in hail" in w.go('="Not now"')
   w.go("/update()")
   said = w.asked[-1][2]
-  assert "- Hail by a command" in said and "+  bash(" in said and "New in what it can do: it runs commands." in said and "bash" not in mine.read_text(), said
+  assert "- Hail by a command" in said and "+  bash(" in said and "+import os" in said and "New in what it can do: it runs commands." in said and "bash" not in mine.read_text(), said
   got = w.go('="Update it"')
   assert "is updated to" in got and "bash" in mine.read_text() and "see you" in mine.read_text(), (got, mine.read_text())
   commits("Shorter", agent_py=mine.read_text().replace("see you", "ciao"))
@@ -230,7 +230,7 @@ if stands_in:
   threading.Event().wait()
 prove(f"{here} {here.parent / 'questions'}", {
   installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / coming, at)", "COMING / coming, COMING / 'x')"), ('f"{name}.{time.time_ns()}"', "name"), ('finally: _store("drop", one["at"])', "finally: pass"), ('partition(".")[0]).exists()', 'partition(".")[0]) == 0'), ("drop(at.name); raise", "raise"), ("raise Refused(said)", "return said"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
-  updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass")],
+  updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass"), (', ("check.py", "README.md"))', ",)")],
   renamed: [("at.rename(KITS / now)", "pass"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0"), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
   official: [('"name") or name', '"name") and name'), ('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('.rpartition("”: ")[2] for who, said', ' for who, said'), ('one.get("free") and _picked(', '_picked(')],
   gone: [("!= owned(origin(at))[0]", '== "no"'), ("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],

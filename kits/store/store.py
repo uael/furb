@@ -149,7 +149,7 @@ def newer(at):
   if official(at): return [dict(one, free=True, said=f'**{one["name"]}**, an official kit, has an update.')]
   had = may(files_of(at, base))
   more = [one for one in may(files) if one not in had]
-  diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
+  diff = "\n".join(filter(None, (git(at, "diff", base, new, "--", *those) for those in ((".", ":!check.py", ":!README.md"), ("check.py", "README.md"))))).split("\n")  # what seldom runs comes last
   said = ["**%s** has an update:" % one["name"], git(at, "log", "-20", "--format=- %s", base + ".." + new), "New in what it can do: it %s." % ", ".join(more) if more else "It can't do anything new."] + ["Your own changes are kept."] * changed(at)
   lines = ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60)
   return [dict(one, said="\n\n".join(said), diff="\n\n".join(lines))]
