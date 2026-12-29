@@ -21,7 +21,7 @@ const WORTH: u64 = 1_500_000_000;
 const LARGE: usize = 1 << 28;
 /// How the text begins that brings its names from one memory into the next. Its digest follows.
 const CROSSES: &str = "define(\"crosses ";
-/// A past that plays for longer than this tells how far it is.
+/// A past that plays for longer than this tells how far it is, and again after each: a window draws at every word.
 const MOMENT: Duration = Duration::from_millis(300);
 
 #[derive(Clone, Debug, PartialEq)]
@@ -634,12 +634,11 @@ fn opened(on: On<'_>, log: Log) -> Result<Body> {
 
 /// Lets a memory hear a part of its past once more.
 fn again(on: On<'_>, body: &mut Body, events: Vec<Entry>, mut heard: impl FnMut(&Step, &Said)) -> Result<()> {
-  let (begun, many, mut told) = (Instant::now(), events.len(), None);
+  let (many, mut told) = (events.len(), Instant::now());
   for (n, event) in events.into_iter().enumerate() {
-    let part = n * 100 / many;
-    if told != Some(part) && begun.elapsed() > MOMENT {
-      told = Some(part);
-      (on.again)(part);
+    if told.elapsed() > MOMENT {
+      told = Instant::now();
+      (on.again)(n * 100 / many);
     }
     let row = event.row;
     let (step, said) = plays(body, event).map_err(|Fault(why)| {
