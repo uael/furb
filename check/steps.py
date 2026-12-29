@@ -2,10 +2,11 @@
 import re
 
 LONG = {  # what several stories say in the same words
+  "$TOML": "../h/furb.toml",
+  "$MUTE": "> /dev/null 2>&1",
   "$DOES": 'await call("furb", {"do":',
   "$HALVES": '{"red": [50, "It is red"], "blue": [50, "It is blue"]}',
   "$WORDS": 'say("word " * 40)\\npause 0.6\\n',
-  "$TRIED": '../h/kits/tried/window.py',
   "$KEEPS": 'pgrep -f "keep $FURB_HOME/"',
   "$COLOR": 'await ask(str, "Which color?", "@people")',
   "$HUB": "python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile\nholds/40 test -x ../python3",
@@ -36,6 +37,6 @@ def steps_of(text):
   """The head of a play and its steps, each short word spelled out: a play that is only written shorter is the same play, and needs no new trial."""
   spelled = text.strip()
   for short, whole in LONG.items(): spelled = spelled.replace(short, whole)
-  for short, whole in (r"^([\w/]+)\*(\d+)(.*)", lambda m: "\n".join([m[1] + m[3]] * int(m[2]))), ("^said (.+)", r"say \1\nsee heard: \1"), ("^type (.+)\nkey enter$", r"send \1"), (r"^begin (.+) in (\S+?)(?: from (\w+))?$", lambda m: f'do {{"do": "begin", "folder": "{m[2]}", "name": "{m[1]}"' + f', "copy": ["{m[3]}", null]' * bool(m[3]) + "}"), ("^sent (.+)", r"send \1\nsee heard: \1"), (r"^allow (\S+) (.+)", r'do {"do": "allow", "who": "\1", "may": \2}'), ("^(go|open) 120x40$", r"\1"), (r"^go\b(.*)", r"open\1\nsend Go"), (r"^kit ([\w-]+) ?(.*)", lambda m: f'file ../h/kits/{m[1]}/kit.toml title = "{m[1].capitalize()}"\\n' + f'about = "{m[2]}"\\n' * bool(m[2])), (r"^log(/\S+)? (\S+) ", r"holds\1 furb log \2 | grep "), (r"\$GO\b", "while [ ! -e go ]; do sleep 0.1; done"), (r"\$ASLEEP (\d+)", r'pgrep -f "[s]leep \1"'): spelled = re.sub("(?m)" + short, whole, spelled)
+  for short, whole in (r"\A([\w-]+)( [a-z]+)?( \d)? \|", lambda m: f"{m[1]}{m[2] or ' real'}{m[3] or ' 9'} |"), ("^wait$", "wait 1"), (r"^kit ([\w-]+/)", r"file ../h/kits/\1"), (r"^([\w/]+)\*(\d+)(.*)", lambda m: "\n".join([m[1] + m[3]] * int(m[2]))), ("^said (.+)", r"say \1\nsee heard: \1"), ("^type (.+)\nkey enter$", r"send \1"), (r"^begin (.+) in (\S+?)(?: from (\w+))?$", lambda m: f'do {{"do": "begin", "folder": "{m[2]}", "name": "{m[1]}"' + f', "copy": ["{m[3]}", null]' * bool(m[3]) + "}"), ("^sent (.+)", r"send \1\nsee heard: \1"), (r"^allow (\S+) (.+)", r'do {"do": "allow", "who": "\1", "may": \2}'), ("^(go|open) 120x40$", r"\1"), (r"^go\b(.*)", r"open\1\nsend Go"), (r"^kit ([\w-]+) ?(.*)", lambda m: f'file ../h/kits/{m[1]}/kit.toml title = "{m[1].capitalize()}"\\n' + f'about = "{m[2]}"\\n' * bool(m[2])), (r"^log(/\S+)? (\S+) ", r"holds\1 furb log \2 | grep "), (r"\$GO\b", "while [ ! -e go ]; do sleep 0.1; done"), (r"\$ASLEEP (\d+)", r'pgrep -f "[s]leep \1"'): spelled = re.sub("(?m)" + short, whole, spelled)
   head, *rows = [row.strip() for row in spelled.split("\n")]
   return head, [row for row in rows if row and row[0] != "#"]
