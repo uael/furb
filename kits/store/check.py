@@ -183,7 +183,7 @@ def slow(w):
   (w.folder / "bin/git").chmod(0o755)
   w.env["PATH"] = f"{w.folder}/bin:{w.env['PATH']}"
   asked = lambda: len((w.folder / "gits").read_text())
-  rows = looks(1)
+  rows = looks(.3)
   assert len(rows) == 5 and any(one.get("late") for one in rows), rows
   rows, first = looks(40), asked()
   assert not any(one.get("late") or one["changed"] or one["newer"] for one in rows), rows
