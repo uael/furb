@@ -425,7 +425,7 @@ impl Site {
       let path = one.ok()?.path();
       path.join("kit.toml").exists().then(|| Some((path.file_name()?.to_str()?.to_owned(), path.clone())))?
     });
-    let (mut kits, mut was) = (BTreeMap::new(), Vec::new());
+    let (mut kits, mut was) = (BTreeMap::new(), BTreeMap::new());
     for (lies, folder) in lie.chain(named(&joined)).collect::<BTreeMap<String, PathBuf>>() {
       // What came with the project runs from the copy to which he said yes, so nothing that changed or came since does.
       let folder = copies.get(&folder).cloned().unwrap_or(folder);
@@ -437,7 +437,7 @@ impl Site {
         kits.insert(name, (folder, says));
       }
     }
-    was.retain(|(was, _)| !kits.contains_key(was));
+    was.retain(|was, _| !kits.contains_key(was));
     joined.renames(&was, &files);
     let known = settings::known(&kits);
     joined.judge(&known);
@@ -746,7 +746,7 @@ pub(crate) struct Counts {
   /// Each kit by its name, with its folder and what its `kit.toml` says.
   pub(crate) kits: BTreeMap<String, (PathBuf, Value)>,
   /// Each name that a kit had before, with the one that it has now.
-  pub(crate) was: Vec<(String, String)>,
+  pub(crate) was: BTreeMap<String, String>,
   pub(crate) known: Vec<Setting>,
   broken: BTreeMap<String, String>,
 }
@@ -822,7 +822,11 @@ impl Counts {
 
   pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()) == Some(false) }
 
-  pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> { self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}. There are {}", self.kits.keys().cloned().collect::<Vec<_>>().join(", ")))) }
+  /// An older session has a kit by its older name.
+  pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> {
+    let now = self.was.get(name).map_or(name, String::as_str);
+    self.kits.get(now).ok_or_else(|| Fault(format!("no kit is named {name}. There are {:?}", self.kits.keys())))
+  }
 
   pub(crate) fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
 }
