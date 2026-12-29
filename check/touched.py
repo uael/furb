@@ -35,7 +35,7 @@ def chosen(kit, laws):
   KNOWN.update(laws)
   if asked and not KNOWN & {*asked} and laws and (sys._getframe(1).f_globals["__name__"] == "play" or "play" not in sys.modules): sys.exit(f"no law here has the name {' '.join(asked)}: {', '.join(laws)}")
   if ONCE and not asked:
-    said = "\0".join(one.read_text(errors="replace") for one in {*kit.rglob("*.py"), *kit.parent.glob("*/*.py")} if one.name != "check.py")
+    said = "\0".join(one.read_text(errors="replace") for one in {*kit.rglob("*.*"), *kit.parent.glob("*/*.py")} if one.suffix in (".py", ".html", ".js", ".sh") and one.name != "check.py")
     if gone := [old for _, faults in laws.values() for old, _ in faults if old not in said]: sys.exit(f"No fault can be planted where these stood: {gone}")
     return [*{words: name for name, (words, _) in laws.items()}.values()]  # a story stands there once for each of its faults
   if asked or "ALL_LAWS" in os.environ or not (files := opened(kit)): return [name for name in laws if not asked or name in asked]
