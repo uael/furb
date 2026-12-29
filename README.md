@@ -25,7 +25,7 @@ curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
 > [!WARNING]
-> **furb runs commands without asking you first**, so that it can keep working while you're away. Everything runs as your user, and nothing in furb stops a harmful command. If you're unsure, start in a container or a VM. [furb-guard](https://github.com/uael/furb-guard) asks you before commands such as `git push` and `sudo`, but it can't see what a script does.
+> **furb runs commands without asking you first**, so that it can keep working while you're away. Everything runs as your user, and nothing in furb stops a harmful command. If you're unsure, start it [in a container](docs/start.md#run-it-in-a-container) that sees only one folder. [furb-guard](https://github.com/uael/furb-guard) asks you before commands such as `git push` and `sudo`, but it can't see what a script does.
 
 The install line works on Macs with Apple silicon, on Linux, and on Windows with WSL 2. The script checks the SHA-256 of what it downloads, installs into your home folder and needs no root. You can [read it](release/install.sh) first. Once it's installed, open a new terminal, go to your project and run `furb`.
 
@@ -109,6 +109,6 @@ furb reads your `CLAUDE.md` and `AGENTS.md`, and the rules, skills and commands 
 
 furb is young and changes often. If something doesn't work, please [open an issue](https://github.com/uael/furb/issues).
 
-There's no telemetry. Your messages, the files that furb reads and the output of its commands go to the model you chose.
+There's no telemetry. Your messages and whatever a program prints go to the model you chose, such as the output of a command or a part of a file. A file that a program reads without printing it isn't sent. Don't count on that to protect a secret, though: the model decides what gets printed, and furb also shows it the values of short variables.
 
-> [AGPL-3.0](LICENSE). Use it at work, change it, host it for yourself. What you write with it is yours. If you give others a changed furb, or let them use it over a network, you have to publish your changes. Kits can have [any license](KITS-EXCEPTION).
+> [AGPL-3.0](LICENSE). Use it at work, change it, host it for yourself. What you write with it is yours. If you give others a changed furb, or let them use it over a network, they have a right to its source code, with your changes. Kits can have [any license](KITS-EXCEPTION).

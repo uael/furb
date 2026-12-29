@@ -9,7 +9,7 @@ cd my-project
 furb
 ```
 
-You can watch a session before you sign in: click **Watch furb fix a program, no account needed** on the first screen, or type `/demo`. The model's words in it were recorded, but the commands, the change and the test run for real, in a small project of its own.
+You can watch a session before you sign in: click **Watch furb repair a program, with no account** on the first screen, or type `/demo`. The model's words in it were recorded, but the commands, the change and the test run for real, in a small project of its own.
 
 ## Connect a model
 
@@ -28,7 +28,7 @@ Then press F2 or type `/model`. ↑ and ↓ pick a model, ← and → set how mu
 ## Give it a task
 
 > [!WARNING]
-> furb runs any command without asking you first, with all your rights, also outside this folder. Start in a git repository with nothing uncommitted, so `git status` and `git diff` show what changed in it and you can take it back. Git sees nothing outside the repository, and it can't undo a push, a changed database or the loss of a file that it doesn't track. If you want to be asked before commands such as `git push` and `sudo`, add [furb-guard](https://github.com/uael/furb-guard).
+> furb runs any command without asking you first, with all your rights, also outside this folder. Start in a git repository with nothing uncommitted, so `git status` and `git diff` show what changed in it and you can take it back. Git sees nothing outside the repository, and it can't undo a push, a changed database or the loss of a file that it doesn't track. If you want to be asked before commands such as `git push` and `sudo`, add [furb-guard](https://github.com/uael/furb-guard). To keep furb away from the rest of your machine, [run it in a container](#run-it-in-a-container).
 
 For a first task, take a bug or a small change that a test can check, and describe it as you would to a colleague:
 
@@ -57,6 +57,29 @@ Tell furb what you want it to do, for example:
 > Put the state of CI in the top row of my window.
 
 The model writes an extension for it, and the window you have open shows it within seconds. furb calls its extensions [kits](../kits/README.md), and each one is a folder with a little Python in `~/.furb/home/kits`. `/store` lists kits that already exist, such as a browser, voice or git, and Enter installs one.
+
+## Run it in a container
+
+A container keeps furb away from the rest of your machine. It sees one folder, so take a fresh clone of your project. With Docker, run this in the clone:
+
+```sh
+docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
+  -v "$PWD":/work -w /work buildpack-deps:scm bash -l
+```
+
+Then in the container, whose prompt may say `I have no name!`, which does no harm:
+
+```sh
+curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+. ~/.profile
+furb
+```
+
+No browser opens from in there. `/login codex` and `/login openrouter` show a link instead. Open it on your machine and allow furb. Your browser then ends on a page that it can't load: copy that page's address and paste it into furb. An API key needs no browser.
+
+furb can change everything in the clone and use the network, but it can't read your other files, your SSH keys or the sign-ins of your other tools. This image has git and Python. If your project needs more, use an image that you already build it in, as long as it has `curl`.
+
+Your sign-in and your sessions stay in the container. `docker start -ai furb-try` takes you back into it, and `docker rm -f furb-try` deletes it with everything except the clone.
 
 ## More to try
 
