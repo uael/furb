@@ -81,18 +81,18 @@ def room(many):
   held, said, at = {}, False, PLAYED.with_name("machines")
   at.mkdir(parents=True, exist_ok=True)
   with open(at / "row", "w") as row:
-    fcntl.flock(row, fcntl.LOCK_EX)  # who came first begins first
+    many and fcntl.flock(row, fcntl.LOCK_EX)  # who came first begins first. Some need none
     while True:
       for n in range(12):
         if len(held) == many: return held
         try: n in held or fcntl.flock(one := open(at / str(n), "w"), fcntl.LOCK_EX | fcntl.LOCK_NB) or held.update({n: one})
         except OSError: pass
-      if not said: print("It waits for the trials before it, since main goes first", flush=True)
+      if not said: print("It waits for the trials before it", flush=True)
       said = time.sleep(1) or True
 
 def begins(said, tree, head):
   """The run of a trial, once it ended: the message of its commit is what `plan` says at a push"""
-  held = room(min(12, sum(len(one) if isinstance(one, list) else one is True for job, one in said.items() if job not in ("mac", "app", "busy"))))
+  held = room(min(12, sum(len(one) if isinstance(one, list) else one is True for one in map(said.get, ("linux", "text", "year", "hand")))))
   branch = f"trial-{time.time_ns()}-{os.getpid()}"  # by it its run and its claims are found
   sha = ran("git", "commit-tree", tree, "-p", head, stdin=json.dumps(said))
   signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
