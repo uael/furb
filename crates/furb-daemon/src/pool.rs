@@ -1,9 +1,13 @@
 //! Threads that share one line of work, in which what a person waits for comes before all else.
 
+use furb_machine::{Fault, Result};
 use std::{collections::VecDeque, io, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError}, thread};
 
 /// What a lock keeps, also behind a thread that fell while it held it.
 pub(crate) fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> { lock.lock().unwrap_or_else(PoisonError::into_inner) }
+
+/// Does it, and says a fall of furb itself as each other fault.
+pub(crate) fn caught<T>(does: impl FnOnce() -> Result<T>) -> Result<T> { catch_unwind(AssertUnwindSafe(does)).unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned()))) }
 
 type Work = Box<dyn FnOnce() + Send>;
 

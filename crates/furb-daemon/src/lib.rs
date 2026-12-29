@@ -7,7 +7,7 @@
 //! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work,
 //! and begins its open calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
-use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, apart}, site::Site};
+use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, apart}, site::{Info, Site}};
 use furb_machine::{At as _, Fault, Result, files::there, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
@@ -206,9 +206,9 @@ impl Shell {
   }
 
   /// A line of threads does it, or a thread of its own while its folder does not answer, so nobody else waits for that.
-  fn there(&self, pool: &Pool, (of, folder): (String, PathBuf), first: bool, work: impl FnOnce() + Send + 'static) {
+  fn there(&self, pool: &Pool, Info { id, folder, .. }: Info, first: bool, work: impl FnOnce() + Send + 'static) {
     let site = Arc::clone(&self.site);
-    pool.does(&of, first, move || if site.away([&folder]).is_empty() { work() } else { drop(thread::spawn(work)) });
+    pool.does(&id, first, move || if site.away([&folder]).is_empty() { work() } else { drop(thread::spawn(work)) });
   }
 
   fn does(&self, act: Act) -> Result<()> {
@@ -218,12 +218,12 @@ impl Shell {
     match act {
       act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers(_)) => {
         let pool = if matches!(&act, Act::Offers(_)) || matches!(&act, Act::Look { line, .. } if matches!(line.what, What::Models | What::Look { .. })) { &self.asks } else { &self.reads };
-        let (at, first) = match &act {
-          Act::Look { of, .. } => ((of.info.id.clone(), of.info.folder.clone()), of.first),
-          Act::Settings(info) => ((String::new(), info.folder.clone()), false),
+        let (info, first) = match &act {
+          Act::Look { of, .. } => (of.info.clone(), of.first),
+          Act::Settings(info) => (info.clone(), false),
           _ => Default::default(),
         };
-        self.there(pool, at, first, move || looks(&site, act, &say));
+        self.there(pool, info, first, move || looks(&site, act, &say));
       }
       Act::First(id) => {
         self.steps.hurries(&id);
@@ -231,14 +231,14 @@ impl Shell {
       }
       Act::Step { info, stand, body, came, first } => {
         let id = info.id.clone();
-        self.there(&self.steps, (info.id.clone(), info.folder.clone()), first, move || {
+        self.there(&self.steps, info.clone(), first, move || {
           let again = |part| say(Happened::Opens { id: info.id.clone(), part });
           let (body, stepped) = work::step(work::On { site: &site, info: &info, now: now(), again: &again }, body.map(|body| *body), stand, came);
           say(Happened::Stepped { id, body: body.map(Box::new), stepped: Box::new(stepped) });
         });
       }
       Act::Rest { info, stand, body } => {
-        self.there(&self.steps, (info.id.clone(), info.folder.clone()), false, move || {
+        self.there(&self.steps, info.clone(), false, move || {
           if let Err(why) = work::rest(&site, &info, *body, &stand) {
             note(&format!("{} could not be laid to rest: {why}", info.id));
           }
@@ -268,7 +268,7 @@ impl Shell {
         });
       }
       Act::Begin { whom, key, mut info, copy } => {
-        self.there(&self.steps, (info.id.clone(), info.folder.clone()), true, move || {
+        self.there(&self.steps, info.clone(), true, move || {
           let (own, of, made) = (!info.model.is_empty() || copy.is_some(), copy.is_some(), site.begin(&mut info, copy));
           say(match made {
             Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, info, project, copy: of },

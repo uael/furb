@@ -69,9 +69,15 @@ pub struct Entry {
 impl Entry {
   pub fn kind(&self) -> &str { self.text(0) }
   /// The word at a place, when it is a text.
-  pub fn text(&self, at: usize) -> &str { self.said.get(at).and_then(Value::as_str).unwrap_or_default() }
+  pub fn text(&self, at: usize) -> &str { word(&self.said, at) }
   pub fn name(&self) -> String { format!("{}{}", self.kind(), self.row) }
 }
+
+/// The word at a place, or an empty text.
+pub fn word(said: &[Value], at: usize) -> &str { said.get(at).and_then(Value::as_str).unwrap_or_default() }
+
+/// The number at a place, or 0.
+pub fn number(said: &[Value], at: usize) -> i64 { said.get(at).and_then(Value::as_i64).unwrap_or(0) }
 
 #[derive(Clone, Debug)]
 pub struct Step {

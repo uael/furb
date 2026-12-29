@@ -3,14 +3,14 @@
 //! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then
 //! the log takes all of it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
 
-use crate::{looks, note, site::{Info, Site}, stand::{Stand, read, tokens}, tidy::{self, inside}, view};
+use crate::{looks, note, pool::caught, site::{Info, Site}, stand::{Stand, read, tokens}, tidy::{self, inside}, view};
 use furb_agent::{Sandbox, Said, Start, Stopped};
-use furb_log::{Entry, Fault, Log, Result, Step};
+use furb_log::{Entry, Fault, Log, Result, Step, number, word};
 use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
 use furb_protocol::{Row, Scope};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, mem, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 /// The saved memory of a session, beside its log. It is a cache: without it the past is played from its begin.
 const HEAP: Kind = Kind { name: "heap", version: 1 };
@@ -41,8 +41,6 @@ impl Came {
   pub(crate) fn kind(&self) -> &str { self.text(0) }
   pub(crate) fn text(&self, at: usize) -> &str { word(&self.said, at) }
 }
-
-fn word(said: &[Value], at: usize) -> &str { said.get(at).and_then(Value::as_str).unwrap_or_default() }
 
 pub(crate) struct Body {
   sandbox: Sandbox,
@@ -117,7 +115,7 @@ pub(crate) fn step(on: On<'_>, body: Option<Body>, stand: Stand, came: Vec<Came>
   let mut gives = Stepped { stand, unheard: came, ..Stepped::default() };
   let queue = gives.unheard.clone().into();
   // A step that breaks furb itself sets its session aside, and no other.
-  let heard = catch_unwind(AssertUnwindSafe(|| hears(on, body, &mut gives, queue))).unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned())));
+  let heard = caught(|| hears(on, body, &mut gives, queue));
   match heard {
     Ok(body) => (Some(body), Stepped { unheard: Vec::new(), ..gives }),
     Err(why) => (None, Stepped { halted: Some(why.0), ..gives }),
@@ -268,7 +266,7 @@ fn mends(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, why: &str, que
 /// Takes the session back to before the step of a row. One that cannot be played stays where it is, and says why.
 fn goes_back(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, queue: &mut VecDeque<Came>) -> Result<Body> {
   let (path, row) = (body.log.path().to_owned(), gives.stand.row + 1);
-  let to = body.log.entry(came.said.get(1).and_then(Value::as_i64).unwrap_or(0))?.map_or(0, |one| one.cause);
+  let to = body.log.entry(number(&came.said, 1))?.map_or(0, |one| one.cause);
   match as_it_was(on, Log::open(&path)?, to - 1) {
     Err(why) => {
       gives.refused.extend(came.key.map(|key| (key, format!("it cannot go back there: {why}"))));
@@ -608,7 +606,7 @@ fn fresh(site: &Site, log: &Log, born: &[Value]) -> Result<Sandbox> {
   if !snapshot.exists() {
     tidy::cache(&site.cache, by.name());
   }
-  by.open(&Start { memory: None, snapshot: &snapshot, kernel: &kernel, engine: &engine, kits: &kits, chance: born.get(4).and_then(Value::as_i64).unwrap_or(0) })
+  by.open(&Start { memory: None, snapshot: &snapshot, kernel: &kernel, engine: &engine, kits: &kits, chance: number(born, 4) })
 }
 
 /// The Python of a log at its last row: its saved memory, then each event since, played again.
@@ -622,7 +620,7 @@ fn opened(on: On<'_>, log: Log) -> Result<Body> {
     let &[of, row, with, print] = file.note().split(' ').collect::<Vec<_>>().as_slice() else { return None };
     let row: i64 = row.parse().ok()?;
     let fits = with == by.name() && of == born.row.to_string() && events.iter().any(|one| one.row == row);
-    let sandbox = fits.then(|| by.open(&Start { memory: Some(&file), snapshot: &heap, kernel: "", engine: "", kits: &[], chance: born.said.get(4).and_then(Value::as_i64).unwrap_or(0) }))?.ok()?;
+    let sandbox = fits.then(|| by.open(&Start { memory: Some(&file), snapshot: &heap, kernel: "", engine: "", kits: &[], chance: number(&born.said, 4) }))?.ok()?;
     sandbox.memory().get(..file.size()).is_some_and(|memory| furb_agent::print(memory) == print).then_some((row, sandbox))
   });
   let (from, sandbox) = saved.map_or_else(|| Ok((0, fresh(site, &log, &born.said)?)), Ok::<_, Fault>)?;

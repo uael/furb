@@ -2585,7 +2585,7 @@ holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
 log two "for 7 days: old. Delete"'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"
 see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room

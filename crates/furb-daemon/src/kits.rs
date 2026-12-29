@@ -35,9 +35,9 @@ impl Offers {
   pub(crate) fn named(&self, joined: &Joined, word: &str) -> String {
     let (name, effort) = word.split_once('/').map_or((word, None), |(name, effort)| (name, Some(effort)));
     let all: Vec<String> = match joined.get(&format!("names.{name}")) {
-      Some(Value::Array(all)) => all.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
-      Some(one) => one.as_str().map(str::to_owned).into_iter().collect(),
-      None => self.names.get(name).cloned().into_iter().collect(),
+      Value::Null => self.names.get(name).cloned().into_iter().collect(),
+      Value::Array(all) => all.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
+      one => one.as_str().map(str::to_owned).into_iter().collect(),
     };
     let there = |one: &&String| self.model(one).is_some_and(|one| one.why.is_empty());
     match (all.iter().find(there).or(all.first()), effort) {
@@ -127,11 +127,12 @@ impl Site {
 
   /// Each kit as a face needs it, for a person and for the sessions that somebody uses. One that is on in any of them has its window.
   pub(crate) fn kits(&self, sessions: &[Info]) -> Vec<Kit> {
-    let mut all = Vec::<Kit>::new();
+    // Two sessions can each have made a kit of one name.
+    let (mut all, own) = (Vec::<Kit>::new(), |at: &Path| at.starts_with(self.home.0.join("sessions")));
     for info in [&Info::default()].into_iter().chain(sessions) {
       let counts = self.counts(info);
       for (name, (folder, kit)) in &counts.kits {
-        let (on, old) = (counts.on(name), all.iter_mut().find(|one| one.name == *name));
+        let (on, old) = (counts.on(name), all.iter_mut().find(|one| one.name == *name && (one.folder == *folder || !own(&one.folder) && !own(folder))));
         if old.as_ref().is_some_and(|old| old.on || !on) {
           continue;
         }

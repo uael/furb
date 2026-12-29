@@ -515,8 +515,9 @@ impl Core {
       Happened::Due => self.looked = 0.0,
       Happened::Watched(seen) => {
         let Watched { changed, kits, limits, wrong, moved } = *seen;
-        let mut news: Vec<Kit> = kits.iter().filter(|one| !self.kits.contains(one)).cloned().collect();
-        news.extend(self.kits.iter().filter(|one| !kits.iter().any(|new| new.name == one.name)).map(|one| Kit { on: false, window: String::new(), ..one.clone() }));
+        // What went comes first, since a window can keep both by one name.
+        let mut news: Vec<Kit> = self.kits.iter().filter(|one| !kits.iter().any(|new| new.name == one.name && new.folder == one.folder)).map(|one| Kit { on: false, window: String::new(), ..one.clone() }).collect();
+        news.extend(kits.iter().filter(|one| !self.kits.contains(one)).cloned());
         self.kits = kits;
         if !news.is_empty() {
           self.tells(&Told::Kits(news));
@@ -1401,7 +1402,8 @@ impl Core {
         self.leaves(&id);
       }
       What::People => self.tell(whom, Told::Given { key, value: json!(self.everybody(now)) }),
-      What::Past { .. } | What::Sent { .. } | What::Whole { .. } | What::Find { .. } | What::Context { .. } | What::Paths { .. } | What::Bytes { .. } | What::Settings | What::Set { .. } | What::Models | What::Look { .. } => {
+      // The rest waits for the disk or a program, and `looks` alone names each.
+      _ => {
         let mut of = Of { first: matches!(whom, Whom::Face(_)), agent: matches!(whom, Whom::Call(..)), guest: person != self.hello.you, who: person, ..Of::default() };
         if let Some(one) = session.as_ref().and_then(|id| self.sessions.get(id)) {
           (of.info, of.cwd, of.row) = (one.info.clone(), one.real(&self.roots, "."), one.stand.row);

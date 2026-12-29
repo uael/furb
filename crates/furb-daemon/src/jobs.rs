@@ -1,11 +1,11 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{now, pool::{apart, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
+use crate::{now, pool::{apart, caught, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
 use furb_protocol::{Stuck, Told};
 use serde_json::{Value, json};
-use std::{fs, io, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{fs, io, mem, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 pub(crate) struct Job {
   pub(crate) site: Arc<Site>,
@@ -86,7 +86,7 @@ impl Job {
 
   fn run(&self) {
     let name = &self.name;
-    let ends = catch_unwind(AssertUnwindSafe(|| self.does())).unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned())));
+    let ends = caught(|| self.does());
     let ends = ends.unwrap_or_else(|why| ended(Value::Null, why.0, self.site.folder(&self.info.id).join("writes").join(name).with_extension("stop").exists()));
     self.say(["done".into(), name.as_str().into()].into_iter().chain(ends).collect());
   }
@@ -219,7 +219,7 @@ impl Job {
       self.asks(call, log, &folder, &model)?;
       let (Writes { at, used, done, begun }, end) = self.writes(&name, &folder, &model, heard)?;
       if let Some(why) = done {
-        let version = |key: &str| used.get(key).and_then(Value::as_str);
+        let version = |key: &str| used.get(key)?.as_str();
         if let (Some(was), Some(is)) = (version("was"), version("model")) {
           self.tell(Happened::Notice(format!("{} is {is} from now on. It was {was}", model.split('/').next().unwrap_or_default())));
         }
@@ -267,23 +267,23 @@ impl Job {
         rest.push_str(&more);
       }
       while let Some((line, _)) = rest.split_once('\n') {
-        let said: Value = serde_json::from_str(line).unwrap_or(Value::Null);
+        let said = &serde_json::from_str::<Value>(line).unwrap_or_default();
         rest.drain(..=line.len());
-        if let Some(more) = said.get("text").and_then(Value::as_str) {
+        if let Some(more) = said["text"].as_str() {
           let skip = heard.saturating_sub(all.at).min(more.len());
           all.at += more.len();
           text.push_str(more.get(skip..).unwrap_or_default());
         }
-        thinks.extend(said.get("thinks").and_then(Value::as_str));
-        if let Some(why) = said.get("waits").and_then(Value::as_str) {
-          let stuck = (!why.is_empty()).then(|| Stuck { why: why.to_owned(), until: said.get("until").and_then(Value::as_f64), turn: said.get("turn").and_then(Value::as_bool).unwrap_or(false) });
+        thinks.extend(said["thinks"].as_str());
+        if let Some(why) = said["waits"].as_str() {
+          let stuck = (!why.is_empty()).then(|| Stuck { why: why.to_owned(), until: said["until"].as_f64(), turn: said["turn"].as_bool().unwrap_or(false) });
           self.goes(stuck);
         } else if !all.begun {
           self.goes(None);
         }
         all.begun = true;
         all.used = said.get("used").cloned().unwrap_or(all.used.take());
-        all.done = said.get("done").and_then(Value::as_str).map(str::to_owned).or(all.done.take());
+        all.done = said["done"].as_str().map(str::to_owned).or(all.done.take());
       }
       if !thinks.is_empty() {
         let from = thought;

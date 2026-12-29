@@ -268,21 +268,17 @@ impl Site {
       }
     }
     if let Some((of, row, _)) = copy {
-      let log = Log::reads(&self.folder(&of).join("log"))?;
-      let row = match row {
-        Some(row) => {
-          let row = log.entry(row)?.ok_or_else(|| Fault(format!("no row {row}")))?.cause;
-          log.calls(row)?.last().map_or(row, |call| call.row)
-        }
-        None => i64::MAX,
-      };
-      let own = self.folder(&info.id);
-      fs::create_dir_all(&own).at(&own)?;
-      // What its source set for itself alone holds for it too. The memory goes before the log, or it could hold what the copy never heard.
-      for name in ["furb.toml", "heap"] {
-        there(fs::copy(self.folder(&of).join(name), own.join(name))).at(&own)?;
+      let (from, own, mut last) = (self.folder(&of), self.folder(&info.id), i64::MAX);
+      let log = Log::reads(&from.join("log"))?;
+      if let Some(row) = row {
+        last = log.entry(row)?.ok_or_else(|| Fault(format!("no row {row}")))?.cause;
+        last = log.calls(last)?.last().map_or(last, |call| call.row);
       }
-      log.copy(&own.join("log"), Some(row))?;
+      // What its source set for itself alone holds for it too. The memory goes before the log, or it could hold what the copy never heard.
+      let mut all = ["furb.toml", "heap"].map(|name| (from.join(name), name.into())).to_vec();
+      before::below(from.join("kits"), "kits".into(), &mut all)?;
+      before::copies(&all, &own)?;
+      log.copy(&own.join("log"), Some(last))?;
     }
     Ok(folder)
   }
@@ -537,7 +533,7 @@ impl Site {
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
-    Limits { most: joined.get("agents.most").and_then(|most| most.as_u64()).unwrap_or(0), models, names: offers.all(&joined), full: false }
+    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), full: false }
   }
 
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
@@ -546,7 +542,7 @@ impl Site {
   pub(crate) fn still(&self, sessions: &[(Info, Stand, u32)]) -> Result<BTreeSet<String>> {
     let asked = !self.index().notes(ASKED)?.is_empty();
     self.index().note(ASKED, "", &Value::Null)?;
-    if asked || self.counts(&Info::default()).joined.get("goes_on") != Some(false.into()) {
+    if asked || self.counts(&Info::default()).joined.get("goes_on") != false {
       return Ok(BTreeSet::new());
     }
     Ok(sessions.iter().filter(|(_, stand, opens)| *opens > 0 && (stand.works() || stand.paused())).map(|(info, ..)| info.id.clone()).collect())
@@ -560,7 +556,7 @@ impl Site {
   pub(crate) fn together(&self, info: &Info) -> Option<(PathBuf, f64)> { Some((self.cache.with_file_name("holds-1"), self.part(info, "memory_all", 60.0)?)) }
 
   fn part(&self, info: &Info, key: &str, usual: f64) -> Option<f64> {
-    let percent = self.counts(info).joined.get(key).and_then(|one| one.as_f64()).unwrap_or(usual);
+    let percent = self.counts(info).joined.get(key).as_f64().unwrap_or(usual);
     (percent > 0.0).then_some(percent / 100.0)
   }
 
@@ -701,10 +697,10 @@ impl Site {
     let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
     for info in infos.iter().chain([&Info::default()]) {
       files.extend(self.files(info));
-      for (folder, kit) in self.counts(info).kits.into_values() {
-        let maker = kit.get("provider").and_then(|one| one.get("maker")?.as_str());
+      for (folder, kit) in self.counts(info).kits.values() {
+        let maker = kit.pointer("/provider/maker").and_then(Value::as_str);
         files.extend(["kit.toml", "agent.py", "look.py", "window.py"].into_iter().chain(maker).map(|name| folder.join(name)));
-        folders.insert(folder);
+        folders.insert(folder.clone());
       }
     }
     files.extend(held(&self.marks).values().flat_map(|(_, _, files)| files.clone()));
@@ -738,7 +734,7 @@ impl Site {
     let model = self.offers().named(&counts.joined, word);
     let found = counts.answers(&model).and_then(|(_, (name, by))| {
       let (folder, kit) = counts.kits.get(by)?;
-      Some(Asks { model: model.clone(), name: name.to_owned(), by: by.to_owned(), program: folder.join(kit.get("provider")?.get("program")?.as_str()?), settings: counts.given(by, kit) })
+      Some(Asks { model: model.clone(), name: name.to_owned(), by: by.to_owned(), program: folder.join(kit.pointer("/provider/program")?.as_str()?), settings: counts.given(by, kit) })
     });
     found.ok_or_else(|| Fault(format!("no kit that is on asks the model {model:?}")))
   }
@@ -840,7 +836,7 @@ impl Counts {
 
   pub(crate) fn lives(&self) -> impl Iterator<Item = (&String, &(PathBuf, Value))> { self.kits.iter().filter(|(name, _)| self.on(name)) }
 
-  pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()) == Some(false) }
+  pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")) == false }
 
   /// An older session has a kit by its older name.
   pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> {
@@ -848,7 +844,7 @@ impl Counts {
     self.kits.get(now).ok_or_else(|| Fault(format!("no kit is named {name}. There are {:?}", self.kits.keys())))
   }
 
-  pub(crate) fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
+  pub(crate) fn model(&self) -> String { self.joined.get("model").as_str().unwrap_or_default().to_owned() }
 }
 
 /// Whether a file came into a folder or went in the last minute, in which a model writes 200 lines.
@@ -897,7 +893,7 @@ fn verb(line: &str) -> Option<&str> {
 /// Where second copies stand: in the folder that the setting names while that is there, and else beside the sessions. Behind it stands the named one that is not there.
 fn spares(home: &Path) -> (PathBuf, Option<PathBuf>) {
   let file = home.join("furb.toml");
-  let named = settings::joined(fs::read_to_string(&file).ok().map(|text| (file, text))).get("spare").and_then(|one| Some(his(one.as_str().filter(|one| !one.is_empty())?)));
+  let named = settings::joined(fs::read_to_string(&file).ok().map(|text| (file, text))).get("spare").as_str().filter(|one| !one.is_empty()).map(his);
   match named {
     Some(folder) if folder.is_dir() => (folder, None),
     away => (home.join("spares"), away),
@@ -997,7 +993,7 @@ impl Index {
     }
     let id = digest(format!("{}{}", top.display(), furb_machine::now()).as_bytes()).chars().take(12).collect::<String>();
     self.0.execute("insert into project(id, folder) values(?, ?)", params![id, top.to_string_lossy()])?;
-    self.note(PLACE, &id, &mark.unwrap_or(Value::Null))?;
+    self.note(PLACE, &id, &mark.unwrap_or_default())?;
     Ok((id, top.to_owned()))
   }
 

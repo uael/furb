@@ -74,7 +74,7 @@ fn shown(kind: &str, fields: &Value, value: &Value) -> String {
 
 /// Why a value cannot work there, or nothing when it can.
 fn refuses(Setting { key, kind, fields, .. }: &Setting, new: &Value) -> Option<String> {
-  let parts = new.as_array().into_iter().flatten().chain([new]).filter_map(Value::as_object).flatten().filter_map(|(name, one)| Some((format!("{name} in {key}"), fields.get(name)?.get("type")?.as_str()?, one)));
+  let parts = new.as_array().into_iter().flatten().chain([new]).filter_map(Value::as_object).flatten().filter_map(|(name, one)| Some((format!("{name} in {key}"), fields.get(name)?["type"].as_str()?, one)));
   let (name, kind, one) = [(key.clone(), kind.as_str(), new)].into_iter().chain(parts).find(|(_, kind, one)| !one.is_null() && !fits(kind, one))?;
   Some(if kind == "secret" { format!("{name} says where a key stands, as {{ file = \"~/a.key\" }}, and never the key itself") } else { format!("{name} takes {kind}, and not {}", shown(kind, fields, one)) })
 }
@@ -170,7 +170,7 @@ fn plain(item: &Item) -> Value {
 pub(crate) fn table(text: &str) -> Value { Document::parse(text).map_or_else(|_| Value::Object(Map::new()), |file| plain(file.as_item())) }
 
 impl Joined {
-  pub(crate) fn get(&self, key: &str) -> Option<Value> { self.keys.get(key)?.last().map(|(value, ..)| value.clone()) }
+  pub(crate) fn get(&self, key: &str) -> &Value { self.keys.get(key).and_then(|said| said.last()).map_or(&Value::Null, |(value, ..)| value) }
 
   /// What a file says of a kit by a name that it had before counts for the one that it has now, whose own line wins in the same file.
   pub(crate) fn renames(&mut self, was: &BTreeMap<String, String>, files: &[PathBuf]) {

@@ -182,7 +182,7 @@ impl Stand {
         if let Some(open) = self.named(event.text(1)).and_then(|row| self.open.remove(&row)) {
           match open.kind.as_str() {
             "reply" => self.costs(event.said.get(2), event.at),
-            "bash" if event.said.get(2).and_then(|value| value.get(3)) == Some(&Value::Bool(false)) => self.takes(open.text, event.at - open.since),
+            "bash" if event.said.get(2).is_some_and(|value| value[3] == false) => self.takes(open.text, event.at - open.since),
             _ => {}
           }
         }
@@ -359,7 +359,7 @@ impl Stand {
   }
 }
 
-fn number(used: Option<&Value>, key: &str) -> f64 { used.and_then(|used| used.get(key)).and_then(Value::as_f64).unwrap_or(0.0).max(0.0) }
+fn number(used: Option<&Value>, key: &str) -> f64 { used.and_then(|used| used[key].as_f64()).unwrap_or(0.0).max(0.0) }
 
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a count of tokens is small and never below zero")]
 pub(crate) fn tokens(used: Option<&Value>, key: &str) -> u64 { number(used, key) as u64 }

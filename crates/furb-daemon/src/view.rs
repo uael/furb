@@ -1,5 +1,5 @@
 use crate::stand::read;
-use furb_log::{Entry, Log, Result, row_of};
+use furb_log::{Entry, Log, Result, number, row_of};
 use furb_protocol::{Did, Failed, Row};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -51,7 +51,7 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
       Did::Said { who: if ask.is_empty() { who } else { who.rsplit_once('.').map_or(who, |(who, _)| who) }.to_owned(), to: to.to_owned(), about: about.to_owned(), text: cut(entry.text(2), false, &mut left, most), ask }
     }
     (None, "wrote") => Did::Wrote { name: owned(1), text: cut(entry.text(2), false, &mut left, most) },
-    (None, "back") => Did::Back { to: entry.said.get(1).and_then(Value::as_i64).unwrap_or(0) },
+    (None, "back") => Did::Back { to: number(&entry.said, 1) },
     (None, "done") => ended(entry, call(row_of(entry.text(1))?).as_ref(), &mut left, most),
     (None, _) | (Some(_), "commands" | "begin") => return None,
     // What a start tells of the past is a note of a kit, and no cut.

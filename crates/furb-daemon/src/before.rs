@@ -24,6 +24,16 @@ pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)
   if all.len() > 10_000 { Err(Fault("more than 10,000 files lie in one folder".to_owned())) } else { Ok(()) }
 }
 
+/// Copies files to their places in a folder. One that goes meanwhile is none of it.
+pub(crate) fn copies(all: &[(PathBuf, PathBuf)], folder: &Path) -> Result<()> {
+  for (from, to) in all {
+    let to = folder.join(to);
+    to.parent().map_or(Ok(()), fs::create_dir_all).at(&to)?;
+    there(fs::copy(from, &to)).at(from)?;
+  }
+  Ok(())
+}
+
 pub(crate) struct Furb {
   all: Vec<(PathBuf, PathBuf)>,
   mark: String,
@@ -61,11 +71,7 @@ pub(crate) fn keeps(home: &Path, root: &Path, program: &Path, interpreter: &Path
   }
   // It makes no home that somebody deleted.
   there(fs::remove_dir_all(&new)).and_then(|_| fs::create_dir(&new)).at(&new)?;
-  for (from, to) in all {
-    let to = new.join(to);
-    to.parent().map_or(Ok(()), fs::create_dir_all).at(&to)?;
-    fs::copy(&from, &to).at(&from)?;
-  }
+  copies(&all, &new).inspect_err(|_| drop(fs::remove_dir_all(&new)))?;
   // It can land while this copies.
   if other() {
     return fs::remove_dir_all(&new).at(&new);
