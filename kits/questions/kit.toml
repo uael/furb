@@ -4,7 +4,7 @@ about = "Asks you on a card when an agent needs your decision. Each answer has a
 shown = true
 
 [settings.lead]
-title = "Decide without asking when the best leads by"
+title = "Decide for me when the best leads by"
 type = "number"
 default = 20
 words = { "101" = "never, always ask me", "*" = "* points of 100" }

@@ -1,6 +1,6 @@
 """What a person does in the real app, behind all windows: python3 -B apps/mac/tests/play.py APP [FURB [NAME ..]], with the APP of `release/make.py app APP -Onone -D TRY`
 
-Each play says steps of Try.swift, and holds the app to what a reader of the screen then finds in it.
+Each play says steps of Try.swift, and looks at what a reader of the screen finds.
 check/door.py shuts the windows of a Mac, so only its furb stands behind it."""
 import concurrent.futures, os, pathlib, re, subprocess, sys, tempfile
 

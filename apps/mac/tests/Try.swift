@@ -2,7 +2,6 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// A drag, by what is asked of it here.
 @objcMembers private final class Dragged: NSObject {
   let draggingLocation: NSPoint, draggingDestinationWindow: NSWindow?, draggingPasteboard = Board.dragged, draggingSourceOperationMask: NSDragOperation = .every, draggingSequenceNumber = 7
   var numberOfValidItemsForDrop = 1, draggingSource: Any?, draggingFormation = NSDraggingFormation.default, animatesToDestination = false
@@ -56,7 +55,6 @@ import UniformTypeIdentifiers
       case "click": firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0))
       case "press": Page.front!.presses(rest, in: nil)
       case "wheel":
-        // As a hand does: until the page went his way.
         for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
       case "watch":
         let one = talk(window)!.inside(Paper.self).first { !$0.visibleRect.isEmpty }!; var tops: Set<Int> = []
@@ -68,12 +66,10 @@ import UniformTypeIdentifiers
         let two = rest.components(separatedBy: "|"), one = Page.front!.calls.first { $0.says == two[0] }!
         Stays.takes(one.answers.first { $0[0].capital == two[1] }![1], nil, of: one.id, in: one.from)
       case "board":
-        // On a board of its own, so what he copied and drags stays his.
         let own = NSPasteboard(name: .init("furb-try")); own.clearContents(); own.writeObjects(rest.split(separator: " ").map { NSURL(fileURLWithPath: String($0)) })
         Board.copied = own; Board.dragged = own
       case "drop":
         let info = unsafeBitCast(Dragged(place(0), window), to: (any NSDraggingInfo).self)
-        // As the system does: the one on top that takes such a thing, by its kind.
         func takes(_ view: NSView) -> NSView? {
           guard !view.isHidden, view.bounds.contains(view.convert(info.draggingLocation, from: nil)) else { return nil }
           for one in view.subviews.reversed() { if let got = takes(one) { return got } }
@@ -81,7 +77,7 @@ import UniformTypeIdentifiers
           return view.registeredDraggedTypes.contains { mine in kinds.contains { kind in kind == mine.rawValue || UTType(kind).flatMap { one in UTType(mine.rawValue).map { one.conforms(to: $0) } } == true } } ? view : nil
         }
         var under = takes(window.contentView!.superview!)
-        for _ in 0..<99 where under == nil { try? await Task.sleep(for: .milliseconds(50)); under = takes(window.contentView!.superview!) }  // he lets go once something takes it
+        for _ in 0..<99 where under == nil { try? await Task.sleep(for: .milliseconds(50)); under = takes(window.contentView!.superview!) }
         let yes = under?.draggingEntered(info) ?? []; _ = under?.draggingUpdated(info)
         print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)
         under?.concludeDragOperation(info)

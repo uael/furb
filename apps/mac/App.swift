@@ -5,13 +5,14 @@ import SwiftUI
 @main struct FurbApp: App {
   @NSApplicationDelegateAdaptor private var stays: Stays
   @AppStorage("letters") private var letters = 14.0
+  init() { let last = Stood().session; Furb.early[last] = Furb(last) }
   var body: some Scene {
-    WindowGroup(for: Stood.self) { one in Opened(stood: one).environment(\.letters, Letters(words: letters, code: letters - 1.5)).tint(.accent) } defaultValue: { Stood(session: UserDefaults.standard.string(forKey: "last") ?? "") }
+    WindowGroup(for: Stood.self) { one in Opened(stood: one).environment(\.letters, Letters(words: letters, code: letters - 1.5)).tint(.accent) } defaultValue: { Stood() }
       .defaultSize(width: 1180, height: 840).windowToolbarStyle(.unified).commands { Menus(letters: $letters) }
   }
 }
 /// A window and its session. Two can show the same one.
-struct Stood: Codable, Hashable { var id = UUID(), session = "", place: String? }
+struct Stood: Codable, Hashable { var id = UUID(), session = UserDefaults.standard.string(forKey: "last") ?? "", place: String? }
 struct Opened: View {
   @Binding var stood: Stood
   @Environment(\.openWindow) private var brings
@@ -22,7 +23,7 @@ struct Opened: View {
       .onAppear { if furb == nil { opens(); returns() } }
       .onDisappear { furb?.ends(); furb = nil; page.calls = []; page.window = nil }
   }
-  /// The first window of an app that began anew brings back the others, each at its place, the front one last.
+  /// An app that began anew brings back its other windows, the front one last.
   private func returns() {
     let those = UserDefaults.standard.array(forKey: "stood") as? [[String]] ?? []
     UserDefaults.standard.removeObject(forKey: "stood")
@@ -31,15 +32,14 @@ struct Opened: View {
   }
   private func opens() {
     // One whose session is gone opens as the last one in which somebody spoke.
-    let one = Furb(page.ended != nil && page.head.id.isEmpty ? "" : stood.session) { [page] acts in
-      for act in acts { page.hears(act); if case .form = act { Stays.renews(page) } }
-    }
-    page.ended = nil
+    let session = page.ended != nil && page.head.id.isEmpty ? "" : stood.session, one = Furb.early.removeValue(forKey: session) ?? Furb(session)
+    Furb.early.values.forEach { $0.ends() }; Furb.early = [:]; page.ended = nil
     furb = one
     page.sends = { one.says($0) }
     page.again = { opens() }
     page.closes = { [weak page] in page?.window?.close() }
     page.opened = { stood.session = $0; UserDefaults.standard.set($0, forKey: "last") }
+    one.heard = { [page] act in page.hears(act); if case .form = act { Stays.renews(page) } }
   }
 }
 /// What holds for all windows: the notices, and keys that are of no part of one.
@@ -47,14 +47,14 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   private static var told: Set<String> = []
   /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
   static func calls() {
-    let pages = Page.all.allObjects, all = pages.flatMap(\.calls), asks = Set(all.filter { !$0.from.isEmpty }.map(\.id)).count, center = UNUserNotificationCenter.current()
+    let pages = Page.all.allObjects, all = pages.flatMap(\.calls), asks = Set(all.map(\.id).filter { !$0.hasPrefix("over ") }).count, center = UNUserNotificationCenter.current()
     NSApp.dockTile.badgeLabel = asks > 0 ? "\(asks)" : nil
     let over = told.subtracting(all.map(\.id)); told.subtract(over); center.removeDeliveredNotifications(withIdentifiers: Array(over))
     center.setNotificationCategories(Set(all.map { one in UNNotificationCategory(identifier: one.id, actions: one.answers.map { UNNotificationAction(identifier: $0[1], title: $0[0].capital) } + (one.free ? [UNTextInputNotificationAction(identifier: "gives \(one.id)", title: "Answer…")] : []), intentIdentifiers: []) }))
     if looks { told.formUnion(Page.front?.calls.map(\.id) ?? []) }
     for page in pages { for one in page.calls where told.insert(one.id).inserted {
-      let note = UNMutableNotificationContent(), id = one.from.isEmpty ? page.head.id : one.from
-      note.title = one.who.isEmpty ? page.head.name : one.who; note.body = one.says; note.sound = .default; note.threadIdentifier = id; note.categoryIdentifier = one.id
+      let note = UNMutableNotificationContent()
+      note.title = one.who; note.body = one.says; note.sound = .default; note.threadIdentifier = one.from; note.categoryIdentifier = one.id
       #if TRY
       print("notice", note.title, "|", note.body, "|", one.answers.map(\.[0].capital), one.free); continue
       #endif
@@ -92,7 +92,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     how.createsNewApplicationInstance = true; how.activates = NSApp.isActive; how.arguments = ["-ApplePersistenceIgnoreState", "YES"]
     NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { next, _ in if next != nil { DispatchQueue.main.async { NSApp.terminate(nil) } } }
   }
-  /// What he types while words are marked or the side has the keys goes to where he writes. The side buttons go back and forward.
+  /// What he types while words are marked or the side has the keys goes to where he writes.
   private static var held: [NSEvent] = []
   static func leads(_ event: NSEvent) -> NSEvent? {
     guard let page = Page.front, event.window === page.window else { return event }
@@ -135,8 +135,9 @@ private struct Fronts: NSViewRepresentable {
 
 struct Menus: Commands {
   @Binding var letters: Double
+  @Environment(\.openWindow) private var opens
   var body: some Commands {
-    CommandGroup(replacing: .newItem) { order("New Session", "/new", "n"); NewWindow() }
+    CommandGroup(replacing: .newItem) { order("New Session", "/new", "n"); Button("New Window") { opens(value: Stood(session: Page.front?.head.id ?? "")) }.keyboardShortcut("n", modifiers: [.command, .option]) }
     CommandGroup(replacing: .appSettings) { order("Settings…", "/config", ",") }
     CommandGroup(after: .textEditing) {
       does("Find…", "f") { if let again = $0.takesFind { again() } else { $0.says("key", "ctrl+f") } }
@@ -159,8 +160,4 @@ struct Menus: Commands {
   }
   func says(_ name: String, _ how: String, _ what: String, _ key: KeyEquivalent? = nil, _ with: EventModifiers = .command) -> some View { does(name, key, with) { $0.says(how, what) } }
   func order(_ name: String, _ line: String, _ key: KeyEquivalent? = nil) -> some View { says(name, "click", "orders \(line)", key) }
-}
-private struct NewWindow: View {
-  @Environment(\.openWindow) private var opens
-  var body: some View { Button("New Window") { opens(value: Stood(session: Page.front?.head.id ?? "")) }.keyboardShortcut("n", modifiers: [.command, .option]) }
 }

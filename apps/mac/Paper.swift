@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// What `shared` takes from this system.
 typealias Seen = NSView
 typealias Scrolls = NSScrollView
 typealias Drawn = NSViewRepresentable

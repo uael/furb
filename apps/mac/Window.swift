@@ -280,7 +280,7 @@ struct Panel: View {
         Keys(over: over).pad(14, 9)
       }.frame(width: 620).paper(.rect(cornerRadius: 20)).shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
     }.onAppear { sought = over.field?.text ?? over.sought }.onChange(of: writes) { if $1 { page.lets() } }
-      .task { while !Task.isCancelled, !writes { writes = true; try? await Task.sleep(for: .milliseconds(50)) } }  // a side that comes in undoes the first
+      .task { while !Task.isCancelled, !writes { writes = true; try? await Task.sleep(for: .milliseconds(50)) } }  // a side undoes the first
       .onChange(of: sought) { if $1 != (over.field?.text ?? over.sought) { page.says(over.field == nil ? "seeks" : "fills", $1) } }
       .onChange(of: over.field?.says) { sought = over.field?.text ?? over.sought }
       .onDisappear { page.takesKeys?() }
@@ -329,7 +329,6 @@ private struct ItemRow: View {
       .onHover { over = $0 }.onTapGesture { page.says("click", "sheet \(item.name)") }.accessibilityAddTraits(.isButton).help(item.says)
   }
 }
-/// What can be done with a list or a page. The way out is a press beside it.
 private struct Keys: View {
   let over: Over
   @Environment(Page.self) private var page

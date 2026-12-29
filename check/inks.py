@@ -1,8 +1,6 @@
 """code() of the window colors each language and loses no sign of the text, over each file of this tree and a sample of each language that no file here has.
 
-uv run -q --no-project -p 3.14 python -B check/inks.py
-
-Each fault takes one rule out of the grammar, and must be seen."""
+uv run -q --no-project -p 3.14 python -B check/inks.py    Each fault is one rule less"""
 import ast, collections, functools, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]

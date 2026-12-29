@@ -3,7 +3,7 @@
 uv run -q --no-project -p 3.14 python -B check/hands.py [--once] [LAW ..]    --once says only which fault lost its place
 
 A law acts as he does, `h.key("ctrl+p")`, `h.types("go")`, `h.press("Send")` for a text that he sees, and looks at `h.page`, `h.draft` and `h.said`. What `h.gives` holds is asked once and kept for its time: after a change of it `h.rest(70)`. With each
-fault that stands over it, as `@law((FILE, old, new))`, it is red. A story says that the whole furb does a thing, and a law that a key at a wrong moment does no harm. A kit outside plays its own by `hands.prove(LAWS)` in its check.py."""
+fault that stands over it, as `@law((FILE, old, new))`, it is red. A kit outside plays its own by `hands.prove(LAWS)` in its check.py."""
 import ast, builtins, dis, functools, itertools, json, multiprocessing, os, pathlib, re, sys, time, tomllib, traceback, types
 
 ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().parents[1])
@@ -1085,7 +1085,7 @@ def draft_on_disk(hand):
 
 @law((Window, '] + had["took"', ""), (Window, "not known and ", ""), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"', ""), (Window, ' and had["every"] < 3600', ""))
 def late_look(hand):
-  """A late look leaves what stood there and is asked again soon, even a rare one. All that fail for one reason say so once. What holds for an hour is not asked again at his next act."""
+  """What a late look left stands and is asked again soon, even a rare one. All that fail for one reason say so once. What holds for an hour is not asked again at his next act."""
   h = hand(); asked, hears = {}, h.hears; h.hears = lambda line: asked.setdefault(line["kit"], []).append(line["key"]) or [] if line["do"] == "look" else hears(line)
   gives = lambda kit, how, **told: (h.step(["told", {how: {"key": asked[kit][-1], **told}}]), h.rest(0.2))
   h.brings(**{kit: f'@draws("foot")\ndef _(below): return column(below(), text(look("{kit}", "says", every={every}) or "{kit} still looks"))' for kit, every in (("slow", 600), ("old", 5), ("rare", 3600))})
@@ -1128,7 +1128,7 @@ def leaves_the_list(hand):
 
 @law((Rests, " offered[1]()", ""), (Rests, " draft.text or", ""), (Input, 'or now_of(in_view())[0] == "works"', ""))
 def twice_esc(hand):
-  """Esc twice while nothing runs does what a kit offers, as the foot says after the first. One alone does nothing, nor one that let go of his draft. Behind a message they stop it."""
+  """Esc twice while nothing runs does what a kit offers, as the foot says. One that let go of his draft counts for none, and behind a message they stop it."""
   h = hand(); h.brings(back='@draws("esc twice")\ndef _(below): return "go back to the start", lambda: run("went()")'); went = lambda: len(h.of("run"))
   h.key("esc"); h.sees("Press esc again to go back to the start")
   h.rest(6); h.key("esc"); assert not went(); h.key("esc"); assert went() == 1
@@ -1146,7 +1146,7 @@ def reads_first(hand):
 
 @law((Window, ' and x["row"] + (s.line["do"] == "run")', ""))
 def program_once(hand):
-  """A program that he sent stands once on the page while it runs, whichever comes first, its row or the word that it was received."""
+  """A program that he sent stands once on the page, whether its row or the word that it was received comes first."""
   for first in (False, True):
     h = hand(); h.says("Good morning"); h.key("ctrl+y"); h.deaf = True; h.sends("make()"); key = next(one["key"] for one in h.asked("send") if one["do"] == "run")
     h.row += 1; kept = ["told", {"kept": {"key": key, "row": h.row}}]
@@ -1157,7 +1157,7 @@ def program_once(hand):
 
 @law((Side, "and not aside.none ", ""), (Side, " and not aside.none:", ":"), (Side, " or context", ""), (Side, ' or any(a.get("limits") for a in me.accounts)', ""), (Side, "is_first() and ", ""), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id', ""), (Side, " if those else None", ""), (Context, "  if not used and not open_: return None\n", ""), (Input, " fresh() or", ""))
 def says_what_is_new(hand):
-  """The side leaves out a session alone, an empty past and the one account that answers, so a first page has the whole width. The foot leaves out a program with no row. The heads count what else works."""
+  """The side leaves out a session alone, an empty past and the one account that answers. The foot leaves out a program with no row. The heads count what else works."""
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": []}]; h.done(h.begin("run", "tell('x')", "@ada")); h.sees("What should we", no=["Done"])
   h.key("ctrl+b"); h.sees("Usage"); h.key("ctrl+b"); h.furb.me.notes["side"] = False; h.rest(); h.key("ctrl+b"); h.sees("Usage"); h.key("ctrl+b"); h.stands("b"); h.knows(1); h.sees("Sessions", no=["Context", "in use"])
   h.stands("b", does="works"); h.state(does="works", used=1000); h.knows(1); h.sees("Sessions  1 working")
@@ -1250,13 +1250,13 @@ def app_card(hand):
   h = hand(**APP); h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}}
   h.says("![A](a)"); h.asks("b"); h.asks("c"); h.step(["click", "view projects"]); h.stands("b"); h.knows(1); assert "2 sessions" in str(h.parts()); h.deaf = True; h.step(["seeks", "besi"]); said = str(h.parts()); assert all(one in said for one in ("['i', ", "turns main ask3", "key ctrl+l", "looking for besi"))
 
-@law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"', ""), (App, " questions()", " questions()[:1]"), (App, " and rested.at", ""))
+@law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"', ""), (App, " questions()", " questions()[:1]"), (App, " and rested.at", ""), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"))
 def app_calls(hand):
-  """What calls for him stands in an app until somebody answered it, with no answer where nobody can undo it, and that all work ended until he looks or more begins."""
+  """What calls for him stands in an app until it is answered or more begins, under its session, with no answer where nobody can undo it."""
   h = hand(**APP); h.goes("two"); h.step(["focused", ""]); calls = lambda: {one["says"][:12]: one.get("answers") for one in h.parts()["calls"]}
   one = h.begin("reply", "opus/high"); h.asks("Ship it?", kind="yes", to="two"); last = h.asks("Drop it all?", kind="yes", final=True); assert [len(calls()[said]) for said in ("Ship it?", "Drop it all?")] == [2, 0]
   h.step(["click", calls()["Ship it?"][0][1]])
-  h.ends(last, value=True); h.ends(one); h.rest(20); assert [*calls()] == ["furb is done"]
+  [h.state(id, said={"text": id, "at": h.now - ago}) for id, ago in (("main", 0), ("two", 9))]; h.ends(last, value=True); h.ends(one); h.rest(20); assert [*calls()] == ["furb is done"] and h.parts()["calls"][0]["from"] == "main"
   h.begin("reply", "opus/high"); h.rest(); assert not calls()
 
 @law((Window, 'sorted(t.loose.pop(name), key=lambda r: r["row"])', "t.loose.pop(name)"), (Window, ") and emit", "); emit"))
@@ -1268,7 +1268,7 @@ def older_half(hand):
 
 @law((Work, " and b.words[1:]", ""))
 def look_early(hand):
-  """A look of a kit that the window hears of before its row draws as any other work, and no part of the window fails."""
+  """A look of a kit that the window hears of before its row draws as any other work."""
   h = hand(); one = h.begin("reply")
   h.state("main", runs=[*h.sessions["main"]["runs"], {"name": "look99", "by": one, "since": h.now, "line": 1, "text": "providers", "to": "", "limit": None, "usual": None, "stuck": None}])
   h.rest(2)
