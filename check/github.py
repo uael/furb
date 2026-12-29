@@ -16,7 +16,7 @@ sys.path.append(ROOT + "/.agents/skills/contribute")
 import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
-ALL = r"crates/furb-agent/(text/engine|interpreter/\w+)\.py$|kits/providers/(agent|ask)\.py$|check/(maker/|(play|steps|motion|service)\.py$)|apps/(?!.*\.md$)"  # a change of one turns stories of other owners red
+ALL = r"crates/furb-agent/(text/engine|interpreter/\w+)\.py$|kits/providers/(agent|ask)\.py$|check/(maker/|(play|motion|service)\.py$)|apps/(?!.*\.md$)"  # a change of one turns stories of other owners red
 # A changed text asks for a new image of the interpreter: the first play makes it for all. $SHARE names those of one machine
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
 plays() { DEAF > "$RUNNER_TEMP/deaf.$1" & uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; wait $! || { cat "$RUNNER_TEMP/deaf.$1"; echo "RED $1"; } >> "$RUNNER_TEMP/$1"; }

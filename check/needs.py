@@ -28,14 +28,14 @@ def git(*words, stdin=None, **env):
   return None if got.returncode else got.stdout
 
 def stories(rev="", **env):
-  """Each play of check/stories.toml in this commit, or in the index: {its name: (its way, its steps, a mark of these and of each program that they run)}. The python3 of a Mac reads no TOML. The year on a disk builds Rust, which the job `crates` alone can."""
+  """Each play of check/stories.toml in this commit, or in the index: {its name: (its way, its steps, a mark of its owner, of these and of each program that they run)}. The python3 of a Mac reads no TOML. The year on a disk builds Rust, which the job `crates` alone can."""
   blobs = {path: blob for blob, path in re.findall(r"(\w{40})(?: 0)?\t(.+)", git(*(("ls-tree", "-r", rev) if rev else ("ls-files", "-s")), **env))}
   exec(git("show", rev + ":check/steps.py", **env), its := {})  # its own words, so a changed one reaches each story that spells it
   those = {}
   for part, rows in re.findall(r"(?ms)^\[([\w-]+)\]$(.*?)(?=^\[[\w-]+\]$|\Z)", git("show", rev + ":check/stories.toml", **env)):
     for name, play in re.findall(r"(?ms)^([\w-]+) = (.*?)(?=^[\w-]+ = |\Z)", rows):
       head, steps = its["steps_of"](play.strip().strip("'"))
-      if (said := "\n".join(steps)) and "year.py --disk" not in said: those[f"{part}.{name}"] = head.split()[1], said, hashlib.sha1(said.encode()).hexdigest() + "".join(blobs.get(one, "") for one in sorted({*re.findall(RUNS, said)}))
+      if (said := "\n".join(steps)) and "year.py --disk" not in said: those[f"{part}.{name}"] = head.split()[1], said, hashlib.sha1(f"{head}\n{said}".encode()).hexdigest() + "".join(blobs.get(one, "") for one in sorted({*re.findall(RUNS, said)}))
   return those
 
 def reaches(path, way, steps):
