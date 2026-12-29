@@ -452,9 +452,7 @@ def talk(below, s):
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))
     return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), **BARE))
-  b = s.quiet == "waits" and awaited(s.talk)
-  if b and me.now - b.at < 0.5: again(0.5); return column()  # else they fold a moment later
-  if until_ := s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else b and "the work above is done"): return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if folds.get(f"more {s.key}") else "folded"), **INSET, **unfolds(s)), what="text")
+  if until_ := s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else awaited(s.talk) and "the work above is done"): return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if folds.get(f"more {s.key}") else "folded"), **INSET, **unfolds(s)), what="text")
   return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why else [])), **BARE))
 
 @draws("cut")

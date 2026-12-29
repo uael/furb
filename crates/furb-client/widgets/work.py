@@ -640,16 +640,17 @@ def lost(below, a, under):
   return made_
 @draws("spread")
 def spread(below, a):
-  """The rows of a program that runs. Each text for a person has its own from the first letter on, and keeps it in the log."""
+  """The rows of a program that runs. Each text for a person has one, and keeps it in the log."""
   if a.end is not None: return [a]
   code_, _ = spoken(a.code)
   lines_, above_, below_, stood = code_.split("\n"), [], [], False
   for t in unsaid(a):
     if not t[2].strip() or a.wrote is not None and not will_say(a, t): continue
     if stands_half(a, t): stood = True; continue
-    waits_, said_ = never_sure(a, t), t[2]
-    if waits_ and "…" in said_ and not (said_ := re.match(r"(?s)(?:.*(?:(?<!\d)[.!?](?=\s)|\n))?", said_.partition("…")[0])[0].rstrip()): continue  # no sentence stands there without its end
-    (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, said_, by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[3] == "quiet", key=key_in(a, t)))
+    waits_, said_, key_ = never_sure(a, t), t[2], key_in(a, t)
+    if waits_ and key_ not in me.laid and (b := awaited(a.talk)) and me.now - b.at < 0.5: again(0.5); continue  # else it folds a moment later
+    if waits_ and "…" in said_ and not (said_ := re.match(r"(?s)(?:.*(?:(?<!\d)[.!?](?=\s)|\n))?", said_.partition("…")[0])[0].rstrip()): continue  # no sentence without its end
+    (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, said_, by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[3] == "quiet", key=key_))
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
 def reasons(why):
   """Why no reply comes, as pieces, in which each command that he can give is a press."""

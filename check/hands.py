@@ -1046,13 +1046,13 @@ def foot_still(hand):
   one = h.begin("reply"); h.rest(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); h.rest(0.1); works = keys_(); h.rest(3); counts = keys_()
   assert "Thinking" in thinks[0] and "Working" in works[0] and re.search(r"\d+s", counts[0]) and len({thinks[1], works[1], counts[1]}) == 1
 
-@law((Work, " and (b.lasted >= 0.3 or again(0.3))", ""), (Parts, "me.now - b.at < 0.5: again(0.5)", "0: 0"), (Parts, "again(0.5); return column()", "again(0.5)"), (Side, 'is_his(x) and x.row > s["row"]', "False"), (Side, '"rests") and', '"") and'))
+@law((Work, " and (b.lasted >= 0.3 or again(0.3))", ""), (Work, "me.now - b.at < 0.5: again(0.5)", "0: 0"), (Work, "again(0.5); continue", "again(0.5)"), (Work, "key_ not in me.laid and ", ""), (Side, 'is_his(x) and x.row > s["row"]', "False"), (Side, '"rests") and', '"") and'))
 def no_blink(hand):
   """What is over in a moment lights no line and puts no word over a draft. What he said is work before the state of the session knows of it, until its end is on the page."""
   lit = lambda: "live" in [one[1].get("fill") for one in nodes(h.tree, "t")]
   h = hand(); h.done(h.replies("await bash('make')")); h.says("Go", "@ada"); assert "Done" not in h.foot
-  one = h.begin("reply"); h.state(does="rests"); h.rest(); assert "Done" not in h.foot; h.grows(one, "await bash('ls')\nsay('It holds')\n"); two = h.bash("ls", one); h.sees(no=["Will say", "It holds"]); assert not lit()
-  h.rest(2); h.sees("Will say", "It holds"); h.ends(two); h.sees("It holds", no=["Will say"])
+  one = h.begin("reply"); h.state(does="rests"); h.rest(); assert "Done" not in h.foot; h.grows(one, "await bash('ls')\nawait bash('ps')\nsay('It holds')\n"); two = h.bash("ls", one); h.sees(no=["Will say", "It holds"]); assert not lit()
+  h.rest(2); h.lies(); h.ends(two); two = h.bash("ps", one, 2); h.sees("Will say", "It holds"); h.ends(two); h.sees("It holds", no=["Will say"])
 
 @law((Work, '" and (busy ', '" and (busy and lately(each) '), (Work, '(b.end or b.kind != "bash"', "not lately(b"))
 def stands_below(hand):
