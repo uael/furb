@@ -918,20 +918,19 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       let serves = if failed.is_some() { before.clone() } else { installed.clone().map_or_else(|| home.goes_on(program), Ok)? };
       let mut serve = process::Command::new(&serves);
       // It is no part of the command that begins it. By the token of a terminal each agent could say what that begins again, and each
-      // shell looks at PWD first, which never answers on a disk that is away.
-      for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
+      // shell looks at PWD first, which never answers on a disk that is away. The TMPDIR of a command lies in its session, and goes with it.
+      let scratch = env::var_os("TMPDIR").filter(|at| Path::new(at).starts_with(&home.0)).map(|_| "TMPDIR");
+      let own = ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"];
+      for own in own.into_iter().chain(["UV", "UV_RUN_RECURSION_DEPTH", "VIRTUAL_ENV"]).chain(scratch) {
         serve.env_remove(own);
       }
-      // That of a command lies in its session, and goes with it.
-      if env::var_os("TMPDIR").is_some_and(|at| Path::new(&at).starts_with(&home.0)) {
-        serve.env_remove("TMPDIR");
-      }
+      // A kit runs in a Python of its own, which would be that of each command, and be missing there once it goes.
+      let path = env::var_os("PATH").unwrap_or_default();
+      serve.env("PATH", env::join_paths(env::split_paths(&path).filter(|one| !one.with_file_name("pyvenv.cfg").exists())).unwrap_or(path));
       if installed.is_some() || serves != program {
         serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER");
       }
-      if let Some(why) = &failed {
-        serve.env("FURB_WHY", why);
-      }
+      serve.envs(failed.as_ref().map(|why| ("FURB_WHY", why)));
       // By it macOS takes back what is free within a heap: 14 MB at rest, and 120 without.
       #[expect(clippy::disallowed_methods, reason = "no project lies there")]
       serve.arg("serve").env("MallocSpaceEfficient", "1").env("FURB_HOME", &home.0).current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);

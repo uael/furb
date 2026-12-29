@@ -1696,9 +1696,6 @@ model await write("README.md", "# Blue")\nawait write("README.md", "# Green")\na
 say Go
 read stands there already
 holds test "$(cat README.md door.md)" = "# Green# Old"'''
-nowhere = '''core 5 | A file that is not there is told with the folder in which it was sought
-begin one
-holds furb run one 'await read("src/clock.js")' 2>&1 | grep "src/clock.js: no file stands there, in .*/src"'''
 kill = '''core 7 | A kill at any moment loses nothing and does nothing twice, with a program that waits, commands and a reply in flight
 kills 12
 model for n in range(8): await bash(f"echo {n} >> ran; sleep 0.3")\nsay("all of them ran")
@@ -2155,11 +2152,13 @@ see it is back
 see told once
 see or its key is wrong. Type `furb login quill a`
 see exit 1'''
-vain = '''core | A script reads why no model answers, and ends with that as its fault when it would take long
+vain = '''core 5 | A script reads why no model answers, and ends with that as its fault when it would take long. The list says until when an agent waits so
 try home 'a=limit 3600' 'b=limit 7200'
 $ furb begin one; $WHAT < /dev/null
 see no model answers: 
-see exit 1'''
+see exit 1
+$ furb begin two; (furb say two Go $MUTE &)
+holds furb run one 'print([one["why"] for one in $DOES "sessions"}) if one.get("until", 0) > one["since"] + 3000])' | grep limit'''
 quiet = '''core | A script waits as long as its model thinks without a word, and says so
 try home 'a=stray | pause 9 | text answer("so it is", [*asks][0])'
 set kits.providers.quiet 2
@@ -3784,10 +3783,11 @@ see Start in
 key esc
 size 63x40
 see model.py beside ▾ 12 kits ▾'''
-shell = '''core | A command finds each program that his own shell finds, also when an app or ssh started furb, and whatever his profile prints, ends with or goes on in
+shell = '''core | A command finds each program that his own shell finds, also when an app or ssh started furb, and whatever his profile prints, ends with or goes on in. A Python of who started it is none of them
 file ../u/bin/mine #!/bin/sh\necho my own tool\n
 file ../u/.profile export PATH="$P/../u/bin:$PATH"\ntrap 'echo bye; exit 3' EXIT\ncase $- in *i*) exec true ;; esac\n
-$ chmod +x ../u/bin/mine
+$ chmod +x ../u/bin/mine; mkdir -p ../v/bin; touch ../v/pyvenv.cfg; cp ../u/bin/mine ../v/bin/its; $ALONE; VIRTUAL_ENV=a PATH=$(cd ../v/bin; pwd):$PATH furb begin one; furb run one 'print("so", (await bash("echo $VIRTUAL_ENV; command -v its", ok=None)).split())'
+see so []
 model say("it says " + await bash("mine"))
 say Go
 see it says my own tool'''
@@ -4693,11 +4693,6 @@ wait 14
 $ rm ../m/took*
 set agents.most 9
 log two "heard: Go"'''
-says-limit = '''core 5 | The list says of a session that works what its reply waits for, such as a limit, and when it goes on by itself
-try home 'a=limit 3600'
-begin two
-$ (furb say two Go $MUTE &)
-holds furb run main 'print([one["why"] for one in $DOES "sessions"}) if one["name"] == "two" and one.get("until", 0) > one["since"] + 3000])' | grep limit'''
 places = '''core | He sets how many agents work at once, for all or one model. Who waits goes on before another reply of the one who had the place, and a person at once
 set agents.most 1
 begin two
@@ -4893,13 +4888,15 @@ log two "began say.*it came back"
 log/30 three "began say.*It goes on"
 log four "began say.*It goes on"
 holds test $(cat ../ran | wc -l) = 1'''
-denied = '''core 2 | What the disk refuses is told with its reason: a stop, a command that cannot begin, and what goes by itself. A name that no file can bear ends nothing
+denied = '''core 2 | What the disk refuses is told with its reason: a stop, a command that cannot begin, what goes by itself, and a file that is not there with its folder. A name that no file can bear ends nothing
 said Hello
 run a = bash("sleep 3456")
 $ echo $DAEMON > ../pid; furb run main 'pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1; furb sessions
 holds $ASLEEP 3456 && test $DAEMON = $(cat ../pid)
 $ chmod 500 ../h/sessions/*/jobs/bash* ../h/sessions/*/jobs; furb run main 'stop(a.id); await asyncio.sleep(5)'
 see could not be stopped: Permission denied
+run await read("src/clock.js")
+log main "clock.js: no file stands there, in .*/src"
 run try: await bash("true")\nexcept Exception as x: print(x)
 see Permission denied (os error 13)
 $ chmod 700 ../h/sessions/*/jobs ../h/sessions/*/jobs/bash*; furb run main 'stop(a.id)'
@@ -6178,8 +6175,11 @@ $ here=$(basename "$P"); mkdir ../other; cd ../other; furb begin main; furb run 
 see there heard: From there?
 $ furb log judge
 see main@other'''
-far = '''core | An agent that speaks to a session on another machine stands there by its own name and that of its machine, and has no right of a person alone
-$ $FAR; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
+far = '''core | He begins and reaches a session on another machine, and an agent that speaks to it stands there by its own name and that of its machine, and has no right of a person alone
+$ $FAR; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb say far "Anybody here?"; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
+see heard: What is it?
+see no furb answers at nowhere: no machine is named nowhere
+see no session is named "far"
 see only a person can say that
 see main@
 gone @owner: From an agent'''
@@ -6211,7 +6211,7 @@ see no machine is named box
 $ rm ../u/bin/cut
 window 1
 see/30 The session is back
-wait
+wait 4
 press blue
 see answers two
 wait
@@ -6227,14 +6227,7 @@ see no session of this project is named
 log main "heard: Meant for there"
 $ furb log main
 gone Meant for here'''
-taken = '''core | What somebody began ends with his right also when furb is killed right behind it
-allow @bob "command"
-$ FURB_AS=@bob furb run main "bash('sleep 4324')"
-holds $ASLEEP 4324
-allow @bob null
-kill daemon
-holds ! $ASLEEP 4324'''
-ends = '''core | Who loses his right loses what he began by it: what he ran, what his words began, and what his own sessions do. Each agent there reads it once
+ends = '''core | Who loses his right loses what he began by it: what he ran, what his words began, and what his own sessions do. Each agent there reads it once, and a kill right behind it changes nothing
 allow @bob "command"
 model await bash("sleep 4321")
 $ FURB_AS=@bob furb begin his; FURB_AS=@bob furb say his Go
@@ -6247,7 +6240,13 @@ holds $ASLEEP 4323
 allow @bob null
 holds ! $ASLEEP 4321 && ! $ASLEEP 4322 && ! $ASLEEP 4323
 said Hello
-read @bob has no right here any more'''
+read @bob has no right here any more
+allow @bob "command"
+$ FURB_AS=@bob furb run main "bash('sleep 4324')"
+holds $ASLEEP 4324
+allow @bob null
+kill daemon
+holds ! $ASLEEP 4324'''
 login = '''core | A person is his login alone, however many windows he has, and an agent acts under the name of its person
 allow @bob "command"
 $ export FURB_AS=@bob; for n in 1 2; do (echo '{"key": "k", "do": "here"}'; sleep 20) 2>&1 | furb link > ../$n 2>&1 & done; furb begin his; furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"
@@ -6276,11 +6275,6 @@ $ furb log main; furb sessions
 see sleep 60
 gone Hi there
 gone pause()'''
-machine = '''core | He begins and reaches a session on another machine
-$ $FAR; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb say far "Anybody here?"
-see heard: What is it?
-see no furb answers at nowhere: no machine is named nowhere
-see no session is named "far"'''
 by-whom = '''core window 2 | A program stands under the name of a person only when that person ran it, whatever name an agent gives it or writes in it
 model c = "# @bob" + chr(10) + "print(6 * 7)"; await run(call("run", c, "@ada", ""), c); say("I wrote it")
 open
