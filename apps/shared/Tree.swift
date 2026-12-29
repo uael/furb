@@ -105,10 +105,14 @@ struct Plate: View {
     }.padding(.vertical, 4)
   }
 }
+/// As wide as what it holds, where there is room. With `least` it is as high instead, and in less room no lower than that.
 struct Hugs: Layout {
+  var least: CGFloat?
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let one = subviews[0], wide = one.sizeThatFits(.unspecified).width
-    return one.sizeThatFits(.init(width: min(wide, proposal.width ?? .infinity), height: nil))
+    let one = subviews[0]
+    guard let least else { return one.sizeThatFits(.init(width: min(one.sizeThatFits(.unspecified).width, proposal.width ?? .infinity), height: nil)) }
+    let all = one.sizeThatFits(.init(width: proposal.width, height: nil))
+    return CGSize(width: proposal.width ?? all.width, height: min(all.height, max(least, proposal.height ?? .infinity)))
   }
   func placeSubviews(in room: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) { subviews[0].place(at: room.origin, proposal: .init(room.size)) }
 }
@@ -183,7 +187,7 @@ struct Gutter: Equatable {
     let leads = lines.map(\.how.lead), bare = pad > 0 ? 0 : leads.filter { !$0.blank }.map { $0.text.prefix { $0 == " " }.count }.min() ?? 0
     rows = zip(lines, leads).map { line, lead in
       let sign = NSMutableAttributedString(attributedString: letters.lines([lead]))
-      if !lead.blank { sign.deleteCharacters(in: NSRange(location: 0, length: bare)) }
+      if !lead.blank { sign.deleteCharacters(in: NSRange(0..<bare)) }
       return Row(sign: sign, fill: line.how.fill, on: line.how.on)
     }
     wide = ceil(rows.map { $0.sign.size().width }.max() ?? 0) + pad; self.pad = pad; trail = phone && pad == 0 ? 24 : pad; self.wraps = wraps
@@ -216,7 +220,7 @@ struct Sections: View {
   }
   /// To the section where furb brings him, and in it to the line that is marked. How tall all before it is shows only as it is drawn.
   private func goes(_ to: ScrollViewProxy) async {
-    let key = over.goes.key; guard over.goes.at > 0 else { return }
+    let key = over.goes.key; guard over.goes.n > 0 else { return }
     for n in 0..<12 {
       let lit = page.lit?(); if lit == true { return }
       let at = page.sections["\(over.id) \(key)"]?.it.rows.firstIndex { if case .code(let lines) = $0 { lines.contains { $0.how.fill == "mark" } } else { false } }
@@ -334,6 +338,7 @@ func copies(_ words: String) {
 }
 
 extension Seen { func inside<One: Seen>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
+extension NSLayoutManager { func row(_ sign: Int) -> CGRect { lineFragmentRect(forGlyphAt: glyphIndexForCharacter(at: sign), effectiveRange: nil) } }
 /// The ground of code between words has round ends, and ends with the words of each row.
 nonisolated class Lays: NSLayoutManager {
   var from = CGPoint.zero
@@ -355,14 +360,11 @@ extension Paper {
     if signs.isEqual(to: words) { return }
     sets(words); begins = [0]
     if new != nil { for (n, sign) in words.string.utf16.enumerated() where sign == 10 { begins.append(n + 1) } }
-    words.enumerateAttribute(.hit, in: NSRange(location: 0, length: words.length)) { yes, at, _ in if yes != nil { page?.shows = { [weak self] in self?.shows(at) ?? false } } }
+    words.enumerateAttribute(.hit, in: words.whole) { yes, at, _ in if yes != nil { page?.shows = { [weak self] in self?.shows(at) ?? false } } }
   }
   private func place(_ n: Int) -> CGRect {
-    let ends = n + 1 < begins.count ? begins[n + 1] : signs.length
-    if ends <= begins[n] { let last = lays.extraLineFragmentRect; return CGRect(x: 0, y: last.minY, width: bounds.width, height: last.height) }
-    let those = lays.glyphRange(forCharacterRange: NSRange(location: begins[n], length: ends - begins[n]), actualCharacterRange: nil)
-    let first = lays.lineFragmentRect(forGlyphAt: those.location, effectiveRange: nil), last = lays.lineFragmentRect(forGlyphAt: max(NSMaxRange(those) - 1, those.location), effectiveRange: nil)
-    return CGRect(x: 0, y: first.minY, width: bounds.width, height: last.maxY - first.minY)
+    func top(_ n: Int) -> CGFloat { (begins[n] < signs.length ? lays.row(begins[n]) : lays.extraLineFragmentRect).minY }
+    return CGRect(x: 0, y: top(n), width: bounds.width, height: (n + 1 < begins.count ? top(n + 1) : lays.usedRect(for: room).maxY) - top(n))
   }
   func line(_ y: CGFloat) -> Int {
     guard signs.length > 0 else { return 0 }

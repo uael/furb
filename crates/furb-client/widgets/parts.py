@@ -1,6 +1,6 @@
 # A part words nothing itself: that comes from the functions that draw it in a terminal.
 
-app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his hand stood. told: drafts that it can have seen, by a turn of this window alone. seen: the one under its last, wrote. goes: where furb brought him, counted. asked: rows for the next session
+app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: its last draft. saw: where his hand stood. told: drafts that it can have seen, by a turn of this window alone. seen: the one under its last, wrote. goes: where furb brought him, counted. asked: rows for the next session
 stands_by = state("stands_by", away="")  # the view that stands beside the talk, also while he writes in the talk
 
 def stands_as(s):
@@ -43,7 +43,7 @@ def talk_part():
   yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, "seeks": sight.seek, "hit": [key_, max(me.hits - 1 - n, 0)]}
 def head_part():
   model, level = model_now()
-  yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
+  yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "away": bool(me.opens or view.id and not view.talk.come), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
   own = known_now().get("by")
   yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a.get("limits")} for a in me.accounts]
   yield "heard", app.heard
@@ -82,7 +82,7 @@ def views_part():
     elif isinstance(v, Sheet) and type(v).draw is Sheet.draw:
       v.seen = those = v.all_()
       each, f = v.here(), v.field
-      said |= {"sought": v.sought, "hint": v.hint, "empty": "".join(p[0] for p in v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
+      said |= {"sought": v.sought, "hint": v.hint, "empty": letters(v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
       yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else "", i.app] for i in those]
     elif those := v.sections():
       head_ = v.head()

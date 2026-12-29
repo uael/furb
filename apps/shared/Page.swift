@@ -4,42 +4,45 @@ import SwiftUI
 nonisolated struct Project: Identifiable, Hashable, Sendable {
   struct Place: Identifiable, Hashable, Sendable { let id: String, deep: Int }
   let id, name, folder: String, shut: Bool, rows: [Place]
-  init(_ said: Said) { id = said.key; name = said.name; folder = said.folder; shut = said.shut; rows = said["rows"].all.map { Place(id: $0[0].words, deep: $0[1].count) } }
+  init(_ said: Said) { id = said.key; name = said.name; folder = said.folder; shut = said.shut; rows = said["rows"].all.map { Place(id: $0[0], deep: $0[1]) } }
 }
 nonisolated struct Session: Hashable, Sendable {
   let name, how, says: String, at: Double, more: [Piece], unread, pinned: Bool
   init(_ said: Said) { name = said.name; how = said.how; at = said.at; says = said.says; more = said.more; unread = said.unread; pinned = said.pinned }
 }
 nonisolated struct Head: Hashable, Sendable {
-  let id, name, folder, model, effort: String, back, ahead: Bool, stands: [Piece], first: [Node]
+  let id, name, folder, model, effort: String, back, ahead: Bool, first: [Node]; var stands: [Piece]
   init(_ said: Said = Said(nil)) {
     id = said.id; name = said.name; folder = said.folder; model = said.model; effort = said.effort; back = said.back; ahead = said.ahead
-    stands = .init(said["stands"]); first = said["first"].all.compactMap(Node.of)
+    stands = .init(said["stands"]); first = said["first"].all.compactMap(Node?.init)
   }
 }
 nonisolated struct Beside: Hashable, Sendable {
   struct Kind: Hashable, Sendable { let name: String, size: Double, look, says: String }
   let work, cost: Node?, used, of: Double, says: String, kinds: [Kind]
-  init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; says = said.says; kinds = said["kinds"].all.map { Kind(name: $0[0].words, size: $0[1].number, look: $0[2].words, says: $0[3].words) }; cost = said.cost }
+  init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; says = said.says; kinds = said["kinds"].all.map { Kind(name: $0[0], size: $0[1], look: $0[2], says: $0[3]) }; cost = said.cost }
   var full: Double? { of > 0 && used > 0 ? used / of : nil }
 }
 nonisolated struct Account: Hashable, Sendable {
   struct Limit: Hashable, Sendable { let name: String, used: Double, until: Double }
   let name: String, own: Bool, limits: [Limit]
-  init(_ said: Said) { name = said.name; own = said.own; limits = said["limits"].all.map { Limit(name: $0[0].words, used: min($0[1].number, 1), until: $0[2].number) } }
+  init(_ said: Said) { name = said.name; own = said.own; limits = said["limits"].all.map { Limit(name: $0[0], used: min($0[1], 1), until: $0[2]) } }
 }
 nonisolated struct Block: Identifiable, Hashable, Sendable { let id: String; var keys: [String] }
+/// Where furb leads him. `n` is another one each time, so the same place can come again.
+nonisolated struct Goes: Hashable, Sendable, Told {
+  var n: Double, key, how: String
+  init(_ said: Said) { n = said[0]; key = said[1]; how = said[2] }
+}
 nonisolated struct Talk: Hashable, Sendable {
-  struct Goes: Hashable, Sendable { var n = 0, key = "", how = "" }
-  var rows: [String] = [], more = false, new = "", goes = Goes(), seeks = "", hit = "", nth = 0
+  var rows: [String], more: Bool, new: String, goes: Goes, seeks, hit: String, nth: Int
   /// A block keeps its first row, so what comes in above moves the others whole.
   private(set) var blocks: [Block] = []
-  init() {}
   mutating func parts(after was: Talk) {
     let begins = Set(was.blocks.map(\.id))
-    for key in rows { if blocks.isEmpty || begins.contains(key) || blocks[blocks.count - 1].keys.count == 16 { blocks.append(Block(id: key, keys: [key])) } else { blocks[blocks.count - 1].keys.append(key) } }
+    for key in rows { if let last = blocks.indices.last, !begins.contains(key), blocks[last].keys.count < 16 { blocks[last].keys.append(key) } else { blocks.append(Block(id: key, keys: [key])) } }
   }
-  init(_ said: Said) { rows = said.rows; more = said.more; new = said.new; goes = Goes(n: said["goes"][0].count, key: said["goes"][1].words, how: said["goes"][2].words); seeks = said.seeks; hit = said["hit"][0].words; nth = said["hit"][1].count }
+  init(_ said: Said = Said(nil)) { rows = said.rows; more = said.more; new = said.new; goes = said.goes; seeks = said.seeks; hit = said["hit"][0]; nth = said["hit"][1] }
 }
 nonisolated struct Card: Hashable, Sendable {
   struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], shows: Node? }
@@ -56,14 +59,14 @@ nonisolated struct Card: Hashable, Sendable {
 /// What calls for him: a question with presses that answer it, or that all work ended, by who spoke last.
 nonisolated struct Call: Hashable, Sendable {
   let id, from, who, says: String, free: Bool, answers: [[String]]
-  init(_ said: Said) { from = said.from; who = said.who; says = said.says; id = said.key; free = said.free; answers = said["answers"].all.map { [$0[0].words, $0[1].words] } }
+  init(_ said: Said) { from = said.from; who = said.who; says = said.says; id = said.key; free = said.free; answers = said.answers }
 }
 nonisolated struct Item: Identifiable, Hashable, Sendable {
   var id: String { name.isEmpty ? "\n" + left.text : name }  // by its place alone, a row that a search moved would never change again
   let name, says, about, picked: String, left, right, picks, ways: [Piece], on: Bool?
   init(_ said: Said) {
     let (near, far) = [Piece](said[1]).sides; left = near
-    name = said[0].words; right = (far + [Piece](said[2]).filter { !$0.text.contains(/⌃|\bf\d/) }).trimmed; says = said[3].words
+    name = said[0]; right = (far + [Piece](said[2]).filter { !$0.text.contains(/⌃|\bf\d/) }).trimmed; says = said[3]
     let app = said[4]; about = app.about; picks = app.picks; picked = app.picked; ways = app.ways; on = app["on"].stands ? app.on : nil
   }
 }
@@ -74,14 +77,13 @@ nonisolated struct Sect: Hashable, Sendable {
 nonisolated struct Over: Hashable, Sendable {
   struct Key: Hashable, Sendable { let key, does: String }
   struct Asked: Hashable, Sendable { let says, text: String, those: [String], pick: Int, hidden: Bool }
-  struct Led: Hashable, Sendable { let at: Double, key: String }
   struct Choice: Hashable, Sendable { let says: String, can: Bool }
-  let sections: [String], goes: Led, beside, writes: Bool
+  let sections: [String], goes: Goes, beside, writes: Bool
   let id, name: String, room: Bool, keys: [Key], those: [Choice]?, sought, hint, empty, at: String, counts, head: [Piece], under, body: Node?, field: Asked?, list: Bool, finds: [String]?
   init(_ id: String, _ said: Said) {
-    sections = said.sections; goes = Led(at: said["goes"][0].number, key: said["goes"][1].words); beside = said.beside; writes = said.writes
-    self.id = id; name = said.name; room = said.room; keys = said["keys"].all.map { Key(key: $0[0].words, does: $0[1].words) }
-    those = said["those"].stands ? said["those"].all.map { Choice(says: $0[0].words, can: $0[1].yes) } : nil; list = said["sought"].stands
+    sections = said.sections; goes = said.goes; beside = said.beside; writes = said.writes
+    self.id = id; name = said.name; room = said.room; keys = said["keys"].all.map { Key(key: $0[0], does: $0[1]) }
+    those = said["those"].stands ? said["those"].all.map { Choice(says: $0[0], can: $0[1]) } : nil; list = said["sought"].stands
     sought = said.sought; hint = said.hint; empty = said.empty; at = said.at; counts = said.counts; head = [Piece](said["head"]).trimmed; under = said.under; body = said.body
     finds = said["finds"].stands ? said.finds : nil
     let f = said["field"]; field = f.stands ? Asked(says: f.says, text: f.text, those: f.those, pick: f.pick, hidden: f.hidden) : nil
@@ -90,21 +92,21 @@ nonisolated struct Over: Hashable, Sendable {
 nonisolated struct Draft: Hashable, Sendable {
   struct Name: Hashable, Sendable { let name, what, beside: String, shown: [Piece] }
   /// `turn` says from which text of furb it was written on: furb puts in what changed there. The field gives its own, since this page can be ahead of it.
-  var n = 0, turn = 0, text = "", at = 0, things: [Piece] = [], python = false, hint = "", does = "", names: [Name] = [], lit = -1
-  init() {}
-  init(_ said: Said) {
-    n = said.n; turn = said.turn; text = said.text; at = said.at; things = said["things"].all.map { Piece($0[1].words, $0[0].words) }; python = said.python; hint = said.hint
-    does = said.does; names = said["names"].all.map { Name(name: $0[0].words, what: $0[1].words, beside: $0[3].words, shown: .init($0[2])) }; lit = said.lit
+  var n, turn: Int, text: String, at: Int, things: [Piece], python: Bool, hint, does: String, names: [Name], lit: Int
+  init(_ said: Said = Said(nil)) {
+    n = said.n; turn = said.turn; text = said.text; at = said.at; things = said["things"].all.map { Piece($0[1], $0[0]) }; python = said.python; hint = said.hint
+    does = said.does; names = said["names"].all.map { Name(name: $0[0], what: $0[1], beside: $0[3], shown: $0[2]) }; lit = said.lit
   }
 }
 
 /// One part of a line, read on the thread that reads lines, and what it then sets in the page.
 nonisolated struct Part: Sendable {
-  let word, name: String, sets: @MainActor @Sendable (Page) -> Void
+  /// `away` stands in the head of a furb whose session is not here yet: why that takes long.
+  let word, name: String, away: [Piece]?, sets: @MainActor @Sendable (Page) -> Void
   init?(_ key: String, _ said: Said) {
     word = String(key.prefix { $0 != " " })
     let id = String(key.dropFirst(word.count + 1)), all = said.all
-    name = word == "head" ? said["id"].words : id
+    name = id; away = said.away ? .init(said["stands"]) : nil
     switch word {
     case "side": let all = all.map(Project.init); sets = { $0.projects = all }
     case "calls": let all = all.map(Call.init); sets = { $0.calls = all }
@@ -116,7 +118,7 @@ nonisolated struct Part: Sendable {
     case "notices": let all = all.map { [Piece($0)] }; sets = { $0.notices = all }
     case "newer": let one = [Piece](said); sets = { $0.newer = one }
     case "talk": let one = Talk(said); sets = { $0.takes(one) }
-    case "row": let one: Node?? = said.stands ? .some(Node.of(said)) : nil; sets = { $0.rows.puts(one, id) }
+    case "row": let one: Node?? = said.stands ? .some(.init(said)) : nil; sets = { $0.rows.puts(one, id) }
     case "card": let one = said.stands ? Card(said) : nil; sets = { $0.takes(one) }
     case "answered": let one = said.stands ? [Piece(said.who, "bold"), Piece(" answered first: ", "dim"), Piece(said.says)] : []; sets = { $0.answered = one }
     case "view":
@@ -186,7 +188,7 @@ extension Dictionary where Key == String {
   @ObservationIgnored private var anew = false  // a newer furb took the place of the one before it, and tells all anew
   @ObservationIgnored private var late: [Part] = []
   /// What stood in the talk before a newer furb came, which gets its rows a few at a time: they stay until it has them. And where that one leads first, which is no act of his.
-  @ObservationIgnored private var older: (rows: [String], goes: Talk.Goes, first: Talk.Goes?)?
+  @ObservationIgnored private var older: (rows: [String], goes: Goes, first: Goes?)?
   @ObservationIgnored private var marked: Card?
   /// How often he changed the draft. It counts before the change, since SwiftUI can draw in the middle of one.
   @ObservationIgnored private(set) var wrote = 0
@@ -207,6 +209,7 @@ extension Dictionary where Key == String {
   var drops = false
   func holds(_ id: String?) { held = id; if let id = id ?? (pane != nil || finds != nil ? "Input" : nil) { says("holds", id) } }
   func brings(_ files: [String]) { holds(nil); says("paste", files.map { $0.replacing(/[\s'"\\]/) { "\\" + $0.output } }.joined(separator: " ")) }
+  func strikes(_ key: String, in place: String? = nil) { holds(place); says("key", key) }
   func presses(_ name: String, in place: String?) { if place != nil { holds(place) }; says("click", name) }
   /// Shows at once, also over a dead line. One that only marks he still sends.
   func answers(_ n: Int) {
@@ -249,9 +252,9 @@ extension Dictionary where Key == String {
   func hears(_ act: Act) {
     switch act {
     case .parts(let parts):
-      late += parts
-      // The page before it stays until the session of a newer furb stands, for five seconds at most.
-      if anew, !head.id.isEmpty, !late.contains(where: { $0.word == "head" && !$0.name.isEmpty }) { Task { try? await Task.sleep(for: .seconds(5)); if anew { comes() } } } else { comes() }
+      late.removeAll { was in parts.contains { $0.word == was.word && $0.name == was.name } }; late += parts
+      // The page before it stays until the session of a newer furb is here.
+      if anew, !head.id.isEmpty, let why = late.last(where: { $0.word == "head" })?.away { head.stands = why } else { comes() }
     case .form(let form):
       if form != 2 { ended = "This app and your furb are not of one age. Open the app again, and bring furb up to date by: furb update" }
       anew = true; late = []

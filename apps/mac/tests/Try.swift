@@ -21,7 +21,7 @@ import UniformTypeIdentifiers
     gives(NSWindow.self, ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "hasKeyAppearance", "hasMainAppearance"], yes); gives(NSApplication.self, ["isActive"], yes)
     let front: @convention(block) (AnyObject) -> NSWindow? = { _ in MainActor.assumeIsolated { window } }
     gives(NSApplication.self, ["keyWindow", "mainWindow"], front); setvbuf(stdout, nil, _IOLBF, 0)
-    NSApp.setActivationPolicy(.accessory); UserDefaults.standard.set(true, forKey: "beside")
+    NSApp.setActivationPolicy(.accessory); if !UserDefaults.standard.bool(forKey: "beside") { UserDefaults.standard.set(true, forKey: "beside") }  // other apps share it
     let env = ProcessInfo.processInfo.environment
     NSApp.appearance = NSAppearance(named: env["LOOK"] == "dark" ? .darkAqua : .aqua)
     Task { await does((try? String(contentsOfFile: env["TRY_DOES"] ?? "", encoding: .utf8)) ?? "") }
@@ -29,15 +29,18 @@ import UniformTypeIdentifiers
   static var window: NSWindow? { NSApp.windows.filter { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) }.min { $0.windowNumber < $1.windowNumber } }
   static func talk(_ window: NSWindow) -> NSScrollView? { window.contentView!.inside(NSScrollView.self).max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } }
   static func puts(_ words: String) { (window?.firstResponder as? NSTextView)?.insertText(words, replacementRange: NSRange(location: NSNotFound, length: 0)) }
+  static func rests(_ n: Int = 50) async { try? await Task.sleep(for: .milliseconds(n)) }
   static func does(_ lines: String) async {
-    while window == nil { try? await Task.sleep(for: .milliseconds(20)) }
+    while window == nil { await rests() }
     window!.orderBack(nil)
     NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp); NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window); NotificationCenter.default.post(name: NSWindow.didBecomeMainNotification, object: window)
     for line in lines.split(separator: "\n") {
       let word = line.prefix { $0 != " " }, rest = String(line.dropFirst(word.count + 1)), window = window!; var those = rest.split(separator: " ").compactMap { Double($0) }
-      if word == "click", those.isEmpty, let at = told().first(where: { $0.contains("\"\(rest)\" @") })?.split(separator: "@").last?.split(separator: " ").compactMap({ Double($0) }) { those = [at[0] + at[2] / 2, at[1] + at[3] / 2] }
+      // Right inside the upper corner of what such a row of `told` says.
+      func corner(_ row: String?) -> [Double] { row!.split(separator: "@").last!.split(separator: " ").map { Double($0)! + 9 } }
+      if word == "click", those.isEmpty { those = corner(told().first { $0.contains("\"\(rest)\" @") }) }
       func place(_ n: Int) -> NSPoint { NSPoint(x: those[n], y: window.frame.height - those[n + 1]) }
-      func mouse(_ kind: NSEvent.EventType, _ at: NSPoint) { if let one = NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(one, atStart: false) } }
+      func wheel(_ by: some StringProtocol) -> NSEvent { NSEvent(cgEvent: CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(by)!, wheel2: 0, wheel3: 0)!)! }
       print("does", line)
       switch word {
       case "wait": try? await Task.sleep(for: .seconds(Double(rest) ?? 0))
@@ -50,16 +53,22 @@ import UniformTypeIdentifiers
       case "key":
         let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "tab": (48, "\t"), "up": (126, "\u{f700}"), "down": (125, "\u{f701}"), "left": (123, "\u{f702}"), "right": (124, "\u{f703}"), "delete": (51, "\u{7f}"), "pageup": (116, "\u{f72c}")]
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = parts.last!.count > 1 ? codes[parts.last!]! : nil
-        if with.contains(.command) { try? await Task.sleep(for: .milliseconds(300)) }  // it acts at once, and what he typed before it is still on its way
+        if with.contains(.command) { await rests(300) }  // it acts at once, and what he typed before it is still on its way
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
-      case "click": firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0))
+      case "click":
+        firsts(place(0), window)
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: kind, location: place(0), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
       case "press": Page.front!.presses(rest, in: nil)
       case "wheel":
-        for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
+        for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY { page.scrollWheel(with: wheel(rest)); await rests(100); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
+      case "turn":
+        // A turn of the wheel over what bears a name last: `turn -300 by hundred`.
+        let by = rest.prefix { $0 != " " }; those = corner(told().last { $0.contains("\"" + rest.dropFirst(by.count + 1)) })
+        window.contentView!.superview!.hitTest(place(0))!.scrollWheel(with: wheel(by))
       case "watch":
         let one = talk(window)!.inside(Paper.self).first { !$0.visibleRect.isEmpty }!; var tops: Set<Int> = []
         let end = Date() + 6
-        while Date() < end { try? await Task.sleep(for: .milliseconds(16)); tops.insert(one.window == nil ? 0 : Int(one.convert(one.bounds, to: nil).maxY)) }
+        while Date() < end { await rests(16); tops.insert(one.window == nil ? 0 : Int(one.convert(one.bounds, to: nil).maxY)) }
         print("what he reads moved", tops.max()! - tops.min()!, "points")
       case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
       case "answers":
@@ -78,14 +87,14 @@ import UniformTypeIdentifiers
           return view.registeredDraggedTypes.contains { mine in kinds.contains { kind in kind == mine.rawValue || UTType(kind).flatMap { one in UTType(mine.rawValue).map { one.conforms(to: $0) } } == true } } ? view : nil
         }
         var under = takes(window.contentView!.superview!)
-        for _ in 0..<99 where under == nil { try? await Task.sleep(for: .milliseconds(50)); under = takes(window.contentView!.superview!) }
+        for _ in 0..<99 where under == nil { await rests(); under = takes(window.contentView!.superview!) }
         let yes = under?.draggingEntered(info) ?? []; _ = under?.draggingUpdated(info)
         print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)
         under?.concludeDragOperation(info)
-      case "tells": while told().count < 2 { try? await Task.sleep(for: .milliseconds(50)) }; print(told().joined(separator: "\n"))
+      case "tells": while told().count < 2 { await rests() }; print(told().joined(separator: "\n"))
       case "until", "gone":
-        let ends = Date().addingTimeInterval(20)
-        while told().contains(where: { $0.contains(rest) }) == (word == "gone") { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); exit(3) }; try? await Task.sleep(for: .milliseconds(50)) }
+        let ends = Date() + 20
+        while told().contains(where: { $0.contains(rest) }) == (word == "gone") { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); exit(3) }; await rests() }
       case "marks": (window.firstResponder as? NSTextView)?.setMarkedText(rest, selectedRange: NSRange(location: rest.utf16.count, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
       case "puts": puts(rest)
       case "strikes": withObservationTracking { _ = Page.front!.draft } onChange: { RunLoop.main.perform { MainActor.assumeIsolated { puts(rest) } } }  // before it is drawn

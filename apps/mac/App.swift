@@ -47,19 +47,19 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   private static var told: Set<String> = []
   /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
   static func calls() {
-    let pages = Page.all.allObjects, all = pages.flatMap(\.calls), asks = Set(all.map(\.id).filter { !$0.hasPrefix("over ") }).count, center = UNUserNotificationCenter.current()
+    let all = Page.all.allObjects.flatMap(\.calls), asks = Set(all.map(\.id).filter { !$0.hasPrefix("over ") }).count, center = UNUserNotificationCenter.current()
     NSApp.dockTile.badgeLabel = asks > 0 ? "\(asks)" : nil
     let over = told.subtracting(all.map(\.id)); told.subtract(over); center.removeDeliveredNotifications(withIdentifiers: Array(over))
     center.setNotificationCategories(Set(all.map { one in UNNotificationCategory(identifier: one.id, actions: one.answers.map { UNNotificationAction(identifier: $0[1], title: $0[0].capital) } + (one.free ? [UNTextInputNotificationAction(identifier: "gives \(one.id)", title: "Answer…")] : []), intentIdentifiers: []) }))
     if looks { told.formUnion(Page.front?.calls.map(\.id) ?? []) }
-    for page in pages { for one in page.calls where told.insert(one.id).inserted {
+    for one in all where told.insert(one.id).inserted {
       let note = UNMutableNotificationContent()
       note.title = one.who; note.body = one.says; note.sound = .default; note.threadIdentifier = one.from; note.categoryIdentifier = one.id
       #if TRY
       print("notice", note.title, "|", note.body, "|", one.answers.map(\.[0].capital), one.free); continue
       #endif
       Task { if (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) == true { try? await center.add(UNNotificationRequest(identifier: one.id, content: note, trigger: nil)) } }
-    } }
+    }
   }
   #if TRY
   static var looks = false
@@ -78,7 +78,8 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   }
   static func shows(_ id: String) {
     NSApp.activate()
-    if let page = Page.all.allObjects.first(where: { $0.head.id == id }) { page.window?.makeKeyAndOrderFront(nil) } else { Page.front?.window?.makeKeyAndOrderFront(nil); Page.front?.says("click", "near \(id)") }
+    let page = Page.all.allObjects.first { $0.head.id == id } ?? Page.front
+    page?.window?.makeKeyAndOrderFront(nil); if page?.head.id != id { page?.says("click", "near \(id)") }
   }
   /// A newer app stands in this one's place, which begins with the last window.
   private static let file = number(), took = NSHashTable<Page>.weakObjects()
@@ -96,13 +97,13 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   private static var held: [NSEvent] = []
   static func leads(_ event: NSEvent) -> NSEvent? {
     guard let page = Page.front, event.window === page.window else { return event }
-    if event.type == .otherMouseUp { if event.buttonNumber == 3 || event.buttonNumber == 4 { page.says("click", event.buttonNumber == 3 ? "back" : "ahead"); return nil }; return event }
-    let holds = event.window?.firstResponder
+    if event.type == .otherMouseUp { guard let way = [3: "back", 4: "ahead"][event.buttonNumber] else { return event }; page.says("click", way); return nil }
+    let holds = event.window?.firstResponder, reads = holds is Paper || holds is NSWindow
     // A press in the list of the sessions chooses one, and what he types next is for it.
     if event.type == .leftMouseDown { DispatchQueue.main.async { if event.window?.firstResponder is NSTableView { page.takesKeys?() } }; return event }
     if page.holdsKeys, event.modifierFlags.isDisjoint(with: .command) { held.append(event); page.letsKeys = { let those = held; held = []; for one in those.reversed() { NSApp.postEvent(one, atStart: true) } }; return nil }
-    if event.keyCode == 53, let pane = page.pane, holds is Paper || holds is NSWindow { page.says("leaves", pane.id); return nil }
-    if holds is Paper || holds is NSWindow || holds is NSTableView, event.modifierFlags.isDisjoint(with: [.command, .control, .function]), let sign = event.characters?.unicodeScalars.first?.value, sign > 31, sign != 127, !(0xF700...0xF8FF).contains(sign) { page.takesKeys?() }
+    if event.keyCode == 53, let pane = page.pane, reads { page.says("leaves", pane.id); return nil }
+    if reads || holds is NSTableView, event.modifierFlags.isDisjoint(with: [.command, .control, .function]), let sign = event.characters?.unicodeScalars.first?.value, sign > 31, sign != 127, !(0xF700...0xF8FF).contains(sign) { page.takesKeys?() }
     return event
   }
   func applicationDidFinishLaunching(_ note: Notification) {

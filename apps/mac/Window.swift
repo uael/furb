@@ -37,8 +37,12 @@ struct SessionWindow: View {
       ToolbarItem(placement: .primaryAction) { Button("Go to", systemImage: "magnifyingglass") { page.says("key", "ctrl+p") }.help("Go to a session or a command  ⌘K") }
     }
     .overlay { if let list { Panel(over: list).id(list.id) } }
-    .overlay { if let ended = page.ended { Ended(why: ended) } }
+    .overlay { if let why = page.ended { lost(why) } }
     .background { MenuAt(over: page.over.last { $0.those != nil }) }
+  }
+  private func lost(_ why: String) -> some View {
+    ContentUnavailableView { Label("This window lost furb", systemImage: "bolt.slash") } description: { Text(why).textSelection(.enabled).lineLimit(8) } actions: { Button("Open it again") { page.again?() }.buttonStyle(.borderedProminent).tint(.filled) }
+      .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 440).glassEffect(.regular, in: .rect(cornerRadius: 22))
   }
 }
 private struct Edge: View {
@@ -50,14 +54,6 @@ private struct Edge: View {
       Color.clear.frame(width: 9).contentShape(.rect).pointerStyle(.columnResize)
         .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global).onChanged { let from = began ?? now; began = from; wide = from - $0.translation.width }.onEnded { _ in began = nil })
     }.zIndex(1)
-  }
-}
-private struct Ended: View {
-  let why: String
-  @Environment(Page.self) private var page
-  var body: some View {
-    ContentUnavailableView { Label("This window lost furb", systemImage: "bolt.slash") } description: { Text(why).textSelection(.enabled).lineLimit(8) } actions: { Button("Open it again") { page.again?() }.buttonStyle(.borderedProminent).tint(.filled) }
-      .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 440).glassEffect(.regular, in: .rect(cornerRadius: 22))
   }
 }
 
@@ -108,17 +104,14 @@ struct Detail: View {
         .defaultScrollAnchor(.bottom, for: .alignment)
         .onChange(of: page.talk.goes) { page.reads.goes($1) }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .overlay(alignment: .bottom) { if let new = page.below { Down(new: new).padding(12) } }
-        .safeAreaBar(edge: .bottom) { Foot(high: room.size.height * 0.8).frame(maxWidth: letters.line).padding(.horizontal, 28).padding(.bottom, 16).frame(maxWidth: .infinity) }
+        .overlay(alignment: .bottom) {
+          if let new = page.below {
+            Button { page.says("key", "ctrl+end") } label: { Label(new ? "New below" : "To the end", systemImage: "arrow.down").pad(12, 7).paper(.capsule) }
+              .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).padding(12)
+          }
+        }
+        .safeAreaBar(edge: .bottom) { Foot(high: max(room.size.height * 0.8 - 150, 120)).frame(maxWidth: letters.line).padding(.horizontal, 28).padding(.bottom, 16).frame(maxWidth: .infinity) }
     }
-  }
-}
-private struct Down: View {
-  let new: Bool
-  @Environment(Page.self) private var page
-  var body: some View {
-    Button { page.says("key", "ctrl+end") } label: { Label(new ? "New below" : "To the end", systemImage: "arrow.down").pad(12, 7).paper(.capsule) }
-      .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary)
   }
 }
 private struct Finds: View {
@@ -137,12 +130,12 @@ private struct Finds: View {
       Button("Older", systemImage: "chevron.up") { page.seeks(older: true) }.help("Older  ↩"); Button("Newer", systemImage: "chevron.down") { page.seeks(older: false) }.help("Newer  ⇧↩")
       Button("Done", systemImage: "xmark") { ends() }.help("Done  esc")
     }.labelStyle(.iconOnly).buttonStyle(.borderless).padding(.horizontal, 14).frame(height: 38).glassEffect(.regular, in: .capsule)
-      .onAppear { sought = finds[0]; writes = true; page.takesFind = { page.says("holds", over.id); writes = true } }
-      .onChange(of: sought) { if $1 != finds[0] { page.says("holds", over.id); page.says("seeks", $1) } }
-      .onChange(of: writes) { if $1 { page.says("holds", over.id) } }
+      .onAppear { sought = finds[0]; writes = true; page.takesFind = { page.holds(over.id); writes = true } }
+      .onChange(of: sought) { if $1 != finds[0] { page.holds(over.id); page.says("seeks", $1) } }
+      .onChange(of: writes) { if $1 { page.holds(over.id) } }
       .onDisappear { page.takesFind = nil; page.takesKeys?() }
   }
-  private func ends() { page.says("holds", over.id); page.says("key", "esc") }
+  private func ends() { page.strikes("esc", in: over.id) }
 }
 struct Instead: View {
   let over: Over
@@ -180,7 +173,6 @@ struct Foot: View {
   let high: CGFloat
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
-  private var works: Bool { ["works", "waits"].contains(page.sessions[page.head.id]?.it.how ?? "") }
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       ForEach(page.over.filter { !$0.list && $0.those == nil && !$0.room && $0.finds == nil }, id: \.id) { over in if let body = over.body { Tree(node: body.bare).pad(14, 10).paper() } }
@@ -200,16 +192,17 @@ struct Foot: View {
           }.buttonStyle(.bordered).tint(.primary).controlSize(.small)
           if case .words(let tabs)? = card.tabs { ScrollView(.horizontal) { HStack(spacing: 14) { Facts(pieces: tabs[0].pieces, size: 12.5) } }.scrollIndicators(.never).padding(.bottom, 12) }
           ViewThatFits(in: .horizontal) { HStack { who; Spacer(); ways }; VStack(alignment: .leading, spacing: 8) { who; ways } }.font(.system(size: 12)).padding(.bottom, 12)
-          ScrollView { Ask(card: card) }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: high, alignment: .top).fixedSize(horizontal: false, vertical: true).padding(.bottom, 14)
+          Ask(card: card, high: high).padding(.bottom, 14)
         }
-        if !page.draft.names.isEmpty { Names(); Divider().padding(.vertical, 10) }
+        if !page.draft.names.isEmpty { names; Divider().padding(.vertical, 10) }
         Field().padding(.bottom, 11)
         bar
       }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 11).glassEffect(.regular, in: .rect(cornerRadius: 22))
     }
   }
   private var bar: some View {
-    HStack(spacing: 14) {
+    let empty = page.draft.text.isEmpty, card = page.card.flatMap { $0.submits && empty ? $0 : nil }
+    return HStack(spacing: 14) {
       Button("Add a file", systemImage: "plus", action: adds).labelStyle(.iconOnly).help("Add a file or a picture")
       if !page.head.model.isEmpty {
         Button { page.says("click", "view model") } label: { Text(page.head.model).contentShape(.rect) }.help("Change the model  ⇧⌘M")
@@ -219,10 +212,14 @@ struct Foot: View {
       Spacer()
       ViewThatFits(in: .horizontal) { stands(page.head.stands); stands(Array(page.head.stands.prefix(2))); Color.clear.frame(width: 0, height: 0) }.layoutPriority(-1)
       if let full = page.beside.full { Button { page.says("click", "orders /context") } label: { HStack(spacing: 4) { ProgressView(value: min(full, 1)).progressViewStyle(.circular).controlSize(.mini).tint(.secondary); Text("\(Int((full * 100).rounded()))%").font(.system(size: 11)).monospacedDigit() }.contentShape(.rect) }.help("How full the context of this session is") }
-      if let card = page.card, card.submits, page.draft.text.isEmpty { Button("Answer") { page.says("click", card.press) }.buttonStyle(.borderedProminent).tint(.filled).disabled(!card.ready) }
-      else if ["answer", "words"].contains(page.draft.does), !page.draft.text.isEmpty { Button("Answer") { page.says("key", "enter") }.buttonStyle(.borderedProminent).tint(.filled) }
-      else if works && page.draft.text.isEmpty { Button("Stop", systemImage: "stop.circle.fill") { page.says("click", "orders /stop") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(.primary).help("Stop  ⌘.") }
-      else { Button("Send", systemImage: "arrow.up.circle.fill") { page.says("key", "enter") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(page.draft.text.isEmpty ? Color.primary.opacity(0.2) : .accent).disabled(page.draft.text.isEmpty).help("Send  ↩") }
+      if card != nil || !empty && ["answer", "words"].contains(page.draft.does) {
+        Button("Answer") { if let card { page.says("click", card.press) } else { page.says("key", "enter") } }.buttonStyle(.borderedProminent).tint(.filled).disabled(card?.ready == false)
+      } else {
+        Group {
+          if empty, ["works", "waits"].contains(page.sessions[page.head.id]?.it.how) { Button("Stop", systemImage: "stop.circle.fill") { page.says("click", "orders /stop") }.foregroundStyle(.primary).help("Stop  ⌘.") }
+          else { Button("Send", systemImage: "arrow.up.circle.fill") { page.says("key", "enter") }.foregroundStyle(empty ? Color.primary.opacity(0.2) : .accent).disabled(empty).help("Send  ↩") }
+        }.labelStyle(.iconOnly).font(.system(size: 24))
+      }
     }.buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))
   }
   private func stands(_ those: [Piece]) -> some View { HStack(spacing: 10) { Facts(pieces: those, size: 12.5) }.fixedSize() }
@@ -230,11 +227,7 @@ struct Foot: View {
     let asks = NSOpenPanel(); asks.allowsMultipleSelection = true; asks.canChooseDirectories = true
     if asks.runModal() == .OK { page.brings(asks.urls.map(\.path)) }
   }
-}
-private struct Names: View {
-  @Environment(Page.self) private var page
-  @Environment(\.letters) private var letters
-  var body: some View {
+  private var names: some View {
     ScrollViewReader { to in
       ScrollView {
         LazyVStack(spacing: 0) {
@@ -261,17 +254,17 @@ struct Panel: View {
   @State private var tall: CGFloat = 0
   @FocusState private var writes: Bool
   var body: some View {
-    let all = page.lists[over.id] ?? []
+    let all = page.lists[over.id] ?? [], stood = over.field?.text ?? over.sought
     ZStack(alignment: .top) {
       Color.black.opacity(0.12).ignoresSafeArea().onTapGesture { page.says("key", "esc") }
       VStack(spacing: 0) {
         HStack(spacing: 10) {
           Image(systemName: over.field == nil ? "magnifyingglass" : "pencil").foregroundStyle(.secondary)
-          if let field = over.field, field.hidden { SecureField(field.says, text: $sought).focused($writes) } else { TextField(over.field?.says ?? (over.hint.isEmpty ? over.name : over.hint), text: $sought).focused($writes) }
+          Group { if let field = over.field, field.hidden { SecureField(field.says, text: $sought) } else { TextField(over.field?.says ?? (over.hint.isEmpty ? over.name : over.hint), text: $sought) } }.focused($writes)
           if !over.counts.isEmpty { Text(over.counts.trimmed.text).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit() }
         }.textFieldStyle(.plain).font(.system(size: 17)).padding(.horizontal, 16).frame(height: 50)
           .onSubmit { page.says("key", "enter") }.onExitCommand { page.says("key", "esc") }
-          .onKeyPress(.upArrow) { page.says("key", "up"); return .handled }.onKeyPress(.downArrow) { page.says("key", "down"); return .handled }.onKeyPress(.tab) { page.says("key", "tab"); return .handled }
+          .onKeyPress(keys: [.upArrow, .downArrow, .tab]) { page.says("key", $0.key == .tab ? "tab" : $0.key == .upArrow ? "up" : "down"); return .handled }
         Divider()
         if let those = over.field?.those, !those.isEmpty { choices(those) }
         // It keeps its height while he seeks, so nothing below moves.
@@ -279,10 +272,10 @@ struct Panel: View {
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
         Keys(over: over).pad(14, 9)
       }.frame(width: 620).paper(.rect(cornerRadius: 20)).shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
-    }.onAppear { sought = over.field?.text ?? over.sought }.onChange(of: writes) { if $1 { page.lets() } }
+    }.onChange(of: writes) { if $1 { page.lets() } }
       .task { while !Task.isCancelled, !writes { writes = true; try? await Task.sleep(for: .milliseconds(50)) } }  // a side undoes the first
-      .onChange(of: sought) { if $1 != (over.field?.text ?? over.sought) { page.says(over.field == nil ? "seeks" : "fills", $1) } }
-      .onChange(of: over.field?.says) { sought = over.field?.text ?? over.sought }
+      .onChange(of: sought) { if $1 != stood { page.says(over.field == nil ? "seeks" : "fills", $1) } }
+      .onChange(of: over.field?.says, initial: true) { sought = stood }
       .onDisappear { page.takesKeys?() }
   }
   private func choices(_ those: [String]) -> some View {
@@ -341,7 +334,7 @@ private struct Keys: View {
       if let one = over.keys.first(where: { $0.key == main }) { press(one).buttonStyle(.borderedProminent).tint(.filled) }
     }.padding(over.list ? 0 : 6).glassEffect(over.list ? .identity : .regular, in: .capsule).padding(over.list ? 0 : 12).frame(maxWidth: .infinity, alignment: .trailing)
   }
-  func press(_ one: Over.Key) -> some View { Button(one.does.capital) { page.holds(over.id); page.says("key", one.key); page.waits() } }
+  func press(_ one: Over.Key) -> some View { Button(one.does.capital) { page.strikes(one.key, in: over.id); page.waits() } }
 }
 
 struct RightPress: NSViewRepresentable {

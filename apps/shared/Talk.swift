@@ -8,7 +8,7 @@ struct TalkRows: View {
     VStack(alignment: .leading, spacing: letters.words * 1.1) {
       if page.talk.more { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
       ForEach(page.talk.blocks) { one in BlockOf(keys: one.keys) }
-      if page.talk.rows.isEmpty, !page.head.first.isEmpty { each(page.head.first) { Tree(node: $1) }.padding(.top, 40) }
+      if page.talk.rows.isEmpty { each(page.head.first) { Tree(node: $1) }.padding(.top, 40) }
     }
   }
 }
@@ -20,7 +20,7 @@ private struct BlockOf: View {
     VStack(alignment: .leading, spacing: letters.words * 1.1) {
       ForEach(keys, id: \.self) { key in
         if let box = page.rows[key] {
-          RowOf(box: box).environment(\.letters, seeks(key)).background { Ground(key: key) }.overlay(alignment: .top) { if key == page.talk.new { Parting(line: Line(how: How(Said(nil)), pieces: [Piece("New", "bold accent")])).frame(height: 0).offset(y: letters.words * -0.55) } }.id(key)
+          RowOf(box: box).environment(\.letters, seeks(key)).background { Ground(key: key) }.overlay(alignment: .top) { if key == page.talk.new { Parting(line: Line(how: How(), pieces: [Piece("New", "bold accent")])).frame(height: 0).offset(y: letters.words * -0.55) } }.id(key)
         }
       }
     }
@@ -50,16 +50,33 @@ func ago(_ at: Double, _ now: Date) -> String {
   return past < 60 ? "now" : past < 3600 ? "\(Int(past / 60))m" : past < 86400 ? "\(Int(past / 3600))h" : "\(Int(past / 86400))d"
 }
 
+/// As high as what it holds, and less where there is less room: then it scrolls, and a bar says how much is left.
+struct Long<Held: View>: View {
+  var least: CGFloat = 0
+  @ViewBuilder let held: Held
+  @State private var seen: ScrollGeometry?
+  var body: some View {
+    Hugs(least: least) {
+      ScrollView { held }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.never)
+        .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { seen = $1 }
+        .overlay(alignment: .topTrailing) {
+          if let at = seen?.visibleRect, case let part = at.height / seen!.contentSize.height, part < 0.99 { Capsule().fill(.tertiary).frame(width: 3, height: at.height * part).offset(x: 9, y: at.minY * part) }
+        }
+    }
+  }
+}
 struct Ask: View {
   let card: Card
+  /// In less room than it needs the question scrolls apart from its answers, and these stay in sight.
+  var high: CGFloat?
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      if let asks = card.asks { Tree(node: asks).environment(\.letters, Letters(words: letters.words + 1.5, code: letters.code)) }
+      if let asks = card.asks { Long(least: (high ?? 0) / 3) { Tree(node: asks).environment(\.letters, Letters(words: letters.words + 1.5, code: letters.code)) } }
       if !card.final.isEmpty { Label(card.final, systemImage: "exclamationmark.triangle").foregroundStyle(Color(Ink.warn)).font(.system(size: letters.words - 1)) }
-      if !card.answers.isEmpty { VStack(spacing: 8) { each(card.answers) { row($0, $1) } } }
-    }
+      if !card.answers.isEmpty { ScrollViewReader { to in Long { VStack(spacing: 8) { each(card.answers) { row($0, $1) } } }.onChange(of: card.lit) { to.scrollTo($1) } }.layoutPriority(1) }
+    }.frame(maxHeight: high, alignment: .top).fixedSize(horizontal: false, vertical: true)
   }
   private func sides(_ all: AttributedString) -> AttributedString {
     var all = "\n" + all
@@ -79,7 +96,7 @@ struct Ask: View {
         VStack(alignment: .leading, spacing: 5) {
           HStack(alignment: .firstTextBaseline) { Text(["yes", "no"].contains(answer.name) ? answer.name.capital : answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.accent : .primary); Spacer(); Text(answer.weighs).foregroundStyle(.tertiary).monospacedDigit().help("Its weight, of 100") }
           if !answer.says.blank { Text(sides(letters.text(on ? answer.says : answer.says.close, size: letters.words - 1, ink: .dim))).lineLimit(on ? nil : 2) }
-          if on, let shows = answer.shows { Tree(node: shows) }
+          if on, let shows = answer.shows { Long { Tree(node: shows) }.frame(maxHeight: high.map { $0 / 3 }).fixedSize(horizontal: false, vertical: true) }
         }.font(.system(size: letters.words)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
       }.padding(12).contentShape(.rect)
     }.buttonStyle(.plain).accessibilityValue(on ? "chosen" : "")
@@ -90,22 +107,22 @@ struct Ask: View {
 
 /// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand.
 @MainActor final class Reads: NSObject {
-  private(set) var follows = true
+  private var follows = true
   /// Where furb brings him, until the page rests there. Then the first line at its upper edge that is still there keeps its place, whatever changes above it, and at another width. No row can lead: one can be taller than the window.
-  private var led: Talk.Goes?
+  private var led: Goes?
   private struct Line { weak var paper: Paper?; let at: Int, off: CGFloat }
   private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [CGSize] = [], rest: Task<Void, Never>?, hears: [NSKeyValueObservation] = []
   private weak var ground: Ground.Plain?
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
-  /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, and its end from the top of the page.
-  private var said = "", asked = 0, stood: [String: (key: String, off: CGFloat)] = [:]
+  /// What furb heard last, for how many rows it was asked for older ones, and in each session the end of each row that was the last in his sight, from the top of the page. The page can get lower while he leaves it, and furb leads back to the row that it heard before that.
+  private var said = "", asked = 0, stood: [String: CGFloat] = [:]
   private var newest: [String: [String]] = [:]  // the rows as he read the end, in each session
   private unowned let page: Page
   init(_ page: Page) { self.page = page }
   private var view: Scrolls? { ground?.enclosingScrollView }
 
   func turns(_ by: CGFloat) { if let view { view.moves(0, by * (view.sight.height - 40)) } }
-  func goes(_ to: Talk.Goes) {
+  func goes(_ to: Goes) {
     follows = to.key.isEmpty || !page.talk.rows.contains(to.key); led = follows ? nil : to; lines = []
     leads()
   }
@@ -137,8 +154,7 @@ struct Ask: View {
     if follows { view.moves(0, short(view)) } else if let led {
       if led.how == "hit", let shows = page.shows { return shows() }
       guard let at = row(led.key) else { return false }
-      let had = stood[page.head.id]
-      view.moves(0, led.how == "end" ? at.maxY - (had?.key == led.key ? view.sight.minY + had!.off : view.sight.maxY) : at.minY - view.sight.minY - 24)
+      view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - 24)
     } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
     return true
   }
@@ -171,7 +187,7 @@ struct Ask: View {
         let had = Set(newest[id] ?? rows)
         page.below = rows.drop { !had.contains($0) }.contains { !had.contains($0) }
       }
-      stood[id] = (last, row(last)!.maxY - view.sight.minY)
+      stood["\(id) \(last)"] = row(last)!.maxY - view.sight.minY
       if said != "\(follows) \(last)" { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last) }
     }
   }
@@ -189,7 +205,7 @@ struct Ask: View {
   }
   private func high(_ paper: Paper, _ at: Int) -> CGFloat {
     paper.superview?.settles()
-    return paper.convert(paper.lays.lineFragmentRect(forGlyphAt: paper.lays.glyphIndexForCharacter(at: min(at, paper.signs.length - 1)), effectiveRange: nil).origin, to: view!.inner).y
+    return paper.convert(paper.lays.row(min(at, paper.signs.length - 1)).origin, to: view!.inner).y
   }
 }
 /// Stands behind the whole talk, and with a key behind each row.

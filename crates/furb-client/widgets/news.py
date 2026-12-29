@@ -8,7 +8,7 @@ def speaks(each): return isinstance(each, Said) and each.writes
 def born(each): return in_row(each)[0].row
 def says_it(each): return is_a("talk", each) and not is_his(each)
 def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
-new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where the unseen begins in settled rows: a turn of the wheel asks six times
+new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where the unseen begins in settled rows: the wheel asks often
 def unseen():
   """The rows of the page since he saw its end. His own words are not new, and what runs only once it speaks."""
   if not place.seen: return []

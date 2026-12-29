@@ -6,30 +6,29 @@ import Foundation
   init(_ it: Any?) { self.it = it }
   subscript<One: Told>(dynamicMember name: String) -> One { One(self[name]) }
   subscript(_ name: String) -> Said { Said((it as? [String: Any])?[name]) }
+  subscript<One: Told>(_ n: Int) -> One { One(self[n]) }
   subscript(_ n: Int) -> Said { (it as? [Any]).flatMap { n < $0.count ? Said($0[n]) : nil } ?? Said(nil) }
   var all: [Said] { (it as? [Any] ?? []).map(Said.init) }
   var words: String { it as? String ?? "" }
-  var number: Double { (it as? NSNumber)?.doubleValue ?? 0 }
-  var count: Int { Int(number) }
-  var yes: Bool { (it as? NSNumber)?.boolValue ?? false }
+  var count: Int { Int(Double(self)) }
   var stands: Bool { it != nil && !(it is NSNull) }
 }
 
 /// What can be read from a line: `said.name` gives it as what it is taken for.
 nonisolated protocol Told { init(_ said: Said) }
 nonisolated extension String: Told { init(_ said: Said) { self = said.words } }
-nonisolated extension Double: Told { init(_ said: Said) { self = said.number } }
+nonisolated extension Double: Told { init(_ said: Said) { self = (said.it as? NSNumber)?.doubleValue ?? 0 } }
 nonisolated extension Int: Told { init(_ said: Said) { self = said.count } }
-nonisolated extension Bool: Told { init(_ said: Said) { self = said.yes } }
+nonisolated extension Bool: Told { init(_ said: Said) { self = (said.it as? NSNumber)?.boolValue ?? false } }
 nonisolated extension Array: Told where Element: Told { init(_ said: Said) { self = said.all.map(Element.init) } }
-nonisolated extension Node?: Told { init(_ said: Said) { self = Node.of(said) } }
+nonisolated extension Node?: Told { init(_ said: Said) { self = said[0].it is String ? Node(said) : Node.column(said.all.compactMap { Node($0) }) } }
 
 nonisolated struct Piece: Hashable, Sendable, Told {
   var text: String, look = "", on = ""
-  init(_ said: Said) { text = said[0].words; look = said[1].words; on = said[2].words }
+  init(_ said: Said) { text = said[0]; look = said[1]; on = said[2] }
   init(_ text: String, _ look: String = "", on: String = "") { self.text = text; self.look = look; self.on = on }
   var looks: [Substring] { look.split(separator: " ") }
-  var icon: String? { look.split(separator: " ").first { $0.hasPrefix("icon-") }.map { String($0.dropFirst(5)) } }
+  var icon: String? { looks.first { $0.hasPrefix("icon-") }.map { String($0.dropFirst(5)) } }
   var blank: Bool { text.allSatisfy(\.isWhitespace) && icon == nil }
 }
 nonisolated extension String {
@@ -67,16 +66,17 @@ nonisolated extension [Piece] {
   }
   /// Beside each other what one press does.
   var groups: [[Piece]] {
-    reduce(into: [[Piece]]()) { all, one in if one.blank { if !all.isEmpty { all[all.count - 1].append(Piece(" ")) }; return }; if let last = all.last?.last, last.on == one.on { all[all.count - 1].append(one) } else { all.append([one]) } }.map(\.trimmed)
+    reduce(into: [[Piece]]()) { all, one in
+      if let last = all.last?.last, one.blank || last.on == one.on { all[all.count - 1].append(one.blank ? Piece(" ") : one) } else if !one.blank { all.append([one]) }
+    }.map(\.trimmed)
   }
 }
 
 nonisolated struct How: Hashable, Sendable {
-  var lead: [Piece] = [], right: [Piece] = [], rest: [Piece] = [], title: [Piece] = [], foot: [Piece] = []
-  var on = "", fill = "", ink = "", edge = "", code = false, cut = false, left = 0
-  init(_ said: Said) {
+  var lead, right, rest, title, foot: [Piece], on, fill, ink, edge: String, code, cut: Bool, left: Int
+  init(_ said: Said = Said(nil)) {
     lead = said.lead; right = said.right; rest = said.rest; title = said.title; foot = said.foot
-    on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said["role"].words == "code" || said["mono"].yes; cut = said.cut; left = said.left
+    on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said.role == "code" || said.mono; cut = said.cut; left = said.left
   }
 }
 nonisolated struct Line: Hashable, Sendable { var how: How, pieces: [Piece]; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }
@@ -114,8 +114,8 @@ nonisolated indirect enum Node: Hashable, Sendable {
       if how.ink == "you" { how.right = inner.hour() }
       self = .plate(how, inner)
     case "table": self = .cells(said[2].all.map { $0.all.map { [Piece]($0) } })
-    case "e": self = .field(said[1]["hint"].words, said[2].words)
-    case "i": self = .picture(said[3].words, said[2].words, how.on, CGSize(width: said[1]["size"][0].number, height: said[1]["size"][1].number))
+    case "e": self = .field(said[1].hint, said[2])
+    case "i": self = .picture(said[3], said[2], how.on, CGSize(width: Double(said[1]["size"][0]), height: Double(said[1]["size"][1])))
     default: return nil
     }
   }
@@ -161,4 +161,4 @@ nonisolated extension Node {
     case .field, .picture: 0
     }
   }
-  static func of(_ said: Said) -> Node? { said[0].it is String ? Node(said) : Node.column(said.all.compactMap { Node($0) }) } }
+}

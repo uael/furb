@@ -8,7 +8,7 @@ struct Aside: View {
       VStack(alignment: .leading, spacing: 22) {
         if let work = page.beside.work { Tree(node: work) }
         let some = page.accounts.filter { !$0.limits.isEmpty }
-        if !some.isEmpty { Button { page.says("click", "orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(some, id: \.self) { Left(account: $0) } }.contentShape(.rect) }.buttonStyle(.plain) }
+        if !some.isEmpty { Button { page.says("click", "orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(some, id: \.self, content: left) }.contentShape(.rect) }.buttonStyle(.plain) }
         if page.beside.used > 0 { context }
       }.environment(\.letters, phone ? letters : Letters(words: 13, code: 11.5)).font(.system(size: phone ? letters.words - 1 : 12)).padding(phone ? 20 : 16).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -23,14 +23,11 @@ struct Aside: View {
       Button("Read all of it") { page.says("click", "orders /context") }.controlSize(.small)
     }
   }
-}
-private struct Left: View {
-  let account: Account
-  var body: some View {
+  private func left(_ account: Account) -> some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(account.name).foregroundStyle(account.own ? .primary : .secondary)
       ForEach(account.limits, id: \.name) { one in
-        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: phone ? 76 : 56, alignment: .leading).lineLimit(1); ProgressView(value: min(max(one.used, 0), 1)).controlSize(.small).tint(one.used > 0.9 ? .red : .secondary); Text("\(Int((one.used * 100).rounded()))%").foregroundStyle(.secondary).monospacedDigit().frame(width: phone ? 54 : 42, alignment: .trailing) }
+        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: phone ? 76 : 56, alignment: .leading).lineLimit(1); ProgressView(value: one.used).controlSize(.small).tint(one.used > 0.9 ? .red : .secondary); Text("\(Int((one.used * 100).rounded()))%").foregroundStyle(.secondary).monospacedDigit().frame(width: phone ? 54 : 42, alignment: .trailing) }
           .help(one.until > 0 ? "It opens again \(Date(timeIntervalSince1970: one.until).formatted(date: .abbreviated, time: .shortened))" : "")
       }
     }

@@ -11,6 +11,17 @@ extension NSScrollView {
   var sight: NSRect { let all = contentView.bounds, off = contentInsets; return NSRect(x: all.minX + off.left, y: all.minY + off.top, width: all.width - off.left - off.right, height: all.height - off.top - off.bottom) }
   func moves(_ x: CGFloat, _ y: CGFloat) { let clip = contentView; clip.scroll(to: clip.constrainBoundsRect(clip.bounds.offsetBy(dx: x, dy: y)).origin); reflectScrolledClipView(clip) }
 }
+extension NSTextView {
+  var lays: NSLayoutManager { layoutManager! }
+  var room: NSTextContainer { textContainer! }
+  var signs: NSTextStorage { textStorage! }
+  /// How high its words are in this width.
+  func high(_ wide: CGFloat) -> CGFloat {
+    if room.size.width != wide { room.size = NSSize(width: wide, height: .greatestFiniteMagnitude) }
+    lays.ensureLayout(for: room)
+    return ceil(lays.usedRect(for: room).height)
+  }
+}
 struct Words: NSViewRepresentable {
   let words: NSAttributedString
   var hugs = false, gutter: Gutter?
@@ -19,19 +30,18 @@ struct Words: NSViewRepresentable {
   func makeNSView(context: Context) -> Paper { Paper(page) }
   func updateNSView(_ paper: Paper, context: Context) { paper.inside = inside?.id; paper.takes(words, gutter) }
   func sizeThatFits(_ proposal: ProposedViewSize, nsView paper: Paper, context: Context) -> CGSize? {
-    let need = paper.needs(hugs ? .infinity : proposal.width ?? .infinity)
-    return CGSize(width: hugs || proposal.width == nil || proposal.width == .infinity ? need.width : proposal.width!, height: need.height)
+    let wide = hugs ? .infinity : proposal.width ?? .infinity, need = paper.needs(wide)
+    return CGSize(width: wide == .infinity ? need.width : wide, height: need.height)
   }
 }
 final class Paper: NSTextView, NSTextViewDelegate {
   weak var page: Page?
   var inside: String?
-  var lays: NSLayoutManager { layoutManager! }
-  var room: NSTextContainer { textContainer! }
-  var signs: NSTextStorage { textStorage! }
-  var gutter: Gutter? { didSet { textContainer!.widthTracksTextView = gutter == nil; sizes = [:]; fits(); needsDisplay = true } }
+  var gutter: Gutter? { didSet { room.widthTracksTextView = gutter == nil; sizes = [:]; fits(); needsDisplay = true } }
   /// Where each line begins, the one under the mouse, and those over which he draws at the numbers.
-  var begins = [0], over: Int?, from: Int?, picks: ClosedRange<Int>?
+  var begins = [0], from: Int?
+  var over: Int? { didSet { if over != oldValue { needsDisplay = true } } }
+  var picks: ClosedRange<Int>? { didSet { needsDisplay = true } }
   private var beside: CGFloat { (gutter?.wide ?? 0) + (gutter?.trail ?? 0) }
   convenience init(_ page: Page) {
     self.init(usingTextLayoutManager: false)  // the older layout alone says where each line stands
@@ -45,18 +55,13 @@ final class Paper: NSTextView, NSTextViewDelegate {
   }
   func sets(_ words: NSAttributedString) { signs.setAttributedString(words); sizes = [:]; needsDisplay = true }
   override var textContainerOrigin: NSPoint { NSPoint(x: gutter?.wide ?? 0, y: 0) }
-  /// Another size needs all drawn anew.
   override func setFrameSize(_ size: NSSize) { let was = frame.size; super.setFrameSize(size); if size != was { fits(); needsDisplay = true } }
-  private func fits() { if gutter != nil, frame.width > beside { textContainer!.size = NSSize(width: frame.width - beside, height: .greatestFiniteMagnitude) } }
+  private func fits() { if frame.width > beside { room.size = NSSize(width: frame.width - beside, height: .greatestFiniteMagnitude) } }
   func needs(_ wide: CGFloat) -> CGSize {
-    guard let room = textContainer, let lays = layoutManager else { return .zero }
     if let known = sizes[wide] { return known }
     // With no end to its width each line would count as wide as the room.
-    let most = ceil(attributedString().size().width) + 1, had = room.size, own = max(min(wide - beside, most), 1)
-    room.size = NSSize(width: own, height: .greatestFiniteMagnitude)
-    lays.ensureLayout(for: room)
-    let need = CGSize(width: own + beside, height: ceil(lays.usedRect(for: room).height))
-    room.size = frame.width > beside ? NSSize(width: frame.width - beside, height: had.height) : had  // only asked, it stays as wide
+    let most = ceil(attributedString().size().width) + 1, had = room.size, own = max(min(wide - beside, most), 1), need = CGSize(width: own + beside, height: high(own))
+    room.size = had; fits()  // only asked, it stays as wide
     sizes[wide] = need
     return need
   }
@@ -72,22 +77,21 @@ final class Paper: NSTextView, NSTextViewDelegate {
   }
   private func number(_ event: NSEvent) -> Int? { number(convert(event.locationInWindow, from: nil)) }
   override func mouseMoved(with event: NSEvent) {
-    let now = number(event)
-    if now != over { over = now; needsDisplay = true }
-    if now != nil { NSCursor.pointingHand.set() } else { super.mouseMoved(with: event) }
+    over = number(event)
+    if over != nil { NSCursor.pointingHand.set() } else { super.mouseMoved(with: event) }
   }
-  override func mouseExited(with event: NSEvent) { if over != nil { over = nil; needsDisplay = true }; super.mouseExited(with: event) }
+  override func mouseExited(with event: NSEvent) { over = nil; super.mouseExited(with: event) }
   override func mouseDown(with event: NSEvent) {
     guard let n = number(event) else { return super.mouseDown(with: event) }
-    from = n; picks = n...n; needsDisplay = true
+    from = n; picks = n...n
   }
   override func mouseDragged(with event: NSEvent) {
     guard let from else { return super.mouseDragged(with: event) }
-    if inside != nil { let n = line(min(max(convert(event.locationInWindow, from: nil).y, 0), bounds.height - 1)); picks = min(from, n)...max(from, n); needsDisplay = true }
+    if inside != nil { let n = line(min(max(convert(event.locationInWindow, from: nil).y, 0), bounds.height - 1)); picks = min(from, n)...max(from, n) }
   }
   override func mouseUp(with event: NSEvent) {
-    guard from != nil, let those = picks, let gutter else { return super.mouseUp(with: event) }
-    from = nil; picks = nil; needsDisplay = true
+    guard let those = picks, let gutter else { return super.mouseUp(with: event) }
+    from = nil; picks = nil
     let first = gutter.rows[those.lowerBound].on, last = gutter.rows[those.upperBound].on
     if let inside, !last.isEmpty { page?.says("spans", inside, first, last) } else { page?.says("click", first) }
   }

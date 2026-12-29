@@ -210,6 +210,7 @@ class Hand:
     all_ = {}
     for one in self.asked("act"): all_ |= one.get("parts", {}) if isinstance(one, dict) else {}
     return {key: said for key, said in all_.items() if said is not None}
+  def in_rows(self): return str([said for key, said in self.parts().items() if key[:3] == "row"])
   def line(self, word): return next((r for r in self.page.split("\n") if word in r), "")
   def called(self): return [one["notify"] for one in self.asked("act") if "notify" in one]
 
@@ -1210,14 +1211,14 @@ def app_names(hand):
 def app_once(hand):
   """An app says once what goes on, from his enter on: its one stop stands where he writes, and a reason names a press and no command."""
   h = hand(**APP); h.types("Go"); assert not h.parts()["head"]["first"]; h.key("enter"); h.rest(); assert h.parts()["talk"]["rows"][-1] == "thinks"
-  h.says("Go", "@ada"); h.begin("reply", "opus/high"); h.rest(9); all_ = h.parts()
-  assert not all_["head"]["stands"] and "stop reply" not in str([said for key, said in all_.items() if key[:4] == "row "]) and h.own["reasons"]("Take /model")[-1][0] == "another model"
+  h.says("Go", "@ada"); h.begin("reply", "opus/high"); h.rest(9)
+  assert not h.parts()["head"]["stands"] and "stop reply" not in h.in_rows() and h.own["reasons"]("Take /model")[-1][0] == "another model"
   h.stuck(f"Full until {h.own['clock'](9)}", until=9); assert "until" not in str(h.parts())
 
 @law((Window, " or me.parts", ""), (Window, "(first > 1 or not me.parts) and ", ""), (Window, "' large less' if me.parts else ", ""))
 def app_reads(hand):
   """In an app a small heading is large too, a quote is as dark as the words around it, and no number stands beside code."""
-  h = hand(**APP); h.says("### Head\n\n> Told\n\n```python\na = 1\nb = 2\n```", "@ada"); said = str([said for key, said in h.parts().items() if key[:4] == "row "])
+  h = hand(**APP); h.says("### Head\n\n> Told\n\n```python\na = 1\nb = 2\n```", "@ada"); said = h.in_rows()
   assert "bold large less" in said and "['Told', '']" in said and "'lead': [['', '']]}, [['b = '" in said
 
 @law((Context, "(self.part is None", "(0"), (Context, 'if known_now().get("by") in (None, "", a["name"])', ""))
@@ -1232,20 +1233,20 @@ def app_draft(hand):
   h = hand(**APP); draft = h.own["draft"]; draft.text = "Go"; h.step(["draft", "Go", 2, 1]); seen = h.parts()["draft"]["turn"]; draft.text = "Go now"
   for typed in (" a", " at"): h.step(["draft", "Go" + typed, 2, 2, seen]); assert draft.text == "Go now" + typed
 
-@law((App, "= app.saw ", ""), (App, "max(app.most, int(n)) if n else", ""))
+@law((App, "= app.saw ", ""), (App, "max(app.most, int(n)) if n else", ""), (App, "not view.talk.come", "0"))
 def app_place(hand):
-  """What he reads in an app stays where his hand left it as more comes, and a newer furb gets as many rows as the app shows."""
+  """What he reads in an app stays where his hand left it. A newer furb gets as many rows, and says that its session is away."""
   h = hand(**APP)
   for n in range(150): h.says(f"row {n}", "@ada")
   talk = lambda: h.parts()["talk"]
   goes = talk()["goes"]; h.step(["sees", talk()["rows"][40]]); h.says("one more", "@bob"); h.rest(); assert talk()["goes"] == goes and "one more" in str(h.parts())
-  h.step(["older", "140"]); assert len(talk()["rows"]) == 140
+  h.furb.view.talk.come = 0; h.step(["older", "140"]); assert len(talk()["rows"]) == 140 and h.parts()["head"]["away"]
 
 @law((Views, '"" if me.parts else ', ""), (Views, "if not me.parts: ", ""), (Input, ' if show("usable", c["name"]) is not None', ""))
 def app_words(hand):
   """An app names no key of a terminal, nothing that only a terminal does and no command that is nothing there."""
   h = hand(**APP); h.brings(aside=ASIDE + '@draws("usable")\ndef _(below, name): return None if name == "aside" else below'); h.step(["draft", "/", 1, 1]); assert "aside" not in str(h.parts()["draft"]["names"])
-  h.step(["draft", "/help", 5, 2]); h.key("enter"); those = str([v for k, v in h.parts().items() if k.startswith("rows ")])
+  h.step(["draft", "/help", 5, 2]); h.key("enter"); those = h.in_rows()
   assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar"))
 
 @law((Choose, '"later", "", "key ctrl+l', '"", "'), (App, "v.none_()[2]", "[v.nothing()]"), (App, "_()\n", "_() if v.seen is None else v.seen\n"), kits=("questions", "images"))
