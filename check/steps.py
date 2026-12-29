@@ -31,6 +31,8 @@ LONG = {  # what several stories say in the same words
   "$FOOT": 'draws("foot")\\ndef _(below): return column(below(), text("',
   "$ROWS": "seq -f 'row %g of the",
   "$COUNTS": 'test $(furb log main | grep -c',
+  "$TALL": 'model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))\nmodel await bash("$GO")\\nsay("The top of two" + "".join(f"{chr(10)}{n}. a line of two" for n in range(1, 41)) + chr(10) + "The end of two")',
+  "$EIGHT": 'answers says There are 8 windows.\nsay And windows?\nsee There are 8 windows',
 }
 
 def steps_of(text):

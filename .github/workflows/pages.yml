@@ -23,8 +23,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          curl -fsSL https://uael.github.io/furb/ | sed -n 's|.*<div class="install"><code>\(.*\)</code>.*|\1|p' > line.sh &&
-            cat line.sh &&
-            sh line.sh &&
-            ~/.local/bin/furb begin new &&
-            ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
+          curl -fsSL https://uael.github.io/furb/ > page
+          sed -n 's|.*"install"><code>\(.*\)</code>.*|\1|p' page | tee line.sh
+          sh line.sh
+          ~/.local/bin/furb begin new
+          ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
+      - if: runner.os == 'Linux'  # the line for a container, with no terminal
+        run: |
+          sed -n 's/&amp;/\&/g; s/ -it//; s|.*"box"><code>\(.*\).</code>.*|\1 begin new \&\& ~/.local/bin/furb run new "print(6 * 7)"'\''|p' page | tee box.sh
+          sh box.sh | grep 42

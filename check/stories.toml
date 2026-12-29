@@ -4107,8 +4107,7 @@ open 70x57
 see It ends here
 see Paragraph 8 begins'''
 new-below = '''client window 2 | While he reads further up, one row over the input says how much came below, a press leads to where it begins, and the next one to its end
-model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))
-model await bash("$GO")\nsay("The top of two" + "".join(f"{chr(10)}{n}. a line of two" for n in range(1, 41)) + chr(10) + "The end of two")
+$TALL
 go 70x28
 see The top of one
 key end
@@ -4135,8 +4134,7 @@ key esc
 gone Everything
 see The end of two'''
 new-since = '''client window 2 | When he comes back to a session, its page begins where that begins which he has not seen, under a line that says so
-model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))
-model await bash("$GO")\nsay("The top of two" + "".join(f"{chr(10)}{n}. a line of two" for n in range(1, 41)) + chr(10) + "The end of two")
+$TALL
 go 70x55
 see 40. a line of one
 send More
@@ -5247,9 +5245,7 @@ say And doors?
 see There are 9 doors
 anew 1 because shorter
 spends read 90 of 100
-answers says There are 8 windows.
-say And windows?
-see There are 8 windows
+$EIGHT
 grows'''
 images = '''engine wire | Many images in one turn leave the past before them in the cache
 service first
@@ -5286,9 +5282,7 @@ answers says There are 900 labels.
 say How many labels are there?
 see There are 900 labels
 grows
-answers says There are 8 windows.
-say And windows?
-see There are 8 windows
+$EIGHT
 grows'''
 kept = '''core window | The context says until when a service keeps what it read, since a word before then costs less
 file ../m/model.py def reply(ask):\n  yield {"used": {"read": 5000, "written": 3000, "lasts": 300}}\n  yield "say('Here')"\n  yield {"done": ""}\n
@@ -5350,9 +5344,7 @@ say And doors?
 see There are 9 doors
 grows
 passes 40 min
-answers says There are 8 windows.
-say And windows?
-see There are 8 windows
+$EIGHT
 anew 1 because rest'''
 stops = '''core wire | What he stops asks for nothing more, and each of his words asks once, also one that comes while the answer before it is written
 service first
@@ -5388,9 +5380,7 @@ log main "The kit is new"
 kill link
 $ printf '\ndef newer(): return "The engine is new"\n' >> ../new/crates/furb-agent/text/engine.min.py && sh go.sh
 see main
-answers says There are 8 windows.
-say And windows?
-see There are 8 windows
+$EIGHT
 grows
 answers shorter The stock has 2000 rows.
 answers says There are 7 lamps.
