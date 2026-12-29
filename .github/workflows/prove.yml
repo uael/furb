@@ -101,7 +101,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           [ -f out/interpreter.wasm ] || until gh run download "$GITHUB_RUN_ID" -n interpreter -D out; do sleep 10; done
-          mkdir -p ~/.cache/furb/interpreter && cp -R out/. ~/.cache/furb/interpreter && ln -s ~/.cache/furb/interpreter interpreter
+          mkdir -p ~/.cache/furb && mv out ~/.cache/furb/interpreter && ln -s ~/.cache/furb/interpreter interpreter
       - &kept
         id: kept
         if: steps.interpreter.outcome == 'success'
