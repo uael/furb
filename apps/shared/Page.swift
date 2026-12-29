@@ -62,7 +62,8 @@ nonisolated struct Item: Identifiable, Hashable, Sendable {
   var id: String { name.isEmpty ? "\n" + left.text : name }  // by its place alone, a row that a search moved would never change again
   let name, says, about, picked: String, left, right, picks, ways: [Piece], on: Bool?
   init(_ said: Said) {
-    name = said[0].words; left = .init(said[1]); right = .init(said[2]); says = said[3].words
+    let (near, far) = [Piece](said[1]).sides; left = near
+    name = said[0].words; right = (far + [Piece](said[2]).filter { !$0.text.contains(/⌃|\bf\d/) }).trimmed; says = said[3].words
     let app = said[4]; about = app.about; picks = app.picks; picked = app.picked; ways = app.ways; on = app["on"].stands ? app.on : nil
   }
 }

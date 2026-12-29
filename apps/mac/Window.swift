@@ -297,7 +297,7 @@ struct Panel: View {
   }
   private func those(_ all: [Item]) -> some View {
           ForEach(Array(all.enumerated()), id: \.element.id) { n, one in
-            if one.name.isEmpty { Text(one.left.trimmed.text).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, n == 0 ? 6 : 14).padding(.bottom, 4) } else { ItemRow(item: one, on: one.name == over.at, under: one.name == over.at ? over.under : nil) }
+            if one.name.isEmpty { Text(one.left.text + "  " + one.right.text).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, n == 0 ? 6 : 14).padding(.bottom, 4) } else { ItemRow(item: one, on: one.name == over.at, under: one.name == over.at ? over.under : nil) }
           }
   }
 }
@@ -307,19 +307,16 @@ private struct ItemRow: View {
   @Environment(\.letters) private var letters
   @State private var over = false
   var body: some View {
-    let (left, far) = item.left.sides, right = far + item.right.filter { !$0.text.contains(/⌃|\bf\d/) }
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 8) {
-        ForEach(left.signs, id: \.self) { Sign(piece: $0) }
+        ForEach(item.left.signs, id: \.self) { Sign(piece: $0) }
         VStack(alignment: .leading, spacing: 1) {
-          Text(letters.text(left.words.close, size: 13)).lineLimit(1)
+          Text(letters.text(item.left.words.close, size: 13)).lineLimit(1)
           if !item.about.isEmpty { Text(item.about).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(item.about.contains("\n") ? nil : 1) }
         }
         Spacer(minLength: 8)
-        HStack(spacing: 10) { Facts(pieces: right.trimmed, size: 13, ink: .dim) }
-        if let yes = item.on { Toggle(item.name, isOn: Binding(get: { yes }, set: { _ in page.says("click", "sheet \(item.name)") })).toggleStyle(.switch).controlSize(.mini).labelsHidden() }
-        if !item.picks.isEmpty { Picker(item.name, selection: Binding(get: { item.picked }, set: { to in page.says("click", item.picks.first { $0.text == to }?.on ?? "") })) { ForEach(item.picks, id: \.text) { Text($0.text.capital).tag($0.text) } }.labelsHidden().fixedSize() }
-        ForEach(item.ways, id: \.self) { way in Button(way.text) { page.says("click", way.on) } }
+        HStack(spacing: 10) { Facts(pieces: item.right, size: 13, ink: .dim) }
+        Turns(item: item)
       }.frame(minHeight: 28).padding(.vertical, item.about.isEmpty ? 0 : 4)
       if let under { Tree(node: under).environment(\.letters, letters.smaller).padding(.bottom, 8) }
     }.padding(.horizontal, 10).contentShape(.rect).background(on ? Color.accent.opacity(0.18) : over ? .wash : .clear, in: .rect(cornerRadius: 8))

@@ -25,7 +25,6 @@ struct Tree: View {
 struct Row: View {
   let line: Line
   @Environment(\.letters) private var letters
-  @Environment(Page.self) private var page
   @State private var over = false
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -33,7 +32,7 @@ struct Row: View {
         if sign.icon == "folded" || sign.icon == "open" { Image(systemName: "chevron.right").font(.system(size: size * 0.75, weight: .semibold)).rotationEffect(.degrees(sign.icon == "open" ? 90 : 0)).foregroundStyle(over ? .secondary : .tertiary).frame(width: size + 2).accessibilityLabel(sign.icon!) }
         else { Sign(piece: sign).font(.system(size: size)).frame(width: size + 2) }
       }
-      Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).truncationMode(.tail).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
+      Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
       Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
     }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).pad(-6, -3) } }
       .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
@@ -246,25 +245,37 @@ struct Fills: View {
           #endif
           does("enter"); return .handled
         }.onKeyPress(.escape) { does("esc"); return .handled }
-      if let keys = inside?.keys.filter({ $0.key == "enter" || $0.key == "esc" }) {
+      if let one = inside?.keys.first(where: { $0.key == "enter" }) {
         HStack {
           Spacer()
-          ForEach(keys.reversed(), id: \.self) { one in
-            if one.key == "enter" { Button(one.does.capital) { does("enter") }.buttonStyle(.borderedProminent).tint(.filled) } else { Button("Cancel") { does("esc") }.buttonStyle(.bordered).tint(.primary) }
-          }
+          Button("Cancel") { does("esc") }.buttonStyle(.bordered).tint(.primary)
+          Button(one.does.capital) { does("enter") }.buttonStyle(.borderedProminent).tint(.filled)
         }.controlSize(.small)
       }
     }.onAppear { text = said; writes = true }.onChange(of: writes) { if $1 { page.lets() } }.onChange(of: text) { if $1 != said { page.holds(inside?.id); page.says("fills", $1) } }
   }
   private func does(_ key: String) { page.holds(inside?.id); page.says("key", key) }
 }
+/// What a row changes in its place.
+struct Turns: View {
+  let item: Item
+  @Environment(Page.self) private var page
+  var body: some View {
+    Group {
+      if let yes = item.on { Toggle(item.left.text, isOn: Binding(get: { yes }, set: { _ in page.says("click", "sheet \(item.name)") })).toggleStyle(.switch).controlSize(.mini) }
+      if !item.picks.isEmpty { Picker(item.left.text, selection: Binding(get: { item.picked }, set: { to in page.says("click", item.picks.first { $0.text == to }?.on ?? "") })) { ForEach(item.picks, id: \.text) { Text($0.text.capital) } } }
+    }.labelsHidden().fixedSize()
+    each(item.ways) { _, way in Button(way.text) { page.says("click", way.on) } }
+  }
+}
 struct Shot: View {
   let sha, name, on: String, size: CGSize
   @Environment(Page.self) private var page
   var body: some View {
     if let image = page.images[sha] {
-      image.resizable().aspectRatio(contentMode: .fit).frame(maxWidth: min(size.width / 2, 620), maxHeight: min(size.height / 2, 420), alignment: .leading)
-        .clipShape(.rect(cornerRadius: 10)).overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.help(name).modifier(Pressed(name: on)).accessibilityLabel(name)
+      image.resizable().aspectRatio(contentMode: .fit).clipShape(.rect(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.modifier(Pressed(name: on)).accessibilityLabel(name)
+        .help(name).frame(maxWidth: min(size.width / 2, 620), maxHeight: min(size.height / 2, 420), alignment: .leading)
     } else { Text(name).foregroundStyle(.secondary) }
   }
 }
