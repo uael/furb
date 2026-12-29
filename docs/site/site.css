@@ -16,7 +16,7 @@ header .home { display: flex; align-items: center; gap: 12px; font-weight: 700; 
 h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.15; letter-spacing: -.035em; margin: 26px 0 14px }
 h2 { font-size: clamp(23px, 2.6vw, 30px); line-height: 1.25; letter-spacing: -.03em; margin: 0 0 18px }
 p { margin: 0 0 16px; max-width: 74ch }
-.lead { color: var(--soft); max-width: 92ch; margin-bottom: 20px }
+.lead { font-size: 17px; line-height: 1.55; max-width: none; margin-bottom: 20px } .lead b.good, .lead b.bad { font-weight: 700; white-space: nowrap }
 .install { display: flex; align-items: stretch; width: fit-content; max-width: 100%; border: 1px solid var(--line); background: var(--card) }
 .install code { padding: 13px 18px; overflow-x: auto; white-space: nowrap; font: inherit }
 .install code::before { content: "$ "; color: var(--accent) }
@@ -47,8 +47,8 @@ b.good { color: var(--good); font-weight: 400 } b.bad { color: var(--bad); font-
 li[data-state=later] { opacity: .2 }  /* what comes stands there faintly, so that the box is never empty */
 .run li:is([data-state=later], [data-state=waits], [data-state=runs]) .got { visibility: hidden }
 .run li[data-state=runs]::after { content: attr(data-lasts); grid-area: 1 / 3; text-align: right; color: var(--accent) }
-.task h2 { margin-bottom: 6px } .task p { color: var(--soft) }
-.faces { position: relative; margin: 18px 0 0; padding: 0; border: 0; min-width: 0 }
+.task p { color: var(--soft) }
+.faces { position: relative; margin: 0; padding: 0; border: 0; min-width: 0 }
 .faces input { position: absolute; opacity: 0; pointer-events: none }
 .tabs { display: flex; gap: 4px; margin-bottom: 14px }
 .tabs label { position: relative; padding: 8px 18px; color: var(--soft); cursor: pointer; border-bottom: 2px solid var(--line) }
@@ -65,9 +65,8 @@ li[data-state=later] { opacity: .2 }  /* what comes stands there faintly, so tha
 .stage .in-phone { display: flex; justify-content: center; gap: 7%; width: 100% }
 .in-phone picture { width: 26% }
 .stage .in-phone img { border-radius: 13% / 6%; box-shadow: 0 0 0 7px #15161c, 0 0 0 8px #555a68, 0 24px 60px #150a40a0 }
-@media (min-width: 761px) { .told { margin: -48px 0 24px; padding-left: 340px; text-align: right; line-height: 26px; pointer-events: none } }
-.faces .cap { margin-top: 14px; max-width: none }
-.told { display: grid; margin: 0 0 14px }
+.faces .cap { margin-top: 4px; max-width: none }
+.told { display: grid; margin: 14px 0 0 } .told p { color: var(--ink) }
 .told p { grid-area: 1 / 1; margin: 0; max-width: none; visibility: hidden }
 #in-terminal:checked ~ .tabs [for=in-terminal], #in-mac:checked ~ .tabs [for=in-mac], #in-phone:checked ~ .tabs [for=in-phone] { color: var(--ink); font-weight: 700; border-color: var(--accent) }
 #in-terminal:checked ~ * .in-terminal, #in-mac:checked ~ * .in-mac, #in-phone:checked ~ * .in-phone { opacity: 1; visibility: visible }
@@ -76,7 +75,7 @@ li[data-state=later] { opacity: .2 }  /* what comes stands there faintly, so tha
 .faces.goes .tabs label.now::after { content: ""; position: absolute; left: 0; bottom: -2px; height: 2px; width: 100%; background: var(--accent); transform-origin: left; animation: fills 7s linear }
 .faces.goes:hover .tabs label::after, .faces.waits .tabs label::after { animation-play-state: paused }
 @keyframes fills { from { transform: scaleX(0) } }
-section { padding: 64px 0 0 } .task { padding-top: 40px }
+section { padding: 64px 0 0 } .task { padding-top: 10px }
 .side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 56px; align-items: start }
 table { border-collapse: collapse; width: 100%; margin: 0 0 20px }
 th, td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); font-weight: 400 }
@@ -147,7 +146,7 @@ footer span { margin-right: auto }
 @media (max-width: 760px) {
   main, header, footer { padding-inline: 18px }
   header { gap: 18px; font-size: 14px; padding-block: 14px }
-  h1 { margin-top: 22px }
+  h1 { margin-top: 14px } .lead { font-size: 16px; margin-bottom: 16px }
   .wide, .run .wide { display: none } .only, .run .only { display: grid } .cap .only { display: block }
   .side { grid-template-columns: 1fr }
   .picks { gap: 10px } .picks label { padding: 7px 11px; font-size: 13px }
