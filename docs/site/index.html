@@ -135,7 +135,7 @@ footer span { margin-right: auto }
 <blockquote>Show my test results in the top row, and run them again after every change.</blockquote>
 <p>furb has no setting for that. So the model writes an extension, and the row appears in the window that's already open. furb calls its extensions kits, and each one is a folder with a little Python in it.</p>
 <a href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
-<p class="cap">Recorded with Claude Sonnet. Building the row took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
+<p class="cap">Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
 </section>
 
 <section>
@@ -146,7 +146,7 @@ footer span { margin-right: auto }
 <tr><th>Code modes</th><td>a script, as the input of a tool</td><td>in most of them, when the script is complete</td></tr>
 <tr class="furb"><th>furb</th><td>a program and nothing else</td><td>statement by statement, while it's being written</td></tr>
 </table>
-<p>With tool calls, what a tool returns, such as an edit or another agent's answer, goes back to the model before the next step. In furb the program itself gets that result, as a Python value. It can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads only what gets printed.</p>
+<p>With tool calls, what a tool returns, such as an edit or another agent's answer, goes back to the model before the next step. In furb the program itself gets that result, as a Python value. It can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads what gets printed.</p>
 </section>
 
 <section>
@@ -173,7 +173,7 @@ footer span { margin-right: auto }
 <section>
 <h2>Close it, or kill it</h2>
 <p>Every command runs in a process of its own, so it goes on when furb stops. The session picks up its running commands when you start furb again.</p>
-<p>If the whole machine crashes, you still have your messages, your variables and every finished result.</p>
+<p>If the whole machine crashes, you still have your messages, your variables and the results so far.</p>
 </section>
 </main>
 <footer><span>AGPL-3.0, with no telemetry</span><a href="https://github.com/uael/furb/blob/main/docs/design.md">Why it's built this way</a><a href="https://github.com/uael/furb/discussions">Questions</a><a href="https://github.com/uael/furb/issues">Report a problem</a></footer>

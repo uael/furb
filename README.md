@@ -12,11 +12,11 @@
 
 Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.
 
-On ten feature requests in open source repositories, furb cost 32 to 43% less than Claude Code and Codex, and 11 to 12% less than Pi. [The numbers](#numbers) are below.
+On the same ten tasks it solved about as many as Pi, Claude Code and Codex, and cost 11 to 43% less, depending on the agent and the model. [How we measured](#numbers)
 
 <img src="docs/window.webp" width="900" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads.">
 
-*Recorded with Claude Sonnet. Building the row took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.*
+*Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.*
 
 ## Install
 
@@ -50,7 +50,7 @@ if "Ran 5 tests" in r and "\nOK" in r:
 
 A program can also start other agents with `consult` and wait for their answers, for example two reviewers for the change it just made.
 
-A model with tool calls can send several at once, or put several steps into one shell script. But what its other tools return, such as an edit or another agent's answer, goes back to the model before the next step. In furb the program itself gets that result, as a Python value. It can test it with an `if`, loop over it or pass it to another agent, and the model reads only what gets printed. Variables and functions are saved too, so a later reply can use them, even after a restart.
+A model with tool calls can send several at once, or put several steps into one shell script. But what its other tools return, such as an edit or another agent's answer, goes back to the model before the next step. In furb the program itself gets that result, as a Python value. It can test it with an `if`, loop over it or pass it to another agent, and the model reads what gets printed. Variables and functions are saved too, so a later reply can use them, even after a restart.
 
 ## How it differs from Pi, Claude Code and code modes
 
@@ -84,7 +84,7 @@ A kit can add a command, change the window, or give the agent something to do on
 
 ## Restarts, crashes and long sessions
 
-Every command runs in a process of its own, so it goes on when furb stops. You can close the window, update furb or even kill it, and the session picks up its running commands when you start furb again. If the whole machine crashes, you still have your messages, your variables and every finished result. furb tells the model which command was cut off and doesn't start it again on its own.
+Every command runs in a process of its own, so it goes on when furb stops. You can close the window, update furb or even kill it, and the session picks up its running commands when you start furb again. If the whole machine crashes, you still have your messages, your variables and the results so far. furb tells the model which command was cut off and doesn't start it again on its own.
 
 If a program fails halfway, what it did so far stays done, as with any script. The model reads the error and carries on from there.
 

@@ -56,7 +56,7 @@ Tell furb what you want it to do, for example:
 
 > Put the state of CI in the top row of my window.
 
-The model writes an extension for it, and the window you have open shows it within seconds. furb calls its extensions [kits](../kits/README.md), and each one is a folder with a little Python in `~/.furb/home/kits`. `/store` lists kits that already exist, such as a browser, voice or git, and Enter installs one.
+The model writes an extension for it, which takes a few minutes. When it's done, it appears in the window you have open. furb calls its extensions [kits](../kits/README.md), and each one is a folder with a little Python in `~/.furb/home/kits`. `/store` lists kits that already exist, such as a browser, voice or git, and Enter installs one.
 
 ## Run it in a container
 
@@ -75,7 +75,7 @@ curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 furb
 ```
 
-No browser opens from in there. `/login codex` and `/login openrouter` show a link instead. Open it on your machine and allow furb. Your browser then ends on a page that it can't load: copy that page's address and paste it into furb. An API key needs no browser.
+No browser opens from in there. `/login codex` and `/login openrouter` show a link instead. Open it on your machine and allow furb. Your browser then ends on a page that it can't load: copy the whole address from the address bar and paste it below the link in furb. An API key needs no browser. To look around first, `/demo` needs no account at all.
 
 furb can change everything in the clone and use the network, but it can't read your other files, your SSH keys or the sign-ins of your other tools. This image has git and Python. If your project needs more, use an image that you already build it in, as long as it has `curl`.
 
