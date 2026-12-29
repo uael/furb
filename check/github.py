@@ -87,7 +87,7 @@ def room(many):
         if len(held) == many: return held
         try: n in held or fcntl.flock(one := open(at / str(n), "w"), fcntl.LOCK_EX | fcntl.LOCK_NB) or held.update({n: one})
         except OSError: pass
-      if not said: print("It waits for the trials before it", flush=True)
+      if not said: print(f"It waits for the trials before it, which `lsof {at}/*` names", flush=True)
       said = time.sleep(1) or True
 
 def begins(said, tree, head):
