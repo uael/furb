@@ -353,7 +353,6 @@ fn bounded<T>(folder: &Path, claim: &File, bounds: (&Spec, Option<f64>), leader:
   Ok((how, got.transpose()?))
 }
 
-/// Signal what lives of a command, and say whether anything got it.
 fn signalled(leader: Option<Leader>, signal: Signal) -> io::Result<bool> {
   match leader.filter(|one| !one.replaced()).map_or(Err(Errno::SRCH), |one| kill_process_group(one.id, signal)) {
     Ok(()) => Ok(true),

@@ -127,7 +127,6 @@ pub(crate) fn hides(all: &mut Settings) {
   }
 }
 
-/// Each setting as it counts for a session, with what is wrong in its files.
 pub(crate) fn settings(site: &Site, info: &Info) -> Settings {
   let Counts { joined, known, .. } = site.counts(info);
   Settings { session: info.id.clone(), keys: joined.fill(known), wrong: joined.wrong }

@@ -69,7 +69,6 @@ pub(crate) enum Happened {
 }
 
 pub(crate) struct Watched {
-  /// Whether a setting or a kit is another one than at the last look.
   pub(crate) changed: bool,
   pub(crate) kits: Vec<Kit>,
   pub(crate) limits: Limits,
@@ -597,7 +596,6 @@ impl Core {
     }
   }
 
-  /// From now on a project has this folder, with all that its sessions have there.
   fn moves(&mut self, project: &str, to: &Path) {
     let Some(from) = self.projects.insert(project.to_owned(), to.to_owned()).filter(|from| from != to) else { return };
     for id in self.those(|one| one.info.project == project) {

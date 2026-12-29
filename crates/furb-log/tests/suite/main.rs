@@ -64,7 +64,9 @@ fn what_crosses_into_two_memories_as_it_was_is_written_once() {
   let (large, other) = ("a".repeat(3_000_000), "b".repeat(2000));
   let begin = [json!(["begin", "state", {"n": ["n = loaded(_)", large], "the text": ["", other], "z": ["z = 1", ""]}, 7])];
   let words = begin[0].as_array().unwrap().clone();
-  keeps(&mut log, &[step(1, &json!(["clock"]), &begin), step(3, &begin[0], &[]), step(4, &json!(["clock"]), &begin), step(6, &begin[0], &[])]);
+  let field = json!(["clock", {"the text": "a".repeat(64)}]);
+  keeps(&mut log, &[step(1, &field, &begin), step(3, &begin[0], &[]), step(4, &field, &begin), step(6, &begin[0], &[])]);
+  assert_eq!(log.entry(4).unwrap().unwrap().said[1], field[1], "a field of an agent is no place of a text");
   let past = log.past(6).unwrap().1;
   assert!(past.iter().all(|one| serde_json::to_string(&one.said).unwrap().len() < 1000), "a row names what is long");
   assert_eq!(log.whole(past[1].said.clone()).unwrap(), words);

@@ -632,7 +632,6 @@ fn opened(on: On<'_>, log: Log) -> Result<Body> {
   Ok(body)
 }
 
-/// Lets a memory hear a part of its past once more.
 fn again(on: On<'_>, body: &mut Body, events: Vec<Entry>, mut heard: impl FnMut(&Step, &Said)) -> Result<()> {
   let (many, mut told) = (events.len(), Instant::now());
   for (n, event) in events.into_iter().enumerate() {

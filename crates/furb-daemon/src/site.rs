@@ -173,7 +173,6 @@ impl Site {
     Arc::clone(held(&self.older).entry(name.to_owned()).or_insert_with(made))
   }
 
-  /// The folder of a session: its log, its jobs, what is temporary.
   pub(crate) fn folder(&self, id: &str) -> PathBuf { folder(&self.home.0, id) }
   pub(crate) fn spare(&self, id: &str) -> PathBuf { spares(&self.home.0).0.join(id) }
   /// The last row of that copy, or nothing when none stands there that is whole. One that nobody can read now is a fault, and never taken

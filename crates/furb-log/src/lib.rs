@@ -145,8 +145,8 @@ impl Log {
       let mut put = to.prepare_cached("insert into log(row, at, cause, key, by, line, kind, said) values(?, ?, ?, ?, ?, ?, ?, ?)")?;
       for step in steps {
         for one in [&step.event].into_iter().chain(&step.calls) {
-          let said = if one.kind() == "begin" { one.said.iter().map(|word| apart(word, &to)).collect::<rusqlite::Result<_>>()? } else { one.said.clone() };
-          put.execute(params![one.row, one.at, one.cause, one.key, one.by, one.line, one.kind(), Value::Array(said).to_string()])?;
+          let said = one.said.iter().map(|word| apart(word, &to, one.kind() == "begin")).collect::<rusqlite::Result<Value>>()?;
+          put.execute(params![one.row, one.at, one.cause, one.key, one.by, one.line, one.kind(), said.to_string()])?;
         }
       }
       to.prepare_cached("insert or replace into stands(one, said) values(1, ?)")?.execute([stands])?;
@@ -291,7 +291,7 @@ impl Log {
   pub fn whole(&self, said: Vec<Value>) -> Result<Vec<Value>> {
     said.into_iter().map(|word| Ok(match word {
       Value::Array(all) => self.whole(all)?.into(),
-      Value::Object(all) => match all.get(APART).and_then(Value::as_str) {
+      Value::Object(all) => match all.get(APART).and_then(Value::as_str).filter(|sha| all.len() == 1 && sha.len() == 64) {
         Some(sha) => self.text(sha)?.into(),
         None => {
           let (names, all): (Vec<_>, Vec<_>) = all.into_iter().unzip();
@@ -376,20 +376,15 @@ fn keep(db: &Connection, text: &str) -> rusqlite::Result<String> {
   Ok(sha)
 }
 
-/// A word in which each long text is named by its digest.
-fn apart(word: &Value, to: &Connection) -> rusqlite::Result<Value> {
+/// A word as a row holds it, where each `long` text is named by its digest.
+fn apart(word: &Value, to: &Connection, long: bool) -> rusqlite::Result<Value> {
   Ok(match word {
-    Value::String(text) if text.len() > LONG => json!({ APART: keep(to, text)? }),
-    Value::Array(all) => all.iter().map(|one| apart(one, to)).collect::<rusqlite::Result<_>>()?,
-    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((format!("{name}{}", if name.starts_with(APART) { " " } else { "" }), apart(one, to)?))).collect::<rusqlite::Result<_>>()?),
+    Value::String(text) if long && text.len() > LONG => json!({ APART: keep(to, text)? }),
+    Value::Array(all) => all.iter().map(|one| apart(one, to, long)).collect::<rusqlite::Result<_>>()?,
+    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((format!("{name}{}", if name.starts_with(APART) { " " } else { "" }), apart(one, to, long)?))).collect::<rusqlite::Result<_>>()?),
     word => word.clone(),
   })
 }
 
-/// A name of an agent that begins as [`APART`] was written with one space more, so none is taken for it.
-fn own(mut name: String) -> String {
-  if name.starts_with(APART) {
-    name.pop();
-  }
-  name
-}
+/// A name of an agent that begins as [`APART`] was written with one space more, so none is taken for it. A furb of before wrote it as it was.
+fn own(name: String) -> String { if name.starts_with(APART) { name.strip_suffix(' ').unwrap_or(&name).to_owned() } else { name } }
