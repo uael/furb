@@ -53,7 +53,7 @@ Ask it at each wait: what goes on, and who hears of it?
 - Try again only after a failure that time can heal, and name it: `roomy` waits for `StorageFull` and gives each other error back at once.
 - Bound the tries within a span of time, never in a row: a success between two faults sets such a count to zero, and it starts for ever.
 - A timer stands still while the machine sleeps. A wait for a stored moment reads the clock again at least each minute. `furb_machine::now` reads it, and all else takes `now` as a value.
-- `thread::spawn` panics when the machine gives no thread. Take `apart` of `crates/furb-daemon/src/pool.rs` for what begins once for each session, face or call: one that finds no thread then fails alone.
+- `thread::spawn` panics when the machine gives no thread. Take `aside` of `furb-machine`, which waits for one and keeps the work. That wait would hold the loop, so there `starts` of `Shell` calls it.
 
 ## 6. What two threads share
 

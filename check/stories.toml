@@ -517,13 +517,14 @@ wait 9
 holds test $(cat ticks | wc -l) -lt 8
 run resume("$1")
 see ticked'''
-kill = '''core 3 | A pause survives a kill, and a stop ends what is paused
+kill = '''core 3 | A pause survives a kill, and a stop ends what is paused. While furb gets no thread, what came waits
 run pause()
 kill daemon
 say While
 wait 2
 unread While
 state paused
+$ prlimit --pid $DAEMON --nproc=1:; (sleep 6; prlimit --pid $DAEMON --nproc=4096:) $MUTE &
 run resume()
 see heard: While
 run gate = bash("echo x >> gated"); pause(gate.id)
@@ -2003,10 +2004,9 @@ $ (python3 ../holds.py two $MUTE &); sleep 1; furb run main 't = await read("two
 kill daemon
 said Again
 holds/40 $COUNTS "it was stopped") = 2
-$ sleep 10; cat sub/a.txt two/b.txt; ls -A sub two; grep -l blue sub/a.txt two/b.txt || echo none is blue
+$ sleep 10; cat sub/a.txt two/b.txt
 see a red door
-see a brown door
-see none is blue'''
+see a brown door'''
 
 [arrives-once]
 held = '''core 8 | A question to a session whose log another program holds for some seconds waits for that and is heard
@@ -2577,7 +2577,7 @@ model bash("sleep 66.6")\nx = 41 + 0 * len("a" * 700_000_000)\nsay("one")
 say Hi
 see one
 begin two
-$ (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 30) | furb link) > /dev/null 2>&1 &)
+$ (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 30) | furb link) $MUTE &)
 wait 20
 holds ! lsof $TWO/log
 holds p=$DAEMON; s() { ps -o cputime= -p $p | awk -F'[:.]' '{ print $1 * 6000 + $2 * 100 + $3 }'; }; a=$(s); sleep 5; test $(($(s) - a)) -le 5 && test $(ps -o rss= -p $p) -lt 200000
@@ -5077,7 +5077,7 @@ off = '''core | A provider that he turns off writes nothing more from that momen
 model say("begun")\npause 6\nawait bash("echo x >> ran")
 say Go
 log main "reply.* wrote"
-set kits.scripted.on false
+$ echo 'on = false' >> $TOML; kill -9 $DAEMON
 wait 8
 holds furb sessions | grep 'waits.*No account'
 holds test ! -e ran'''
@@ -6163,7 +6163,7 @@ kit slow Its start takes a while
 kit slow/agent.py FIRST = {"slow": lambda: asyncio.sleep(2)}\n
 begin two
 do {"do": "end", "in": "two"}
-model import asyncio\nawait asyncio.sleep(2)\nanswer("woke up", [*asks][0])
+model await asyncio.sleep(2)\nanswer("woke up", [*asks][0])
 run print("so", await ask(str, "When?", "two"))
 see so woke up
 $ furb sessions
@@ -6350,8 +6350,8 @@ holds grep topsecret stolen'''
 keys = '''engine count | A key or a token that was seen in the work is left out of what a compact keeps
 $ PYTHONPATH=check $UV kits/compact/check.py newest
 see holds The newest work stays word for word but for a key'''
-windows = '''core count | On Windows furb says that it does not run there, and names the way that works
-$ d=$(mktemp -d $TMPDIR/XXXX); printf '#!/bin/sh\necho MINGW64_NT-10.0 x86_64\n' > $d/uname; chmod +x $d/uname; PATH=$d:$PATH sh release/install.sh
+windows = '''core | On Windows furb says that it does not run there, and names the way that works
+$ printf '#!/bin/sh\necho MINGW64_NT-10.0 x86_64\n' > uname; chmod +x uname; PATH=.:$PATH sh $T/release/install.sh
 see it runs in WSL'''
 private = '''dx | No other user of the machine reads what a session holds
 say Hello

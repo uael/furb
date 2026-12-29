@@ -1,6 +1,6 @@
 //! The supervisor: the whole life of the process that runs one command and writes down how it ended.
 
-use crate::{base::{goes_first, opened}, files::{replace, room, there}, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}, waited};
+use crate::{aside, base::{goes_first, opened}, files::{replace, room, there}, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}, waited};
 use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Signal, kill_process_group, setsid}};
 use std::{collections::BTreeMap, fs::{self, File}, io::{self, Write as _}, os::unix::{fs::{FileExt as _, MetadataExt as _}, process::{CommandExt as _, ExitStatusExt as _}}};
 use std::{path::{Path, PathBuf}, process::{self, Child, Command, Stdio}, sync::mpsc::{self, Receiver, RecvTimeoutError}, thread::{self, JoinHandle, sleep}, time::{Duration, Instant, SystemTime}};
@@ -268,10 +268,10 @@ fn known(claim: &File) -> io::Result<Option<Leader>> {
 /// Hears from a thread of its own what this wait gives at its end.
 fn ends<T: Send + 'static>(wait: impl FnOnce() -> io::Result<T> + Send + 'static) -> Receiver<io::Result<T>> {
   let (says, hears) = mpsc::channel();
-  thread::spawn(move || {
+  aside("ends", move || {
     goes_first();
     drop(says.send(wait()));
-  });
+  }, |_| ());
   hears
 }
 
@@ -302,7 +302,7 @@ fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), lead
       if weight.sum > most && writes.as_ref().is_none_or(JoinHandle::is_finished) {
         most = weight.sum.saturating_add(weight.sum / 10);
         let (claim, words) = (claim.try_clone()?, [weight.sum.to_le_bytes(), weight.all.to_le_bytes()].concat());
-        writes = Some(thread::spawn(move || drop(claim.write_all_at(&words, PEAK).and_then(|()| claim.sync_data()))));
+        writes = thread::Builder::new().spawn(move || drop(claim.write_all_at(&words, PEAK).and_then(|()| claim.sync_data()))).ok();
       }
     }
     if watch <= Instant::now() {

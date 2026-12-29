@@ -1,7 +1,7 @@
 //! What a kit does outside of any agent: its functions in `look.py`, its program for a window, and the models that its program knows.
 
 use crate::{looks::Of, note, pool::held, settings::{Joined, each, secret, text}, site::{Info, Site}, view::cut};
-use furb_machine::{Fault, Result, now, waited};
+use furb_machine::{Fault, Result, aside, now, waited};
 use furb_protocol::{Account, Kit, Model};
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Value, json};
@@ -82,11 +82,11 @@ fn ends(program: &mut Command, stdin: &str, most: Duration) -> Result<Option<Str
 
 fn reads(mut stream: impl Read + Send + 'static) -> Receiver<String> {
   let (gives, takes) = mpsc::channel();
-  thread::spawn(move || {
+  aside("reads", move || {
     let mut all = Vec::new();
     drop(stream.read_to_end(&mut all));
     drop(gives.send(String::from_utf8_lossy(&all).into_owned()));
-  });
+  }, |_| ());
   takes
 }
 
@@ -170,12 +170,12 @@ impl Site {
       let asked: Vec<_> = counts.lives().filter_map(|(name, (folder, kit))| {
         let program = folder.join(kit.pointer("/provider/program")?.as_str()?);
         let given = json!({"settings": counts.given(name, kit)}).to_string();
-        Some((name, kit, threads.spawn(move || {
+        Some((name, kit, thread::Builder::new().spawn_scoped(threads, move || {
           runs(self.python(&Info::default()).arg(program).arg("models"), &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
         })))
       }).collect();
       for (name, kit, told) in asked {
-        match told.join().unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned()))) {
+        match told.map_err(Fault::from).and_then(|told| told.join().unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned())))) {
           Ok(told) => offered(&mut all, name, kit, &told),
           Err(why) => all.accounts.push(Account { name: name.clone(), kit: name.clone(), why: why.0, ..Account::default() }),
         }

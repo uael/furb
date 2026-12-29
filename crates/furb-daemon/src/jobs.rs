@@ -1,8 +1,8 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{now, pool::{apart, caught, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
+use crate::{now, pool::{caught, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
-use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
+use furb_machine::{At as _, Fault, aside, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
 use furb_protocol::{Stuck, Told};
 use serde_json::{Value, json};
 use std::{fs, io, mem, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
@@ -37,10 +37,10 @@ pub(crate) fn wrote(site: &Site, id: &str, runs: Vec<String>) -> Vec<Told> {
 pub(crate) fn place(site: &Site, id: &str, name: &str) -> PathBuf { site.folder(id).join("jobs").join(name) }
 
 /// Guards what commands left running, and tells their agents of it.
-pub(crate) fn guards(site: &Arc<Site>, says: Sender<Happened>) -> io::Result<Sender<PathBuf>> {
+pub(crate) fn guards(site: &Arc<Site>, says: Sender<Happened>) -> Sender<PathBuf> {
   let (left, hears) = mpsc::channel();
   let (all, first) = (site.folder(""), left.clone());
-  apart("left", move || {
+  aside("left", move || {
     // The folders alone say what the daemon before left, so no session has to wake.
     inside(&all).iter().flat_map(|one| inside(&one.join("jobs"))).for_each(move |job| drop(first.send(job)));
     job::guard(&hears, |job, why| {
@@ -49,8 +49,8 @@ pub(crate) fn guards(site: &Arc<Site>, says: Sender<Happened>) -> io::Result<Sen
       let said = format!("What {} left running: {why}", part(0));
       drop(says.send(Happened::Came { id: part(2).into_owned(), came: Came::keyed(said.clone(), json!(["say", "furb", said])) }));
     });
-  })?;
-  Ok(left)
+  }, |_| ());
+  left
 }
 
 /// Stops a job. One with no folder yet gets an empty one, so its thread finds it stopped. With `anew` a reply begins again, on that model.
@@ -74,7 +74,10 @@ pub(crate) fn stop(site: &Site, id: &str, name: &str, anew: Option<&str>) -> io:
 const ANEW: &str = "anew";
 
 impl Job {
-  pub(crate) fn start(self) -> io::Result<()> { apart("job", move || self.run()) }
+  pub(crate) fn lacks(&self, why: &io::Error) {
+    self.site.tells("programs", true, "No program begins on this machine, so no command runs and no model answers. furb tries again by itself".to_owned(), why.to_string());
+    self.goes(Some(Stuck { why: format!("furb can begin no program now, and tries again: {why}"), until: None, turn: false }));
+  }
 
   fn say(&self, came: Value) { self.tell(Happened::Came { id: self.info.id.clone(), came: Came::new(came) }); }
 
@@ -84,7 +87,7 @@ impl Job {
 
   fn grows(&self, name: &str, thinks: bool, from: u64, text: String) { self.tell(Happened::Follows { id: self.info.id.clone(), told: Told::Grows { session: self.info.id.clone(), name: name.to_owned(), thinks, from, text } }); }
 
-  fn run(&self) {
+  pub(crate) fn run(&self) {
     let name = &self.name;
     let ends = caught(|| self.does());
     let ends = ends.unwrap_or_else(|why| ended(Value::Null, why.0, self.site.folder(&self.info.id).join("writes").join(name).with_extension("stop").exists()));
@@ -127,9 +130,10 @@ impl Job {
   fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
     let runs = || {
       let (site, place, left, (says, ends)) = (Arc::clone(&self.site), folder.to_owned(), self.left.clone(), mpsc::channel());
-      apart("waits", move || (says.send(job::run(&place, &|| site.program())), left.send(place))).map(|()| ends)
+      aside("waits", move || drop((says.send(job::run(&place, &|| site.program())), left.send(place))), |why| self.lacks(why));
+      ends
     };
-    let (path, mut tail, mut ends) = (folder.join("out"), None, runs()?);
+    let (path, mut tail, mut ends) = (folder.join("out"), None, runs());
     loop {
       let end = ends.recv_timeout(every);
       if tail.is_none() && let Some(new) = Tail::open(&path) {
@@ -146,10 +150,9 @@ impl Job {
       });
       match end {
         Ok(Err(why)) if tail.is_none() && why.kind() != io::ErrorKind::Other && folder.exists() => {
-          self.site.tells("programs", true, "No program begins on this machine, so no command runs and no model answers. furb tries again by itself".to_owned(), why.to_string());
-          self.goes(Some(Stuck { why: format!("furb can begin no program now, and tries again: {why}"), until: None, turn: false }));
+          self.lacks(&why);
           thread::sleep(Duration::from_secs(1));
-          ends = runs()?;
+          ends = runs();
         }
         Ok(end) => return Ok(Some(end.at(folder)?)),
         Err(RecvTimeoutError::Timeout) if more => {}
@@ -249,10 +252,10 @@ impl Job {
 
   /// Hears what the program of a reply writes, to the line `done` or to its end. Once its kit is turned off nobody hears more of it.
   fn writes(&self, name: &str, folder: &Path, model: &str, heard: usize) -> Result<(Writes, Option<End>)> {
-    let (mut all, mut from, mut rest, mut version, mut off) = (Writes::default(), 0, String::new(), self.site.version(), false);
+    let (mut all, mut from, mut rest, mut version, mut off) = (Writes::default(), 0, String::new(), u64::MAX, false);
     let mut thought = 0;
     let end = self.watch(folder, Duration::from_millis(30), |tail| {
-      // The kit that answers, or the one by whose program it does. One that changes, or is away or torn for a moment, is not off.
+      // The kit that answers, or by whose program it does, also when it went off with no daemon there. One torn for a moment is not off.
       let kits = || fs::read_to_string(folder.join("kit")).unwrap_or_default();
       if mem::replace(&mut version, self.site.version()) != version && kits().lines().any(|one| self.site.counts(&self.info).off(one)) {
         off = stop(&self.site, &self.info.id, name, Some(model)).is_ok();

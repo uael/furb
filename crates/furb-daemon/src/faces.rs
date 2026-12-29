@@ -1,6 +1,7 @@
 //! The links to the faces: one thread reads what each says, and one writes what it is told.
 
-use crate::{core::{Happened, Whom}, pool::apart, site::shared};
+use crate::{core::{Happened, Whom}, site::shared};
+use furb_machine::aside;
 use furb_protocol::{Line, Told, What};
 use std::{env, fs, io::{BufRead as _, BufReader, Read as _, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
 
@@ -37,7 +38,7 @@ pub(crate) fn listen(socket: &UnixListener, owner: &str, says: &Sender<Happened>
   for (face, link) in (1..).zip(socket.incoming()) {
     let Ok(link) = link else { continue };
     let (who, says, joins) = (owner.to_owned(), says.clone(), joins.clone());
-    drop(apart("face", move || serve(face, link, who, &says, &joins)));
+    aside("face", move || serve(face, link, who, &says, &joins), |_| ());
   }
 }
 
@@ -46,15 +47,15 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
   let (lines, rest) = mpsc::channel::<Vec<u8>>();
   let unread = Arc::new(AtomicUsize::new(0));
   let left = Arc::clone(&unread);
-  let writes = apart("tells", move || {
+  aside("tells", move || {
     for line in rest {
       if out.write_all(&line).is_err() {
         break;
       }
       left.fetch_sub(counts(&line), Ordering::Relaxed);
     }
-  });
-  if writes.is_err() || joins.send((face, Mouth { lines, unread, link: own })).is_err() {
+  }, |_| ());
+  if joins.send((face, Mouth { lines, unread, link: own })).is_err() {
     return;
   }
   drop(says.send(Happened::Joined { face, who: owner }));

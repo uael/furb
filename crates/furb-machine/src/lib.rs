@@ -5,7 +5,7 @@
 //!
 //! Nothing here knows what a session is or keeps a state in memory: what must outlive a kill stands in files, and the caller says where.
 
-use std::{env, error::Error, ffi::OsStr, fmt, fs::File, io, path::Path, process::Command, result, time::{Duration, SystemTime, UNIX_EPOCH}};
+use std::{env, error::Error, ffi::OsStr, fmt, fs::File, io, path::Path, process::Command, result, sync::mpsc, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
 
 pub mod files;
 pub mod job;
@@ -62,6 +62,17 @@ pub fn waited(program: impl AsRef<OsStr>) -> Command {
   let mut waited = Command::new(app);
   waited.arg("-a").arg(program);
   waited
+}
+
+/// Does it on a thread of its own. While the system gives none, `lacks` hears why and it tries again: who waits for it would wait for ever.
+pub fn aside<F: FnOnce() + Send + 'static>(name: &str, does: F, lacks: impl Fn(&io::Error)) {
+  let (mut gives, mut takes) = mpsc::channel::<F>(); // a thread that never began would take the work along
+  while let Err(why) = thread::Builder::new().name(name.to_owned()).spawn(move || takes.recv().map(|does| does())) {
+    lacks(&why);
+    thread::sleep(Duration::from_secs(1));
+    (gives, takes) = mpsc::channel();
+  }
+  drop(gives.send(does));
 }
 
 /// Lets this process, and what it starts, have 10,240 files open at once, or as many as the system allows.

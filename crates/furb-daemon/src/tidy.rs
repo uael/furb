@@ -35,7 +35,8 @@ fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink(
 pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Result<Vec<String>> {
   let own = site.folder(&info.id);
   let past = |call: Option<&OsStr>| row_of(call?.to_str()?).filter(|row| *row <= stand.row && !stand.open.contains_key(row));
-  let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter_map(|path| Some((past(path.file_name())?, path))).collect();
+  // One that a kill left half gone stands there by its last name.
+  let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter(|path| path.is_dir()).filter_map(|path| Some((past(path.file_stem())?, path))).collect();
   jobs.sort_by(|one, other| other.cmp(one));
   let mut bytes = 0;
   for (n, (_, job)) in jobs.iter().enumerate() {

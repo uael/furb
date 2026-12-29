@@ -7,8 +7,8 @@
 //! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work,
 //! and begins its open calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
-use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, apart}, site::{Info, Site}};
-use furb_machine::{At as _, Fault, Result, files::there, held, job, now, opens_many, sign, takes, zone};
+use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, caught}, site::{Info, Site}};
+use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
 use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
@@ -70,16 +70,11 @@ pub fn serve(place: Place) -> Result<()> {
   let listener = UnixListener::bind(&socket).at(&socket)?;
   let (says, hears) = mpsc::channel::<Happened>();
   let (joins, joined) = mpsc::channel();
-  apart("door", {
-    let says = says.clone();
-    move || faces::listen(&listener, &owner, &says, &joins)
-  })?;
+  let tells = says.clone();
+  aside("door", move || faces::listen(&listener, &owner, &tells, &joins), |_| ());
   // The shell of the person can take a second to say its folders, so it is asked before the first command waits for that.
-  apart("path", {
-    let site = Arc::clone(&site);
-    move || site.paths()
-  })?;
-  apart("before", {
+  aside("path", { let site = Arc::clone(&site); move || site.paths() }, |_| ());
+  aside("before", {
     let site = Arc::clone(&site);
     move || {
       let serves = before::Furb::stands(&site.own, &site.program, &interpreter);
@@ -95,9 +90,9 @@ pub fn serve(place: Place) -> Result<()> {
         site.tells("before", false, "No furb of before could be kept, to which this one can go back".to_owned(), why.0);
       }
     }
-  })?;
+  }, |_| ());
   let cores = thread::available_parallelism().map_or(4, usize::from);
-  let shell = Shell { left: jobs::guards(&site, says.clone())?, site, says, steps: Pool::new("step", (cores / 2).max(2), MOST)?, reads: Pool::new("look", 4, 0)?, asks: Pool::new("ask", 8, 2)?, spares: Pool::new("spare", 1, 0)?, stops: Pool::new("stop", 1, 0)?, logins: Arc::default() };
+  let shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), spares: Pool::new("spare", 1, 0), stops: Pool::new("stop", 1, 0), starts: Pool::new("start", 1, 0), logins: Arc::default() };
   let mut mouths = BTreeMap::<u64, Mouth>::new();
   loop {
     for act in core.acts() {
@@ -182,6 +177,8 @@ struct Shell {
   spares: Pool,
   /// Stops and pauses, in their order. They wait for the disk, and for a reply that begins anew.
   stops: Pool,
+  /// What gets a thread of its own, for which it can have to wait.
+  starts: Pool,
   logins: Arc<login::Logins>,
   left: Sender<PathBuf>,
 }
@@ -200,7 +197,7 @@ impl Shell {
   /// A line of threads does it, or a thread of its own while its folder does not answer, so nobody else waits for that.
   fn there(&self, pool: &Pool, Info { id, folder, .. }: Info, first: bool, work: impl FnOnce() + Send + 'static) {
     let site = Arc::clone(&self.site);
-    pool.does(&id, first, move || if site.away([&folder]).is_empty() { work() } else { drop(thread::spawn(work)) });
+    pool.does(&id, first, move || if site.away([&folder]).is_empty() { work() } else { aside("away", work, |_| ()) });
   }
 
   fn does(&self, act: Act) -> Result<()> {
@@ -231,27 +228,25 @@ impl Shell {
       }
       Act::Rest { info, stand, body } => {
         self.there(&self.steps, info.clone(), false, move || {
-          if let Err(why) = work::rest(&site, &info, *body, &stand) {
+          if let Err(why) = caught(|| work::rest(&site, &info, *body, &stand)) {
             note(&format!("{} could not be laid to rest: {why}", info.id));
           }
           say(Happened::Rested { id: info.id });
         });
       }
       Act::Start { info, name, model } => {
-        let (id, call) = (info.id.clone(), name.clone());
-        if let Err(why) = (jobs::Job { site, info, name, model, says: self.says.clone(), left: self.left.clone() }).start() {
-          say(Happened::Came { id, came: work::Came::fails(&call, format!("it could not begin: {why}")) });
-        }
+        let job = Arc::new(jobs::Job { site, info, name, model, says: self.says.clone(), left: self.left.clone() });
+        self.starts.does("", true, move || aside("job", { let job = Arc::clone(&job); move || job.run() }, |why| job.lacks(why)));
       }
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
-      Act::Remove { info, top, whom, key } => apart("remove", move || {
+      Act::Remove { info, top, whom, key } => self.starts.does("", true, move || aside("remove", move || {
         let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
         // The disk refused it. It is back before he hears so, or his next word finds nothing.
         if site.folder(&info.id).exists() {
           say(Happened::Begun { whom: Whom::Gone(String::new()), key, chosen: String::new(), info, project: top, copy: true });
         }
         say(Happened::Answered { whom, told });
-      })?,
+      }, |_| ())),
       Act::Hold { id, name, on } => {
         let steps = self.steps.clone();
         self.marks(id, name, "paused or resumed", move |site, id, name| {
@@ -261,7 +256,7 @@ impl Shell {
       }
       Act::Begin { whom, key, mut info, copy } => {
         self.there(&self.steps, info.clone(), true, move || {
-          let (own, of, made) = (!info.model.is_empty() || copy.is_some(), copy.is_some(), site.begin(&mut info, copy));
+          let (own, of, made) = (!info.model.is_empty() || copy.is_some(), copy.is_some(), caught(|| site.begin(&mut info, copy)));
           say(match made {
             Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, info, project, copy: of },
             Err(why) => Happened::Answered { whom, told: Told::refused(key, why.0) },
@@ -270,7 +265,7 @@ impl Shell {
       }
       Act::Login { face, key, service, name } => {
         let logins = Arc::clone(&self.logins);
-        apart("login", move || logins.runs(&site, &(face, key), (&service, &name), &say))?;
+        self.starts.does("", true, move || aside("login", move || logins.runs(&site, &(face, key), (&service, &name), &say), |_| ()));
       }
       Act::Types { face, key, of, text } => say(self.logins.types((face, key), &of, &text)),
       Act::Spare(id) => {
@@ -322,7 +317,7 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
     }
     Act::Look { whom, line, of } => {
       let models = matches!((&whom, &line.what), (Whom::Face(_), What::Models));
-      say(Happened::Answered { whom, told: looks::look(site, &line, &of) });
+      say(Happened::Answered { whom, told: caught(|| Ok(looks::look(site, &line, &of))).unwrap_or_else(|why| Told::refused(line.key.clone(), why.0)) });
       if models {
         // A view of them that stays open asks again and again.
         say(Happened::Offers(site.renewed(9.0)));

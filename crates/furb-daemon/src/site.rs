@@ -3,7 +3,7 @@
 use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
-use furb_machine::{At as _, Fault, Result, files::{self, Places, digest, there}, job};
+use furb_machine::{At as _, Fault, Result, aside, files::{self, Places, digest, there}, job};
 use furb_protocol::{Home, May, Model, Place, Setting, Wrong};
 use rusqlite::{Connection, Params, Row, params};
 use serde::{Deserialize, Serialize};
@@ -232,13 +232,13 @@ impl Site {
       if asked.get(folder).is_none_or(|one| one.is_ok_and(|at| at.elapsed() > FRESH)) {
         let (site, folder, since) = (Arc::clone(self), folder.clone(), Instant::now());
         asked.insert(folder.clone(), Err(since));
-        thread::spawn(move || {
+        aside("away", move || {
           drop(fs::metadata(&folder));
           held(&site.asked).insert(folder, Ok(Instant::now()));
           site.answered.notify_all();
           // Once it is back, the next look says so.
           held(&site.faults).1 &= since.elapsed() < SILENT;
-        });
+        }, |_| ());
       }
     }
     let asked = self.answered.wait_timeout_while(asked, SILENT, |asked| asked.iter().any(|(one, at)| folders.contains(one) && at.is_err_and(|at| at.elapsed() < SILENT))).unwrap_or_else(PoisonError::into_inner).0;

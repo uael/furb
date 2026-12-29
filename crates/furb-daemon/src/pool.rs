@@ -1,7 +1,7 @@
 //! Threads that share one line of work, in which what a person waits for comes before all else.
 
-use furb_machine::{Fault, Result};
-use std::{collections::VecDeque, io, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError}, thread};
+use furb_machine::{Fault, Result, aside};
+use std::{collections::VecDeque, iter, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError}};
 
 /// What a lock keeps, also behind a thread that fell while it held it.
 pub(crate) fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> { lock.lock().unwrap_or_else(PoisonError::into_inner) }
@@ -24,25 +24,19 @@ struct Line {
   came: Condvar,
 }
 
-pub(crate) fn apart<T: Send + 'static>(name: &str, does: impl FnOnce() -> T + Send + 'static) -> io::Result<()> { thread::Builder::new().name(name.to_owned()).spawn(does).map(drop) }
-
 #[derive(Clone)]
 pub(crate) struct Pool(Arc<Line>);
 
 impl Pool {
   /// So many threads take whatever comes, and some more only that for which a person waits: so he finds one however much all others do.
-  pub(crate) fn new(name: &str, many: usize, more: usize) -> io::Result<Self> {
+  pub(crate) fn new(name: &str, many: usize, more: usize) -> Self {
     let line = Arc::<Line>::default();
     for n in 0..many + more {
       let line = Arc::clone(&line);
-      apart(name, move || -> ! {
-        loop {
-          // One piece that falls takes no thread along: a stop has one alone. Its words are in `faults`.
-          drop(catch_unwind(AssertUnwindSafe(line.next(n >= many))));
-        }
-      })?;
+      // One piece that falls takes no thread along: a stop has one alone. Its words are in `faults`.
+      aside(name, move || iter::repeat_with(|| line.next(n >= many)).for_each(|work| drop(catch_unwind(AssertUnwindSafe(work)))), |_| ());
     }
-    Ok(Self(line))
+    Self(line)
   }
 
   pub(crate) fn does(&self, of: &str, first: bool, work: impl FnOnce() + Send + 'static) {
