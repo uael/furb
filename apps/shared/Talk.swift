@@ -68,24 +68,17 @@ struct Long<Held: View>: View {
 struct Ask: View {
   let card: Card
   /// In less room than it needs the question scrolls apart from its answers, and these stay in sight.
-  var high: CGFloat?
+  let high: CGFloat
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      if let asks = card.asks { Long(least: (high ?? 0) / 3) { Tree(node: asks).environment(\.letters, Letters(words: letters.words + 1.5, code: letters.code)) } }
-      if !card.final.isEmpty { Label(card.final, systemImage: "exclamationmark.triangle").foregroundStyle(Color(Ink.warn)).font(.system(size: letters.words - 1)) }
-      if !card.answers.isEmpty { ScrollViewReader { to in Long { VStack(spacing: 8) { each(card.answers) { row($0, $1) } } }.onChange(of: card.lit) { to.scrollTo($1) } }.layoutPriority(1) }
-    }.frame(maxHeight: high, alignment: .top).fixedSize(horizontal: false, vertical: true)
-  }
-  private func sides(_ all: AttributedString) -> AttributedString {
-    var all = "\n" + all
-    for (sign, ink) in [("\n+ ", Ink.good), ("\n- ", .bad)] {
-      var from = all.startIndex
-      while let at = all[from...].range(of: sign) { all[at].foregroundColor = Color(ink); from = at.upperBound }
+    Hugs(most: high) {
+      VStack(alignment: .leading, spacing: 14) {
+        if let asks = card.asks { Long(least: high / 3) { Tree(node: asks).environment(\.letters, Letters(words: letters.words + 1.5, code: letters.code)) } }
+        if !card.final.isEmpty { Label(card.final, systemImage: "exclamationmark.triangle").foregroundStyle(Color(Ink.warn)).font(.system(size: letters.words - 1)) }
+        if !card.answers.isEmpty { let rows = VStack(spacing: 8) { each(card.answers) { row($0, $1) } }; ViewThatFits(in: .vertical) { rows; ScrollViewReader { to in Long { rows }.onChange(of: card.lit) { to.scrollTo($1) } } }.layoutPriority(1) }
+      }
     }
-    all.characters.removeFirst()
-    return all
   }
   private func row(_ n: Int, _ answer: Card.Answer) -> some View {
     // A finger that scrolls or reads could answer: a phone marks a weighed one first, and a button below sends it. With no weights the answer is the button.
@@ -95,11 +88,12 @@ struct Ask: View {
         if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).font(.system(size: letters.words + 2)) }
         VStack(alignment: .leading, spacing: 5) {
           HStack(alignment: .firstTextBaseline) { Text(["yes", "no"].contains(answer.name) ? answer.name.capital : answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.accent : .primary); Spacer(); Text(answer.weighs).foregroundStyle(.tertiary).monospacedDigit().help("Its weight, of 100") }
-          if !answer.says.blank { Text(sides(letters.text(on ? answer.says : answer.says.close, size: letters.words - 1, ink: .dim))).lineLimit(on ? nil : 2) }
-          if on, let shows = answer.shows { Long { Tree(node: shows) }.frame(maxHeight: high.map { $0 / 3 }).fixedSize(horizontal: false, vertical: true) }
+          if on, let whole = answer.whole { Tree(node: whole).environment(\.letters, Letters(words: letters.words - 1, code: letters.code)).allowsHitTesting(!card.many) }
+          else if !answer.says.blank { Text(letters.text(answer.says.close, size: letters.words - 1, ink: .dim)).lineLimit(on ? nil : 2).fixedSize(horizontal: false, vertical: true) }
+          if on, let shows = answer.shows { Long(least: high / 3) { Tree(node: shows) } }
         }.font(.system(size: letters.words)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
       }.padding(12).contentShape(.rect)
-    }.buttonStyle(.plain).accessibilityValue(on ? "chosen" : "")
+    }.buttonStyle(.plain).accessibilityValue(on ? "chosen \(answer.says.text)" : "")
       .background(on ? Color.accent.opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
       .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.accent : .clear, lineWidth: 1.5) }
   }

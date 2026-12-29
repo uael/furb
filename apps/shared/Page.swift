@@ -45,7 +45,7 @@ nonisolated struct Talk: Hashable, Sendable {
   init(_ said: Said = Said(nil)) { rows = said.rows; more = said.more; new = said.new; goes = said.goes; seeks = said.seeks; hit = said["hit"][0]; nth = said["hit"][1] }
 }
 nonisolated struct Card: Hashable, Sendable {
-  struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], shows: Node? }
+  struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], whole, shows: Node? }
   let key, from, who, final, waits: String, many, free, submits: Bool, ways: [Piece], tabs, asks: Node?, answers: [Answer]
   var lit: Int, ready: Bool, marked: Set<Int>, gave = false
   /// Names what he marked, so nothing that comes in between changes it.
@@ -53,7 +53,7 @@ nonisolated struct Card: Hashable, Sendable {
   init(_ said: Said) {
     key = said.key; from = said.from; who = said.who; final = said.final; lit = said.lit; tabs = said.tabs; ways = said.ways
     many = said.many; free = said.free; ready = said.ready; submits = said.submits; waits = said.waits; asks = said.asks; marked = Set(said.marked as [Int])
-    answers = said["answers"].all.map { Answer(name: $0.name, weighs: $0.weighs, says: $0.says, shows: $0.shows) }
+    answers = said["answers"].all.map { Answer(name: $0.name, weighs: $0.weighs, says: $0.says, whole: $0.whole, shows: $0.shows) }
   }
 }
 /// What calls for him: a question with presses that answer it, or that all work ended, by who spoke last.

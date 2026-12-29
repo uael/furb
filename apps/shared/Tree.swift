@@ -105,14 +105,15 @@ struct Plate: View {
     }.padding(.vertical, 4)
   }
 }
-/// As wide as what it holds, where there is room. With `least` it is as high instead, and in less room no lower than that.
+/// As wide as what it holds, where there is room. With `least` it is as high instead, and in less room no lower than that. With `most` its parts share that height, where `fixedSize` gives each as much as it likes.
 struct Hugs: Layout {
-  var least: CGFloat?
+  var least, most: CGFloat?
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let one = subviews[0]
+    if let most { return one.sizeThatFits(.init(width: proposal.width, height: most)) }
     guard let least else { return one.sizeThatFits(.init(width: min(one.sizeThatFits(.unspecified).width, proposal.width ?? .infinity), height: nil)) }
     let all = one.sizeThatFits(.init(width: proposal.width, height: nil))
-    return CGSize(width: proposal.width ?? all.width, height: min(all.height, max(least, proposal.height ?? .infinity)))
+    return CGSize(width: proposal.width ?? all.width, height: min(all.height, max(least, proposal.height ?? (least > 0 ? 0 : .infinity))))
   }
   func placeSubviews(in room: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) { subviews[0].place(at: room.origin, proposal: .init(room.size)) }
 }

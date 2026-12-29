@@ -1,4 +1,4 @@
-//! window: the loop. It waits for a key, a line of the daemon or the next moment that is due, lets the widgets make one step, and shows the page that they give.
+//! window: the loop. It waits for a key, a line of the daemon or the next moment due, lets the widgets make one step and shows their page.
 mod draw;
 mod hand;
 mod link;
@@ -387,8 +387,8 @@ impl Window<'_> {
     names.find(|name| !name.is_empty() && *name != b"furb" && name.iter().all(|sign| sign.is_ascii_alphanumeric() || b"-_".contains(sign))).and_then(|name| String::from_utf8(name.to_vec()).ok())
   }
 
-  /// A step with no answer: the widgets begin again in a new sandbox, and hear the daemon from the start. The page stays until they give
-  /// another one. A kit in whose code it ended goes off alone, and what he typed in that step is heard again.
+  /// A step with no answer: the widgets begin again in a new sandbox and hear the daemon from the start, and the page stays until then. A
+  /// kit in whose code it ended goes off alone, and what he typed then is heard again.
   fn fails(&mut self, why: &str, events: &mut Events) -> Result<()> {
     let mut typed: Vec<Value> = serde_json::from_slice(&mem::take(&mut events.0)).unwrap_or_default();
     let kit = self.runs().filter(|kit| !self.off.contains(kit));

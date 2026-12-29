@@ -8,8 +8,8 @@ use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHas
 use unicode_segmentation::UnicodeSegmentation as _;
 use unicode_width::UnicodeWidthStr as _;
 
-/// How long the feed rests before what it brought under a still pointer lights up, and before the widgets hear in a step of its own how
-/// tall things are: while a hand goes on, its next input brings that along.
+/// How long the feed rests before what came under a still pointer lights up, and before the widgets hear by a step how tall things are:
+/// while a hand goes on, its next input brings that.
 pub(super) const STILL: f64 = 0.06;
 /// How long the hand of a person is on its way to a thing, which can move meanwhile.
 const AIMS: f64 = 0.4;
@@ -228,7 +228,7 @@ fn widest(lines: &[Line<'_>]) -> usize {
 fn empty() -> Cell { Cell { glyph: GAP, style: Style::default(), on: 0, wide: 1 } }
 fn pad(line: &mut Line<'_>, wide: usize) { line.extend(repeat_n(empty(), wide.saturating_sub(span(line)))); }
 
-/// Where a text breaks: after a cell at which a row `ends`, which hears whether the last third of the row has begun, or anywhere in a row with none. With `keep`, a space that no longer fits begins the next row.
+/// Where a text breaks: after a cell at which a row `ends`, which hears whether its last third has begun, or anywhere with none. With `keep`, a space that no longer fits begins the next row.
 fn breaks<'a>(arena: &'a Bump, cells: &[Cell], (first, rest): (usize, usize), (keep, ends): (bool, impl Fn(usize, bool) -> bool)) -> List<'a, Range<usize>> {
   let (mut found, mut room) = (List::new_in(arena), first);
   let (mut start, mut used, mut space) = (0, 0, 0);
@@ -566,8 +566,8 @@ impl Painter {
     self.joins(&was);
   }
 
-  /// Join all words that glow into one path, to and fro from the top down, so the light comes in where it went out. It stays in its word,
-  /// wherever that stands now, or begins anew above the first one.
+  /// Join all words that glow into one path, to and fro from the top down. The light stays in its word, wherever that stands now, or begins
+  /// anew above the first one.
   #[expect(clippy::cast_precision_loss, reason = "the cells of one screen stand far inside of the type")]
   fn joins(&mut self, was: &[Run]) {
     let Light { at, way, .. } = self.light;
@@ -618,8 +618,8 @@ impl Painter {
     self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves))
   }
 
-  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye away from what is read, and it
-  /// wanders into the accent and back. Elsewhere a faint swell rolls over the page.
+  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye away from what is read. Elsewhere
+  /// a faint swell rolls over the page.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
     let (time, Light { at, path, way, drawn }) = (self.time, self.light);

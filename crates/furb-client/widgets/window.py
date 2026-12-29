@@ -265,7 +265,7 @@ def phrase(about):
   return re.split(r"[,:.;] ", about)[0]
 def unmarked(said):
   """A part of a text for one row, with no signs of its Markdown."""
-  return re.sub(r"(?m)^\s*(?:#{1,6}\s+|(?:```|~~~).*$|>\s?)+|!?\[([^\]\n]+)\]\([^)\n]*\)|[`*]+", lambda m: m[1] or "", said)
+  return re.sub(r"(?m)^\s*(?:#{1,6}\s+|(?:```|~~~).*$|>\s?)+|!?\[([^\]\n]*)\]\([^)\n]*\)|[`*]+", lambda m: m[1] or "", said)
 def plain(value):  # nothing that steers a terminal stays, and of a line that was written over, as a progress bar, its last state
   if "\x1b" in value: value = re.sub(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|.)", "", value)
   return re.sub(r"(?m)^[^\n]*\r(?=[^\r\n])|\r+$", "", value.replace("\r\n", "\n")) if "\r" in value else value
@@ -432,6 +432,7 @@ def marked(said, base=""):
   if refs := dict(REFERS.findall(said)):  # a link whose address stands in a line of its own
     said = LINKS.sub(lambda m: m[0] if m[1] else "\n" * (m.string[max(m.start() - 2, 0):m.start()] not in ("", "\n\n")) if not m[3] else f"[{m[3]}]({refs[m[4] or m[3]]})" if (m[4] or m[3]) in refs else m[0], said)
   made, lines = [], said.rstrip().expandtabs(4).split("\n")
+  sign = {"+": ("+ ", "good"), "-": ("- ", "bad")} if re.search(r"(?m)^\+ ", said) else dict.fromkeys("-*+", ("• ", "dim"))  # pros and cons
   def those_like(form):
     got = []
     while lines and re.match(form, lines[0]): got.append(lines.pop(0))
@@ -459,7 +460,7 @@ def marked(said, base=""):
       head, *rest = body = [re.sub(r"^\s*> ?", "", one) for one in [line, *those_like(r"\s*>")]]
       kind = "".join(re.findall(r"^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", head))
       made.append(["quote", kind.capitalize(), {"WARNING": "warn", "CAUTION": "bad"}.get(kind, ""), "\n".join(rest if kind else body)])
-    elif m := re.match(r"(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)", line): made.append(text(*inline(m[4], base), lead=[(m[1], ""), icon("todo" if m[3] == " " else "done")] if m[3] else (m[1] + ("•" if m[2] in "-*+" else m[2]) + " ", "dim"), measure=READS))
+    elif m := re.match(r"(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)", line): made.append(text(*inline(m[4], base), lead=[(m[1], ""), icon("todo" if m[3] == " " else "done") if m[3] else sign.get(m[2], (m[2] + " ", "dim"))], measure=READS))
     elif re.match(r"\s*\|.*\|\s*$", line):
       rows = [line, *those_like(r"\s*\|.*\|\s*$")]
       raw = "\n".join(rows)

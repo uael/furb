@@ -1,5 +1,5 @@
-//! solid: a mark of a few strokes as a round body in the dots of braille, which turns once, and then a light goes along its strokes without end.
-//! It moves by the clock, with no step of the widgets. `logo()` in `crates/furb-client/widgets/widgets.py` says its form and its colors.
+//! solid: a mark of a few strokes as a round body in dots of braille. It turns once, then a light goes along its strokes, by the clock alone.
+//! `logo()` in `crates/furb-client/widgets/widgets.py` gives its form and colors.
 use super::draw::mix;
 use crate::{face::{Cell, GAP}, tree::Tree};
 use std::f64::consts::{PI, TAU};
@@ -36,8 +36,8 @@ type Dot = (f64, usize, f64, f64);
 
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a screen has few dots")]
 impl Solid {
-  /// The mark of `["s", {rows, ratio}, strokes, parts, since]`. Its balls stay while its form does. A stroke is its part, half of how wide
-  /// it is, where on the way of the light it begins and ends, and its places between -1 and 1.
+  /// The mark of `["s", {rows, ratio}, strokes, parts, since]`, with the balls of its form. A stroke: its part, half its width, where on the
+  /// way of the light it begins and ends, and its places between -1 and 1.
   pub(super) fn shown(had: Option<Self>, node: Tree<'_>, color: impl Fn(&str) -> u32) -> Self {
     let form = format!("{:?}", node.list().get(1..3));
     let mut made = had.filter(|one| one.form == form).unwrap_or_default();

@@ -100,7 +100,7 @@ struct Letters: Equatable {
       found += marks(row, found)
       if item {
         // Two signs of a terminal are one step of a list.
-        let begins = CGFloat(((line.how.lead.first { !$0.text.isEmpty }?.text.prefix { $0 == " " }.count ?? 0) + line.how.left) / 2) * words * 1.4, point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.icon == nil ? "" : $0.look) }, bold: point, ink: .words)
+        let begins = CGFloat(((line.how.lead.first { !$0.text.isEmpty }?.text.prefix { $0 == " " }.count ?? 0) + line.how.left) / 2) * words * 1.4, point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, bold: point, ink: .words)
         let ends = begins + max(words * 1.4, sign.size().width + words * 0.5)
         how.firstLineHeadIndent = begins + (point ? words * 0.4 : 0); how.headIndent = ends; how.tabStops = [NSTextTab(textAlignment: .left, location: ends)]
         if point { sign.addAttribute(.strokeWidth, value: -10, range: NSRange(0..<1)) }  // a larger letter moves its row

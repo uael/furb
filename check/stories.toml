@@ -1361,7 +1361,7 @@ press back
 press Submit
 see so way 8'''
 choices = '''questions window 1 | A question has choices and room for his own words, and its answers are in sight, on a phone and on a wide screen
-model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("Which color?", {n: [w, f"**Pro:** {n} is bold." + chr(10) * 2 + f"**Con:** {n} fades.", d] for n, w in (("red", 82), ("blue", 76), ("green", 58))}, his="Paint costs")\n$SO
+model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("Which color?", {n: [w, f"+ {n} is bold." + chr(10) + f"- {n} fades.", d] for n, w in (("red", 82), ("blue", 76), ("green", 58))}, his="Paint costs")\n$SO
 go 70x28
 see 1 red
 see 2 blue
@@ -1378,13 +1378,13 @@ see Submit
 key ctrl+u backspace ctrl+u
 size 70x28
 press 2  blue
-see blue is bold
+see + blue is bold
 press preview
 see row = 11
 press back
 size 150x60
 see row = 3
-see red is bold
+see + red is bold
 press Submit
 see so blue'''
 clear = '''questions 1 | An answer that leads clearly is taken by itself, he reads that it was, and can take another one
