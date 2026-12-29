@@ -20,7 +20,7 @@ New since 0.5.0:
 - Kits from the makers of furb are now official. `/kits` lists them first, and they install at once. Only the one for Claude first tells you what Anthropic's terms leave open. A kit from anyone else still shows you what it can do and asks.
 - `/model` shows what each model costs. The sidebar can stand on the left: you choose that in `/config`.
 - `furb ask` ends with an error when no model can answer. Before, a script waited until something stopped it.
-- The kit for Claude is now called furb-claude-cli. The install line renames it for you and keeps your settings.
+- The kit for Claude is now called furb-claude-cli. Yours keeps working as it is, and your next `/update` gives it the new name and keeps your settings.
 
 Before you try it:
 
