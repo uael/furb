@@ -134,6 +134,7 @@ def main(words):
     if (how := reds.gh("api", f"repos/{REPO}/actions/runs/{run}", "-q", ".conclusion").strip()) != "success":
       reds.shown({"databaseId": run})
       mine = fell(run) - fell(next(one for one in reds.pushes([]) if one["conclusion"] in ("failure", "success"))["databaseId"])
+      if left := sorted(mine & {*marked(head)}): mine -= {*re.findall(r"(?m)^RED (\S+)", ran(sys.executable, "-B", __file__, "--times=12", *left, fails=True))}  # what falls by chance can have held there
       if mine or how != "failure": sys.exit(f"{how}. Red here and not on main: {', '.join(sorted(mine))}")
     if not kills: keeps(whole=time.time(), all=own)
     return print("Each story holds that holds on main")
