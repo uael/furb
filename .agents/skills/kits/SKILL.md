@@ -61,8 +61,8 @@ async def green(command: str, keep: bool = True) -> str:
 ```
 
 - One verb does one thing that the agent wants. Turn off by an argument of the same verb, or by `stop(name)` when what runs is a call, and not by a second verb.
-- The types of a command come from the annotation, else from the default, so give each argument one of them. They come in order, also one behind `*`, and the last one takes all that is left. So a text stands last. One behind it, also with a default, takes all words of that text but the first: what it would say, as to end the thing, is a command of its own. Who types can name a value, as `every=20m`, and so does a window.
-- The text in `COMMANDS` puts a verb into the list of people, in a few words of what it does to them, `"Keep a text in front of this agent, through each compact"`, since the docstring is for a model.
+- An argument of a command has its type from its annotation, else from its default, so give it one of them, and let a text stand last. One behind it, also with a default, takes all words of that text but the first: what it would say, as to end the thing, is a command of its own. Who types can name a value, as `every=20m`, and so does a window.
+- The text in `COMMANDS` says in a few words what a verb does to people, since the docstring is for a model.
 - A verb whose argument is code is no command of a person, so `green` stands in no `COMMANDS`: one typed plain words behind the command `goal`, and they ran in the shell. Let a `@command` in `window.py` send them by `send("say", text=..)`, and the agent names the code, as `goal` in the kit `tasks`. Only `/sh` takes code, since to run it is all that it says.
 - A name says what the verb does to a person who read no guide, as `drop_wish` and `pr_threads`, since names of all kits stand in one list and one program: `drop` or `account` says neither of what nor whose. A command of the window with the same name goes first, in silence: `git grep -nE 'def NAME_?\(' crates/furb-client/widgets`. When you change a name, look for the old word alone in quotes too, since a line can be put together, as `"/" + what`. Who types an older word of furb itself is led by `OLDER` in `crates/furb-client/widgets/input.py`.
 - Each name with no `_` in front is a verb beside those of all kits, and `design-kits` says which of two with one name stays. So `def _runs(...)` for what is yours alone, and a verb without a docstring for what only another kit or a command calls.
@@ -83,19 +83,16 @@ vars(me).update({"green": {}} | vars(me))           # good
 ```
 
 Keep there what is true of the agent, in plain values. What stands in `calls`, `asks` or `history` is read from there each time: a note beside them says something else after a copy or a compaction. In the window a press sets itself what it asked for: `draws()` runs once for each frame, and what `running()` shows there can begin and end between two.
-A new value of a setting runs `agent.py` anew from its top, so `settings` is always that of now, and each job of yours ends by it: begin it again at the end of the file, as `_again()` in `kits/README.md`.
 
 ## 5. Calls: all that is outside
 
-What is outside goes through a call, so the daemon does it, a stop reaches it, and a law can end it in any order. `open()`, `time.time()` and `random` in `agent.py` do none of that. What must hold an ask open is a call or a timer of a program of the agent: while only a call of a kit runs, an ask that is open is asked again at once.
+What is outside goes through a call, so the daemon does it, a stop reaches it, and a law can end it in any order. What must hold an ask open is a call or a timer of a program of the agent: while only a call of a kit runs, an ask that is open is asked again at once.
 
 - A raise in `made` reaches the one who awaits, so check the value there.
-- `running["first NAME"] = asyncio.current_task()` holds each reply. It is only for what the model must have read before it goes on, and a `finally` takes it away.
 - What a person sends can name a thing that is still being made, as a picture that gets small: name it at his key, and let a hook on `say` hold the reply until it is there, with an end of its own, as `_comes` in the kit `images`. Never hold his message or his `enter`.
 - A `made` in a loop binds each name that the loop changes, as `def made(got, path=path)`, since it runs later.
 - What a verb starts and nobody awaits is told at its end and wakes the model. What a hook starts and nobody awaits is told too, under a name that says nothing, and wakes nobody. So await each call where you know what its end means, as `_again` does.
 - `bash()` takes exit 1 with no output for a search that found nothing, so `test -f a.txt` once proved a file that was not there. Where the code decides, take `ok=None` and read `out.code`.
-- A timer that nobody cancels opens the memory of a session at rest again and again. Let the job end when what it waits for ended, as `_go` in `kits/README.md` once its name is gone.
 
 ## 6. Hooks
 
@@ -134,7 +131,7 @@ When a kit takes in another one, gets another name or leaves:
 - While you draft it, others go on changing the folder that will go. So tell its owner first, and read `git diff COMMIT -- kits/OLD`, from the commit at which you began, right before yours. Look for the older name too, by `git grep kits/OLD -- check docs`: a law elsewhere can plant its fault there.
 - A kit that gets a repository of its own is played there alone, by its own `check.py` with `PYTHONPATH=check` of furb. It takes nothing with `_` in front from furb: that needs another way in the kit, or a door that all may use. When its check needs another kit beside it, its README says so.
 - Before such a kit leaves, seek what it takes from its place: `folder` is then the clone, with no other kit beside it and no id of a session in it. A program of a kit that comes with furb stands at `$FURB_ROOT/kits/NAME/`. Give its repository a check each week with the newest furb, since a change of furb plays it no more.
-- A kit gets another name by `mv` and never by `git mv`: the staged move takes the older folder out of the index that all share. Where sessions run, both folders and both tables of `furb.toml` stand beside each other first, then the `kit.toml` of the older one goes, and its rest half a minute later. Change the key of a setting alone, `kits.OLD`, since a path of his can hold that word too. The check of a kit takes its name from its folder. A program that moves with it keeps its right to run, `100755` in `git ls-tree`: `git show` into a draft loses it. What it kept stands in `$FURB_PROJECT` under the name that its `look.py` gives, so keep that name.
+- A kit gets another name by `was` in its `kit.toml`, which keeps what people set, and by `mv`, never by `git mv`: the staged move takes the older folder out of the index that all share. A program that moves with it keeps its right to run, `100755` in `git ls-tree`: `git show` into a draft loses it. What it kept stands in `$FURB_PROJECT` under the name that its `look.py` gives, so keep that name.
 
 ## 9. A program of the kit
 
