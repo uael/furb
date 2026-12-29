@@ -6275,9 +6275,8 @@ begin two
 model await bash("$GO")\nsay("push" + "ed")
 in two: say Go
 holds pgrep -f "[w]hile . ! -e go"
-model await bash("sleep 4319")
 run gone = ask(str, "How long?", "two")
-holds $ASLEEP 4319
+log two 'How long'
 run stop(gone.id)
 log two 'stop("main.ask'
 $ touch go
