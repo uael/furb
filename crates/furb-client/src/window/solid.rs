@@ -7,9 +7,9 @@ use std::f64::consts::{PI, TAU};
 /// The seconds of the turn, and those in which the light goes once along all strokes.
 const TURN: f64 = 2.565;
 const ROUND: f64 = 3.6;
-/// How far the light falls, in halves of a cell: the second pass spreads the first, so it is strong at a stroke and soft at its end.
-const FALLS: [(usize, f64); 2] = [(2, 0.6), (6, 0.4)];
-const EDGE: usize = 8;
+/// How far the light falls, in halves of a cell: each pass spreads the one before, so it is strong at a stroke, and round and soft at its end.
+const FALLS: [(usize, f64); 3] = [(3, 0.1), (4, 0.3), (4, 0.2)];
+const EDGE: usize = 12;
 
 /// The mark on the page: balls as close as the dots, along each stroke.
 #[derive(Default)]
@@ -103,9 +103,9 @@ impl Solid {
     let mut falls = vec![0.0; across * (self.high * 2 + 2 * EDGE)];
     let cells = dots.iter().enumerate().map(|(nth, &(signs, (_, part, way, light)))| {
       let Some([dark, bright, hot]) = self.parts.get(part).filter(|_| signs > 0) else { return (GAP, 0) };
-      let far = (way - (at - TURN) / ROUND + 0.62).rem_euclid(1.0) - 0.5;
+      let far = ((way - (at - TURN) / ROUND + 0.62).rem_euclid(1.0) - 0.5) * if part == 0 { 1.9 } else { 1.0 }; // the ring is longer than the letter
       let near = comes * if far > 0.0 { (-0.5 * (far / 0.07).powi(2)).exp() } else { 1.0 / (far * 12.0).cosh() };
-      let (rest, more) = if part == 0 { (0.05, 0.3) } else { (0.5, 0.65) }; // the letter shines by itself, and the ring under the light alone
+      let (rest, more) = if part == 0 { (0.05, 0.7) } else { (0.35, 0.5) }; // the letter shines by itself, and the ring under the light alone
       let rests = mix(*dark, *bright, light * (0.2 + 1.28 * turns).min(1.0), 24.0);
       for (low, half) in [0x1B, 0xE4].into_iter().enumerate() {
         if let Some(spot) = falls.get_mut((nth / self.wide * 2 + low + EDGE) * across + nth % self.wide + EDGE) {
@@ -128,8 +128,7 @@ impl Solid {
   pub(super) fn lights(&self, falls: &[f64], (right, low): (usize, usize), cell: &mut Cell, alone: bool) {
     let half = |nth| falls.chunks(self.wide + 2 * EDGE).nth(low.wrapping_mul(2).wrapping_add(EDGE + nth))?.get(right.wrapping_add(EDGE)).copied();
     let (Some(one), Some(two), [ground, light], true) = (half(0), half(1), self.ground, self.ground[0] > 0) else { return };
-    let dots = if cell.glyph >> 8 == 0x28 { (cell.glyph & 0xFF).count_ones() } else { 0 };
-    let falls = |share| Some(mix(ground, light, share * (0.35 + 0.65 * f64::from(dots) / 8.0), 128.0)).filter(|color| *color != ground);
+    let falls = |share| Some(mix(ground, light, share, 128.0)).filter(|color| *color != ground);
     if alone && falls(one) != falls(two) {
       (cell.glyph, cell.style.ink, cell.style.paper) = (u32::from('▀'), falls(one).unwrap_or(ground), falls(two).unwrap_or(0));
     } else {
