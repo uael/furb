@@ -15,7 +15,7 @@ The root `AGENTS.md` says what each command answers. From a saved file to its ve
 | 300 | `check/github.py --all -- PATH ..`. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it once `check/bounds.py` holds |
 
 - A file on which a play stands without naming it gets its place in `check/needs.py`, or what it breaks is seen only in the night.
-- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended. The files that it writes count too.
+- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended.
 - **More machines never make up for a slow suite**: what waits in the row at GitHub is cured by checks that ask for less. A slow check can also show a slow product, so profile it before you play less of it.
 - **Change the tool here whose seconds times its runs of a day are the most.** Play both on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen: seek its bare name, since that file writes `check/{hands,inks}.py`.
 
@@ -51,7 +51,7 @@ The root `AGENTS.md` says what each command answers. From a saved file to its ve
 - A kit with a `window.py` that goes on or off begins the window anew, and keys of the seconds after it are lost. After a restart the page of before stands at once, so wait for a word that only the new window can say. A view that `esc` closed opens in it again when nothing waited for its `gone`.
 - The window of a guest, `open 120x40 @bob`, takes the kits of its own machine, and none of the session.
 - `pyte` knows no second screen: a law on an empty or a wrong page reads what was written behind the last `\x1b[?1049l`, by `raw`.
-- `ctrl+u` empties a draft, `type` drops a blank at its end, and a second `ctrl+c` closes the window.
+- A notice has two rows, what happened and below it why, so `see` words of one. `ctrl+u` empties a draft, `type` drops a blank at its end, and a second `ctrl+c` closes the window.
 - Play a view at 150x60, 70x55 and 70x28: each has faults of its own, and the image of the first fault of each law comes before your belief in the law. After the plays a bare agent judges some ten images of one kind of view, in rows of `image | the words there | what he would ask | what would answer it`: of ten faults that one named no law sees eight.
 
 ## A session in a play

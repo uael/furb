@@ -82,7 +82,7 @@ Work on speed begins with two numbers: the one of now for what people wait on, a
 - The cache holds what stands before the first byte that changed. A time, a count or an order that changes near the front makes all behind it new, at each reply. Judge it by how much of the request before it a request reads again.
 - What a model read stands in its requests, and not in `furb log NAME`: that shows a write of 230,000 letters whole, of which the model got a line.
 - Fewer tokens in one reply is no gain when it takes one reply more. Count to the end of the task.
-- A rate over a mix is not that of a part: characters in a token were 2.2 over all that agents read here, and 3.1 in their prose alone. Hold a number against one real total that it did not come from.
+- A rate over a mix is not that of a part: a token held 2.2 characters over all that agents read, and 3.1 in prose, and the median of all trials rose only as more of the long kind went. Hold a number against one real total that it did not come from.
 - A text that is shorter and teaches less costs a wrong turn. Take away what changes no decision, and keep each fact that does.
 
 ### Where agents use furb badly
