@@ -219,7 +219,7 @@ class World:
       with open(self.at + "/asked") as file: return fcntl.flock(file, fcntl.LOCK_SH) or [one for one in map(json.loads, file) if who in ("", one["who"])]
     except OSError: return []
   def prints(self, said, *words):
-    try: got = subprocess.run([sys.executable, "-B", *words], input=said, env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=40)
+    try: got = subprocess.run([sys.executable, "-B", *words], input=said, env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=30)
     except subprocess.TimeoutExpired as no: raise AssertionError(no)
     return [json.loads(line) for line in got.stdout.splitlines()]
   def sent(self): return json.dumps(self.asked()[-1]["body"])
@@ -357,6 +357,9 @@ def down(world):
 @play(*ALL)
 def hangs(world):
   """Silence is told and ends the ask: before the first line it is asked again, and later what ran stays. While signs of life come nobody reads that it is silent."""
+  lives = "stray | pause 0.9 | "  # a full machine stands still for three seconds
+  thinks = world(a=lives * 10 + "text x = 1\\n | " + lives * 18 + "text y = 2\\n").ask(quiet=4, stall=4)
+  two = world(a=lives * 29 + "stray").ask(quiet=9, stall=4)
   w = world(a="")
   own = w.of == "desk"
   w.puts("a", "pause 60\n" + "stray | " * (not own) + "pause 5 | text x = 1\\n")
@@ -367,11 +370,8 @@ def hangs(world):
     one = w.ask(code="import os, ask; ask.%s; ask.main()" % code, quiet=1).until(lambda one: one.waits)
     w.puts(name)  # another network, or his press
     one.done()
-  lives = "stray | pause 0.9 | "  # a full machine stands still for three seconds
-  one = world(a=lives * 10 + "text x = 1\\n | " + lives * 18 + "text y = 2\\n").ask(quiet=4, stall=4)
-  two = world(a=lives * 29 + "stray").ask(quiet=9, stall=4).done("", 60)
-  holds(not one.done("", 60).waits and one.text == "x = 1\ny = 2\n", "a model that thinks is called silent:", one.rows)
-  holds("no word for 2" in two.waits, "it is waited for without end:", two.rows)
+  holds(not thinks.done("", 60).waits and thinks.text == "x = 1\ny = 2\n", "a model that thinks is called silent:", thinks.rows)
+  holds("no word for 2" in two.done("", 60).waits, "it is waited for without end:", two.rows)
 
 
 @play(*ALL)
@@ -618,6 +618,8 @@ def keeps(world):
   """The past of an agent at rest, and that of a long reply, is read once more before its maker lets go, and never beside the next reply."""
   w = world(a="")
   short = "import ask; ask.brings(ask.load('ask.json')['settings']); ask.maker(%r).KEEPS = 52; ask.main()" % w.of
+  slept = world(a="")
+  slept.done(code="import time; wall, rest, slept = time.time, time.sleep, []; time.time = lambda: wall() + sum(slept); time.sleep = lambda s: rest(s) or s == 1 and slept.append(99); " + short, keep=1)
   w.puts("one.png", b"\x89PNG")
   w.history.insert(0, ["@ada", "[image one.png]"])
   w.done(code=short, keep=2)
@@ -638,10 +640,7 @@ def keeps(world):
   w.puts("a", "text x = 1\\n | pause 9 | text y = 2\\n")
   one = w.done(code=short, keep=1)
   holds(one.text == "x = 1\ny = 2\n" and len(w.asked()) > asked + 3 and one.last("used")["kept"], "a reply that is longer than the cache lives lets go of its past:", len(w.asked()), one.rows)
-  w = world(a="")
-  w.done(code="import time; wall, rest, slept = time.time, time.sleep, []; time.time = lambda: wall() + sum(slept); time.sleep = lambda s: rest(s) or s == 1 and slept.append(99); " + short, keep=1)
-  time.sleep(4)
-  holds(len(w.asked()) == 1, "after the machine slept a past that is gone is written again, for nobody")
+  holds(len(slept.asked()) == 1, "after the machine slept a past that is gone is written again, for nobody")
 
 
 @play()
