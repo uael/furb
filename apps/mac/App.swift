@@ -10,7 +10,7 @@ import SwiftUI
       .defaultSize(width: 1180, height: 840).windowToolbarStyle(.unified).commands { Menus(letters: $letters) }
   }
 }
-/// A window and the session in it. Two of them can show the same one.
+/// A window and its session. Two can show the same one.
 struct Stood: Codable, Hashable { var id = UUID(), session = "", place: String? }
 struct Opened: View {
   @Binding var stood: Stood
@@ -30,7 +30,7 @@ struct Opened: View {
     if let place = those.first?[1] ?? stood.place { stood.place = nil; DispatchQueue.main.async { page.window?.setFrame(from: place) } }
   }
   private func opens() {
-    // One that never came, as a session that is gone, opens as the last one in which somebody spoke.
+    // One whose session is gone opens as the last one in which somebody spoke.
     let one = Furb(page.ended != nil && page.head.id.isEmpty ? "" : stood.session) { [page] acts in
       for act in acts { page.hears(act); if case .form = act { Stays.renews(page) } }
     }
@@ -42,7 +42,7 @@ struct Opened: View {
     page.opened = { stood.session = $0; UserDefaults.standard.set($0, forKey: "last") }
   }
 }
-/// What holds for all windows: the notices of the Mac, and keys and buttons that are of no part of one.
+/// What holds for all windows: the notices, and keys that are of no part of one.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
   private static var told: Set<String> = []
   /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
@@ -67,7 +67,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   static var looks: Bool { NSApp.isActive }
   #endif
   nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent note: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
-  /// A press on a notice brings the window of its session, or shows it in the one in front. One on an answer gives it.
+  /// A press on a notice brings its session. One on an answer gives it.
   nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive answer: UNNotificationResponse) async {
     let note = answer.notification.request.content, does = answer.actionIdentifier, words = (answer as? UNTextInputNotificationResponse)?.userText
     await MainActor.run { Stays.takes(does, words, of: note.categoryIdentifier, in: note.threadIdentifier) }
@@ -80,7 +80,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     NSApp.activate()
     if let page = Page.all.allObjects.first(where: { $0.head.id == id }) { page.window?.makeKeyAndOrderFront(nil) } else { Page.front?.window?.makeKeyAndOrderFront(nil); Page.front?.says("click", "near \(id)") }
   }
-  /// A newer app stands in this one's place. A window takes the newer furb once nobody uses it, and with the last one the app begins anew.
+  /// A newer app stands in this one's place, which begins with the last window.
   private static let file = number(), took = NSHashTable<Page>.weakObjects()
   private static func number() -> Int? { (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath!))?[.systemFileNumber] as? Int }
   static func renews(_ page: Page) {

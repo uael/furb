@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// What `shared` takes from this system: the text that a person marks, what scrolls it, and what draws a view.
+/// What `shared` takes from this system.
 typealias Seen = NSView
 typealias Scrolls = NSScrollView
 typealias Drawn = NSViewRepresentable

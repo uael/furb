@@ -370,7 +370,7 @@ def said_lines(code):
   except SyntaxError: return frozenset(), False
   calls_ = lambda node: {getattr(c.func, "id", getattr(c.func, "attr", "")) for c in ast.walk(node) if isinstance(c, ast.Call)}
   says = [node for node in body if isinstance(node, ast.Expr) and calls_(node) & {"say", "answer"} and isinstance(call := getattr(node.value, "value", node.value), ast.Call) and getattr(call.func, "id", "") in ("say", "answer")]
-  quiet = all(node in says or isinstance(node, (ast.Pass, ast.Expr, ast.Assign, ast.AugAssign)) and (any(isinstance(x, ast.Await) for x in ast.walk(node)) and calls_(node) <= {"sleep", "wait", "wait_for", "gather"} or calls_(node) <= {"print", "done", "answer", "tell", "len", "str", "join", "strip", "format", "range", "dedent", "append"} or isinstance(node, ast.Pass)) for node in body)
+  quiet = all(node in says or isinstance(node, (ast.Pass, ast.Expr, ast.Assign, ast.AugAssign, ast.If)) and (any(isinstance(x, ast.Await) for x in ast.walk(node)) and calls_(node) <= {"sleep", "wait", "wait_for", "gather"} or calls_(node) <= {"print", "done", "answer", "tell", "len", "str", "join", "strip", "format", "range", "dedent", "append", "unnamed", "rename"}) for node in body)
   return frozenset(n for node in says for n in range(node.lineno, node.end_lineno + 1)), quiet
 @draws("empty")
 def empty(below, a):
@@ -659,11 +659,11 @@ def reasons(why):
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
   """Why no reply comes: in one row where it goes on by itself, which a press opens, and whole where it waits for him."""
-  until, parts_, name = stuck.get("until"), [*reasons(short(stuck["why"], 600)), *(show("tries again", stuck) or [])], f"{a.key}|why"
+  until = stuck.get("until"); parts_, name = [*reasons(short(stuck["why"].replace(f" until {clock(until or 0)}", ""), 600)), *(show("tries again", stuck) or [])], f"{a.key}|why"
   orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
   says_, open_, behind_ = f"furb tries again {at_or_in(until)}", bool(folds.get(name)), [x for each in orders_ for x in (("  ", ""), each)]
-  first, fits_ = (f"{says_}, and nothing is lost", "warn"), lambda those: measured([first, *those, *stops_]) + 6 <= within()
+  first, fits_ = (says_ + ", and nothing is lost" * (not me.parts), "warn"), lambda those: measured([first, *those, *stops_]) + 6 <= within()
   if fits_(parts_): return text(first, ("  ", ""), *parts_, lead="  ", right=stops_)
   head = text(first if fits_(behind_) else (says_, "warn"), *behind_, lead=icon("open" if open_ else "folded"), right=stops_, cut=True, on=f"open {name}")
   return column(head, *[text(*parts_, lead="  ", most=6)] * open_)

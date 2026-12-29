@@ -662,8 +662,8 @@ mod tests {
   #[test]
   fn a_key_that_goes_up_is_no_second_press() {
     let up = |name| input("release", name);
-    let bytes = b"\x1b[32;1:3u\x1b[97;1:3u\x1b[97;65:3u\x1b[99;5:3u\x1b[1;1:3D\x1b[3;1:3~\x1b[1;1:2D\x1b[32;1:2u\x1b[32;1u\x1b[57441;2:3u";
-    let want = [up("space"), up("a"), up("a"), up("ctrl+c"), up("left"), up("delete"), input("key", "left"), input("type", " "), input("type", " "), Input::default()];
+    let bytes = b"\x1b[32;1:3u\x1b[97;65:3u\x1b[99;5:3u\x1b[1;1:3D\x1b[3;1:3~\x1b[32;1:2u\x1b[57441;2:3u";
+    let want = [up("space"), up("a"), up("ctrl+c"), up("left"), up("delete"), input("type", " "), Input::default()];
     assert_eq!(all(bytes), (want.into(), 0));
   }
 

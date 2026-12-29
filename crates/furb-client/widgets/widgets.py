@@ -158,8 +158,8 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
 
 # The place where he reads.
-place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: the row up to which he saw all. met, high: where the new began, and its rows. top: where the screen began then, since another size has another last row
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: the draft that he began at the foot, before the session stood. over: what lies over the end of the page. up: he holds a page with nothing above it
+place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: the row up to which he saw all. met, high: where the new began, and its rows. top: where the screen began then, for another size
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: a draft begun at the foot, before the session stood. over: what lies over the end of the page. up: he holds a page with nothing above it
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -453,7 +453,7 @@ def talk(below, s):
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))
     return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), **BARE))
   if until_ := s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else awaited(s.talk) and "the work above is done"): return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if folds.get(f"more {s.key}") else "folded"), **INSET, **unfolds(s)), what="text")
-  return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why else [])), **BARE))
+  return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why and (s.why[:4] == "Stop" or not dry_in(s.talk)) else [])), **BARE))
 
 @draws("cut")
 def shrunk(below, s):

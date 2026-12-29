@@ -8,4 +8,4 @@ title = "Decide without asking when the best leads by"
 type = "number"
 default = 20
 words = { "101" = "never, always ask me", "*" = "* points of 100" }
-about = "The best answer is taken without asking you when it scores 70 or more and leads the next one by this much"
+about = "The best answer is taken at once when it scores 70 or more and leads by this much"

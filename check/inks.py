@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 python -B check/inks.py
 
-The faults take one rule out of the grammar each: every one must be seen."""
+Each fault takes one rule out of the grammar, and must be seen."""
 import ast, collections, functools, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]

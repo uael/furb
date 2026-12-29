@@ -42,7 +42,6 @@ def read_as(sort, said):
   if sort == "yes or no": return said.lower() in ("yes", "true", "on")
   if sort == "secret" and said[:1] == "{": return json.loads(re.sub(r"(\w+)\s*=", r'"\1":', said))  # where it stands, as { env = "NAME" }
   return said
-def type_of(value): return "yes or no" if type(value) is bool else "number" if type(value) in (int, float) else "list" if isinstance(value, list) else "table" if isinstance(value, dict) else "text"
 def one_of(k):
   return k["type"].removeprefix("list of ").removesuffix("s") if k["type"] != "list" else "text"
 def is_list(k): return k["type"][:4] == "list" or k["type"] == "table"
@@ -71,11 +70,11 @@ class Values(Sheet):
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
     self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
-USUAL = "model", "sidebar", "motion"  # what people change most
+USUAL = "model", "sidebar", "motion", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead"  # what people change most
 class Config(Values):
   title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", 4, False
   def rows(self):
-    group_ = lambda k: k["key"].split(".")[1] if k["key"][:5] == "kits." else "General" if k["key"] in USUAL else "Advanced"
+    group_ = lambda k: "General" if k["key"] in USUAL else k["key"].split(".")[1] if k["key"][:5] == "kits." else "Advanced"
     those = [k for k in settings_() if k["key"][-6:] != ".shown" or self.sought or k.get("file")]  # what each kit has comes with a search
     those.sort(key=lambda k: (k["key"] not in USUAL, group_(k) == "Advanced", title_of(group_(k)).lower(), nth(USUAL, k["key"], 0)))
     names, made, of = [k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize() for k in those], [], None
@@ -147,7 +146,7 @@ class Form(Values):
     called_ = [str(n + 1 if isinstance(n, int) else n) for n in those]
     wide = room_of(called_)
     for name, (n, value) in zip(called_, those.items()):
-      sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else type_of(value))
+      sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else {bool: "yes or no", int: "number", float: "number", list: "list", dict: "table"}.get(type(value), "text"))
       made.append(item(str(n), [cell(name, wide, "fills"), (ended_(in_words({"type": sort}, value), within() - 8 - wide), "" if value is not None else "faint")], "", self.does(part_, n, sort, value), said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):

@@ -1,5 +1,4 @@
-def reads_on(name): return (i := next((i for i in getattr(holder(), "seen", None) or () if i.name == name), None)) and holder().reads and i.below
-@press("sheet", tip=lambda name: "click to read it" if reads_on(name) else "click for what enter does there")
+@press("sheet", tip=lambda name: "click to read it" if any(i.name == name and i.below for i in getattr(holder(), "seen", None) or ()) and holder().reads else "click for what enter does there")
 def _(name):
   """A press on a row of a list does what enter does there, or opens alone what there is to read before."""
   if not isinstance(v := holder(), Sheet): return  # it has just closed

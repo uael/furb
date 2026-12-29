@@ -1,8 +1,8 @@
 """Nothing new in a widget or a kit counts on a terminal, so a page, a phone or a desktop can draw it too.
 
-uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT]    each count that rose since HEAD or this commit, with its line and what says the same for every face
+uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT]    each count that rose since HEAD or this commit, and what says the same for every face
 
-What stood before may stay, and its count only falls. A file that the commit lacks begins at 0, but for what left another file in the same change. At each run one of each kind is planted in a new kit and must be refused."""
+A file that the commit lacks begins at 0, but for what left another file in the same change. Each run plants one of each kind in a new kit, which must be refused."""
 import ast, collections, io, pathlib, re, subprocess, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

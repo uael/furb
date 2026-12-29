@@ -274,7 +274,7 @@ struct Panel: View {
           .onKeyPress(.upArrow) { page.says("key", "up"); return .handled }.onKeyPress(.downArrow) { page.says("key", "down"); return .handled }.onKeyPress(.tab) { page.says("key", "tab"); return .handled }
         Divider()
         if let those = over.field?.those, !those.isEmpty { choices(those) }
-        // It keeps its height while he seeks, so what stands below stays under his hand.
+        // It keeps its height while he seeks, so nothing below moves.
         Group { if all.isEmpty { Text(over.empty.capital).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity) } else { rows(all) } }
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
         Keys(over: over).pad(14, 9)
@@ -291,9 +291,15 @@ struct Panel: View {
   private func rows(_ all: [Item]) -> some View {
     ScrollViewReader { to in
       // Few stand as high as they are. Many are drawn only where he sees them.
-      ScrollView { Group { if all.count <= 12 { VStack(alignment: .leading, spacing: 0) { those(all) } } else { LazyVStack(alignment: .leading, spacing: 0) { those(all) } } }.padding(.bottom, 6) }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: 420).fixedSize(horizontal: false, vertical: all.count <= 12)
+      ScrollView { Group { if all.count <= 12 { VStack(alignment: .leading, spacing: 0) { those(all) } } else { LazyVStack(alignment: .leading, spacing: 0) { those(all) } } }.padding(.bottom, 6) }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: high(all)).fixedSize(horizontal: false, vertical: all.count <= 12)
         .padding(.horizontal, 8).onChange(of: over.at) { to.scrollTo($1) }
     }
+  }
+  /// A long one ends behind a whole row.
+  private func high(_ all: [Item]) -> CGFloat {
+    var sum: CGFloat = all[0].name.isEmpty ? -8 : 0
+    for one in all { let next = sum + (one.name.isEmpty ? 32 : one.about.isEmpty ? 28 : 39); if next > 430 { return sum }; sum = next }
+    return 430
   }
   private func those(_ all: [Item]) -> some View {
           ForEach(Array(all.enumerated()), id: \.element.id) { n, one in
@@ -312,7 +318,7 @@ private struct ItemRow: View {
         ForEach(item.left.signs, id: \.self) { Sign(piece: $0) }
         VStack(alignment: .leading, spacing: 1) {
           Text(letters.text(item.left.words.close, size: 13)).lineLimit(1)
-          if !item.about.isEmpty { Text(item.about).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(item.about.contains("\n") ? nil : 1) }
+          if !item.about.isEmpty { Text(item.about).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(item.about.contains("\n") ? nil : 2) }
         }
         Spacer(minLength: 8)
         HStack(spacing: 10) { Facts(pieces: item.right, size: 13, ink: .dim) }
@@ -323,7 +329,7 @@ private struct ItemRow: View {
       .onHover { over = $0 }.onTapGesture { page.says("click", "sheet \(item.name)") }.accessibilityAddTraits(.isButton).help(item.says)
   }
 }
-/// What can be done with a list or a page, each as a button, but for the way out, a press beside it.
+/// What can be done with a list or a page. The way out is a press beside it.
 private struct Keys: View {
   let over: Over
   @Environment(Page.self) private var page

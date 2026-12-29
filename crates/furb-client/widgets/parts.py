@@ -1,6 +1,6 @@
 # A part words nothing itself: that comes from the functions that draw it in a terminal.
 
-app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his hand stood. told: the drafts that it can have seen, by a turn that no other window gives. seen: that of which it wrote its last one, wrote. goes: where furb brought him, counted. asked: rows for the next session
+app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his hand stood. told: drafts that it can have seen, by a turn of this window alone. seen: the one under its last, wrote. goes: where furb brought him, counted. asked: rows for the next session
 stands_by = state("stands_by", away="")  # the view that stands beside the talk, also while he writes in the talk
 
 def stands_as(s):
@@ -36,13 +36,14 @@ def talk_part():
   if t.come and rows: led_to(new_ones()); news.opens = False
   if app.goes[1] in keys_: app.most = max(app.most, len(rows) - keys_.index(app.goes[1]) + 9)
   yield from ((f"row {key_}", lit_row(key_, drawn_row(one))) for key_, one in zip(keys_[-app.most:], rows[-app.most:]))
+  if rows and at_work() and not goes_now(): keys_ = [*keys_, "thinks"]; yield "row thinks", column("", box(column(text(*shine("Thinking"), lead="  ")), **BARE))  # where the reply comes
   yield from ((f"image {shot.sha}", shot.bytes) for shot in shots.values() if shot.sha and shot.bytes)
   key_, n = sight.hit or ("", 0)
   if key_ in keys_: me.hits = sum(said_.lower().count(sight.seek.lower()) for said_ in words_seen(drawn_row(rows[keys_.index(key_)])))
   yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, "seeks": sight.seek, "hit": [key_, max(me.hits - 1 - n, 0)]}
 def head_part():
   model, level = model_now()
-  yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "first": is_first() and [show("welcome"), show("offers")]}
+  yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
   own = known_now().get("by")
   yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a.get("limits")} for a in me.accounts]
   yield "heard", app.heard

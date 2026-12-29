@@ -764,8 +764,8 @@ def when(at): return time.strftime("%H:%M:%S" if clock(at)[2:3] == ":" else "%a 
 keys = state("keys", on="", back=0)  # the view that has the keys, by its name, else his input. back: so many signs before the end of its field his caret stands
 dialogs = state("dialogs")  # what he wrote into a field of a list and did not send
 folds = state("folds")  # each thing of the page that he opened or closed, by its key
-choice = state("choice", of="", at=0, marks=[], by=None, up="")  # up: the question to which he turned. The answer on which he stands in it, -2 for his own words, those that he marked, and what stood in his draft as he chose it
-shuts = []  # what he opened and esc closes, the last one first: (its name, how). `side ..` stands beside the talk, and `row ..` goes as he sends something or leaves the session
+choice = state("choice", of="", at=0, marks=[], by=None, up="")  # up: the question to which he turned. Where he stands in it, -2 for his own words, what he marked, and his draft of before
+shuts = []  # what he opened and esc closes, the last one first: (its name, how). `side ..` stands beside the talk, and `row ..` goes as he sends or leaves the session
 def shuts_rows(): shuts[:] = [each for each in shuts if each[0][:4] != "row "]
 def opens(name, shut=None):
   """He opened this, or with no way to shut it he closed it."""
@@ -839,7 +839,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in the place of the talk: rows() gives its items. The arrows move, letters find, enter does the first thing of a row."""
-  over, first, hint, lines, tells, reads, slash = False, 0, "Type to find", 28, 2, False, False  # reads: a press only opens what stands below a row. slash: what he seeks here can begin with /, as a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: the rows below its field for what the lit row says
+  over, first, hint, lines, tells, reads, slash = False, 0, "Type to find", 28, 2, False, False  # reads: a press only opens what stands below a row. slash: what he seeks here can begin with /, as a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: those below its field on the lit row
   at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: the heading of each row, and since when if it came there as he looked. heads: the rows of head(). opens: the first lit row, -1 for the last. seen: its rows until a key can change them
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""

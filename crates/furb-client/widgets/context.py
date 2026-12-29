@@ -223,7 +223,7 @@ ROWS, MOST = 60, 40  # a long part alone is cut into pieces of so many rows, and
 class Context(Page):
   """What the model reads: all of it, one kind or one part. What he sends below it brings the talk back."""
   writes, finds = True, False  # finds: what he types is what he seeks here
-  kind, sought, part, at, hid, low, came, past, whole = "", "", None, 0, 0, False, (), 0, False  # whole: all texts, on a page with no side. past: the row where the past that he reads ended, 0 for now. at: the top item of the screen, hid: its rows above that. low: he is at the end. came: from where he opened a part
+  kind, sought, part, at, hid, low, came, past, whole = "", "", None, 0, 0, False, (), 0, False  # whole: all texts, with no side. past: where the past that he reads ended, 0 for now. at: the top item of the screen, hid: its rows above that. low: he is at the end. came: from where he opened a part
   def those(self):
     all_ = parts_read()
     if self.part is not None and self.part < len(all_): return [p for p in all_ if p.at == self.part or p.kind in FILED and (p.kind, p.title) == (all_[self.part].kind, all_[self.part].title)]

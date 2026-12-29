@@ -1,14 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// Where he writes. It tells furb each change, and takes what furb makes of it, such as a completed name.
+/// Where he writes. It tells furb each change, and takes what furb makes of it.
 struct Field: NSViewRepresentable {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
   func makeNSView(context: Context) -> NSScrollView {
     let around = NSScrollView(), field = Writes(page)
     around.drawsBackground = false; around.hasVerticalScroller = true; around.scrollerStyle = .overlay; around.documentView = field; around.verticalScrollElasticity = .none
-    field.enabledTextCheckingTypes = NSTextCheckingResult.CheckingType.spelling.rawValue  // it marks a word, and writes none anew: a name or a command stays as he wrote it
+    field.enabledTextCheckingTypes = NSTextCheckingResult.CheckingType.spelling.rawValue  // it marks a word and changes none
     field.isVerticallyResizable = true; field.autoresizingMask = .width; field.minSize = .zero; field.maxSize = NSSize(width: 1e6, height: 1e6)
     page.takesKeys = { [weak field] in field?.window?.makeFirstResponder(field) }
     return around
@@ -29,7 +29,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
   private var draft = Draft(), takesNow = false, whose = ""
   var size: CGFloat = 14 { didSet { if size != oldValue { inks() } } }
   private func inks() { typingAttributes = how; textStorage?.addAttributes(how, range: NSRange(location: 0, length: textStorage!.length)) }
-  private var how: [NSAttributedString.Key: Any] { [.font: draft.python ? NSFont.monospacedSystemFont(ofSize: size - 1, weight: .regular) : .systemFont(ofSize: size), .foregroundColor: NSColor.labelColor] }
+  private var how: [NSAttributedString.Key: Any] { [.font: draft.python ? NSFont.monospacedSystemFont(ofSize: size - 1, weight: .regular) : .systemFont(ofSize: size), .foregroundColor: NSColor.textColor] }  // under glass a label is grey
 
   convenience init(_ page: Page) {
     self.init(usingTextLayoutManager: false)
@@ -121,7 +121,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
 enum Board {
   static var copied = NSPasteboard.general, dragged = NSPasteboard(name: .drag)
   private static let only: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
-  /// A picture, and no words that hold one too, such as the cells of a table. A browser puts its address beside it.
+  /// A picture, but no words that hold one too, such as cells of a table. A browser adds its address.
   private static func pictures(_ board: NSPasteboard) -> Bool { board.canReadObject(forClasses: [NSImage.self]) && board.string(forType: .string).map { $0.hasPrefix("http") && !$0.contains(/\s/) } != false }
   static func holds(_ board: NSPasteboard) -> Bool { board.canReadObject(forClasses: [NSURL.self], options: only) || pictures(board) }
   static func files(_ board: NSPasteboard) -> [String]? {
