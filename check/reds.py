@@ -1,7 +1,7 @@
 """reds.py COMMIT: waits until the run at GitHub that plays this commit has ended, and writes each story that is red there, with its owner and what stood there. It ends with 0 when all is green.
-reds.py [FILE]: what the last push that was played whole by prove.yml turned red, by who owns it, as {owner: [rows]}. It prints nothing while that run holds or none is there.
+reds.py [FILE]: what the last push that was played whole by prove.yml turned red, as {owner: [rows]}. It prints nothing while that run holds or none is there.
 
-reds.py --chance: what fell at its first try in more than one of the last 12 runs, as {owner: [rows]}, also when all held at the second.
+reds.py --chance: what fell at its first try in two of the last 12 runs, as {owner: [rows]}.
 
 FILE is a kept log in place of the one at GitHub."""
 import concurrent.futures, itertools, json, os, re, subprocess, sys, time
@@ -36,15 +36,17 @@ def ends(run):
 
 def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
+def whose(job): return "client" if "motion" in job else "dx"  # one with no story: its judge fell, or it broke before its plays
+
 def reds(log, where):
-  """The rows `9 core comes-back.build: why` of check/wall.py. A job that is red with none of them broke before its plays, and that is for dx."""
+  """The rows `9 core comes-back.build: why` of check/wall.py."""
   mine, jobs = {}, {} if log.strip() else {"": []}
   for row in log.splitlines():  # `gh run view --log` puts the job and the step before each row
     job, text = re.match(r"(?:([^\t]+)\t[^\t]+\t(?=\ufeff?\d))?(?:\ufeff?\d\S+Z )?(.*)", row).groups("")
     jobs.setdefault(job, []).append(text)
   for job, rows in jobs.items():
     those = re.findall(r"(?m)^\d ([\w-]+|kits outside) ([\w-]+\.[^:\n]+: .+)$", "\n".join(rows))
-    if not those and (len(jobs) == 1 or any("##[error]" in row for row in rows)): those = [("dx", f"{job}: {row}".removeprefix(": ")) for row in [row for row in rows if re.search(FAULT, row)][-5:] or ["it says no cause"]]
+    if not those and (len(jobs) == 1 or any("##[error]" in row for row in rows)): those = [(whose(job), f"{job}: {row}".removeprefix(": ")) for row in [row for row in rows if re.search(FAULT, row)][-5:] or ["it says no cause"]]
     for who, row in those:
       if row not in mine.setdefault(who, [where]): mine[who].append(row)
   return mine
@@ -70,10 +72,10 @@ def shown(run):
     if job["conclusion"] != "failure": continue
     log = re.sub(r"(?m)^\ufeff?\S+Z ", "", gh("api", f"repos/{REPO}/actions/jobs/{job['databaseId']}/logs")).split("Post job cleanup.")[0]
     who = {row.partition(":")[0]: owner for owner, rows in reds(log, "").items() for row in rows}
-    stories = [one.partition("\n") for one in re.split(r"(?m)^### ", log)[1:]] or [("", "", around(log))]
+    stories = [one.partition("\n") for one in re.split(r"(?m)^### ", log)[1:]] or [(job["name"], "", around(log))]
     for name, _, page in stories:
       stood = page.partition("\n##[group]")[0].strip()[:2500]
-      if name not in seen or not name: print(f"RED {who.get(name, 'dx')} {name or job['name']}, in {job['name']}\n{stood}\n")
+      if name not in seen: print(f"RED {who.get(name) or whose(name)} {name}, in {job['name']}\n{stood}\n")
       seen.add(name)
 
 def chances(most=12):
