@@ -21,14 +21,12 @@ a long one that crosses into a new memory, stands once in the table `text`, by i
 
 | Question | Taken | The strongest other |
 |---|---|---|
-| How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. A judge gave it 90, since it takes each door out of the core. It costs a process for each open ask, of 1.5 to 3.7 MB, and the key does the same work in both. With no key 500 kills doubled 132 words |
+| How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. It costs a process for each open ask, of 1.5 to 3.7 MB, and the key does the same work in both. |
 | Where `ask(to=)` and `say(to=)` stand | In the engine, since `to` is an address, as `@people` is: 85 | The kit says both verbs again: 75. Two forms of one verb |
 | How a fork is made | `cp` clones the file and then its `-wal` while a read holds both still, and each key goes out (`Log::copy`): 88. Its saved memory and how it stood come along, so only one from an earlier row plays the past again | `vacuum into`: 60, since it writes the whole past again. A clone by the system call: 80, with `unsafe` and none on Linux |
 | A log of another version | It is refused by its number with what to do, and stays as it is: 90. Nobody writes code for older logs | A step that brings it up: 40. It is used once, and stays in the code for ever |
-| What `agents()` lists | Those that live, and those that have ended when asked: 85 | All, with a mark: 60. The list of a long session grows for ever in the turns of who reads it |
 
-The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`). Refused: to look at each start which column is missing (45), since an older furb then writes into a log that it does
-not understand.
+The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`; to look which column is missing 45: an older furb then writes into a log that it does not understand).
 
 furb writes over no file that it did not make, and deletes none that it cannot read.
 
@@ -37,7 +35,6 @@ furb writes over no file that it did not make, and deletes none that it cannot r
 | No log, an empty one, or a file of another program | With a second copy of the log it goes on from there, and what stood in the place goes into the folder `damaged<time>` beside it. With none it begins anew, as in the next row | 94. An empty file is a new log (0): a torn one would be, too |
 | A log is gone, and its jobs or its last writes still stand | With no second copy the agent begins anew, past each row that was lost, and reads where what is left of its log lies. A new log is made beside its place and then takes its name, so furb never leaves a half one | 84. Refuse (60): what still holds the past helps nobody. Begin anew at the first row (0): new calls would take the names of old jobs |
 | Something else than a file that furb can make again, such as a snapshot, or a part of one | It gets another name, `<name>.aside1`, and furb makes its own anew | 90. Refuse (55): nothing of the session is lost with it |
-| Something in the place of the socket | It goes once this daemon holds the lock, since nobody else can serve then | To refuse what is no socket and name it had 90, and to delete it 0, so this is a gap |
 
 The log carries `furb` as the `application_id` of SQLite. Each other file that furb keeps for itself has a first line with its kind, version
 and length (90). A snapshot also carries a print of its text (`print` in `crates/furb-agent/src/host.rs`), since a wrong byte in the memory of an agent shows nowhere else (88). Without one (60), an open reads that memory once less.
@@ -95,9 +92,7 @@ The collector of Python cleans up lost programs at any line, and that can start 
 To collect only while code of a program or a kit runs has 88, since the next loop forgets such a copy, and nothing holds it yet.
 
 A program that waits for itself, or in a ring with others, is not refused: the agent is asked again, as at each wait for nothing.
-Refused: `running` leaves out the program that reads it (55), since two programs that do so still wait for each other, and a list that
-hides one of its parts lies to `stop()` and to a count. A stop of a program ends what it awaits too. To end it alone had 90. As asyncio
-has it (35), one stop ended all that it waited for, and the program itself went on.
+Refused: `running` leaves out the program that reads it (55), since two that do so still wait for each other. A stop of a program ends what it awaits too. To end it alone had 90.
 
 ## A new memory
 
@@ -124,7 +119,6 @@ A kill between the two says the call again at the next start, and its key finds 
 copy ever takes itself for its source.
 
 A living agent can take another name (92), and that changes nothing which has the old one: its folder and each key bear its id, which it keeps for ever. So a kill falls before the new name or after it. What people read, and only that, has the name of now. Each older name still finds it, and when several fit, the one that bears it now, that of the same project, then the newest (`named` in `crates/furb-daemon/src/core.rs`).
-Refused: the folder moves too, by a swap with a link (60). It needs a repair for each step that a kill cuts, and each job, save and path that SQLite holds has to follow it.
 
 ## Time
 
@@ -143,7 +137,6 @@ Four rules follow:
   moment has passed, also after the machine slept.
 - The limit of a step is fuel: a count of the instructions that the interpreter ran, never a time (87, against 62 for a clock of the daemon). A
   busy machine then never cuts a good step, the same step ends at the same instruction on each machine, and a test can bound the work of a
-  step by a number. Fuel takes 1.2 times as long as a clock. The log still says
-  that a step was cut, since another version of the engine may count otherwise.
+  step by a number. The log still says that a step was cut, since another engine may count otherwise.
 
 The price: time stands still inside a step. A program that times a loop of its own reads zero, and it measures with a command instead.

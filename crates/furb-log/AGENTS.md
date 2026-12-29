@@ -8,7 +8,6 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 - After a kill a start can read a commit that no disk has, so nothing may act on one that was made with no sync.
 - A checkpoint is a sync too, and SQLite makes it within a commit. So it holds the step of that one session on its thread. On a loop for all it belongs on another thread, with `wal_autocheckpoint = 0`.
 - On macOS only `F_FULLFSYNC` reaches the disk: `File::sync_all` uses it, and SQLite with `pragma fullfsync = on`.
-- What a start asks of each session stands in the index of the home (`stands`, `opens` in `crates/furb-daemon/src/site.rs`), so a start opens only the log of one that was at work (92; the last row of a log as its mark 30, since only an open tells it).
 - What an open does, each start does for each agent: `max(at)` beside `max(row)` read the whole log, and a `pragma user_version` with the value that stands costs a full sync.
 - The files of a job are not synced, so a command has no safety from a loss of power.
 
@@ -50,4 +49,3 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 - A command that the spare holds as open, with no folder, ends as one of which nobody knows whether it ran (85; to run it 10). Each program ends there too (90; to let it go on 10: one that slept, or waited for the end of a start, did all that followed a second time).
 - What a person says is kept by his face until the receipt says that the log holds it, and is said again after a cut. A file beside the log for his words had 88 while no face did so, and nothing 30.
 - A removed session gets a name that ends with `.gone` in one step, and goes into the trash of the system from there, also after a kill (90). Its words stand in the index too, and in `index-wal` when their row is gone: `secure_delete` and a checkpoint that cuts that file take them away. It is a move below HOME, as `~/.Trash`, which macOS allows also to a program that may not list it, or with a note beside it as freedesktop.org says (88; the crate `trash` 40: fifteen crates of Windows in the lock, and it asks the system and not HOME, so each play laid its sessions into the trash of the person).
-- Refused: a file of lines (58), with no transaction and no key.
