@@ -1,6 +1,6 @@
 # A part words nothing itself: that comes from the functions that draw it in a terminal.
 
-app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: its last draft. saw: where his hand stood. told: drafts that it can have seen, by a turn of this window alone. seen: the one under its last, wrote. goes: where furb brought him, counted. asked: rows for the next session
+app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: its last draft. saw: where his hand stood. told: drafts that it can have seen. seen: the one under its last, wrote. goes: where furb brought him, counted. asked: rows for the next session
 stands_by = state("stands_by", away="")  # the view that stands beside the talk, also while he writes in the talk
 
 def stands_as(s):

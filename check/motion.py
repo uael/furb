@@ -1,10 +1,10 @@
 """What moves in the window, by each frame that the program drew: between two good images a block can jump.
 
-uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py [--control] [SCENARIO ..]    streams, resizes, wheels, hovers, reads, ends. With --control each sees the fault that is planted for it
+uv run -q --no-project -p 3.14 --with pyte python -B check/motion.py [--control] [SCENARIO ..]    streams, resizes, wheels, hovers, reads, ends. With --control each sees its planted fault
 
-  jump   rows of text that change their place, where the scenario lets none move that way
+  jump   rows of text that move where the scenario lets none
   flash  cells that change and come back within 0.3 s with no key between
-  late   the time from a key, a turn of the wheel, a move of the pointer or a new size to the frame that shows it"""
+  late   the time from an input to the frame that shows it"""
 import collections, concurrent.futures, contextlib, copy, itertools, os, pathlib, random, re, sys, tempfile, time, types
 import play
 

@@ -200,7 +200,7 @@ def hours_of(row_):
 put_away = {}  # each session as this window began, ended ones too: their cost stays in the sum
 @on("view")
 def knows_costs(id):
-  if not put_away: send("sessions", then=lambda got, why: put_away.update({each["id"]: each for each in got or []}), folder=None, ended=True)
+  if not put_away: send("sessions", then=lambda got, _: put_away.update({each["id"]: each for each in got or []}), folder=None, ended=True)
 def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
   s, own = view.talk.state, view.talk.state.get("project")
@@ -224,7 +224,7 @@ ROWS, MOST = 60, 40  # a long part alone is cut into pieces of so many rows, and
 class Context(Page):
   """What the model reads: all of it, one kind or one part. What he sends below it brings the talk back."""
   writes, finds = True, False  # finds: what he types is what he seeks here
-  kind, sought, part, at, hid, low, came, past, whole = "", "", None, 0, 0, False, (), 0, False  # whole: all texts, no side. past: where the past that he reads ended, 0 for now. at: the top item, hid: its rows above the screen. low: at the end. came: from where he opened a part
+  kind, sought, part, at, hid, low, came, past, whole = "", "", None, 0, 0, False, (), 0, False  # whole: all texts, no side. past: where the past that he reads ended, 0 for now. at: the top item, hid: its rows above. low: at the end. came: from where he opened a part
   def those(self):
     all_ = parts_read()
     if self.part is not None and self.part < len(all_): return [p for p in all_ if p.at == self.part or p.kind in FILED and (p.kind, p.title) == (all_[self.part].kind, all_[self.part].title)]
@@ -304,7 +304,7 @@ class Context(Page):
     """Down by so many rows, to the last one at most, where it stays while more text comes in."""
     if rows: self.low = rows >= 1 << 20  # of an empty page too
     if not getattr(self, "shown", None): return
-    last, high = len(self.shown) - 1, lambda n, _=0: self.tall(n) or tall(self.shown[n][1](), me.width)  # one that no frame showed is measured
+    last, high = len(self.shown) - 1, lambda n, _=0: self.tall(n) or tall(self.shown[n][1](), me.width)  # what no frame showed is measured
     if self.low: self.at, self.hid, rows = last, high(last), 0
     if rows <= -1 << 20: self.at = self.hid = rows = 0
     self.at, hid = walks(self.at, self.hid + rows, last, high, me.room - 1)

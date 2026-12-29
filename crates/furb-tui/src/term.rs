@@ -544,7 +544,7 @@ fn moused(words: &str, last: u8) -> Input<'static> {
   Input { what, text: "", at: (x.saturating_sub(1), y.saturating_sub(1)) }
 }
 
-/// What the terminal answers of itself, up to its end mark: the color of the paper, that it knows the status of a program, and its name, which says whether it draws images.
+/// What the terminal answers of itself, up to its end mark: its paper, that it knows the status of a program, and its name, which says whether it draws images.
 fn told<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
   let bell = bytes.iter().position(|byte| *byte == 7).map(|at| (at, at + 1));
   let mark = bytes.windows(2).skip(1).position(|two| two == b"\x1b\\").map(|at| (at + 1, at + 3));

@@ -34,7 +34,7 @@ const SPEED: f64 = 20.0;
 const ROUND: f64 = 2.4;
 const STAYS: f64 = 3.0 * ROUND;
 const REACH: f64 = 14.0;
-/// How much brighter or darker a cell gets in a second at most, so that a word that comes or goes lets no other one flash.
+/// How much brighter or darker a cell gets in a second at most, so no word flashes as another comes or goes.
 const CHANGE: f64 = 7.5;
 /// How much of it a word has at most while it is elsewhere.
 const QUIET: f64 = 0.3;
@@ -114,7 +114,7 @@ struct Run {
   lit: Vec<(u32, f64)>,
 }
 
-/// The one light of all words that glow: its place on their path, the length of that, 1 on the way down it or -1, and the moment of the last picture.
+/// The one light of all words that glow: its place on their path, the length of that, 1 down it or -1, and the moment of the last picture.
 #[derive(Clone, Copy, Default)]
 struct Light {
   at: f64,
@@ -193,7 +193,7 @@ fn soft(far: f64) -> f64 {
 }
 
 /// How bright, from 0 to 1, the light makes a cell so many columns down the path from its middle, at a speed from -1 to 1. Its six forms
-/// follow each other, each through the end of the one before, so nothing jumps. The swells read the column of the cell and one clock.
+/// follow each other, each through the end of the one before, so nothing jumps.
 fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
   let (swell, two) = (|turns: f64| (turns * TAU).sin(), |one: f64, two: f64| 1.0 - (1.0 - one) * (1.0 - two));
   let (round, part, near, body) = (time / ROUND, column / 12.0, 3.6 + 1.8 * speed.abs(), soft(far.abs() / REACH));
@@ -211,7 +211,7 @@ fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
   forms.iter().zip(0..).map(|(form, nth)| form * share(nth)).sum()
 }
 
-/// A color on its way to another one, `part` of 1 at the nearest step, so that a cell keeps its color through several pictures.
+/// A color on its way to another one, `part` of 1 at the nearest step, so a cell keeps it through several pictures.
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "what lies between two bytes is a byte")]
 pub(super) fn mix(from: u32, to: u32, part: f64, shades: f64) -> u32 {
   let part = (part * shades).round() / shades;
@@ -283,7 +283,7 @@ fn item(key: &str) -> u64 {
   hash.finish() | 1
 }
 
-/// What a row says, as one number, whatever its colors are, and 0 with no letter, since empty rows and bars are alike in all texts.
+/// What a row says, as one number, whatever its colors, and 0 with no letter, since empty rows and bars are alike in all texts.
 fn said(line: &[Cell]) -> u64 {
   let letters = line.iter().map(|cell| cell.glyph).filter(|sign| char::from_u32(*sign).is_some_and(char::is_alphanumeric));
   letters.fold(0, |all, sign| (all ^ u64::from(sign)).wrapping_mul(0x0100_0000_01b3).rotate_left(23))
@@ -788,7 +788,7 @@ impl<'a> Frame<'_, 'a> {
       lines = self.fit(lines, most, opts.get("from").size(), opts.get("tail").yes());
     }
     if !named.is_empty() {
-      self.laid.extend([(named, whole), (text!(self.arena, "{named} high"), lines.len())]); // what it has, and what is seen of it
+      self.laid.extend([(named, whole), (text!(self.arena, "{named} high"), lines.len())]); // what it has, and what is seen
     }
     Self::beside(&mut lines, (&before, &after), inner);
     let (fill, on, stands) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()), opts.get("fill").text().starts_with("mark"));
@@ -902,7 +902,7 @@ impl<'a> Frame<'_, 'a> {
     rows
   }
 
-  /// Widgets in a column. A feed and each that grows share what the others leave. The tallest gives rows first, never the one with the caret.
+  /// Widgets in a column. A feed and each that grows share what the others leave. The tallest gives first, never the one with the caret.
   fn column(&mut self, nodes: &'a [Tree<'a>], wide: usize, high: Option<usize>) -> Rows<'a> {
     let grows = |node: &Tree<'a>| high.is_some() && (node.at(0).text() == "f" || node.at(1).get("grow").yes());
     let mut made = self.list();
@@ -1297,7 +1297,7 @@ mod tests {
     assert!(was[0] != now[0] && was[1..] == now[1..]);
   }
 
-  /// An image went away under the pointer, since the light took the number from its cells, and the bar of a box stood in a black cell on a page with a picture behind it.
+  /// An image went away under the pointer, as the light took the number from its cells, and the bar of a box stood black before a picture.
   #[test]
   fn a_pointer_lights_words_alone_and_a_sign_with_no_ground_stands_on_the_page() {
     let mut painter = Painter { theme: HashMap::from([("over".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };

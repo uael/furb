@@ -1,6 +1,6 @@
-"""No regular expression of the window runs on for ever. One whose parts can take a sign in two ways tries each once a text does not end.
+"""No regular expression of the window runs on for ever, as one whose parts can take a sign in two ways.
 
-uv run -q --no-project -p 3.14 python -B check/patterns.py [FILE ..]    those of the widgets, of the colors of each language and of each kits/*/window.py, or those of these files
+uv run -q --no-project -p 3.14 python -B check/patterns.py [FILE ..]    those of the widgets, of each language and of each kit, or of these files
 
 Each is played, with and without re.S, on texts that begin a string, a list or a table and never end it. The control is the pattern that did it."""
 import ast, concurrent.futures, multiprocessing, pathlib, re, signal, sys, warnings

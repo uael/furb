@@ -916,7 +916,7 @@ open
 send Write it
 see x12
 gone first_one
-press above
+press lines
 see first_one
 see Written'''
 words-come = '''client window 1 | A long answer that a program builds first and says at its end comes as the words that it is, with no code and no marks, and stands as the answer once it is said
@@ -2962,21 +2962,21 @@ open 100x40
 type Look at @plan
 see docs/plan.md
 key tab
-paste one\ntwo\nthree\nfour\nfive\nsix\nseven
-see 7 lines
+paste one\n2\n3\n4\n5\n6\n7\n8\n9\nten
+see 10 lines
 wait
 point docs/plan.md
 see docs/plan.md   click to open it
-point 7 lines
+point 10 lines
 see one   click to turn it back into text
 menu docs/plan.md
 see Copy its path
 press Remove it
 gone docs/plan.md
 wait
-press 7 lines
-see three
-see five'''
+press 10 lines
+see ten
+press Python'''
 opens-beside = '''client window 4 | A press on a link or a file says that it opens beside the window, and a bare name opens the one file deeper that has it. What is not there, and an address that nothing here opens, say so, and that address is copied
 file notes.md Hello\n
 file one/door.rs a
@@ -6798,7 +6798,7 @@ key back
 see Waiting for judge
 $LETS
 see They say The red one and It is safe
-see asked 2 agents, ran a loop
+see Asked 2 agents, ran a loop
 see ✓ scout The red one
 gone working
 # The side says of each what it is, and the second button what he can do with it

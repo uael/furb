@@ -56,7 +56,7 @@ class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted(near(rooted()))
   def rows(self):
-    """Who waits for him, this project by day, his groups, the other projects, each with the pinned, what works, then the newest."""
+    """Who waits for him, this project by day, his groups, other projects, each with the pinned, what works, then the newest."""
     all_, places, made = [s for s in every_session() if s["id"] != view.id or not fresh()], {}, []
     own, groups = in_view().get("project"), me.notes.get("groups") or {}
     chosen = [s for s in all_ if s["id"] in self.chosen]
@@ -119,7 +119,7 @@ class Projects(Sheet):
     tops = {}
     for s in every_session(): tops.setdefault(top_of(s), []).append(s["last"])
     row_ = lambda top, says, **o: item(top, top_words(top, "bold" if top == me.folder else ""), (says, "faint"), [("enter", "start there", lambda: begins_in(top))], **o)
-    made = [row_(top, f"{many(len(those), 'session')}  {clock(max(those))}") for top, those in sorted(tops.items(), key=lambda t: -max(t[1]))]
+    made = [row_(top, f"{many(len(ends), 'session')}  {clock(max(ends))}") for top, ends in sorted(tops.items(), key=lambda t: -max(t[1]))]
     near_ = "" if self.sought[:1] in "/~." else rooted().rpartition("/")[0] + "/"  # a name means a folder beside this one
     typed_ = [path[:-1].replace("~", me.home, 1) for path in given("paths", word=near_ + self.sought, folders=True) or []] if self.sought else []
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]

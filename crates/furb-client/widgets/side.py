@@ -44,7 +44,7 @@ def _(*_):
   at = (in_view().get("said") or {}).get("at", 0)
   if looks() and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
 def now_of(s):
-  """How a session stands and since when. What he sent counts before furb answers. How long a call ran leaves out its pauses."""
+  """How a session stands and since when. What he sent counts before furb answers. The time of a call leaves out its pauses."""
   how, at, began, t = s.get("does", "rests"), s.get("since") or me.now, s.get("began") or s.get("since") or me.now, talks.get(s.get("id"))
   if s.get("id") == view.id and how not in ("ended", "opens"):
     held_ = held_of(s)

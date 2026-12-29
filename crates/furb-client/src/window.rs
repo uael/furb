@@ -30,7 +30,7 @@ const CALM: f64 = 30.0;
 /// What the widgets keep before the name of the kit whose code runs now, which zeros fill up to so many bytes: `runs` in window.py.
 const RUNS: &[u8] = b"\x01kit\x02";
 const NAMED: usize = 64;
-/// In `HANDED` for a furb that a window tries first: that one draws its first page for nobody, and its end says whether it can.
+/// In `HANDED` for a furb that a window tries first: it draws a page for nobody, and its end says whether it can.
 const TRIES: &str = "tries";
 /// So many snapshots of widgets stay, those that were used last. Each is some 25 MB.
 const SNAPSHOTS: usize = 3;
@@ -91,7 +91,7 @@ struct Window<'a> {
   room: Room,
   clock: Option<f64>,
   next: Events,
-  /// How many sandboxes failed, how many of them one soon after the other by no fault of a kit, and when the last of these did.
+  /// How many sandboxes failed, how many of them soon after another by no fault of a kit, and when the last of these did.
   cuts: u32,
   faults: u32,
   failed: f64,
@@ -162,7 +162,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     return sandbox.hear(now(), 1, open.to_string().as_bytes()).map(drop).map_err(|(Stopped::Cut(why) | Stopped::Raised(why))| Fault(why));
   }
   if let Some((_, left)) = handed() {
-    // They stay children of this process, dead until waited for, as does the daemon if this window began it. A wait for no child ends at once.
+    // They stay children of this process, dead until waited for, as does the daemon if this window began it. A wait for none ends at once.
     let serves = fs::read(place.home.lock()).ok().and_then(|says| Pid::from_raw(i32::from_le_bytes(*says.first_chunk()?)));
     while wait(WaitOptions::NOHANG).is_ok_and(|one| one.is_some()) {}
     for id in left.into_iter().chain(serves) {
