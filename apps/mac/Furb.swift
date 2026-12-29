@@ -1,6 +1,6 @@
 import AppKit
 
-/// `furb page` beside the window: lines of JSON both ways, read on a thread of their own, so a long one never holds up a frame.
+/// `furb page` beside the window: lines of JSON both ways, read on a thread of their own, so a long one holds up no frame.
 nonisolated final class Furb: @unchecked Sendable {
   private let program = Process(), into = Pipe(), from = Pipe(), wrong = Pipe(), says = DispatchQueue(label: "furb says")
   static var path: String { ProcessInfo.processInfo.environment["FURB"] ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".local/bin/furb").path }

@@ -245,5 +245,5 @@ jobs:
       - run: cargo build -p furb
       - run: |
           ! grep -q 'busy\\": true' "$GITHUB_EVENT_PATH" || for n in 1 2 3; do yes > /dev/null & done  # where a new play that holds by chance falls
-          python3 -B apps/mac/tests/play.py
+          python3 -B release/make.py app app -Onone -D TRY && python3 -B apps/mac/tests/play.py app
       - *keeps

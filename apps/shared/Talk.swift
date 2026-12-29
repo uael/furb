@@ -97,7 +97,7 @@ struct Ask: View {
   private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [CGSize] = [], rest: Task<Void, Never>?, hears: [NSKeyValueObservation] = []
   private weak var ground: Ground.Plain?
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
-  /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, and its part below.
+  /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, and its end from the top of the page.
   private var said = "", asked = 0, stood: [String: (key: String, off: CGFloat)] = [:]
   /// The rows as he read the end, in each session.
   private var newest: [String: [String]] = [:]
@@ -140,7 +140,7 @@ struct Ask: View {
       if led.how == "hit", let shows = page.shows { return shows() }
       guard let at = row(led.key) else { return false }
       let had = stood[page.head.id]
-      view.moves(0, led.how == "end" ? at.maxY - view.sight.maxY - (had?.key == led.key ? had!.off : 0) : at.minY - view.sight.minY - 24)
+      view.moves(0, led.how == "end" ? at.maxY - (had?.key == led.key ? view.sight.minY + had!.off : view.sight.maxY) : at.minY - view.sight.minY - 24)
     } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
     return true
   }
@@ -173,7 +173,7 @@ struct Ask: View {
         let had = Set(newest[id] ?? rows)
         page.below = rows.drop { !had.contains($0) }.contains { !had.contains($0) }
       }
-      stood[id] = (last, row(last)!.maxY - view.sight.maxY)
+      stood[id] = (last, row(last)!.maxY - view.sight.minY)
       if said != "\(follows) \(last)" { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last) }
     }
   }

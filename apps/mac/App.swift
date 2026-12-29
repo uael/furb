@@ -31,7 +31,7 @@ struct Opened: View {
     if let place = those.first?[1] ?? stood.place { stood.place = nil; DispatchQueue.main.async { page.window?.setFrame(from: place) } }
   }
   private func opens() {
-    // One that never came, such as a session that is gone, opens as the last one in which somebody spoke.
+    // One that never came, as a session that is gone, opens as the last one in which somebody spoke.
     let one = Furb(page.ended != nil && page.head.id.isEmpty ? "" : stood.session) { [page] acts in
       for act in acts { page.hears(act); if case .form = act { Stays.renews(page) } }
     }
@@ -43,7 +43,7 @@ struct Opened: View {
     page.opened = { stood.session = $0; UserDefaults.standard.set($0, forKey: "last") }
   }
 }
-/// What holds for all windows: the notices of the Mac, and the keys and buttons that are of no part of one.
+/// What holds for all windows: the notices of the Mac, and keys and buttons that are of no part of one.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
   /// What needs no notice any more.
   private static var told: Set<String> = []
@@ -82,7 +82,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     NSApp.activate()
     if let page = Page.all.allObjects.first(where: { $0.head.id == id }) { page.window?.makeKeyAndOrderFront(nil) } else { Page.front?.window?.makeKeyAndOrderFront(nil); Page.front?.says("click", "near \(id)") }
   }
-  /// A newer app stands in the place of this one. A window takes the newer furb once nobody uses it, and with the last of them the app begins anew.
+  /// A newer app stands in the place of this one. A window takes the newer furb once nobody uses it, and with the last one the app begins anew.
   private static let file = number(), took = NSHashTable<Page>.weakObjects()
   private static func number() -> Int? { (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath!))?[.systemFileNumber] as? Int }
   static func renews(_ page: Page) {

@@ -11,7 +11,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
   func resetSpringLoading() {}
   func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions, for: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any], using: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
 }
-/// Only for a try: windows that look as the one in use and stand behind all others. Each line of the file TRY_DOES is done, and says what it did.
+/// Only for a try: windows that look in use and stand behind all others. Each line of TRY_DOES is done, and says what it did.
 @MainActor enum Posed {
   /// The first press on a window that is not in front only brings it there, unless what stands under it takes that one too.
   static func firsts(_ at: NSPoint, _ window: NSWindow) {
@@ -95,9 +95,9 @@ private final class Dragged: NSObject, NSDraggingInfo {
         print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)
         under?.concludeDragOperation(info)
       case "tells": while told().count < 2 { try? await Task.sleep(for: .milliseconds(50)) }; print(told().joined(separator: "\n"))
-      case "until":
+      case "until", "gone":
         let ends = Date().addingTimeInterval(20)
-        while !told().contains(where: { $0.contains(rest) }) { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); exit(3) }; try? await Task.sleep(for: .milliseconds(50)) }
+        while told().contains(where: { $0.contains(rest) }) == (word == "gone") { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); exit(3) }; try? await Task.sleep(for: .milliseconds(50)) }
       case "marks": (window.firstResponder as? NSTextView)?.setMarkedText(rest, selectedRange: NSRange(location: rest.utf16.count, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
       case "puts": puts(rest)
       case "strikes": withObservationTracking { _ = Page.front!.draft } onChange: { RunLoop.main.perform { MainActor.assumeIsolated { puts(rest) } } }  // before it is drawn

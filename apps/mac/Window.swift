@@ -14,7 +14,7 @@ struct SessionWindow: View {
         .toolbar { ToolbarItem { Button("New session", systemImage: "square.and.pencil") { page.says("click", "orders /new") }.help("New session  ⌘N") } }
     } detail: {
       GeometryReader { room in
-        // Where both do not fit beside each other, the talk waits until he closes the other. An inspector would keep its old width for it.
+        // Where both do not fit, the talk waits until he closes the other. An inspector would keep its old width for it.
         let alone = room.size.width < 740, wide = min(max(pane, 340), max(room.size.width - 400, 340))
         HStack(spacing: 0) {
           if page.pane == nil || !alone { Group { if let instead { Instead(over: instead) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).id(finds.id).padding(.horizontal, 20).padding(.top, 10) } } }
@@ -152,7 +152,7 @@ struct Instead: View {
       .safeAreaBar(edge: .bottom) { Keys(over: over) }
   }
 }
-/// What stands beside the talk, such as what changed or a file.
+/// What stands beside the talk, as what changed or a file.
 struct Pane: View {
   let over: Over
   @Environment(Page.self) private var page
@@ -274,7 +274,7 @@ struct Panel: View {
           .onKeyPress(.upArrow) { page.says("key", "up"); return .handled }.onKeyPress(.downArrow) { page.says("key", "down"); return .handled }.onKeyPress(.tab) { page.says("key", "tab"); return .handled }
         Divider()
         if let those = over.field?.those, !those.isEmpty { choices(those) }
-        // It keeps its height while he seeks, so what stands below the rows stays under his hand.
+        // It keeps its height while he seeks, so what stands below stays under his hand.
         Group { if all.isEmpty { Text(over.empty.capital).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity) } else { rows(all) } }
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
         Keys(over: over).pad(14, 9)

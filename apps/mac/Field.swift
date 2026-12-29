@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Where he writes: a text field of the system. It tells furb each change, and takes what furb makes of it, such as a completed name.
+/// Where he writes, a field of the system. It tells furb each change, and takes what furb makes of it, such as a completed name.
 struct Field: NSViewRepresentable {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters

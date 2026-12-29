@@ -32,7 +32,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
   var room: NSTextContainer { textContainer! }
   var signs: NSTextStorage { textStorage! }
   var gutter: Gutter? { didSet { textContainer!.widthTracksTextView = gutter == nil; sizes = [:]; fits(); needsDisplay = true } }
-  /// Where each line begins, the one under the mouse, and those over which he draws at their numbers.
+  /// Where each line begins, the one under the mouse, and those over which he draws at the numbers.
   var begins = [0], over: Int?, from: Int?, picks: ClosedRange<Int>?
   private var beside: CGFloat { (gutter?.wide ?? 0) + (gutter?.trail ?? 0) }
   convenience init(_ page: Page) {
@@ -46,7 +46,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
   }
   func sets(_ words: NSAttributedString) { signs.setAttributedString(words); sizes = [:]; needsDisplay = true }
   override var textContainerOrigin: NSPoint { NSPoint(x: gutter?.wide ?? 0, y: 0) }
-  /// Another size needs all of it drawn anew: what was drawn before it stood in the old one.
+  /// Another size needs all drawn anew: what was there stood in the old one.
   override func setFrameSize(_ size: NSSize) { let was = frame.size; super.setFrameSize(size); if size != was { fits(); needsDisplay = true } }
   private func fits() { if gutter != nil, frame.width > beside { textContainer!.size = NSSize(width: frame.width - beside, height: .greatestFiniteMagnitude) } }
   func needs(_ wide: CGFloat) -> CGSize {
