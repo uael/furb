@@ -3367,13 +3367,24 @@ wait 3
 holds for one in $(ls ../h/sessions ../h/spares | grep -E '^[0-9a-f]{16}$'); do test -n "$(sqlite3 ../h/index "select id from session where id = '$one'")" || exit 1; done
 holds test $(sqlite3 ../h/index "select count(*) from session") = 1
 gone/0 second copy'''
-rename = '''engine window 5 | /rename gives a session a name that stands through each restart, and none made by itself takes its place
+rename = '''engine window 9 | A further session of a folder has a name by the first words that name some work, the first one stays main, and a name that he gives by /rename stays
 open
 see What
+send Hello
+see heard: Hello
+key ctrl+n
+wait 1
+model if unnamed(): rename("Mend the shed")\nsay("I look")
+type The shed leaks
+key enter
+see Mend the shed
 send /rename blue moon
 see to blue moon
+model if unnamed(): rename("Mend it all")\nsay("Still blue")
+send Go on
+see Still blue
 kill daemon
-holds furb sessions | grep "blue moon"'''
+holds test $(furb sessions | grep -cE "^(main|blue moon) ") = 2'''
 no-folder = '''core real 7 | A session begun with no folder has a place of its own for its files, and he can open it
 $ furb begin loose --no-folder && furb run loose@no-folder "await write('a.txt', 'kept')" && furb restart; furb sessions --json > ../all; python3 -c "import json; [print('it works in', one['folder'], 'and its project is', one['top']) for one in json.load(open('../all')) if one['name'] == 'loose']"
 see /no-folder and its project is

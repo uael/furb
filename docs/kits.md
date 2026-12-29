@@ -15,7 +15,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Providers | Connects furb to your models. Use your ChatGPT plan, OpenRouter, any OpenAI-compatible API, or Ollama, LM Studio and llama.cpp on this machine. Other kits can add more. |
 | Skills | Finds the skills of your project, home folder and plugins. The agent turns one on when a task needs it. |
 | Rules | Gives the agent the rules in AGENTS.md and CLAUDE.md. It also tells the agent when a file that it has read changes. |
-| Agents | Lets an agent start others that work at the same time. Each has a session that you can open. |
+| Agents | Lets an agent start others that work at the same time, each in a session that you can open. A new session gets its name from what you ask for there. |
 | Questions | Asks you on a card when an agent needs your decision. Each answer has a score. If one is clearly the best, the agent takes it, and /decisions lets you change that. |
 | Compact | Shortens the context when it gets too long. The agent itself chooses what to keep. |
 | Images | Lets the agent see your screenshots, photos and drawings. |
@@ -75,7 +75,6 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Kit | What it does |
 | --- | --- |
 | [Themes](https://github.com/uael/furb-theme) | Changes the colors of the window. Choose a theme with /theme, or make one of your own. |
-| [Naming](https://github.com/uael/furb-naming) | Names a new session after the work that you ask for. A name that you give stays. |
 | [Logos](https://github.com/uael/furb-logos) | Shows each project's own logo in the list of sessions. |
 
 ## Make your own

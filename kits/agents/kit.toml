@@ -1,5 +1,5 @@
 title = "Agents"
-about = "Lets an agent start others that work at the same time. Each has a session that you can open."
+about = "Lets an agent start others that work at the same time, each in a session that you can open. A new session gets its name from what you ask for there."
 shown = true
 
 [settings.most]

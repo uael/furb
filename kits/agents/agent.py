@@ -1,7 +1,7 @@
 """agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person wants it: rename(name), await recap("2h"), and await pause_others() until pause_others(False)."""
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 FIRST = {"machine": lambda: _machine(), "known_models": lambda: models()}
-vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "paused": []} | vars(me))
+vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": []} | vars(me))
 
 def _furb(do, who="", **words):
   a = call("furb", {"do": do, "in": who, **words})
@@ -20,9 +20,9 @@ _new = []  # those that just begin, which no list has yet
 
 async def start_agent(name, model="", first="", copy=False):
   """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. It stays until retire(name)."""
-  if len(me.began + _new) >= settings["most"]:
-    me.began = [*dict.fromkeys(one["name"] for one in await _furb("sessions") if one["name"] in me.began)]
-  if len(me.began + _new) >= settings["most"] or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin here. Ask or retire one of {me.began}, or do it yourself")
+  full = lambda: len(me.began + _new) >= settings["most"]
+  if full(): me.began = [*dict.fromkeys(one["name"] for one in await _furb("sessions") if one["name"] in me.began)]
+  if full() or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin here. Ask or retire one of {me.began}, or do it yourself")
   _new.append(name)
   try: got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)
   finally: _new.remove(name)
@@ -63,6 +63,8 @@ async def agents(find=""):
   rows = await _furb("sessions", **({"ended": True} if find else {"folder": me.cwd}))
   return _told(one for one in rows if all(word in json.dumps(one).lower() for word in find.lower().split())) or "None"
 
+def unnamed(): return re.fullmatch(r"main\d+", me.name) and not me.by
+
 def rename(name: "title"):
   return _furb("name", name=name)
 
@@ -92,7 +94,9 @@ async def btw(question: str):
 
 @on("say")
 def _held(who, text, *wants):
-  if who[0] == "@": me.wish = text
+  if who[0] == "@":
+    me.wish, me.spoke = text, me.spoke + 1
+    if unnamed() and me.spoke in (1, 4, 12): tell("agents", 'This session has no name yet. Once its person names some work, begin your program with `if unnamed(): rename("Repair the tracker login")`: two to four words for what he wants, in his language. A greeting or a test names no work.')
   elif wants: _waits(who)
 
 _said = set()

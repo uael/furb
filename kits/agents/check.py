@@ -126,13 +126,19 @@ def copied(w):
   w.settle()
   assert not w.furb.did("end")
 
+def named(w):
+  """A further session of a folder hears that it has no name at the first and the fourth words of its person. main and one that an agent began never do"""
+  assert "no name yet" not in w.go("me.name, me.spoke = 'main2', 0")
+  assert ["no name yet" in w.go(one) for one in [*["@Hello"] * 4, "me.spoke, me.by = 0, 'main'", "@Hello"]] == [True, False, False, True, False, False]
+
 prove("kits/agents", {
+  named: [("me.spoke in (1, 4, 12)", "True"), (" and not me.by", ""), ("main\\d+", "main\\d*")],
   waits: [('kind in ("pause", "stop")', 'kind == "pause"'), ('if "" in held else', 'if "" not in held else')],
   others: [(' if on or one["id"] in me.paused', ""), ('one["id"] != own', "1")],
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("itertools.islice(those, 3)", "those"),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  bounds: [('+ _new) >= settings["most"] or', ') >= settings["most"] or'), (' if one["name"] in me.began', "")],
+  bounds: [("me.began + _new)", "me.began)"), (' if one["name"] in me.began', "")],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by")],
   pauses: ("and not name:", "and name:"),
   seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],
