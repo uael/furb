@@ -10,9 +10,9 @@
 
 </div>
 
-furb is a coding agent. Every reply from the model is a Python program, and furb starts running it while the model is still writing. In the recording it fixes a flaky test in 29 seconds: two short replies read the files, one changed and tested the code, and one told the result. The test failed in 22 of 50 runs before, and in none after.
+furb is a coding agent. Every reply from the model is a Python program, and furb starts running it while the model is still writing. In the recording it fixes a flaky test in 29 seconds: two replies read the files, a third fixed and tested the code, and a fourth told the result. The test failed with 22 of 50 hash seeds before, and with none after.
 
-On ten tasks, with one try each, it solved as many as Claude Code and Codex and one fewer than Pi, and cost 11 to 43% less at list price. [How we measured](#numbers)
+In our test of ten tasks, with one try each, it solved as many as Claude Code and Codex and one fewer than Pi, and cost 11 to 43% less at list price. [How we measured](#numbers)
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb fixes a test that fails now and then, adds a row with the test results to its own window, and changes a price limit: the row turns red, then green."></picture>
 
@@ -27,7 +27,7 @@ On ten tasks, with one try each, it solved as many as Claude Code and Codex and 
 curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
-To try it in a container, run this in a fresh clone with no secrets in it. furb can change that folder and use the network, and it can't read your other files. Your sign-in is gone when you leave, unless you [keep the container](docs/start.md#run-it-in-a-container).
+To try it in a container, run this in a fresh clone with no secrets in it. furb can change that folder and use the network, and it can't read your other files. `/demo` shows it at work without an account. Your sign-in is gone when you leave, unless you [keep the container](docs/start.md#run-it-in-a-container).
 
 ```sh
 docker run --rm -it -u "$(id -u)" -e HOME=/tmp \
@@ -40,7 +40,7 @@ The install line works on Macs with Apple silicon, on Linux, and on Windows with
 
 To uninstall, end the same line with `sh -s -- --remove`. That keeps your sessions and settings in `~/.furb`. For a particular version, take the script from [its release](https://github.com/uael/furb/releases).
 
-`/demo` shows furb at work without an account. Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any OpenAI-compatible API. Local models from Ollama, LM Studio and llama.cpp are already listed there. Claude needs an extension, which furb calls a kit, and [it's unclear whether Anthropic's terms allow that with a subscription](#claude).
+Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any OpenAI-compatible API. Local models from Ollama, LM Studio and llama.cpp are already listed there. Claude needs an extension, which furb calls a kit, and [it's unclear whether Anthropic's terms allow that with a subscription](#claude).
 
 ## What a reply looks like
 
@@ -59,7 +59,7 @@ print("failing seeds of 50, before:", before.strip(), "after:", after.strip())
 
 The first 50 runs had begun while Sonnet was still writing the fix. The test failed in 22 of them, and in none of the 50 after it. The reply took 11.5 seconds, and Sonnet read both results before the next one.
 
-A model with tool calls can send several at once, or put several steps into one shell script. But to act on what another tool returns, such as a second agent that reviews the change, it needs a new reply. In furb the program starts that agent with `consult`, gets its answer as a Python value and can act on it at once. The model reads what gets printed. Variables and functions are saved, so a later reply can use them, even after a restart.
+A model with tool calls can send several at once, or put several steps into one shell script. But to act on what another tool returns, such as a second agent that reviews the change, it needs a new reply. In furb the program starts that agent with `consult`, gets its answer as a Python value and can act on it at once. Variables and functions are saved, so a later reply can use them, even after a restart.
 
 ## How it differs from Pi, Claude Code and code modes
 
@@ -79,7 +79,7 @@ If you depend on hooks, or you're on Windows without WSL, Claude Code is the bet
 
 <picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uael/furb-bench/56eecd4/measured-narrow-dark.svg"><source media="(max-width: 767px)" srcset="https://raw.githubusercontent.com/uael/furb-bench/56eecd4/measured-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uael/furb-bench/56eecd4/measured-dark.svg"><img src="https://raw.githubusercontent.com/uael/furb-bench/56eecd4/measured.svg" alt="Claude Sonnet 5.6: furb solved 8 of 10 for $0.48 and 11 replies, Claude Code solved 8 of 10 for $0.74 and 11 replies, Pi solved 9 of 10 for $0.54 and 9 replies. Claude Opus 5.6: furb solved 7 of 10 for $1.16 and 8 replies, Claude Code solved 7 of 10 for $1.70 and 10 replies, Pi solved 8 of 10 for $1.31 and 8 replies. GPT-6.3 Astra: furb solved 8 of 10 for $0.88 and 27 replies, Codex solved 8 of 10 for $1.55 and 43 replies."></picture>
 
-These are averages over ten feature requests from [DeepSWE](https://github.com/datacurve-ai/deep-swe), each in a different open source repository, solved or not. The runs used subscriptions, so costs are worked out from list prices. Every agent had one try per task at medium effort, and hidden tests decided whether a task was solved. We chose the tasks before the first run, and had fixed what went wrong in furb on them before we measured.
+Costs and replies are averages over ten feature requests from [DeepSWE](https://github.com/datacurve-ai/deep-swe), each in a different open source repository, solved or not. The runs used subscriptions, so costs are worked out from list prices. Every agent had one try per task at medium effort, and hidden tests decided whether a task was solved. We had debugged furb on these tasks before we measured.
 
 Ten tasks are too few to say which agent solves more, and the Mac they ran on was too busy with other work to say which is faster. [furb-bench](https://github.com/uael/furb-bench) has the record of every run and the script to repeat them.
 
@@ -87,13 +87,13 @@ Ten tasks are too few to say which agent solves more, and the Mac they ran on wa
 
 > Show my test results in the top row, and run them again after every change.
 
-That's the second request in the recording. furb has no setting for it, so Sonnet wrote an extension. It took 2 minutes 15 seconds, and the row appeared in the window that was already open. furb calls its extensions kits, and each one is a folder with a little Python in it.
+That's the second request of the session. furb has no setting for it, so Sonnet wrote an extension. It took 2 minutes 15 seconds, and the row appeared in the window that was already open. furb calls its extensions kits, and each one is a folder with a little Python in it.
 
 A kit can add a command, change the window, or do something whenever a file changes. `/store` installs more of them, for example [a browser](https://github.com/uael/furb-browser), [your MCP servers](https://github.com/uael/furb-mcp), [voice](https://github.com/uael/furb-voice) and [rewind](https://github.com/uael/furb-rewind), which restores the conversation and your files to how they were before any message you pick. You can also [write one yourself](kits/README.md).
 
 ## Restarts, crashes and long sessions
 
-Every command runs in a process of its own, so it goes on when furb stops. You can close the window, update furb or even kill it, and the session picks up its running commands when you start furb again. If the whole machine crashes, you still have your messages, your variables and the results so far. furb tells the model which command was cut off and doesn't start it again on its own.
+Every command runs in a process of its own, so it goes on when furb stops. Esc twice ends them all. You can close the window, update furb or even kill it, and the session picks up its running commands when you start furb again. If the whole machine crashes, you still have your messages, your variables and the results so far. furb tells the model which command was cut off and doesn't start it again on its own.
 
 If a program fails halfway, what it did so far stays done. The model reads the error and carries on from there.
 
