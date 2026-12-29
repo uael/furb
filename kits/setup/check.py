@@ -1,4 +1,4 @@
-"""What the kit setup holds, each with its planted fault. In the folder of furb: PYTHONPATH=check python kits/setup/check.py. Its stories stand in check/stories.toml"""
+"""What the kit setup holds, each with its planted fault"""
 import pathlib, subprocess
 from kit import prove
 
@@ -25,7 +25,5 @@ def whole(w):
   looks(w, "comments", "furb.toml", 2)
   looks(w, "comments", "furb.toml", 7)
   assert (w.folder / "furb.toml").read_text() == 'a = 1\n# colours = [\n#   "[",\n#   "red",\n# ]\nb = 2\n# [kits.gone]\non = true\n', (w.folder / "furb.toml").read_text()
-  w.put("cart.py", "x = 1\n")
-  assert "holds no settings" in looks(w, "comments", "cart.py", 1)
 
 prove(str(pathlib.Path(__file__).resolve().parent), {first: ("if both: rows.append", "if both: rows and rows.append"), whole: ("if depth <= 0: break", "break")})

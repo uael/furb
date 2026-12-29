@@ -1,4 +1,4 @@
-"""store.py asks REPOSITORY | install NAME | drop NAME | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
+"""store.py asks REPOSITORY | install COMING | drop COMING | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
 
 A kit is the clone of its repository in $FURB_HOME/kits. What git holds there is all that is known of it: whose it is, which commit runs, and what a person changed in it."""
 import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
@@ -51,7 +51,7 @@ def can(files): return "It %s." % ", ".join(may(files)) if may(files) else "furb
 
 def files_of(at, commit="HEAD"):
   """The files that decide what a kit does, as they stand in a commit."""
-  names = git(at, "ls-tree", "-r", "--name-only", commit).split("\n")
+  names = (git(at, "ls-tree", "-r", "--name-only", commit, fails=True) or "").split("\n")  # an empty one has no commit
   more = [name for name in names if re.search(r"\.(py|sh|js|rb)$", name) and name not in (*CODE, "check.py")]
   return dict({name: git(at, "show", commit + ":" + name) for name in ("kit.toml", *CODE) if name in names}, more=more)
 
@@ -70,24 +70,25 @@ def owned(url):
   return ("%s %s" % (got["id"], got["owner"]["id"]), url.replace(found[1], got["full_name"])) if got else ("", url)
 
 def asks(repository):
-  """Bring a repository where nothing of it runs, and say what a person has to know of it."""
+  """Bring a repository where nothing of it runs, and say what a person has to know of it. Its folder is of this question alone, or another one for that name changes what his yes installs."""
   whose, url = owned(address(repository))
   name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.rstrip("/"))[-1])
-  at = COMING / name
   if not re.fullmatch(r"[\w-]+", name): raise Fault("%s is not a kit. Give owner/furb-name or a git URL" % repository)
   has = next((one.name for one in clones() if whose and kept(one, "furb", "owner") == whose), name)
   if (KITS / has).exists(): raise Fault("the kit %s is already installed. /update %s updates it, and /kits uninstalls it" % (has, has))
-  shutil.rmtree(at, ignore_errors=True)
-  git(COMING, "clone", "-q", url, name)
+  at = COMING / ("%s.%d" % (name, time.time_ns()))
+  git(COMING, "clone", "-q", url, at.name)
   files = files_of(at)
-  if "kit.toml" not in files: raise Fault("%s is not a kit: it has no kit.toml" % repository)
+  if "kit.toml" not in files: drop(at.name); raise Fault("%s is not a kit: it has no kit.toml" % repository)
   git(at, "config", "furb.owner", whose)
-  one, title = {"name": name, "verbs": "agent.py" in files}, says(files["kit.toml"], "title") or name
+  one, title = {"name": name, "at": at.name, "verbs": "agent.py" in files}, says(files["kit.toml"], "title") or name
   if official(at): return dict(one, free=not re.search(r"(?m)^asks\s*=\s*true", files["kit.toml"].partition("\n[")[0]), said="**%s**, an official kit from %s: %s" % (title, repository, says(files["kit.toml"], "about")))
   return dict(one, said="**%s** from %s, version %s\n\n%s\n\n%s It runs on this machine with your rights." % (title, repository, git(at, "log", "-1", "--format=%h of %cs by %an"), says(files["kit.toml"], "about"), can(files)))
 
-def install(name): os.rename(COMING / name, KITS / name)
-def drop(name): shutil.rmtree(COMING / name)
+def install(coming):
+  if (at := KITS / coming.partition(".")[0]).exists(): raise Fault("the kit %s is already installed" % at.name)  # by the yes to another card
+  os.rename(COMING / coming, at)
+def drop(coming): shutil.rmtree(COMING / coming, ignore_errors=True)
 
 def number(at):
   """What to compare, of a release or of a folder of the installer. Any other folder has none."""

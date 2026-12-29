@@ -1,5 +1,4 @@
-"""The laws of images. From the folder of furb: PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/images/check.py
-Two need a program that makes images: with neither sips nor ImageMagick here they are left out, and it says so."""
+"""The laws of images. Two need a program that makes images: with neither sips nor ImageMagick here they are left out, and it says so."""
 import pathlib, random, re, shutil, struct, zlib
 from kit import prove
 

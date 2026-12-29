@@ -5,11 +5,11 @@ COMMANDS = {"install": "Install a kit from a repository, such as owner/furb-name
 async def install(repository: str):
   """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /kits shows him all."""
   one = await _store("asks", repository)
-  if not _free(one) and not (one.get("free") and _picked(repository)) and not await _agrees(one["said"], "Install it"):
-    await _store("drop", one["name"])
-    return _left(f"{repository} is not installed")
-  await _store("install", name := one["name"])
-  await _clears(f"kits.{name}.on")  # one that he had turned off before
+  try:
+    if not _free(one) and not (one.get("free") and _picked(repository)) and not await _agrees(one["said"], "Install it"): return _left(f"{repository} is not installed")
+    await _store("install", one["at"])
+  finally: _store("drop", one["at"])  # nobody waits for it
+  await _clears(f"kits.{(name := one['name'])}.on")  # one that he had turned off before
   await _runs(one)
   return f"The kit {name} is on. /kits turns it off or uninstalls it."
 

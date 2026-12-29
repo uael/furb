@@ -1,4 +1,4 @@
-"""What the kit import holds, each with its planted fault. In the folder of furb: PYTHONPATH=check python kits/import/check.py. Its story stands in check/stories.toml"""
+"""What the kit import holds, each with its planted fault"""
 import json, os, pathlib, subprocess, sys
 from kit import prove
 

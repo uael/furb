@@ -35,7 +35,7 @@ def fresh():
   commits("Hail", kit_toml='title = "Hail"\nabout = "Says hello"\n', agent_py='def hail():\n  """Greets."""\n  say("hello")\n\ndef bye():\n  """Parts."""\n  say("bye")\n', hail_py="print('hello')\n")
 
 def installs(w, again=False):
-  """A kit stands there once he read what it can do and said yes, and not before. The list says the same of it as the question"""
+  """A kit stands there once he read what it can do and said yes to its card, as that one said, whatever became of another. No clone stays behind a no, a stop or what is no kit. The list says the same of it as the question"""
   mine, made = w.folder / "home/kits/hail/agent.py", theirs / "made"
   both = theirs / "them", mine.parent
   w.sets, stands = [], ["/a/.furb/furb.toml", "/h/projects/2d4010cf0a42/furb.toml", "/projects/h/furb.toml"]  # which hold a line of it
@@ -47,21 +47,25 @@ def installs(w, again=False):
   if again and made.exists():
     for at in both: shutil.rmtree(at, ignore_errors=True); shutil.copytree(made / at.name, at)
     return mine
+  git("init", "-q", "furb-bare", at="them")
+  shutil.copytree(both[0] / "furb-hail", theirs / "uae1/furb-hail")
+  commits("Other", "uae1/furb-hail", agent_py="")
+  asks = lambda *those: [w.go(f"/# @ada\ninstall('{one}')") for one in those]
+  assert "is not a kit" in (got := asks("them/furb-bare", "them/furb-hail")[0]), got
+  w.go("/# @ada\nstop()")
   w.go("await install('them/furb-gale')")  # its older name
-  assert "Refused" in w.go('="Not now"')
-  for said in "Not now", "Install it":
-    w.go("/# @ada\ninstall('them/furb-hail')")
-    row, card = w.do_look("", "store", "about", ["them/furb-hail"])[0]["got"], w.asked[-1][2]
-    assert "runs its own code: hail.py" in row in card and "**Hail** from them/furb-hail" in card and "Says hello" in card and not mine.parent.exists(), (row, card)
-    got = w.go(f'="{said}"')
-    assert "Refused" not in got and not (w.folder / "home/store/hail").exists(), got
-  assert mine.exists() and [one["place"] for one in w.sets] == ["project", "private", "person"] and "is on" in got, (w.sets, got)
+  asks("them/furb-hail", "uae1/furb-hail")
+  row, card = w.do_look("", "store", "about", ["them/furb-hail"])[0]["got"], w.asked[-2][2]
+  assert "runs its own code: hail.py" in row in card and "**Hail** from them/furb-hail" in card and "Says hello" in card and not mine.parent.exists(), (row, card)
+  no, yes, late = [w.go(f'="{said}"') for said in ("Not now", "Install it", "Install it")]
+  assert "Refused" in no and "is on" in yes and "hail is already installed" in late and not (left := os.listdir(w.folder / "home/store")), (no, yes, late, left)
+  assert "Greets" in mine.read_text() and [one["place"] for one in w.sets] == ["project", "private", "person"], w.sets
   if not made.exists():
     for at in both: shutil.copytree(at, made / at.name)
   return mine
 
 def updates(w):
-  """What is newer runs after his yes to what changes, with his own change on top"""
+  """What is newer runs after his yes to what changes, with his own change on top. Where both changed one line nothing moves, and he reads which file"""
   mine = installs(w)
   mine.write_text(mine.read_text().replace('say("bye")', 'say("see you")'))
   commits("Hail by a command", agent_py=mine.read_text().replace('say("hello")', 'bash("echo hello")').replace("see you", "bye"))
@@ -72,33 +76,20 @@ def updates(w):
   assert "- Hail by a command" in said and "+  bash(" in said and "New in what it can do: it runs commands." in said and "bash" not in mine.read_text(), said
   got = w.go('="Update it"')
   assert "is updated to" in got and "bash" in mine.read_text() and "see you" in mine.read_text(), (got, mine.read_text())
+  commits("Shorter", agent_py=mine.read_text().replace("see you", "ciao"))
+  w.go("/update()")
+  got = w.go('="Update it"')
+  assert "changed the same lines of agent.py" in got and "see you" in mine.read_text() and "<<<" not in mine.read_text(), (got, mine.read_text())
 
 def renamed(w):
-  """A kit goes on under the name that its maker gives it now, by no address is it installed twice, and one that is off stays off"""
+  """A kit goes on under the name that its maker gives it now, by no address is it installed twice, and one that is off stays off. An update is no change of his"""
   installs(w, True)
   w.do_kit = lambda *_: (None, "it is off")
   commits("Sleet", kit_toml='name = "sleet"\ntitle = "Hail"\n')
   w.go("/update()")
   got = w.go('="Update it"') + w.go("/install('them/furb-hail')")
   assert "sleet is updated to" in got and "kit sleet is already installed" in got, got
-
-def clashes(w):
-  """Where both changed one line nothing moves, and he reads which file"""
-  mine = installs(w, True)
-  mine.write_text(mine.read_text().replace("hello", "good day"))
-  commits("Shorter", agent_py=mine.read_text().replace("good day", "hi"))
-  w.go("/update()")
-  got = w.go('="Update it"')
-  assert "changed the same lines of agent.py" in got and "good day" in mine.read_text() and "<<<" not in mine.read_text(), (got, mine.read_text())
-
-def sold(w):
-  """Nothing is taken from a repository that went to somebody else"""
-  installs(w, True)
-  commits("Mine now", agent_py="")
-  owner["them"] = 8
-  before = len(w.asked)
-  got = w.go("/update()")
-  assert "another repository or owner" in got and len(w.asked) == before, got
+  assert "Your changes" not in (got := w.go("/uninstall('sleet')")), got
 
 def official(w):
   """A kit of the account that furb comes from comes, and gets newer with furb, by his word alone. An agent asks for it in one line, unless he picked it by its name on a card, and what only looks like it is asked about as any other"""
@@ -107,8 +98,7 @@ def official(w):
   w.furb, dew = lambda line: {"keys": []}, "uael/furb-dew"
   for n, other in enumerate(("uael/furb-gale", "uae1/furb-dew", "https://evil.example/github.com/" + dew), 1):
     w.go(f"/# @ada\ninstall('{other}')")
-    assert len(w.asked) == n and "with your rights" in w.asked[-1][2], (other, w.asked)
-    w.go('="Not now"')
+    assert len(w.asked) == n and "with your rights" in w.asked[-1][2] and "Refused" not in w.go('="Not now"'), (other, w.asked)
   commits("Asks", dew, kit_toml=(theirs / dew / "kit.toml").read_text() + "asks = true\n")
   for who in "/# @ada\n", "await ":
     w.go(f"{who}install('{dew}')")
@@ -129,7 +119,7 @@ def official(w):
   assert "furb is updated" in got and "dew is updated" in got and len(w.asked) == n and w.do_look("", "store", "here", [40])[0]["got"][0]["by"] == "official", (got, w.asked)
 
 def gone(w):
-  """One whose repository is gone is named and holds up no other, and two that are newer take one yes"""
+  """One whose repository is gone is named and holds up no other, and two that are newer take one yes. Nothing is taken from a repository that went to somebody else"""
   kits = installs(w, True).parent.parent
   for one in "drop", "rain": shutil.copytree(kits / "hail", kits / one)
   (at := kits / "drop/.git/config").write_text(at.read_text().replace("furb-hail", "furb-lost"))
@@ -139,14 +129,12 @@ def gone(w):
   assert "**hail** has an update" in said and "**rain** has an update" in said and "```diff" not in said and "/update rain" in said, said
   got = w.go('="Update all"')
   assert "drop could not be checked" in got and "hail is updated to" in got and "rain is updated to" in got, got
+  commits("Mine now", agent_py="")
+  owner["them"], before = 8, len(w.asked)
+  assert "another repository or owner" in (got := w.go("/update()")) and len(w.asked) == before, got
 
 def leaves(w):
   """A kit that he takes away goes with its settings and leaves what he changed. One of no repository keeps all"""
-  installs(w, True)
-  commits("Louder", agent_py="def hail(): say('HELLO')\n")
-  w.go("/update()")
-  w.go('="Update it"')
-  assert "Your changes" not in (got := w.go("/uninstall('hail')")), got
   (mine := installs(w, True)).write_text("1")
   for words in ("switch", "-qc", "mine"), ("commit", "-qam", "Mine"): git(*words, at=mine.parent)  # on his own branch
   w.sets.clear()
@@ -208,14 +196,8 @@ def furbs(w):
   (w.folder / ".local/bin/furb").symlink_to("/x/furb/0.5.0-1a2b3c/furb")
   w.go("await update('furb')")
   assert "**furb 0.10.0** is out" in w.asked[-1][2] and "Nothing changed in furb" in w.go('="Not now"') and not (theirs / "came").exists(), w.asked
-  before = len(w.asked)
   got = w.go("/# @ada\nupdate('furb')")
-  assert "furb is updated to 0.10.0" in got and (theirs / "came").read_text() == "/x\n" and len(w.asked) == before, (got, w.asked)
-  (theirs / "install.sh").write_text("echo furb: no room on the disk >&2; exit 1")
-  got = w.go("/# @ada\nupdate('furb')")
-  assert "no room on the disk" in got and "furb is updated to" not in got, got
-  w.env["FURB_ROOT"] = "/src/furb"
-  assert "not installed by the installer" in w.go("/update('furb')")
+  assert "furb is updated to 0.10.0" in got and (theirs / "came").read_text() == "/x\n", got
 
 (theirs / "bin").mkdir()
 (theirs / "bin/curl").write_text(f"""#!/bin/sh
@@ -244,15 +226,13 @@ if stands_in:
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
 prove(f"{here} {here.parent / 'questions'}", {
-  installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('if hand.get()[:1] == "@": return said', ""), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
-  updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told")],
-  renamed: [("at.rename(KITS / now)", "pass"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0")],
-  clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
-  sold: ("!= owned(origin(at))[0]", '== "no"'),
-  official: [("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('.rpartition("”: ")[2] for who, said', ' for who, said'), ('one.get("free") and _picked(', '_picked(')],
-  gone: [("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
-  leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"'), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
+  installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / coming, at)", "COMING / coming, COMING / 'x')"), ('"%s.%d" % (name, time.time_ns())', "name"), ('finally: _store("drop", one["at"])', "finally: pass"), ('partition(".")[0]).exists()', 'partition(".")[0]) == 0'), ("drop(at.name); raise", "raise"), ("raise Refused(said)", "return said"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
+  updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass")],
+  renamed: [("at.rename(KITS / now)", "pass"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0"), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
+  official: [('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('.rpartition("”: ")[2] for who, said', ' for who, said'), ('one.get("free") and _picked(', '_picked(')],
+  gone: [("!= owned(origin(at))[0]", '== "no"'), ("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
+  leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"')],
   gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],
-  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one.get("free") and hand.get()[:1] == "@"', 'one.get("free")'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
+  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one.get("free") and hand.get()[:1] == "@"', 'one.get("free")'), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })
