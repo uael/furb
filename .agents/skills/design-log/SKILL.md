@@ -16,8 +16,6 @@ a long one that crosses into a new memory, stands once in the table `text`, by i
 |---|---|---|
 | **One file for each agent. One daemon serves a person, and each session is one agent** | 92 | No row, table or function of the log names an agent. An agent that nobody uses goes with its folder. A fork is a copy of a file and owes its source nothing. |
 | One file for a session, with three doors in the core: begin, deliver, end | 75 | The core still knows several agents, under other names, and what is unused stays in the file. |
-| One file for a session, with facts named by agent and row | 55 | It frees the clients of a number over all agents, and simplifies nothing below them. |
-| One daemon for each agent | 45 | Each one has a socket, a lock and a start of its own, and a list of agents has to ask all of them. |
 
 | Question | Taken | The strongest other |
 |---|---|---|
@@ -38,6 +36,22 @@ furb writes over no file that it did not make, and deletes none that it cannot r
 
 The log carries `furb` as the `application_id` of SQLite. Each other file that furb keeps for itself has a first line with its kind, version
 and length (90). A snapshot also carries a print of its text (`print` in `crates/furb-agent/src/host.rs`), since a wrong byte in the memory of an agent shows nowhere else (88). Without one (60), an open reads that memory once less.
+
+## What stands beside the log
+
+The faults came again and again from here: two places held one thing, and a kill fell between them. So a new one needs a row in this list, and a play with `--kills`.
+
+| What | Who is right |
+|---|---|
+| `stands` in the log | It is no copy: the transaction of each step writes it |
+| How a session stands, in the index | The log, while `busy` is above 0. To ask all logs took 7 to 15 s |
+| Drafts, pins, rights, trust and the last whole settings, in the index | The index alone, so they are lost with it |
+| `heap`, `made`, `kits-1`, `python-*` | The log and the files of furb: each is made anew at any doubt |
+| `spares` | The log. A copy counts where that is gone |
+| The folder of a job or a write | The folder: the log hears later what it did |
+| What the daemon holds in memory | The log: a start makes it from `open`, `outbox` and `asked` |
+| The words that a face could not say yet | The face, which says them again by their key |
+| The folder of a project | The disk, at each look |
 
 ## A session that does not open
 
