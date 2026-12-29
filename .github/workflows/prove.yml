@@ -102,7 +102,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           [ -f out/interpreter.wasm ] || until gh run download "$GITHUB_RUN_ID" -n interpreter -D out; do sleep 10; done
-          mkdir -p ~/.cache/furb && mv out ~/.cache/furb/interpreter && ln -s ~/.cache/furb/interpreter interpreter
+          mkdir -p ~/.cache/furb && rm -rf ~/.cache/furb/interpreter && mv out ~/.cache/furb/interpreter && ln -s ~/.cache/furb/interpreter interpreter
       - &kept
         id: kept
         if: steps.interpreter.outcome == 'success'
@@ -120,7 +120,7 @@ jobs:
         if: always() && github.ref_name == 'main' && steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true'  # before a play, so a red one compiles nothing again
         uses: actions/cache/save@v6
         with: *target
-      - name: What each play took at the last nine green runs, by which they are put in a row, goes to the others with furb
+      - name: What each play took in nine green runs, which puts them in a row, goes along
         if: "!cancelled() && steps.first.outputs.gives != 'no'"  # also with no furb in it, or they would wait for ever
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
