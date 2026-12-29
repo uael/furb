@@ -63,7 +63,6 @@ The window shows what a session says about itself. It's made of Python that a ki
 | How is a view written? | One class for each view, in a stack. The top one gets the keys, and the renderer keeps the place where you're reading (86) | Functions that wrap others (35), which caused 41 of 248 faults that were traced |
 | Who says what an agent is doing? | The session. The window shows it (88) | The window, which works it out from the log a second time (30). It caused 19 faults |
 | Where do other clients begin? | A terminal gets cells. An app gets each thing by its name, and draws it with the controls of its system (88) | One page of cells for all (40). An app then looks and feels like a terminal |
-| What may a rewrite of it cost? | No user story. A detail may go when it takes a lot of code (92) | The same picture of each view (45), which brings the old code back |
 
 ## Kits and models
 

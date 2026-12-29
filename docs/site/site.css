@@ -77,7 +77,6 @@ li[data-state=later] { opacity: .2 }  /* what comes stands there faintly, so tha
 .faces.goes:hover .tabs label::after, .faces.waits .tabs label::after { animation-play-state: paused }
 @keyframes fills { from { transform: scaleX(0) } }
 section { padding: 64px 0 0 } .task { padding-top: 10px }
-.side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 56px; align-items: start }
 table { border-collapse: collapse; width: 100%; margin: 0 0 20px }
 th, td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); font-weight: 400 }
 thead th { color: var(--soft); font-size: 13px }
@@ -87,8 +86,6 @@ tr.furb > * { font-weight: 700 } tr.furb th { color: var(--accent) }
 .cost tr > :nth-child(n+3) { text-align: right }
 .cost tr > :last-child { padding-right: 0 }
 .cost .of th { padding-top: 14px; font-weight: 700 }
-.cost i { display: inline-block; width: calc(var(--v) * min(72px, 10vw)); height: 14px; margin-right: 8px; vertical-align: -2px; border-radius: 2px; background: var(--bar) }
-.cost .furb i { background: var(--accent) }
 #chart { position: relative; margin: 8px 0 18px; padding: 0; min-width: 0 }
 .picks { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-bottom: 22px }
 .picks fieldset { display: flex; margin: 0; padding: 0; border: 1px solid var(--line); min-width: 0 }
@@ -149,7 +146,6 @@ footer span { margin-right: auto }
   header { gap: 18px; font-size: 14px; padding-block: 14px }
   h1 { margin-top: 14px } .lead { font-size: 16px; margin-bottom: 16px }
   .wide, .run .wide { display: none } .only, .run .only { display: grid } .cap .only { display: block }
-  .side { grid-template-columns: 1fr }
   .picks { gap: 10px } .picks label { padding: 7px 11px; font-size: 13px }
   .who { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0; font-size: 12.5px; position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--paper) } .who b { font-size: 22px } .who .mk { margin-right: 6px }
   .axis { margin-left: 6px }
