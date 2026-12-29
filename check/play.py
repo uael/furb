@@ -77,7 +77,10 @@ def beside():
 
 def shares(here, there):
   """What is compiled takes a minute and bears the name of its bytes, so each home has what another one made. By links: `furb repair` in a play took it from all."""
-  with contextlib.suppress(OSError): shutil.copytree(here, there, copy_function=os.link, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".*"))  # half of one, which a killed daemon leaves, and what a play lays there for itself
+  for at, _, names in os.walk(here):  # and not by copytree, which took the rights along: one play shut its cache, and so that of all
+    (to := there / os.path.relpath(at, here)).mkdir(parents=True, exist_ok=True)
+    for name in names:
+      with contextlib.suppress(OSError): name[0] == "." or os.link(f"{at}/{name}", to / name)  # half of one, which a killed daemon leaves
 
 def flat(value):
   if isinstance(value, dict): value = [*value.values()]
