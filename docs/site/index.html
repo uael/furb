@@ -23,21 +23,20 @@
 </header>
 <main>
 <h1>A coding agent that replies in Python</h1>
-<p class="lead">Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.</p>
-<div class="first">
-<div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button></div>
-<p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first.</b> <a href="start.html#run-it-in-a-container">Run it in a container</a> to keep it to one folder.<br>Sign in with ChatGPT, or use OpenRouter, any OpenAI-compatible API or a local model. Claude needs an extension, and <a href="https://github.com/uael/furb#claude">Anthropic could restrict your account</a>.</p>
-</div>
+<p class="lead">Every reply from the model is a program, and furb starts running it while the model is still writing.<span class="wide"> One reply can read your files, change them, run the tests and act on the result.</span> In ten tasks it <a href="#cost">cost 32 to 43% less</a> than Claude Code and Codex did on the same models.</p>
+<div class="install"><code>curl -fsSL https://github.com/uael/furb/<wbr>releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button></div>
+<p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first.</b> <a href="start.html#run-it-in-a-container">Run it in a container</a> to keep it to one folder.</p>
 
 <fieldset class="faces">
 <input type="radio" name="in" id="in-terminal" checked aria-label="Terminal"><input type="radio" name="in" id="in-mac" aria-label="Mac"><input type="radio" name="in" id="in-phone" aria-label="iPhone">
 <div class="tabs"><label for="in-terminal">Terminal</label><label for="in-mac">Mac</label><label for="in-phone">iPhone</label></div>
-<div class="told small"><p class="in-terminal">The command above installs this one. The shop is invented, and its answers were written for these pictures.</p><p class="in-mac">The Mac app opens the same sessions. It isn't released yet.</p><p class="in-phone">The iPhone app shows the sessions that run on your computer. It isn't released yet.</p></div>
+<div class="told small"><p class="in-terminal">The command above installs this one.</p><p class="in-mac">The same sessions in an app for the Mac. It isn't released yet.</p><p class="in-phone">Your computer does the work, and the iPhone app shows it. It isn't released yet.</p></div>
 <div class="stage">
-<picture class="in-terminal"><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1860" height="1248" alt="furb in a terminal. The session vouchers has added vouchers to the cart of a small shop: a table says what happens at the edges, and all 9 tests pass. Beside it stand four other sessions and the two changed files."></picture>
-<picture class="in-mac"><source media="(prefers-color-scheme: light)" srcset="mac-light.webp"><img src="mac-dark.webp" width="1920" height="1290" alt="The same session in the app for the Mac, with the list of sessions at the left."></picture>
-<div class="in-phone"><picture><source media="(prefers-color-scheme: light)" srcset="phone-list-light.webp"><img src="phone-list-dark.webp" width="720" height="1565" alt="The sessions in the app for the iPhone: finished ones first, each with its result, then those that work."></picture><picture><source media="(prefers-color-scheme: light)" srcset="phone-talk-light.webp"><img src="phone-talk-dark.webp" width="720" height="1565" alt="The session vouchers on the iPhone, with the question of the agent and the answer."></picture></div>
+<div class="in-terminal term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1860" height="1311" alt="furb in a terminal. Asked why test_total fails now and then, the session flaky-test has found a real bug: the cart kept its coupons in a set, so two customers with the same cart could pay different totals. It shows the change of two lines. The test failed in 55 of 100 runs before, and in none of 100 now."></picture></div>
+<picture class="in-mac"><source media="(max-width: 760px) and (prefers-color-scheme: light)" srcset="mac-small-light.webp"><source media="(max-width: 760px)" srcset="mac-small-dark.webp"><source media="(prefers-color-scheme: light)" srcset="mac-light.webp"><img src="mac-dark.webp" width="1920" height="1239" alt="The same session in the app for the Mac, with the list of sessions at the left."></picture>
+<div class="in-phone"><picture><source media="(prefers-color-scheme: light)" srcset="phone-list-light.webp"><img src="phone-list-dark.webp" width="720" height="1565" alt="The sessions in the app for the iPhone, each with its result or with what it does now."></picture><picture><source media="(prefers-color-scheme: light)" srcset="phone-talk-light.webp"><img src="phone-talk-dark.webp" width="720" height="1565" alt="The session flaky-test on the iPhone, with the change and the answer."></picture></div>
 </div>
+<p class="cap">The shop is invented and the words of the model were written for these pictures. The 55 failures are real runs of its test.</p>
 </fieldset>
 
 <div class="run">
@@ -46,16 +45,17 @@
   <ol>
 <li data-at="2.07" data-done="2.07"><code>b, t = await asyncio.gather(read("shop/basket.py"), read("tests/test_basket.py"))</code><span class="got">2 files</span></li>
 <li data-at="2.07" data-done="2.66"><code>await write(b.replace("FREE_FROM = 6000", "FREE_FROM = 5000"))</code><span class="got">basket.py <b class="good">+1</b> <b class="bad">-1</b></span></li>
-<li data-at="2.6"><code>t = t.replace("""    def test_free_shipping_from_60(self):</code></li>
-<li data-at="2.6"><code>        self.assertEqual(shipping(basket(6000)), 0)</code></li>
-<li data-at="2.6"><code>        self.assertEqual(shipping(basket(5999)), 490)""", """    def test_free_shipping_from_50(self):</code></li>
-<li data-at="2.6"><code>        self.assertEqual(shipping(basket(5000)), 0)</code></li>
-<li data-at="3.02"><code>        self.assertEqual(shipping(basket(4999)), 490)</code></li>
-<li data-at="3.02"><code></code></li>
-<li data-at="3.02"><code>    def test_a_mixed_basket(self):</code></li>
-<li data-at="3.02"><code>        rows = basket(1250, 2) + basket(900, 3)</code></li>
-<li data-at="3.02"><code>        self.assertEqual(total(rows), 5200)</code></li>
-<li data-at="3.51"><code>        self.assertEqual(shipping(rows), 0)""")</code></li>
+<li class="wide" data-at="2.6"><code>t = t.replace("""    def test_free_shipping_from_60(self):</code></li>
+<li class="wide" data-at="2.6"><code>        self.assertEqual(shipping(basket(6000)), 0)</code></li>
+<li class="wide" data-at="2.6"><code>        self.assertEqual(shipping(basket(5999)), 490)""", """    def test_free_shipping_from_50(self):</code></li>
+<li class="wide" data-at="2.6"><code>        self.assertEqual(shipping(basket(5000)), 0)</code></li>
+<li class="wide" data-at="3.02"><code>        self.assertEqual(shipping(basket(4999)), 490)</code></li>
+<li class="wide" data-at="3.02"><code></code></li>
+<li class="wide" data-at="3.02"><code>    def test_a_mixed_basket(self):</code></li>
+<li class="wide" data-at="3.02"><code>        rows = basket(1250, 2) + basket(900, 3)</code></li>
+<li class="wide" data-at="3.02"><code>        self.assertEqual(total(rows), 5200)</code></li>
+<li class="wide" data-at="3.51"><code>        self.assertEqual(shipping(rows), 0)""")</code></li>
+<li class="only" data-at="2.6" data-done="3.51"><code>t = t.replace("...", "...")</code><span class="got">9 more rows with the new tests</span></li>
 <li data-at="3.51" data-done="4.0"><code>await write(t)</code><span class="got">test_basket.py <b class="good">+8</b> <b class="bad">-3</b></span></li>
 <li data-at="3.95" data-done="4.07"><code>r = await bash("python3 -B -m unittest 2&gt;&amp;1; git diff --stat; ...", ok=None, show=span())</code><span class="got"><b class="good">5 tests pass</b></span></li>
 <li data-at="3.95"><code>if "Ran 5 tests" in r and "\nOK" in r:</code></li>
@@ -69,8 +69,14 @@
 <h2>Ask for what's missing</h2>
 <blockquote>Show my test results in the top row, and run them again after every change.</blockquote>
 <p>furb has no setting for that. So the model writes an extension, and the row appears in the window that's already open. furb calls its extensions kits, and each one is a folder with a little Python in it.</p>
-<a href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
-<p class="cap"><span class="tap">Tap it to see the whole window. </span>Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
+<ol class="only rows" aria-label="The top row of the window">
+<li><span>You ask</span><b class="k">furb</b> ~/shop</li>
+<li><span>The model has written the extension</span><b class="k">furb</b> ~/shop <b class="good">✓ 4 tests pass</b></li>
+<li><span>You ask for a change, and it is half written</span><b class="k">furb</b> ~/shop <b class="bad">✕ 1 failed, 4 tests ran</b></li>
+<li><span>The change is done</span><b class="k">furb</b> ~/shop <b class="good">✓ 5 tests pass</b></li>
+</ol>
+<a class="wide" href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
+<p class="cap"><a class="only" href="window.webp">Watch the recording in the whole window</a> Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
 </section>
 
 <section>
@@ -84,7 +90,7 @@
 <p>With tool calls, the model has to read what a tool returned before the next step can use it. In furb the program itself gets that result, as a Python value. It can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads what gets printed.</p>
 </section>
 
-<section>
+<section id="cost">
 <h2>What it costs</h2>
 <p>Ten feature requests from <a href="https://github.com/datacurve-ai/deep-swe">DeepSWE</a>, each played once by each agent on the same model. furb cost 32 to 43% less than Claude Code and Codex, and 11 to 12% less than Pi. Pi solved one more task than furb with Sonnet, and one more with Opus. Ten tasks are too few to say which agent solves more. <a href="https://github.com/uael/furb-bench#measured">How it was measured</a></p>
 <div id="chart" hidden>
@@ -112,6 +118,11 @@
 <tr><th>Codex</th><td><i style="--v:1.55"></i>$1.55</td><td>8 of 10</td><td>43</td></tr>
 </table>
 </details>
+</section>
+
+<section>
+<h2>Which models</h2>
+<p>Sign in with ChatGPT, or use OpenRouter, any OpenAI-compatible API or a local model. Claude needs an extension, and <a href="https://github.com/uael/furb#claude">Anthropic could restrict your account</a>.</p>
 </section>
 
 <section>

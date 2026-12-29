@@ -41,25 +41,30 @@ button { font: inherit; color: var(--ink); background: none; border: 0; cursor: 
 .run i { font-style: normal } .k { color: var(--key) } .s { color: var(--text) } .c { color: var(--call) }
 b.good { color: var(--good); font-weight: 400 } b.bad { color: var(--bad); font-weight: 400 }
 .got { grid-column: 3; grid-row: 1; text-align: right; color: var(--soft) }
-.tap { display: none }
+.only, .run .only { display: none }
+.rows { list-style: none; margin: 0 0 18px; padding: 0; gap: 14px } .rows li { padding: 9px 14px 11px; background: #0e1117; color: #e8e8f4; border: 1px solid var(--line); font-size: 13px } .rows span { display: block; color: #9a9db0; font-size: 12px } .rows .k { color: #a78bfa } .rows .good, .rows .bad { float: right } .rows .good { color: #5eead4 } .rows .bad { color: #ff6f91 }
 li[data-state=later] { opacity: .2 }  /* what comes stands there faintly, so that the box is never empty */
 li[data-state=runs] .got { visibility: hidden }
-.first { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px }
-.first .small { flex: 1 1 380px; margin: 0; line-height: 1.6 }
 .faces { position: relative; margin: 26px 0 0; padding: 0; border: 0; min-width: 0 }
 .faces input { position: absolute; opacity: 0; pointer-events: none }
 .tabs { display: flex; gap: 4px; margin-bottom: 14px }
 .tabs label { position: relative; padding: 8px 18px; color: var(--soft); cursor: pointer; border-bottom: 2px solid var(--line) }
 .tabs label:hover { color: var(--ink) }
-.stage { display: grid; aspect-ratio: 1860 / 1248 }
-.stage > * { grid-area: 1 / 1; min-width: 0; min-height: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s }
-.stage img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; box-shadow: 0 0 0 1px var(--line) }
-.stage .in-mac img { border-radius: 2.1% / 3.15% }
-.stage .in-phone { display: flex; justify-content: center; align-items: center; gap: 7%; overflow: hidden; background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line) }
-.in-phone picture { height: 93%; aspect-ratio: 720 / 1565 }
-.stage .in-phone img { border-radius: 13% / 6%; box-shadow: 0 0 0 7px #1b1d24, 0 0 0 8px #4a4e5a }
+.stage { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1104 / 720; border-radius: 16px; background: radial-gradient(90% 120% at 82% 0, #8f6bff, #6a48d7 45%, #35207f) }
+.stage::before, .stage::after { content: ""; position: absolute; inset: -16% -4%; background: radial-gradient(circle, #fff 1.4px, transparent 1.9px) 0 0 / 7px 7px; mask: url(mark.svg) center / contain no-repeat; opacity: .26 }
+.stage::after { opacity: .9; mask: url(mark.svg) center / contain no-repeat, linear-gradient(115deg, transparent 42%, #000 50%, transparent 58%) 60% 0 / 300% 100%; mask-composite: intersect }
+.stage > * { grid-area: 1 / 1; z-index: 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s }
+.stage img { display: block; width: 100%; height: auto }
+.term { width: 80%; padding-top: 30px; border-radius: 11px; background: radial-gradient(circle, #ff5f57 5.5px, transparent 6px) 8px 4px / 22px 22px no-repeat, radial-gradient(circle, #febc2e 5.5px, transparent 6px) 28px 4px / 22px 22px no-repeat, radial-gradient(circle, #28c840 5.5px, transparent 6px) 48px 4px / 22px 22px no-repeat, #111; overflow: hidden }
+.stage .in-mac { width: 88% }
+.term, .in-mac img, .in-phone img { box-shadow: 0 0 0 1px #0005, 0 24px 60px #150a40a0 }
+.in-mac img { border-radius: 2.1% / 3.25% }
+.stage .in-phone { display: flex; justify-content: center; gap: 7%; width: 100% }
+.in-phone picture { width: 26% }
+.stage .in-phone img { border-radius: 13% / 6%; box-shadow: 0 0 0 7px #15161c, 0 0 0 8px #555a68, 0 24px 60px #150a40a0 }
+.faces .cap { margin-top: 14px; max-width: none }
 .told { display: grid; margin: 0 0 14px }
-.told p { grid-area: 1 / 1; margin: 0; visibility: hidden }
+.told p { grid-area: 1 / 1; margin: 0; max-width: none; visibility: hidden }
 #in-terminal:checked ~ .tabs [for=in-terminal], #in-mac:checked ~ .tabs [for=in-mac], #in-phone:checked ~ .tabs [for=in-phone] { color: var(--ink); font-weight: 700; border-color: var(--accent) }
 #in-terminal:checked ~ * .in-terminal, #in-mac:checked ~ * .in-mac, #in-phone:checked ~ * .in-phone { opacity: 1; visibility: visible }
 #in-terminal:focus-visible ~ .tabs [for=in-terminal], #in-mac:focus-visible ~ .tabs [for=in-mac], #in-phone:focus-visible ~ .tabs [for=in-phone] { outline: 2px solid var(--accent); outline-offset: 3px }
@@ -139,7 +144,7 @@ footer span { margin-right: auto }
   main, header, footer { padding-inline: 18px }
   header { gap: 18px; font-size: 14px; padding-block: 14px }
   h1 { margin-top: 22px }
-  .wide { display: none } .tap { display: inline }
+  .wide, .run .wide { display: none } .only, .run .only { display: grid } .cap .only { display: block }
   .side { grid-template-columns: 1fr }
   .picks { gap: 10px } .picks label { padding: 7px 11px; font-size: 13px }
   .who { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0; font-size: 12.5px } .who b { font-size: 22px } .who .mk { margin-right: 6px }
@@ -148,18 +153,19 @@ footer span { margin-right: auto }
   .track { height: 30px }
   .tip { left: 0; right: 0; padding: 12px } .tip th, .tip td { padding-right: 7px; font-size: 11px } .tip .mk { margin-right: 5px }
   .doc { grid-template-columns: minmax(0, 1fr) } .on { position: static; margin-top: 18px; grid-template-columns: 1fr 1fr; gap: 0 14px }
-  .first .small { flex-basis: 100% }
   .install { flex-direction: column; width: auto } .install code { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; padding: 12px 14px } .install button { padding: 11px }
-  .film { aspect-ratio: 1; object-fit: cover; object-position: 0 0 }
-  .stage { aspect-ratio: 960 / 1182 }
-  .stage .in-mac { display: flex; align-items: center; padding: 14px; background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line) } .stage .in-mac img { height: auto; border-radius: 2.1% / 3.15% }
-  .stage .in-phone { align-items: start; padding-top: 24px } .in-phone picture { height: auto; width: 76% } .in-phone picture + picture { display: none }
+  .stage { aspect-ratio: auto; margin-inline: -18px; padding: 22px 16px 28px; border-radius: 0 }
+  .stage::before, .stage::after { inset: -4% -60% }
+  .stage .term, .stage .in-mac { width: 100% } .in-mac img { border-radius: 26px }
+  .in-phone picture { width: 74% } .in-phone picture + picture { display: none }
   .tabs label { padding-inline: 14px }
   .run .top, .run .foot, .run .ask { padding-inline: 14px; gap: 12px }
   .run ol { padding-inline: 14px; font-size: 12.5px; line-height: 23px }
+  .run li code { white-space: pre-wrap; overflow-wrap: anywhere }
   .run li { grid-template-columns: 2ch minmax(0, 1fr); column-gap: 10px }
   .run li[data-done] .got { grid-column: 2; grid-row: 2; text-align: left }
   th, td { padding-right: 10px; font-size: 13.5px }
   .cost th, .cost td { padding-right: 10px; font-size: 12.5px }
 }
-@media (prefers-reduced-motion: no-preference) { .run li { transition: opacity .12s } }
+@media (prefers-reduced-motion: no-preference) { .run li { transition: opacity .12s } .stage::after { animation: light 9s linear infinite } }
+@keyframes light { from { mask-position: center, 100% 0 } to { mask-position: center, 0 0 } }
