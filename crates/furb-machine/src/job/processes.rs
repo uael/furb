@@ -101,7 +101,7 @@ impl Weight {
     if let Some(share) = share {
       let most = machine * share / part;
       if sum > most {
-        return Err(format!("with all that it started it held {sum:.1} GB of memory, and it may hold {most:.1} {of}, by the setting memory"));
+        return Err(format!("with all that it started it held {sum:.1} GB of memory, and may hold {most:.1} {of}, by the setting memory"));
       }
       room = most - sum;
     }

@@ -26,6 +26,7 @@ pub(crate) const TWICE: u32 = 2;
 /// So long a folder may take to answer, and for so long an answer counts.
 const SILENT: Duration = Duration::from_secs(2);
 const FRESH: Duration = Duration::from_secs(1);
+pub(crate) const FULL: &str = "the disk has less than 64 MiB left, so furb takes nothing new until there is room";
 /// The end of the name of a folder that goes into the trash.
 const GONE: &str = ".gone";
 
@@ -281,7 +282,10 @@ impl Site {
       let mut all = ["furb.toml", "heap"].map(|name| (from.join(name), name.into())).to_vec();
       before::below(from.join("kits"), "kits".into(), &mut all)?;
       before::copies(&all, &own)?;
-      log.copy(&own.join("log"), Some(last))?;
+      // One that has not begun yet has no past to give, and its log is being made at this moment.
+      if log.last()? > 0 {
+        log.copy(&own.join("log"), Some(last))?;
+      }
     }
     Ok(folder)
   }
@@ -291,9 +295,10 @@ impl Site {
     let mut all = self.index().all()?;
     for (info, stand, opens) in &mut all {
       if *opens > 0 {
-        let said = || Some(serde_json::from_str::<(Info, _)>(&Log::reads(&self.folder(&info.id).join("log")).ok()?.stands().ok()??).ok()?.1);
-        // Its last known row outlives its log, or a call to come would bear the name of one of before.
-        *stand = said().unwrap_or_else(|| Stand { row: stand.row, name: info.name.clone(), model: info.model.clone(), chosen: mem::take(&mut stand.chosen), ..Stand::default() });
+        let own = |log: &Log| serde_json::from_str::<(Info, Stand)>(&log.stands().ok()??).ok().filter(|(whose, _)| whose.id == info.id);
+        let (own, last) = Log::reads(&self.folder(&info.id).join("log")).map_or((None, 0), |log| (own(&log), log.last().unwrap_or_default()));
+        // The log of a copy that no step opened yet says how its source stood. The last row stays, or a new call gets an old name.
+        *stand = own.map_or_else(|| Stand { row: stand.row.max(last), name: info.name.clone(), model: info.model.clone(), chosen: mem::take(&mut stand.chosen), ..Stand::default() }, |(_, own)| own);
       }
     }
     Ok(all)
@@ -431,14 +436,14 @@ impl Site {
     texts.retain(|(path, text)| {
       let counts = files.get(1) != Some(path) || self.trusted(path, text).map(|all| copies = all).is_some();
       if !counts {
-        waits.push((path.clone(), 1, "it came with the project, so nothing in it counts until you say yes to it by the setting trust".to_owned()));
+        waits.push((path.clone(), 1, "it came with the project, so none of it counts until you say yes by the setting trust".to_owned()));
       }
       counts
     });
     let mut joined = settings::joined(texts);
     let root = self.root();
     if root != self.own {
-      waits.push((self.own.clone(), 1, format!("the files of furb are gone from there, so it goes on with their copy in {}", root.display())));
+      waits.push((self.own.clone(), 1, format!("the files of furb are gone, so it goes on with their copy in {}", root.display())));
     }
     let own = [root.join("kits"), self.home.0.join("kits")];
     let lie = own.iter().flat_map(|all| inside(all)).filter_map(|path| {
@@ -672,7 +677,7 @@ impl Site {
   }
 
   /// How little room the disk has by now. It has to win some back before the last word is taken back, or he hears it again and again.
-  fn room(&self) -> u8 {
+  pub(crate) fn room(&self) -> u8 {
     let was = self.scarce.load(Ordering::Relaxed);
     let under = |most: u64, level: u8| files::room(&self.home.0).is_ok_and(|room| room < if was >= level { most * 2 } else { most });
     if under(64 << 20, 2) { 2 } else { u8::from(under(1 << 30, 1)) }

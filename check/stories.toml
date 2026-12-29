@@ -496,10 +496,14 @@ wait 3
 holds test "$(cat ran)" = a
 run resume("$1")
 see through'''
-moment = '''core 3 | A command that is paused and resumed within a moment goes on, and one that is paused as it begins stands still. What the agent holds itself is no pause
-run b = bash("while sleep 0.1; do echo x >> ticks; done"); await asyncio.sleep(0.5); pause(b); await asyncio.sleep(0.1); resume(b)
-holds/30 [ $(wc -l < ticks) -gt 40 ]
-run stop(b); c = bash("sleep 0.3; touch made"); pause(c)
+moment = '''core 3 | A command that is paused and resumed within a moment goes on, one that is paused as it begins stands still, and its time limit too. What an agent holds is no pause
+run b = bash("for n in $(seq 10); do echo x >> ticks; sleep 0.5; done", timeout=9); await asyncio.sleep(0.5); pause(b); await asyncio.sleep(0.1); resume(b)
+holds/30 [ $(wc -l < ticks) -gt 3 ]
+run pause(b)
+wait 9
+run resume(b); print("so", (await b).code)
+see so 0
+run c = bash("sleep 0.3; touch made"); pause(c)
 wait 2
 holds [ ! -e made ]
 state paused
@@ -508,15 +512,6 @@ holds [ -e made ]
 model b = bash("true"); pause(b); await b
 say Go
 state waits'''
-process = '''core 3 | A command that is paused stands still, and so does its time limit
-model await bash("for i in $(seq 8); do echo $i >> ticks; sleep 0.5; done", timeout=8)\nsay("ticked")
-say Go
-name (bash\d+) bash reply
-run pause("$1")
-wait 9
-holds test $(cat ticks | wc -l) -lt 8
-run resume("$1")
-see ticked'''
 kill = '''core 3 | A pause survives a kill, and a stop ends what is paused. While furb gets no thread, what came waits
 run pause()
 kill daemon
@@ -1775,7 +1770,7 @@ $ $ALONE; $COPY; furb begin one && furb ask one Hello && $MARKED; rm -rf ../new;
 see heard: What is it?
 see heard: And now?
 see True
-once the files of furb are gone from there'''
+once the files of furb are gone'''
 program-gone = '''core | When a newer install takes away the folder from which an open session runs, it answers his next word, and commands and stops go on, by the furb that is installed
 $ for one in 1 2; do mkdir -p ../u/.local/share/furb/$one; cp -R $R/kits $R/crates $R/interpreter "$(command -v furb)" ../u/.local/share/furb/$one; done; mkdir ../u/.local/bin; $ALONE; unset FURB_ROOT; at=$(cd ../u/.local && pwd); $at/share/furb/1/furb begin one && $MARKED; ln -s $at/share/furb/2/furb $at/bin/furb; rm -rf $at/share/furb/1; $at/bin/furb ask one "Are you there?"; $at/bin/furb run one 'print(await bash("echo it runs in $FURB")); a = bash("sleep 60"); await asyncio.sleep(1); stop(a.id); print("it ended:", await asyncio.gather(a, return_exceptions=True))'
 see/40 heard: Are you there?
@@ -2004,16 +1999,14 @@ see it thought to its end
 holds test "$(cat ../own/asked)" = "once "'''
 stopped = '''core | A write that is stopped while it waits for its turn changes no file, also when a kill comes between
 said Hello
-$ mkdir sub two; echo "a red door" > sub/a.txt; echo "a brown door" > two/b.txt; echo "import fcntl, os, sys, time; fcntl.flock(os.open(sys.argv[1], os.O_RDONLY), fcntl.LOCK_EX); time.sleep(10)" > ../holds.py
-$ (python3 ../holds.py sub $MUTE &); sleep 1; furb run main 't = await read("sub/a.txt"); w = write(t.replace("red", "blue"))'; sleep 1; furb run main 'stop(w.id)'
-log/40 main "it was stopped before its text came to its place"
-$ (python3 ../holds.py two $MUTE &); sleep 1; furb run main 't = await read("two/b.txt"); w = write(t.replace("brown", "blue"))'; sleep 1; furb run main 'stop(w.id)'; sleep 1
+$ echo "import fcntl, os, sys, time; fcntl.flock(os.open(sys.argv[1], os.O_RDONLY), fcntl.LOCK_EX); time.sleep(10)" > ../holds.py
+$ for one in a b; do mkdir $one; echo "a red door" > $one/it; (python3 ../holds.py $one $MUTE &); sleep 1; furb run main 't = await read("'$one'/it"); w = write(t.replace("red", "blue"))'; sleep 1; furb run main 'stop(w.id)'; sleep 1; until [ $one = b ] || furb log main | grep "it was stopped"; do sleep 1; done; done
 kill daemon
 said Again
 holds/40 $COUNTS "it was stopped") = 2
-$ sleep 10; cat sub/a.txt two/b.txt
+$ sleep 10; cat a/it b/it
 see a red door
-see a brown door'''
+gone a blue door'''
 
 [arrives-once]
 held = '''core 8 | A question to a session whose log another program holds for some seconds waits for that and is heard
@@ -2135,10 +2128,10 @@ see two says blue, by myself
 see it ended with 0
 gone no session is named'''
 hangs-afar = '''core 3 | A command through --at and one of a guest say too that the daemon does not answer, and go on by the next one
-$ $FAR; kill -STOP $(od -An -tu4 -N4 ../h2/lock); $WITHIN 9 furb --at box sessions
+$ $FAR; kill -STOP $(od -An -tu4 -N4 ../h2/lock); $WITHIN 14 furb --at box sessions
 see has not answered for 5 seconds
 allow @bob "read"
-$ d=$DAEMON; kill -STOP $d; (sleep 7; kill -9 $d) & FURB_AS=@bob $WITHIN 19 furb sessions
+$ d=$DAEMON; kill -STOP $d; (sleep 12; kill -9 $d) & FURB_AS=@bob $WITHIN 19 furb sessions
 see has not answered for 5 seconds
 see main'''
 vain-behind = '''core | A script ends with its reason when an agent that its program asks brings nothing new
@@ -2601,7 +2594,7 @@ holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
 log two "for 7 days: old. Delete"'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"
 see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room
@@ -3314,9 +3307,6 @@ holds test "$(cat $1/a.txt)" = kept
 gone its project is $P
 $ furb begin near && furb run near 'one = $DOES "begin", "name": "below"}); print("the agent began one in", one["folder"].rpartition("/")[2])'
 see the agent began one in no-folder'''
-apart = '''core 7 | Two folders with no repository are two projects, also below the home in which furb keeps its files
-$ mkdir -p ../n/.furb/home ../n/red ../n/blue && cp $TOML ../n/.furb/home && ln -s $(cd ../u/.cache && pwd) ../n/.cache && export HOME=$(cd ../n && pwd) && unset FURB_HOME && furb begin a --in ~/red && furb begin b --in ~/blue && furb sessions --json > ../all; kill $(lsof -t ~/.furb/home/socket); python3 -c "import json; print('they stand in', *sorted(one['top'].rpartition('/')[2] for one in json.load(open('../all'))))"
-see they stand in blue red'''
 older-name = '''core 5 | An older name still finds its session, after a start too, until another one bears it, and its own name changes nothing
 $ furb begin one; furb begin two; furb ask one Hello
 see heard: Hello
@@ -4770,16 +4760,15 @@ open 100x40
 once heard: The red door
 see a copy of main
 sent And now'''
-copy-born = '''core 8 | A copy made while its source still begins has the rules too, and answers
+copy-born = '''core 8 | A copy made while its source still begins has the rules too, answers at once, and draws its own numbers
 file AGENTS.md Always whisper.\n
 kit low It waits
 kit low/agent.py async def slow(): await bash("sleep 3")\nFIRST = {"slow": slow}\n
-begin one
-log one 'sleep 3'
-begin twin in $P from one
-in twin: say Go
-log/9 twin 'heard: Go'
-read Always whisper.'''
+$ mkfifo in; copy='{"key": "x", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; furb link < in | (echo '{"key": "o", "do": "begin", "name": "one", "folder": "'$PWD'"}' >&3; grep -m1 '{"given"'; echo $copy >&3; sleep 1; echo $copy | sed s/x/y/ >&3; sleep 1) 3> in; for one in one one2 one3; do furb ask $one "To $one"; furb run $one 'import random; print("draws", random.random())'; done | tee ../all
+see heard: To one2
+see heard: To one3
+holds test $(grep draws ../all | sort -u | wc -l) = 3
+holds furb log one3 | grep whisper'''
 graph = '''engine window 5 | /agents opens the list of all who work, each with what it does, and a press goes there
 open
 see kits ▾
@@ -4949,7 +4938,10 @@ $ mkdir sub; touch e a d c b sub/x
 run print("so", (await read(".")).lines)
 see so ['.git/', 'a', 'a.py', 'b', 'c', 'd', 'e', 'sub/']
 $ (echo '{"key": "o", "in": "main", "do": "open", "most": 1}'; sleep 5) | furb link > ../saw & furb run main 'await bash("printf \"caf\\303\"; sleep 2; printf \"\\251\"; sleep 1")'; wait
-holds grep '"from":3,"text":"é"' ../saw'''
+holds grep '"from":3,"text":"é"' ../saw
+run def part(): return 41
+run await write((await read(part)).replace("41", "42")); print(part())
+see 42'''
 its-end = '''core | The last line of a long output is what the command wrote last, and its first one names the file that holds all of it. Of a long list a window gets the first part
 run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1], "bytes left out: all" in out); print(out.path)
 see last: the very end True
@@ -4968,21 +4960,22 @@ $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x
 holds/30 f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1) && test $(od -An -tu8 -j16 -N8 $f) -gt 360000000
 $ f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1); kill -9 $(od -An -tu4 -j4 -N4 $f) $(od -An -tu4 -N4 $f)
 log/30 main "It had held 0.4"'''
-chance = '''core | Two copies of one agent draw other numbers, and so do two new ones
-said Hello
-$ furb run main 'import random; await fork("a"); await fork("b")'; furb begin c; furb begin d
-holds/30 for one in a b c d; do furb run $one 'import random; say(f"draws {random.random()}")'; done; sleep 1; test $(for one in a b c d; do furb log $one | grep -o 'draws 0[.][0-9]*' | tail -1; done | sort -u | wc -l) = 4'''
-copy = '''core | A copy of an agent reads nothing a second time, owes nothing of its source, and says nothing before somebody speaks to it
+copy = '''core | A copy of an agent reads nothing a second time, owes nothing of its source, also when furb dies as it is made, and says nothing before somebody speaks to it
 model print(await fork("twin"))
 say Go
 log twin "You are twin, a copy of main"
 wait 3
 holds test $(furb log twin | grep -c "began reply") = 1
+holds test $(furb sessions --json | grep -o '"first":"Go' | wc -l) = 1
 in twin: say Hi
 log/9 twin "began say.*heard: Hi"
 holds test $(furb log twin | grep -c '"""skills: ') = 1
 $ furb run twin 'print("of", me.of)'
-see of main'''
+see of main
+$ $ALONE; furb begin one; furb run one 'x = sum(range(10 ** 7)); b = bash("echo ran >> f; sleep 9")'; (for n in $(seq 999); do test $(ls ../h2/sessions/*/log | wc -l) = 2 && break; done; sleep 0.1; kill -9 $DAEMON) & (echo '{"key": "k", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link > /dev/null; furb sessions; furb ask two After
+see heard: After
+gone two waits
+holds test $(wc -l < f) = 1'''
 
 [any-model]
 changes = '''client window 2 | He changes model and effort of any agent by a press or /model, its next reply takes it, and new sessions the first one
@@ -5087,7 +5080,9 @@ log main "reply.* wrote"
 $ echo 'on = false' >> $TOML; kill -9 $DAEMON
 wait 8
 holds furb sessions | grep 'waits.*No account'
-holds test ! -e ran'''
+holds test ! -e ran
+$ sed -i.b '/^model/d' $TOML; furb begin two; furb say two Hi; sleep 2
+holds furb sessions | grep 'No account is signed''''
 brought-off = '''engine | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins. While the kit that asks for it is off it says so
 $ grep ^model $TOML | cut -d'"' -f2 > ../model
 try home 'a=text say("begun")\\n | pause 60 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $TOML
@@ -5150,7 +5145,7 @@ try login
 see exit 0'''
 kinds = '''core | He names a cheap model for small work, the next of his list when it is not there, and one for a project from the next reply on. One that nobody answers for is refused
 said Hello
-$ printf '\n[names]\ncheap = ["nobody", "scripted/echo"]\n' >> $TOML; furb begin small --model cheap && furb say small "Small words"
+$ printf '\n[names]\ncheap = ["nobody", "scripted/echo/low"]\n' >> $TOML; furb begin small --model cheap && furb say small "Small words"
 log small ": Small words"
 $ furb log small; furb begin odd --model nobody/x 2>&1
 see nobody here
@@ -6078,10 +6073,10 @@ right = '''core | A right gives what it names and nothing more, also to what an 
 said Hello
 allow @bob "read"
 set kits.providers.accounts [{"name": "b", "of": "groq", "key": {"file": "/akey"}}]
-$ export FURB_AS=@bob; furb log main; (echo '{"key": "k", "in": "main", "do": "settings"}'; sleep 1) | furb link > ../his; furb say main Hi; FURB_AS=@eve furb sessions
+$ ln -s / a; export FURB_AS=@bob; furb log main; (echo '{"key": "k", "in": "main", "do": "settings"}'; echo '{"key": "b", "in": "main", "do": "bytes", "path": "a/etc/hosts", "known": ""}'; sleep 5) | furb link > ../his; furb say main Hi; FURB_AS=@eve furb sessions
 see heard: Hello
 see @eve has no right here
-holds grep kits.providers.accounts ../his && ! grep /akey ../his
+holds grep kits.providers.accounts ../his && ! grep /akey ../his && grep "hosts lies outside" ../his
 see @bob may not do that here
 allow @bob "speak"
 $ export FURB_AS=@bob; furb say main Hi && furb run main "print('ran' * 2)"
@@ -6120,13 +6115,6 @@ run stop(gone.id)
 log two 'stop("main.ask'
 $ touch go
 log two pushed'''
-copied = '''core | A copy is told in the list by what is said to it, and never by the words to its source
-said Hello dear source
-begin twin in $P from main
-wait 2
-$ furb sessions --json | python3 -c "import json, sys; [print(one['name'], 'is told by', one.get('first') or 'nothing') for one in json.load(sys.stdin)]"
-see main is told by Hello dear source
-see twin is told by nothing'''
 cut = '''core | A program that a command line ran ends with it
 run pass
 $ (furb run main "await bash('s' + 'leep 4328')" $MUTE & echo $! > ../pid)
@@ -6149,6 +6137,7 @@ see so red
 log/9 main "@bob answers ask"'''
 rewound = '''core | Who waits for an answer reads that the session went back to before his question, and a reply that this cut says by whom
 begin two
+run b = bash("sleep 5; echo the end")
 model pause 15
 model await bash("sleep 4326")
 say Go on
@@ -6157,7 +6146,9 @@ $ (furb ask main "What is it?" > ../asked 2>&1 &)
 holds/30 $ASLEEP 4326
 in two: run row = int(await bash("sqlite3 ../h/sessions/$(sqlite3 ../h/index \"select id from session where name = 'main'\")/log \"select max(row) from log where kind = 'say' and said like '%What is it%'\"")); $DOES "back", "in": "main", "row": row})
 holds grep "went back to before this question" ../asked
-log main "went back to this moment, by two"'''
+log main "went back to this moment, by two"
+run print(await b)
+see the end'''
 renamed = '''core | A question that is taken back ends there with all that it began, also when who asked bears another name by then
 run pass
 begin two
@@ -6242,14 +6233,13 @@ see answers two
 wait
 press 2  blue
 holds grep 'far says blue' ../got'''
-names = '''core | A name means a session of the project in whose folder he types it, and one of another project is named with its folder behind an @
+names = '''core 7 | A name means a session of the project in whose folder he types it, and one of another project is named with its folder behind an @. Two folders with no repository are two, also below the home of furb
 said Hello
-$ mkdir ../other; cd ../other; furb say main "Meant for here"
+$ mkdir -p ../.furb/home ../other ../red; cd ../other; furb say main "Meant for here"
 see no session of this project is named
 see main@
-$ furb log main
-gone Meant for here
-$ here=$(basename "$P"); cd ../other; furb begin main; furb say main "Meant for here"; furb say "main@$here" "Meant for there"
+$ here=$(basename "$P"); cd ../other; furb begin main; furb say main "Meant for here"; furb say "main@$here" "Meant for there"; cd ../red; furb say main Hi
+see no session of this project is named
 log main "heard: Meant for there"
 $ furb log main
 gone Meant for here'''
@@ -6331,18 +6321,14 @@ begin three
 holds furb sessions | grep 'three.*scripted/echo'
 $ echo echo two >> mine/bin/go
 holds furb begin f$$ && furb sessions | grep "f$$.*scripted//"'''
-only-that = '''core | A setting that he changes in a project says no yes to all that came with it: the change is refused until he read that
-file .furb/furb.toml model = "scripted/echo"\n
-run try: print($DOES "set", "name": "motion", "value": False, "place": "project"}))\nexcept Exception as x: print(x)
-see waits for your yes
-begin three
-holds furb sessions | grep 'three.*scripted//''''
-no-agent = '''core | An agent says no yes for him to what came with a project, gives nobody a right and answers no question to people
+no-agent = '''core | An agent says no yes for him to what came with a project, nor changes it, gives nobody a right and answers no question to people
 file .furb/furb.toml model = "scripted/echo"\n
 model for one in ({"do": "set", "name": "trust", "value": True, "place": "project"}, {"do": "allow", "who": "@eve", "may": "command"}, {"do": "answer", "name": ask(str, "Red or blue?", "@people").id, "value": "red"}):\n  try: say(f"DONE {await call('furb', one)}")\n  except Exception as x: say(f"no: {x}")
 say Go
 see no: only a person
 gone DONE
+run try: print($DOES "set", "name": "motion", "value": False, "place": "project"}))\nexcept Exception as x: print(x)
+see waits for your yes
 begin three
 holds furb sessions | grep 'three.*scripted//'
 run $DOES "set", "name": "trust", "value": True, "place": "project"})

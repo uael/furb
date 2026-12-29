@@ -392,5 +392,5 @@ fn apart(word: &Value, to: &Connection, long: bool) -> rusqlite::Result<Value> {
   })
 }
 
-/// A name of an agent that begins as [`APART`] was written with one space more, so none is taken for it. A furb of before wrote it as it was.
+/// A name of an agent that begins as [`APART`] is written with one space more, so none is taken for it. A furb of before wrote it as it is.
 fn own(name: String) -> String { if name.starts_with(APART) { name.strip_suffix(' ').unwrap_or(&name).to_owned() } else { name } }

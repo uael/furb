@@ -187,7 +187,7 @@ fn words(words: &[String]) -> Result<String> {
     let text = io::read_to_string(io::stdin())?;
     return Ok(own.filter(|own| !own.is_empty()).map_or_else(|| text.clone(), |own| format!("{}\n{text}", own.join(" "))));
   }
-  if words.is_empty() { Err(Fault("there is no text. Write it after the name, or - to read it from stdin".to_owned())) } else { Ok(words.join(" ")) }
+  if words.is_empty() { Err(Fault("there is no text. Write it after the name, or - for stdin".to_owned())) } else { Ok(words.join(" ")) }
 }
 
 fn main() {

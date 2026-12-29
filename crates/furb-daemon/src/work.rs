@@ -68,7 +68,7 @@ impl Body {
 
   fn new(sandbox: Sandbox, log: Log, born: i64, now: f64) -> Self { Self { room: room(&sandbox), sandbox, log, born, spent: 0, opened: 0, now, version: 0 } }
 
-  /// What a program took for a moment goes with its memory once none runs: the next one has the same past, names and commands. So does the engine
+  /// What a program took for a moment goes with its memory once none runs: the next one has all names and commands. So does the engine
   /// of an older release with its kits: the window that a person has is made for those of now.
   fn renews(&self, stand: &mut Stand) -> Option<Came> {
     let idle = stand.running.is_empty() && stand.open.values().all(|open| open.kind == "bash");
@@ -649,7 +649,7 @@ fn again(on: On<'_>, body: &mut Body, events: Vec<Entry>, mut heard: impl FnMut(
     let row = event.row;
     let (step, said) = plays(body, event).map_err(|Fault(why)| {
       let copy = json!({"do": "begin", "folder": on.info.folder, "name": format!("{}-before", on.info.name), "copy": [on.info.name, row - 1]});
-      Fault(format!("{why}. A copy goes on from before it with all that it knew till then: furb run ANOTHER 'await call(\"furb\", {copy})'"))
+      Fault(format!("{why}. A copy goes on from before it with all that it knew: furb run ANOTHER 'await call(\"furb\", {copy})'"))
     })?;
     heard(&step, &said);
   }

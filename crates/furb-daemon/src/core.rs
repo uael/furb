@@ -1,7 +1,7 @@
 //! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened
 //! comes in, and what is to be done goes out.
 
-use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
+use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{FULL, Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
@@ -1221,7 +1221,7 @@ impl Core {
       return Err("only a person can say that, by a line of his own".to_owned());
     }
     if self.limits.full && matches!(line.what, What::Begin { .. } | What::Say { .. } | What::Ask { .. }) {
-      return Err("the disk has less than 64 MiB left, so furb takes nothing new until there is room".to_owned());
+      return Err(FULL.to_owned());
     }
     if let Some(later) = session.as_ref().and_then(|id| self.sessions.get_mut(id)).and_then(|one| one.later.as_mut()) {
       later.push((whom.clone(), line));
@@ -1441,7 +1441,7 @@ impl Core {
   /// Brings the words of a line to a session, and remembers who waits for what comes of them.
   fn speaks(&mut self, id: &str, (whom, key, full): (&Whom, String, String), said: Value, ask: bool, run: bool) {
     if let Some(one) = self.sessions.get(id).filter(|one| matches!(one.phase, Phase::Apart { until, .. } if until > self.looked + 30.0)) {
-      let why = format!("{} waits for its next try, since furb ended again and again as it opened. `furb repair` opens it now", one.info.name);
+      let why = format!("{} waits for its next try, since furb ended each time as it opened. `furb repair` opens it now", one.info.name);
       return self.tell(whom, Told::refused(key, why));
     }
     // The links of one person are read in any order, and a word that he said on the old one can come behind the same word on the new one, which alone still waits.

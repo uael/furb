@@ -7,7 +7,7 @@
 //! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work,
 //! and begins its open calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
-use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, caught}, site::{Info, Site}};
+use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, caught}, site::{FULL, Info, Site}};
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
@@ -259,7 +259,11 @@ impl Shell {
           let (own, of, made) = (!info.model.is_empty() || copy.is_some(), copy.is_some(), caught(|| site.begin(&mut info, copy)));
           say(match made {
             Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, info, project, copy: of },
-            Err(why) => Happened::Answered { whom, told: Told::refused(key, why.0) },
+            Err(why) => {
+              // One line can come twice, and the first one made it whole then. A rest that stays costs its room alone.
+              if !site.folder(&info.id).join("log").exists() { drop(fs::remove_dir_all(site.folder(&info.id))) }
+              Happened::Answered { whom, told: Told::refused(key, if site.room() > 1 { FULL.to_owned() } else { why.0 }) }
+            }
           });
         });
       }
