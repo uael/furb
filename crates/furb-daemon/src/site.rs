@@ -151,12 +151,15 @@ impl Site {
     Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
   }
 
-  /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another.
+  /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another, and that of the furb before, which kept none. No session looks for one until it ends.
   pub(crate) fn lasts(&self, from: &Path) -> Result<()> {
-    let to = self.home.0.join(format!("python-{}", self.interpreter.name()));
-    drop(fs::create_dir(&to));
-    for (from, to) in ["interpreter.wasm", "library.json"].map(|name| (from.join(name), to.join(name))) {
-      if !to.exists() { fs::hard_link(&from, &to).or_else(|_| files::replace(&to, &fs::read(&from)?)).at(&to)?; }
+    for from in [from, &self.home.0.join("before/interpreter")] {
+      let Some(bytes) = there(fs::read(from.join("interpreter.wasm"))).at(from)? else { continue };
+      let to = self.home.0.join(format!("python-{:.12}", digest(&bytes)));
+      drop(fs::create_dir(&to));
+      for (from, to) in ["interpreter.wasm", "library.json"].map(|name| (from.join(name), to.join(name))) {
+        if !to.exists() { fs::hard_link(&from, &to).or_else(|_| files::replace(&to, &fs::read(&from)?)).at(&to)?; }
+      }
     }
     Ok(())
   }

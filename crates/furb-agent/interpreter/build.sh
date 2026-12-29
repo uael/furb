@@ -37,9 +37,9 @@ clean() { (cd "$T" && env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$WORK" TMP
 : > "$LOG"
 tar -xzf "$CACHE/$SDK.tar.gz" -C "$WORK"; tar -xJf "$CACHE/$PYTHON.tar.xz" -C "$WORK"
 clean "$TOOL" Platforms/WASI build-python -- --disable-test-modules
-clean "$TOOL" Platforms/WASI configure-host --wasi-sdk "$S" --host-runner true -- --disable-test-modules --with-system-libmpdec=no
+clean "$TOOL" Platforms/WASI configure-host --wasi-sdk "$S" --host-runner true -- --disable-test-modules --with-system-libmpdec=no --with-pymalloc
 clean "$TOOL" Platforms/WASI make-host
-# Python counts 1 MB of stack in the memory, and interpreter.c says what that asks of the host. No sandbox passes 1 GB, on any host.
+# Python counts 1 MB of stack in the memory, and interpreter.c says what that asks of the host. No sandbox passes 1 GB.
 clean "$S/bin/clang" --target=wasm32-wasip1 -nostartfiles --no-wasm-opt -O2 -Wall -Werror -DNDEBUG -I"$T/Include" -I"$B" \
   -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_GETPID -D_WASI_EMULATED_PROCESS_CLOCKS "$HERE/interpreter.c" "$B/libpython3.15.a" "$B"/Modules/_hacl/*.a \
   "$B/Modules/expat/libexpat.a" "$B/Modules/_decimal/libmpdec/libmpdec.a" -lwasi-emulated-signal -lwasi-emulated-getpid \

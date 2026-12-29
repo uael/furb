@@ -1754,11 +1754,11 @@ $ $WITHIN 20 furb ask main "And now?"
 see heard: And now?
 run print("kept", kept + 2)
 see kept 43'''
-older-python = '''core 3 | A furb that brings another Python plays the past of a session in the one of its birth, and the session goes on in the newer one once its past is cut
-file go.sh go() { furb run one 'import colorsys; print("third", kept, colorsys.ONE_THIRD)'; }; furb begin one; furb run one 'kept = 41'\nmkdir ../i; cd ../i; cp $FURB_ROOT/interpreter/[il]*.* .; printf '\0\2\1x' >> interpreter.wasm; perl -pi -e 's|1.0/3.0|9|' library.json\nfor at in ~/.cache/furb/made/*.cwasm; do cp $at $(shasum -a 256 interpreter.wasm | head -c 12).${at#*made/*.}; done\nexport FURB_INTERPRETER=$PWD; cd ../p; furb restart; go; furb run one 'forget()'; go
+older-python = '''core 3 | A session of an older furb plays its past in the Python of its birth, and a cut brings it the newer one
+file go.sh go() { furb run one 'import colorsys; print(kept, colorsys.ONE_THIRD)'; }; furb begin one; furb run one 'kept = 41'\n(cd $FURB_HOME; mkdir before; mv python-* before/interpreter); cp -R $FURB_ROOT/interpreter/. ../i; cd ../i; printf '\0\2\1x' >> interpreter.wasm; perl -pi -e 's|1.0/3.0|9|' library.json\nfor at in ~/.cache/furb/made/*.cwasm; do cp $at $(shasum -a 256 interpreter.wasm | head -c 12).${at#*made/*.}; done\nexport FURB_INTERPRETER=$PWD; cd ../p; furb restart; go; furb run one 'forget()'; go
 $ $ALONE; sh go.sh
-see third 41 0.3333333333333333
-see third 41 9'''
+see 41 0
+see 41 9'''
 other-home = '''core | A home that another furb left is refused in one line that says what to do, nothing in it changes, and once its sessions are away furb begins anew with the settings
 $ furb begin one; furb ask one Hello
 see heard: Hello

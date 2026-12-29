@@ -1,9 +1,9 @@
 [inputs]
 "Python-3.15.3.tar.xz" = "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8"
 "wasi-sdk-33.0-arm64-macos.tar.gz" = "85c997a2665ead91673b5bb88b7d0df3fc8900df3bfa244f720d478187bbdc78"
-"build.sh" = "337a2005ab0db1d7e92bbde6631ab29619ea082169ec18204ee2debeb8a1d0d4"
+"build.sh" = "2436439462f845ee5e36723b67c8925cabf4ff17f628698a54fb6b817c926057"
 "interpreter.c" = "555d696917c77774f25b33dc6f38ae2ccec8a5ea3efa1fef7d51a43d73387290"
 
 [outputs]
-"interpreter.wasm" = "f35fd989bc2fed4c831e8cf9a9a9fe69363eac36ed9e645fe7a99783e3a859a3"
+"interpreter.wasm" = "7593fb2fcecba9d680a2d339e6b9ddc9c8b40965c1866591c99b636afa07008d"
 "library.json" = "d39d151c35b238d1df50746805aee861303370174475fa56d44afab688768ec6"

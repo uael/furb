@@ -53,20 +53,18 @@ pub fn serve(place: Place) -> Result<()> {
   let owner = site.owner.clone();
   let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: env::home_dir().unwrap_or_default(), now: now(), zone: zone(now()) };
   site.sweep()?;
+  site.lasts(&interpreter).unwrap_or_else(|why| note(&format!("the Python of a furb could not be kept: {why}")));
   if let Some(why) = env::var("FURB_WHY").ok().filter(|why| !why.is_empty()) {
     site.tells("older", false, "The furb of now does not start. So the one of before serves, until `furb restart` tries the other one again".to_owned(), why);
   }
   let sessions = site.all()?;
   let still = site.still(&sessions)?;
-  let (projects, people) = {
-    let index = site.index();
-    (index.projects()?, index.people()?)
-  };
+  let projects = site.index().projects()?;
   let seen = site.watch(&[], &projects);
   let mut roots = site.roots();
   // A project has its real name, so the home that is compared with it needs its own.
   roots.home = fs::canonicalize(&roots.home).unwrap_or(roots.home);
-  let mut core = Core::new(hello, sessions, projects, people, seen, roots, still);
+  let mut core = Core::new(hello, sessions, projects, site.index().people()?, seen, roots, still);
   // By the lock nobody else can serve now.
   there(fs::remove_file(&socket)).at(&socket)?;
   let listener = UnixListener::bind(&socket).at(&socket)?;
@@ -85,7 +83,6 @@ pub fn serve(place: Place) -> Result<()> {
     let site = Arc::clone(&site);
     move || {
       let serves = before::Furb::stands(&site.own, &site.program, &interpreter);
-      site.lasts(&interpreter).unwrap_or_else(|why| note(&format!("the Python of this furb could not be kept: {why}")));
       thread::sleep(GOOD);
       for folder in [&site.cache, &site.used] {
         tidy::cache(folder, site.interpreter.name());
@@ -99,9 +96,8 @@ pub fn serve(place: Place) -> Result<()> {
       }
     }
   })?;
-  let left = jobs::guards(&site, says.clone())?;
   let cores = thread::available_parallelism().map_or(4, usize::from);
-  let shell = Shell { site, says, steps: Pool::new("step", (cores / 2).max(2), MOST)?, reads: Pool::new("look", 4, 0)?, asks: Pool::new("ask", 8, 2)?, spares: Pool::new("spare", 1, 0)?, stops: Pool::new("stop", 1, 0)?, logins: Arc::default(), left };
+  let shell = Shell { left: jobs::guards(&site, says.clone())?, site, says, steps: Pool::new("step", (cores / 2).max(2), MOST)?, reads: Pool::new("look", 4, 0)?, asks: Pool::new("ask", 8, 2)?, spares: Pool::new("spare", 1, 0)?, stops: Pool::new("stop", 1, 0)?, logins: Arc::default() };
   let (mut mouths, mut newer) = (BTreeMap::<u64, Mouth>::new(), None);
   loop {
     for act in core.acts() {
