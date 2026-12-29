@@ -90,7 +90,6 @@ What is outside goes through a call, so the daemon does it, a stop reaches it, a
 
 - A raise in `made` reaches the one who awaits, so check the value there.
 - What a person sends can name a thing that is still being made, as a picture that gets small: name it at his key, and let a hook on `say` hold the reply until it is there, with an end of its own, as `_comes` in the kit `images`. Never hold his message or his `enter`.
-- A `made` in a loop binds each name that the loop changes, as `def made(got, path=path)`, since it runs later.
 - What a verb starts and nobody awaits is told at its end and wakes the model. What a hook starts and nobody awaits is told too, under a name that says nothing, and wakes nobody. So await each call where you know what its end means, as `_again` does.
 - `bash()` takes exit 1 with no output for a search that found nothing, so `test -f a.txt` once proved a file that was not there. Where the code decides, take `ok=None` and read `out.code`.
 
@@ -116,7 +115,6 @@ Ask three things at each hook:
 | A compaction | the agent goes on in a new memory: turns go, and with them all that you told. A value on `me` crosses, a job ends, and `"begin"` comes | `FIRST` binds what is kept |
 | A stop | the program and its calls end by `CancelledError` | `_again` catches `Refused` alone |
 | A step back of the talk | what came after the moment goes from `me` too, and `"went"` comes | `_wrote` begins anew at the next event |
-| Another setting | `agent.py` runs again from its top, and its jobs end | `_runs` reads it at each run |
 
 Judge what a compaction left by the lines of the past: `any(now in line for _, line in transcript)`. A flag such as `told = True` in `me` outlives the text that it speaks of, and the agent then loses its list in silence.
 Never catch `BaseException` or a bare `except`: it eats the stop.
@@ -141,7 +139,6 @@ A request that ran out of time may have been done there: before a verb tries aga
 `try.py` runs it against a stand-in server on this machine, with a planted fault for each case: it closes in the middle, answers late, answers nonsense. The head of `kits/providers/check.py` shows its words, and a step `try` of `check/play.py` runs it in a play.
 
 - A program that stays with furb joins by `$FURB link`, again after each end, and never begins `furb serve`: the link gives whole lines alone, and a daemon that a job begins itself stays a part of that job, with its variables. Who asks once at the socket takes a line only with its `\n`.
-- `while read -r one` of the shell leaves out a last row with no line break, as `json.dump` writes it: `read -r one || [ -n "$one" ]`.
 - A program that lives on, as the server of the kit `voice`, reads nothing from the folder of its kit after its start, since a later release takes that folder away. It copies what it serves into the folder that the kit keeps under `$FURB_HOME` or `$FURB_PROJECT`, or goes, as one that begins at each login must, by a link there that it moves itself once a newer furb lies elsewhere: `points` in `kits/remote/look.py`.
 - A program that a kit keeps running is found again by words of its command that never change. It runs `$FURB`, the program of the daemon that began it.
 - A `Program` that ends by itself says so in its last line, and the window lets go of it at that line, since its end is told a moment later: what a person does between the two goes to a program that is gone.
