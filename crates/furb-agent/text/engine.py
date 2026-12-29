@@ -18,7 +18,7 @@ class Me(types.SimpleNamespace):
   def __setattr__(self, name, value):  # a folder starts from the one before, as cd does
     vars(self)[name] = normpath(join(getattr(self, name, ""), value)) if name == "cwd" and value[:1] not in "~$" else value
 
-me = Me(zone=0, sent=0, anew=0, reply="", about="it")  # zone: seconds ahead of UTC. about: the last words, until a kit names the work
+me = Me(sent=0, anew=0, reply="", about="it")  # about: the last words, until a kit names the work
 transcript, history, seen = [], [], set()  # transcript: each line that ran, as [name, line], of which the model has the first me.sent. history: what these lines put there. seen: each text that ever came
 calls, asks, running, kits, more_kits, texts = {}, {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
 news, held, hooks = set(), set(), collections.defaultdict(list)  # the names in history that wake you, as @reply12 when a person awaits its word, and of what is paused, with "" for you and "@" until a person speaks
@@ -283,7 +283,7 @@ def ask_model():
   thinks = [id for id, a in outside.items() if id[:5] == "reply" and not source(id) + a.rest and loop.time() < a.at + 10]  # a longer thought goes on
   person, own = "'@" in str(new), asks.keys() & calls
   if "" in held or "@" in held and not own or "first" in "".join(running) or "".join(outside).count("reply") > (person * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
-  if me.reply in running and not (person or own or held) and loop.time() < (at := calls[me.reply].since + 10): return loop.call_at(at, int)  # one reply then reads both
+  if me.reply in running and not (person or own or held & calls.keys()) and loop.time() < (at := calls[me.reply].since + 20): return loop.call_at(at, int)  # one reply then reads both
   for id in thinks: running[id].cancel()
   mine = {"@" + id for id in running.keys() - thinks}
   owes = "'@" in str(news - asks.keys() - mine)  # what a person asks ends by answer()

@@ -4,7 +4,7 @@ from posixpath import join,normpath
 from kernel import Future,Sure,bound,came,define,face,fault,fits,literal,loop,names,out,pack,python,send,share,sleeps,source,statements,typed,unpack,verbs,written
 class Me(types.SimpleNamespace):
 	def __setattr__(self,name,value):vars(self)[name]=normpath(join(getattr(self,name,''),value))if name=='cwd'and value[:1]not in'~$'else value
-me=Me(zone=0,sent=0,anew=0,reply='',about='it')
+me=Me(sent=0,anew=0,reply='',about='it')
 transcript,history,seen=[],[],set()
 calls,asks,running,kits,more_kits,texts={},{},{},{},{},{}
 news,held,hooks=set(),set(),collections.defaultdict(list)
@@ -151,7 +151,7 @@ def ask_model():
 	if me.anew and not running:return send('begin',*pack())
 	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not(a.done()or a.id in asks)};thinks=[id for(id,a)in outside.items()if id[:5]=='reply'and not source(id)+a.rest and loop.time()<a.at+10];person,own="'@"in str(new),asks.keys()&calls
 	if''in held or'@'in held and not own or'first'in''.join(running)or''.join(outside).count('reply')>(person*2 or me.reply in new)or not new and(outside or sleeps()or not{*asks,*running}-held):return
-	if me.reply in running and not(person or own or held)and loop.time()<(at:=calls[me.reply].since+10):return loop.call_at(at,int)
+	if me.reply in running and not(person or own or held&calls.keys())and loop.time()<(at:=calls[me.reply].since+20):return loop.call_at(at,int)
 	for id in thinks:running[id].cancel()
 	mine={'@'+id for id in running.keys()-thinks};owes="'@"in str(news-asks.keys()-mine);news.intersection_update(mine);me.why=new
 	for a in outside.values():a.program=='reply'and a.cancel()

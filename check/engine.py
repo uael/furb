@@ -324,15 +324,16 @@ def _():
   w.say("More", "@ada")
   assert w.last() != thinks and thinks not in w.sent[-1][1] and w.replies() == 1 and "stopped" not in w.past()
   w.done()
-  w.reply("await bash('two')\npass\n")
+  w.reply("held.add('plan')\nawait bash('two')\npass\n")
   assert not w.replies()
-  w.now += 11
+  w.now += 21
   w.step("clock")
   w.reply("1\n")
   w.done()
   assert "make ran" in w.read and "a person a say()" in w.sent[-1][1]
 also("What else ends waits for the newest program, so that one reply reads both", "if me.reply in running", "if 0")
-also("It waits 10 s at most", ".since + 10", ".since + 99")
+also("It waits 20 s at most", ".since + 20", ".since + 99")
+also("A name that a kit keeps in held, as of a skill that is on, ends no wait", "held & calls.keys()", "held")
 also("A reply that wrote nothing yet begins again with the new word, and nothing says stopped", "running[id].cancel()\n", "pass\n")
 
 @law("A beginning with no cut tells no name again", " if not furb.me.sent else []", "")
