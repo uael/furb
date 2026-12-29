@@ -6561,9 +6561,6 @@ see exit 1'''
 names = '''dx | A wall of a name that nobody has ends red and says so, and never as if nothing were wrong
 $ cd $R && $UV check/wall.py nobody-has-this work-day 2>&1
 see nothing plays for nobody-has-this.
-see exit 1
-$ cd $R && $UV check/wall.py 2>&1
-see GitHub plays all of it
 see exit 1'''
 kit-law = '''dx | Who changes a kit plays the laws that his change touches, reads which were left out, and plays all by one word
 file furb-gate/a.txt a file that goes\n

@@ -8,7 +8,7 @@ python3 -B check/github.py --all -- PATH ..     all that check/needs.py says a P
 With --kills the daemon dies at moments of chance, as each night.
 python3 -B check/github.py --commit     what the index still owes, for the hook
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
-import json, os, pathlib, re, signal, subprocess, sys, tempfile, time
+import fcntl, json, os, pathlib, re, signal, subprocess, sys, tempfile, time
 import needs, reds
 from needs import RUNS
 from reds import REPO, ROOT
@@ -76,11 +76,24 @@ def owes():
 def fell(run):
   return {row.partition(":")[0] for rows in reds.reds(reds.gh("run", "view", run, "-R", REPO, "--log-failed"), "").values() for row in rows if row}
 
-def dealt(names, shares): return [" ".join(names[n::shares]) for n in range(shares)]
+def room(many):
+  """All trials of this Mac share twelve of the twenty machines, so that a push finds its own. A lock ends with who holds it."""
+  held, said, at = {}, False, PLAYED.with_name("machines")
+  at.mkdir(parents=True, exist_ok=True)
+  with open(at / "row", "w") as row:
+    fcntl.flock(row, fcntl.LOCK_EX)  # who came first begins first
+    while True:
+      for n in range(12):
+        if len(held) == many: return held
+        try: n in held or fcntl.flock(one := open(at / str(n), "w"), fcntl.LOCK_EX | fcntl.LOCK_NB) or held.update({n: one})
+        except OSError: pass
+      if not said: print("It waits for the trials before it, since main goes first", flush=True)
+      said = time.sleep(1) or True
 
 def begins(said, tree, head):
   """The run of a trial, once it ended: the message of its commit is what `plan` says at a push"""
-  branch = f"trial-{time.time_ns()}-{os.getpid()}"  # its own, since its run and its claims are found by it. Two can begin in one microsecond
+  held = room(min(12, sum(len(one) if isinstance(one, list) else one is True for job, one in said.items() if job not in ("mac", "app", "busy"))))
+  branch = f"trial-{time.time_ns()}-{os.getpid()}"  # by it its run and its claims are found
   sha = ran("git", "commit-tree", tree, "-p", head, stdin=json.dumps(said))
   signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
   ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
@@ -127,7 +140,7 @@ def main(words):
       often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and not mac and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
       shares = 1 if mac else min(5, -(-len(names) // int(side[0])))
       deaf = "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true"
-      said = {"mac" if mac else "linux": dealt(names, shares), "plays": PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", deaf)}
+      said = {"mac" if mac else "linux": [" ".join(names[n::shares]) for n in range(shares)], "plays": PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", deaf)}
   run = begins(said, tree, head)
   print(f"run {run}, on {head[:9]}", flush=True)
   if whole:

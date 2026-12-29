@@ -19,7 +19,7 @@ def names(text):
 
 def clashes(*own, commit=False):
   kits = {kit.name.removeprefix("furb-"): names(text(kit / "agent.py", commit)) for kit in [*play.beside(), *play.root.glob("kits/*"), *own]}
-  kits["the engine"] = {"zone", *re.findall(r"\bme\.(\w+)", text(play.root / "crates/furb-agent/text/engine.py", commit))}
+  kits["the engine"] = {*re.findall(r"\bme\.(\w+)", text(play.root / "crates/furb-agent/text/engine.py", commit))}
   those = {kit.name.removeprefix("furb-") for kit in own} or {*kits}
   return "\n".join(f"{one} and {other} both keep me.{' and me.'.join(sorted(both))}, so each changes that of the other: give it another name in one" for one, other in itertools.combinations(kits, 2) if {one, other} & those and (both := kits[one] & kits[other]))
 
