@@ -64,13 +64,13 @@ def kept(at, part, key):
 def origin(at): return kept(at, 'remote "origin"', "url")
 def official(at): return kept(at, "furb", "owner").split()[-1:] == [OURS]
 def owned(url):
-  """The numbers that GitHub gave to a repository and to its owner, and its address by the name that it has now. A name can go to somebody else, and they cannot."""
+  """The numbers that GitHub gave to a repository and to its owner, and its address by the name that it has now."""
   found = GITHUB.fullmatch(url)
   got = json.loads(web("%s/repos/%s" % (API, found[1])) or "{}") if found else {}
   return ("%s %s" % (got["id"], got["owner"]["id"]), url.replace(found[1], got["full_name"])) if got else ("", url)
 
 def asks(repository):
-  """Bring a repository where nothing of it runs, and say what a person has to know of it. Its folder is of this question alone, or another one for that name changes what his yes installs."""
+  """Bring a repository where nothing of it runs, and say what a person has to know of it. Its folder is of this question alone."""
   whose, url = owned(address(repository))
   name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.rstrip("/"))[-1])
   if not re.fullmatch(r"[\w-]+", name): raise Fault("%s is not a kit. Give owner/furb-name or a git URL" % repository)

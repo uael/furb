@@ -4,7 +4,7 @@ if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # else
 here = pathlib.Path(__file__).parent
 theirs = pathlib.Path(sys.argv[2] if stands_in else tempfile.mkdtemp()).resolve()  # where the repositories of others stand
 theirs.mkdir(exist_ok=True)
-owner = {"uael": 22837557, "uae1": 9}  # the number of each account
+owner = {"uael": 22837557, "uae1": 9}
 
 class GitHub(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
@@ -36,19 +36,19 @@ def fresh():
 
 def installs(w, again=False):
   """A kit stands there once he read what it can do and said yes to its card, as that one said, whatever became of another. No clone stays behind a no, a stop or what is no kit. The list says the same of it as the question"""
-  mine, made = w.folder / "home/kits/hail/agent.py", theirs / "made"
-  both = theirs / "them", mine.parent
+  mine = w.folder / "home/kits/hail/agent.py"
   w.sets, stands = [], ["/a/.furb/furb.toml", "/h/projects/2d4010cf0a42/furb.toml", "/projects/h/furb.toml"]  # which hold a line of it
   def furb(line):
     if line["do"] == "set": w.sets.append(line); stands.pop(0)
     return {"keys": [{"key": f"kits.{name}.on", "file": [*stands[:1], 1]} for name in ("hail", "own") if stands]}
   w.furb, w.stands = furb, stands
   fresh()
-  if again and made.exists():
-    for at in both: shutil.rmtree(at, ignore_errors=True); shutil.copytree(made / at.name, at)
+  if again:
+    git("clone", "-q", "https://github.com/them/furb-hail", mine.parent)
+    git("config", "furb.owner", "1 7", at=mine.parent)
     return mine
   git("init", "-q", "furb-bare", at="them")
-  shutil.copytree(both[0] / "furb-hail", theirs / "uae1/furb-hail")
+  shutil.copytree(theirs / "them/furb-hail", theirs / "uae1/furb-hail")
   commits("Other", "uae1/furb-hail", agent_py="")
   asks = lambda *those: [w.go(f"/# @ada\ninstall('{one}')") for one in those]
   assert "is not a kit" in (got := asks("them/furb-bare", "them/furb-hail")[0]), got
@@ -60,8 +60,6 @@ def installs(w, again=False):
   no, yes, late = [w.go(f'="{said}"') for said in ("Not now", "Install it", "Install it")]
   assert "Refused" in no and "is on" in yes and "hail is already installed" in late and not (left := os.listdir(w.folder / "home/store")), (no, yes, late, left)
   assert "Greets" in mine.read_text() and [one["place"] for one in w.sets] == ["project", "private", "person"], w.sets
-  if not made.exists():
-    for at in both: shutil.copytree(at, made / at.name)
   return mine
 
 def updates(w):
@@ -198,6 +196,10 @@ def furbs(w):
   assert "**furb 0.10.0** is out" in w.asked[-1][2] and "Nothing changed in furb" in w.go('="Not now"') and not (theirs / "came").exists(), w.asked
   got = w.go("/# @ada\nupdate('furb')")
   assert "furb is updated to 0.10.0" in got and (theirs / "came").read_text() == "/x\n", got
+  (theirs / "install.sh").write_text("echo full >&2; exit 1")
+  assert "full" in (got := w.go("/# @ada\nupdate('furb')")), got
+  w.env["FURB_ROOT"] = "/src/furb"
+  assert "not installed by" in (got := w.go("/update('furb')")), got
 
 (theirs / "bin").mkdir()
 (theirs / "bin/curl").write_text(f"""#!/bin/sh
@@ -233,6 +235,6 @@ prove(f"{here} {here.parent / 'questions'}", {
   gone: [("!= owned(origin(at))[0]", '== "no"'), ("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"')],
   gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],
-  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one.get("free") and hand.get()[:1] == "@"', 'one.get("free")'), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
+  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one.get("free") and hand.get()[:1] == "@"', 'one.get("free")'), ("ValueError): at, one", "KeyError): at, one"), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("not number(ROOT)", "0"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })

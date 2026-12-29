@@ -57,14 +57,10 @@ def lacks(w):
   without, with_ = asks(w, "found", ".", {"kits.rules.files": []}), asks(w, "found", ".", HELD)
   assert without["servers"] == ".mcp.json" and with_["servers"] == "", (without, with_)
 def person(w):
-  """What an agent writes is no word of a person, whatever its first line says"""
-  w.furb = lambda line: {"keys": [], "wrong": []}
-  for says in "", "# @ada\n": assert "Only a person" in (got := w.go(says + "await take_import('rules')")), got
-  assert "Only a person" not in (got := w.go("/# @ada\nawait take_import('rules')"))
-def named(w):
-  """A session comes into a folder whose name has a sign of the shell"""
+  """What an agent writes is no word of a person, whatever its first line says. His own brings a session into a folder with a quote in its name"""
   (w.folder / "it's").mkdir()
   w.go("me.cwd = \"it's\"")
+  for says in "", "# @ada\n": assert "Only a person" in (got := w.go(says + "await take_import('rules')")), got
   assert "has no session 3f2a of this folder" in (got := w.go("/# @ada\nawait import_session('3f2a')")), got
 
 if __name__ == "__main__":
@@ -74,6 +70,5 @@ if __name__ == "__main__":
     long: [('("him", 0.4, 10), ', ""), ("range(0, len(text), 36_000)", "[0]")],
     back: [("if value != new.get(key)", "if False"), ("if name not in held: continue", "pass")],
     lacks: ('if "kits.mcp.servers" not in held and', "if"),
-    person: ('hand.get()[:1] != "@"', "False"),
-    named: ('shlex.join(["python3", "-B", f"{folder}/talks.py", me.cwd, id])', """f"python3 -B '{folder}/talks.py' '{me.cwd}' '{id}'\""""),
+    person: [('hand.get()[:1] != "@"', "False"), ('shlex.join(["python3", "-B", f"{folder}/talks.py", me.cwd, id])', """f"python3 -B '{folder}/talks.py' '{me.cwd}' '{id}'\"""")],
   })
