@@ -46,6 +46,8 @@ pub enum What {
     #[serde(default)]
     most: usize,
   },
+  /// It follows that session no longer, which then can rest.
+  Close,
   /// The first line of a link: from here on it is another person, with his rights, his drafts and his name, and
   /// never the owner again. So a door that lets others in, as to a phone, passes on what he says as it is. After [`Told::Kept`] comes a
   /// second [`Told::Hello`], for him, and what came before is for no other eyes.
@@ -353,7 +355,7 @@ pub struct Stands {
   /// When it goes on by itself, as a reply that waits for the limit of an account, or a program that sleeps.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub until: Option<f64>,
-  /// Since when it does that, in seconds since 1970, as each time here. Of a wait it is when the call began, or the question, on which it waits.
+  /// Since when it does that, in seconds since 1970, as each time here. Of a wait it is when the call or question began for which it waits.
   pub since: f64,
   /// When its work began, or its last one, which lasted until [`Self::since`] once it rests: with the last word of a person, or by itself. The time in which it was paused or waited for a person is left out.
   #[serde(default)]
@@ -763,7 +765,7 @@ impl What {
   /// The right that it takes, or none where the owner alone may do it, whatever right somebody else has.
   pub const fn takes(&self) -> Option<May> {
     match self {
-      Self::Open { .. } | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
+      Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
       | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
       Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } => Some(May::Command),
@@ -825,7 +827,7 @@ impl Place {
     Ok(named.into_iter().find(|one| fs::canonicalize(one).is_ok_and(|one| one == real)).unwrap_or(own))
   }
 
-  /// Each of them from the environment, as `FURB_ROOT` and `FURB_INTERPRETER`, or by where the program stands. It makes the home when there is none.
+  /// Each from the environment, as `FURB_ROOT` and `FURB_INTERPRETER`, or by where the program stands. It makes the home if there is none.
   pub fn found() -> Result<Self> {
     let (home, program) = (Home::found()?, Self::program()?);
     let named = |name: &str| env::var_os(name).filter(|named| !named.is_empty()).map(PathBuf::from);
@@ -973,7 +975,7 @@ impl Ears {
   /// Waits for the next line. It gives nothing once the daemon is gone, and passes over a line that this build does not know.
   pub fn hear(&mut self) -> Option<Told> { iter::from_fn(|| self.line()).find_map(|line| serde_json::from_str(&line).ok()) }
 
-  /// The next line as the daemon wrote it, or nothing once the daemon is gone, which Linux can tell as a fault. One that a kill cut is none.
+  /// The next line as the daemon wrote it, or nothing once that is gone, which Linux can tell as a fault. One that a kill cut is none.
   pub fn line(&mut self) -> Option<String> {
     let mut line = String::new();
     self.0.read_line(&mut line).ok()?;

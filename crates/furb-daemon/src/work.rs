@@ -14,6 +14,7 @@ use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, mem, panic::{AssertUn
 
 /// The saved memory of a session, beside its log. It is a cache: without it the past is played from its begin.
 const HEAP: Kind = Kind { name: "heap", version: 1 };
+const FURB: &str = env!("CARGO_PKG_VERSION");
 /// So many instructions a play takes about a second. What is worth less is not saved.
 const WORTH: u64 = 1_500_000_000;
 /// The bytes of memory that no session needs for long: 43 of 46 had 26 to 56 MB, and one text by mistake left two of them with 900.
@@ -69,10 +70,11 @@ impl Body {
 
   fn new(sandbox: Sandbox, log: Log, born: i64, now: f64) -> Self { Self { room: room(&sandbox), sandbox, log, born, spent: 0, opened: 0, now, version: 0 } }
 
-  /// What a program took for a moment goes with its memory once none runs: the next one has the same past, names and commands.
-  fn renews(&self, stand: &Stand) -> Option<Came> {
+  /// What a program took for a moment goes with its memory once none runs: the next one has the same past, names and commands. So does the engine
+  /// of an older release with its kits: the window that a person has is made for those of now.
+  fn renews(&self, stand: &mut Stand) -> Option<Came> {
     let idle = stand.running.is_empty() && stand.open.values().all(|open| open.kind == "bash");
-    (idle && self.sandbox.memory().len() > self.room).then(|| Came::set("me.anew = 1"))
+    (idle && (stand.furb.replace(FURB.to_owned()).as_deref() != Some(FURB) || self.sandbox.memory().len() > self.room)).then(|| Came::set("me.anew = 1"))
   }
 
   /// Whether a kill would cost so much that its memory is saved at the next moment in which nothing came, and not only when it rests.
@@ -130,9 +132,9 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
   // One that is born now hears it at its next step, since nothing can come before `born`.
   if (body.version != site.version() || stand.zone != zone(now)) && body.log.last()? > 0 {
     body.version = site.version();
-    ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?));
+    ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?).into_iter().chain(body.renews(&mut stand)).collect());
   }
-  while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&stand)) {
+  while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&mut stand)) {
     // Said again while the first one still waits here: that one answers for both, and the log would refuse the whole step for a second one.
     if came.key.is_some() && steps.iter().any(|step| step.event.key == came.key) {
       continue;
@@ -204,7 +206,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
           continue;
         }
         body = Body { room: usize::MAX, ..opened(on, body.log)? };
-        // It could not begin anew, as when that takes more than a step may. So it stays where it is, and what else came in this moment comes again.
+        // It could not begin anew, as when that takes more than a step may. So it stays where it is, and what else came now comes again.
         if runs.is_none() && (stand.closes() || crosses) {
           let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
           ahead(&mut queue, if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() });
@@ -415,6 +417,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   let born = |kits: &[String]| vec!["born".into(), kernel.as_str().into(), engine.as_str().into(), site.interpreter.name().into(), info.chance().into(), json!(kits)];
   stand.zone = zone(now);
   stand.loaded.clear();
+  stand.furb = Some(FURB.to_owned());
   let (mut kits, sets): (Vec<Came>, Vec<Came>) = loads(site, info, stand, now, false).into_iter().partition(|came| came.text(1).starts_with("load("));
   let mut held = kits.iter().map(|kit| log.keep(kit.text(1))).collect::<Result<Vec<_>>>()?;
   // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there comes alone, so its fault is told.
@@ -487,7 +490,7 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
       };
       queue.push_front(Came::fails(&name, why));
     }
-    // Each program went on after this moment, and nobody knows how far, so none does the rest a second time. The word of a person that it had stays owed.
+    // Each program went on after this, and nobody knows how far, so none does the rest twice. The word of a person that it had stays.
     if !gives.stand.running.is_empty() {
       queue.push_front(Came::set(format!("news.update(['@' + who for who in news if who[:1] == '@']); {ENDS}")));
     }
@@ -601,11 +604,12 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
 fn fresh(site: &Site, log: &Log, born: &[Value]) -> Result<Sandbox> {
   let (kernel, engine) = (log.text(word(born, 1))?, log.text(word(born, 2))?);
   let kits = born.get(5).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(|kit| log.text(kit)).chain([Ok(KEEPS.to_owned())]).collect::<Result<Vec<_>>>()?;
-  let snapshot = site.cache.join(format!("{}.{}", digest(format!("{kernel}\0{engine}\0{}", kits.join("\0")).as_bytes()), site.interpreter.name()));
+  let by = site.by(word(born, 3));
+  let snapshot = site.cache.join(format!("{}.{}", digest(format!("{kernel}\0{engine}\0{}", kits.join("\0")).as_bytes()), by.name()));
   if !snapshot.exists() {
-    tidy::cache(&site.cache, site.interpreter.name())?;
+    tidy::cache(&site.cache, by.name());
   }
-  site.interpreter.open(&Start { memory: None, snapshot: &snapshot, kernel: &kernel, engine: &engine, kits: &kits, chance: born.get(4).and_then(Value::as_i64).unwrap_or(0) })
+  by.open(&Start { memory: None, snapshot: &snapshot, kernel: &kernel, engine: &engine, kits: &kits, chance: born.get(4).and_then(Value::as_i64).unwrap_or(0) })
 }
 
 /// The Python of a log at its last row: its saved memory, then each event since, played again.
@@ -613,13 +617,13 @@ fn opened(on: On<'_>, log: Log) -> Result<Body> {
   let On { site, info, .. } = on;
   let (Some(born), events) = log.past(log.last()?)? else { return Err(Fault(format!("{} has no begin", log.path().display()))) };
   let heap = site.folder(&info.id).join("heap");
-  let by = site.interpreter.name();
+  let by = site.by(born.text(3));
   // A memory that the disk or somebody else spoiled, or of a moment that is no more in the past, counts for nothing.
   let saved = kept(&heap, HEAP).ok().flatten().and_then(|file| {
     let &[of, row, with, print] = file.note().split(' ').collect::<Vec<_>>().as_slice() else { return None };
     let row: i64 = row.parse().ok()?;
-    let fits = with == by && of == born.row.to_string() && events.iter().any(|one| one.row == row);
-    let sandbox = fits.then(|| site.interpreter.open(&Start { memory: Some(&file), snapshot: &heap, kernel: "", engine: "", kits: &[], chance: born.said.get(4).and_then(Value::as_i64).unwrap_or(0) }))?.ok()?;
+    let fits = with == by.name() && of == born.row.to_string() && events.iter().any(|one| one.row == row);
+    let sandbox = fits.then(|| by.open(&Start { memory: Some(&file), snapshot: &heap, kernel: "", engine: "", kits: &[], chance: born.said.get(4).and_then(Value::as_i64).unwrap_or(0) }))?.ok()?;
     sandbox.memory().get(..file.size()).is_some_and(|memory| furb_agent::print(memory) == print).then_some((row, sandbox))
   });
   let (from, sandbox) = saved.map_or_else(|| Ok((0, fresh(site, &log, &born.said)?)), Ok::<_, Fault>)?;
@@ -698,7 +702,8 @@ fn as_it_was(on: On<'_>, log: Log, top: i64) -> Result<(Body, Stand, Vec<Came>)>
 /// Lets the living part go. Its memory is saved when to play it again would take long.
 pub(crate) fn rest(site: &Site, info: &Info, body: Body, stand: &Stand) -> Result<()> {
   if body.spent > WORTH {
-    let note = format!("{} {} {} {}", body.born, body.log.past(stand.row)?.1.last().map_or(0, |one| one.row), site.interpreter.name(), furb_agent::print(body.sandbox.memory()));
+    let (born, events) = body.log.past(stand.row)?;
+    let note = format!("{} {} {} {}", body.born, events.last().map_or(0, |one| one.row), site.by(born.as_ref().map_or("", |born| born.text(3))).name(), furb_agent::print(body.sandbox.memory()));
     let heap = site.folder(&info.id).join("heap");
     keep(&heap, HEAP, &note, body.sandbox.memory()).at(&heap)?;
   }

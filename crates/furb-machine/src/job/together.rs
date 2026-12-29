@@ -5,7 +5,7 @@ use crate::{base::opened, job::processes::Leader};
 use rustix::process::getpid;
 use std::{fs::File, io::{self, Read as _, Seek as _}, os::unix::fs::FileExt as _, path::Path};
 
-/// A row names the process that guards a command by its number and its birth, and says behind them what the command holds. With no birth it is free.
+/// A row names the process that guards a command by its number and birth, and behind them what the command holds. With no birth it is free.
 const ROW: usize = 20;
 const BORN: u64 = 4;
 const HOLDS: u64 = 12;

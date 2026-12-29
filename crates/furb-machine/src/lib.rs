@@ -5,7 +5,7 @@
 //!
 //! Nothing here knows what a session is or keeps a state in memory: what must outlive a kill stands in files, and the caller says where.
 
-use std::{error::Error, ffi::OsStr, fmt, fs::File, io, path::Path, process::Command, result, time::{Duration, SystemTime, UNIX_EPOCH}};
+use std::{env, error::Error, ffi::OsStr, fmt, fs::File, io, path::Path, process::Command, result, time::{Duration, SystemTime, UNIX_EPOCH}};
 
 pub mod files;
 pub mod job;
@@ -52,10 +52,11 @@ pub fn now() -> f64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |
 /// How many seconds the clock on the wall is ahead of UTC at a moment.
 pub fn zone(at: f64) -> i32 { base::zone(at) }
 
-/// A program on which a person waits. Its first thread has the turn of an app before the other work of a Mac, and what it starts the usual one.
+/// A program on which a person waits. Its first thread has the turn of an app before other work of a Mac, and what it starts the usual one.
 pub fn waited(program: impl AsRef<OsStr>) -> Command {
   let app = Path::new("/usr/sbin/taskpolicy");
-  if !app.exists() {
+  // What a program of the system starts loses each library that a person or a check puts below it.
+  if !app.exists() || env::vars_os().any(|(name, _)| name.as_encoded_bytes().starts_with(b"DYLD_")) {
     return Command::new(program);
   }
   let mut waited = Command::new(app);

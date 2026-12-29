@@ -224,7 +224,7 @@ impl Kin {
   pub(crate) fn end(&mut self, leader: Leader, notes: impl FnOnce()) {
     let sum: u64 = self.holds.iter().sum();
     let heavy: Vec<Pid> = self.holds.iter().zip(&self.all).filter(|(holds, _)| **holds > sum / HEAVY).map(|(_, one)| one.id).collect();
-    // Each is halted first, so none is gone that would tell whose child one is. What holds much goes before that half second, but behind the note.
+    // Each is halted first, so none is gone that tells whose child one is. What holds much goes before that half second, behind the note.
     self.signal(Signal::STOP);
     self.look(leader);
     self.groups = self.all.iter().map(|one| one.group).collect();
@@ -304,7 +304,7 @@ mod system {
     (got == 0).then_some(value)
   }
 
-  /// The memory of the machine, and whether it is critically short of it. With no segment left in its compressor macOS stops, and tells no pressure before.
+  /// The memory of the machine, and whether it is critically short of it. With no segment left in its compressor macOS stops unwarned.
   pub(super) fn machine() -> Option<(u64, bool)> {
     let packed = number(c"vm.compressor.segment.total").zip(number(c"vm.compressor.segment.limit")).is_some_and(|(used, most)| used > most / 2);
     Some((number(c"hw.memsize")?, packed || number(c"kern.memorystatus_vm_pressure_level") == Some(CRITICAL)))

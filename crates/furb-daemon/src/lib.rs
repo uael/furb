@@ -85,9 +85,10 @@ pub fn serve(place: Place) -> Result<()> {
     let site = Arc::clone(&site);
     move || {
       let serves = before::Furb::stands(&site.own, &site.program, &interpreter);
+      site.lasts(&interpreter).unwrap_or_else(|why| note(&format!("the Python of this furb could not be kept: {why}")));
       thread::sleep(GOOD);
-      if let Err(why) = [&site.cache, &site.used].into_iter().try_for_each(|folder| tidy::cache(folder, site.interpreter.name())) {
-        note(&format!("what is old in the cache could not be taken away: {why}"));
+      for folder in [&site.cache, &site.used] {
+        tidy::cache(folder, site.interpreter.name());
       }
       // The one that stands there has served, and a fault of a newer one can show late.
       if site.home.0.join("before").exists() {

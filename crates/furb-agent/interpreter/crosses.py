@@ -1,6 +1,6 @@
 """crosses: what brings the names of an agent from one memory into the next, with no line of his run again.
 
-The host runs it in both once a memory asks to begin anew, so it takes only what each kernel since 0.5.0 has."""
+The host runs it in both, so it takes only what each kernel since 0.5.0 has."""
 import abc, ast, asyncio, base64, copyreg, enum, functools, gc, importlib, inspect, io, itertools, linecache, marshal, pickle, re, sys, types, typing, weakref
 import furb
 from kernel import literal, names, share, source
@@ -34,12 +34,12 @@ def cached(f, most, typed): return functools.lru_cache(most, typed)(f)
 
 def matched(how, text, lo, hi, regs): return next(m for f, at in ((how.search, lo), (how.match, lo), (how.fullmatch, lo), (how.match, regs[0][0])) if (m := f(text, at, hi)) and m.regs == regs)
 
-def variable(kind, name, limits=(), more={}): return eval("kind(name, *limits, **more)", names, locals())  # which takes the module that calls it
+def variable(kind, name, limits=(), more={}): return eval("kind(name, *limits, **more)", names, locals())  # it takes the module that calls it
 
 def ends(one, value, fault):
   if isinstance(fault, asyncio.CancelledError): furb.Future.cancel(one)
   else: one.set_exception(fault) if fault else one.set_result(value)
-  one.cancelled() or one.exception()  # which reads it, or its end is told as a fault
+  one.cancelled() or one.exception()  # read, or its end is told as a fault
   return one
 
 def ended(*end): return ends(furb.loop.create_future(), *end)
@@ -49,9 +49,9 @@ def again(id, by, at, made, show, *end):
   a.program, a.at, a.heard = by, at, not by  # who waited in a kit is gone
   return ends(a, *end) if end else a
 
-def over(kind, name):
+def over(waits, name):
   async def coroutine(): pass
-  one = coroutine() if kind == "coroutine" else (0 for _ in ())
+  one = coroutine() if waits else (0 for _ in ())
   one.close()
   one.__name__ = name
   return one
@@ -89,19 +89,19 @@ def grows(one, state):
   for k, v in (slots or {}).items(): object.__setattr__(one, k, v)
 
 class Place:
-  """One of PLACES, for the new memory to have its own. It goes through the stream, since an unpickler forgets a memo given to it."""
+  """One of PLACES, for the new memory to have its own. It goes through the stream: an unpickler forgets a memo given to it."""
   def __init__(self, name): self.name = name
   def __reduce__(self): return found, ("furb", self.name)
 
-def of_module(x): return (importlib.import_module, (x.__name__,)) if sys.modules.get(x.__name__) is x else (types.ModuleType, (x.__name__,), vars(x))
+def of_module(x): return (importlib.import_module, (name,)) if sys.modules.get(name := x.__name__) is x else (types.ModuleType, (name,), vars(x))
 
 def of_def(x):
   if at := stands(x): return found, at
   space, state = x.__globals__, {k: getattr(x, k) for k in ("__defaults__", "__kwdefaults__", "__doc__", "__module__", "__qualname__", "__type_params__", "__annotate__")} | {"__dict__": vars(x)}
   if not x.__annotate__ and x.__annotations__: state["__annotations__"] = x.__annotations__
   at = space.get("__name__")
-  try: space = at if "below" in space or place(at) is space else space  # of a kit
-  except Exception: pass
+  try: space = at if (furb.kits[at]["settings"] if at in furb.kits else place(at) is space) else space
+  except Exception: "below" in space and space.update(below=furb.verbs)  # its kit is off
   return function, (x.__code__, space, x.__name__, x.__closure__), state, None, None, fills
 
 def of_code(x):
@@ -119,16 +119,16 @@ class Within:
 def within(x): return gc.get_referents(vars(x))[0]
 
 def of_cell(x):
-  try: return types.CellType, (), {"cell_contents": Within(DICTS[id(x.cell_contents)]) if id(x.cell_contents) in DICTS else x.cell_contents}, None, None, fills
+  try: one = x.cell_contents
   except ValueError: return types.CellType, ()
+  return types.CellType, (), {"cell_contents": Within(DICTS[id(one)]) if id(one) in DICTS else one}, None, None, fills
 
 def of_class(x):
   if at := stands(x): return found, at
   if k := next((k for k, v in vars(types).items() if v is x), ""): return found, ("types", k)
-  own = dict(vars(x))
+  own = {k: v for k, v in vars(x).items() if k not in ("__dict__", "__weakref__", "__slotnames__") and not isinstance(v, types.MemberDescriptorType)}
   if "_abc_impl" in own: own["_abc_impl"] = [sub for one in abc._get_dump(x)[0] if (sub := one())]
-  own = {k: v for k, v in own.items() if k not in ("__dict__", "__weakref__", "__slotnames__") and not isinstance(v, types.MemberDescriptorType)}
-  space = {k: v if k in ("__slots__", "__orig_bases__", "__module__") else None for k, v in own.items() if k[-6:] != "cell__"} | {"__qualname__": x.__qualname__}  # so they keep their order
+  space = {k: v if k in ("__slots__", "__orig_bases__", "__module__") else None for k, v in own.items() if k[-6:] != "cell__"} | {"__qualname__": x.__qualname__}  # to keep their order
   own = {k: v for k, v in own.items() if space.get(k) is None}
   return klass, (type(x), x.__name__, x.__bases__, space), own, None, None, fills
 
@@ -137,7 +137,7 @@ def of_mark(x): return variable, (type(x), x.__name__, getattr(x, "__constraints
 
 HOW = {
   types.ModuleType: of_module, types.FunctionType: of_def, types.CodeType: of_code, types.CellType: of_cell,
-  types.CoroutineType: lambda x: (over, ("coroutine", x.__name__)) if not x.cr_frame else 1 / 0, types.GeneratorType: lambda x: (over, ("generator", x.__name__)) if not x.gi_frame else 1 / 0,
+  types.CoroutineType: lambda x: (over, (1, x.__name__)) if not x.cr_frame else 1 / 0, types.GeneratorType: lambda x: (over, (0, x.__name__)) if not x.gi_frame else 1 / 0,
   types.MethodType: lambda x: (types.MethodType, (x.__func__, x.__self__)),
   property: lambda x: (property, (x.fget, x.fset, x.fdel, x.__doc__)),
   types.MappingProxyType: lambda x: (types.MappingProxyType, (gc.get_referents(x)[0],)),
@@ -151,7 +151,7 @@ HOW = {
 class Pickler(pickle.Pickler):
   def __init__(self, to):
     super().__init__(to, 5)
-    self.name, self.lost, self.known, all = "", {}, {}, [object]
+    self.name, self.lost, self.known, all = "", {}, {"__main__": {}}, [object]
     for one in all: all += type.__subclasses__(one)
     DICTS.update({id(within(one)): one for one in all if not stands(one)})
     all = {id(one := Place(k)): (one, vars(furb)[k]) for k in PLACES if k in vars(furb)}
@@ -163,15 +163,15 @@ class Pickler(pickle.Pickler):
     return str, ()
 
   def named(self, x):
-    """Its name in the module of its class, since a mark is told by what it is."""
+    """Its name in the module of its class: a mark is told by what it is."""
     at = type(x).__module__
     if at not in self.known:
-      try: self.known[at] = {id(v): k for k, v in place(at).items()} if at != "__main__" else {}
+      try: self.known[at] = {id(v): k for k, v in place(at).items()}
       except Exception: self.known[at] = {}
     return self.known[at].get(id(x))
 
   def reducer_override(self, x):
-    if x is found: return NotImplemented  # the one that pickle finds by its name
+    if x is found: return NotImplemented  # pickle finds it by its name
     try: return of_class(x) if isinstance(x, type) else HOW.get(type(x), self.other)(x)
     except RecursionError: raise
     except Exception: return self.gone(x)

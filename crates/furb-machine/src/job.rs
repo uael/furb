@@ -49,7 +49,7 @@ pub struct Spec {
   /// The share of the memory of the machine, from 0 to 1, that it may hold with all that it started, or nothing when it may take all.
   /// While the machine is critically short of memory it may hold a third of that.
   pub memory: Option<f64>,
-  /// The file that all jobs with one bound share, and the part of the memory of the machine that they may hold together, as [`Self::memory`] is counted.
+  /// The file that all jobs with one bound share, and the part of all memory that they may hold together, as [`Self::memory`] is counted.
   #[serde(default)]
   pub together: Option<(PathBuf, f64)>,
   /// Whether stderr goes to a file of its own, `err`, and not to `out`.
@@ -115,7 +115,7 @@ pub fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::Result<(
 /// # Errors
 ///
 /// It gives up when five supervisors in a row were killed, and a part of the command may then still run. The error says so in words for a
-/// person, with what they wrote. One of another kind than `Other` comes from the system, as when no process can begin, and a later call goes on.
+/// person, with what they wrote. One of another kind than `Other` is of the system, as when no process can begin: a later call goes on.
 pub fn run(folder: &Path, supervisor: Supervisor<'_>) -> io::Result<End> { folder::run(folder, supervisor) }
 
 /// Holds what ended commands left running to the bounds that each of them had, until none of it runs or its folder is gone.

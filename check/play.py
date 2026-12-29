@@ -18,13 +18,13 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   holds COMMAND         a command of a shell ends well, tried until it does. `log main TEXT` is a grep in what `furb log` says of a session
   name REGEX            the same, and $1 is its group in all later steps. It takes the first place, and a kit runs a command of its own at the start: `name (bash\\d+) bash reply` is one of a reply
   read, unread          what the model was given with its last request has TEXT, or has it not
-  file PATH TEXT, `kit low It waits` for the kit.toml of a kit `low`, wait 1, kill daemon, kill window, kill all as a machine that goes down, kills 9 of the daemon by chance while the play goes on
+  file PATH TEXT, `kit low It waits` for the kit.toml of a kit `low`, `kit low/agent.py TEXT` for another file of it, wait for a second, `wait 3`, kill daemon, kill window, kill all as a machine that goes down, kills 9 of the daemon by chance while the play goes on
   walk 150 7            so many keys, presses, words and sizes of chance, by a seed: the window lives, and at the end it takes a word
 After `kill daemon` the link of the play starts the next one at once. `kill link` cuts that first, for what needs none, as a damaged file, until a step speaks again.
 A play of the part `days` is a day of a person, from outside alone: it names no file of furb, so it holds whatever changes inside.
 The steps of the way `wire` stand in the head of check/service.py.
-Wait for what shows that it is so, never for a time: after `wait 1` on a full machine the second message joins the first.
-$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $GO waits until `$ touch go`, $ASLEEP 41 finds a `sleep 41`, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $NEWER behind it lets these begin while the window stands still until `kill -CONT $(cat ../w)`, $TONE a skill, $HUB a GitHub with the kits of others, $KEEPS finds what keeps a command, $COLOR asks people, $DOES calls furb, $HALVES are two ways of one weight, $WORDS come for a while, $TRIED is the window.py of a kit, $TAKEN lets another program hold the lock of furb until a file `go`, $TORN makes a past fail on its way into the next memory, $FAR begins a session on the machine `box`, $MARKED waits for the first saved memory, $DOORS calls the verb of a kit, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree.
+Wait for what shows that it is so, never for a time: after `wait` on a full machine the second message joins the first.
+$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $GO waits until `$ touch go`, $ASLEEP 4125 finds the `sleep 4125` of this play and of none beside it, where each of 4,000 and more bears a fraction of its own, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $NEWER behind it lets these begin while the window stands still until `kill -CONT $(cat ../w)`, $TONE a skill, $HUB a GitHub with the kits of others, $KEEPS finds what keeps a command, $COLOR asks people, $DOES calls furb, $HALVES are two ways of one weight, $WORDS come for a while, $TOML is his settings, $MUTE lets nothing be seen, $TAKEN lets another program hold the lock of furb until a file `go`, $TORN makes a past fail on its way into the next memory, $FAR begins a session on the machine `box`, $MARKED waits for the first saved memory, $DOORS calls the verb of a kit, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree.
 """
 import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
 import door, service, touched
@@ -299,6 +299,7 @@ class World:
     got = [base64.b64decode(one).decode(errors="replace") for one in re.findall(rb"\x1b\]52;c?;([A-Za-z0-9+/=]+)", self.face.wrote)]
     return " ".join([*got, (self.at / "clip").read_text() if (self.at / "clip").exists() else ""])
   def step(self, line):
+    line = re.sub(r"(leep.4\d{3})(?![\d.])", rf"\1.{self.at.stat().st_ino % 9999}", line)  # so none finds that of a play beside it
     for n, name in [*enumerate(self.names, 1), *SHORT.items(), ("P", str(self.folder)), ("R", os.environ.get("STILL", str(root))), ("T", str(root))]: line = re.sub(rf"\${n}(?!\w)", lambda _: name, line)
     verb, _, rest = line.partition(" ")
     verb, _, seconds = verb.partition("/")
@@ -455,7 +456,7 @@ class World:
     sweeps(self.at)
 
 class Story:
-  """One line of check/stories.toml: `owner way hour | what he has`, and its play below it."""
+  """One line of check/stories.toml: `owner way hour | what he has`, where `real` and `9` go without saying, and its play below it."""
   def __init__(self, name, text):
     head, self.steps = steps_of(text)
     (self.who, self.way, hour), self.says = head.split(" | ")[0].split(), head.split(" | ", 1)[1]
@@ -536,7 +537,8 @@ def prove(kit, laws):
 
 if __name__ == "__main__":
   asked, all_, bad = [one for one in sys.argv[1:] if one[0] != "-"], stories(), 0
-  print(which_furb())
+  print(said := which_furb())
+  old = ", by a furb that is OLDER, as the first line says" * ("OLDER" in said)  # who reads the end alone took this for a proof
   stills()
   for word in asked or [""]:
     if not (those := [one for one in all_ if one.name.startswith(word)] if word else []): sys.exit(f"no story is named {word!r}. Near it: {', '.join(difflib.get_close_matches(word, [one.name for one in all_], 5, 0.3))}")
@@ -544,6 +546,6 @@ if __name__ == "__main__":
       print(f"{story.name}: {story.says}")
       if "--slow" in sys.argv and not any(re.match("key|send|press|menu|drag|wheel", step) for step in story.steps): print("green: no hand of his is in it, before which --slow rests"); continue
       why = play(story, 5 if "--kills" in sys.argv else 0, lambda line: print("  " + line, flush=True)) if story.steps or story.way == "model" else ("it has no play yet: write its steps below it in check/stories.toml", "")
-      print(f"RED {why[0]}\n{why[1]}" if why else "green")
+      print(f"RED {why[0]}{old}\n{why[1]}" if why else f"green{old}")
       bad += bool(why)
   sys.exit(bool(bad))

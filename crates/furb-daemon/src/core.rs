@@ -10,7 +10,7 @@ use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::D
 
 /// A session that hears nothing for so many seconds lets its Python go, unless somebody looks at it.
 const STAYS: f64 = 10.0;
-/// A session that cannot go on tries again after so many seconds, and after so many more each time: its log alone knows whether it has work.
+/// A session that cannot go on tries again after so many seconds, and after so many more each time: only its log knows whether it has work.
 const AGAIN: f64 = 15.0;
 /// So many sessions keep their Python at once, though they have nothing to do, and so many compute at once for people who wait.
 pub(crate) const MOST: usize = 24;
@@ -124,7 +124,7 @@ enum Phase {
   /// It has nothing to do, and lets its Python go at this moment.
   Ready { until: f64, body: Option<Box<Body>> },
   Halted { why: String, until: f64 },
-  /// The daemon ended several times in a row as it opened. So it opens again at this moment and not before, whatever comes for it, and all others go on.
+  /// The daemon ended several times in a row as it opened. So it opens again at this moment, whatever comes for it, and all others go on.
   Apart { why: String, until: f64 },
 }
 
@@ -343,7 +343,7 @@ impl Core {
   /// The sessions as the index holds them. Those that were at work go on at once, but those in `still` are paused.
   pub(crate) fn new(hello: Hello, mut sessions: Vec<(Info, Stand, u32)>, projects: BTreeMap<String, PathBuf>, people: Vec<(String, String, Option<May>)>, seen: Option<Watched>, roots: Places, still: BTreeSet<String>) -> Self {
     let (now, busy): (f64, Vec<String>) = (hello.now, sessions.iter().filter(|(.., opens)| (1..=TWICE).contains(opens)).map(|(info, ..)| info.id.clone()).collect());
-    // One of those that were opening ended furb, and nobody knows which. So they open one after the other, and each try is twice as far apart.
+    // One of those that were opening ended furb, and nobody knows which. So they open one by one, and each try is twice as far apart.
     sessions.sort_by_key(|(.., opens)| *opens);
     let mut place = 0.0;
     let sessions = sessions.into_iter().map(|(info, stand, opens)| {
@@ -377,7 +377,7 @@ impl Core {
     self.sessions.values().filter_map(Session::next).chain(watch).min_by(f64::total_cmp)
   }
 
-  /// After how many seconds it looks again at the settings and the kits: soon while somebody is there or an agent is awake, and never when nobody would see it.
+  /// After how many seconds it looks again at settings and kits: soon while somebody is there or an agent is awake, else never.
   fn watches(&self, now: f64) -> Option<f64> {
     let awake = self.sessions.values().any(|one| matches!(one.phase, Phase::Busy(_) | Phase::Ready { .. }) || one.seeks()) || self.faces.values().any(|face| now < face.here + HERE);
     if awake || self.limits.full { Some(WATCH) } else { (!self.faces.is_empty()).then_some(SELDOM) }
@@ -981,7 +981,7 @@ impl Core {
     }
   }
 
-  /// Ends the program of the last reply, which lives on to keep the past of the model warm: nobody pays for one that rests or that no reply reads again.
+  /// Ends the program of the last reply, which lives on to keep the past warm: nobody pays for one that rests or that no reply reads again.
   fn cools(&mut self, id: &str) {
     if let Some(one) = self.sessions.get(id) && row_of(&one.stand.reply).is_some_and(|row| !one.stand.open.contains_key(&row)) {
       self.acts.push(Act::Stop { id: id.to_owned(), name: one.stand.reply.clone(), anew: None });
@@ -1178,7 +1178,7 @@ impl Core {
     if by.starts_with('@') { by.to_owned() } else { self.hello.you.clone() }
   }
 
-  /// The one question of rights: may this one do this here. What belongs to no session he may read once he has a right anywhere, and finds there what is his.
+  /// The one question of rights: may he do this here. What belongs to no session he may read with a right anywhere, and finds what is his.
   fn may(&self, who: &str, project: &str, what: &What) -> Result<(), String> {
     let anywhere = project.is_empty() && what.takes() == Some(May::Read) && self.people.iter().any(|(name, _, may)| name == who && may.is_some());
     match self.right(who, project).or(anywhere.then_some(May::Read)) {
@@ -1253,6 +1253,12 @@ impl Core {
         self.warns();
         self.tell(whom, Told::Kept { key, row });
       }
+      What::Close => {
+        if let (Some(one), Whom::Face(face)) = (self.sessions.get_mut(&own()?), whom) {
+          one.faces.remove(face);
+        }
+        self.took(whom, key);
+      }
       What::Say { text, about } => {
         // Words that begin with the name of a person who has a right here are for him, and no agent answers them.
         let first = text.split([' ', ',', ':', '\n']).next().filter(|_| near.is_empty());
@@ -1261,16 +1267,16 @@ impl Core {
         let named = first.filter(|_| to.is_none()).and_then(|first| first.strip_prefix('@')).and_then(|name| self.sessions.values().find(|one| one.info.name == name && one.info.project == project && !one.info.ended)).map(|one| one.info.id.clone());
         let who = to.map_or_else(|| who.clone(), |to| format!("{who} to {to}"));
         let who = if about.is_empty() { who } else { format!("{who} about {about}") };
-        self.speaks(&named.map_or_else(own, Ok)?, whom, key, full, json!(["say", who, text]), false, false);
+        self.speaks(&named.map_or_else(own, Ok)?, (whom, key, full), json!(["say", who, text]), false, false);
       }
       What::Ask { text, kind } => {
         let id = own()?;
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
         one.asks = one.asks.max(one.stand.row) + 1;
         let name = format!("{who}.ask{}", one.asks);
-        self.speaks(&id, whom, key, full, json!(["say", name, format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false);
+        self.speaks(&id, (whom, key, full), json!(["say", name, format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false);
       }
-      What::Run { code, did, stays } => self.speaks(&own()?, whom, key, full, json!(["run", code, who, did]), false, !stays),
+      What::Run { code, did, stays } => self.speaks(&own()?, (whom, key, full), json!(["run", code, who, did]), false, !stays),
       What::Answer { name, value, refused } => {
         let id = own()?;
         let open = self.sessions.get(&id).and_then(|one| one.stand.open.get(&one.stand.named(&name)?));
@@ -1286,7 +1292,7 @@ impl Core {
           self.comes(&id, Came::tells(&format!("{person} answers {name}")));
         }
         let error = if refused.is_empty() { Value::Null } else { Value::String(refused) };
-        self.speaks(&id, whom, key, full, json!(["done", name, value, error]), false, false);
+        self.speaks(&id, (whom, key, full), json!(["done", name, value, error]), false, false);
       }
       What::Begin { folder, name, model, copy } => {
         let folder = self.folder(&near, folder);
@@ -1321,7 +1327,7 @@ impl Core {
         if one.stand.row > 0 {
           self.acts.push(Act::Put(one.info.clone(), None));
         }
-        self.speaks(&id, whom, key, full, json!(["set", format!("me.name = {}", json!(name))]), false, false);
+        self.speaks(&id, (whom, key, full), json!(["set", format!("me.name = {}", json!(name))]), false, false);
       }
       What::End => {
         let id = own()?;
@@ -1335,7 +1341,7 @@ impl Core {
           self.answers(&format!("{id} stop {ask}"), &asked, Value::Null, &why);
         }
         // What its kits began has no program, so stop() alone leaves it.
-        self.speaks(&id, whom, key, full, json!(["run", "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()", "furb", format!("{who} put this session away")]), false, false);
+        self.speaks(&id, (whom, key, full), json!(["run", "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()", "furb", format!("{who} put this session away")]), false, false);
       }
       What::Note { name, value } => {
         let others = self.faces.iter().filter(|(face, one)| one.who == person && Whom::Face(**face) != *whom);
@@ -1389,7 +1395,7 @@ impl Core {
         }
         self.took(whom, key);
       }
-      What::Back { row } => self.speaks(&own()?, whom, key, full, json!(["back", row, who]), false, false),
+      What::Back { row } => self.speaks(&own()?, (whom, key, full), json!(["back", row, who]), false, false),
       What::Remove => {
         let id = own()?;
         if let Some(one) = self.sessions.get_mut(&id) {
@@ -1437,8 +1443,7 @@ impl Core {
   }
 
   /// Brings the words of a line to a session, and remembers who waits for what comes of them.
-  #[expect(clippy::too_many_arguments, reason = "each is a part of one line")]
-  fn speaks(&mut self, id: &str, whom: &Whom, key: String, full: String, said: Value, ask: bool, run: bool) {
+  fn speaks(&mut self, id: &str, (whom, key, full): (&Whom, String, String), said: Value, ask: bool, run: bool) {
     if let Some(one) = self.sessions.get(id).filter(|one| matches!(one.phase, Phase::Apart { until, .. } if until > self.looked + 30.0)) {
       let why = format!("{} waits for its next try, since furb ended again and again as it opened. `furb repair` opens it now", one.info.name);
       return self.tell(whom, Told::refused(key, why));

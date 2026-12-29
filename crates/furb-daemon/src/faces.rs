@@ -4,7 +4,7 @@ use crate::{core::{Happened, Whom}, pool::apart, site::shared};
 use furb_protocol::{Line, Told, What};
 use std::{env, fs, io::{BufRead as _, BufReader, Read as _, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
 
-/// A face that leaves so many bytes unread is cut off, and comes back after the last row that it has. A line that it says is no longer either.
+/// A face that leaves so many bytes unread is cut off, and comes back after its last row. A line that it says is no longer either.
 const UNREAD: usize = 16 << 20;
 
 /// What a line counts of them. All that came while a face was away is one line, for which a slow network needs its time.
@@ -66,7 +66,7 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
     let long = line.len() == UNREAD && !line.ends_with(b"\n") && reads.skip_until(b'\n').is_ok();
     match serde_json::from_slice::<Line>(&line) {
       Ok(mut line) => {
-        // A folder counts from the home of the person, for who knows nothing else here. One project has one name, also behind a link and for each worktree.
+        // A folder counts from his home, for who knows nothing else. One project has one name, also behind a link and for each worktree.
         if let What::Begin { folder, .. } | What::Sessions { folder: Some(folder), .. } = &mut line.what && !folder.as_os_str().is_empty() {
           *folder = home.join(folder.strip_prefix("~").unwrap_or(folder)).components().collect();
         }

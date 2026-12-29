@@ -119,14 +119,13 @@ impl Interpreter {
     let path = self.imports.join(format!("{}.{}.{}", digest(imports.as_bytes()), self.name, SNAPSHOT.version));
     let bare = serde_json::to_string(&(&imports, "", [(); 0])).map_err(interpreter)?;
     let make = async || took(self.fresh().await?, "boot", &bare).await;
-    took(self.stood(&path, 0, make).await?, "step", &texts).await
+    took(self.stood(&path, make).await?, "step", &texts).await
   }
 
   /// A sandbox whose memory is the text of a file. It is mapped, so none is read before the agent looks there, and a page becomes its own
   /// only when it first writes there. The others are one for all agents.
-  async fn mapped(&self, from: &Kept, chance: i64) -> Result<Sandbox> {
+  async fn mapped(&self, from: &Kept) -> Result<Sandbox> {
     let mut sandbox = self.fresh().await?;
-    sandbox.store.data_mut().own = chance.cast_unsigned();
     let more = (from.size().saturating_sub(sandbox.memory().len()) as u64).div_ceil(sandbox.memory.page_size(&sandbox.store));
     sandbox.memory.grow(&mut sandbox.store, more).map_err(interpreter)?;
     let memory = sandbox.memory.data_mut(&mut sandbox.store).get_mut(..from.size()).ok_or_else(|| interpreter("a saved memory has no room"))?;
@@ -140,27 +139,29 @@ impl Interpreter {
   }
 
   pub(crate) async fn open(&self, from: &Start<'_>) -> Result<Sandbox> {
-    if let Some(memory) = from.memory {
-      return self.mapped(memory, from.chance).await;
-    }
-    self.stood(from.snapshot, from.chance, async || self.boot(from.kernel, from.engine, from.kits).await).await
+    let mut sandbox = if let Some(memory) = from.memory { self.mapped(memory).await? } else { self.stood(from.snapshot, async || self.boot(from.kernel, from.engine, from.kits).await).await? };
+    sandbox.store.data_mut().own = from.chance.cast_unsigned();
+    Ok(sandbox)
   }
 
   /// A sandbox from the snapshot of a file, which `make` fills when none stands there whole.
-  async fn stood(&self, path: &Path, chance: i64, make: impl AsyncFnOnce() -> Result<Sandbox>) -> Result<Sandbox> {
-    if let Some(sandbox) = self.load(path, chance).await? {
+  async fn stood(&self, path: &Path, make: impl AsyncFnOnce() -> Result<Sandbox>) -> Result<Sandbox> {
+    if let Some(sandbox) = self.load(path).await? {
       return Ok(sandbox);
     }
-    let fresh = make().await?;
-    fs::create_dir_all(path.parent().unwrap_or(path)).and_then(|()| keep(path, SNAPSHOT, &print(fresh.memory()), fresh.memory())).at(path)?;
-    drop(fresh);
-    self.load(path, chance).await?.ok_or_else(|| interpreter("a snapshot changed as soon as it was made"))
+    let mut fresh = make().await?;
+    // A cache that takes no file costs the next start a second, and no session.
+    if fs::create_dir_all(path.parent().unwrap_or(path)).and_then(|()| keep(path, SNAPSHOT, &print(fresh.memory()), fresh.memory())).is_ok() && let Some(kept) = self.load(path).await? {
+      return Ok(kept);
+    }
+    fresh.store.data_mut().chance = 0;
+    Ok(fresh)
   }
 
   /// A sandbox from the snapshot of a file, or nothing when no snapshot stands there whole. Its note is the print of the memory.
-  async fn load(&self, path: &Path, chance: i64) -> Result<Option<Sandbox>> {
+  async fn load(&self, path: &Path) -> Result<Option<Sandbox>> {
     let Some(file) = kept(path, SNAPSHOT).at(path)?.filter(|file| file.size() <= MOST) else { return Ok(None) };
-    let sandbox = self.mapped(&file, chance).await?;
+    let sandbox = self.mapped(&file).await?;
     let whole = sandbox.memory().get(..file.size()).is_some_and(|memory| print(memory) == file.note());
     Ok(whole.then_some(sandbox))
   }

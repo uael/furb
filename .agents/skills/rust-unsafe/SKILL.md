@@ -64,4 +64,4 @@ Take each number and text from the guest as if an enemy wrote it: it runs progra
 
 - Call an import from the guest with a place of -1, a length of -1, the last byte and one behind it, a length of 0 at the very end, and a range that overlaps the answer. Each wrong one ends the step with its name, and the next agent still answers.
 - Call it in a loop with the largest range, and see `Stopped::Cut` after about the time that a plain loop takes.
-- No test compares two memories after the same events now. A new import brings one into `crates/furb-agent/tests/suite/main.rs`, which must fail with another time.
+- No test compares two memories after the same events now. A new import brings one, which must fail with another time.

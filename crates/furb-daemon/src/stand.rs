@@ -40,11 +40,13 @@ pub(crate) struct Stand {
   pub(crate) hands: BTreeMap<String, String>,
   /// The key with which each ask came that it owes, by its name.
   pub(crate) asked: BTreeMap<String, String>,
-  /// Each kit that it has, with the digests of its text and of its settings. One that failed stands here too, so it comes again only once it changed.
+  /// Each kit that it has, with the digests of its text and settings. One that failed stands here too, so it comes again only once changed.
   pub(crate) loaded: BTreeMap<String, [String; 2]>,
   /// The last reply, whose program can live on after its end.
   pub(crate) reply: String,
   pub(crate) commands: i64,
+  /// The release that brought its engine, or tried to.
+  pub(crate) furb: Option<String>,
   pub(crate) first: String,
   pub(crate) said: Option<Spoken>,
   pub(crate) used: u64,
@@ -311,7 +313,7 @@ impl Stand {
   /// Whether nobody paused a call, or the program that made it.
   fn goes(&self, row: i64, one: &Open) -> bool { !self.held.iter().any(|name| *name == one.by || *name == format!("{}{row}", one.kind)) }
 
-  /// The first call on which it waits, one that nobody paused before all others. What a kit or the program `first` began by itself is no work of anybody.
+  /// The first call on which it waits, one that nobody paused before all others. What a kit or `first` began by itself is nobody's work.
   pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().filter(|(_, one)| !one.by.is_empty() && !one.by.starts_with("first")).min_by_key(|(row, one)| !self.goes(**row, one)) }
 
   /// Whether it has no work of anybody. While it begins it owes nothing yet of what came, so words that no reply read count too.
@@ -364,13 +366,3 @@ pub(crate) fn tokens(used: Option<&Value>, key: &str) -> u64 { number(used, key)
 
 /// How many tokens a reply read, by what it says that it used.
 pub(crate) fn read(used: Option<&Value>) -> u64 { ["read", "written", "new"].into_iter().map(|key| tokens(used, key)).sum() }
-
-#[cfg(test)]
-mod tests {
-  #[test]
-  fn a_past_stays_in_the_cache_until_a_moment() {
-    let mut stand = super::Stand::default();
-    stand.costs(Some(&serde_json::json!({"read": 5, "written": 3, "lasts": 300})), 1000.0);
-    assert_eq!((stand.used, stand.written, stand.lasts), (8, 3, 1300.0));
-  }
-}

@@ -58,7 +58,7 @@ That a past plays again with no difference goes before speed, also where a sessi
 A session that one version since 0.5.0 made opens, goes on and plays again with no difference in each later one, and no major version ends that. The same
 holds for one that somebody got from another person and opens in his own furb. So each thing that a past rests on carries a version. At a release a real session
 of it is kept as a file. A check opens it on each newer build, under another home and another user, and no call that the log holds differs. A change that it does not survive brings the step that lifts it.
-One kind of change has no such step: another interpreter that gives another value for the same program. A past that differs there stays with the interpreter that made it, so furb goes on bringing each one that a release had.
+One kind of change has no such step: another interpreter that gives another value for the same program. So a past plays in the interpreter that made it: the home keeps each one that served there (`lasts` in `crates/furb-daemon/src/site.rs`; 90; each past anew on the newest 75: one that differs stops its session; each one in every release 60), and a newer furb still gives it each import that it asks for. Where it is gone, as for a session of somebody else, the newest plays it.
 The command that makes a release refuses while that check is red or was not played on this build.
 
 ## A step

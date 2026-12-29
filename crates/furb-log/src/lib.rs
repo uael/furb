@@ -131,7 +131,7 @@ impl Log {
     let mut full = true;
     loop {
       match self.puts(steps, stands, sync) {
-        // A step whose last page was written, and whose sync failed, can stand once the log is opened anew. Only the same step over it is sure.
+        // A step whose last page was written and whose sync failed can stand once the log opens anew. Only the same step over it is sure.
         Err(why) if mem::replace(&mut full, room(&self.path)? < 64 << 20) && matches!(why.sqlite_error_code(), Some(ErrorCode::DiskFull | ErrorCode::SystemIoFailure)) => thread::sleep(Duration::from_millis(500)),
         got => return Ok(got?),
       }

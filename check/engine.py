@@ -286,7 +286,7 @@ def _():
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.partition("me.name, ")[0]) and told.count("me.name, ") == 1
 also("An older name of two programs stands there too", " or sum(k in one for one in read) > 1", "")
-also("What a kit gave crosses, also once it has a newer text", '"below" in space or ', "")
+also("What a kit gave crosses, also once it has a newer text", 'furb.kits[at]["settings"] if at in furb.kits else ', "")
 also("A value that answers no question about it is named, and the rest crosses", 'except Exception: return f"{k}:', 'except OSError: return f"{k}:')
 also("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")
 
@@ -389,7 +389,7 @@ now = up()
     finally: TEXTS[0] = text
     assert w.log.count(None) == n + 1 and look() == was.replace(str(len(text)), str(len(text) + n)), look()
 also("The text of a newer furb stands as it is behind what an agent kept of the older one", '"" if file == "furb" or file in furb.kits else ', "")
-also("Two that share a thing share it behind a cut", "if id(x.cell_contents) in DICTS", "if 0")
+also("Two that share a thing share it behind a cut", "if id(one) in DICTS", "if 0")
 
 @law("One that cannot cross keeps all where they are and is named, and once it is gone the next cut brings a new memory", '"" if p.lost else ', "")
 def _():
@@ -597,9 +597,9 @@ if __name__ == "__main__":
   laws = LAWS * (not walks.start)
   for text, scene, old, new in laws:
     shows(scene)
+    assert old in "".join(TEXTS), old
     if once: continue
     right = TEXTS[:]
-    assert old in "".join(right), old
     TEXTS[:] = [t.replace(old, new) for t in right]
     try: scene()
     except Exception: sys.stdout.write(f"holds: {text}\n")

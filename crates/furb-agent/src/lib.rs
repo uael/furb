@@ -80,7 +80,7 @@ pub enum Stopped {
 }
 
 impl Interpreter {
-  /// Takes the interpreter in `folder`, with the compiled form that a release has beside it. With none it compiles for seconds, and keeps the form in `cache`.
+  /// Takes the interpreter in `folder`, with the compiled form of a release beside it. With none it compiles for seconds, into `cache`.
   pub fn new(folder: &Path, cache: &Path) -> Result<Self, Fault> { host::Interpreter::new(folder, cache).map(Self) }
 
   /// The same interpreter with another limit for each step and each start of a sandbox, counted in its instructions.

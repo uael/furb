@@ -4,7 +4,7 @@
 //! |---|---|
 //! | `job.json` | The `Spec` |
 //! | `lock` | Whoever holds its lock is the supervisor, so a free lock says that none lives |
-//! | `claim` | A supervisor began: its id, then that of the command and its birth, and which file it is. A folder without this file never ran anything |
+//! | `claim` | A supervisor began: its id, that of the command and its birth, and which file it is. A folder without it never ran |
 //! | `alive` | Each process of the command holds its lock, unless it closed what it inherited. So a held one says that a part runs |
 //! | `stop` | The job must end. It is empty |
 //! | `ending` | Why furb began to end it: whoever guards it after a kill finishes that |
@@ -21,7 +21,7 @@ use std::{fs::{self, File}, io::{self, Write as _}, os::unix::fs::FileExt as _, 
 /// So many supervisors of one job may be killed before its end is given up.
 const SUPERVISORS: u8 = 5;
 
-/// Where a claim holds the id of the supervisor, that of the command, which leads the process group of all that it starts, and the birth of the command.
+/// Where a claim holds the id of the supervisor, that of the command, which leads the process group of all that it starts, and its birth.
 pub(crate) const SUPERVISOR: u64 = 0;
 pub(crate) const GROUP: u64 = 4;
 pub(crate) const BORN: u64 = 8;

@@ -104,7 +104,9 @@ pub(crate) struct Site {
   pub(crate) own: PathBuf,
   /// The program of furb as this daemon began. What is started goes through `program()`.
   pub(crate) program: PathBuf,
-  pub(crate) interpreter: Interpreter,
+  pub(crate) interpreter: Arc<Interpreter>,
+  /// Those of older sessions.
+  older: Mutex<BTreeMap<String, Arc<Interpreter>>>,
   pub(crate) cache: PathBuf,
   /// The copies of kits, each by its digest. All homes share them by one path, so those that begin with the same kits share a snapshot.
   pub(crate) used: PathBuf,
@@ -144,9 +146,28 @@ impl Site {
       index.note(OWNER, &owner, &json!(true))?;
     }
     let (index, faults) = (Mutex::new(index), Mutex::new((fault.map(|(says, why)| ("index".to_owned(), wrong("index", false, says, why))).into_iter().collect(), false)));
-    let (interpreter, used) = (Interpreter::new(&interpreter, &cache)?, cache.with_file_name("kits-1"));
+    let (interpreter, used) = (Arc::new(Interpreter::new(&interpreter, &cache)?), cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, owner, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
+    Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
+  }
+
+  /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another.
+  pub(crate) fn lasts(&self, from: &Path) -> Result<()> {
+    let to = self.home.0.join(format!("python-{}", self.interpreter.name()));
+    drop(fs::create_dir(&to));
+    for (from, to) in ["interpreter.wasm", "library.json"].map(|name| (from.join(name), to.join(name))) {
+      if !to.exists() { fs::hard_link(&from, &to).or_else(|_| files::replace(&to, &fs::read(&from)?)).at(&to)?; }
+    }
+    Ok(())
+  }
+
+  /// The interpreter that a row `born` names, or the newest where that is gone.
+  pub(crate) fn by(&self, name: &str) -> Arc<Interpreter> {
+    if name == self.interpreter.name() {
+      return Arc::clone(&self.interpreter);
+    }
+    let made = || Interpreter::new(&self.home.0.join(format!("python-{name}")), &self.cache).map_or_else(|_| Arc::clone(&self.interpreter), Arc::new);
+    Arc::clone(held(&self.older).entry(name.to_owned()).or_insert_with(made))
   }
 
   /// The folder of a session: its log, its jobs, what is temporary.
@@ -589,7 +610,7 @@ impl Site {
     // It goes into a file, since a profile says words of its own, leaves something running or ends with a code. One that goes on in
     // another shell does so for `-i` alone, and tcsh takes no `-l` beside another letter.
     let says = |how: &str| {
-      // One for each look: two shells that wrote one file left a NUL there, by which no command began. The end of the line says that it is whole.
+      // One for each look: two shells that wrote one file left a NUL, by which no command began. The end of the line says that it is whole.
       let at = self.home.0.join(format!("path{how}{}", process::id()));
       let end = runs(Command::new(&shell).args([how, "printf '%s\\n' \"$PATH\" > \"$FURB_PATH\""]).env("FURB_PATH", &at), "", Duration::from_secs(10));
       let said = fs::read_to_string(&at).and_then(|said| fs::remove_file(&at).map(|()| said)).map_err(|none| end.map_or_else(|why| why.0, |_| none.to_string()))?;
@@ -989,7 +1010,7 @@ impl Index {
     self.does("update or replace project set folder = ? where id = ?", params![to.to_string_lossy(), project])
   }
 
-  /// Keeps what a session is, and with which state it is `born`: until its log has a row, that alone says whether its model was given to it.
+  /// Keeps what a session is, and with which state it is `born`: until its log has a row, that alone says whether its model was given.
   pub(crate) fn put(&self, info: &Info, born: Option<&Stand>) -> Result<()> {
     self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, by = ?6, ended = ?8",
       params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended, born.map(serde_json::to_string).transpose()?])
@@ -1008,12 +1029,12 @@ impl Index {
   /// Each session that stands aside or waits may open again.
   pub(crate) fn forgives(&self) -> Result<Vec<String>> { self.asks("update session set busy = 1 where busy > ? returning id", [TWICE], |one| Ok(one.get(0)?)) }
 
-  /// Keeps how a session stands as it opened, for the day on which its log is gone, and as its Python is let go. A start looks into the log of a `busy` one.
+  /// Keeps how a session stands as it opened, for the day its log is gone, and as its Python goes. A start reads the log of a `busy` one.
   pub(crate) fn stands(&self, info: &Info, stand: &Stand, busy: bool) -> Result<()> {
     self.does("update session set busy = ?, stand = ? where id = ?", params![busy, serde_json::to_string(stand)?, info.id])
   }
 
-  /// Each session with how it stood as it rested last, and how often in a row the daemon opened it since: above 0 its log alone knows how it stands now.
+  /// Each session with how it stood as it rested last, and how often in a row the daemon opened it since: above 0 its log alone knows more.
   fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
     self.asks("select id, name, model, project, folder, by, born, ended, stand, busy from session order by born", [], |r| {
       let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };

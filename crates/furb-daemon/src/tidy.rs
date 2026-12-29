@@ -1,6 +1,6 @@
 //! What agents leave on the disk has a bound, and goes by itself.
 
-use crate::{pool::held, site::{Info, Site}, stand::Stand};
+use crate::{note, pool::held, site::{Info, Site}, stand::Stand};
 use furb_log::row_of;
 use furb_machine::{At as _, Result, files::{replace, there}, job};
 use std::{collections::BTreeMap, ffi::OsStr, fs, os::unix::fs::MetadataExt as _, path::{Path, PathBuf}, time::{Duration, SystemTime}};
@@ -10,7 +10,7 @@ const CALLS: usize = 64;
 /// All but the last of them share so many bytes.
 const LAST: usize = 4;
 const BYTES: u64 = 256 << 20;
-/// So many memories from which an agent begins stay, one for each choice of kits with their settings: 20 MB each, and one that is lacking is made in a second.
+/// So many memories from which an agent begins stay, one for each choice of kits with their settings: 20 MB each, made in a second.
 const STARTS: usize = 16;
 const DAY: Duration = Duration::from_hours(24);
 /// What nobody used for so long goes, a day after its agent heard of it. Of what holds a GB or more he hears at once, and it goes sooner.
@@ -31,7 +31,7 @@ fn weighs(path: &Path) -> (u64, SystemTime) {
 
 fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).at(path) }
 
-/// Takes away what a session has no use for, and names what goes tomorrow. Of one that is `over` its log alone stays, from which all else can come back.
+/// Takes away what a session has no use for, and names what goes tomorrow. Of one that is `over` its log stays, which brings all back.
 pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Result<Vec<String>> {
   let own = site.folder(&info.id);
   let past = |call: Option<&OsStr>| row_of(call?.to_str()?).filter(|row| *row <= stand.row && !stand.open.contains_key(row));
@@ -39,7 +39,7 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
   jobs.sort_by(|one, other| other.cmp(one));
   let mut bytes = 0;
   for (n, (_, job)) in jobs.iter().enumerate() {
-    // What the log holds as ended runs no longer, also where a kill cut its stop. The program of a reply lives on, to keep the past of its model warm.
+    // What the log holds as ended runs no longer, also where a kill cut its stop. The program of a reply lives on, to keep its past warm.
     if job.file_name().is_some_and(|name| name.to_string_lossy().starts_with("bash")) {
       job::stop(job).at(job)?;
     }
@@ -84,18 +84,18 @@ fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
 }
 
 /// Takes away what can be made again and nobody used for two weeks, and of the memories of a start all but the newest.
-pub(crate) fn cache(folder: &Path, interpreter: &str) -> Result<()> {
+pub(crate) fn cache(folder: &Path, interpreter: &str) {
   let mut all: Vec<(SystemTime, PathBuf)> = inside(folder).into_iter().map(|path| (weighs(&path).1, path)).collect();
   all.sort_by(|one, other| other.cmp(one));
   let mut starts = 0;
   for (last, path) in all {
     let start = path.extension().is_some_and(|name| name == interpreter);
     starts += usize::from(start);
-    if start && starts > STARTS || last.elapsed().is_ok_and(|since| since > 2 * UNUSED) {
-      goes(&path)?;
+    if (start && starts > STARTS || last.elapsed().is_ok_and(|since| since > 2 * UNUSED)) && let Err(why) = goes(&path) {
+      note(&format!("what is old in the cache could not be taken away: {why}"));
+      break;
     }
   }
-  Ok(())
 }
 
 #[cfg(test)]
