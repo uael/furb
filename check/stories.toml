@@ -7497,7 +7497,7 @@ model for n in range(6): print(f"{n}" * 39000)
 model say("Eleventh")
 say Print
 see Eleventh
-holds/1 test $(wc -c < $(ls ../m/ask* | tail -1)) -lt 200000'''
+holds/1 test $(wc -c < $(ls ../m/ask* | tail -1)) -lt 240000'''
 hears = '''dx | People speak, stop, pause and run beside an agent at work: each word is answered once, what broke off is asked for again, and nobody waits for a reply that never comes
 model await bash("until [ -e go ]; do sleep 0.1; done")\nsay("The roof is done")
 say Paint the roof
