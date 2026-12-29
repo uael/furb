@@ -67,7 +67,7 @@ def offers(folder):
     elif mine is None: rows.append("Show me how this project is built and where to begin")
     elif mine: rows.append("Tell me what changed in the last %s" % ("commit" if mine == 1 else "%d commits, since my own" % mine))
     elif not rows: rows.append("Go on from my last commit, “%s”" % _brief(past[0][1]))
-  if names and not any(os.path.exists(os.path.join(top or folder, one)) for one in ("AGENTS.md", "CLAUDE.md")): rows.append("Write an AGENTS.md on how to build and test this project")
+  if names and not any(os.path.exists(os.path.join(top or folder, one)) for one in ("AGENTS.md", "CLAUDE.md")): rows.append("Write an AGENTS.md on how to build and test here")
   return rows[:4]
 
 def _named(paths, top):

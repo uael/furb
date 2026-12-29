@@ -20,7 +20,7 @@ def welcome(below):
   if alone(): rows = [*(show("begins") or []), text(("Watch furb fix a program, no account needed", "accent"), lead="  ", on="demo"), *rows]
   if is_new():
     left_ = len({*walk()} - {*kept()})
-    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model, sidebar, kits"), "faint"), lead="  ", on="orders /onboard", cut=True), *rows]
+    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard", cut=True), *rows]
   return column(below(), "", *rows, w=min(60, me.width - 4)) if rows else below()
 @on("strikes")
 def picks(name, said):
