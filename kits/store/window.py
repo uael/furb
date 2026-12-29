@@ -58,6 +58,7 @@ def _(below, name):
   has = lambda one: re.search(rf"/{re.escape(name)}\b", one["about"])
   kit = next((kit for kit, one in me.kits.items() if kit == name or not one["on"] and has(one)), "")
   one = me.kits.get(kit) or next((one for one in asks("others", 600)["got"] or [] if one["name"] not in me.kits and (one["name"] == name or has(one))), None)
+  if name == "changes" and "git" not in me.kits: return ["The official kit Git shows each line that changed, for your comments. ", "/install uael/furb-git"]
   if below() or not one: return below()
   off = ", which is off" * bool(kit and not one["on"])
   return [f"/{name} needs the kit {one['title']}{off}. " if has(one) and (off or not kit) else f"{one['title']} is a kit{off or ', and no command'}. ", f"/kits {kit}" if kit else f"/install {one['repository']}"]

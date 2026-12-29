@@ -96,7 +96,7 @@ struct Window<'a> {
   failed: f64,
   /// The kits in whose code a step was cut: each goes off alone.
   off: Vec<String>,
-  /// The line that keeps what he writes and where he stands, as the widgets gave it last, for the next sandbox.
+  /// The line that keeps what he writes and where he stands, for the next sandbox, until the daemon has it.
   kept: String,
   /// When what moves by itself is drawn next, and the seconds between two pictures, as the widgets say them.
   picture: f64,
@@ -220,7 +220,7 @@ impl Window<'_> {
     // The folder in which he stands is one of this machine.
     let folder = if at.is_some() { PathBuf::new() } else { env::current_dir()? };
     let (mut waits, torn) = self.waited(&id);
-    waits.extend(serde_json::from_str::<Value>(&mem::take(&mut self.kept)));
+    waits.extend(serde_json::from_str::<Option<Value>>(&mem::take(&mut self.kept)).ok().flatten());
     // When it is no kit, the second fault in a row takes all of them off for a while.
     let bare = if self.faults > 1 { CALM } else { 0.0 };
     self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0).map(|(touched, _)| touched)})))?;
@@ -416,7 +416,7 @@ impl Window<'_> {
   /// Keeps a fault in the home by one write, or two windows tear it. A furb that does not start seeks its own there, past each `note: `.
   fn notes(&self, why: &str) -> Result<()> {
     let faults = self.here.place.home.faults();
-    let line = format!("note: {:.0} the window of {}{}\n", now(), self.here.place.root.display(), why.trim_end().replace('\n', " "));
+    let line = format!("note: {:.0} the window of {}, session {}{}\n", now(), self.here.place.root.display(), self.session, why.trim_end().replace('\n', " "));
     File::options().create(true).append(true).open(&faults).and_then(|mut file| file.write_all(line.as_bytes())).map_err(Fault::at(&faults))
   }
 

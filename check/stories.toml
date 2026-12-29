@@ -1626,16 +1626,6 @@ says = '''engine 3 | By /compact he says what must stay
 said Remember 77
 run compact("Keep the number")
 read Keep the number'''
-dashed = '''client window 3 | /context names a kit by its whole name, also with a dash in it
-kit two-words/kit.toml title = "Two"\nshown = true\n
-kit two-words/agent.py """two-words: it is there."""\ndef rests():\n  """It rests."""\n
-open
-sent Hello
-send /context
-press Everything
-key ctrl+f
-type two-words
-see Tools of the kit two-words'''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
 open
 sent Hello
@@ -3909,18 +3899,20 @@ open
 see/30 All 42 are over
 wait 2
 holds/1 ! grep 'too long' $FURB_HOME/faults'''
-gives-up = '''client window 1 | A window that cannot go on closes with words on what he can do now, and his draft stands in the next one
+gives-up = '''client window 1 | A window that cannot go on says what he can do now, and the next one has his draft, and nothing that he sent
+model say("Good")
 $ $COPY; printf '\n@on("type")\ndef _(said):\n  while said == "!": pass\n' >> ../new/crates/furb-client/widgets/ways.py; printf '#!/bin/sh\nexec env FURB_ROOT=%s %s\n' "$FURB_ROOT" $WRAPS
 open
-see What should we work on
-type a long plan
-wait
+send Hello
+see Good
 type !
 see began again it computed for too long
+once Hello
+type a long plan
 type !
 see its kits are off
 type !
-see Your agents go on, and your draft is kept. `furb` opens it again
+see your draft is kept. `furb` opens it again
 open
 see a long plan'''
 still = '''client window 1 | Nothing flickers or jumps while text streams or the size changes
@@ -5479,6 +5471,24 @@ type dew
 see github.com/uael/furb-dew
 key enter
 see The kit dew is on'''
+changes = '''client window 3 | From his first start two presses on the counts of what changed bring and open the official kit that shows each line. With no network it says so
+$ $HUB
+$ cd ../them/uael; cp -R furb-dew furb-git; cd furb-git; printf 'class Changes(Page):\n  def body(self): return [text(kept["changes"].leads)]' > window.py; git add .; $GIT commit -qm One
+$ sed -i.net 's,HUB=[^ ]*,HUB=http://0:9,' ../python3
+model t = await read("a.py"); await write(t.append("x = 2")); say("In")
+open 150x40
+send Go
+press +1
+see The official kit Git shows each line that changed
+key enter
+see Can't reach GitHub
+see enter try again
+key esc
+$ mv ../python3.net ../python3
+menu ≡ a.py
+press See what changed in it
+key enter
+see p/a.py'''
 cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
 $ $HUB
 $ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
@@ -7821,8 +7831,8 @@ send /kits
 see Search kits by name
 key esc
 gone Search kits by name
-type /cg
-see No match for /cg. ↓ picks the closest one /config
+type /cfg
+see No match for /cfg. ↓ picks the closest one /config
 key ctrl+u
 type /mdl
 see No match for /mdl. ↓ picks the closest one /model

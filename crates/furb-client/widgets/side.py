@@ -265,7 +265,7 @@ def _(below, wide):
   fit = min(len(paths), max(5, me.height // 3)) if aside.files else len(paths) if not long_ else 4
   aside.file = max(0, min(aside.file, len(paths) - fit)) if aside.files else 0
   under = len(paths) - aside.file - fit
-  head = text(("Changed", "bold"), (f"  {many(len(paths), 'file')}", "dim"), *[icon(" open" if aside.files else " folded")] * long_, right=counts(*map(sum, zip(*files_.values()))), cut=True, on="changed" if long_ else "")
+  head = text(("Changed", "bold"), (f"  {many(len(paths), 'file')}", "dim"), *[icon(" open" if aside.files else " folded")] * long_, right=[(*said, "changes") for said in counts(*map(sum, zip(*files_.values())))], cut=True, on="changed" if long_ else "changes")
   rows = [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path]))), lit=True), right=counts(*files_[path]), cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + fit]]
   return column("", head, *rows, text(icon("more") if under else ("↑ ", "faint aside"), (f"{under or aside.file} more", "faint"), on="changed") if under or aside.file else None)
 def opens_changed(path):
@@ -281,8 +281,26 @@ def opens_changed(path):
 def _(path):
   if path: opens_changed(path)
   else: aside.files, aside.file = not aside.files, 0; opens("side changed", (lambda: presses("changed")) if aside.files else None)
+@command
+def changes(file=""):
+  """Read what the work changed, line by line, and talk about it there"""
+  if file: kept.setdefault("changes", State()).leads = file  # the page of a kit begins there
+  show_view("Changes")
+press("changes", tip="click to see what changed")(changes)
+class Changes(Page):
+  """What stands there until a kit shows what changed: which one does, and the press that brings it."""
+  beside, tools, comes, why = True, ("enter",), False, ""
+  def offer(self): return show("brings", "changes") or ["No kit shows here what changed. ", "/kits"]
+  def body(self): return [column(text(self.offer()[0]), "", text(*shine("Installing it") if self.comes else [(self.why, "warn")]), left=2)]
+  def keys(self): return [("enter", "try again" if self.why else "install it" if self.offer()[1][:9] == "/install " else f"go to {self.offer()[1]}", self.gets)] * (not self.comes) + super().keys()
+  def gets(self):
+    line = self.offer()[1]
+    if line[:9] != "/install ": return order(line)
+    self.comes, self.why = True, ""
+    run("await install({what})", what=line[9:], says=line, then=self.heard)
+  def heard(self, _, why): self.comes, self.why = not why, why or ""
 @menu("changed")
-def _(path): return [("open it", lambda: opens_changed(path)), ("mention it in your message", lambda: one("Input").type("type", f"@{inside(path)} ")), ("copy its path", lambda: copy(path))] if path else []
+def _(path): return [("open it", lambda: opens_changed(path)), ("see what changed in it", lambda: changes(path)), ("mention it in your message", lambda: one("Input").type("type", f"@{inside(path)} ")), ("copy its path", lambda: copy(path))] if path else []
 @draws("accounts")
 def _(below, wide):
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)

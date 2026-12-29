@@ -619,7 +619,7 @@ def lets_go():
   if hand.quit > me.now: return quit()
   hand.quit = me.now + 2
 
-def far_one(): return next(iter(on_card()), None) if not asked_here() and not draft.python else None  # the question on the card, while his keys do not answer it
+def far_one(): return next(iter(on_card()), None) if not asked_here() and not draft.python else None  # while his keys do not answer it
 def next_way(q, step):
   """The next row of the card. The last one is for his own words."""
   rows_, at = [*range(len(picks(q))), *[-2] * bool(q.form.get("free"))], stands_at(q)
@@ -800,7 +800,7 @@ def hints(those, stands_=()):
   """The keys that do something now, as many as fit, and always the way out."""
   size = lambda k: len(keyed(k[0])) + len(k[1]) + 4
   parted = [p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]  # what is a button of its own has room before it
-  time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # it has a place, so no key moves as it grows
+  time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
   left, ends = [("  ", ""), *[*parted, (" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]
   room_, those = within() - 2 - sum(map(size, ends)), those[:len(those) - len(ends)]
   if me.width < 80 and sum(map(size, those[:1])) > room_ - measured(left): left = left[:1]  # what he can do goes first
@@ -939,7 +939,7 @@ def _():
 def cd(folder: "folder"):
   """Change the folder that the agent works in."""
   home_, rest_ = re.match("(~/?)?(.*)", folder, re.S).groups()
-  run("was, look, me.cwd = me.cwd, bash({look}), {folder}\ntry: await look\nexcept Refused: me.cwd = was; raise", look="cd " + (home_ or "") + ("'" + rest_.replace("'", "'\\''") + "'") * bool(rest_), folder=folder, says=f"/cd {folder}")  # the shell says why it cannot go there, and he stays where he was
+  run("was, look, me.cwd = me.cwd, bash({look}), {folder}\ntry: await look\nexcept Refused: me.cwd = was; raise", look="cd " + (home_ or "") + ("'" + rest_.replace("'", "'\\''") + "'") * bool(rest_), folder=folder, says=f"/cd {folder}")  # or the shell says why, and he stays
 @command
 def effort(level: "effort"):
   """Change how much the model thinks, from the next reply on."""

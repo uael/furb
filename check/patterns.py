@@ -1,4 +1,4 @@
-"""No regular expression of the window runs on for ever. One whose parts can take the same sign in two ways tries each of them once a text does not end.
+"""No regular expression of the window runs on for ever. One whose parts can take a sign in two ways tries each once a text does not end.
 
 uv run -q --no-project -p 3.14 python -B check/patterns.py [FILE ..]    those of the widgets, of the colors of each language and of each kits/*/window.py, or those of these files
 
@@ -29,7 +29,7 @@ def slow(form):
         finally: signal.setitimer(signal.ITIMER_VIRTUAL, 0)
 
 def patterns(text):
-  """Each constant text that is a pattern with something that repeats: where none is one, it does no harm to play it."""
+  """Each constant text that is a pattern with something that repeats. One that is none does no harm."""
   for one in ast.walk(ast.parse(text)):
     if isinstance(one, ast.Constant) and isinstance(one.value, str) and re.search(r"[)\].][*+{]", one.value):
       try: re.compile(one.value)

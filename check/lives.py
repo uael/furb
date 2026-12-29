@@ -44,13 +44,13 @@ def lives(page, change=(), kits=()):
       if h: h.step([act, what])
       else:
         h = hands.Hand(change, kits)
-        h.gives["context"], h.row = context, newest(page); h.state()  # by this row it knows which programs are over: without it all of them run at the same time
+        h.gives["context"], h.row = context, newest(page); h.state()  # by this row it knows which programs are over, else all run at once
       LONG.append(took := time.process_time() - begun)
       if took > MOST: return f"{act} {'its rows' if act == 'told' else what or 'a window'} took {took:.1f} s of the processor"
   except AssertionError as why: return str(why)
 
 def look(kit, name, words, folder):
-  """By the kit beside these widgets, as both come to him: the daemon that runs has that of the furb before, whose rows can have another form."""
+  """By the kit beside these widgets, as both come to him: the daemon that runs has the one of before, whose rows can differ."""
   at = next((root for root in (hands.ROOT, HOME) if (root / "kits" / kit / "look.py").exists()), HOME) / "kits" / kit
   with contextlib.suppress(subprocess.TimeoutExpired, IndexError):  # late, or it raised
     got = subprocess.run(["python3", "-B", "-c", LOOK], input=json.dumps([str(at), name, words, folder]), stdout=-1, stderr=-3, text=True, timeout=10, env=os.environ | {"FURB_HOME": str(HOME), "FURB_ROOT": str(hands.ROOT)})

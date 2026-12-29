@@ -24,7 +24,7 @@ def kept(screen, at=0, last=None):
   return types.SimpleNamespace(at=at, size=size, columns=size[0], lines=size[1], buffer=rows, cursor=copy.copy(screen.cursor), texts=[last.texts[y] if same and last.buffer[y] is row else "".join(c.data for c in row).rstrip(" ▐") for y, row in enumerate(rows)])
 
 class Film:
-  """Each frame that a window draws from now on. What comes lies on a tape with its time until somebody looks, so a slow drawing here makes no frame late."""
+  """Each frame of a window from now on. A tape keeps what comes with its time, so a slow drawing here makes none late."""
   def __init__(self, w):
     self.w, self.stream, self.puts, self.tape, self.frames, self.keys, self.loose, self.many = w, w.stream, w.put, collections.deque(), [kept(w.screen, time.monotonic())], [], 0, 0
     w.stream, w.put = self, self.put
@@ -66,16 +66,16 @@ def jumps(frames, may=lambda down: False):
   return [(round(b.at - frames[0].at, 2), down, len(rows), rows[0].strip()[:40]) for a, b in zip(frames, frames[1:]) for down, rows in moves(a, b).items() if not may(down)]
 
 def soft(one, two):
-  """Whether the ink of a letter goes a small step, as under a light that passes over a word. A flash is a leap."""
+  """Whether an ink goes a small step, as under a passing light. A flash is a leap."""
   if one[0] != two[0] or one[2:] != two[2:] or not all(re.fullmatch("[0-9a-f]{6}", cell[1]) for cell in (one, two)): return False
   return max(abs(int(one[1][i:i + 2], 16) - int(two[1][i:i + 2], 16)) for i in (0, 2, 4)) <= 96
 
 def flashes(frames, keys):
-  """{number of a frame: (how many cells came back in it with no key between, the row with most of them)}."""
+  """{frame: (how many cells came back in it with no key between, the row with most)}."""
   made, was = {}, {}  # a cell to each value that it left a moment ago, with when that was
   for nth, (a, b) in enumerate(zip(frames, frames[1:]), 1):
     if a.size != b.size: was.clear(); continue
-    # Rows that scroll pass other rows by, which is no flash. One that is short, that grows or that gets its time as it goes begins as it did.
+    # Rows that scroll pass others, which is no flash. A short one, or one that grows or gets its time, begins as it did.
     far = [0, *moves(a, b)]  # what grows between two rows moves the one above it further than the one below
     if moved := [y for down in range(min(far), max(far) + 1) if down for y, text in enumerate(a.texts) if re.search(r"\w", text) and 0 <= y + down < len(b.texts) and b.texts[y + down].startswith(text.rstrip()) for y in (y, y + down)]:
       was = {at: had for at, had in was.items() if at[0] > max(moved) + NEAR}
@@ -85,14 +85,14 @@ def flashes(frames, keys):
       for x, (one, two) in enumerate(zip(old, new)):
         if one == two or one[0] in SPIN or two[0] in SPIN or soft(one, two): continue
         left = [(had, at) for had, at in was.get((y, x), ()) if b.at - at < BACK] + [(one, b.at)]
-        # one that came back over several others was gone for a moment too, unless a key began it, but a light that goes over a word changes its ink alone
+        # one back over several others was gone too, unless a key began it, but a light changes its ink alone
         if any(had == two and (n == len(left) - 2 or any((other[0], other[2]) != (two[0], two[2]) for other, _ in left[n + 1:])) and not any(at - LATE * (n < len(left) - 2) <= t <= b.at for t, _ in keys) for n, (had, at) in enumerate(left[:-1])): back[y] += 1
         if not moved or y > max(moved) + NEAR: was[y, x] = left
     if back.total() >= CELLS: y = back.most_common(1)[0][0]; made[nth] = back.total(), f"{a.texts[y].strip()[:70]!r} -> {b.texts[y].strip()[:70]!r}"
   return made
 
 def waits(frames, inputs):
-  """The seconds from each input, (when, what a frame must show), to the first frame that shows it."""
+  """Seconds from each input, (when, what a frame must show), to the first that shows it."""
   return [next((f.at - at for f in frames if f.at >= at and shows(f)), 99) for at, shows in inputs]
 
 def judged(name, frames, keys, took, may=lambda down: False, loose=0):
@@ -109,14 +109,14 @@ def judged(name, frames, keys, took, may=lambda down: False, loose=0):
 
 SOME = "amber basin cedar delta ember fjord grove harbor island jasper kettle lantern meadow nickel orchard pepper quarry ribbon saddle timber umber valley willow yarrow zephyr anchor bridge candle dagger engine feather garnet hammer indigo jungle".split()
 def parts(many, of="answer"):
-  """Paragraphs of which no two rows are alike, since rows that repeat look as if they moved."""
+  """Paragraphs with no two rows alike, since repeated ones seem to move."""
   some = random.Random(of)
   return "\n\n".join(f"Part {n} of the {of} tells of " + ", ".join(some.choice(SOME) + " " + some.choice(SOME) for _ in range(12)) + "." for n in range(1, many + 1))
 SLOW = """
 whole = reply
 def reply(ask):
   slow = False
-  yield 2.4  # `Thinking` gets its clock within the second second, and what goes right behind that would be a flash
+  yield 2.4  # `Thinking` gets its clock within 2 s, and what goes right behind that would flash
   for one in whole(ask):
     slow = slow or str(one).startswith("# slowly")
     for at in range(0, len(one), 18) if slow and isinstance(one, str) else (): yield one[at:at + 18]; yield 0.02
@@ -212,7 +212,7 @@ def hovers(kit):
     return judged("hovers", frames, keys, waits(frames, moved), loose=film.loose)
 
 def reads(kit):
-  """An answer that comes while he reads further up moves no row there. One that is taller than the screen goes up until its first row is at the top, and stays so."""
+  """An answer moves no row while he reads further up. One taller than the screen goes up until its first row is at the top, and stays."""
   said = lambda of: f'# slowly\nsay("""{parts(9, of)}""")'
   with opened(said("first"), said("second"), said("third"), kit=kit, size="70x28", steps=("send go", "see/20 of the first tells", "see/20 Done", "key end", "see Part 9 of the first", "send more", "see/20 of the second tells", "key end", "wheel up 9", "wait 0.5")) as (world, w):
     told, broke, film = [], [], Film(w)
@@ -230,7 +230,7 @@ def reads(kit):
     return "\n".join([*told, a]), broke + b
 
 def ends(kit, size, half):
-  """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two with one between them."""
+  """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two around one."""
   long = lambda of, many=14: f'say("""{parts(many, of)}""")'
   told, broke = [], []
   ways = {"first": f"# slowly\ngot = await bash('sleep 1.5; echo one; sleep {3.2 if size == '70x55' else 2.5}')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "last": long("last"), "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 2; echo two')\n{long('fourth', 3)}"}

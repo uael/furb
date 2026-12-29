@@ -30,7 +30,7 @@ def text_at(n, size_, head_=""):
   return texts[key_] if isinstance(texts[key_], str) else None
 
 FILE = re.compile(r"(?!\$ |https?:)([^\s,]*[./][^\s,]*), (\d+ of )?\d+ lines")
-ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as the Python that it is: what stands before its words, also the name that it gives them, the quotes, and they
+ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as Python: what stands before its words, with the name that it gives them, the quotes, and they
 def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of its Python
 def told_as(name, head):
   """The kind of a part, its name for a person, what it did and its language: None for Python to its end."""
@@ -84,7 +84,7 @@ def parts_read():
   now_ = view.id, past_, s.get("used"), s.get("read"), cut_.row if cut_ else 0
   got = given("context", 3000 if now_ == known.at else 0, **up_to(past_)) or ()
   if me.linked: known.at = now_
-  how_ = (text_at(0, got[0]["size"], got[0].get("head", "")) or "").partition("\n")[0] if got else ""  # the first part holds the instructions and the engine
+  how_ = (text_at(0, got[0]["size"], got[0].get("head", "")) or "").partition("\n")[0] if got else ""  # the instructions and the engine
   of = *now_, len(view.talk.log), len(how_)
   if known.got is got and known.of == of: return known.parts
   made_, met, empty_ = [], collections.Counter(), []
@@ -223,7 +223,7 @@ ROWS, MOST = 60, 40  # a long part alone is cut into pieces of so many rows, and
 class Context(Page):
   """What the model reads: all of it, one kind or one part. What he sends below it brings the talk back."""
   writes, finds = True, False  # finds: what he types is what he seeks here
-  kind, sought, part, at, hid, low, came, past, whole = "", "", None, 0, 0, False, (), 0, False  # whole: all texts, with no side. past: where the past that he reads ended, 0 for now. at: the top item of the screen, hid: its rows above that. low: he is at the end. came: from where he opened a part
+  kind, sought, part, at, hid, low, came, past, whole = "", "", None, 0, 0, False, (), 0, False  # whole: all texts, no side. past: where the past that he reads ended, 0 for now. at: the top item, hid: its rows above the screen. low: at the end. came: from where he opened a part
   def those(self):
     all_ = parts_read()
     if self.part is not None and self.part < len(all_): return [p for p in all_ if p.at == self.part or p.kind in FILED and (p.kind, p.title) == (all_[self.part].kind, all_[self.part].title)]

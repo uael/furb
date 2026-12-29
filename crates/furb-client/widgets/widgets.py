@@ -140,7 +140,7 @@ def top(below):
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
   room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces([*why, *filled_]))
-  beside_ = counted(others(those), room_ - len(last) - 2) or [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)  # the folder keeps its name
+  beside_ = counted(others(those), room_ - len(last) - 2) or [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)  # the folder stays
   room_ -= measured(beside_)
   if room_ - min(len(off) + 6, 30) < len(last) + 2: off = ""
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_ - min(len(off) + 6, 30) * bool(off)).rpartition("/")
@@ -236,7 +236,7 @@ def room(below):
   sight.place = (place.key, place.skip) if still_ and not first else None
   at, skip, hold = keys.index(first or place.key) if first or place.key else len(rows) - 1, place.skip * (not first), sight.hold
   if sight.to and sight.hit: at = nth(keys, sight.hit[0], at)
-  if hold or sight.to or first or still_ and place.key:  # what gets shorter around the row that he reads can need a screen of the rows below it, and only the painter knows how many
+  if hold or sight.to or first or still_ and place.key:  # what gets shorter around the row that he reads can need a screen of rows below it, and only the painter knows
     own_ = min(skip, me.laid.get(keys[at], 1))
     while at < len(rows) - 1 and skip - own_ < me.height: at += 1; skip += me.laid.get(keys[at], 1)
   sight.last, sight.ends, sight.keys = keys[at], at == len(rows) - 1, keys
@@ -278,7 +278,7 @@ def begins_at():
     left_ -= tall_
   return []
 
-lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # after how many seconds it looks again, how many things of a session stand here, and how many sessions where he was
+lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # seconds until it looks again, how much of a session stands here, and how many sessions where he was
 @on("rows", "sessions")
 def lets_go_of(*_):
   """Let go of what is long out of sight, since a window stands open for weeks. The daemon has it still."""
@@ -300,7 +300,7 @@ def scroll(rows):
   settles()
   at, skip = nth(keys, place.key, len(keys) - 1), place.skip + rows
   tall, leap_ = lambda n: me.laid.get(keys[n], 4), skip > 20 * me.height
-  sure = lambda n: leap_ or keys[n] in me.laid  # how tall a row is that no frame had yet the painter finds, and only a leap over hundreds of rows guesses it
+  sure = lambda n: leap_ or keys[n] in me.laid  # the painter measures a row that no frame had, and only a leap over hundreds guesses
   while at and skip >= tall(at) and sure(at): skip -= tall(at); at -= 1
   above_ = 0
   for n in range(at, -1, -1):

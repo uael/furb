@@ -86,7 +86,7 @@ def views_part():
       yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else "", i.app] for i in those]
     elif those := v.sections():
       head_ = v.head()
-      said |= {"head": head_[2] if head_ and head_[0] == "t" else [], "sections": [key_ for key_, *_ in those]}
+      said |= {"head": head_[2] if head_ and head_[0] == "t" and type(v).head is not Page.head else [], "sections": [key_ for key_, *_ in those]}
       yield from ((f"section {v.name} {key_}", [top_, nodes(rows)]) for key_, top_, rows in those)
     else: said["body"] = nodes([v.draw()])
     yield f"view {v.name}", said

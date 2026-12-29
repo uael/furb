@@ -39,7 +39,7 @@ def _(rest_):
   takes_keys(" ".join(key_))
   if choice.of != " ".join(key_): choice.of, choice.marks = " ".join(key_), []
   choice.at, choice.by = int(n), state("draft").text
-hidden = []  # the answer on which he stands, all that speaks for it with what it looks like, and the word that leads there, while the window is too low for it
+hidden = []  # the answer where he stands, all that speaks for it and how it looks, and the word that leads there while the window is low
 class Preview(Page):
   """All that belongs to one answer, or with none to the question, in the place of the talk."""
   said = ""
@@ -47,7 +47,7 @@ class Preview(Page):
 @press("preview", tip="click to see all of it")
 def previews(what=""): show_view("Preview", **{"title": "The question"} if what else {"title": hidden[0], "said": hidden[1]})
 def rows_of(said, wide): return sum(1 + max(0, len(unmarked(line)) - 1) // max(1, wide) for line in said.split("\n"))
-def closed(said): return said if "```" in said else re.sub(r"\n[ \t]*\n+", "\n", said)  # what speaks for an answer is one block, and empty rows part the answers
+def closed(said): return said if "```" in said else re.sub(r"\n[ \t]*\n+", "\n", said)  # each answer is one block, parted by empty rows
 def reads(by):
   last = max(map(last_of, parts), default=0) if on_card() else 0
   if not last and any(hidden[2:]) and by > 0 and on_card(): return previews() or True

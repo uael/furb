@@ -16,7 +16,7 @@ def ended_by(a):
   return next((b for b in reversed(a.acts) if b.fails and ends_(b)), None) if why_ else None
 NAMES_IT = re.compile(r"^\W{0,8}(?:(?:line )?\S*:\s+)*(?:(?i:(?:\w+ )?[\w.]*(?:error|exception|fatal|panic)(?: \w+)?(?:[:\[]|$)|usage:|(?:(?:failed|unable) to|cannot|can't|could not|no such|(?:\w+ )?not found|unknown|invalid|missing|permission)\b)|(?:test result: )?(?:FAIL(?:ED)?|ERROR|FATAL|REFUSED|RED)\b|(?:\w+ )?[1-9]\d* (?:fail(?:ed|ing|ures?)|errors?)\b|thread '.*panicked)")
 ENDS_AS = {124: "ran out of time", 126: "may not be run", 127: "no such command", 130: "interrupted", 137: "killed", 139: "crashed", 143: "ended from outside"}
-def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # without the colors that a command gave it: in an error only the number of each is left
+def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # no colors of a command: an error keeps only their numbers
 def reason_in(said, command):
   """The last line like a fault, or said by a program of the command in its name, or the only one."""
   rows = [r.strip() for r in unlit(said[-8000:]).split("\n") if re.search(r"\w", r)]
@@ -612,7 +612,7 @@ def unsaid(a):
   return [t for t in texts_of(a.code) if t[3] != "waits" and key_in(a, t) not in a.said]
 @draws("key")
 def key_said(below, a, said):
-  """The key that these words had while their program was written: of the text which begins so, or of the next one whose beginning nobody knew."""
+  """The key of these words while their program was written: of the text that begins so, or of the next whose beginning nobody knew."""
   those = [(re.split("…", t[2])[0].strip()[:60], key_in(a, t)) for t in unsaid(a)]
   return next((key_ for begins_, key_ in those if begins_ and begins_ in said), "") or next((key_ for begins_, key_ in those if not begins_), "")
 def will_say(a, t):

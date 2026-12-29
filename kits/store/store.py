@@ -1,6 +1,6 @@
 """store.py asks REPOSITORY | install COMING | drop COMING | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
 
-A kit is the clone of its repository in $FURB_HOME/kits. What git holds there is all that is known of it: whose it is, which commit runs, and what a person changed in it."""
+A kit is a clone in $FURB_HOME/kits. Git there holds all that is known of it: whose it is, which commit runs, and what a person changed."""
 import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 HOME, ROOT = pathlib.Path(os.environ.get("FURB_HOME", "")), os.environ.get("FURB_ROOT", "")
@@ -18,7 +18,7 @@ NEVER = [(what, re.compile(form)) for what, form in (  # each begins at fixed si
   ("a host of a private network", r"(?<![\w-])[\w-]+\.(internal|corp|intranet|ts\.net)\b"))]
 
 class Fault(Exception):
-  """What a person can do about it stands in its words."""
+  """Its words say what a person can do."""
 
 def ran(*words): return subprocess.run(words, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1"))
 def git(at, *words, fails=False):
@@ -33,10 +33,10 @@ def web(url):
   except urllib.error.HTTPError as why:
     if why.code == 404: return None
     raise Fault("GitHub answered %s%s" % (why.code, ": too many requests. Try again in an hour" * (why.code in (403, 429))))
-  except OSError as why: raise Fault("Can't reach GitHub: %s" % getattr(why, "reason", why))
+  except OSError as why: raise Fault("Can't reach GitHub: %s" % (getattr(one := getattr(why, "reason", why), "strerror", None) or one))
 
 def says(toml, key):
-  """A line of the head of a kit.toml, read without a parser, which Python 3.9 has none of."""
+  """A line of the head of a kit.toml, read with no parser, which Python 3.9 lacks."""
   found = re.search(r'(?m)^%s\s*=\s*"((?:[^"\\]|\\.)*)"' % key, toml.partition("\n[")[0])
   return json.loads('"%s"' % found[1]) if found else ""
 

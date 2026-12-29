@@ -107,7 +107,7 @@ def new_(name=""):
 key("ctrl+n")(lambda: begins())
 
 
-def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not page())  # what furb or a kit told the agent alone is no row there
+def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not page())  # not what the agent alone was told
 def begins_in(folder):
   """Begin a session in another folder. One in view with no word yet makes place for it, and his draft comes along."""
   keys.on = ""
@@ -428,7 +428,7 @@ class Palette(Finds):
     got.sort(key=lambda each: kinds.index(each.group))
     got.append(deed(f"Find “{short(said, 30)}” in this session", lambda: find_(said), "/find", "Search from the end", "⌃F", "With these words"))
     if not draft.text: got.append(deed(f"Write “{short(said, 30)}” to {view.talk.name or 'furb'}", lambda: fills(said), "", "Puts it into the input without sending it", "", "With these words"))
-    for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)  # letters that lie apart are a guess, so they come last
+    for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)  # scattered letters are a guess
     for path, _ in values({"type": "path"}, said)[:3] if len(said) > 1 else []:
       got.append(deed(tailed(path, min(30, me.width - 20)), lambda path=path: one("Input").type("type", f"@{path} "), about=f"Mentions {path} in your message", group="Files", says="mention it"))
       got[-1].lit = {*places_of(said, got[-1].name)}
