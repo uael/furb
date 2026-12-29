@@ -23,22 +23,29 @@
 </header>
 <main>
 <h1>A coding agent that replies in Python</h1>
-<p class="lead">Every reply from the model is a program, and furb starts running it while the model is still writing.<span class="wide"> One reply can read your files, change them, run the tests and act on the result.</span> In ten tasks it <a href="#cost">cost 32 to 43% less</a> than Claude Code and Codex did on the same models.</p>
-<div class="install"><code>curl -fsSL https://github.com/uael/furb/<wbr>releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button></div>
-<p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first.</b> <a href="start.html#run-it-in-a-container">Run it in a container</a> to keep it to one folder.</p>
+<p class="lead">For code in any language. One reply reads your files, changes them, runs the tests and acts on the result, and it starts to run while the model is still writing it.</p>
+<div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button><a href="start.html#run-it-in-a-container">In a container</a></div>
+<p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first</b>, so sessions go on while you're away. A container keeps it to one folder.</p>
 
+<section class="task">
+<h2>“test_total fails now and then.”</h2>
+<p>It failed in 55 of 100 runs. One message later, in none.</p>
 <fieldset class="faces">
 <input type="radio" name="in" id="in-terminal" checked aria-label="Terminal"><input type="radio" name="in" id="in-mac" aria-label="Mac"><input type="radio" name="in" id="in-phone" aria-label="iPhone">
 <div class="tabs"><label for="in-terminal">Terminal</label><label for="in-mac">Mac</label><label for="in-phone">iPhone</label></div>
 <div class="told small"><p class="in-terminal">The command above installs this one.</p><p class="in-mac">The same sessions in an app for the Mac. It isn't released yet.</p><p class="in-phone">Your computer does the work, and the iPhone app shows it. It isn't released yet.</p></div>
 <div class="stage">
-<div class="in-terminal term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1860" height="1311" alt="furb in a terminal. Asked why test_total fails now and then, the session flaky-test has found a real bug: the cart kept its coupons in a set, so two customers with the same cart could pay different totals. It shows the change of two lines. The test failed in 55 of 100 runs before, and in none of 100 now."></picture></div>
-<picture class="in-mac"><source media="(max-width: 760px) and (prefers-color-scheme: light)" srcset="mac-small-light.webp"><source media="(max-width: 760px)" srcset="mac-small-dark.webp"><source media="(prefers-color-scheme: light)" srcset="mac-light.webp"><img src="mac-dark.webp" width="1920" height="1239" alt="The same session in the app for the Mac, with the list of sessions at the left."></picture>
+<div class="in-terminal term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1380" height="1248" alt="furb in a terminal. Asked why test_total fails now and then, the session flaky-test has found a real bug: the cart kept its coupons in a set, so two customers with the same cart could pay different totals. It shows the change of two lines. The test failed in 55 of 100 runs before, and in none of 100 now."></picture></div>
+<picture class="in-mac"><source media="(max-width: 760px) and (prefers-color-scheme: light)" srcset="mac-small-light.webp"><source media="(max-width: 760px)" srcset="mac-small-dark.webp"><source media="(prefers-color-scheme: light)" srcset="mac-light.webp"><img src="mac-dark.webp" width="2000" height="1400" alt="The same session in the app for the Mac, with the list of sessions at the left."></picture>
 <div class="in-phone"><picture><source media="(prefers-color-scheme: light)" srcset="phone-list-light.webp"><img src="phone-list-dark.webp" width="720" height="1565" alt="The sessions in the app for the iPhone, each with its result or with what it does now."></picture><picture><source media="(prefers-color-scheme: light)" srcset="phone-talk-light.webp"><img src="phone-talk-dark.webp" width="720" height="1565" alt="The session flaky-test on the iPhone, with the change and the answer."></picture></div>
 </div>
-<p class="cap">The shop is invented and the words of the model were written for these pictures. The 55 failures are real runs of its test.</p>
+<p class="cap">The shop is invented, and the model's words were written for these pictures. The 55 failures are real runs of its test.</p>
 </fieldset>
+</section>
 
+<section>
+<h2>4.4 seconds, one reply</h2>
+<p>Two files read and changed, the tests run and their result checked, with a single request to the model.</p>
 <div class="run">
   <div class="top"><b>One reply<span class="wide"> from Claude Sonnet</span></b><span class="clock" id="clock">4.4 s</span><button type="button" id="play">Play again</button></div>
   <p class="ask">Ship for free from 50 euros instead of 60, and add a test for a mixed basket.</p>
@@ -64,34 +71,10 @@
   <div class="foot" id="foot">Done with one request to the model, for $0.01 at list price.</div>
 </div>
 <p class="cap">Recorded while Claude Sonnet worked on a small shop, and shown at its original speed. Two long strings are cut short.</p>
-
-<section>
-<h2>Ask for what's missing</h2>
-<blockquote>Show my test results in the top row, and run them again after every change.</blockquote>
-<p>furb has no setting for that. So the model writes an extension, and the row appears in the window that's already open. furb calls its extensions kits, and each one is a folder with a little Python in it.</p>
-<ol class="only rows" aria-label="The top row of the window">
-<li><span>You ask</span><b class="k">furb</b> ~/shop</li>
-<li><span>The model has written the extension</span><b class="k">furb</b> ~/shop <b class="good">✓ 4 tests pass</b></li>
-<li><span>You ask for a change, and it is half written</span><b class="k">furb</b> ~/shop <b class="bad">✕ 1 failed, 4 tests ran</b></li>
-<li><span>The change is done</span><b class="k">furb</b> ~/shop <b class="good">✓ 5 tests pass</b></li>
-</ol>
-<a class="wide" href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
-<p class="cap"><a class="only" href="window.webp">Watch the recording in the whole window</a> Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
-</section>
-
-<section>
-<h2>How it differs</h2>
-<table>
-<thead><tr><th></th><th>The model sends</th><th>It runs</th></tr></thead>
-<tr><th>Claude Code, Codex, Pi</th><td>tool calls</td><td>when a call is complete</td></tr>
-<tr><th>Code modes</th><td>a script, as the input of a tool</td><td>in most of them, when the script is complete</td></tr>
-<tr class="furb"><th>furb</th><td>a program and nothing else</td><td>statement by statement, while it's being written</td></tr>
-</table>
-<p>With tool calls, the model has to read what a tool returned before the next step can use it. In furb the program itself gets that result, as a Python value. It can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads what gets printed.</p>
 </section>
 
 <section id="cost">
-<h2>What it costs</h2>
+<h2>It costs less for the same work</h2>
 <p>Ten feature requests from <a href="https://github.com/datacurve-ai/deep-swe">DeepSWE</a>, each played once by each agent on the same model. furb cost 32 to 43% less than Claude Code and Codex, and 11 to 12% less than Pi. Pi solved one more task than furb with Sonnet, and one more with Opus. Ten tasks are too few to say which agent solves more. <a href="https://github.com/uael/furb-bench#measured">How it was measured</a></p>
 <div id="chart" hidden>
 <div class="picks"><fieldset aria-label="Model"><label><input type="radio" name="model" value="sonnet" checked>Sonnet</label><label><input type="radio" name="model" value="opus">Opus</label><label><input type="radio" name="model" value="astra">Astra</label></fieldset><fieldset aria-label="Measure"><label><input type="radio" name="measure" value="usd" checked>Cost</label><label><input type="radio" name="measure" value="calls">Replies</label><label><input type="radio" name="measure" value="output">Tokens written</label></fieldset></div>
@@ -118,6 +101,31 @@
 <tr><th>Codex</th><td><i style="--v:1.55"></i>$1.55</td><td>8 of 10</td><td>43</td></tr>
 </table>
 </details>
+</section>
+
+<section>
+<h2>Ask for what's missing</h2>
+<blockquote>Show my test results in the top row, and run them again after every change.</blockquote>
+<p>furb has no setting for that. So the model writes an extension, and the row appears in the window that's already open. furb calls its extensions kits, and each one is a folder with a little Python in it.</p>
+<ol class="only rows" aria-label="The top row of the window">
+<li><span>You ask</span><b class="k">furb</b> ~/shop</li>
+<li><span>The model has written the extension</span><b class="k">furb</b> ~/shop <b class="good">✓ 4 tests pass</b></li>
+<li><span>You ask for a change, and it is half written</span><b class="k">furb</b> ~/shop <b class="bad">✕ 1 failed, 4 tests ran</b></li>
+<li><span>The change is done</span><b class="k">furb</b> ~/shop <b class="good">✓ 5 tests pass</b></li>
+</ol>
+<a class="wide" href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
+<p class="cap"><a class="only" href="window.webp">Watch the recording in the whole window</a> Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
+</section>
+
+<section>
+<h2>How it differs</h2>
+<table>
+<thead><tr><th></th><th>The model sends</th><th>It runs</th></tr></thead>
+<tr><th>Claude Code, Codex, Pi</th><td>tool calls</td><td>when a call is complete</td></tr>
+<tr><th>Code modes</th><td>a script, as the input of a tool</td><td>in most of them, when the script is complete</td></tr>
+<tr class="furb"><th>furb</th><td>a program and nothing else</td><td>statement by statement, while it's being written</td></tr>
+</table>
+<p>With tool calls, the model has to read what a tool returned before the next step can use it. In furb the program itself gets that result, as a Python value. It can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads what gets printed.</p>
 </section>
 
 <section>

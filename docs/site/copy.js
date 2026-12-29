@@ -18,3 +18,4 @@ if (find) find.oninput = () => {
   }
   document.getElementById("none").hidden = any
 }
+for (const line of document.querySelectorAll(".install code")) line.innerHTML = line.innerHTML.replace("releases/", "<wbr>releases/")  // where a phone breaks it. In the page itself it stays a line that a program can run

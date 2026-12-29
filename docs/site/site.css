@@ -14,7 +14,7 @@ header .home { display: flex; align-items: center; gap: 12px; font-weight: 700; 
 .mark { width: 28px; height: 28px; display: block }
 @media (prefers-color-scheme: dark) { .mark { filter: invert(1) } }
 h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.15; letter-spacing: -.035em; margin: 26px 0 14px }
-h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.01em; margin: 0 0 18px }
+h2 { font-size: clamp(23px, 2.6vw, 30px); line-height: 1.25; letter-spacing: -.03em; margin: 0 0 18px }
 p { margin: 0 0 16px; max-width: 74ch }
 .lead { color: var(--soft); max-width: 92ch; margin-bottom: 20px }
 .install { display: flex; align-items: stretch; width: fit-content; max-width: 100%; border: 1px solid var(--line); background: var(--card) }
@@ -23,9 +23,10 @@ p { margin: 0 0 16px; max-width: 74ch }
 button { font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer }
 .install button { flex: none; min-width: 92px; padding: 0 18px; background: var(--accent); color: var(--on); font-weight: 700 }
 .install button:hover { filter: brightness(1.1) }
+.install a { flex: none; display: flex; align-items: center; justify-content: center; padding: 0 18px; text-decoration: none; font-weight: 700 }
 .small { font-size: 13px; color: var(--soft); margin-top: 12px; max-width: none }
 .small b { color: var(--ink) }
-.run { margin: 56px 0 14px; border: 1px solid var(--line); border-left: 2px solid var(--accent); background: var(--card) }
+.run { margin: 22px 0 14px; border: 1px solid var(--line); border-left: 2px solid var(--accent); background: var(--card) }
 .run .top, .run .foot { display: flex; gap: 20px; padding: 12px 20px; font-size: 13px; color: var(--soft) }
 .run .top b { color: var(--ink); margin-right: auto }
 .run .foot { padding-top: 4px; padding-bottom: 14px }
@@ -45,23 +46,25 @@ b.good { color: var(--good); font-weight: 400 } b.bad { color: var(--bad); font-
 .rows { list-style: none; margin: 0 0 18px; padding: 0; gap: 14px } .rows li { padding: 9px 14px 11px; background: #0e1117; color: #e8e8f4; border: 1px solid var(--line); font-size: 13px } .rows span { display: block; color: #9a9db0; font-size: 12px } .rows .k { color: #a78bfa } .rows .good, .rows .bad { float: right } .rows .good { color: #5eead4 } .rows .bad { color: #ff6f91 }
 li[data-state=later] { opacity: .2 }  /* what comes stands there faintly, so that the box is never empty */
 li[data-state=runs] .got { visibility: hidden }
-.faces { position: relative; margin: 26px 0 0; padding: 0; border: 0; min-width: 0 }
+.task h2 { margin-bottom: 6px } .task p { color: var(--soft) }
+.faces { position: relative; margin: 18px 0 0; padding: 0; border: 0; min-width: 0 }
 .faces input { position: absolute; opacity: 0; pointer-events: none }
 .tabs { display: flex; gap: 4px; margin-bottom: 14px }
 .tabs label { position: relative; padding: 8px 18px; color: var(--soft); cursor: pointer; border-bottom: 2px solid var(--line) }
 .tabs label:hover { color: var(--ink) }
-.stage { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1104 / 720; border-radius: 16px; background: radial-gradient(90% 120% at 82% 0, #8f6bff, #6a48d7 45%, #35207f) }
+.stage { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1104 / 800; border-radius: 16px; background: radial-gradient(90% 120% at 82% 0, #8f6bff, #6a48d7 45%, #35207f) }
 .stage::before, .stage::after { content: ""; position: absolute; inset: -16% -4%; background: radial-gradient(circle, #fff 1.4px, transparent 1.9px) 0 0 / 7px 7px; mask: url(mark.svg) center / contain no-repeat; opacity: .26 }
 .stage::after { opacity: .9; mask: url(mark.svg) center / contain no-repeat, linear-gradient(115deg, transparent 42%, #000 50%, transparent 58%) 60% 0 / 300% 100%; mask-composite: intersect }
 .stage > * { grid-area: 1 / 1; z-index: 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s }
 .stage img { display: block; width: 100%; height: auto }
-.term { width: 80%; padding-top: 30px; border-radius: 11px; background: radial-gradient(circle, #ff5f57 5.5px, transparent 6px) 8px 4px / 22px 22px no-repeat, radial-gradient(circle, #febc2e 5.5px, transparent 6px) 28px 4px / 22px 22px no-repeat, radial-gradient(circle, #28c840 5.5px, transparent 6px) 48px 4px / 22px 22px no-repeat, #111; overflow: hidden }
-.stage .in-mac { width: 88% }
+.term { width: 70%; padding-top: 30px; border-radius: 11px; background: radial-gradient(circle, #ff5f57 5.5px, transparent 6px) 8px 4px / 22px 22px no-repeat, radial-gradient(circle, #febc2e 5.5px, transparent 6px) 28px 4px / 22px 22px no-repeat, radial-gradient(circle, #28c840 5.5px, transparent 6px) 48px 4px / 22px 22px no-repeat, #111; overflow: hidden }
+.stage .in-mac { width: 86% }
 .term, .in-mac img, .in-phone img { box-shadow: 0 0 0 1px #0005, 0 24px 60px #150a40a0 }
-.in-mac img { border-radius: 2.1% / 3.25% }
+.in-mac img { border-radius: 2.6% / 3.7% }
 .stage .in-phone { display: flex; justify-content: center; gap: 7%; width: 100% }
 .in-phone picture { width: 26% }
 .stage .in-phone img { border-radius: 13% / 6%; box-shadow: 0 0 0 7px #15161c, 0 0 0 8px #555a68, 0 24px 60px #150a40a0 }
+@media (min-width: 761px) { .told { margin: -48px 0 24px; padding-left: 340px; text-align: right; line-height: 26px; pointer-events: none } }
 .faces .cap { margin-top: 14px; max-width: none }
 .told { display: grid; margin: 0 0 14px }
 .told p { grid-area: 1 / 1; margin: 0; max-width: none; visibility: hidden }
@@ -72,7 +75,7 @@ li[data-state=runs] .got { visibility: hidden }
 .faces.goes .tabs label.now::after { content: ""; position: absolute; left: 0; bottom: -2px; height: 2px; width: 100%; background: var(--accent); transform-origin: left; animation: fills 7s linear }
 .faces.goes:hover .tabs label::after, .faces.waits .tabs label::after { animation-play-state: paused }
 @keyframes fills { from { transform: scaleX(0) } }
-section { padding: 56px 0 0 }
+section { padding: 64px 0 0 } .task { padding-top: 40px }
 .side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 56px; align-items: start }
 table { border-collapse: collapse; width: 100%; margin: 0 0 20px }
 th, td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); font-weight: 400 }
@@ -153,7 +156,7 @@ footer span { margin-right: auto }
   .track { height: 30px }
   .tip { left: 0; right: 0; padding: 12px } .tip th, .tip td { padding-right: 7px; font-size: 11px } .tip .mk { margin-right: 5px }
   .doc { grid-template-columns: minmax(0, 1fr) } .on { position: static; margin-top: 18px; grid-template-columns: 1fr 1fr; gap: 0 14px }
-  .install { flex-direction: column; width: auto } .install code { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; padding: 12px 14px } .install button { padding: 11px }
+  .install { flex-wrap: wrap; width: auto } .install code { flex: 1 0 100%; white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; padding: 12px 14px } .install button, .install a { flex: 1; padding: 11px }
   .stage { aspect-ratio: auto; margin-inline: -18px; padding: 22px 16px 28px; border-radius: 0 }
   .stage::before, .stage::after { inset: -4% -60% }
   .stage .term, .stage .in-mac { width: 100% } .in-mac img { border-radius: 26px }
