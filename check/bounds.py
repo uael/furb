@@ -20,7 +20,7 @@ AREAS = {  # tokens of all files with their tests, lines that ship, and whose fi
   "proofs": (200_000, 0, r"check/|\.github/"),
   "models": (30_000, 0, r"kits/(providers|claude|codex|openai)/|kits/PROVIDER\.md$"),
   "tui": (130_000, 7_500, r"crates/furb-(client|tui)/|kits/[^/]+/window\.py$"),
-  "engine": (25_000, 450, r"crates/furb-agent/(text/|interpreter/|needs\.md$|check\.py$)|kits/(agents|compact|memory|rules|skills)/|kits/README\.md$"),
+  "engine": (25_000, 450, r"crates/furb-agent/(text/|interpreter/|needs\.md$|check\.py$)|kits/(agents|compact|rules|skills)/|kits/README\.md$"),
   "apps": (0, 2_300, r"apps/"),
   "daemon": (160_000, 9_000, r"crates/|Cargo\.|\.cargo/|rust"),
 }
