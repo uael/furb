@@ -1530,7 +1530,7 @@ def begins(name="", model="", folder="", then=None):
 def receive(kind, *x):
   me.was, me.next = me.next, 0.0  # when the page is due: now, unless what came brings nothing new
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
-  if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
+  if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest", "holds", "leaves") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
   if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
   if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
@@ -1580,7 +1580,7 @@ def draw():
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
   if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
-  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not me.dirty): me.due = min(me.due or 1e300, me.drawn + rest_); return None
+  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now): me.due = min(me.due or 1e300, me.drawn + rest_); return None
   keeps_notices(lambda n: n[2] > me.now)
   if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
