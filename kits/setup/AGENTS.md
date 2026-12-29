@@ -7,14 +7,14 @@
 | Decision | Weight, and the strongest other |
 |---|---|
 | Rows on the page that stands, each one a press, and his first word ends them. `/onboard` is one of them, so nobody has to walk through anything before he works | 92. The setup opens by itself at the first start (50): who came with a task waits |
-| Who is offered `/demo`: `alone()`, with no account signed in and no model that answers. The tasks for what stands open in the folder are for everybody, until the first word | 88 for: no other session of this machine has a name, but for a demo, and who worked here sees the accounts only while his model cannot answer. A mark that he saw it (55): a new machine and a new home differ |
-| No account stands on the page: `/login` lists them | 86 for two by name, that of the model that he lacks first, and the rest in one row. All of them (50): four rows push the input down |
+| `/demo` is offered to who is `alone()`: no account, no model that answers and no other session with a name, but for a demo. The tasks of the folder are for everybody, until the first word | 88. A mark that he saw it (55): a new machine and a new home differ |
+| No account stands on the page: `/login` lists them | 86. All of them (50): four rows push the input down |
 | A kit adds its own by `@draws("begins")`, each a row, and it stands only for who is alone. So `providers` offers the kit that asks a program of this machine | 88. Each kit adds to `welcome` (50): it does not know who is alone, and the row stood there for who works |
 
-- The rows stand right below the question, above the sessions to go on with: a session that came into that list, such as the demo itself, pushed them down between his look and his press, and the press went to a sign-in.
+- The rows stand above the sessions to go on with: a session that came into that list pushed them down between his look and his press.
 - What a kit adds to `welcome` pushes the input down: look at the page at 70x28 after a change of its height.
 - A kit that goes on or off begins what each window knows anew, so what a page says of the accounts can be wrong for a second: `alone()` says nothing before `given("models", 60)` came.
-- A command and its answer are rows of the talk too: once somebody chose a model first, the offers are away, since they stand only while `page()` is empty. What furb tells the agent alone, as `You are main`, is in `view.talk.log` and no row of the page.
+- The offers stand only while `page()` is empty: a command and its answer are rows of it too, and what furb tells the agent alone is none.
 
 ## /onboard: the setup
 
@@ -32,7 +32,7 @@
 
 - The words of the model are kept in `STEPS` of `demo.py`, and each command, file and test happens anew (90 for words from one real run; a film of a screen 40, a script of ours 45). The last words say which is which.
 - The model `demo` stands in `[provider]` of `kit.toml`, and `demo.py models` names none, so no list of an agent shows it (85 for that session alone; one in such a list 30).
-- The next reply is the first whose words are not in the history yet (88), and no count (35): what a person says in between gets a reply too. The steps are told from what the calls did, by no clock.
+- The next reply is the first whose words are not in the history yet (88), and no count (35): what a person says in between gets a reply too.
 - `look.shop()` lays the project anew at each call, so a second demo begins at the same fault. The words name its numbers, 45 and 49.9: change both together.
 - A kit that asks a model of its own accord in that session gets the next step of the demo for its answer.
 
@@ -45,4 +45,4 @@
 
 - On macOS `git` without its tools opens a window of Apple when it is called, so `_lacks_git()` asks `xcode-select -p` first.
 - Which kits could not be loaded, and why, says `show("broken")` of the window, for `/kits` too.
-- In a step of /onboard enter goes on once he changed the row where he stands: the same key would take an import back, and the way on may have scrolled out of sight. Try each change of it with a change in every step and enter twice, by somebody who did not build it: green stories showed none of these faults.
+- In a step of /onboard enter goes on once he changed the row where he stands: the same key would take an import back, and the way on may have scrolled out of sight. Try it with a change in every step and enter twice.

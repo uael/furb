@@ -12,7 +12,7 @@ No part of how agents work together leaks into the Rust: a session is one agent 
 | `most` bounds how many agents that one began stand at once, and one more is refused with their names. One that ended by itself or by a person leaves the count there, by the list of the daemon, which is asked at the bound alone | 84. A place for the whole session (72): the daemon must then know what an agent is for |
 | `deep` bounds how many stand one below the other. What a person begins stands at the top | 88. `most` alone (0): a chain came to 428 agents in 16 minutes |
 | An agent for which nobody named a model takes each new one of the settings from its next reply on, and never the effort max | 88. Each agent (40): a judge on a cheap model becomes a dear one |
-| One that only judges begins by `first="del transcript[:-2]"`, with the engine, its name and its question: some 5,000 tokens where 19,000 stood. After a compact the start is whole again | 82. Each new agent so (55): of 22 that worked on, 12 used a skill, and the rules say what no command may print. A word of its own, `bare()` (70): code for one line. The kits off in its settings (45): a skill that its brief names is then gone |
+| One that only judges begins by `first="del transcript[:-2]"`, with the engine, its name and its question: some 5,000 tokens where 19,000 stood. After a compact the start is whole again | 82. Each new agent so (55): of 22 that worked on, 12 used a skill. A word of its own, `bare()` (70): code for one line. The kits off in its settings (45): a skill that its brief names is then gone |
 
 A `consult` that is stopped while its agent begins leaves that agent here.
 
@@ -35,9 +35,9 @@ A `consult` that is stopped while its agent begins leaves that agent here.
 | `/btw`: a copy answers and ends, the agent goes on, and nothing of it stays in the past | 88. The agent answers between two steps (40): it can turn the work |
 
 - That a session has no name yet is told at the first, fourth and twelfth words of a person, since the first can be a greeting. At each message (0) it left four agents waiting above his input.
-- `btw()` and `give()` have no docstring, so no start holds them (88): agents called them 5 times in 30,000 replies. `/btw` is of people, and the skill `programs` tells `give()`. Of `rename()`, `recap()` and `pause_others()` the docstring of the kit alone says the call: in three days 4, 4 and 1 of 61 sessions used them.
+- `btw()` and `give()` have no docstring, so no start holds them (88): agents called them 5 times in 30,000 replies, and the skill `programs` tells `give()`. Of `rename()`, `recap()` and `pause_others()`, as seldom used, the docstring of the kit alone says the call.
 - What reads logs is asked while a machine is busy, so no query goes over all rows of one: a `min(at)` took a minute on a long session.
-- After a change of a verb here play the `check.py` of each kit that calls it, by `grep -l 'kits\["agents"\]' kits/*/*.py ../furb-*/*.py`, never with `-r`, which reads the builds of each clone beside it: `agents()` broke on the stand-in of another one. Play the kit crew too, which reads the name in each `begin`: an owner begins with no bound, so a copy asks for `NAME-copy` and never for the name of its source.
+- After a change of a verb here play the `check.py` of each kit that calls it, by `grep -l 'kits\["agents"\]' kits/*/*.py ../furb-*/*.py`. Play the kit crew too, which reads the name in each `begin`: an owner begins with no bound, so a copy asks for `NAME-copy` and never for the name of its source.
 - A look at all agents brings 1 kB for each that ever was, into the log too: one before each try to rest made 28 MB.
 
 ## A long wait

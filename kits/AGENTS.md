@@ -5,14 +5,14 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 - `uv run -q check/bounds.py --kits DIR` counts a kit. Judge it by its exit code alone: the refusal goes to stderr, and a pipe hides both.
 - With `shown = true` each agent reads the docstring of `agent.py` and of each def that has one. A new head is paid for by shorter ones of your kits.
 - A program beside it runs on the `python3` of the person, 3.9 on macOS, with nothing installed, no `timeout` and no `flock`, and on Linux too, where the suite plays it. `bash()` gives stderr back with the rest: send that of what may fail to `/dev/null`. One that only reads is named `look.py`.
-- The daemon starts the `look.py` that a window asks for, with `$FURB_SESSION`, `$FURB_PROJECT` and `$FURB_HOME`. Begin side by side what it runs, and start none for each row of a list: twelve windows on one core reach the 10 s of a look, and the program behind a press is stopped with the others. What the daemon tells already, as `me.accounts`, gets a field. After a fault `look()` gives what it gave before, at first None: so a command that he types decides nothing by a look. Where a file stands only the machine of the session knows, so a window asks for the path. In `agent.py` let only the words of your own `sys.exit` pass in silence: a fault has `Error:` in it.
+- The daemon starts the `look.py` that a window asks for, with `$FURB_SESSION`, `$FURB_PROJECT` and `$FURB_HOME`. Begin side by side what it runs, and start none for each row of a list: twelve windows on one core reach the 10 s of a look, and the program behind a press is stopped with the others. After a fault `look()` gives what it gave before, at first None: so a command that he types decides nothing by a look. Where a file stands only the machine of the session knows, so a window asks for the path. In `agent.py` let only the words of your own `sys.exit` pass in silence: a fault has `Error:` in it.
 - A time in a window is that of the world, and `time.localtime` of its sandbox knows no zone: take `clock(at)`, or add `me.offset` where it is drawn, and never where it is kept.
 - A press on a row of a `Sheet` does the first entry of its `does`, whatever its key, so nothing stands first that a stray click must not do. Of two kits with one key the later one has it, whatever the foot of the other promises: its function gives `False` where the other needs it. Seek a key by `grep -n '@key(' kits/*/window.py ../furb-*/window.py`, and play both kits at once.
 
 ## Verbs and names
 
 - A verb that waits is an `async def` itself. One that gives back the coroutine of another is listed without `async`, so an agent never awaits it.
-- An argument with the name of a verb hides it in that def: `update(kit)` called `kit(..)`, a text by then.
+- An argument with the name of a verb hides it in that def.
 - Before a commit seek what others stand on, and play what you find: each old title, row, command and sentence, also one that a program puts together, as `NAME: at its limit`, by `git grep -nF OLD -- check docs README.md` and `grep -nF OLD ../furb-*/check.py`, since the plays of others type them, and by `grep -l 'kits\["NAME"\]' kits/*/*.py ../furb-*/*.py` who calls a verb that now raises where it gave words.
 - A card in a short window shows its first line alone, so that line names what is asked. The list behind ctrl+p seeks in the docstring of a command too: a word there that is the name of another command puts yours before it.
 - `me` is one for all kits, and each name at the top of `agent.py` stands before that of the engine in every program and every later kit: a kit that binds `own` or `names` there hides it in silence. `git grep -nw NAME -- crates/furb-agent kits` first. What a hook reads from `me` behind an `await` can be gone by then.
@@ -20,7 +20,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 - What a command gives stands in the past under its first 80 characters. Give it a name by the path in its `made`, as `guard_out` in the kit `guard`. A `made` is a verb, or it is lost over a compaction.
 - A notice that only the agent can act on, such as skills that cost too much, goes to it by `tell()` and never to `@people`: the window shows no row of it. What is for him too the kit draws in his words, by `draws("told")` as in the kit `guard`. Tell it once, and again only when it got clearly worse. It wakes nobody, so what a kit does a day after a notice counts from the word with which the agent reads it.
 - `Not now` of a person to a question of a verb is an answer and no fault: the verb gives it back where `hand.get()` begins with `@`, and raises it in the program of an agent alone, as `_left` in the kit `store`.
-- A key of a line to the daemon has the name that `crates/furb-protocol/src/lib.rs` gives. After a word was changed everywhere, `git grep` each `.get("word")` of a window: `answered` for `answer` failed no check.
+- A key of a line to the daemon has the name that `crates/furb-protocol/src/lib.rs` gives. `answered` for `answer` failed no check.
 
 ## Hooks and calls
 
@@ -30,7 +30,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 - A call belongs to the program that runs as it is made. In a `def call(..)` of a kit that is the program of the agent, and behind an `await` in a job it is none, so a program that waits for it is asked again: set `program` around it, as `_then` in the kit `guard`.
 - A program ends with no event: a hook on the `done` of its reply waits by `await asyncio.wait([running[id]])`. One that seeks an agent at rest looks again while `running` holds one, as `_rests` in the kit `tasks`. At rest means that `news`, `asks` and `held` hold nothing that is his, and neither a call of a program nor a question is open: what a kit asks, as `/compact` does behind its program, stands in `calls` at once with no program, and in `asks` only a step later. A reply that ended with no `say()` owes its person a word and is asked again, so it is no rest.
 - `add_done_callback` on a call counts as somebody who waits, so its end is told to nobody. Begin what follows in its `made`.
-- `loop.call_later(seconds, f)` with an async `f` runs nothing: `lambda: start(f)`. Judge again when it fires, and know the newest timer by a count and never by its time.
+- `loop.call_later(seconds, f)` with an async `f` runs nothing: `lambda: start(f)`.
 - `call("furb", {"do": "run", "in": NAME, "code": ..})` ends once that agent has the program. For the end of its work ask it, `ask(list[str], .., NAME)`.
 
 ## State and files
