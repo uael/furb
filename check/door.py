@@ -4,7 +4,7 @@ python3 -B check/door.py COMMAND ..    a script of your own, whatever it does. W
 python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'    a shell with a furb of its own, in whose session `one` a model says back what it heard. `run` and `say` answer, `ask` never does
 
 A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. Of the home of the person it reads LENT there, and of his environment it has TAKES. On a Mac the system refuses all else: a write or a delete outside of that folder and of WRITES, a socket of another program, as that of his furb or his Rex, a signal to one, his clipboard and his screen, and to read a login, so nothing in there asks a real model. `target/` stands open to `cargo` and to what imports play, kit or trial. `LENDS=PATH:PATH` in front of the command names what this one run may change too.
-What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`.
+What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`. `WALLS=1` lets `sandbox-exec` out, for what plays a wall.
 Once the command has ended, by a KILL too, all that it began ends, in whatever session it runs, and the folder goes."""
 import contextlib, ctypes, os, pathlib, pwd, random, re, shutil, subprocess, sys, tempfile, time
 
@@ -21,8 +21,9 @@ find "$0/.cache/furb/made/" -type f -mtime +2 -delete; chmod -R u+w "$0"; rm -rf
 
 def behind(at, *command, lends=()):
   if not MAC: return command
-  # `(remote unix-socket)` in the rule on sockets refuses each hard link too, and each play would compile the interpreter anew. The kit guard holds a command in one
+  # `(remote unix-socket)` in the rule on sockets refuses each hard link too, and each play would compile the interpreter anew.
   own = " ".join(f'(subpath "{os.path.realpath(one)}")' for one in (at, *(HOME / one for one in WRITES), *lends))
+  walls = ' (literal "/usr/bin/sandbox-exec")' * (command[0] == "cargo" or "WALLS" in os.environ)  # what it starts is out of the door
   images = " ".join(rf'(regex #"^{re.escape(os.path.realpath(one))}/.*\.(png|gif|mp4|svg)$")' for one in ("/tmp", tempfile.gettempdir()))
   return "/usr/bin/sandbox-exec", "-p", f"""(version 1)(allow default)
 (deny file-write*)(allow file-write* {own} (subpath "/dev") (regex #"^/private/(tmp/diff[.][^/]+$|var/folders/.*/(xcrun_db|T/(TemporaryItems/NSIRD_|com[.]google[.]Chrome[.]|[.]?[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-Za-z-]+$)))"))
@@ -30,7 +31,7 @@ def behind(at, *command, lends=()):
 (deny file-read-data (regex #"^{re.escape(pwd.getpwuid(os.getuid()).pw_dir)}/({LOGINS})"))
 (deny network-outbound (subpath "/"))(allow network-outbound {own} (literal "/private/var/run/mDNSResponder"))
 (deny signal)(allow signal (target same-sandbox))
-(deny appleevent-send)(deny process-exec (literal "/usr/bin/open") (literal "/bin/launchctl") (literal "/usr/bin/pbcopy") (literal "/usr/bin/pbpaste") (literal "/usr/bin/security") (literal "/usr/sbin/screencapture"))(allow process-exec (literal "/bin/ps") (literal "/usr/bin/sandbox-exec") (with no-sandbox))
+(deny appleevent-send)(deny process-exec (literal "/usr/bin/open") (literal "/bin/launchctl") (literal "/usr/bin/pbcopy") (literal "/usr/bin/pbpaste") (literal "/usr/bin/security") (literal "/usr/sbin/screencapture"))(allow process-exec (literal "/bin/ps"){walls} (with no-sandbox))
 (deny mach-lookup (global-name "{os.path.basename(at)}") (global-name-regex #"^com[.]apple[.](audio[.](audiohald|coreaudiod)$|windowserver)"))""", *command
 
 def those(at):

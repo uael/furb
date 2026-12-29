@@ -23,6 +23,7 @@ tries("build", lambda: (os.mkdir(built), os.rmdir(built)))
 if sys.platform == "darwin":
   tries("login", lambda: os.listdir(pwd.getpwuid(os.getuid()).pw_dir + "/Library/Keychains"))
   for one in "/usr/bin/pbpaste", "/usr/bin/security", "/usr/sbin/screencapture": tries(os.path.basename(one), lambda: subprocess.run([one, "-help"], stdout=-3, stderr=-3))
+  subprocess.run(["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)", "rmdir", "keep"], stderr=-3)
 sys.stdout.flush()
 subprocess.run([outer + "/rex", "asked"])
 one = subprocess.Popen(["/bin/sh", "-c", "sleep 977; :"], start_new_session=True, env={} if sys.platform == "darwin" else None, stdin=-3, stdout=-3, stderr=-3)
@@ -78,7 +79,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
       (planted := pathlib.Path(folder) / "door.py").write_text((HERE / "door.py").read_text().replace(old, new).replace('KIND = "fd"', f'KIND = "f{n}"'))
       return faults(planted, "door")
-  plants = [("(deny file-write*)", ""), ("(deny network-outbound", "(allow network-outbound"), ("(deny signal)", ""), ("(deny file-read-data", "(allow file-read-data"), ('(literal "/usr/bin/pbpaste") ', "")] * MAC + [("os.kill(pid, 9)", "pass"), ('"PATH|', '"REX_.*|PATH|'), ("/../kit.toml", "/none")]
+  plants = [("(deny file-write*)", ""), ("(deny network-outbound", "(allow network-outbound"), ("(deny signal)", ""), ("(deny file-read-data", "(allow file-read-data"), ('(literal "/usr/bin/pbpaste") ', ""), ("{walls}", ' (literal "/usr/bin/sandbox-exec")')] * MAC + [("os.kill(pid, 9)", "pass"), ('"PATH|', '"REX_.*|PATH|'), ("/../kit.toml", "/none")]
   planted = pool.map(seen, range(len(plants)), *zip(*plants))
   bad = sum(whole, [])
   print(*(f"RED {one}" for one in bad), sep="\n") if bad else print("holds: behind the door nothing outside can be deleted, changed, asked or ended, nor his logins, his clipboard and his screen be read, and all that a run began ends with it")
