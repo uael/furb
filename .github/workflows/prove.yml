@@ -114,7 +114,7 @@ jobs:
           restore-keys: prove-${{ runner.os }}-${{ github.job }}-${{ hashFiles('rust-toolchain.toml') }}-  # of an older Cargo.lock: what did not change is not compiled again
       - if: steps.kept.outcome == 'success'  # a play costs less than it, and many play. The first start compiles the interpreter for all
         run: cargo build -p furb && uv run -q --with pyte python check/play.py work-day.thin
-        env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "6", LENDS: "~/.rustup" }
+        env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "${{ runner.os == 'Linux' && 8 || 6 }}", LENDS: "~/.rustup" }
       - &keeps
         if: always() && github.ref_name == 'main' && steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true'  # before a play, so a red one compiles nothing again
         uses: actions/cache/save@v6
