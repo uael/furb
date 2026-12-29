@@ -29,7 +29,6 @@ pub(crate) fn open(place: &Place, mut name: String) -> Result<()> {
     let at = |one: &Stands| one.said.as_ref().map_or(0.0, |said| said.at);
     name = Link::new()?.sessions(None)?.into_iter().max_by(|one, other| at(one).total_cmp(&at(other))).map_or_else(String::new, |one| one.id);
   }
-  furb_machine::goes_first();
   writeln!(io::stdout(), "{}", json!({"form": 2}))?;
   furb_client::open(&Here { place, session: &name, words: &["page"], face: &|| Ok(Box::new(Lines { from: BufReader::new(File::from(io::stdin().as_fd().try_clone_to_owned()?)), still: io::pipe()? })) })
 }

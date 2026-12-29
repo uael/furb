@@ -179,12 +179,11 @@ impl Job {
   /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it
   /// says for what the reply waits, and looks again: what changes while it looks, nobody could tell it.
   fn asks(&self, call: &Entry, log: &Log, folder: &Path, model: &str) -> Result<()> {
-    let mut told = Default::default();
+    let mut told = String::new();
     while !folder.exists() {
-      let Offers { first, models, accounts, .. } = if model.is_empty() { self.site.offers() } else { Offers::default() };
       let why = if model.is_empty() {
-        let ready = models.iter().any(|one| !one.by.is_empty());
-        if ready { "/model. No model is chosen yet" } else if accounts.is_empty() { "/kits. No kit that is on asks a model" } else { "/login. No account is signed in yet" }.to_owned()
+        let Offers { models, accounts, .. } = self.site.offers();
+        if models.iter().any(|one| !one.by.is_empty()) { "/model. No model is chosen yet" } else if accounts.is_empty() { "/kits. No kit that is on asks a model" } else { "/login. No account is signed in yet" }.to_owned()
       } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
         let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
         let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
@@ -195,13 +194,9 @@ impl Job {
       } else {
         format!("/kits. No kit that is on asks {model}")
       };
-      let now = (why, first);
-      if now != told {
-        self.goes(Some(Stuck { why: now.0.clone(), until: None, turn: false }));
-        if !now.1.is_empty() {
-          self.say(json!(["set", format!("me.model = me.model or {}", json!(now.1))]));
-        }
-        told = now;
+      if why != told {
+        self.goes(Some(Stuck { why: why.clone(), until: None, turn: false }));
+        told = why;
       }
       rests(folder)?;
     }

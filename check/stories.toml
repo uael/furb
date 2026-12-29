@@ -2723,13 +2723,20 @@ $ python3 deaf.py $(basename ../h/sessions/*)
 see cut off
 say Again
 see heard: Again'''
-turn = '''core real 9 | A key and the words of an agent have their turn before the commands on a Mac, also when these fill all its cores
-file turn.py import ctypes, os, subprocess, sys\nif sys.platform != "darwin": sys.exit()  # Linux gives nobody a better turn\nturn = lambda pid: int(subprocess.run(["ps", "-M", "-p", str(pid)], capture_output=True, text=True).stdout.splitlines()[1].split()[5].rstrip("TRF"))\nctypes.CDLL(None).pthread_set_qos_class_self_np(0x19, 0)\nsys.exit(turn(os.getpid()) > 31 and turn(sys.argv[1]) <= 31 and "no better turn than a command")  # a Mac of GitHub gives none to who asks either\n
+turn = '''core real 9 | On a full Mac a key, the words of an agent, a look of a kit and who asks a model have their turn before the commands, which get the usual one and the heap of their machine
+file turn.sh [ $(/usr/sbin/taskpolicy -a sh -c 'ps -o pri= -p $$' || echo 0) -lt 40 ] || [ $(ps -o pri= -p ${1-$PPID}) -gt 40 ]  # Linux and GitHub give no better turn\n
+file ../h/kits/turn/kit.toml default = true\n
+file ../h/kits/turn/look.py import os\ndef turn(): return f"turn {os.system('sh turn.sh')}"\n
+file ../m/model.py import os\ndef reply(ask): yield f"say('To ask, turn {os.system('sh $FURB_HOME/../p/turn.sh')}')"\n
+$ kill -9 $DAEMON; sleep 1; furb sessions
 open
-run await bash("echo $$ > its; exec sleep 419")
-holds /usr/bin/python3 turn.py $(lsof -t -a -c furb -d cwd "$P" | head -1)
-holds /usr/bin/python3 turn.py $DAEMON
-holds [ $(ps -o pri= -p $(cat its)) -le 31 ]'''
+run print(await bash('[ $(ps -o pri= -p $$) -le 31 ] && echo its heap: ${MallocSpaceEfficient-own}'))
+see its heap: own
+do {"do": "look", "kit": "turn", "name": "turn"}
+see turn 0
+send Which?
+see To ask, turn 0
+holds/1 sh turn.sh $DAEMON && sh turn.sh $(lsof -t -a -c furb -d cwd "$P" | head -1)'''
 waits = '''core real 9 | A hundred commands that only wait take less than a third of one core together
 run for n in range(100): bash(f"sleep 30{n}.5")
 holds/60 test $(pgrep -f "^sleep 30[0-9]*.5" | wc -l) -ge 100
@@ -2769,12 +2776,6 @@ holds furb log main | grep -c "left running: furb ended" | grep 2'''
 floods = '''core real 9 | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
 see/60 wrote more than 1 GB'''
-own-heap = '''core real 9 | A command of an agent gets the heap of its machine, and not the small one of furb
-model say("heap " + await bash('echo "${MallocSpaceEfficient-as ever}"'))
-$ kill -9 $DAEMON; sleep 1; furb sessions
-say Go
-holds furb log main | grep "| heap as ever"'''
-
 [feels-finished]
 look = '''client eye 1 | He accepts how it looks, on images of a real session'''
 lights = '''client window 2 | Each part that takes a press lights under the pointer, says what it does, and answers to a key and a command too

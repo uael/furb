@@ -2,7 +2,7 @@
 #![expect(clippy::print_stdout, reason = "a command tells who gave it what came of it")]
 
 use clap::{Args, Parser, Subcommand};
-use furb_machine::{At as _, Fault, Result, job};
+use furb_machine::{At as _, Fault, Result, job, waited};
 use furb_protocol::{Did, Does, Page, Place, Stands, What, at, join};
 use serde_json::{Value, json};
 mod link;
@@ -202,11 +202,13 @@ fn main() {
 fn does(furb: Furb) -> Result<()> {
   // From here on both stand in the environment, so a window that begins anew keeps them.
   let home = furb.home.map(|folder| path::absolute(&folder).at(&folder)).transpose()?;
-  let mut named = vec![("FURB_HOME", home.map(PathBuf::into_os_string)), ("FURB_AT", furb.at.map(OsString::from))];
+  // Only one that begins so has the turn of an app. Its number stays through that, and what it starts has another.
+  let first = cfg!(target_os = "macos") && matches!(furb.command, None | Some(Command::Page { .. } | Command::Serve));
+  let mut named = vec![("FURB_HOME", home.map(PathBuf::into_os_string)), ("FURB_AT", furb.at.map(OsString::from)), ("FURB_FIRST", first.then(|| process::id().to_string().into()))];
   named.retain(|(name, value)| value.is_some() && env::var_os(name) != *value);
   if !named.is_empty() {
     let program = Place::program()?;
-    return Err(Fault::at(&program)(process::Command::new(&program).args(env::args_os().skip(1)).envs(named.into_iter().filter_map(|(name, value)| Some((name, value?)))).exec()));
+    return Err(Fault::at(&program)(waited(&program).args(env::args_os().skip(1)).envs(named.into_iter().filter_map(|(name, value)| Some((name, value?)))).exec()));
   }
   if let (Some(name), Some(_)) = (&furb.name, &furb.command) {
     return Err(Fault(format!("{name} is not a command. A session comes after the command, as in `furb say {name} Hello`")));

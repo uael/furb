@@ -1,7 +1,7 @@
 //! What a kit does outside of any agent: its functions in `look.py`, its program for a window, and the models that its program knows.
 
 use crate::{looks::Of, note, pool::held, settings::{Joined, each, secret, text}, site::{Info, Site}, view::cut};
-use furb_machine::{Fault, Result, now};
+use furb_machine::{Fault, Result, now, waited};
 use furb_protocol::{Account, Kit, Model};
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Value, json};
@@ -103,7 +103,7 @@ fn reason(told: &str) -> String {
 
 impl Site {
   pub(crate) fn python(&self, info: &Info) -> Command {
-    let mut python = Command::new("python3");
+    let mut python = waited("python3");
     python.arg("-B").envs(self.env(info));
     python
   }

@@ -1,20 +1,12 @@
 //! What [`crate`] offers beside its two parts: a fault, words for a person, the clock and a lock.
 use crate::Fault;
 use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
-use std::{any::type_name, error::Error, fmt, fs::{self, File, TryLockError}, io, mem::MaybeUninit, path::Path, time::{SystemTime, UNIX_EPOCH}};
-
-pub(crate) fn at<E: fmt::Display>(place: impl AsRef<Path>) -> impl Fn(E) -> Fault {
-  move |why| Fault(format!("{}: {why}", place.as_ref().display()))
-}
+use std::{any::type_name, error::Error, fs::{self, File, TryLockError}, io, mem::MaybeUninit, path::Path};
 
 pub(crate) fn from<E: Error + 'static>(why: &E) -> Fault {
   let from = type_name::<E>().split("::").next().unwrap_or_default();
   // The library of Rust passes on what the system says, and its own name, as `core`, tells nobody anything.
   Fault(format!("{}: {why}", if ["alloc", "core", "std"].contains(&from) { "the system" } else { from }))
-}
-
-pub(crate) fn now() -> f64 {
-  SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |since| since.as_secs_f64())
 }
 
 pub(crate) fn zone(at: f64) -> i32 {
@@ -30,8 +22,7 @@ pub(crate) fn zone(at: f64) -> i32 {
   i32::try_from(told.tm_gmtoff).unwrap_or(0)
 }
 
-/// With more work than cores 30 ms of work took 240, and 30 once the thread had this class. Linux lets nobody take a better turn who has no
-/// right to it.
+/// Gives the thread that calls it a better turn. Linux lets nobody take one who has no right to it.
 pub(crate) fn goes_first() {
   #[cfg(target_os = "macos")]
   #[expect(unsafe_code, reason = "no safe call gives a thread its class")]

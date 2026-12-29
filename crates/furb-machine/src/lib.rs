@@ -5,7 +5,7 @@
 //!
 //! Nothing here knows what a session is or keeps a state in memory: what must outlive a kill stands in files, and the caller says where.
 
-use std::{error::Error, fmt, fs::File, io, path::Path, result, time::Duration};
+use std::{error::Error, ffi::OsStr, fmt, fs::File, io, path::Path, process::Command, result, time::{Duration, SystemTime, UNIX_EPOCH}};
 
 pub mod files;
 pub mod job;
@@ -21,7 +21,7 @@ pub type Result<T, E = Fault> = result::Result<T, E>;
 
 impl Fault {
   /// Says where an error came about, such as `map_err(Fault::at("the terminal"))`. For that of a result there is [`At`].
-  pub fn at<E: fmt::Display>(place: impl AsRef<Path>) -> impl Fn(E) -> Self { base::at(place) }
+  pub fn at<E: fmt::Display>(place: impl AsRef<Path>) -> impl Fn(E) -> Self { move |why| Self(format!("{}: {why}", place.as_ref().display())) }
 }
 
 /// Says where the error of a result came about, such as `fs::read(&path).at(&path)?`.
@@ -47,15 +47,21 @@ impl fmt::Debug for Fault {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
 }
 
-pub fn now() -> f64 { base::now() }
+pub fn now() -> f64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |since| since.as_secs_f64()) }
 
 /// How many seconds the clock on the wall is ahead of UTC at a moment.
 pub fn zone(at: f64) -> i32 { base::zone(at) }
 
-/// Gives the thread that calls it its turn before the other work of the machine, for one on which a person waits.
-///
-/// What it starts and each other thread keep the usual turn. A system that knows no such thing leaves all as it was.
-pub fn goes_first() { base::goes_first() }
+/// A program on which a person waits. Its first thread has the turn of an app before the other work of a Mac, and what it starts the usual one.
+pub fn waited(program: impl AsRef<OsStr>) -> Command {
+  let app = Path::new("/usr/sbin/taskpolicy");
+  if !app.exists() {
+    return Command::new(program);
+  }
+  let mut waited = Command::new(app);
+  waited.arg("-a").arg(program);
+  waited
+}
 
 /// Lets this process, and what it starts, have 10,240 files open at once, or as many as the system allows.
 ///

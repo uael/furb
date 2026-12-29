@@ -1,6 +1,6 @@
 //! The supervisor: the whole life of the process that runs one command and writes down how it ended.
 
-use crate::{base::opened, files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}};
+use crate::{base::{goes_first, opened}, files::{replace, room, there}, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}, waited};
 use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Signal, kill_process_group, setsid}};
 use std::{collections::BTreeMap, fs::{self, File}, io::{self, Write as _}, os::unix::{fs::{FileExt as _, MetadataExt as _}, process::{CommandExt as _, ExitStatusExt as _}}};
 use std::{path::{Path, PathBuf}, process::{self, Child, Command, Stdio}, sync::mpsc::{self, Receiver, RecvTimeoutError}, thread::{self, JoinHandle, sleep}, time::{Duration, Instant, SystemTime}};
@@ -365,7 +365,7 @@ fn signalled(leader: Option<Leader>, signal: Signal) -> io::Result<bool> {
 /// Starts the command. It writes its own id into the claim before its program begins, so no kill leaves a command that nobody can find.
 fn spawned(folder: &Path, spec: &Spec, claim: File) -> io::Result<Child> {
   let [program, words @ ..] = spec.program.as_slice() else { return Err(io::Error::other("no program is named")) };
-  let mut command = Command::new(program);
+  let mut command = if spec.apart { waited(program) } else { Command::new(program) };
   #[expect(clippy::disallowed_methods, reason = "it holds its own locks")]
   command.args(words).current_dir(&spec.cwd).envs(spec.env.iter().map(|(k, v)| (k, v))).env(MARK, folder).process_group(0);
   if !spec.apart { // a program of a kit stays small too
