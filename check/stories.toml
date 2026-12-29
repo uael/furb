@@ -5754,6 +5754,7 @@ see 1 AGENTS.md
 press add one
 send HOUSE.md
 holds grep -q HOUSE.md "$FURB_HOME/furb.toml"
+see 7 HOUSE.md
 press HOUSE.md
 send .txt
 holds grep -q HOUSE.md.txt "$FURB_HOME/furb.toml"
