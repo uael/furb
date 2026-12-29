@@ -5395,7 +5395,7 @@ wait
 gone/3 a new version
 see keep this
 see wrong'''
-store = '''kits window | In /kits he finds official kits, then those of others, below his own. An official one comes at a press, one of others after his yes to what it can do, and a newer one of these after his yes too, with his own change kept
+store = '''kits window | In /kits he finds official kits, then those of others, below his own. An official one comes by its name, one of others after his yes to what it can do, and so does a newer one, with his change kept
 $ $HUB
 $ printf '[kits.hail]\non = false\n' >> $TOML
 open
@@ -5425,7 +5425,6 @@ $ cd ../them/them/furb-hail; echo 'print(2)' > hail.py; git -c user.name=t -c us
 window 1
 send /update
 see Counts to two
-see Your own changes are kept
 wait
 press Update it
 see hail is updated to
@@ -5434,6 +5433,9 @@ send /kits
 see and plugins. Hail Says hello by them Official kits to install Dew
 type dew
 see github.com/uael/furb-dew
+key esc esc
+type /install d
+see dew Falls softly
 key enter
 see The kit dew is on'''
 changes = '''client window 3 | From his first start two presses on the counts of what changed bring and open the official kit that shows each line. With no network it says so

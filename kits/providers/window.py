@@ -84,7 +84,7 @@ press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name:
 def takes(kit):
   """As his command, so its question stands at his input."""
   keys.on = ""
-  run("await install({kit})", then=lambda got, why: (why and notice(why, "bad", 30), emit("took")), says=f"Add the kit {kit}", kit=f"uael/furb-{kit}")
+  run("await install({kit})", then=lambda got, why: (why and notice(why, "bad", 30), emit("took")), says=f"Add the kit {kit}", kit=kit)
 
 @draws("outside")
 def _(below): return outside()

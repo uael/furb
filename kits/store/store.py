@@ -1,7 +1,7 @@
 """store.py asks REPOSITORY | install COMING | drop COMING | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
 
 A kit is a clone in $FURB_HOME/kits. Git there holds all that is known of it: whose it is, which commit runs, and what a person changed."""
-import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import concurrent.futures, contextlib, difflib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 HOME, ROOT = pathlib.Path(os.environ.get("FURB_HOME", "")), os.environ.get("FURB_ROOT", "")
 KITS, COMING = HOME / "kits", HOME / "store"  # COMING holds what a person did not say yes to yet, where furb looks for no kit
@@ -62,20 +62,37 @@ def kept(at, part, key):
   except OSError: return ""
   return (re.search(r"(?m)^\s*%s = (.+)$" % key, its) or ["", ""])[1]
 def origin(at): return kept(at, 'remote "origin"', "url")
-def official(at): return kept(at, "furb", "owner").split()[-1:] == [OURS]
+def ours(whose): return whose.split()[-1:] == [OURS]
+def official(at): return ours(kept(at, "furb", "owner"))
 def owned(url):
-  """The numbers that GitHub gave to a repository and to its owner, and its address by the name that it has now."""
+  """The numbers that GitHub gave to a repository and to its owner, its address by the name that it has now, and whether its owner closed it."""
   found = GITHUB.fullmatch(url)
   got = json.loads(web("%s/repos/%s" % (API, found[1])) or "{}") if found else {}
-  return ("%s %s" % (got["id"], got["owner"]["id"]), url.replace(found[1], got["full_name"])) if got else ("", url)
+  return ("%s %s" % (got["id"], got["owner"]["id"]), url.replace(found[1], got["full_name"]), got.get("archived")) if got else ("", url, False)
+
+def there(name, his=False):
+  """Refuse a kit that is here already. Only one of somebody else takes the place of one that comes with furb."""
+  if not his and os.path.isdir(f"{ROOT}/kits/{name}"): raise Fault(f"the kit {name} comes with furb, so it is here already: /kits {name}")
+  if (KITS / name).exists(): raise Fault(f"the kit {name} is already installed. Update it by /update {name}, uninstall it in /kits {name}")
+
+def named(name):
+  """The repository of the official kit that says this name or title of itself, since its repository can still have an older one."""
+  those = [one for one in shown(["+user:uael"]) if one["official"]]
+  every = {one["title"].lower().replace(" ", "-"): one for one in those} | {one["name"]: one for one in those}
+  if name in every: return every[name]["repository"]
+  near = dict.fromkeys(every[one]["name"] for one in difflib.get_close_matches(name, every))
+  raise Fault(f"no official kit is called {name}. " + f"The nearest: {', '.join(near)}. " * bool(near) + "All stand in /kits, and one of somebody else is owner/furb-name")
 
 def asks(repository):
-  """Bring a repository where nothing of it runs, and say what a person has to know of it. Its folder is of this question alone."""
-  whose, url = owned(address(repository))
+  """Bring a repository where nothing of it runs, and say what a person has to know of it. A name alone is that of an official kit, and leads to nobody else. Its folder is of this question alone."""
+  if alone := re.fullmatch("(?:furb-)?([^/:]+)", repository.lower()): there(alone[1]); repository = "uael/furb-" + alone[1]
+  whose, url, closed = owned(address(repository))
+  if alone and not ours(whose): whose, url, closed = owned(address(repository := named(alone[1])))
   name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.rstrip("/"))[-1])
-  if not re.fullmatch(r"[\w-]+", name): raise Fault(f"{repository} is not a kit. Give owner/furb-name or a git URL")
+  if not re.fullmatch(r"[\w-]+", name): raise Fault(f"{repository} is not a kit. Give the name of an official one, owner/furb-name or a git URL")
+  if closed and ours(whose): raise Fault(f"{name} is a kit of an older furb, which this one does not run. Those that it runs stand in /kits")
   has = next((one.name for one in clones() if whose and kept(one, "furb", "owner") == whose), name)
-  if (KITS / has).exists(): raise Fault(f"the kit {has} is already installed. /update {has} updates it, and /kits uninstalls it")
+  there(has, not ours(whose))
   at = COMING / f"{name}.{time.time_ns()}"
   git(COMING, "clone", "-q", url, at.name)
   files = files_of(at)
@@ -224,13 +241,15 @@ def goes(name, seen=""):
   shutil.rmtree(own)
   return {"said": f"{name} is public at {url}. Anyone can install it with `/install {repository}`."}
 
-def shown():
+def shown(whose=("+user:uael", "")):
   """The kits at GitHub: the official ones by their title, then those of others with the most stars first."""
-  asked = [API + "/search/repositories?per_page=50&sort=stars&q=topic:furb-kit" + whose for whose in ("+user:uael", "")]
+  asked = [API + "/search/repositories?per_page=50&sort=stars&q=topic:furb-kit" + one for one in whose]
   with concurrent.futures.ThreadPoolExecutor(16) as pool:
     got = [*{one["full_name"]: one for its in pool.map(web, asked) for one in json.loads(its or "{}").get("items", [])}.values()]
     tomls = [*pool.map(lambda one: web("%s/%s/HEAD/kit.toml" % (RAW, one["full_name"])), got)]
-  all_ = [{"name": one["full_name"].rpartition("/furb-")[2], "repository": one["full_name"], "official": str(one["owner"]["id"]) == OURS, "known": "★ %d  " % one["stargazers_count"] * bool(one["stargazers_count"]) + one["pushed_at"][:10], "title": says(toml, "title"), "about": says(toml, "about")} for one, toml in zip(got, tomls) if toml]
+  all_ = [{"name": says(toml, "name") or one["full_name"].rpartition("/furb-")[2], "repository": one["full_name"], "as": one["full_name"], "official": str(one["owner"]["id"]) == OURS, "known": "★ %d  " % one["stargazers_count"] * bool(one["stargazers_count"]) + one["pushed_at"][:10], "title": says(toml, "title"), "about": says(toml, "about")} for one, toml in zip(got, tomls) if toml]
+  for one in all_:
+    if one["official"]: one["as"] = one["name"]  # what stands behind /install
   return sorted(all_, key=lambda one: (0, one["title"].lower()) if one["official"] else (1, ""))
 
 def touched(at):

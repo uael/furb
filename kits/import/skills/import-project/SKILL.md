@@ -17,7 +17,7 @@ Change nothing before he picked, and never a file of the other program.
 | Commands in a fixed order, in a document, a script of steps or a command of another program | A skill with code | `.agents/skills/NAME/SKILL.md` with `metadata:` and below it `  furb: code.py` in its head, and in `code.py` beside it one `async def` that does the steps by `bash()` and raises where one fails. What needs judgment stays text |
 | What a hook does, or a check that people forget after a change | A kit of this project | The folder `.furb/kits/NAME`, as the skill `make-kit` says, one for all hooks on a subject. For him alone it comes on by `await bash("""(echo '[kits.NAME]'; echo "from = '$PWD/.furb/kits/NAME'") >> "$FURB_PROJECT"/furb.toml""")`. None for the end of the work: furb tells that |
 | A role in `.claude/agents/` that people call often | A kit with one verb | It asks a fresh agent with that brief |
-| Pages of the web, issues, pull requests, a browser, a service with a server of MCP | A kit that exists | `await call("look", "store", "others", [])` lists them with what each does. `await install("owner/furb-name")` brings one |
+| Pages of the web, issues, pull requests, a browser, a service with a server of MCP | A kit that exists | `await call("look", "store", "others", [])` lists them with what each does. `await install("mcp")` brings one |
 | A model, an effort or a limit that fits the work here | A setting | `(await call("furb", {"do": "settings"}))["keys"]` lists them, and `{"do": "set", "name": .., "value": .., "place": "private"}` changes one for him alone |
 | Rules for some files alone | A skill with no code | Its description names these files |
 
