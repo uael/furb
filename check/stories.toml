@@ -3279,8 +3279,7 @@ see heard: Hello
 key ctrl+n
 wait
 model if unnamed(): rename("Mend the shed")\nsay("I look")
-type The shed leaks
-key enter
+send The shed leaks
 see Mend the shed
 send /rename blue moon
 see to blue moon
@@ -3655,11 +3654,9 @@ $ printf 'colour = 1\n' | cat - $TOML > x && mv x $TOML
 $ for one in bad:window worse:agent; do d=../h/kits/${one%:*}; mkdir -p $d; printf 'title = "x"\nabout = "x"\n' > $d/kit.toml; echo 'x = 1 / 0' > $d/${one#*:}.py; done
 open 100x40
 see window.py of bad failed
-type Hello
-key enter
+send Hello
 see heard: Hello
-type /doctor
-key enter
+send /doctor
 see Doctor type to find
 see no setting is named colour
 see The kit worse
@@ -3673,11 +3670,10 @@ $ head -1 $TOML
 see # colour = 1'''
 import = '''engine | /import brings in what another program holds in a project, a session of Claude Code too, and can be undone
 file .cursorrules Use tabs
-file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "content": "Add up my invoices"}}\n{"type": "user", "uuid": "b", "parentUuid": "a", "message": {"role": "user", "content": "They are numbered from 7301 on"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "b", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header, and I have not repaired that yet"}]}}\n
+file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "content": "Add up my invoices, numbered from 7301 on"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "a", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header"}]}}\n
 $ d=$HOME/.claude/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p $d && mv talk.jsonl $d/3f2a.jsonl
 open 100x40
-type /import
-key enter
+send /import
 see Rules in .cursorrules
 see Add up my invoices
 key enter
@@ -3686,13 +3682,10 @@ holds grep -q .cursorrules ../h/projects/*/furb.toml
 key enter
 gone undo
 key down down enter
-see/30 March has no header, and I have not repaired that yet
-type Which number comes first?
-key enter
-see heard: Which number
+see/30 March has no header
+sent Which number comes first?
 read numbered from 7301 on
-type /import
-key enter
+send /import
 see imported
 key down down d
 see with all that was said there
@@ -4649,12 +4642,12 @@ say Are you there
 see heard: Are you there
 file go 1
 see it came: a door'''
-model = '''engine | It gives work to an agent on the model that it names
+model = '''engine | It gives an agent work, functions and values, on the model that it names
 $ printf '\n[names]\ncheap = "scripted/echo"\n' >> $TOML
-model say("small begins as " + await start_agent("small", "cheap"))
+model def double(x): return 2 * x\n\nn = 21\nawait give(await start_agent("small", "cheap"), double=double, n=n)\nsay("given")
 say Go
-see small begins as small
-holds furb run small "print('on', me.model)" | grep -E "on (cheap|scripted/echo)"'''
+see given
+holds furb run small "print(me.model, double(n))" | grep -E "(cheap|echo) 42"'''
 opens = '''client window 5 | He presses an agent, sees its work alone, talks with it, and goes back
 begin two
 in two: say The red door
@@ -4829,15 +4822,6 @@ see left it
 kill daemon
 wait
 holds $ASLEEP 4338'''
-gives = '''engine | It gives functions and values to another agent
-model def double(x):\n  "Twice."\n  return 2 * x\n\nn = 21\nawait start_agent("two")\nawait give("two", double=double, n=n)\nsay(f"given {n}")
-say Go
-see given 21
-in two: run print(double(n))
-wait
-model say("x")
-in two: say Go
-read 42'''
 clipboard = '''client window | It puts a text into the clipboard of the person, at home and over ssh, and one line says what lies there
 model say("/copy for you", about="/")\nsay("done")
 go
@@ -5061,8 +5045,8 @@ press furb tries again
 see for 6 seconds
 press try again now
 see now it answers'''
-safety = '''engine window | What a safety check stops twice another model gives once, for him and for an agent that asked. He reads which one and why, and then his own goes on. With no other model both read why, for which work and what each can do, also when that reply had begun, or after a word that changes nothing
-try home 'a=refused\nrefused\ntext say("done by another")\ntext say("my own goes on")\ntext say(await consult(str, "Which door?"))\nrefused\nrefused\ntext answer("the left one", [*asks][0])\ntext await consult(str, "Which wall?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\ntext x = 1\\n | refused\nrefused\nrefused\ntext say("a fifth time")' && mkdir -p ../h/providers/lists && echo '{"quill-small": {"model": "quill-small-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}, "quill-large": {"model": "quill-large-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}}' > ../h/providers/lists/quill.json
+safety = '''engine window | What a safety check stops twice another model gives once, for him and for an agent that asked. He reads which one and why, and then his own goes on. With no other model both read why and what they can do, also when that reply had begun
+try home 'a=refused\nrefused\ntext say("done by another")\ntext say("my own goes on")\ntext say(await consult(str, "Which door?"))\nrefused\nrefused\ntext answer("the left one", [*asks][0])\ntext await consult(str, "Which wall?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\ntext x = 1\\n | refused\nrefused\nrefused\ntext say("a fifth time")' && mkdir -p ../h/providers/lists && echo '{"quill-large": {"model": "quill-large-5"}}' > ../h/providers/lists/quill.json
 say Go
 see done by another
 say On
@@ -5601,6 +5585,22 @@ see top is off
 run $DOES "set", "name": "kits.top.on", "value": True, "place": "session"})
 window 1
 see a row of top'''
+one-session = '''engine window | A kit that his agent makes for this session alone shows there, also after a restart, and no other session has it
+file tally/kit.toml title = "Tally"\n
+file tally/agent.py def tally(): return 42\n
+file tally/window.py @$FOOTseven tallied", lead="  "))\n
+model await bash("d=$FURB_HOME/sessions/$FURB_SESSION/kits; mkdir -p $d && cp -R tally $d")\n$DOES "set", "name": "kits.tally.from", "value": "kits/tally", "place": "session"})\nawait kit("tally")\nsay(f"so {tally()}")
+go
+see so 42
+see seven tallied
+$ furb begin two; furb restart; for one in main two; do furb run $one 'print("has", "tally" in kits)'; done
+see has True
+see has False
+open 120x40 two
+press main
+see seven tallied
+press two
+gone seven tallied'''
 none = '''core window 4 | With every kit off furb works and / finds each of the 17 commands, and two kits that take one name are told
 $ mkdir -p ../h/kits/ah ../h/kits/hi; for one in ah hi; do printf 'title = "Hi"\nabout = "Greets"\n' > ../h/kits/$one/kit.toml; printf 'def hi():\n  "Greets."\n  say("hello from %s")\n' $one > ../h/kits/$one/agent.py; done
 wait 2
