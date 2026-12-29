@@ -70,7 +70,7 @@ print(await ask(list[str], "Which functions of src/ does no other file name?", r
 
 - Write it as the best reply that you want next: real calls on real files, several at once, a show that picks, a def that it will use again, and an end that prints what the next step needs. One that prints nothing teaches that this is right.
 - `give("reader", names=names)` binds a def or a plain value of yours there later.
-- Two or three such steps do more than a longer brief. Give agents that begin together the same ones, and what differs in the ask: they read the start from one cache.
+- Give agents that begin together the same ones, and what differs in the ask: they read the start from one cache.
 - Read afterwards what it read, `await bash("furb log reader", show=span())`, and try the task once without them.
 
 ## 5. The second time, make it a function
