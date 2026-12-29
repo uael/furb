@@ -51,7 +51,7 @@ def add(text):
 `window.py` runs in each open window and has no files. It asks `look.py`, whose answer is None at first and then anew each 10 seconds:
 
 ```python
-def known(): return look("errands", "lines") or []
+def known(): return look(__name__, "lines") or []
 
 @draws("standing")
 def foot(below): return [*below(), (f"  {len(known())} to do", "dim", "errands")] if known() else below()

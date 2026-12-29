@@ -182,7 +182,7 @@ And `window.py`:
 
 def known():
   """Each branch as [a star for the one in use, its name, its last title]."""
-  return look("branch", "branches", view.talk.state.get("cwd", me.folder)) or []
+  return look(__name__, "branches", view.talk.state.get("cwd", me.folder)) or []
 
 @draws("top")
 def top(below):
@@ -266,7 +266,7 @@ Only the names in [`window.py`](../crates/furb-client/widgets/window.py), such a
 | `stands` | each session by its id, as `Stands` in the protocol |
 | `me` | `who` the user is, `now`, `width`, `height`, `folder`, `notes`, `kits` |
 | `settings` | the settings of your kit |
-| `look("branch", "branches", folder)` | what that function in your `look.py` returned, asked again every 10 seconds while it shows, or `None` before its first answer |
+| `look(__name__, "branches", folder)` | what that function in your `look.py` returned, asked again every 10 seconds while it shows, or `None` before its first answer |
 | `given("paths", word="src")` | the same for each message of the protocol that only reads |
 | `run("stop({name})", name=x)` | runs a program in the session as the user, only from a key or a click. Values become Python literals, and a tuple a command line with each word quoted. Never build the program yourself, because the name of a branch can hold code. The conversation shows `says="Stop the build"` for it |
 | `send("begin", "", folder=.., name=..)` | sends any other message. With `then=f`, `f(value, why)` gets the answer, and may act for the user if a click of theirs began it |
