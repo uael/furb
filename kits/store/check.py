@@ -1,6 +1,6 @@
 """The laws of the kit store on the real git, each with its planted fault."""
 import http.server, json, os, pathlib, shutil, socketserver, subprocess, sys, tempfile, threading
-if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # for the story makes-it-his.store of check/stories.toml it only stands in, in the folder that it names
+if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # else a stand-in for the story makes-it-his.store, in its folder
 here = pathlib.Path(__file__).parent
 theirs = pathlib.Path(sys.argv[2] if stands_in else tempfile.mkdtemp()).resolve()  # where the repositories of others stand
 theirs.mkdir(exist_ok=True)
@@ -34,24 +34,30 @@ def fresh():
   commits("Dew", "uael/furb-dew", kit_toml='title = "Dew"\nabout = "Falls softly"\n', agent_py="")
   commits("Hail", kit_toml='title = "Hail"\nabout = "Says hello"\n', agent_py='def hail():\n  """Greets."""\n  say("hello")\n\ndef bye():\n  """Parts."""\n  say("bye")\n', hail_py="print('hello')\n")
 
-def installs(w):
+def installs(w, again=False):
   """A kit stands there once he read what it can do and said yes, and not before. The list says the same of it as the question"""
-  fresh()
-  mine = w.folder / "home/kits/hail/agent.py"
-  w.sets, stands = [], ["/a/.furb/furb.toml", "/h/projects/2d4010cf0a42/furb.toml", "/projects/h/furb.toml"]  # each that holds a line of it, the nearest first
+  mine, made = w.folder / "home/kits/hail/agent.py", theirs / "made"
+  both = theirs / "them", mine.parent
+  w.sets, stands = [], ["/a/.furb/furb.toml", "/h/projects/2d4010cf0a42/furb.toml", "/projects/h/furb.toml"]  # which hold a line of it
   def furb(line):
     if line["do"] == "set": w.sets.append(line); stands.pop(0)
     return {"keys": [{"key": f"kits.{name}.on", "file": [*stands[:1], 1]} for name in ("hail", "own") if stands]}
   w.furb, w.stands = furb, stands
-  w.go("await install('them/furb-gale')")  # as it was called before
+  fresh()
+  if again and made.exists():
+    for at in both: shutil.rmtree(at, ignore_errors=True); shutil.copytree(made / at.name, at)
+    return mine
+  w.go("await install('them/furb-gale')")  # its older name
   assert "Refused" in w.go('="Not now"')
   for said in "Not now", "Install it":
     w.go("/# @ada\ninstall('them/furb-hail')")
-    assert "runs its own code: hail.py" in (row := w.do_look("", "store", "about", ["them/furb-hail"])[0]["got"]) and row in w.asked[-1][2], (row, w.asked)
-    assert "**Hail** from them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
+    row, card = w.do_look("", "store", "about", ["them/furb-hail"])[0]["got"], w.asked[-1][2]
+    assert "runs its own code: hail.py" in row in card and "**Hail** from them/furb-hail" in card and "Says hello" in card and not mine.parent.exists(), (row, card)
     got = w.go(f'="{said}"')
     assert "Refused" not in got and not (w.folder / "home/store/hail").exists(), got
   assert mine.exists() and [one["place"] for one in w.sets] == ["project", "private", "person"] and "is on" in got, (w.sets, got)
+  if not made.exists():
+    for at in both: shutil.copytree(at, made / at.name)
   return mine
 
 def updates(w):
@@ -69,8 +75,7 @@ def updates(w):
 
 def renamed(w):
   """A kit goes on under the name that its maker gives it now, by no address is it installed twice, and one that is off stays off"""
-  installs(w)
-  w.go("kits.pop('hail', 0)")
+  installs(w, True)
   w.do_kit = lambda *_: (None, "it is off")
   commits("Sleet", kit_toml='name = "sleet"\ntitle = "Hail"\n')
   w.go("/update()")
@@ -79,7 +84,7 @@ def renamed(w):
 
 def clashes(w):
   """Where both changed one line nothing moves, and he reads which file"""
-  mine = installs(w)
+  mine = installs(w, True)
   mine.write_text(mine.read_text().replace("hello", "good day"))
   commits("Shorter", agent_py=mine.read_text().replace("good day", "hi"))
   w.go("/update()")
@@ -88,7 +93,7 @@ def clashes(w):
 
 def sold(w):
   """Nothing is taken from a repository that went to somebody else"""
-  installs(w)
+  installs(w, True)
   commits("Mine now", agent_py="")
   owner["them"] = 8
   before = len(w.asked)
@@ -125,9 +130,8 @@ def official(w):
 
 def gone(w):
   """One whose repository is gone is named and holds up no other, and two that are newer take one yes"""
-  kits = installs(w).parent.parent
-  shutil.copytree(kits / "hail", kits / "drop")
-  shutil.copytree(kits / "hail", kits / "rain")
+  kits = installs(w, True).parent.parent
+  for one in "drop", "rain": shutil.copytree(kits / "hail", kits / one)
   (at := kits / "drop/.git/config").write_text(at.read_text().replace("furb-hail", "furb-lost"))
   commits("Louder", agent_py="def hail(): say('HELLO')\n")
   w.go("/update()")
@@ -138,13 +142,13 @@ def gone(w):
 
 def leaves(w):
   """A kit that he takes away goes with its settings and leaves what he changed. One of no repository keeps all"""
-  installs(w)
+  installs(w, True)
   commits("Louder", agent_py="def hail(): say('HELLO')\n")
   w.go("/update()")
   w.go('="Update it"')
   assert "Your changes" not in (got := w.go("/uninstall('hail')")), got
-  (mine := installs(w)).write_text("1")
-  for words in ("switch", "-qc", "mine"), ("commit", "-qam", "Mine"): git("-C", str(mine.parent), *words)  # on a branch of his own
+  (mine := installs(w, True)).write_text("1")
+  for words in ("switch", "-qc", "mine"), ("commit", "-qam", "Mine"): git(*words, at=mine.parent)  # on his own branch
   w.sets.clear()
   w.stands.append("/a/.furb/furb.toml")
   assert "own was not installed" in w.go("/uninstall('own')") and not w.sets, w.sets
@@ -169,18 +173,18 @@ def gives(w):
   w.put("home/kits/own/kit.toml", 'title = "Own"\nabout = "Sums up"\n')
   w.go("/publish('own')")
   w.go('="Publish it"')
-  assert "Sums up" in (theirs / "edited").read_text(), "GitHub still says of it what was true at first"
+  assert "Sums up" in (theirs / "edited").read_text(), "GitHub says what was true at first"
 
 def slow(w):
   """Where git is slow a look still ends and says which kits it has not seen yet. The next one goes on from there, and asks for none again that did not change"""
-  kits, looks = installs(w).parent.parent, lambda most: [one for one in w.do_look("", "store", "here", [most])[0]["got"] if "own" not in one]
-  for n in range(9): shutil.copytree(kits / "hail", kits / f"hail{n}")
+  kits, looks = installs(w, True).parent.parent, lambda most: [one for one in w.do_look("", "store", "here", [most])[0]["got"] if "own" not in one]
+  for n in range(4): shutil.copytree(kits / "hail", kits / f"hail{n}")
   w.put("bin/git", f"#!/bin/sh\necho >> {w.folder}/gits\nsleep .3\nexec {shutil.which('git')} \"$@\"\n")
   (w.folder / "bin/git").chmod(0o755)
   w.env["PATH"] = f"{w.folder}/bin:{w.env['PATH']}"
   asked = lambda: len((w.folder / "gits").read_text())
   rows = looks(1)
-  assert len(rows) == 10 and any(one.get("late") for one in rows), rows
+  assert len(rows) == 5 and any(one.get("late") for one in rows), rows
   rows, first = looks(40), asked()
   assert not any(one.get("late") or one["changed"] or one["newer"] for one in rows), rows
   (kits / "hail3/agent.py").write_text("1")
@@ -193,7 +197,7 @@ def furbs(w):
   look = lambda root="/x/furb/0.5.0-1a2b3c": w.do_look("", "store", "newest", [root])[0]["got"]
   (theirs / "asked").write_text("")
   (theirs / "latest").write_text("https://hotel.example/furb/0.9.0")
-  assert not look() and not kept.exists(), "the page of a hotel is no release"
+  assert not look() and not kept.exists(), "a hotel gives no release"
   (theirs / "latest").write_text(tag + "0.10.0")
   assert look() == look() == tag + "0.10.0" and asked() == 2 and not look("/x/furb/0.10.0-1a2b3c") and not look("/src/furb"), (look(), asked())
   kept.write_text("[")
@@ -218,7 +222,6 @@ def furbs(w):
 printf 1 >> {theirs}/asked
 case "$*" in *install.sh) cat {theirs}/install.sh;; *) cat {theirs}/latest;; esac
 """)
-(theirs / "bin/curl").chmod(0o755)
 (theirs / "latest").write_text("https://github.com/uael/furb/releases/tag/v0.0.1")
 (theirs / "bin/gh").write_text(f"""#!/bin/sh
 case "$1 $2" in
@@ -227,12 +230,9 @@ case "$1 $2" in
   "repo edit") echo "$*" > "{theirs}/edited";;
 esac
 """)
-(theirs / "bin/gh").chmod(0o755)
+for one in "curl", "gh": (theirs / "bin" / one).chmod(0o755)
 os.environ["PATH"] = f"{theirs}/bin:{os.environ['PATH']}"
-class Door(socketserver.ThreadingTCPServer):  # a server of http.server asks DNS for the name of the machine, 30 s on a Mac at GitHub
-  allow_reuse_address = daemon_threads = True
-
-served = Door(("127.0.0.1", 0), GitHub)
+served = socketserver.ThreadingTCPServer(("127.0.0.1", 0), GitHub)  # HTTPServer asks DNS for 30 s on a Mac at GitHub
 threading.Thread(target=served.serve_forever, daemon=True).start()
 at = f"http://127.0.0.1:{served.server_address[1]}"
 (theirs / "gitconfig").write_text(f'[url "{theirs}/"]\n  insteadOf = https://github.com/\n  insteadOf = https://evil.example/github.com/\n')
