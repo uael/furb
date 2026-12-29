@@ -64,9 +64,9 @@ def asks(paths, reach, night=False):
   return said | {"text": True, "plays": WALL, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [1, 2, 3] if night else [1] if count("mac") else ""}
 
 def laws(paths):
-  """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. A planted fault proves the check, so it plays where that changed, and each night, with None for the paths."""
+  """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. A planted fault proves the check, so it plays where that changed, and each night, with None for the paths. So do the walks from 500 on: they alone saw 2 of 537 planted faults."""
   agent, view = r"crates/furb-agent/(text|interpreter)/|check/(engine\.py|scripted/)", r"crates/furb-client/widgets/|kits/[\w-]+/window\.py"
-  those = {f"check/engine.py {n}:{n + 500}": agent + r"|kits/README" for n in range(0, 3000, 500)}
+  those = {f"check/engine.py {n}:{n + 500}": agent + r"|kits/README" for n in range(0, 3000 if paths is None else 500, 500)}
   those |= {"check/hands.py": view + r"|kits/[\w-]+/kit\.toml|check/hands", "check/test_bounds.py": r"check/(hooks/|\w*bounds|public|kept|door)|docs/check\.py"}
   for one in sorted(ROOT.glob("kits/*/check.py"), key=lambda one: -one.stat().st_size):
     beside = "|".join(sorted({one.parent.name, *re.findall(r"(?:kits|parent) ?/ ?'?([\w-]+)", one.read_text())}))  # a law can need a second kit
