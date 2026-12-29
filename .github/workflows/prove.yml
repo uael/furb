@@ -98,6 +98,7 @@ jobs:
       - &comes
         name: The interpreter stands where furb seeks it, once the Mac built a new one
         if: steps.interpreter.outcome == 'success'
+        timeout-minutes: 20
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           [ -f out/interpreter.wasm ] || until gh run download "$GITHUB_RUN_ID" -n interpreter -D out; do sleep 10; done

@@ -129,12 +129,12 @@ def main(words):
     for path in paths:
       spans = [commit.spans_of(path, name, {**os.environ, **env}) for one, name in parts if one == path]
       text = commit.mine(path, spans, {**os.environ, **env}).decode() if spans else None  # else as it stands, since an image is no text
-      ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', *(['--stdin'] if text else ['--', path]), stdin=text)},{path}", **env)
+      ran("git", "update-index", "--add", "--cacheinfo", f"{100755 if os.access(pathlib.Path(ROOT, path), os.X_OK) else 100644},{ran('git', 'hash-object', '-w', *(['--stdin'] if text else ['--', path]), stdin=text)},{path}", **env)
     if needs.PROVE in paths: reads(pathlib.Path(ROOT, needs.PROVE).read_text())
     own, marks, tree = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}, marked(**env), ran("git", "write-tree", **env)
     if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
     if whole:
-      said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" else {})
+      said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" or "interpreter.lock" in str(asked) else {})  # a Mac alone builds one
       said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked)), "busy": any("apps/mac/tests/" in one for one in paths)}
     else:
       often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and not mac and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
