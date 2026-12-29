@@ -1,4 +1,4 @@
-"""Who works in an older furb goes on in this one: what prove.yml and release.yml play on a packed furb, as release/make.py lays it.
+"""Who works in an older furb goes on in this one: what prove.yml and release.yml play on what release/make.py packs.
 
 uv run -q --no-project -p 3.14 --with pyte python -B release/tests/over.py NEW [OLD]     FIRST on NEW, and OVER from OLD and from each release that people can have"""
 import os, pathlib, platform, shutil, subprocess, sys, tarfile
@@ -35,7 +35,7 @@ see/20 heard: Hello"""
 
 # Its own program, since what plays goes behind check/door.py
 PLAYS = """import concurrent.futures, play, sys
-those = [one for one in play.stories() if one.name in sys.argv[2:]] + [play.Story("goes-over", one) for one in sys.argv[1].split("\\n\\n") if one]
+those = [play.Story("goes-over", one) for one in sys.argv[1].split("\\n\\n") if one] + [one for one in play.stories() if one.name in sys.argv[2:]][::-1]  # by length
 twice = lambda one: play.play(one) and play.play(one)
 with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, those)]
 sys.exit("\\n".join("\\n".join([f"RED {one.name} | {one.says}", *why]) for one, why in zip(those, whys) if why) or 0)"""
