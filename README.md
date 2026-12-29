@@ -14,9 +14,9 @@ Every reply from the model is a program, and furb starts running it while the mo
 
 On the same ten tasks it solved about as many as Pi, Claude Code and Codex, and cost 11 to 43% less, depending on the agent and the model. [How we measured](#numbers)
 
-<img src="docs/window.webp" width="900" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads.">
+<img src="docs/window.webp" width="900" alt="A session in furb. The first request is a test that fails now and then, and it gets fixed. The second asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The third changes a price limit: the row turns red while the model is still at work, then green.">
 
-*Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.*
+*The whole session with Claude Sonnet, which cost $0.17 at list price. The row with the test results took 2 minutes 15 seconds and is shown at 10x speed, the bug at 4x and the last change at 2x.*
 
 ## Install
 
@@ -35,18 +35,20 @@ Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any Ope
 
 ## What a reply looks like
 
-For the second request in the recording, "Ship for free from 50 euros instead of 60, and add a test for a mixed basket", Sonnet sent this program. It's shortened here, and [the website plays the whole one](https://uael.github.io/furb/) line by line:
+The first request in the recording is "test_cart_total fails now and then. Find out why and fix it." Sonnet read the files in two short replies and then sent this program. It's shortened here, and [the website plays it](https://uael.github.io/furb/) at its original speed:
 
 ```python
-b, t = await asyncio.gather(read("shop/basket.py"), read("tests/test_basket.py"))
-await write(b.replace("FREE_FROM = 6000", "FREE_FROM = 5000"))
-await write(t.replace(...))  # the new tests
-r = await bash("python3 -B -m unittest 2>&1")
-if "Ran 5 tests" in r and "\nOK" in r:
-    say("Orders now ship free from 50 euros, and I added a test for a mixed basket ...")
+loop_cmd = "for s in $(seq 0 49); do PYTHONHASHSEED=$s python3 -m unittest ..."
+before = await bash(loop_cmd)
+cart = await read("shop/cart.py")
+await write(cart.replace("for coupon in self.coupons:", "for coupon in sorted(...):"))
+test = await read("tests/test_cart.py")
+await write(test.append(...))  # the same coupons in the other order
+after = await bash(loop_cmd)
+print("failing seeds of 50, before:", before.strip(), "after:", after.strip())
 ```
 
-`shop/basket.py` had already changed while Sonnet was still writing the new test. That's why the row turns red for a moment: the old test still expected 60 euros. The tests had passed before Sonnet wrote the last line, which only runs if they pass. If they had failed, Sonnet would have read their output in its next request. Here one request was enough, and it took 4.4 seconds.
+The first 50 runs had begun while Sonnet was still writing the fix. The test failed in 22 of them, and in none of the 50 after it. The program took 11.5 seconds, and Sonnet needed one request for it. If the fix hadn't worked, Sonnet would have read that in the next one.
 
 A program can also start other agents with `consult` and wait for their answers, for example two reviewers for the change it just made.
 
@@ -78,7 +80,7 @@ Ten tasks are too few to say which agent solves more, and the Mac they ran on wa
 
 > Show my test results in the top row, and run them again after every change.
 
-That's the first request in the recording. furb has no setting for it, so Sonnet wrote an extension. It took 2 minutes 25 seconds, and the row appeared in the window that was already open. furb calls its extensions kits, and each one is a folder with a little Python in it.
+That's the second request in the recording. furb has no setting for it, so Sonnet wrote an extension. It took 2 minutes 15 seconds, and the row appeared in the window that was already open. furb calls its extensions kits, and each one is a folder with a little Python in it.
 
 A kit can add a command, change the window, or give the agent something to do on its own. `/store` installs more of them, for example [a browser](https://github.com/uael/furb-browser), [your MCP servers](https://github.com/uael/furb-mcp), [voice](https://github.com/uael/furb-voice) and [rewind](https://github.com/uael/furb-rewind), which restores the conversation and your files to how they were before any message you pick. You can also [write one yourself](kits/README.md).
 

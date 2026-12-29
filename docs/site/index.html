@@ -2,13 +2,13 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>furb: a coding agent that replies in Python</title>
-<meta name="description" content="Every reply from the model is a program, and furb starts running it while the model is still writing.">
+<title>furb: one reply reads, edits and tests your code</title>
+<meta name="description" content="A coding agent whose replies are Python programs. They start to run while the model is still writing them, and work on code in any language.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="icon.svg">
 <link rel="canonical" href="https://uael.github.io/furb/">
-<meta property="og:title" content="A coding agent that replies in Python">
-<meta property="og:description" content="Every reply from the model is a program, and furb starts running it while the model is still writing.">
+<meta property="og:title" content="One reply reads, edits and tests your code">
+<meta property="og:description" content="A coding agent whose replies are Python programs. They start to run while the model is still writing them, and work on code in any language.">
 <meta property="og:url" content="https://uael.github.io/furb/">
 <meta property="og:image" content="https://uael.github.io/furb/share.png">
 <meta property="og:image:width" content="1280">
@@ -22,55 +22,57 @@
   <a href="https://github.com/uael/furb">GitHub</a>
 </header>
 <main>
-<h1>A coding agent that replies in Python</h1>
-<p class="lead">For code in any language. One reply reads your files, changes them, runs the tests and acts on the result, and it starts to run while the model is still writing it.</p>
+<h1>One reply reads, edits and tests your code</h1>
+<p class="lead">A coding agent whose replies are Python programs. They start to run while the model is still writing them, and work on code in any language.</p>
 <div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button><a href="start.html#run-it-in-a-container">In a container</a></div>
-<p class="small">For Macs with Apple silicon, Linux and WSL 2. <b>furb runs commands without asking you first</b>, so sessions go on while you're away. A container keeps it to one folder.</p>
+<p class="small">For Macs with Apple silicon, Linux and WSL 2. furb runs commands without asking, so that it can work while you're away. A container keeps it to one folder.</p>
 
 <section class="task">
-<h2>“test_total fails now and then.”</h2>
-<p>It failed in 55 of 100 runs. One message later, in none.</p>
+<h2>A flaky test, fixed in 29 seconds</h2>
+<p>It failed in 22 of 50 runs before, and in none after.</p>
 <fieldset class="faces">
 <input type="radio" name="in" id="in-terminal" checked aria-label="Terminal"><input type="radio" name="in" id="in-mac" aria-label="Mac"><input type="radio" name="in" id="in-phone" aria-label="iPhone">
 <div class="tabs"><label for="in-terminal">Terminal</label><label for="in-mac">Mac</label><label for="in-phone">iPhone</label></div>
 <div class="told small"><p class="in-terminal">The command above installs this one.</p><p class="in-mac">The same sessions in an app for the Mac. It isn't released yet.</p><p class="in-phone">Your computer does the work, and the iPhone app shows it. It isn't released yet.</p></div>
 <div class="stage">
-<div class="in-terminal term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1380" height="1248" alt="furb in a terminal. Asked why test_total fails now and then, the session flaky-test has found a real bug: the cart kept its coupons in a set, so two customers with the same cart could pay different totals. It shows the change of two lines. The test failed in 55 of 100 runs before, and in none of 100 now."></picture></div>
-<picture class="in-mac"><source media="(max-width: 760px) and (prefers-color-scheme: light)" srcset="mac-small-light.webp"><source media="(max-width: 760px)" srcset="mac-small-dark.webp"><source media="(prefers-color-scheme: light)" srcset="mac-light.webp"><img src="mac-dark.webp" width="2000" height="1400" alt="The same session in the app for the Mac, with the list of sessions at the left."></picture>
-<div class="in-phone"><picture><source media="(prefers-color-scheme: light)" srcset="phone-list-light.webp"><img src="phone-list-dark.webp" width="720" height="1565" alt="The sessions in the app for the iPhone, each with its result or with what it does now."></picture><picture><source media="(prefers-color-scheme: light)" srcset="phone-talk-light.webp"><img src="phone-talk-dark.webp" width="720" height="1565" alt="The session flaky-test on the iPhone, with the change and the answer."></picture></div>
+<div class="in-terminal term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1380" height="951" alt="furb in a terminal. Asked why test_cart_total fails now and then, Claude Sonnet answers that the cart keeps its coupons in a set, so their order changed between runs and with it the price: 35.50 or 36.00. The test failed on 22 of 50 seeds before and on none after, and there is a new test."></picture></div>
+<picture class="in-mac"><source media="(max-width: 760px) and (prefers-color-scheme: light)" srcset="mac-small-light.webp"><source media="(max-width: 760px)" srcset="mac-small-dark.webp"><source media="(prefers-color-scheme: light)" srcset="mac-light.webp"><img src="mac-dark.webp" width="2160" height="1280" alt="The same session in the app for the Mac, with the list of sessions at the left, and the changed files and what the model has read at the right."></picture>
+<div class="in-phone"><picture><source media="(prefers-color-scheme: light)" srcset="phone-list-light.webp"><img src="phone-list-dark.webp" width="720" height="1565" alt="The sessions in the app for the iPhone, each with its result or with what it does now."></picture><picture><source media="(prefers-color-scheme: light)" srcset="phone-talk-light.webp"><img src="phone-talk-dark.webp" width="720" height="1565" alt="The same session on the iPhone, with the answer."></picture></div>
 </div>
-<p class="cap">The shop is invented, and the model's words were written for these pictures. The 55 failures are real runs of its test.</p>
+<p class="cap">A real session with Claude Sonnet 5.6, played again in each window with every reply as Sonnet wrote it. The shop is made up, and so are the other sessions in the lists.</p>
 </fieldset>
 </section>
 
 <section>
-<h2>4.4 seconds, one reply</h2>
-<p>Two files read and changed, the tests run and their result checked, with a single request to the model.</p>
+<h2>The reply that fixed it</h2>
+<p>It runs the test 50 times, changes the code, adds a test and runs everything 50 times again. The first run is under way before Sonnet has written the fix.</p>
 <div class="run">
-  <div class="top"><b>One reply<span class="wide"> from Claude Sonnet</span></b><span class="clock" id="clock">4.4 s</span><button type="button" id="play">Play again</button></div>
-  <p class="ask">Ship for free from 50 euros instead of 60, and add a test for a mixed basket.</p>
+  <div class="top"><b>One reply<span class="wide"> from Claude Sonnet, at its original speed</span></b><span class="clock" id="clock">11.5 s</span><button type="button" id="play">Play again</button></div>
   <ol>
-<li data-at="2.07" data-done="2.07"><code>b, t = await asyncio.gather(read("shop/basket.py"), read("tests/test_basket.py"))</code><span class="got">2 files</span></li>
-<li data-at="2.07" data-done="2.66"><code>await write(b.replace("FREE_FROM = 6000", "FREE_FROM = 5000"))</code><span class="got">basket.py <b class="good">+1</b> <b class="bad">-1</b></span></li>
-<li class="wide" data-at="2.6"><code>t = t.replace("""    def test_free_shipping_from_60(self):</code></li>
-<li class="wide" data-at="2.6"><code>        self.assertEqual(shipping(basket(6000)), 0)</code></li>
-<li class="wide" data-at="2.6"><code>        self.assertEqual(shipping(basket(5999)), 490)""", """    def test_free_shipping_from_50(self):</code></li>
-<li class="wide" data-at="2.6"><code>        self.assertEqual(shipping(basket(5000)), 0)</code></li>
-<li class="wide" data-at="3.02"><code>        self.assertEqual(shipping(basket(4999)), 490)</code></li>
-<li class="wide" data-at="3.02"><code></code></li>
-<li class="wide" data-at="3.02"><code>    def test_a_mixed_basket(self):</code></li>
-<li class="wide" data-at="3.02"><code>        rows = basket(1250, 2) + basket(900, 3)</code></li>
-<li class="wide" data-at="3.02"><code>        self.assertEqual(total(rows), 5200)</code></li>
-<li class="wide" data-at="3.51"><code>        self.assertEqual(shipping(rows), 0)""")</code></li>
-<li class="only" data-at="2.6" data-done="3.51"><code>t = t.replace("...", "...")</code><span class="got">9 more rows with the new tests</span></li>
-<li data-at="3.51" data-done="4.0"><code>await write(t)</code><span class="got">test_basket.py <b class="good">+8</b> <b class="bad">-3</b></span></li>
-<li data-at="3.95" data-done="4.07"><code>r = await bash("python3 -B -m unittest 2&gt;&amp;1; git diff --stat; ...", ok=None, show=span())</code><span class="got"><b class="good">5 tests pass</b></span></li>
-<li data-at="3.95"><code>if "Ran 5 tests" in r and "\nOK" in r:</code></li>
-<li data-at="4.41"><code>    say("Orders now ship free from 50 euros, and I added a test for a mixed basket ...")</code></li>
+<li data-at="0"><code># Cause: coupons is a set, so the order they apply in depends on Python's per-process hash seed. ...</code></li>
+<li data-at="0.48"><code>loop_cmd = "for s in $(seq 0 49); do PYTHONHASHSEED=$s python3 -m unittest -q tests.test_cart ..."</code></li>
+<li data-at="0.55" data-run="0.76" data-done="4.57"><code>before = await bash(loop_cmd)</code><span class="got">failed in <b class="bad">22 of 50</b> runs</span></li>
+<li data-at="0.69"><code># Percentages first, then fixed amounts: the same total whatever order they were entered in.</code></li>
+<li data-at="0.76" data-run="4.57" data-done="4.6"><code>cart = await read("shop/cart.py")</code><span class="got">22 lines</span></li>
+<li data-at="0.83" data-run="4.6" data-done="4.76"><code>await write(cart.replace(</code><span class="got">cart.py <b class="good">+2</b> <b class="bad">-1</b></span></li>
+<li data-at="0.91"><code>    "        for coupon in self.coupons:\n",</code></li>
+<li data-at="1.24"><code>    "        # ...\n        for coupon in sorted(self.coupons, key=lambda c: not c.endswith(\"%\")):\n"))</code></li>
+<li data-at="1.32" data-run="4.76" data-done="4.79"><code>test = await read("tests/test_cart.py")</code><span class="got">12 lines</span></li>
+<li data-at="1.35" data-run="4.79" data-done="4.92"><code>await write(test.append('''</code><span class="got">test_cart.py <b class="good">+7</b></span></li>
+<li data-at="1.42"><code>    def test_coupon_order_does_not_matter(self):</code></li>
+<li class="wide" data-at="1.49"><code>        cart = Cart()</code></li>
+<li class="wide" data-at="1.58"><code>        cart.add("teapot", "45.00")</code></li>
+<li class="wide" data-at="1.61"><code>        cart.use("5")</code></li>
+<li class="wide" data-at="1.65"><code>        cart.use("10%")</code></li>
+<li class="wide" data-at="1.79"><code>        self.assertEqual(str(cart.total()), "35.50")'''))</code></li>
+<li class="only" data-at="1.49"><code>        ...</code></li>
+<li data-at="1.87" data-run="4.92" data-done="8.57"><code>after = await bash(loop_cmd)</code><span class="got">failed in <b class="good">0 of 50</b> runs</span></li>
+<li data-at="2.02" data-run="8.57" data-done="8.57"><code>print("failing seeds of 50, before:", before.strip(), "after:", after.strip())</code></li>
+<li data-at="2.41" data-run="8.57" data-done="11.53"><code>await bash("for s in $(seq 0 49); do PYTHONHASHSEED=$s python3 -m unittest -q ...")</code><span class="got"><b class="good">6 tests pass</b>, 50 times</span></li>
   </ol>
-  <div class="foot" id="foot">Done with one request to the model, for $0.01 at list price.</div>
+  <div class="foot" id="foot">Done with one request to the model, for $0.02 at list price.</div>
 </div>
-<p class="cap">Recorded while Claude Sonnet worked on a small shop, and shown at its original speed. Two long strings are cut short.</p>
+<p class="cap">Two short replies had read the files before, and one told the result. All four took 29 seconds and cost $0.03. Long strings and the first comment are cut short here.</p>
 </section>
 
 <section id="cost">
@@ -109,12 +111,12 @@
 <p>furb has no setting for that. So the model writes an extension, and the row appears in the window that's already open. furb calls its extensions kits, and each one is a folder with a little Python in it.</p>
 <ol class="only rows" aria-label="The top row of the window">
 <li><span>You ask</span><b class="k">furb</b> ~/shop</li>
-<li><span>The model has written the extension</span><b class="k">furb</b> ~/shop <b class="good">✓ 4 tests pass</b></li>
-<li><span>You ask for a change, and it is half written</span><b class="k">furb</b> ~/shop <b class="bad">✕ 1 failed, 4 tests ran</b></li>
-<li><span>The change is done</span><b class="k">furb</b> ~/shop <b class="good">✓ 5 tests pass</b></li>
+<li><span>The model has written the extension</span><b class="k">furb</b> ~/shop <b class="good">tests ✓ 6</b></li>
+<li><span>You ask for a change, and it is half done</span><b class="k">furb</b> ~/shop <b class="bad">tests ✗ 1: free_shipping</b></li>
+<li><span>The change is done</span><b class="k">furb</b> ~/shop <b class="good">tests ✓ 7</b></li>
 </ol>
-<a class="wide" href="window.webp"><img class="film" src="window.webp" width="1860" height="1248" loading="lazy" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads."></a>
-<p class="cap"><a class="only" href="window.webp">Watch the recording in the whole window</a> Recorded with Claude Sonnet. Building the row with the test results took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.</p>
+<a class="wide" href="window.webp"><img class="film" src="window.webp" width="1620" height="1182" loading="lazy" alt="A session in furb. The first request is the test that fails now and then, and it gets fixed. The second asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The third changes a price limit: the row turns red while the model is still at work, then green."></a>
+<p class="cap"><a class="only" href="window.webp">Watch the recording in the whole window</a> The whole session with Claude Sonnet, which cost $0.17 at list price. The row with the test results took 2 minutes 15 seconds and is shown at 10x speed, the bug at 4x and the last change at 2x.</p>
 </section>
 
 <section>
@@ -151,17 +153,20 @@
 <footer><span>AGPL-3.0, with no telemetry</span><a href="https://github.com/uael/furb/blob/main/docs/design.md">Why it's built this way</a><a href="https://github.com/uael/furb/discussions">Questions</a><a href="https://github.com/uael/furb/issues">Report a problem</a></footer>
 <script>
 let inside = false  // a text of three quotes goes over many rows
-for (const code of document.querySelectorAll(".run code")) code.innerHTML = code.innerHTML.split('"""').map((part, n, all) => {
+for (const code of document.querySelectorAll(".run code")) code.innerHTML = code.innerHTML.startsWith("#") ? `<i class="n">${code.innerHTML}</i>` : code.innerHTML.split("'''").map((part, n, all) => {
   const text = inside
   if (n < all.length - 1) inside = !inside
-  return text ? `<i class="s">${n ? '"""' : ""}${part}${n < all.length - 1 ? '"""' : ""}</i>` : part.replace(/("[^"]*")|\b(await|if|in|and)\b|\w+(?=\()/g, (all, text, key) => `<i class="${text ? "s" : key ? "k" : "c"}">${all}</i>`)
+  return text ? `<i class="s">${n ? "'''" : ""}${part}${n < all.length - 1 ? "'''" : ""}</i>` : part.replace(/("(?:\\.|[^"\\])*")|\b(await|if|in|and)\b|\w+(?=\()/g, (all, text, key) => `<i class="${text ? "s" : key ? "k" : "c"}">${all}</i>`)
 }).join("")
-const rows = [...document.querySelectorAll(".run li")], END = 4.41, play_ = document.getElementById("play"), clock = document.getElementById("clock"), foot = document.getElementById("foot")
+const rows = [...document.querySelectorAll(".run li")], END = 11.53, play_ = document.getElementById("play"), clock = document.getElementById("clock"), foot = document.getElementById("foot")
 let begun = 0, frame = 0
 function show(t) {
-  for (const { dataset: row } of rows) row.state = t < row.at ? "later" : t < (row.done ?? 0) ? "runs" : "done"
+  for (const { dataset: row } of rows) {
+    row.state = t < row.at ? "later" : t < (row.run ?? 0) ? "waits" : t < (row.done ?? 0) ? "runs" : "done"
+    row.lasts = row.state == "runs" ? `running ${(t - row.run).toFixed(1)} s` : ""
+  }
   clock.textContent = t.toFixed(1) + " s"
-  foot.textContent = t < 2.07 ? "Sonnet has the request." : t < END ? "Sonnet is still writing this reply." : "Done with one request to the model, for $0.01 at list price."
+  foot.textContent = t < 2.44 ? t < .76 ? "Sonnet writes." : "Sonnet is still writing, and line 3 runs already." : t < END ? "The reply is written, and its program goes on." : "Done with one request to the model, for $0.02 at list price."
 }
 function end() { cancelAnimationFrame(frame); frame = 0; show(END); play_.textContent = "Play again" }
 function step(now) { const t = (now - begun) / 1000; if (t >= END) return end(); show(t); frame = requestAnimationFrame(step) }
