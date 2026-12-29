@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 }
 /// Only for a try: windows that look in use and stand behind all others. Each line of TRY_DOES is done, and says what it did.
 @MainActor enum Posed {
-  /// The first press on a window that is not in front only brings it there, unless what stands under it takes that one too.
+  /// The first press on a window behind others only brings it to the front, unless what it meets takes it too.
   static func firsts(_ at: NSPoint, _ window: NSWindow) {
     let yes: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
     var under = window.contentView?.superview?.hitTest(at)
@@ -58,7 +58,8 @@ import UniformTypeIdentifiers
         for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
       case "watch":
         let one = talk(window)!.inside(Paper.self).first { !$0.visibleRect.isEmpty }!; var tops: Set<Int> = []
-        for _ in 0..<360 { try? await Task.sleep(for: .milliseconds(16)); tops.insert(one.window == nil ? 0 : Int(one.convert(one.bounds, to: nil).maxY)) }
+        let end = Date() + 6
+        while Date() < end { try? await Task.sleep(for: .milliseconds(16)); tops.insert(one.window == nil ? 0 : Int(one.convert(one.bounds, to: nil).maxY)) }
         print("what he reads moved", tops.max()! - tops.min()!, "points")
       case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
       case "answers":
@@ -93,7 +94,7 @@ import UniformTypeIdentifiers
       }
     }
   }
-  /// What a reader of the screen for the blind finds, with role and place. It asks first, since SwiftUI says nothing before.
+  /// What VoiceOver finds, with role and place. It asks first, since SwiftUI says nothing before.
   static func told() -> [String] {
     for one in NSApp.windows { one.layoutIfNeeded() }  // as the next frame does
     (NSApp as NSObject).accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
