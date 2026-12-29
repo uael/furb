@@ -1134,7 +1134,6 @@ class Talk:
         a.parts.append([r["row"], more, left])
         a.known += len(more)
         if a.code[at:a.known] != more: a.code = a.code[:at] + more
-        self.again(a)
       case "told":
         a.printed += r["text"] + "\n"
         a.halted = a.halted or r["text"][:7] == "stopped"
@@ -1154,6 +1153,7 @@ class Talk:
     a.took = r.get("read", 0)
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
     if had := self.latest("stop", lambda s: a.name in s.names): had.place, a.stops = r["row"] + 0.5, had.row  # below what it ended
+    if a.kind == "reply": self.again(a)
     if a.kind == "reply" and a.error[:28] not in ("", "cut: the agent went back to "):
       self.log += (halves := show("lost", a, had)); a.said += [s.key for s in halves]
       if halves and not a.halted: self.half = halves[-1]
@@ -1331,7 +1331,7 @@ def pages(page_):
   for r in page_["rows"]: guarded("furb", "a row", t.hear, r) and emit("row", t, r)
   for name in {*t.loose} & {*t.acts}: [guarded("furb", "a row", t.goes, t.acts[name], r) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page, and its first rows too
   if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)  # an older page comes after a newer one
-  t.ordered = len(t.log)
+  [t.again(a) for a in running(t) if a.parts]; t.ordered = len(t.log)  # once for a page: a program of 80 kB comes in hundreds of pieces
   t.whole = t.whole or page_.get("first", False)
   t.come = t.come or t.whole or bool(page_["rows"])  # of one that asks him from elsewhere only the question came
   t.stand()
