@@ -16,7 +16,7 @@ The root `AGENTS.md` says what each command answers. From a saved file to its ve
 
 - A file on which a play stands without naming it gets its place in `check/needs.py`, or what it breaks is seen only in the night.
 - **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended.
-- **More machines never make up for a slow suite**: what waits in the row at GitHub is cured by checks that ask for less. A slow check can also show a slow product, so profile it before you play less of it.
+- **More machines never make up for a slow suite**: what waits in the row at GitHub is cured by checks that ask for less. Time each law of a slow check alone, since two of 98 took four fifths of one, and profile them: it can also show a slow product.
 - **Change the tool here whose seconds times its runs of a day are the most.** Play both on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen: seek its bare name, since that file writes `check/{hands,inks}.py`.
 
 ## Write one

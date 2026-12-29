@@ -7,7 +7,7 @@ import door, engine, kept, touched
 LOOK = "import json, sys; folder, name, words = json.load(sys.stdin); sys.path.insert(0, folder); import look; print(json.dumps(getattr(look, name)(*words)))"
 
 class Kit(engine.World):
-  """One agent with these kits. furb is a function from a line of a face to its answer, or a class of such ones, since no daemon is here."""
+  """One agent with these kits, and one at a time: a second takes the memory of the first. furb is a function from a line of a face to its answer, or a class of such ones, since no daemon is here."""
   most = 10  # the seconds after which a command counts as a long one. A law whose command begins something slow, as a browser, says w.most = 40
   def __init__(self, *folders, model="scripted/echo", furb=None, files={}, plant=()):
     self.held = tempfile.TemporaryDirectory()

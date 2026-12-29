@@ -1,6 +1,7 @@
 """The bounds see each way around them that was gone before: git itself commits planted changes in a repository of its own.
 uv run -q --no-project -p 3.14 python -B check/test_bounds.py"""
-import pathlib, re, shutil, subprocess, sys, tempfile
+import contextlib, importlib.util, os, pathlib, re, shutil, subprocess, sys, tempfile
+if not importlib.util.find_spec("tiktoken"): os.execvp("uv", [*"uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B".split(), __file__])
 import door, kept, public
 
 here = pathlib.Path(__file__).resolve().parent
@@ -10,24 +11,25 @@ ENGINE, MIN, KERNEL, RUST, TESTS = "crates/furb-agent/text/engine.py", "crates/f
 loose = (here / "bounds.py").read_text().replace("4_000, 2_300", "6_000, 9_000")
 def gives(area, why="why = 'a'", **sizes): return {"check/given.toml": f"[{area}]\n" + "".join(f"{name} = {n}\n" for name, n in sizes.items()) + why + "\n"}
 MAIN = {"main": ""}  # main reads the refusal, sets its word and commits again
+HOOK = {"hook": ""}  # git itself asks its hooks. Else the bounds of the last commit are asked here, since sixty starts of them took over a minute
 BOUNDS = (here / "bounds.py").read_text()
 MOST = re.search(r"TOKENS, LINES = ([\d_]+), ([\d_]+)", BOUNDS)  # as main sets them
 WIDER = BOUNDS.replace(MOST[0], "TOKENS, LINES = 3_000_000, 90_000")
 def kit(says, body="pass"): return {"kits/web/agent.py": f"'web'\ndef page():\n  '{says}'\n  {body}\n"}
 CASES = [  # what it is, the commits as files, and a word of the refusal of the last one: "" is for one that passes
   ("an engine at its bound, with comments, notes and what is made of it", [{ENGINE: doc(4000) + "\n" + words(900), MIN: doc(4000), "crates/furb-agent/text/AGENTS.md": words(900)}], ""),
-  ("an engine above it", [{ENGINE: doc(4001)}], "engine whole, tokens: 4,001 of 4,000"),
+  ("an engine above it", [{ENGINE: doc(4001)} | HOOK], "engine whole, tokens: 4,001 of 4,000"),
   ("an engine in two files", [{ENGINE: doc(3000), "crates/furb-agent/text/more.md": words(1100)}], "engine whole"),
   ("a kernel in two files", [{KERNEL: doc(1500), "crates/furb-agent/interpreter/more.py": doc(900)}], "kernel whole"),
   ("a kernel that moves beside its folder", [{"crates/furb-agent/src/more.py": doc(2400)}], "kernel whole"),
   ("another number beside other files", [{"check/bounds.py": loose, ENGINE: doc(5000)}], "only by itself"),
-  ("another number by the word of main", [{"check/bounds.py": loose} | MAIN], ""),
+  ("another number by the word of main", [{"check/bounds.py": loose} | MAIN | HOOK], ""),
   ("larger wholes", [{"check/bounds.py": WIDER}], f"all, tokens: {int(MOST[1]):,} to 3,000,000; all, lines: {int(MOST[2]):,} to 90,000"),
   ("an owner who gives himself of the reserve", [gives("daemon", tokens=10000)], "daemon, tokens: 160,000 to 170,000"),
   ("an area that counts less", [{"docs/a.md": words(5000)}, {"check/bounds.py": BOUNDS.replace("docs/|", "")}], "texts, tokens: 5,000 less are counted"),
   ("an area that gets another name", [gives("daemon", tokens=100) | MAIN, {"check/bounds.py": BOUNDS.replace('"daemon"', '"crates"')} | gives("crates", tokens=100) | MAIN], ""),
   ("a word of main for another change", [gives("daemon", tokens=100) | MAIN, gives("daemon", tokens=200)], "only main changes"),
-  ("an open edit of the bounds", [{ENGINE: doc(5000), "open:check/bounds.py": loose}], "engine whole"),
+  ("an open edit of the bounds", [{ENGINE: doc(5000), "open:check/bounds.py": loose} | HOOK], "engine whole"),
   ("what is made of an older engine", [{ENGINE: doc(3900), MIN: doc(3800)}], "engine whole"),
   ("a size that main weighed again", [gives("sizes", kernel=2500) | MAIN, {KERNEL: doc(2450)}], ""),
   ("a size with no reason", [{"check/given.toml": "[sizes]\nkernel = 2500\n"}], "says why"),
@@ -38,7 +40,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("documentation is read too", [{RUST: "/// a\n" * 9001}], "daemon, lines"),
   ("a kit that says too much", [kit(words(1100))], "kit web"),
   ("a kit whose bodies are long", [kit("Read.", words(1100))], ""),
-  ("two kits that keep a thing under one name", [{"kits/web/agent.py": "'web'\nvars(me).update({'until': 0} | vars(me))\n", "kits/cup/agent.py": "'cup'\nvars(me).update({'until': {}} | vars(me))\n"}], "both keep me.until"),
+  ("two kits that keep a thing under one name", [{"kits/web/agent.py": "'web'\nvars(me).update({'until': 0} | vars(me))\n", "kits/cup/agent.py": "'cup'\nvars(me).update({'until': {}} | vars(me))\n"} | HOOK], "both keep me.until"),
   ("files of nobody", [{"more/a.md": words(160000)}], "reserve, tokens"),
   ("a list and a license that nobody writes", [{"Cargo.lock": words(200000), "LICENSE": words(200000)}], ""),
   ("lines of kits", [{"kits/web/agent.py": "a = 1\n" * 8051}], "reserve, lines"),
@@ -47,7 +49,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("a gift beside other files", [{"check/given.toml": "[daemon]\nlines = 100\n", RUST: rows(9100)}], "only by itself"),
   ("less, though still above", [{"force": "", ENGINE: doc(6000)}, {ENGINE: doc(5000)}], ""),
   ("elsewhere, though above here", [{"force": "", ENGINE: doc(6000)}, {"docs/a.md": "a"}], ""),
-  ("a key that strangers would read", [{"docs/a.md": "ghp_" + "a1B2" * 9}], "holds a key of GitHub"),
+  ("a key that strangers would read", [{"docs/a.md": "ghp_" + "a1B2" * 9} | HOOK], "holds a key of GitHub"),
   ("more, and above before", [{"force": "", ENGINE: doc(6000)}, {ENGINE: doc(6001)}], "engine whole"),
 ]
 
@@ -66,6 +68,14 @@ KITS = [  # a kit in a repository of its own: what it is, its files, and a word 
   ("one that says too much to an agent", {"kit.toml": "", "agent.py": kit(words(1100))["kits/web/agent.py"]}, "an agent reads"),
   ("a folder with no kit", {"a.md": "a"}, "holds no kit"),
 ]
+
+def refused(at, bounds):
+  """What the bounds of the last commit say of the next one, as the hook asks them."""
+  sys.argv[1:] = ["--commit"]
+  with contextlib.chdir(at):
+    try: exec(bounds, {"__name__": "__main__"})
+    except SystemExit as no: return str(no)
+  return ""
 
 def blind(name, want, said, ends=True):
   print(*("holds:", name) if (right := ends and want in said) else ("BLIND:", name, said[-400:]))
@@ -95,14 +105,18 @@ def main():
       git("config", "--unset", "furb.bounds")
       for files in commits:
         for path, text in files.items():
-          if path in ("force", "main"): continue
+          if path in ("force", "main", "hook"): continue
           one = at / path.removeprefix("open:")
           one.parent.mkdir(parents=True, exist_ok=True)
           one.write_text(text)
           path[:5] == "open:" or git("add", path)
-        got = git("commit", "-qm", name, *["--no-verify"] * ("force" in files))
-        if "main" in files and (said := re.search(r"git config furb\.bounds \w+", got.stderr)): git(*said[0].split()[1:]), (got := git("commit", "-qm", name))
-      missed += blind(name, want, got.stderr, bool(got.returncode) == bool(want))
+        def commits():
+          if not {"hook", "force"} & {*files} and (why := refused(at, git("show", "HEAD:check/bounds.py").stdout)): return why
+          got = git("commit", "-qm", name, *["--no-verify"] * ("hook" not in files))
+          return got.stderr * bool(got.returncode)
+        why = commits()
+        if "main" in files and (said := re.search(r"git config furb\.bounds \w+", why)): git(*said[0].split()[1:]); why = commits()
+      missed += blind(name, want, why, bool(why) == bool(want))
     git("reset", "-q", "--hard", "base")
     git("worktree", "add", "-qb", "far", "far")
     for name, branch, folder, want in WHERE:
