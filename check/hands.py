@@ -1076,17 +1076,17 @@ def draft_on_disk(hand):
       return heard(line)
     h.hears = hears; h.step(["lost", ""]) if cut else h.sends("One"); h.types("two"); h.rest(); cut and h.links(); assert those and those[0]
 
-@law((Window, '] + had["took"', ""), (Window, "not known and ", ""), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"', ""))
+@law((Window, '] + had["took"', ""), (Window, "not known and ", ""), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"', ""), (Window, ' and had["every"] < 3600', ""))
 def late_look(hand):
-  """A late look leaves what stood there, says nothing, and is asked again soon, even a rare one. One that fails says so once, and all that fail for one reason stand in one line."""
+  """A late look leaves what stood there, says nothing, and is asked again soon, even a rare one. One that fails says so once, and all that fail for one reason stand in one line. What holds for an hour is not asked again because he did something."""
   h = hand(); asked, hears = {}, h.hears; h.hears = lambda line: asked.setdefault(line["kit"], []).append(line["key"]) or [] if line["do"] == "look" else hears(line)
   gives = lambda kit, how, **told: (h.step(["told", {how: {"key": asked[kit][-1], **told}}]), h.rest(0.2))
-  h.brings(**{kit: f'@draws("foot")\ndef _(below): return column(below(), text(look("{kit}", "says", every={5 if kit == "old" else 600}) or "{kit} still looks"))' for kit in ("slow", "old")})
-  gives("slow", "given", value=None); h.sees("slow still looks", no=["may be old"])
+  h.brings(**{kit: f'@draws("foot")\ndef _(below): return column(below(), text(look("{kit}", "says", every={every}) or "{kit} still looks"))' for kit, every in (("slow", 600), ("old", 5), ("rare", 3600))})
+  gives("rare", "given", value="1"); gives("slow", "given", value=None); h.sees("slow still looks", no=["may be old"])
   h.rest(11); assert len(asked["slow"]) == 2
-  for kit in asked: gives(kit, "refused", why="no door")
+  for kit in "slow", "old": gives(kit, "refused", why="no door")
   h.press("why"); h.sees("no door")
-  h.rest(25); gives("old", "refused", why="no door"); h.sees(no=["may be old"])
+  h.ends(h.begin("bash", "make")); h.rest(25); gives("old", "refused", why="no door"); h.sees(no=["may be old"]); assert len(asked["rare"]) == 1
 
 # Once nothing runs.
 

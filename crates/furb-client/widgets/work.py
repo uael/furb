@@ -435,7 +435,7 @@ def because(a):
 def program(below, a):
   """A program: one row once it ended, and while it runs its lines. So many tries of a model with no word are one row."""
   if a.error and not a.code:
-    said_, why_ = f"{model_now((a.words or ['The model'])[0])[0]} didn't answer{f' {a.times} times' * (a.times > 1)}", plain(a.error)
+    said_, why_ = f"{model_now((a.words or ['The model'])[0])[0]} didn't answer{f' {a.times} times' * (a.times > 1)}", plain(a.error).removeprefix("cut: ")
     return column("", box(trouble([(f"{halted_by(a)} before it wrote", "dim")], look="stopped") if stopped(a) else trouble([(said_, "dim")], show("went on", a, went) or why_, "stopped") if (went := passed(a)) else trouble(said_, why_, acts=[("another model", "view model")]), edge="none", pad=2))
   if a.end is None and a.wrote is None: return show("writes", a)
   if not a.code: return None
@@ -636,7 +636,7 @@ def lost(below, a, under):
   texts_ = [t for t in unsaid(a) if t[2].strip() and not never_sure(a, t)]
   a.lost = a.lost or bool(texts_)
   made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[3] == "quiet", key=key_in(a, t), place=a.last + 0.4) for t in texts_ if not stands_half(a, t)]
-  if made_ and not under: why_ = halted_by(a) if a.halted else plain(a.error); made_[-1].why = why_[:1].upper() + why_[1:]
+  if made_ and not under: why_ = halted_by(a) if a.halted else plain(a.error).removeprefix("cut: "); made_[-1].why = why_[:1].upper() + why_[1:]
   return made_
 @draws("spread")
 def spread(below, a):

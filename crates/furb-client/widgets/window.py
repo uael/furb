@@ -1265,8 +1265,8 @@ def given(do_, every=10, **words_):
   if every < 3600: again(1e300)  # a row that shows it is never kept, since only a drawn one asks again
   return had["got"]
 def asks_anew(had):
-  """Ask for something again once its time is there, and give when that is."""
-  due = had["at"] + had["took"] + (2 if me.did > had["at"] else had["every"])
+  """Ask for something again once it is time, and give when that is."""
+  due = had["at"] + had["took"] + (2 if me.did > had["at"] and had["every"] < 3600 else had["every"])
   if me.linked and not had["way"] and me.now > due: had.update(at=me.now, way=True); had["asks"]()
   return due if me.linked and not had["way"] else 1e300
 def asks_on():

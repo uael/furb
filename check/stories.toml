@@ -5116,9 +5116,9 @@ half = '''engine window | What an answer had said stays on the page, and nothing
 try home "a=$(printf 'text %ssay("""The first half,\\\\n | pause 1 | cut\\n' '' 'await bash("echo x >> ran")\\n' 'await bash("echo y >> ran")\\n' 'await bash("echo z >> ran")\\n' '')"'text say("""The first half,\\nand the second""")\\n\ntext say("""A third\\nand a fourth\\n | pause 60'
 go
 see The first half
-see ✗ Cut
+see reply broke off
 see/40 and the second
-gone ✗ Cut
+gone reply broke off
 once The first half
 holds test "$(paste -sd , ran)" = x,y,z
 send More

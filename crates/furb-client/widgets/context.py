@@ -78,11 +78,11 @@ def said_of(p):
     if None not in those: p.texts, p.said = (*those,), "\n".join(those)
   return p.said
 def parts_read():
-  """Each part of what the model reads, in order: what the last reply read, then what comes with the next one."""
+  """Each part of what the model reads, in order, then what comes with the next reply."""
   past_ = past_of()
   s, cut_ = {} if past_ else view.talk.state, None if past_ else fresh_cut()
   now_ = view.id, past_, s.get("used"), s.get("read"), cut_.row if cut_ else 0
-  got = given("context", 1 << 30 if now_ == known.at else 0, **up_to(past_)) or []
+  got = given("context", 3000 if now_ == known.at else 0, **up_to(past_)) or ()
   if me.linked: known.at = now_
   how_ = (text_at(0, got[0]["size"], got[0].get("head", "")) or "").partition("\n")[0] if got else ""  # the first part holds the instructions and the engine
   of = *now_, len(view.talk.log), len(how_)
