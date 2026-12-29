@@ -6,7 +6,7 @@ import os, pathlib, platform, shutil, subprocess, sys, tarfile
 TREE = pathlib.Path(__file__).resolve().parents[2]
 AT = TREE / "target/over"
 TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-darwin", "Linux": "-unknown-linux-musl"}[platform.system()]
-FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried", "any-client.remote"  # else he stands before a closed door
+FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried", "any-client.remote"
 OVER = """daemon real 1 | Who works in OLD goes on in this one, with each name that his session holds
 $ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'def twice(n): return 2 * n'; $old run one 'text = await read("AGENTS.md"); many = {"a": [1, {2: 3}]}; kept = 41; b = bash("sleep 6; echo $((42 + 1))")'; furb restart; echo Shout >> AGENTS.md; { furb run one 'forget([], "cut")'; furb ask one "What is it?"; furb run one 'print("it kept", twice(kept), text.path[-9:], many["a"][1], await b)'; furb log one; } 2>&1
 see/1 it kept 82 AGENTS.md {2: 3} 43
@@ -35,7 +35,7 @@ see/20 heard: Hello"""
 
 # Its own program, since what plays goes behind check/door.py
 PLAYS = """import concurrent.futures, play, sys
-those = [play.Story("goes-over", one) for one in sys.argv[1].split("\\n\\n") if one] + [one for one in play.stories() if one.name in sys.argv[2:]][::-1]  # by length
+those = [play.Story("goes-over", one) for one in sys.argv[1].split("\\n\\n") if one] + [one for one in play.stories() if one.name in sys.argv[2:]][::-1]
 twice = lambda one: play.play(one) and play.play(one)
 with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, those)]
 sys.exit("\\n".join("\\n".join([f"RED {one.name} | {one.says}", *why]) for one, why in zip(those, whys) if why) or 0)"""

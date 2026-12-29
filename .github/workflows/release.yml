@@ -1,5 +1,5 @@
-# A release of a commit on main: built on a machine of each system, joined, and tried on each as a stranger installs it. It ends as a draft that only the owners see, with its text to edit.
-# To give it to all: raise the version in Cargo.toml, `gh workflow run release.yml`, with `-f app=false` for one that brings no app to a Mac, look at the draft on the page of releases, and press Publish with "Set as the latest release", since the line in README.md takes the latest.
+# A release of a commit on main: built and tried on each system. It ends as a draft that only the owners see.
+# To give it to all: raise the version in Cargo.toml, `gh workflow run release.yml`, `-f app=false` for one without the app, look at the draft and press Publish with "Set as the latest release", since README.md takes the latest.
 name: release
 on: { workflow_dispatch: { inputs: { app: { type: boolean, default: true } } } }
 permissions: { contents: read }
@@ -19,7 +19,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - { target: aarch64-apple-darwin, on: macos-26 }  # the app takes the parts of that system
+          - { target: aarch64-apple-darwin, on: macos-26 }  # for the app
           - { target: x86_64-unknown-linux-musl, on: ubuntu-24.04 }
           - { target: aarch64-unknown-linux-musl, on: ubuntu-24.04-arm }
     runs-on: ${{ matrix.on }}
@@ -57,7 +57,7 @@ jobs:
           curl -LsSf https://astral.sh/uv/install.sh | sh
           [ -e /opt/google ] || [ "$(uname)" = Darwin ] || { sudo env PLAYWRIGHT_BROWSERS_PATH=/opt/google ~/.local/bin/uvx playwright install --with-deps chromium && sudo mkdir /opt/google/chrome && sudo ln -s /opt/google/chromium-*/chrome-linux*/chrome /opt/google/chrome/chrome; }  # no Chrome is made for Linux with ARM
           ~/.local/bin/uv run -q --no-project --managed-python -p 3.14 --with pyte python -B release/tests/over.py out
-  windows:  # as Windows has it: WSL 2, the Ubuntu of `wsl --install`, and a user who is not root
+  windows:  # as `wsl --install` brings it, for a user who is not root
     needs: join
     runs-on: windows-2025
     timeout-minutes: 15
@@ -75,8 +75,9 @@ jobs:
   draft:
     needs: [try, windows]
     runs-on: ubuntu-24.04
-    permissions: { contents: write }
+    permissions: { contents: write, id-token: write, attestations: write }
     steps:
       - uses: actions/checkout@v7
       - *release
+      - { uses: actions/attest@v4, with: { subject-path: "out/*" } }  # for `gh attestation verify install.sh -R uael/furb`, and that holds the sums of the archives
       - run: gh release create "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" --draft --target "$GITHUB_SHA" --notes-file docs/release.md out/*

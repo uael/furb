@@ -1,6 +1,6 @@
 #!/bin/sh
-# Installs furb as a stranger does, in a home of its own: an older one, this one over it while a session is open, a damaged one, and takes it away again.
-#   release/try.sh [DIR]    DIR is one of release/make.py. With none, as in first-minutes.install, it makes one from target/debug/furb.
+# Installs furb as a stranger does, in a home of its own.
+#   release/try.sh [DIR]    DIR is one of release/make.py, else it makes one from target/debug/furb.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 at=$(mktemp -d /tmp/fi.XXXXXX 2> /dev/null || mktemp -d "${TMPDIR:?}/fi.XXXXXX"); at=$(cd "${at:?}" && pwd -P)  # one after the other: `cd ""` stays where it is, and the end takes this folder away
