@@ -101,20 +101,47 @@ def screen(below):
 def is_first():
   """Whether nobody spoke here yet, so the input stands in the middle. What he began to write at the foot keeps it there."""
   return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not unsent() and not questions() and not halts()
+def strokes():
+  """The logo for `s` of the painter: both halves of the ring, the letter and its short leg."""
+  stem, wave = 10.6 + 26.22j, 53.25 + 8.99j  # the end of the stem, and the middle of the turn from there to the ring
+  go = lambda angle: complex(math.cos(angle), math.sin(angle))
+  half = [stem * n / 8 for n in range(1, 8)] + [wave + (stem - wave) * go(n * -2.31 / 32) for n in range(33)]
+  ring = [(0, 15, 0.46, 1, [wave / 0.54 * go(n * way * math.pi / 80) for n in range(81)]) for way in (1, -1)]
+  both = *ring, (1, 15, 0, 0.46, [*[-one for one in half[::-1]], 0, *half]), (1, 17, 0.23, 0.33, [(49.6j - 28.7) * n / 16 for n in range(17)])
+  return [[part, wide / 113, begins, ends, [[round(one.real / 113, 4), round(one.imag / 113, 4)] for one in spots]] for part, wide, begins, ends, spots in both]
+STROKES = strokes()
+def vivid(color):
+  """The same hue with less white in it, as what shines on a dark ground."""
+  parts = [int(color[n:n + 2], 16) for n in (1, 3, 5)]; least = min(parts) * 0.6
+  return "#" + "".join(f"{round((one - least) * max(parts) / (max(parts) - least or 1)):02x}" for one in parts)
+def logo(rows):
+  """The logo in the colors of the theme: it turns once, then a light travels through it. Without motion, and where nobody looks, it rests."""
+  dark, (across, down) = luma(me.paper) < 0.18, me.cell or (5, 11)
+  inks_ = show("inks", dark)
+  accent, ring = inks_["accent"], mix(inks_["ink"], inks_["accent"], 0.2)
+  part = lambda color, dim, light, hot: [mix(me.paper, color, dim), mix(me.paper, color, light), mix(accent, inks_["ink"], hot * (1 if dark else 0.5))]
+  return ["s", {"on": "logo", "rows": rows, "ratio": min(2.6, max(1.6, down / across))}, STROKES, [part(ring, 0.54, 0.84, 0.7), part(mix(accent, inks_["ink"], 0.25 * dark), 0.9, 1, 0.9)], (sight.turned or me.began) if setting("motion", True) and looks() else 0, [me.ground, mix(me.ground, vivid(accent), 1 if dark else 0.4)] if me.ground else []]
+@press("logo", tip="turn it again")
+def turns_again(*_): sight.turned = me.now
 def opening(over_, told_, floats):
   """What to do here, the place to say it and its keys."""
   wide, me.width = me.width, min(me.width, 84)
   try:
     list_ = show("list")
     airy = [""] * (me.height >= (30 if list_ else 24))  # a list that he opens leaves its keys on the screen
-    begun_, asks_ = bool(whole().strip() or list_), show("welcome")  # his first letter ends the greeting, and the input keeps its place
-    said_ = [""] * (tall(asks_, me.width) + 3) if begun_ else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
-    page_ = column(*said_, *over_, show("input"), list_, *airy, show("foot"), *told_, *[] if begun_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
+    asks_ = show("welcome")
+    free = me.height - tall(column(*over_), me.width) * bool(over_)
+    mark = 0 if me.parts else 16 if free >= 38 and me.width >= 50 else 10 if free >= 31 and me.width >= 30 else 0
+    said_ = ["", row(middle(), logo(mark), middle()), "", asks_, ""] if mark else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
+    high = tall(asks_, me.width) + 3 + mark
+    at = min((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, free - 9)
+    if not over_: at = max(high + 1, at)
+    begun_ = bool(whole().strip() or list_ or at <= high)  # his first letter, or a view that needs the room, ends the greeting. The input stays
+    page_ = column(*[] if begun_ else said_, *over_, show("input"), list_, *airy, show("foot"), *told_, *[] if begun_ or over_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
-  high = (me.height - (15 if airy else 9)) * 2 // 5 + 5
-  if list_: high = min(high, me.height - (24 if airy else 20))
-  return column(paged(show("top")), *[""] * max(1, high - tall(asks_, me.width)), box(page_, edge="none", left=side, inset=side), middle(""), *floats)
+  if list_: at = min(at, me.height - (21 if airy else 17))
+  return column(paged(show("top")), *[""] * (at if begun_ else at - high), box(page_, edge="none", left=side, inset=side), middle(""), *floats)
 def before_clear():
   if hides(): return text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
 @draws("welcome")
@@ -124,7 +151,7 @@ def welcome(below):
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, " + "signed in as " * ("@" in who) + who, "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
   return column(text("What should we work on", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
-draws("newer")(lambda below: [("a new version is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
+draws("newer")(lambda below: [("a new version is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # or what a kit says
 def is_gone():
   """Whether the link is cut and he should know: a daemon that begins anew is back within two seconds."""
   return not me.linked and not (view.talk.come and before(me.since + 2))
@@ -158,7 +185,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: the row up to which he saw all. met, high: where the new began, and its rows. top: where the screen began then, for another size
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: a draft begun at the foot, before the session stood. over: what lies over the end of the page. up: he holds a page with nothing above it
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0, turned=0.0)  # turned: the logo, by him. hold: the row that he pressed. low: a draft begun at the foot, before the session stood. over: what lies over the end of the page. up: he holds a page with nothing above it
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -479,7 +506,7 @@ def noted(below, s):
 def controlled(below, s):
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of, did = s.talk.acts.get(s.by), s.talk.acts.get(s.text), CONTROLS[s.sort].lower()
-  if not of and s.text[:4] == "bash" or of and not of.by and of.kind not in ("reply", "run"): return None  # one of before this page, or what furb asked for itself
+  if not of and s.text[:4] == "bash" or of and not of.by and of.kind not in ("reply", "run"): return None  # from before this page, or of furb
   way_ = hasattr(s, "got")  # it is on its way
   his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came

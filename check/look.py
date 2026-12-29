@@ -44,7 +44,11 @@ def drawn(face, screen=None):
       if cell.data.strip(): signs.append((cell, ink, box))
   for cell, ink, (x, y, right, low) in signs:
     room, at = right - x + 1, lent(cell.data)
-    if at is None: draw.rectangle([x + 3, y + 3, right - 3, low - 3], outline=ink)
+    if "\u2800" < cell.data < "\u2900":  # a terminal draws these itself, each dot as far from the next as the cells allow
+      for nth, (across, down) in enumerate([(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3)]):
+        left, top = x + room * (2 * across + 1) // 4, y + high * (2 * down + 1) // 8
+        if ord(cell.data) >> nth & 1: draw.rectangle([left - room // 8, top - room // 8, left + room // 8, top + room // 8], fill=ink)
+    elif at is None: draw.rectangle([x + 3, y + 3, right - 3, low - 3], outline=ink)
     elif at < 0:
       one = Image.new("RGBA", (220, 220))
       ImageDraw.Draw(one).text((10, 10), cell.data, font=ImageFont.truetype(EMOJI, 160), embedded_color=True)

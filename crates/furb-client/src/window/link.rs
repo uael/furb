@@ -62,7 +62,7 @@ impl Link {
     Ok(Self { hears, says, way: None, beside: HashMap::new(), runs: HashSet::new(), wakes, more: false })
   }
 
-  /// Gives the widgets what the daemon said. Between two links that is nothing: a sandbox that begins anew has no use for the rest of the one before.
+  /// Gives the widgets what the daemon said. Between two links that is nothing: a new sandbox has no use for the rest of the one before.
   pub(super) fn hears(&mut self, events: &mut Events) -> Result<()> {
     while (&self.wakes).read(&mut [0; 1024]).is_ok_and(|size| size == 1024) {}
     let mut size = 0;
@@ -105,7 +105,7 @@ impl Link {
     }
   }
 
-  /// Begins a program beside the window, in the environment and the folder of the window. A key of the terminal ends the window alone, and never this one.
+  /// Begins a program beside the window, in its environment and folder. A key of the terminal ends the window alone, and never this one.
   pub(super) fn starts(&mut self, name: &str, words: &[String]) -> Result<()> {
     let [program, words @ ..] = words else { return Err(Fault("the command is empty".to_owned())) };
     let mut child = Command::new(program).args(words).env_remove(SECRET).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn().map_err(Fault::at(program))?;
@@ -147,7 +147,7 @@ impl Link {
     self.beside.clear();
   }
 
-  /// Waits a moment until the daemon has read all that was said: a window that begins anew asks for the draft by another link, which can be read first.
+  /// Waits a moment until the daemon has read all that was said: a new window asks for the draft by another link, which can be read first.
   pub(super) fn end(&mut self) {
     if let Some((gives, ended)) = self.way.take() {
       drop(gives);

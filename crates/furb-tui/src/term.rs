@@ -9,8 +9,8 @@ use signal_hook::{consts::{SIGHUP, SIGINT, SIGTERM, SIGWINCH}, iterator::{backen
 use std::{collections::BTreeSet, env, ffi::OsStr, fmt::{self, Display, Write as _}, io::{self, IsTerminal as _, Stdin, Stdout, Write as _}, iter::repeat_n, mem, os::{fd::{AsFd as _, BorrowedFd}, unix::net::UnixStream}, process::Command};
 
 const SCREEN: &str = "\x1b[?1049h\x1b[2J";
-/// Paste as one text, each move of the mouse, the focus, wide signs as one, the size as it changes, keys with their names and their release, then its own name and
-/// kind, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
+/// Paste as one text, each move of the mouse, the focus, wide signs as one, the size as it changes, keys with their names and their
+/// release, then its own name and kind, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
 const ENTER: &str = "\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?2027h\x1b[?2048h\x1b[?2031h\x1b[>3u\x1b[>q\x1b[>c\x1b[?69$p\x1b]7501;?\x1b\\";
 const LEAVE: &str = "\x1b]2;\x07\x1b]22;\x1b\\\x1b]7501;state=clear\x1b\\\x1b[<u\x1b[?2031l\x1b[?2048l\x1b[?2027l\x1b[?1004l\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l";
 /// Asks whether it took that release, and for the color of its paper.
@@ -18,7 +18,7 @@ const ASKS: &str = "\x1b[?u\x1b]11;?\x1b\\";
 /// How each terminal names itself that draws an image in the place of the signs for it. Another one that knows images shows these signs.
 const DRAWS: [&str; 3] = ["kitty(", "ghostty ", "rex "];
 const CODES: [(u16, u8); 6] = [(BOLD, 1), (DIMMED, 2), (ITALIC, 3), (UNDER, 4), (STRIKE, 9), (REVERSE, 7)];
-/// Opens a file in his own editor. Its name stands in words of a shell, since people set it with options, as `code --wait`. An interrupt is for the editor alone.
+/// Opens a file in his own editor, named in words of a shell, as `code --wait`. An interrupt is for the editor alone.
 const EDITS: &str = r#"trap : INT; eval "${VISUAL:-${EDITOR:-vi}} \"\$1\"""#;
 /// Runs another program of his. When it fails, what it said stays until he read it.
 const RUNS: &str = r#"trap : INT; "$@" || { printf '\n%s ended with %s. Press enter to go back to furb ' "$1" $?; read -r _; }"#;
@@ -111,7 +111,7 @@ fn plain(text: &str) -> impl Display {
   fmt::from_fn(move |to| text.chars().filter(|sign| !sign.is_control()).try_for_each(|sign| to.write_char(sign)))
 }
 
-/// The nearest of 256 colors, a cube with six steps on each side and 24 greys: by its parts, and by how far these lie apart, or a warm white is olive.
+/// The nearest of 256 colors, a cube of six steps a side and 24 greys: by its parts and how far these lie apart, or a warm white is olive.
 fn nearest([red, green, blue]: [i32; 3]) -> i32 {
   let far = |at: &i32| {
     let got = if *at < 216 { [at / 36, at / 6 % 6, at % 6].map(|step| step * 40 + step.signum() * 55) } else { [at * 10 - 2152; 3] };
@@ -225,7 +225,7 @@ impl Term {
     Ok(term)
   }
 
-  /// Give the terminal a PNG in base64, which it draws over so many columns and rows where the signs with this number stand. With no bytes it lets go of it.
+  /// Give the terminal a PNG in base64, to draw over so many columns and rows at the signs of this number. With no bytes it drops it.
   fn image(&mut self, [number, wide, high]: [usize; 3], bytes: &str) -> Result<()> {
     let Some(images) = &mut self.images else { return Ok(()) };
     images.insert(number);
@@ -250,7 +250,7 @@ impl Term {
     self.write(LEAVE)?;
     set(&self.was)?;
     let done = Command::new("/bin/sh").args(["-c", program, "furb"]).args(words).env_remove(SECRET).status();
-    // An interrupt was for that program, and all else is for this one. They are taken first: one that is raised while they are read comes again without end.
+    // An interrupt was for that program, all else is for this one. Taken first: one raised while they are read comes again without end.
     let mut others: Vec<_> = self.signals.pending().collect();
     others.retain(|signal| *signal != SIGINT);
     for signal in others {
@@ -337,7 +337,7 @@ impl Face for Term {
       Act::Copy(said) => self.write(&format!("\x1b]52;c;{}\x07", plain(&said))),
       Act::Title(said) => self.write(&format!("\x1b]2;{}\x07", plain(&said))),
       Act::Opens(session) => { let said = self.back.as_mut().map_or_default(|back| back.opens(session)); self.write(&said) }
-      // A terminal that reports has his question by the status of the window already. The second bell reaches him where the terminal knows no notice.
+      // A terminal that reports has his question by the window's status already. The second bell reaches him where the terminal knows no notice.
       Act::Notify(said) => if self.reports { Ok(()) } else { self.write(&format!("\x1b]9;{}\x07\x07", plain(&said))) },
       Act::Status(state, said) => self.write(&format!("\x1b]7501;app=furb:state={}{}:msg={}\x07", plain(&state), if state == "blocked" { ":kind=question" } else { "" }, plain(&said))),
       Act::Leaves(said) => { self.leaves = said.chars().filter(|sign| *sign == '\n' || !sign.is_control()).collect(); Ok(()) }

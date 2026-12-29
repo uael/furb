@@ -150,7 +150,7 @@ def session_row(s, wide, names, deep=0, title="", many=0):
   if title and lead[0] == "  ": lead = mark_of(title, top_of(s))
   room_, pin = wide - max(3, len(ago_)) - 2, [(" ", ""), icon("rises", "faint")] if id in pinned() else []  # its time stands whole
   name, look_ = short(title or called(s), max(8, room_ - 2 - 2 * deep - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
-  first, says = min(max(names, 2 * deep + measured([(name, look_), *pin]) + 2) + 2, room_), "" if here else says_of(s)  # of the one on the page the talk says the rest
+  first, says = min(max(names, 2 * deep + measured([(name, look_), *pin]) + 2) + 2, room_), "" if here else says_of(s)  # the talk says that
   if first + measured([(says, "")]) > room_: says = says.removeprefix("until ")  # a narrow list has the whole hour
   more_ = [(f"{called(s)}  ", "dim")] * bool(title and called(s) != title) + [(f"{many} agent{'s' * (many > 1)}  ", "faint")] * bool(many) + [(says, "faint")] * bool(says) + pieces(show("session", s))
   while more_ and measured(more_) > room_ - first < measured(more_[:-1]) + 8: more_.pop()  # a rest of three letters says nothing

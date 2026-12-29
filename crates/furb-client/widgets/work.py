@@ -5,7 +5,7 @@ OPTIONS = re.compile(r"""(?<=["')\d])(?:, (?:ok|show)=(?:\([^()\n]*\)|\w+(?:\([^
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
 def fault_in(a):
-  """The fault that ended a program, as its line, its reason and the call that failed, or None. A stop is none, nor his own words in place of a choice."""
+  """The fault that ended a program, as its line, reason and failed call, or None. A stop is none, nor his own words in place of a choice."""
   if not a.fault or a.halted or (by := ended_by(a)) and by.halted or any(b.kind == "ask" and told(b.value).split("\n")[-1] == a.fault["why"] for b in a.acts): return None
   return a.fault.get("line") or next((b.line for b in reversed(a.acts) if b.fails), 0), because_of(by) if by else REFUSED.sub("", a.fault["why"]), by
 REFUSED = re.compile(r"\A(furb\.)?Refused: |[.:] It wrote:$")
@@ -48,7 +48,7 @@ def failing(b):
   return b.exit and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and (own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_))
 
 def asks_me(b): return b.kind == "ask" and helper(b) in ("@people", me.who)
-def agent_of(b): return helper(b) if b.kind == "ask" and helper(b)[:1] != "@" and helper(b) != b.talk.name else ""  # whom a call asked, when that is another agent
+def agent_of(b): return helper(b) if b.kind == "ask" and helper(b)[:1] != "@" and helper(b) != b.talk.name else ""  # the agent it asked
 def last_line(b): return next((r for r in reversed(plain(str(b.end and b.value or b.out)[-2000:]).split("\n")) if re.search(r"\w", r)), "")
 def gave(b, wide):
   """What came of a call, for the right end of its row: (text, look), or some of them."""
@@ -274,7 +274,7 @@ def remarks(code_):
   try: parts = [*ast.walk(ast.parse(code_))]
   except (SyntaxError, ValueError): return ()
   ends_ = {s.lineno: s.end_lineno for s in parts if isinstance(s, ast.stmt)}
-  held_ = {n for s in parts if isinstance(s, (ast.Constant, ast.JoinedStr)) for n in range(s.lineno + 1, s.end_lineno + 1)}  # lines that begin inside of a text
+  held_ = {n for s in parts if isinstance(s, (ast.Constant, ast.JoinedStr)) for n in range(s.lineno + 1, s.end_lineno + 1)}  # within a text
   rows, made_ = code_.split("\n"), []
   for n, end_ in sorted(ends_.items()):
     k = n - 1
@@ -285,7 +285,7 @@ def remarks(code_):
   return made_
 TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)[ =]?(?:"([^"$\n]+)|'([^'\n]+))""")
 def purpose(those, most=60):
-  """What programs were for: the title of their commit, else what the agent wrote over lines that did something. Where not all fits the end tells more."""
+  """What programs were for: the title of a commit, else the words over lines that did something. Where not all fits the end tells more."""
   for b in reversed([b for a in those for b in a.shown if b.kind == "bash"]):
     if b.end is not None and not b.error and not b.exit and "commit" in b.what and (m := TITLED.search(b.what)): return short((title := re.sub(r"\A[a-z]+(?:\([^)]*\))?!?: ", "", m[1] or m[2]))[:1].upper() + title[1:], most)
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
@@ -399,7 +399,7 @@ def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); retur
 def opens_it(name):
   """Open or close a row of work, and keep it under the pointer."""
   own, a, in_ = in_work(name)
-  if in_.isdigit(): folds.setdefault(name, alone(a)); folds[f"{own}|"] = True  # a program opened itself while it ran, and with a line of it opened it stays so
+  if in_.isdigit(): folds.setdefault(name, alone(a)); folds[f"{own}|"] = True  # open by itself while it ran, it stays so with a line opened
   holds(key_of(row_) if (row_ := on_page(own)) else own, name)
 def alone(a):
   """Whether a program did one thing and ended, so that its line stands open with no press."""
@@ -612,7 +612,7 @@ def said_all(below, a):
   """Whether a program has nothing behind the last words that it said."""
   code_, texts_ = spoken(a.code)
   return bool(texts_) and key_in(a, texts_[-1]) in a.said and ("\n" + code_).rstrip().count("\n") <= a.code.count("\n", 0, texts_[-1][0])
-def never_sure(a, t): return a.end is None and {"", a.name} & {*held_of(a.talk.state)} or any((b.end is None or b.halted) and b.line and "await" in "\n".join(a.code[:t[0]].split("\n")[b.line - 1:]) for b in a.acts)  # what it says can still come otherwise, or never. A paused one says nothing
+def never_sure(a, t): return a.end is None and {"", a.name} & {*held_of(a.talk.state)} or any((b.end is None or b.halted) and b.line and "await" in "\n".join(a.code[:t[0]].split("\n")[b.line - 1:]) for b in a.acts)  # its words can change or never come. A paused one says nothing
 def stands_half(a, t): return bool(a.talk.half) and a.talk.half.text.startswith(t[2].rstrip())
 @draws("again")
 def again_(below, a, more):

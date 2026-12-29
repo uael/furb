@@ -2,6 +2,7 @@
 mod draw;
 mod hand;
 mod link;
+mod solid;
 
 use crate::{Fault, Here, Result, face::{Act, Face, HANDED, Room}, tree::Tree};
 use bumpalo::Bump;
@@ -161,7 +162,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     return sandbox.hear(now(), 1, open.to_string().as_bytes()).map(drop).map_err(|(Stopped::Cut(why) | Stopped::Raised(why))| Fault(why));
   }
   if let Some((_, left)) = handed() {
-    // They stay children of this process, each a dead one until it is waited for, and so does the daemon when this window began it. A wait for what is no child ends at once.
+    // They stay children of this process, dead until waited for, as does the daemon if this window began it. A wait for no child ends at once.
     let serves = fs::read(place.home.lock()).ok().and_then(|says| Pid::from_raw(i32::from_le_bytes(*says.first_chunk()?)));
     while wait(WaitOptions::NOHANG).is_ok_and(|one| one.is_some()) {}
     for id in left.into_iter().chain(serves) {
@@ -227,8 +228,8 @@ impl Window<'_> {
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
-  /// The lines that wait in the files of other windows, such as killed ones. From here on they stand in that of this one. What cannot be read stays, and is
-  /// named.
+  /// The lines that wait in the files of other windows, such as killed ones. From here on they stand in that of this one. What cannot be
+  /// read stays, and is named.
   fn waited(&mut self, id: &str) -> (Vec<Value>, Vec<PathBuf>) {
     // What he said to another machine, or as somebody else, is for no other daemon.
     let whose: String = [at(), env::var("FURB_AS").ok()].into_iter().flatten().collect();
@@ -386,8 +387,8 @@ impl Window<'_> {
     names.find(|name| !name.is_empty() && *name != b"furb" && name.iter().all(|sign| sign.is_ascii_alphanumeric() || b"-_".contains(sign))).and_then(|name| String::from_utf8(name.to_vec()).ok())
   }
 
-  /// A step with no answer: the widgets begin again in a new sandbox, and hear the daemon from the start. The page stays until they give another one. A kit
-  /// in whose code it ended goes off alone, and what he typed in that step is heard again.
+  /// A step with no answer: the widgets begin again in a new sandbox, and hear the daemon from the start. The page stays until they give
+  /// another one. A kit in whose code it ended goes off alone, and what he typed in that step is heard again.
   fn fails(&mut self, why: &str, events: &mut Events) -> Result<()> {
     let mut typed: Vec<Value> = serde_json::from_slice(&mem::take(&mut events.0)).unwrap_or_default();
     let kit = self.runs().filter(|kit| !self.off.contains(kit));

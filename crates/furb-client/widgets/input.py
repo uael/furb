@@ -289,7 +289,7 @@ def is_guess(name, about, *_):
 def takes_it():
   """Whether enter takes the lit name of the list, and does not send what he wrote."""
   return bool(got := found()) and (hand.pick >= 0 or not found(True) and not is_guess(*got[0]) and (bool(word()[1]) or word()[0] in ("/", "@", "$") or bool(word()[0].get("must"))))
-def lit_name(): return hand.pick if hand.pick >= 0 else takes_it() - 1  # the name that enter takes, -1 for none: a command that can do without the word runs as it stands
+def lit_name(): return hand.pick if hand.pick >= 0 else takes_it() - 1  # what enter takes, or -1: a command that needs no word runs bare
 def unsure(most=1.5):
   """Whether the session still looks for the file, the skill or the level that he writes."""
   if not (at := word()) or at[0] not in ("@", "/", "$"): return bool(at and at[1]) and at[0].get("type") == "effort" and given("models", 60) is None
@@ -301,7 +301,7 @@ def nobody():
   return f"{sign}{low}" if isinstance(sign, str) and not draft.python and re.fullmatch(r"[\w:-]+" if sign == "/" else r"[a-z][\w:-]{2,}" if sign == "$" else r"[\w.~/-]+", low) and not hand.shut and not found(True) and not unsure(1e9) else ""
 press("replaces", tip="click to write it")(lambda line: change(0, draft.caret, line))
 def not_here(name):
-  """Where a command that nothing here has comes from: a kit that is off, or what a kit says by @draws("brings"), as [the words, the line that gets it]."""
+  """Where a command that is not here comes from: a kit that is off, or one named by @draws("brings"), as [words, the line that gets it]."""
   if why := is_off(name): return [(why, "warn")]
   return [(from_[0], "warn"), (from_[1], "accent", f"replaces {from_[1]}")] if (from_ := show("brings", name)) else []
 def fits_none():
@@ -313,7 +313,7 @@ NO_LEVELS = "This model has no levels to choose from"
 HOW = {"rests": "idle", "opens": "working", "works": "working", "asks": "asks you", "waits": "waiting", "paused": "paused", "halted": "can't go on", "ended": "ended"}
 @on("given", "held")
 def _(name, said=None):
-  """An enter or a tab that came before the names counts once they are here, and each key behind it. After ten seconds, an esc or a press it does nothing, and says so."""
+  """An enter or tab before the names counts once they come, with each key behind it. After ten seconds, an esc or a press it only says so."""
   if me.late is None: return
   (since_, *keys_), v = me.late, holder()
   v.seen = None
@@ -354,7 +354,7 @@ def listed(below):
   cut_ = lambda w: not sort(w[1]) and len(says(w[1])) > room_ - wide
   all_, seen_ = says(got[at][1]), got[lo:lo + fit]
   long_so = me.now - named_so.since > 0.3
-  held_ = (named_so.rows if low or long_so else fit + 1) * (long_so or unsure())  # the names that still come move no row, and once he had time to aim at one nothing does
+  held_ = (named_so.rows if low or long_so else fit + 1) * (long_so or unsure())  # late names move no row, and once he can aim nothing does
   rows_now = max(held_, len(seen_) + (len(got) > fit))
   named_so.rows, named_so.at, named_so.seen = rows_now, me.now, got[:lo + fit]
   under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) else []
@@ -723,7 +723,7 @@ def hinted(q, to):
 def typed(below):
   """What he types, on the plate that his message will have, and where it goes."""
   shown_, inks_, at, here_ = laid_out()
-  q, name, (does_, to) = None if stops_here() else asked_here(), view.talk.state.get("name") or "furb", aims()  # beside what stops all he writes a message as ever
+  q, name, (does_, to) = None if stops_here() else asked_here(), view.talk.state.get("name") or "furb", aims()  # then he writes as ever
   first, _, more_ = rest().partition("\n")
   if draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(draft.held.strip()), shown_, re.I)]
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
@@ -812,7 +812,7 @@ def offered(below):
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
   first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if now_of(in_view())[0] == "paused" else [("esc esc", "stop")] * at_work()), *own_("esc")]
   palette_ = [("ctrl+p", "palette")]
-  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # three with ctrl+l, and /help has the others
+  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # /help has more
   line_ = "shift+enter" if me.releases else "ctrl+j", "new line"
   if draft.text: return [*own_("enter", "tab"), line_] if q else [*first, *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, line_, *own_("ctrl+s")]
   if "tab" in own and far_one(): first = [("up down", own["tab"], "key up"), *first]

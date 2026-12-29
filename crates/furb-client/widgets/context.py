@@ -233,7 +233,7 @@ class Context(Page):
       for p in reversed(some): self.waits += self.waits < 20 and said_of(p) is None  # so many at a time, until all of it is here
     def holds():
       holds_ = lambda said: all(w in said.lower() for w in words_)
-      those = [p for p in some if holds_(f"{p.title} {p.name}")] or [p for p in some if holds_(p.said or "")]  # those that are named so, or else those that say it
+      those = [p for p in some if holds_(f"{p.title} {p.name}")] or [p for p in some if holds_(p.said or "")]  # by name, or else by words
       return sorted(by_file(those), key=lambda p: -p.tokens) if self.kind == "Files" else those  # names alone, so the largest is first
     return once((self.kind, self.sought, bool(words_) and sum(p.said is None for p in some)), holds)
   def folded(self): return not (breadth() or me.parts or self.kind or self.sought or self.whole or self.past or self.part is not None)  # a narrow page says first how full it is, and no text

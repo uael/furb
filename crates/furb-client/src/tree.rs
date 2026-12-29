@@ -55,9 +55,13 @@ impl<'a> Tree<'a> {
     matches!(self, Self::Yes(true))
   }
 
+  pub(crate) fn number(self) -> f64 {
+    if let Self::Number(number) = self { number } else { 0.0 }
+  }
+
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a size is small, and one below zero is none")]
   pub(crate) fn size(self) -> usize {
-    if let Self::Number(size) = self { size as usize } else { 0 }
+    self.number() as usize
   }
 }
 

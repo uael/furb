@@ -1162,6 +1162,14 @@ def says_what_is_new(hand):
   hand().sees("What should we", "Context", no=["Sessions"]); h = hand(used=0); h.says("Go"); assert h.furb.me.width < h.furb.me.wide
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": [["week", 0.5, 0]]}]; h.rest(); h.sees("What should we", "Accounts")
 
+@law((Parts, "(sight.turned or me.began)", "me.began"), (Parts, "luma(me.paper) < 0.18, me.cell", "True, me.cell"), (Parts, ' if setting("motion", True) and looks() else 0', ""), (Parts, " or at <= high", ""), (Parts, ' if me.ground else []', ""))
+def logo_of_the_theme(hand):
+  """The logo turns as the window opens and by a press, in the inks of the theme, with light on a paper that the terminal told, and rests with nobody there. A view that needs its place gets it."""
+  h = hand(high=55); logo = lambda: nodes(h.tree, "s")[0]
+  begun = logo()[4]; h.clicks("logo"); assert logo()[4] > begun and not logo()[5]; h.step(["paper", "#ffffff"]); h.rest(); assert h.own["luma"](logo()[3][1][2]) < 0.2 and logo()[5]
+  h.step(["focused", False]); h.rest(3); assert not logo()[4]
+  assert "What should we" not in str(hand(high=28).own["opening"]([""] * 16, [], []))
+
 @law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Side, ' if measured(counts_) + measured([(key_, "")]) < wide else None', ""), (Parts, ", room_ - len(last) - 2", ""))
 def counts_whole(hand):
   """The head of the sessions names each count whole or not at all, and its key goes before the last. So does the first row of a narrow window, before the folder."""

@@ -148,7 +148,7 @@ def _():
   turns(those[(next((n for n, q in enumerate(those) if q.key == questions()[0].key), 0) + 1) % len(those)].key)
 @on("says")
 def _(said):
-  """One message answers several questions by their numbers. Behind a blank alone a next number needs its point, as `2. the first 3. neither`."""
+  """One message answers several questions by number. Behind a blank alone a next number needs its point, as `2. the first 3. neither`."""
   those = numbers()
   got = [re.fullmatch(r"(\d+)\s*[.):=]?\s+(\S.*)", part_.strip(), re.S) for part_ in re.split(r"(?:\n+|[,;.]\s+|\s+and\s+|\s+(?=\d+[.)]\s))(?=\d+\s*[.):=\s])", said)] if len(those) > 1 else []
   if len(got) < 2 or not all(got) or not {int(m[1]) for m in got} <= those.keys() or len({m[1] for m in got}) < len(got): return False

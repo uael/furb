@@ -1,5 +1,5 @@
-//! face: the one border between a window and what draws it. A window gives its face whole pages and acts, and hears inputs. It knows no byte
-//! of a terminal and no pixel.
+//! face: the one border between a window and what draws it. A window gives its face whole pages and acts, and hears inputs. It knows no
+//! byte of a terminal and no pixel.
 mod cells;
 
 pub(crate) use cells::{blank, clip, span};
@@ -19,8 +19,8 @@ pub const STRIKE: u16 = 16;
 pub const REVERSE: u16 = 32;
 /// The caret stands on this cell.
 pub const CARET: u16 = 64;
-/// Set in a process that takes a face over as the window before it left it: its number, when he last touched the page, and the numbers of the programs that
-/// ran beside it.
+/// Set in a process that takes a face over as the window before it left it: its number, when he last touched the page, and the numbers of
+/// the programs that ran beside it.
 pub const HANDED: &str = "FURB_LEFT";
 /// Where a terminal that opens its windows again after its own end gives the secret by which it knows their word. Who has it says what begins there, so nothing that a window begins gets it.
 pub const SECRET: &str = "OSC7577_TOKEN";
@@ -92,9 +92,10 @@ pub struct Input<'a> {
   /// `key`, `release` where the face tells it, `type`, `paste`, `focused`, `paper` for its color, `draws` when it draws images, `releases` when it tells each `release`, `turned` to light or dark, `resized`, or of
   /// the mouse `down`, `up`, `drag`, `move`, `menu`, `wheelup` or `wheeldown`. What says nothing to a window gives no word.
   pub what: &'static str,
-  /// What was typed or pasted, the color, or the name of the key: a letter, `space`, `enter`, `tab`, `esc`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`,
-  /// `pageup`, `pagedown` or `f1` to `f12`, behind what is held with it, in the order `ctrl+`, `alt+`, `super+`, `shift+`. Of a wheel how many rows it turns, or nothing for three. Of
-  /// an `event` its JSON, by which a face with [`Face::parts`] says each act of the person.
+  /// What was typed or pasted, the color, or the name of the key: a letter, `space`, `enter`, `tab`, `esc`, `backspace`, `delete`, `up`,
+  /// `down`, `left`, `right`, `home`, `end`, `pageup`, `pagedown` or `f1` to `f12`, behind what is held with it, in the order `ctrl+`,
+  /// `alt+`, `super+`, `shift+`. Of a wheel how many rows it turns, or nothing for three. Of an `event` its JSON, by which a face with
+  /// [`Face::parts`] says each act of the person.
   pub text: &'a str,
   /// The place of the mouse: its column and its row.
   pub at: (usize, usize),

@@ -13,10 +13,11 @@ def alone():
   """Whether nobody is signed in and no model answers here."""
   models, model = given("models", 60), view.talk.state.get("model", "").partition("/")[0]
   return models is not None and model not in {m["name"].partition("/")[0] for m in models} and not any(a.get("who") for a in me.accounts)
-def offers(): return [] if page() else look("setup", "offers", here(), every=60) or []
+def offers(): return [] if page() or homed(here()) == "~" else look("setup", "offers", here(), every=60)
 @draws("welcome")
 def welcome(below):
-  rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}", cut=True) for words_ in offers()]
+  rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}", cut=True) for words_ in offers() or []]
+  if not me.parts and offers() != []: rows += [""] * (3 - len(rows))  # none while git looks: their place is kept, so nothing moves
   if alone(): rows = [*(show("begins") or []), text(("Watch furb fix a program, no account needed", "accent"), lead="  ", on="demo"), *rows]
   if is_new():
     left_ = len({*walk()} - {*kept()})
@@ -25,7 +26,7 @@ def welcome(below):
 @on("strikes")
 def picks(name, said):
   """The arrows go through the offers while his draft is empty or one of them."""
-  those, said = offers(), state("draft").text or ""
+  those, said = offers() or [], state("draft").text or ""
   if keys.on or name not in ("up", "down") or not those or said not in ("", *those) or (name, said) == ("up", ""): return
   at = (those.index(said) if said else -1) + (1 if name == "down" else -1)
   emit("edited", those[min(at, len(those) - 1)] if at >= 0 else "")
@@ -139,7 +140,7 @@ def leads(below, v, those):
   return [*rows, *[i for i in those if i.name not in first] * (not steps.none or steps.step != "accounts")]
 @draws("standing")
 def standing(below):
-  """The way on: behind the question of a kit, and once a step left a row in the talk, which takes the first page away, until his first word."""
+  """The way on: behind a question of a kit, and once a step left a row in the talk, which takes the first page away, until his first word."""
   waits = steps.step and not questions() or is_new() and kept() and page() and not any(isinstance(s, Said) and s.sort == "talk" and s.who[:1] == "@" for s in view.talk.log)
   return [*(below() or []), ("  Go on with the setup", "accent", "orders /onboard")] if waits and not keys.on else below()
 

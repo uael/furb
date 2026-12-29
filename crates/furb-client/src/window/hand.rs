@@ -1,5 +1,5 @@
-//! hand: what the mouse and the keys mean on the page that stands. The widgets get a press by the name of the thing, and the light and the mark move with no
-//! step of theirs.
+//! hand: what the mouse and the keys mean on the page that stands. The widgets get a press by the name of the thing, and the light and the
+//! mark move with no step of theirs.
 use super::{Events, draw::{Painter, STILL, still}};
 use crate::{Result, face::{Act, Face, Input}};
 use furb_machine::now;
@@ -74,9 +74,9 @@ impl Hand {
     }
   }
 
-  /// A press that goes nowhere is a click on what it met, also when a hand slips by one cell. One that moves marks a text, and its end gives that text. In
-  /// the text that he types it sets the caret as the button goes down, and the widgets mark a drag. A thing in it is one place, whose press ends where it
-  /// began.
+  /// A press that goes nowhere is a click on what it met, also when a hand slips by one cell. One that moves marks a text, and its end
+  /// gives that text. In the text that he types it sets the caret as the button goes down, and the widgets mark a drag. A thing in it is
+  /// one place, whose press ends where it began.
   fn moused(&mut self, what: &str, text: &str, (x, y): (usize, usize), painter: &mut Painter, events: &mut Events) -> Result<()> {
     if what != "wheelup" && what != "wheeldown" {
       self.still = None;

@@ -3709,9 +3709,23 @@ install = '''product | One command installs it from a release on a Mac or on Lin
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
 see his sessions stay, and nothing else'''
-screen = '''client window 1 | The first screen shows what furb can do, and the first useful thing
-open
+screen = '''client window 1 | The first screen shows what furb can do, the first useful thing, and the logo as a body of dots through which a light goes. A press turns it once more, a low window has a small one or none, and with no motion it rests
+open 70x55
 see What should we work on
+moves/3 ⣿⣿⣿
+see ⣤⣤⣤⣤⣤⣤
+press ⣿⣿⣿
+gone ⣤⣤⣤⣤⣤⣤
+see ⣤⣤⣤⣤⣤⣤
+set motion false
+size 70x34
+see ⣿⣿⣿
+gone ⣤⣤⣤⣤⣤⣤
+size 70x28
+gone ⣿
+size 70x55
+wait
+calm/2 ⣿⣿⣿
 press commands
 see /find'''
 claude-code = '''engine window | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered

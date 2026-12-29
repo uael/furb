@@ -1,6 +1,6 @@
-//! draw: a tree of widgets becomes a page of cells, which a face shows.
-//! Only this knows how wide a text is.
+//! draw: a tree of widgets becomes a page of cells, which a face shows. Only this knows how wide a text is.
 use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, OPEN, Page, REVERSE, Room, Row, SPACE, STRIKE, Signs, Style, UNDER, blank, clip, put, span};
+use super::solid::Solid;
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
 use furb_machine::now;
@@ -8,8 +8,8 @@ use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHas
 use unicode_segmentation::UnicodeSegmentation as _;
 use unicode_width::UnicodeWidthStr as _;
 
-/// How long the feed rests before what it brought under a still pointer lights up, and before the widgets hear in a step of its own how tall things are:
-/// while a hand goes on, its next input brings that along.
+/// How long the feed rests before what it brought under a still pointer lights up, and before the widgets hear in a step of its own how
+/// tall things are: while a hand goes on, its next input brings that along.
 pub(super) const STILL: f64 = 0.06;
 /// How long the hand of a person is on its way to a thing, which can move meanwhile.
 const AIMS: f64 = 0.4;
@@ -21,6 +21,8 @@ const SPACED: u16 = 512;
 /// The one light of the page goes over these cells, drawn from the clock with no step of the widgets.
 const GLOW: u16 = 1024;
 const TURNS: u16 = 4096;
+/// A cell of the solid, whose glyph is its number there.
+const SOLID: u16 = 2048;
 /// What a person seeks begins there.
 const SOUGHT: u16 = 8192;
 const FIRST: u16 = 1 << 14;
@@ -97,6 +99,7 @@ pub(crate) struct Painter {
   /// What stands since later he had not seen as he did what is heard now.
   pub(super) seen: f64,
   light: Light,
+  solid: Option<Solid>,
 }
 
 /// Cells beside each other that change by themselves: what they ask for, where they stand, and which they are.
@@ -189,8 +192,8 @@ fn soft(far: f64) -> f64 {
   0.5 + 0.5 * (far.clamp(0.0, 1.0) * PI).cos()
 }
 
-/// How bright, from 0 to 1, the light makes a cell so many columns down the path from its middle, at a speed from -1 to 1. Its six forms follow each other, each
-/// through the end of the one before, so nothing jumps. The swells read the column of the cell and one clock.
+/// How bright, from 0 to 1, the light makes a cell so many columns down the path from its middle, at a speed from -1 to 1. Its six forms
+/// follow each other, each through the end of the one before, so nothing jumps. The swells read the column of the cell and one clock.
 fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
   let (swell, two) = (|turns: f64| (turns * TAU).sin(), |one: f64, two: f64| 1.0 - (1.0 - one) * (1.0 - two));
   let (round, part, near, body) = (time / ROUND, column / 12.0, 3.6 + 1.8 * speed.abs(), soft(far.abs() / REACH));
@@ -210,8 +213,8 @@ fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
 
 /// A color on its way to another one, `part` of 1 at the nearest step, so that a cell keeps its color through several pictures.
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "what lies between two bytes is a byte")]
-fn mix(from: u32, to: u32, part: f64) -> u32 {
-  let part = (part * SHADES).round() / SHADES;
+pub(super) fn mix(from: u32, to: u32, part: f64, shades: f64) -> u32 {
+  let part = (part * shades).round() / shades;
   let [_, a @ ..] = from.to_be_bytes().map(f64::from);
   let [_, b @ ..] = to.to_be_bytes().map(f64::from);
   let [red, green, blue] = array::from_fn(|at| a.get(at).zip(b.get(at)).map_or(0, |(a, b)| (a + (b - a) * part).round() as u8));
@@ -311,8 +314,8 @@ impl Painter {
     found.map_or(0, |cell| cell.on)
   }
 
-  /// What a press here means, and for how long it stood here. What stood here before, if the page still has it, was meant where he had not seen this page
-  /// yet.
+  /// What a press here means, and for how long it stood here. What stood here before, if the page still has it, was meant where he had not
+  /// seen this page yet.
   pub(crate) fn met(&self, x: usize, y: usize) -> (String, f64) {
     let (on, since, before) = self.stands.get(y * self.room.wide + x).copied().unwrap_or_default();
     let stood = now() - since;
@@ -449,8 +452,8 @@ impl Painter {
     (if here == from.0 { from.1 } else { self.across.start })..(if here == to.0 { (to.1 + 1).min(self.across.end) } else { self.across.end })
   }
 
-  /// Each row that is marked: its text without what stands beside it, what joins it to the next one when both are one line, and the columns where its words
-  /// and the mark begin.
+  /// Each row that is marked: its text without what stands beside it, what joins it to the next one when both are one line, and the columns
+  /// where its words and the mark begin.
   pub(crate) fn picked(&self) -> Vec<(String, Option<&'static str>, usize, usize)> {
     self.drag.iter().flat_map(|drag| &drag.rows).filter_map(|(id, line)| {
       let marks = self.marks(*id);
@@ -470,8 +473,8 @@ impl Painter {
     }).collect()
   }
 
-  /// How tall each item of the feed is, its rows hidden below, where each row of the input begins, and the rows that a search found and the feed has, when it
-  /// changed.
+  /// How tall each item of the feed is, its rows hidden below, where each row of the input begins, and the rows that a search found and the
+  /// feed has, when it changed.
   pub(crate) fn news(&mut self) -> Option<&str> {
     self.tells.take().and_then(|_| str::from_utf8(&self.news).ok())
   }
@@ -480,8 +483,8 @@ impl Painter {
     words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
   }
 
-  /// Lays a tree out in a room. When the first row went below the screen, or the last one came back, it gives a page only by `again`: the widgets hear of it
-  /// first, so the way to that row shows with it.
+  /// Lays a tree out in a room. When the first row went below the screen, or the last one came back, it gives a page only by `again`: the
+  /// widgets hear of it first, so the way to that row shows with it.
   pub(crate) fn frame(&mut self, tree: Tree<'_>, room: Room, again: bool, arena: &Bump) -> serde_json::Result<Option<Page<'_>>> {
     let other = Room { cell: room.cell, ..self.room } != room;
     (self.room, self.across) = (room, 0..room.wide);
@@ -546,7 +549,7 @@ impl Painter {
       }
     }
     let was = mem::take(&mut self.alive);
-    let kind = |cell: &Cell| cell.style.marks & (GLOW | TURNS);
+    let kind = |cell: &Cell| cell.style.marks & (GLOW | TURNS | SOLID);
     for (row, nth) in self.rows.iter().zip(1..) {
       let (mut x, mut from) = (row.x, row.from);
       for run in self.base.get(row.from..row.to).unwrap_or_default().chunk_by(|one, two| kind(one) == kind(two)) {
@@ -563,8 +566,8 @@ impl Painter {
     self.joins(&was);
   }
 
-  /// Join all words that glow into one path, to and fro from the top down, so the light comes in where it went out. It stays in its word, wherever that
-  /// stands now, or begins anew above the first one.
+  /// Join all words that glow into one path, to and fro from the top down, so the light comes in where it went out. It stays in its word,
+  /// wherever that stands now, or begins anew above the first one.
   #[expect(clippy::cast_precision_loss, reason = "the cells of one screen stand far inside of the type")]
   fn joins(&mut self, was: &[Run]) {
     let Light { at, way, .. } = self.light;
@@ -612,11 +615,11 @@ impl Painter {
 
   /// Whether something moves with no word of the widgets.
   pub(crate) fn lives(&self) -> bool {
-    !self.alive.is_empty()
+    self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves))
   }
 
-  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye away from what is read, and it wanders into
-  /// the accent and back. Elsewhere a faint swell rolls over the page.
+  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye away from what is read, and it
+  /// wanders into the accent and back. Elsewhere a faint swell rolls over the page.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
     let (time, Light { at, path, way, drawn }) = (self.time, self.light);
@@ -626,9 +629,19 @@ impl Painter {
     let at = at + speed * SPEED * past;
     self.light = Light { at, path, way, drawn: time };
     let [light, dim, accent] = ["lit", "dim", "accent"].map(|name| self.look(name).ink);
-    let light = mix(light, if accent == 0 { light } else { accent }, 0.28 - 0.28 * (self.time / 11.0 * TAU).cos());
+    let light = mix(light, if accent == 0 { light } else { accent }, 0.28 - 0.28 * (self.time / 11.0 * TAU).cos(), SHADES);
     let turned = SPINNER.get((self.time * 8.0) as usize % SPINNER.len()).copied().unwrap_or(' ');
+    let solid = self.solid.as_ref().zip(self.alive.iter().find(|run| run.kind == SOLID)).map(|(one, run)| {
+      let first = new.get(run.cells.start).map_or(0, |cell| cell.glyph as usize);
+      (one, one.now(time), (run.x.start.wrapping_sub(first % one.wide), run.y.wrapping_sub(first / one.wide)))
+    });
     for run in &mut self.alive {
+      if let Some((_, (solid, _), _)) = solid.as_ref().filter(|_| run.kind == SOLID) {
+        for cell in new.get_mut(run.cells.clone()).unwrap_or_default() {
+          (cell.glyph, cell.style.ink) = solid.get(cell.glyph as usize).copied().unwrap_or((GAP, 0));
+        }
+        continue;
+      }
       let (glows, mut end) = (run.glows(), run.x.start as f64);
       for (cell, (_, bright)) in new.get_mut(run.cells.clone()).unwrap_or_default().iter_mut().zip(&mut run.lit) {
         let middle = end + f64::from(cell.wide) / 2.0;
@@ -641,8 +654,19 @@ impl Painter {
           let (far, place) = (run.left + run.way * (middle - run.x.start as f64) - at, middle);
           let faint = QUIET * (0.5 + 0.5 * ((time / ROUND / 2.0 - place / 24.0 - run.y as f64 / 12.0) * TAU).sin());
           *bright += (faint + (1.0 - faint) * lit(far, speed, (place, time)) - *bright).clamp(-CHANGE * past, CHANGE * past);
-          cell.style.ink = mix(ink, light, *bright);
+          cell.style.ink = mix(ink, light, *bright, SHADES);
         }
+      }
+    }
+    let Some((solid, (_, falls), (left, top))) = solid else { return };
+    for row in &self.rows {
+      let (mut cells, mut x, mut before) = (new.get_mut(row.from..row.to).unwrap_or_default().iter_mut().peekable(), row.x.wrapping_sub(left), GAP);
+      while let Some(cell) = cells.next() {
+        let (sign, next, bare) = (cell.glyph, cells.peek().map_or(GAP, |cell| cell.glyph), |sign: u32| sign == GAP || sign >> 8 == 0x28);
+        if cell.style.paper == 0 {
+          solid.lights(&falls, (x, row.y.wrapping_sub(top)), cell, sign == GAP && bare(before) && bare(next));
+        }
+        (x, before) = (x.wrapping_add(cell.wide.into()), sign);
       }
     }
   }
@@ -655,7 +679,7 @@ impl Painter {
     self.moves(&mut new);
     let name = self.named(self.over);
     if !still(name) {
-      for cell in new.iter_mut().filter(|cell| cell.on == self.over) {
+      for cell in new.iter_mut().filter(|cell| cell.on == self.over && cell.style.marks & SOLID == 0) {
         cell.style = match cell.glyph {
           BAR if name == "bar" => Style { ink: accent, ..cell.style },
           // the ink of a cell of an image is the number of that image
@@ -743,6 +767,12 @@ impl<'a> Frame<'_, 'a> {
       "b" => self.block(node.at(2), inner, None),
       "f" => self.feed(node, inner, high),
       "e" => self.edit(node, opts, inner),
+      "s" => {
+        let solid = Solid::shown(self.painter.solid.take(), node, |word| self.painter.look(word).ink);
+        let (wide, high, style) = (solid.wide, solid.high, Style { marks: SOLID | ASIDE, ..Style::default() });
+        self.painter.solid = Some(solid);
+        self.all((0..high).map(|y| self.all((0..wide).map(|x| Cell { glyph: u32::try_from(y * wide + x).unwrap_or(0), style, ..empty() }))))
+      }
       "o" => {
         let lines = self.block(node.at(2), opts.get("w").size().clamp(1, inner), None);
         self.floats.push((opts.get("x").size(), opts.get("y").size(), lines));
@@ -869,7 +899,7 @@ impl<'a> Frame<'_, 'a> {
     rows
   }
 
-  /// One widget under the other. A feed and each one that grows share what the others leave. When not all fit, the tallest gives rows first, never the one with the caret.
+  /// Widgets in a column. A feed and each that grows share what the others leave. The tallest gives rows first, never the one with the caret.
   fn column(&mut self, nodes: &'a [Tree<'a>], wide: usize, high: Option<usize>) -> Rows<'a> {
     let grows = |node: &Tree<'a>| high.is_some() && (node.at(0).text() == "f" || node.at(1).get("grow").yes());
     let mut made = self.list();
@@ -952,11 +982,11 @@ impl<'a> Frame<'_, 'a> {
     }))
   }
 
-  /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Only the wheel or what a person
-  /// seeks moves rows. At the end they go up alone: what gets shorter there leaves empty rows for what comes next, two at most once it is `calm`, or those
-  /// that he made when he closed something. The end gives way to `clear`, a widget over it. `first` begins at the first row of that widget, or at the end
-  /// where all from there on fits, and `into`, a row and how many it had then, as far into it: a page left at another size. What is `far` stands below the
-  /// screen, and is only measured. `top` hides so many rows from the first.
+  /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Only the wheel
+  /// or what a person seeks moves rows. At the end they go up alone: what gets shorter there leaves empty rows for what comes next, two at
+  /// most once it is `calm`, or those that he made when he closed something. The end gives way to `clear`, a widget over it. `first` begins
+  /// at the first row of that widget, or at the end where all from there on fits, and `into`, a row and how many it had then, as far into
+  /// it: a page left at another size. What is `far` stands below the screen, and is only measured. `top` hides so many rows from the first.
   fn feed(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
     let opts = node.at(1);
     let (skip, high) = (opts.get("skip").size(), high.unwrap_or(usize::MAX / 4));

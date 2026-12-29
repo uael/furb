@@ -2,7 +2,7 @@
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
+  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
   status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
@@ -94,7 +94,7 @@ def row(*x, **o):
 INSET = {"left": 2, "inset": 2}
 BARE = {**INSET, "edge": "none"}
 def box(x, title=None, edge="round", style="", pad=0, **o):
-  """A frame: edge is round, bar, level or none, and pad the air inside all but the first. The rows of a level one with pad=1 go from edge to edge."""
+  """A frame: edge is round, bar, level or none, and pad the air inside all but the first. Rows of a level one with pad=1 reach both edges."""
   framed = lambda **more: ["b", {**o, **more}, *nodes([x])]
   if me.parts: return framed(edge=edge, ink=style, title=pieces(title))
   side = lambda sign, on="": [[sign, style + on + " aside"]]  # ▕ touches the plate, where ┃ lets the page show between
@@ -144,7 +144,7 @@ def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" 
 def hasty(q):
   """Whether a press or a key of now was meant for what stood there before this question came."""
   said = bool(state("draft").text)
-  at, _ = had = came.setdefault(q.key, [me.now * (not me.parts or me.now > me.began + 5), said])  # in an app nothing stood before the first page of a window
+  at, _ = had = came.setdefault(q.key, [me.now * (not me.parts or me.now > me.began + 5), said])  # an app had nothing before its first page
   had[1] = had[1] and said
   return me.now - at < 0.7
 def has_keys(q): return q.talk.id == view.id or q.key == choice.up
@@ -187,7 +187,7 @@ def could_answer(q):
 def own_words(q, n, on_=False):
   said, look_ = ("Your own answer", "bold") if on_ else ("Answer with your draft", "accent") if could_answer(q) else ("Type your own answer", "faint")
   return text((said, look_), lead=numbered(n, on_), fill="mark" if on_ else "fill", on=f"ownwords {q.key}") if q.form.get("free") else None
-def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why nobody can undo what he takes here
+def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why for good
 def for_itself(a): return a.kind == "run" and not a.did and bool(re.fullmatch(r"await kits\[.*\]\(.*\)", a.code.strip()))  # what a kit runs for itself, by a verb that only its own files name
 def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middle(), grow=True, **o) if x else column(grow=True)
 def feed(items, skip=0, **o):
@@ -511,7 +511,7 @@ def takes_kit(name, code, settings):
   for each in [p for p in beside_it.values() if p.kit == name]: each.end(); del beside_it[each.name]
   load(name, code, settings=settings)
 def takes_kits():
-  """Bring each kit that is on, one that an agent made for itself in its session alone. One whose code cut a step waits for other code, or until he turned it off and on."""
+  """Bring each kit that is on, that of an agent in its session alone. One whose code cut a step waits for other code or for off and on."""
   was, me.kits = me.kits, {name: each for (name, of), each in all_kits.items() if of in ("", view.id)}
   for name, each in {**dict.fromkeys(was, {}), **me.kits}.items():
     code = (me.newer and loaded.get(name, [""])[0] or each.get("window", "")) if each.get("on") and me.now >= me.bare else ""  # once a newer furb is here a kit stays: what comes can call what only that one has
@@ -534,7 +534,7 @@ def guarded(kit, name, f, *x):
 
 beside_it = {}  # the programs that run beside the window, by name
 class Program:
-  """A program of a kit on his machine, kits/<kit>/<file>. heard(line) gets each JSON that it writes, and heard(None) its end, with the reason in .why."""
+  """A program of a kit on his machine, kits/<kit>/<file>. heard(line) gets each JSON of it, and heard(None) its end, the reason in .why."""
   why, ends = "", False
   def __init__(self, file, heard, *words):
     kit = heard.__globals__["__name__"]
@@ -585,13 +585,13 @@ def keeps_state():
   """Say what the view keeps to the daemon. While the link is cut the newest word on it waits alone."""
   me.dirty, me.saved = False, me.now
   if not me.linked: [sent.pop(k) for k, s in [*sent.items()] if s.line.get("name") == f"window.{view.id}"]
-  if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = json.loads(json.dumps(kept_now())); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk before furb has it, or the window after a kill says the older one over it
+  if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = json.loads(json.dumps(kept_now())); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk first, or the window after a kill says the older one over it
 def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": now_})  # window.rs has it until the daemon does, for a step that is cut, and never an older one
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
 def waits():
   """What has no answer stands on this disk too, with what he writes over a cut link: the window after a kill says it again by its keys."""
   those = [s.line for s in sent.values() if s.line["do"] in ("say", "ask", "answer", "run", "note") and not s.got]
-  if me.linked and all(line["do"] == "note" for line in those): those = [line for line in those if line in (me.waits or ())]  # what stands there goes once furb has it
+  if me.linked and all(line["do"] == "note" for line in those): those = [line for line in those if line in (me.waits or ())]  # kept till then
   if me.waits not in (None, those): me.waits = those; out[:] = [["waits", those, None], *[o for o in out if o[0] != "waits"]]  # in front of what goes to furb, and the last one alone
 def is_off(command=""):
   """What the screen says while kits of the window are off. With a command only when one of them has it."""
@@ -759,7 +759,7 @@ keys = state("keys", on="", back=0)  # the view with the keys, else his input. b
 dialogs = state("dialogs")  # what he wrote into a field of a list and did not send
 folds = state("folds")  # each thing of the page that he opened or closed, by its key
 choice = state("choice", of="", at=0, marks=[], by=None, up="")  # up: the question to which he turned. Where he stands in it, -2 for his own words, what he marked, and his draft of before
-shuts = []  # what he opened and esc closes, the last one first: (its name, how). `side ..` stands beside the talk, and `row ..` goes as he sends or leaves the session
+shuts = []  # what esc closes, the last one first: (its name, how). `side ..` is beside the talk, `row ..` goes as he sends or leaves
 def shuts_rows(): shuts[:] = [each for each in shuts if each[0][:4] != "row "]
 def opens(name, shut=None):
   """He opened this, or with no way to shut it he closed it."""
@@ -1118,7 +1118,7 @@ class Talk:
     if a := self.acts.get(s.by):
       self.again(a, 0)
       s.key = show("key", a, s.text) or s.key; a.said.append(s.key)
-      if not state("place").key: me.laid.pop(s.key, None)  # the last frame may have had its first line alone, and by that height the page would end where it ends
+      if not state("place").key: me.laid.pop(s.key, None)  # the last frame may have its first line alone, and the page would end there
       if a.kind == "run": s.to = s.to.replace("@people", "")
     self.log.append(s)
   def goes(self, a, r):
@@ -1245,7 +1245,7 @@ def run(code, to=None, then=None, says="", **values):
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):
-  """What the daemon answers to a line that reads, or None before the first answer. While it shows it is asked again so many seconds after that, so a slow one rests too."""
+  """What the daemon answers to a line that reads, or None before that. While it shows it is asked again so many seconds after each answer."""
   had = seen.setdefault(json.dumps([do_, view.id, words_]), {"at": -99, "took": 0, "of": words_.get("kit"), "got": None, "way": False, "why": ""})
   had["every"] = min(every, had["every"]) if had.get("used") == me.now else every
   had["used"] = me.now
@@ -1357,7 +1357,7 @@ def on_card():
   return show("on card") or []
 
 def still(f):
-  """Work something out once until a word comes or something asks for a frame. Nothing that calls given() or look() takes it: only a drawn one asks again."""
+  """Work something out once until a word comes or a frame is asked for. Not for what calls given() or look(): only a drawn one asks again."""
   got = types.SimpleNamespace(at=None, of=None)
   @functools.wraps(f)
   def gives():
@@ -1397,7 +1397,7 @@ def settled():
     rows.append(each)
   at = next((n for n, each in enumerate(rows) if is_a("reply", each)), len(rows))
   return rows[:at], [*map(key_of, rows[:at])], rows[at:]
-def last_rows(): return [x for each in settled()[2] for x in (show("spread", each) if isinstance(each, Act) else [each])]  # with each word that came since
+def last_rows(): return [x for each in settled()[2] for x in (show("spread", each) if isinstance(each, Act) else [each])]  # as it is now
 def page(): return [*settled()[0], *last_rows()]
 def in_row(row_): return row_ if isinstance(row_, list) else [row_]
 def key_of(each): return in_row(each)[0].key
@@ -1542,7 +1542,7 @@ def receive(kind, *x):
     case ["laid", those, skip, rows, hits, room]:
       if not me.laid or bool(skip) != bool(me.skip): me.drawn = -1.0  # its bar and foot are wrong, so the next one shows at once
       me.laid.update(those); me.skip, me.rows, me.hits, me.room = skip, rows, hits, room
-    case ["paper", color]: me.paper = color
+    case ["paper", color]: me.paper = me.ground = color
     case ["focused", value]: me.focused = bool(value)
     case ["note", said]: notice(said, "bad", 30)
     case ["release" | "releases", *_]: me.releases = True
