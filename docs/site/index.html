@@ -23,9 +23,10 @@
 </header>
 <main>
 <h1>One reply reads, edits and tests your code</h1>
-<p class="lead">This coding agent fixed a flaky test in 29 seconds: <b class="bad">22 of 50</b> runs failed before, <b class="good">0 of 50</b> after.</p>
-<div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button><a href="start.html#run-it-in-a-container">In a container</a></div>
-<p class="small"><b>furb runs commands without asking.</b> A container keeps it to one folder. For Macs with Apple silicon, Linux and WSL 2.</p>
+<p class="lead">This coding agent fixed a flaky test in 29 seconds and four replies: <b class="bad">22 of 50</b> runs failed before, <b class="good">0 of 50</b> after.</p>
+<div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button><a href="start.html#run-it-in-a-container">Try in a container</a></div>
+<p class="small"><b>furb runs commands without asking.</b> In a container it sees only one folder. For Macs with Apple silicon, Linux and WSL 2.</p>
+<template class="box"><code>docker run --rm -it -u "$(id -u)" -e HOME=/tmp -v "$PWD":/work -w /work buildpack-deps:scm sh -c 'curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh &amp;&amp; ~/.local/bin/furb'</code><p>Run this in a clone of your project. furb can change that folder and use the network, and it can't read your other files. It needs Docker, and your sign-in is gone when you leave. <a href="start.html#run-it-in-a-container">Or keep the container</a></p></template>
 
 <section class="task">
 <fieldset class="faces">
@@ -54,7 +55,7 @@
 <li class="wide" data-at="0.69"><code># Percentages first, then fixed amounts: the same total whatever order they were entered in.</code></li>
 <li data-at="0.76" data-run="4.57" data-done="4.6"><code>cart = await read("shop/cart.py")</code><span class="got">22 lines</span></li>
 <li class="wide" data-at="0.83" data-run="4.6" data-done="4.76"><code>await write(cart.replace(</code><span class="got">cart.py <b class="good">+2</b> <b class="bad">-1</b></span></li>
-<li class="only" data-at="0.83" data-run="4.6" data-done="4.76"><code>await write(cart.replace(...))</code><span class="got">cart.py <b class="good">+2</b> <b class="bad">-1</b></span></li>
+<li class="only" data-at="0.83" data-run="4.6" data-done="4.76"><code>await write(cart.replace(...))</code><span class="got">cart.py <b class="good">+2</b> <b class="bad">-1</b><br><b class="bad">- for coupon in self.coupons:</b><br><b class="good">+ for coupon in sorted(self.coupons, ...</b></span></li>
 <li class="wide" data-at="0.91"><code>    "        for coupon in self.coupons:\n",</code></li>
 <li class="wide" data-at="1.24"><code>    "        # ...\n        for coupon in sorted(self.coupons, key=lambda c: not c.endswith(\"%\")):\n"))</code></li>
 <li data-at="1.32" data-run="4.76" data-done="4.79"><code>test = await read("tests/test_cart.py")</code><span class="got">12 lines</span></li>

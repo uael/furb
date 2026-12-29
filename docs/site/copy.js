@@ -19,3 +19,10 @@ if (find) find.oninput = () => {
   document.getElementById("none").hidden = any
 }
 for (const line of document.querySelectorAll(".install code")) line.innerHTML = line.innerHTML.replace("releases/", "<wbr>releases/")  // where a phone breaks it. In the page itself it stays a line that a program can run
+const box = document.querySelector(".box"), swap = document.querySelector(".install a")
+if (box) swap.onclick = it => {  // the line for a container takes the place of the other one, and back
+  it.preventDefault()
+  const bar = swap.parentElement, now = [bar.querySelector("code"), bar.nextElementSibling]
+  now.forEach((one, n) => [one.innerHTML, box.content.children[n].innerHTML] = [box.content.children[n].innerHTML, one.innerHTML])
+  swap.textContent = bar.classList.toggle("boxed") ? "On my machine" : "Try in a container"
+}
