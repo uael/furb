@@ -1,5 +1,5 @@
 """The kernel of a window: it takes the events of one moment in one step, and gives what the person does and the tree of widgets."""
-import _furb, ast, base64, collections, difflib, functools, gc, importlib.machinery, importlib.util, itertools, json, re, sys, time, traceback, types
+import _furb, gc, importlib.machinery, importlib.util, json, sys, types
 
 class Library:
   """The import of a module that the image does not hold."""

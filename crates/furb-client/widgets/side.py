@@ -64,7 +64,7 @@ def awaited(t):
   """The call for whose end it waits, when this window has its rows: one that goes before one that is paused."""
   held_ = {*t.state.get("held", ())} if t else ()
   return min((b for b in running(t) if shown(b) and b.kind not in ("reply", "run")), key=lambda b: (bool(held_ & {b.name, b.by}), b.row), default=None) if t else None
-def dry_in(t): return next((a for a in running(t) if a.kind == "reply" and a.wrote is None and (a.runs or {}).get("stuck")), None)
+def dry_in(t): return next((a for a in running(t) if a.kind == "reply" and a.wrote is None and a.runs.get("stuck")), None)
 TURN = "as many agents work as the settings allow"  # they wait for one another, and each goes on by itself
 def held_since(s): return next((r["since"] for r in s.get("runs", ()) if r.get("stuck")), s.get("last", 0))  # an end beside it moves `last`
 def held_back(s):

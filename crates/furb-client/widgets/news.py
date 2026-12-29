@@ -32,7 +32,7 @@ def hidden_lines():
   n = sum(me.laid.get(k, 4) - 1 for k in keys[at + 1:])
   for k in keys[at::-1] if place.key in keys else ():
     if left_ <= 0: break
-    n, left_ = n + (left_ if left_ < (high_ := me.laid.get(k, 4)) else high_ - 1), left_ - high_
+    n, left_ = n + min(left_, (high_ := me.laid.get(k, 4)) - 1), left_ - high_
   return n
 def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: work that ended above them since is none that he missed
 def ahead():
@@ -74,11 +74,11 @@ def new_ones():
     news.start = key_of(those[0])
     if starts(those) != news.past and (news.opens or (not looks() or place.key) and starts(those) != place.met): news.line = news.start
   return those
-def first_row(rows):
+def first_row(keys):
   """The row with which the page begins: where he goes, and of words taller than the screen the first."""
   looked()
   those = new_ones()
-  if news.first and news.first in map(key_of, rows): return news.first
+  if news.first in keys: return news.first
   if place.key or not those: return ""
   if news.opens: return "" if lacks() else news.start  # too much came to begin where it begins
   return next((key_of(each) for each in those if says_it(each) and each.key != news.past and (speaks(each) or me.laid.get(key_of(each), 1 << 30) > me.room)), "")

@@ -303,16 +303,11 @@ class Context(Page):
     """Down by so many rows, to the last one at most, where it stays while more text comes in."""
     if rows: self.low = rows >= 1 << 20  # of an empty page too
     if not getattr(self, "shown", None): return
-    last, high = len(self.shown) - 1, lambda n: self.tall(n) or tall(self.shown[n][1](), me.width)  # one that no frame showed is measured
+    last, high = len(self.shown) - 1, lambda n, _=0: self.tall(n) or tall(self.shown[n][1](), me.width)  # one that no frame showed is measured
     if self.low: self.at, self.hid, rows = last, high(last), 0
     if rows <= -1 << 20: self.at = self.hid = rows = 0
-    self.hid += rows
-    under, n = -self.hid, self.at
-    while n <= last and under < me.room - 1: under += high(n); n += 1
-    if under < me.room - 1: self.hid -= me.room - 1 - under
-    while self.hid < 0 and self.at: self.at -= 1; self.hid += high(self.at)
-    self.hid = max(0, self.hid)
-    while self.at < last and self.hid >= high(self.at): self.hid -= high(self.at); self.at += 1
+    self.at, hid = walks(self.at, self.hid + rows, last, high, me.room - 1)
+    self.hid = max(0, hid)
   def opens(self, kind=None, part=None):
     """Another part of it, from its first row on."""
     if part is not None and self.part is None: self.came = self.kind, self.sought, self.at, self.hid

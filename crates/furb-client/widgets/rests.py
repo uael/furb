@@ -22,9 +22,7 @@ def unheard():
 draws("esc twice")(lambda below: None)  # what a kit does at a second esc while nothing runs, as (what it does, f)
 def comes_twice():
   """Esc with nothing to take back and nothing that runs: a second one does what a kit offers there."""
-  if draft.text or not (offered := show("esc twice")): return
-  if hand.twice > me.now: hand.twice = 0.0; return offered[1]()
-  hand.twice = me.now + 2
+  if not draft.text and (offered := show("esc twice")) and twice_so("esc", offered[0]): offered[1]()
 
 def is_used():
   """Whether he would see that the window begins anew: he was here half a minute ago, or something open would go with it."""

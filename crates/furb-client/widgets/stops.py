@@ -5,8 +5,8 @@ def stalled():
   if not fault and not cannot(s): return None
   why, at = (fault["says"], fault["at"]) if fault else (s.get("why") or "furb failed", held_since(s))
   key_, parts_, halted = f"{view.id} stops {at:.0f}", reasons(why), s.get("does") == "halted"
-  tries = [{"label": "Try again", "value": "again"}] * (("press", "again") in doors and not halted)
   way = lambda label, value, said="": {"label": label, "value": value, "said": said}
+  tries = [way("Try again", "again")] * (("press", "again") in doors and not halted)
   if fault or halted:
     title = "No agent can go on" if fault else "This session can't go on"
     raw_, all_ = fault and fault.get("why"), [way("Restart furb", "restart", "takes a few seconds"), *tries]

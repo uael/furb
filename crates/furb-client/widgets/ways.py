@@ -54,16 +54,12 @@ def leaps(key_, on=""):
 def lit_row(key_, node):
   """The row to which he leapt, with the thing in it, or else its first words, on the ground of what is chosen."""
   if key_ != leapt.key or not before(leapt.until): return node
-  lit_, done = lit_first(node, leapt.on)
-  return lit_ if done else lit_first(node)[0]
-def lit_first(node, on=""):
-  if not isinstance(node, list): return node, False
-  kind, how, inside, *more = node
-  if kind == "t": return ([kind, {**how, "fill": "mark"}, inside, *more], True) if (how.get("on") == on if on else letters(inside).strip()) else (node, False)
-  if kind == "b": made_, done = lit_first(inside, on); return [kind, how, made_, *more], done
-  if kind not in ("c", "r"): return node, False
-  made_, done = [], False
-  for each in inside:
-    if not done: each, done = lit_first(each, on)
-    made_.append(each)
-  return [kind, how, made_, *more], done
+  return leapt.on and lit_first(node, lambda how, _: how.get("on") == leapt.on) or lit_first(node, lambda _, said: letters(said).strip()) or node
+def lit_first(node, fits):
+  """A node with its first paragraph that fits lit, or None."""
+  match node:
+    case ["t", how, said] if fits(how, said): return ["t", {**how, "fill": "mark"}, said]
+    case ["b", how, inside] if made_ := lit_first(inside, fits): return ["b", how, made_]
+    case ["c" | "r" as kind, how, those]:
+      for n, each in enumerate(those):
+        if made_ := lit_first(each, fits): return [kind, how, [*those[:n], made_, *those[n + 1:]]]

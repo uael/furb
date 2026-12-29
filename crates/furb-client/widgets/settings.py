@@ -39,12 +39,13 @@ def read_as(sort, said):
     if not (got := re.fullmatch(rf"(-?\d+(?:\.\d+)?)\s*({units})?", said.lower())): raise ValueError("enter a time, such as 30 seconds, 10 minutes or 2 hours" if sort == "seconds" else "enter a number, such as 20 or 250k")
     n = float(got[1]) * ({"k": 1000, "m": 1_000_000} if sort == "number" else {word_[0]: of for word_, of in UNITS.items()}).get((got[2] or " ")[0], 1)
     return int(n) if n == int(n) else n
-  if sort == "yes or no": return said.lower() in ("yes", "true", "on")
   if sort == "secret" and said[:1] == "{": return json.loads(re.sub(r"(\w+)\s*=", r'"\1":', said))  # where it stands, as { env = "NAME" }
   return said
 def one_of(k):
   return k["type"].removeprefix("list of ").removesuffix("s") if k["type"] != "list" else "text"
-def is_list(k): return k["type"][:4] == "list" or k["type"] == "table"
+def is_list(sort): return sort == "table" or sort[:4] == "list"
+def setting_(name): return next((k for k in settings_() if k["key"] == name), None)
+def facts_in(k): return f"{k['key']}   {k['type']}, default {in_words(k, k['default'])}"
 def drafted(k): return form.drafts.get(k["key"], k["value"])
 def copied(value, f):
   now_ = json.loads(json.dumps(value))
@@ -67,6 +68,7 @@ class Values(Sheet):
     parts = [(head_, sorted(those, key=far)) for head_, those in parts if those]
     return [i for head_, those in sorted(parts, key=lambda part: far(part[1][0])) for i in head_ + those]
   def asks_for(self, said, k, sort, value, then):
+    if sort == "yes or no": return then(not value)
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
     self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
@@ -87,19 +89,18 @@ class Config(Values):
       said = "not saved" if waits_ else str(len(value)) if value and one_of(k) == "table" else next((w for n in range(len(those_), 0, -1) if len(w := some_of(those_, n)) < room_ or n < 2), in_words(k, value))
       ways_ = k["type"].split(" or ")
       app_ = {} if not me.parts or not ways_[1:] else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)}
-      says_ = f"{k['about']}\n{k['key']}   {k['type']}, default {in_words(k, k['default'])}" if self.deep else k["about"].partition(". ")[0]
+      says_ = f"{k['about']}\n{facts_in(k)}" if self.deep else k["about"].partition(". ")[0]
       made.append(item(k["key"], [cell(short(name, wide - 1), wide, "fills"), (ended_(said, room_) * (not app_), "warn" if waits_ else "accent" if k.get("file") else "")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
     return made
   def told(self, k):
     file, wide = k.get("file"), within() - 6
-    return column(text((k["about"] if self.deep else short(k["about"], 4 * wide - 16), "dim"), left=2), None if self.field or not self.deep else text((f"{k['key']}   {k['type']}, default {in_words(k, k['default'])}", "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
+    return column(text((k["about"] if self.deep else short(k["about"], 4 * wide - 16), "dim"), left=2), None if self.field or not self.deep else text((facts_in(k), "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
   def does(self, k, name):
     those = k["type"].split(" or ")
     turns = lambda by: sets(k, those[(those.index(k["value"]) + by) % len(those)])
-    return [("enter", "change" if not is_list(k) else "open" if drafted(k) else "add one", lambda: self.changes(k, name)), *[("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts), *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (k["value"] in those[:-1] + those[1:])]
+    return [("enter", "change" if not is_list(k["type"]) else "open" if drafted(k) else "add one", lambda: self.changes(k, name)), *[("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts), *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (k["value"] in those[:-1] + those[1:])]
   def changes(self, k, name):
-    if k["type"] == "yes or no": sets(k, not k["value"])
-    elif is_list(k):
+    if is_list(k["type"]):
       form.of, form.path = k["key"], []
       show_view("Form")
       if not drafted(k): one("Form").adds()
@@ -107,7 +108,7 @@ class Config(Values):
 @press("sets")
 def _(to):
   name, _, value = to.partition(" ")
-  sets(next(k for k in settings_() if k["key"] == name), value)
+  sets(setting_(name), value)
 @command
 def config_(words_: "setting" = ""):
   """Change a setting, or see what each one does."""
@@ -118,7 +119,7 @@ form = state("form", of="", path=[], drafts={})  # the list that he sees, the wa
 class Form(Values):
   """A list or a table, a row for each value. What has parts in its parts waits here until he saves it."""
   hint = "Search its parts"
-  def k(self): return next((k for k in settings_() if k["key"] == form.of), None)
+  def k(self): return setting_(form.of)
   def whole(self): return form.drafts.get(form.of, (self.k() or {}).get("value"))
   def part(self, of=None):
     of = self.whole() if of is None else of
@@ -134,10 +135,9 @@ class Form(Values):
     if form.path or form.of in form.drafts or "tables" in k["type"]: form.drafts = {**form.drafts, form.of: value}
     else: sets(k, value)
   def does(self, those, n, sort, value):
-    """What the keys do with one value."""
     def puts(f, at): self.changes(f); self.at = str(at)
     many_ = isinstance(those, list) and len(those) > 1
-    return [("enter", "open" if sort[:4] == "list" or sort[:5] == "table" else "change", lambda: self.takes_up(n, value, sort)), ("delete", "remove", lambda: puts(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n), n and n - 1 if many_ else None)), *[("alt+up", "move up", lambda: puts(lambda v: v.insert(n - 1, v.pop(n)), n - 1))] * bool(many_ and n)]
+    return [("enter", "open" if is_list(sort) else "change", lambda: self.takes_up(n, value, sort)), ("delete", "remove", lambda: puts(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n), n and n - 1 if many_ else None)), *[("alt+up", "move up", lambda: puts(lambda v: v.insert(n - 1, v.pop(n)), n - 1))] * bool(many_ and n)]
   def holds_at(self, n, value): self.changes(lambda v: v.__setitem__(n, value))
   def rows(self):
     if not self.k(): return []
@@ -150,10 +150,9 @@ class Form(Values):
       made.append(item(str(n), [cell(name, wide, "fills"), (ended_(in_words({"type": sort}, value), within() - 8 - wide), "" if value is not None else "faint")], "", self.does(part_, n, sort, value), said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
-    if sort[:5] == "table" or sort[:4] == "list":
+    if is_list(sort):
       if value is None: self.holds_at(n, [] if sort[:4] == "list" else {})
       form.path, self.at, self.sought = [*form.path, n], "", ""
-    elif sort == "yes or no": self.holds_at(n, not value)
     else: self.at = str(n); self.asks_for(str(n + 1 if isinstance(n, int) else n), {}, sort, value, lambda got: self.holds_at(n, got))
   def adds(self):
     self.at = "+"
@@ -182,15 +181,15 @@ class Kits(Values):
   hint, on_, more_ = "Search kits by name or by what they do", 0, 0
   def counts(self): return [(f"{self.on_} on", "dim"), (f"   {self.more_} to install" * bool(self.more_), "faint")]
   def rows(self):
-    those, failed, far = {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken"), show("strangers") or ()
-    stands_ = {name: "off" if not (those[name]["value"] if name in those else me.kits[name]["on"]) else "failed" if name in failed else "on" for name in sorted({*those, *me.kits}, key=lambda name: (name in far, title_of(name).lower()))}
+    those, failed, far = {name: {"key": f"kits.{name}.on", "value": kit["on"]} for name, kit in me.kits.items()} | {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken"), show("strangers") or ()
+    stands_ = {name: "off" if not those[name]["value"] else "failed" if name in failed else "on" for name in sorted(those, key=lambda name: (name in far, title_of(name).lower()))}
     self.on_, made = [*stands_.values()].count("on"), []
     wide = min(max(map(len, map(title_of, stands_)), default=0), 12, (within() - 4) // 2 - 2) + 2
     for group in ("failed", "on", "off"):
       if group in stands_.values(): made.append(item("", (group.capitalize(), "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
         if now_ != group: continue
-        k = those.get(name) or {"key": f"kits.{name}.on", "type": "yes or no", "value": now_ != "off"}
+        k = those[name]
         about = failed[name] if now_ == "failed" else (me.kits.get(name) or {}).get("about") or k.get("about", "")
         right, does, from_ = show("kit", self, name) or ("", [], None)
         made.append(self.kit_row(name, title_of(name), about, wide, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim", right,

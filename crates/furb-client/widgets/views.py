@@ -27,13 +27,13 @@ def groups_(those):
   had, ids = me.notes.get("groups") or {}, [s["id"] for s in those]
   puts = lambda said: note("groups", {k: v for k, v in {**(me.notes.get("groups") or {}), **dict.fromkeys(ids, said.strip())}.items() if v})
   asks_at(those[0]["id"], f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), puts, text=had.get(ids[0], ""))
+def pauses(those, held_): [goes_on_with(s) if held_ else run("pause()", s["id"]) for s in those if held_ or does(s) != "paused"]
 def acts_on(s, chosen=()):
-  """What he can do with a session, or with all that he chose."""
   those = [*chosen] or [s]
   open_, some = [each for each in those if each["does"] != "ended"], f" {len(those)}" * (len(those) > 1)
   held_ = does(s) == "paused"
   return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s))] * (not some),
-    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: [goes_on_with(each) if held_ else run("pause()", each["id"]) for each in open_]), ("ctrl+e", "archive" + some, lambda: archives(open_))] * bool(open_),
+    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: pauses(open_, held_)), ("ctrl+e", "archive" + some, lambda: archives(open_))] * bool(open_),
     ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: pins_(those)), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
 @menu("goes", "near")
 def _(name):
@@ -41,12 +41,11 @@ def _(name):
   return [*[(what, f) for _, what, f in acts_on(s)], ("new session there", lambda: begins_in(top_of(s)))]
 @menu("project")
 def _(key_):
-  """What he does with all sessions of a project at once."""
   heads = places().get(key_) or []
   those = [each for s in heads for each in (s, *(k for k, _ in below_of(s)))]
   held_ = all(does(s) == "paused" for s in those)
   return heads and [(project_name(heads[0]) if key_ == heads[0]["project"] else key_, None), ("new session there", lambda: begins_in(top_of(heads[0]))),
-    ("go on with all" if held_ else "pause all", lambda: [goes_on_with(s) if held_ else run("pause()", s["id"]) for s in those if held_ or does(s) != "paused"]), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
+    ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
 def top_of(s): return str(s.get("top") or s["folder"])
 def every_session():
   those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
@@ -203,16 +202,17 @@ class Finds(Sheet):
     if self.sought != was: self.at = ""
 class Model(Finds):
   """The models by who serves them, the one in use first."""
-  title, empty, over, hint, levels = "Change the model", "Looking for models", True, "Type to filter", {}
+  title, empty, over, hint, levels, now = "Change the model", "Looking for models", True, "Type to filter", {}, ("", "")
   those = ()  # the sessions for which he chooses, or none for the one in view
-  def level(self, m, now=None):
-    now_, level = now or model_now()
-    return self.levels.get(m["name"], level if m["name"] == now_ or level in m["efforts"] else "")
+  def level(self, m):
+    name, level = self.now
+    return self.levels.get(m["name"], level if m["name"] == name or level in m["efforts"] else "")
   def steps(self, m, by):
     those = ["", *m["efforts"]]
     self.levels = {**self.levels, m["name"]: those[max(0, min(those.index(self.level(m)) + by, len(those) - 1))]}
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
+    self.now = now
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
     those = [*those, *({**a, "efforts": [], "window": 0} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": [], "window": 0})  # one that he wrote by hand
@@ -232,34 +232,34 @@ class Model(Finds):
         group = of_(m)
         shared = () if me.parts else set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
-      if me.parts: made.append(self.in_app(m, now)); continue
+      if me.parts: made.append(self.in_app(m)); continue
       lit, name = m["name"] == at, m["name"].removeprefix(f"{(group or '').lower()}/")
-      bar_ = self.bar(m, lit, now, room_ - len(name) - 2)
+      bar_ = self.bar(m, lit, room_ - len(name) - 2)
       wide = broad if len(name) + 2 <= broad else min(len(name) + 2, room_ - measured(bar_) - 2)
       told_ = ", ".join(facts_ := [f for f in facts_of(m) if f not in shared])
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 4
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_ + " per million tokens at list price" * ("$" in told_)))
+      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)))
     return made + ways_ * (not self.sought.strip())
-  def in_app(self, m, now):
+  def in_app(self, m):
     """Its row in an app, with room for its whole name: its effort is a menu, what makes it ready a button."""
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m))
-    ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each or "default", "", f"model {m['name']} {each}"] for each in ("", *m["efforts"])], "picked": self.level(m, now) or "default"} if m["efforts"] else {}
-    return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == now[0]), "accent")], "", self.does(m, now), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
-  def bar(self, m, lit, now, room_):
+    ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each or "default", "", f"model {m['name']} {each}"] for each in ("", *m["efforts"])], "picked": self.level(m) or "default"} if m["efforts"] else {}
+    return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == self.now[0]), "accent")], "", self.does(m), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
+  def bar(self, m, lit, room_):
     """How much a model can think: while it is lit each level is a button."""
     if m.get("why") or not m["efforts"]: return []
-    has = self.level(m, now)
+    has = self.level(m)
     if not lit: return [("  " + (has or "default" * (m["name"] in self.levels) or "effort"), "dim", f"level {m['name']} {has or 'default'}")]
     pad = " " * (me.width >= 80)
     those = whole_ = [(f"{pad}{each} ", "bold tab" if each == (has or "default") else "", f"level {m['name']} {each}") for each in ("default", *m["efforts"])]
     while len(those) > 3 and measured(those) + 4 * (those != whole_) > room_:  # those near the lit one stay
       those = those[:-1] if 2 * next((k for k, each in enumerate(those) if each[1]), 0) < len(those) else those[1:]
     return [("… ", "faint")] * (those[0] != whole_[0]) + those + [("… ", "faint")] * (those[-1] != whole_[-1])
-  def does(self, m, now=None):
+  def does(self, m):
     if m.get("why"): return [("enter", f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
-    whole_ = "/".join(filter(None, (m["name"], self.level(m, now))))
+    whole_ = "/".join(filter(None, (m["name"], self.level(m))))
     takes = lambda *new_: takes_model(m["name"], self.level(m), self.those, *new_)
     return [("enter", f"use {short(whole_, 30)}", takes), *[("left right", "effort", lambda: self.steps(m, 1)), ("left", "", lambda: self.steps(m, -1)), ("right", "", lambda: self.steps(m, 1))] * bool(m["efforts"]),
       ("ctrl+s", "also for new sessions", lambda: takes(True))]

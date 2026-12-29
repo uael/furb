@@ -560,28 +560,27 @@ fn told<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
 }
 
 #[cfg(test)]
-#[expect(clippy::indexing_slicing, reason = "a test ends at the first thing that is not so")]
 mod tests {
   use super::*;
   use furb_client::face::{Row, Signs};
+  use std::ops::Range;
 
-  /// What a terminal gets for each of these pages of one row, one after the other. Each part of a page is a text with its style.
-  fn written(pages: &[&[(&str, Style)]]) -> Vec<String> {
-    let (mut screen, signs) = (Shown::default(), Signs::new());
-    pages.iter().map(|parts| {
-      let cells: Vec<Cell> = parts.iter().flat_map(|(text, style)| text.chars().map(|sign| Cell { glyph: sign.into(), style: *style, on: 0, wide: 1 })).collect();
-      let (wide, rows) = (cells.len(), [Row { x: 0, y: 0, from: 0, to: cells.len() }]);
-      screen.changes(&Page { cells: &cells, rows: &rows, wide, high: 1, rolls: (0..0, 0..0, 0), signs: &signs });
-      screen.out.clone()
-    }).collect()
+  /// What a terminal gets for a page of these cells.
+  fn page(screen: &mut Shown, cells: &[Cell], wide: usize, rolls: (Range<usize>, Range<usize>, isize), signs: &Signs) -> String {
+    let rows: Vec<_> = (0..cells.len() / wide).map(|y| Row { x: 0, y, from: y * wide, to: y * wide + wide }).collect();
+    screen.changes(&Page { cells, rows: &rows, wide, high: rows.len(), rolls, signs });
+    screen.out.clone()
   }
 
   /// A ground that is left `OPEN` was painted black.
   #[test]
   fn a_page_writes_only_what_changed_and_the_ink_alone_where_no_more_did() {
     let ink = |ink: u32| Style { ink: 0x0100_0000 | ink, paper: 0x0120_2020, marks: BOLD };
-    let open = Style { paper: OPEN, ..Style::default() };
-    let said = written(&[&[("one two", open)], &[("one six", open)], &[("one six", open)], &[("one ", open), ("s", ink(1)), ("i", ink(2)), ("x", ink(3))]]);
+    let (open, mut screen) = (Style { paper: OPEN, ..Style::default() }, Shown::default());
+    let said = [&[("one two", open)][..], &[("one six", open)], &[("one six", open)], &[("one ", open), ("s", ink(1)), ("i", ink(2)), ("x", ink(3))]].map(|parts| {
+      let cells: Vec<_> = parts.iter().flat_map(|(text, style)| text.chars().map(|sign| Cell { glyph: sign.into(), style: *style, ..BLANK })).collect();
+      page(&mut screen, &cells, 7, (0..0, 0..0, 0), &Signs::new())
+    });
     assert_eq!(said[1..], [
       "\x1b[?2026h\x1b[?25l\x1b[1;5H\x1b[0msix\x1b[0m\x1b[?2026l", "",
       "\x1b[?2026h\x1b[?25l\x1b[1;5H\x1b[0;1;38;2;0;0;1;48;2;32;32;32ms\x1b[38;2;0;0;2mi\x1b[38;2;0;0;3mx\x1b[0m\x1b[?2026l",
@@ -590,12 +589,10 @@ mod tests {
 
   #[test]
   fn a_page_that_rolled_writes_its_new_rows_alone() {
-    let (mut screen, signs) = (Shown { rolls: true, ..Shown::default() }, Signs::new());
+    let mut screen = Shown { rolls: true, ..Shown::default() };
     let mut said = |text: &str, across, by| {
-      let cells: Vec<Cell> = text.chars().map(|sign| Cell { glyph: sign.into(), ..BLANK }).collect();
-      let rows = [0, 1, 2, 3].map(|y| Row { x: 0, y, from: y * 2, to: y * 2 + 2 });
-      screen.changes(&Page { cells: &cells, rows: &rows, wide: 2, high: 4, rolls: (0..3, across, by), signs: &signs });
-      screen.out.clone()
+      let cells: Vec<_> = text.chars().map(|sign| Cell { glyph: sign.into(), ..BLANK }).collect();
+      page(&mut screen, &cells, 2, (0..3, across, by), &Signs::new())
     };
     said("a1b2c3d4", 0..1, 0);
     let ends = "\x1b[0m\x1b[?2026l";
@@ -615,36 +612,36 @@ mod tests {
   fn both_cells_of_a_joined_sign_are_free_before_it_is_drawn() {
     let (umbrella, mut screen) = ("\u{2602}\u{fe0f}", Shown::default());
     let signs = Signs::from_iter([umbrella.into()]);
-    let mut step = |cells: &[Cell]| {
-      screen.changes(&Page { cells, rows: &[Row { x: 0, y: 0, from: 0, to: cells.len() }], wide: 2, high: 1, rolls: (0..0, 0..0, 0), signs: &signs });
-      screen.out.clone()
-    };
-    let cell = |glyph, wide| Cell { glyph, style: Style::default(), on: 0, wide };
-    step(&[cell('a'.into(), 1), cell('b'.into(), 1)]);
-    assert!(step(&[cell(CLUSTERS, 2)]).contains(&format!("\x1b[2X{umbrella}")));
+    let cell = |glyph, wide| Cell { glyph, wide, ..BLANK };
+    page(&mut screen, &[cell('a'.into(), 1), cell('b'.into(), 1)], 2, (0..0, 0..0, 0), &signs);
+    let rows = [Row { x: 0, y: 0, from: 0, to: 1 }];
+    screen.changes(&Page { cells: &[cell(CLUSTERS, 2)], rows: &rows, wide: 2, high: 1, rolls: (0..0, 0..0, 0), signs: &signs });
+    assert!(screen.out.contains(&format!("\x1b[2X{umbrella}")));
   }
 
-  fn all(mut bytes: &'static [u8]) -> (Vec<Input<'static>>, usize) {
-    let (mut got, arena) = (Vec::new(), Box::leak(Box::new(Bump::new())));
-    while let Some((input, size)) = next(bytes, arena) {
-      got.push(input);
-      bytes = &bytes[size..];
-    }
-    (got, bytes.len())
+  /// The inputs in these bytes at that moment.
+  fn read(rest: &mut Rest, bytes: &[u8], now: f64) -> String {
+    rest.read(bytes, now, &Bump::new()).into_iter().flat_map(|one| [one.what, " ", one.text, ";"]).collect()
   }
 
   #[test]
-  fn each_key_has_its_name_and_a_half_one_waits() {
-    let bytes = "hé\r\x1b[13;2u\x1bOM\x1b[1;3D\x1bb\x03\x1b[99;5u\x1b[Z\x7f\x1bOP\x1b[3~\x1b[27u\x1b[57414u\x1b[57404u\x1b[57410u\x1b[1;".as_bytes();
-    let names = ["enter", "shift+enter", "shift+enter", "alt+left", "alt+b", "ctrl+c", "ctrl+c", "shift+tab", "backspace", "f1", "delete", "esc", "enter"];
-    let want: Vec<Input> = [input("type", "hé")].into_iter().chain(names.map(|name| input("key", name))).chain(["5", "/"].map(|sign| input("type", sign))).collect();
-    assert_eq!(all(bytes), (want, 4));
+  fn each_key_has_its_name_and_what_the_terminal_says_is_read() {
+    for (bytes, want) in [
+      ("hé\r\x1b[13;2u\x1bOM\x1b[1;3D\x1bb\x03\x1b[99;5u\x1b[Z", "type hé;key enter;key shift+enter;key shift+enter;key alt+left;key alt+b;key ctrl+c;key ctrl+c;key shift+tab;"),
+      ("\x7f\x1bOP\x1b[3~\x1b[27u\x1b[57414u\x1b[57404u\x1b[57410u", "key backspace;key f1;key delete;key esc;key enter;type 5;type /;"),
+      // one that goes up is no second press
+      ("\x1b[32;1:3u\x1b[97;65:3u\x1b[99;5:3u\x1b[1;1:3D\x1b[3;1:3~\x1b[32;1:2u\x1b[57441;2:3u", "release space;release a;release ctrl+c;release left;release delete;type  ;"),
+      ("\x1b]11;rgb:1e1e/2020/ffff\x1b\\\x1b]7501;?:states=idle,blocked\x07\x1bP>|kitty(0.41.1)\x1b\\\x1bP>|WezTerm 2024\x1b\\", "paper #1e20ff;reports ;draws ;"),
+      ("\x1b[?3u\x1b[?1u\x1b[?0u\x1b[>83;40900;0c\x1b[>1;10;0c", "releases ;few \x1b[?1000l;"),
+    ] {
+      assert_eq!(read(&mut Rest::default(), bytes.as_bytes(), 1.0), want);
+    }
   }
 
   /// Alt with ] on a terminal that sends an escape for it, or a byte that is no UTF-8 before enter, left the keyboard dead until the window was killed.
   #[test]
   fn what_never_gets_its_end_holds_no_key_for_long() {
-    let (arena, mut rest) = (Bump::new(), Rest::default());
+    let mut rest = Rest::default();
     for (now, bytes, want) in [
       // something else woke the window in the middle of a key
       (1.0, &b"\x1b"[..], ""), (1.01, b"", ""), (1.02, b"[A", "key up;"),
@@ -654,24 +651,7 @@ mod tests {
       (7.0, b"\x1b[200~one\r\x1b[A\x03", ""), (30.0, b"two\x1b[20", ""), (40.0, b"", ""), (41.0, b"1~x", "paste one\r\x1b[A\x03two;type x;"),
       (50.0, b"\x1b[200~one\rtwo", ""), (80.5, b"", "paste one\rtwo;"), (81.0, b"x", "type x;"),
     ] {
-      let got: String = rest.read(bytes, now, &arena).into_iter().flat_map(|one| [one.what, " ", one.text, ";"]).collect();
-      assert_eq!(got, want, "at {now}");
+      assert_eq!(read(&mut rest, bytes, now), want, "at {now}");
     }
-  }
-
-  #[test]
-  fn a_key_that_goes_up_is_no_second_press() {
-    let up = |name| input("release", name);
-    let bytes = b"\x1b[32;1:3u\x1b[97;65:3u\x1b[99;5:3u\x1b[1;1:3D\x1b[3;1:3~\x1b[32;1:2u\x1b[57441;2:3u";
-    let want = [up("space"), up("a"), up("ctrl+c"), up("left"), up("delete"), input("type", " "), Input::default()];
-    assert_eq!(all(bytes), (want.into(), 0));
-  }
-
-  #[test]
-  fn what_the_terminal_says_is_read() {
-    let got = all(b"\x1b]11;rgb:1e1e/2020/ffff\x1b\\\x1b]7501;?:states=idle,blocked\x07\x1bP>|kitty(0.41.1)\x1b\\\x1bP>|WezTerm 2024\x1b\\");
-    assert_eq!(got.0, [input("paper", "#1e20ff"), input("reports", ""), input("draws", ""), input("", "")]);
-    assert_eq!(all(b"\x1b[?3u\x1b[?1u\x1b[?0u"), (vec![input("releases", ""), input("", ""), input("", "")], 0));
-    assert_eq!(all(b"\x1b[>83;40900;0c\x1b[>1;10;0c").0, [input("few", "\x1b[?1000l"), input("", "")]);
   }
 }
