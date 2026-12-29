@@ -52,7 +52,7 @@ def leaps(key_, on=""):
   view.ahead.clear()
   news.first, leapt.key, leapt.on, leapt.until = key_, key_, on, me.now + 4
 def lit_row(key_, node):
-  """The row to which he leapt, with the thing in it, or else its first words, on the ground of what is chosen."""
+  """The row to which he leapt, its thing or else its first words, on the ground of what is chosen."""
   if key_ != leapt.key or not before(leapt.until): return node
   return leapt.on and lit_first(node, lambda how, _: how.get("on") == leapt.on) or lit_first(node, lambda _, said: letters(said).strip()) or node
 def lit_first(node, fits):

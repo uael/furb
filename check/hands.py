@@ -305,11 +305,11 @@ def three_keys(hand):
   h = hand(wide=70, high=55); h.begin("reply"); h.asks("Which one?", "Postgres", "SQLite", free=True); h.rest()
   for said in ("", "neither of them"): h.types(said); assert "answer" in h.foot and not re.search("stop|palette", h.foot)
 
-@law((Parts, 'plate(column(*told_), "fill", soft=False)', "column(*told_)"), (Parts, 'column("", told_) if told_ and not middle_ else ', ""), (Parts, "middle_, told_ = both_, None", "pass"), (Input, '" " * bool(draft.text[:draft.caret][-1:].strip()) + ', ""), (Input, 'r" +(?=[^\\s#]|$)" if draft.python else ', ""))
+@law((Parts, "plate(column(*told_), soft=False)", "column(*told_)"), (Parts, 'column("", told_) if told_ and not middle_ else ', ""), (Parts, "middle_, told_ = both_, None", "pass"), (Input, '" " * bool(draft.text[:draft.caret][-1:].strip()) + ', ""), (Input, 'r" +(?=[^\\s#]|$)" if draft.python else ', ""))
 def for_whom(hand):
   """A press on whom his words go to lists the others first, and keeps what he wrote. With nobody else it says so, and writes nothing. A decorator names nobody."""
   h = hand(); h.gives["paths"] = ["src/", "a.py"]; h.says("Hi"); h.clicks("others"); assert not h.draft
-  assert re.search(r'"lift": true.{0,150}"fill": "fill".{0,300}no other session', json.dumps(h.tree))
+  assert re.search(r'"lift": true.{0,150}"fill": "quiet".{0,300}no other session', json.dumps(h.tree))
   assert "no other session" in json.dumps(h.feed.get("clear")); h.sends("/sessions"); assert 0 < h.page.find("no other session") < h.page.find("esc ×")
   h.key("esc")
   h.stands("judge"); h.knows(); h.types("look at it"); h.clicks("others")
@@ -797,7 +797,7 @@ CLEARS = "clear()"
 @law((Window, 'getattr(o, "sign", "") == "anew"', "0"), (Window, "asks_(o) or ", ""), (Context, "if past_of() == int(row_): return shows_older(0)", "pass"))
 def begins_anew(hand):
   """After /clear a new talk stands at once, but for what runs on. One step back leads to the old one, and esc, a word or the step forward to now."""
-  h = hand(wide=150, high=50); h.says("Blue it is", "@ada"); old = h.replies('say("Old")'); h.ends(old)
+  h = hand(wide=150, high=50); h.says("Blue", "@ada"); old = h.replies("x"); h.ends(old)
   one = h.replies("make()"); run = h.begin("run", CLEARS, "@ada", ""); h.ends(run); h.shows("make", no=["Blue", "/clear"])
   h.says("Green it is"); h.ends(one); h.shows("Green", "Done", no=["Blue"])
   h.key("back"); h.sees("Blue", no=["Green"])
@@ -1157,7 +1157,7 @@ def says_what_is_new(hand):
   """The side leaves out a session alone, an empty past and the only account. The foot leaves out a program with no row. The heads count what else works."""
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": []}]; h.done(h.begin("run", "tell('x')", "@ada")); h.sees("What should we", no=["Done"])
   h.key("ctrl+b"); h.sees("Usage"); h.key("ctrl+b"); h.furb.me.notes["side"] = False; h.rest(); h.key("ctrl+b"); h.sees("Usage"); h.key("ctrl+b"); h.stands("b"); h.knows(1); h.sees("Sessions", no=["Context", "in use"])
-  h.stands("b", does="works"); h.state(does="works", used=1000); h.knows(1); h.sees("Sessions  1 working")
+  h.stands("b", does="works"); h.knows(1); h.sees("Sessions  1 working")
   hand().sees("What should we", "Context", no=["Sessions"]); h = hand(used=0); h.says("Go"); assert h.furb.me.width < h.furb.me.wide
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": [["week", 0.5, 0]]}]; h.rest(); h.sees("What should we", "Accounts")
 

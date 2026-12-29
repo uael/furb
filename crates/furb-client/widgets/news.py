@@ -34,7 +34,7 @@ def hidden_lines():
     if left_ <= 0: break
     n, left_ = n + min(left_, (high_ := me.laid.get(k, 4)) - 1), left_ - high_
   return n
-def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: work that ended above them since is none that he missed
+def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: he missed no work that ended above them
 def ahead():
   """What he has not seen, its rows without the air at its begin, and whether it begins 1 below what he sees or -1 above it."""
   those = unseen()
@@ -103,7 +103,7 @@ def asked_above():
   first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))
   those = keys[at:first_:-1]
   topped.said = said if said and (said is topped.said and not {*those} <= me.laid.keys() or any(tall_ >= place.skip + me.room for tall_ in itertools.accumulate(me.laid.get(k, 4) for k in those))) else None
-  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, edge="bar", style="you" if is_his(said) else "dim", on=f"asked_above {said.key}") if topped.said else ""
+  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, **edged("you" if is_his(said) else "dim"), on=f"asked_above {said.key}") if topped.said else ""
 press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
   """The question with which the page ends."""

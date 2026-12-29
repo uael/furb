@@ -44,8 +44,8 @@ Shades of grey carry the screen, and one violet is its accent. Other hues are ra
 | none, `bold` | what he reads | one bold thing in a row at most |
 | `dim` | what goes with it | an agent, a count, a tip |
 | `faint` | what he may miss | a time, a hint, a line number. Never the only place of what he must know |
-| `accent`, `live` | here and now | what works and its ground, the chosen row, the bar of the input, which turns `warn` while a question has the keys. The name furb has it too, and nothing else |
-| `you` | he himself | the bar and the name of his messages |
+| `accent`, `live` | here and now | what works and its ground, the chosen row, the bar of the input, which turns `warn` while a question has the keys and goes with the setting `edge`. The name furb has it too, and nothing else |
+| `you` | he himself | the bar and the name of his messages: the accent, or what a theme gives |
 | `warn` | it waits for him | an open question, a limit |
 | `bad` | it failed and needs him | `✗`, a refusal |
 | `fill`, `quiet` | a plate of a person, a plate of work | a message, a program |
@@ -55,7 +55,7 @@ Shades of grey carry the screen, and one violet is its accent. Other hues are ra
 - **One hue, one meaning, on the whole screen.**
 - **No green.** What is done asks for nothing, so it is a `dim` sign. An added line is a cool blue green beside the red of a removed one.
 - **No bright white for a page of text.** Body text is one step softer than what is chosen or under the pointer.
-- Code has inks of its own inside its block, for words, calls, texts and numbers: clear and never washed out, and none louder than the accent. They count as one group, and none is green. Each language has them, and the opened output of a command keeps the parts that its program colored, in these inks. The bar of the context has one too, each kind quieter than the accent.
+- Code has inks of its own inside its block, for words, calls, texts and numbers: clear and never washed out, and none louder than the accent. They count as one group, and none is green. Each language has them, and the opened output of a command keeps the parts that its program colored, in these inks. The bar of the context is grey until it opens, and then each kind has one too, quieter than the accent.
 - Red is for what failed and needs him. A command that ended with 1 while the work goes on says so in `dim`, and no sign of success stands over it.
 - A sign or a word says each state too. Look at the screen in grey: when you cannot tell what matters, its weights are wrong.
 - Write a name of `theme()` and no color of your own, so that a person can change all of them, on dark and on light paper. The paper is that of his terminal: outside of its plates the page paints no ground, so a translucent one shows through. Two grounds that touch differ by one step at most. One look, judged on dark paper first. A list of themes is for the kit `theme` alone. Text has a contrast of 4.5 to 1, `faint` of 3, which `seen_on` in `crates/furb-client/widgets/widgets.py` sees to.

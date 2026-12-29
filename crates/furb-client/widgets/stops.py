@@ -46,5 +46,5 @@ class Stops(View):
       asks_ = [s["id"] for s in those if s["does"] == "works"]  # what failed in furb itself no other model mends
       rows.append(trouble([*names_, " can't go on" if stuck_ else f" go{'es' * (not those[1:])} on at {clock(those[0]['until'])}"], why * (view.id not in [s["id"] for s in those]), "stuck",  # else the talk has it
         f"since {clock(min(max(s['since'], s['last']) for s in those))}" * stuck_, [("another model" + " for all" * bool(asks_[1:]), f"mends {' '.join(asks_)}")] * bool(asks_), lead=None if stuck_ else "  "))
-    return column(*rows, text((f"{many(len(all_) - 3, 'more cause')}", "dim", "view sessions"), lead="  ") if all_[3:] else None)
+    return column(plate(column(*rows, text((f"{many(len(all_) - 3, 'more cause')}", "dim", "view sessions"), lead="  ") if all_[3:] else None), soft=False), *[""] * (me.height >= 24))
 press("mends", tip="click to choose another model for them. They switch at once")(lambda ids: show_view("Model", those=ids.split(), title=f"Another model for {many(len(ids.split()), 'session')}"))

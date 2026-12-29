@@ -1,6 +1,6 @@
 def settings_(on=False):
   """Each setting as it is now. The folder of a kit stands here only where a file names it."""
-  return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] != "sidebar" or not me.parts)]  # an app has the side of its system
+  return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
   """In the largest unit that holds them whole, a minute as 60 seconds."""
@@ -72,7 +72,7 @@ class Values(Sheet):
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
     self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
-USUAL = "model", "sidebar", "motion", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead"  # what people change most
+USUAL = "model", "sidebar", "motion", "edge", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead"  # what people change most
 class Config(Values):
   title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", 4, False
   def rows(self):

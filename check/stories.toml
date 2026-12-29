@@ -5805,7 +5805,7 @@ see ValueError: no door
 see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see it had no end after 10 seconds'''
-sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
+sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right, and by another his words have no edge. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
 model say((chr(10) * 2).join(["Each price stays"] + [f"Row {n}" for n in range(60)]))
 open 150x45
 send Look at it
@@ -5851,7 +5851,10 @@ window 2
 see Sessions ⌃B kid
 kill window
 open 140x45
-see Sessions ⌃B kid'''
+see Sessions ⌃B kid
+see ▕
+set edge false
+gone ▕'''
 groups = '''client window 5 | /kits says how many are on, a kit that he turns moves to the other group at once and he with it, in each window, and one with a fault stands above them with the reason
 kit bad It fails
 kit bad/window.py 1/0\n

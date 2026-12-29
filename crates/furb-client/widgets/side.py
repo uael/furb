@@ -1,5 +1,4 @@
 aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the session for which it was turned last. files: each file has a row, from file on
-TINTS = "you", "keyword", "call", "rose", "number", "good"
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and me.notes.get("side") is not False and not aside.none else 0
@@ -129,9 +128,9 @@ draws("session", "elsewhere", "model")(lambda below, *x: [])  # kits put theirs 
 
 # The list of them.
 
-draws("logo")(lambda below, top: None)  # a kit that has the logo of a project gives it here, in two columns
+draws("logo")(lambda below, top: None)  # a kit gives the logo of a project here, in two columns
 def mark_of(title, top=""):
-  return show("logo", top) or ("▪ ", TINTS[sum(n * ord(c) for n, c in enumerate(title, 1)) % len(TINTS)])
+  return show("logo", top) or ("▪ ", "faint")
 def pointed():
   """The session under the pointer. The end of its row stays for a moment, so that he gets there."""
   word_, _, id = me.rests.partition(" ")
@@ -266,7 +265,7 @@ def _(below, wide):
   aside.file = max(0, min(aside.file, len(paths) - fit)) if aside.files else 0
   under = len(paths) - aside.file - fit
   head = text(("Changed", "bold"), (f"  {many(len(paths), 'file')}", "dim"), *[icon(" open" if aside.files else " folded")] * long_, right=[(*said, "changes") for said in counts(*map(sum, zip(*files_.values())))], cut=True, on="changed" if long_ else "changes")
-  rows = [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path]))), lit=True), right=counts(*files_[path]), cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + fit]]
+  rows = [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path])))), right=[(said_, "dim") for said_, _ in counts(*files_[path])], cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + fit]]
   return column("", head, *rows, text(icon("more") if under else ("↑ ", "faint aside"), (f"{under or aside.file} more", "faint"), on="changed") if under or aside.file else None)
 def opens_changed(path):
   """Open a file at the first line that its newest write changed. A long text comes whole for that."""
@@ -322,7 +321,7 @@ def _(below, wide):
     if not most: return [says]
     share, hour = most[1], opens_(most)
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
-    return text(*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], line), w=line), text(*ends_(most, hour), end="right", grow=True)
+    return text(*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "dim")], line), w=line), text(*ends_(most, hour), end="right", grow=True)
   return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used" * any(most for _, most, _ in those), "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(most, says), on=f"account {name}") for name, most, says in those], "")
 @draws("side")
 def _(below):

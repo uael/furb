@@ -5,7 +5,7 @@ OPTIONS = re.compile(r"""(?<=["')\d])(?:, (?:ok|show)=(?:\([^()\n]*\)|\w+(?:\([^
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
 def fault_in(a):
-  """The fault that ended a program, as its line, reason and failed call, or None. A stop is none, nor his own words in place of a choice."""
+  """The fault that ended a program, as its line, reason and failed call, or None, as for a stop or his own words in place of a choice."""
   if not a.fault or a.halted or (by := ended_by(a)) and by.halted or any(b.kind == "ask" and told(b.value).split("\n")[-1] == a.fault["why"] for b in a.acts): return None
   return a.fault.get("line") or next((b.line for b in reversed(a.acts) if b.fails), 0), because_of(by) if by else REFUSED.sub("", a.fault["why"]), by
 REFUSED = re.compile(r"\A(furb\.)?Refused: |[.:] It wrote:$")
@@ -108,9 +108,9 @@ def changed_by(b):
   if len(now_) + len(was) > 400_000: return [text(("too long to show here: click its name to open the file", "faint"))]
   return drawn_change(was, now_, b.what.rpartition(".")[2]) or [text(("no changes", "faint"))]
 
-# The 16 colors with a name become inks of furb, which can be read on each paper. Any other one is plain.
+# The 16 named colors become inks of furb, readable on each paper. Any other is plain.
 
-HUES = "faint", "bad", "good", "warn", "you", "keyword", "call", ""  # for black, red, green, yellow, blue, magenta, cyan and white
+HUES = "faint", "bad", "good", "warn", "call", "keyword", "string", ""  # for black, red, green, yellow, blue, magenta, cyan and white
 def turned(hue, bold, codes):
   """The look after one sign of a program, None for that of the text around it. Grounds and lines are left out."""
   while codes:
@@ -700,7 +700,7 @@ def commanded(below, a):
   said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z", "", plain(a.printed).strip()) if stopped(a) else plain(a.printed).strip(), a.key)
   if bad: body += ["", trouble(*whys(bad[1]), acts=[("send again", f"orders {line}")] * (line[:1] == "/") + [("edit", f"writes {'/run ' * (line[:1] != '/')}{line}")])] * (mine or not a.did); out_ = None
   else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE) if said else None
-  return column("", plate(column(head, *body), "fill", edge="bar", style="you" if mine else "dim"), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
+  return column("", plate(column(head, *body), "fill", **edged("you" if mine else "dim")), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
 
 # What the second button offers on a thing: its name first, then each act.
 

@@ -13,8 +13,8 @@ def seen_on(color, paper, least):
 @draws("inks")
 def inks(below, dark):
   """What each look is mixed from, to be read on the paper. A kit can give others."""
-  return dict(ink="#e8e8f4", accent="#a78bfa", you="#6cc7ff", good="#5eead4", bad="#ff6f91", warn="#fbbf5a", keyword="#c4a5ff", string="#93e6c8", number="#ffb48f", call="#8fbcff", rose="#f7a1c8", link="#8ecbff") if dark else \
-    dict(ink="#1c1a2c", accent="#6d3fdc", you="#0a6fae", good="#0a7a6c", bad="#c81e4f", warn="#8f5b00", keyword="#7a3fc6", string="#0c7159", number="#a94a12", call="#2a5cc9", rose="#ab3576", link="#1767a6")
+  return dict(ink="#e8e8f4", accent="#a78bfa", you="#a78bfa", good="#6fd0bd", bad="#f47c95", warn="#eab968", keyword="#b6a6e6", string="#9fcfbf", number="#dcb59c", call="#9dbbe6", rose="#d8a9c2", link="#8ecbff") if dark else \
+    dict(ink="#1c1a2c", accent="#6d3fdc", you="#6d3fdc", good="#0a7a6c", bad="#c81e4f", warn="#8f5b00", keyword="#7a3fc6", string="#0c7159", number="#a94a12", call="#2a5cc9", rose="#ab3576", link="#1767a6")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
   """The words that name a look, each color made for the paper of this terminal."""
@@ -28,7 +28,7 @@ def looks_on(paper, inks_):
   return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.9), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#f4efff" if dark else "#180a38",
     "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
     "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": tint("accent", 0.13),
-    "float": "on:" + mix(paper, ink, 0.14 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": f"mono {hues['string']} on:" + mix(paper, ink, 0.08), "link": hues["link"] + " under"}
+    "float": "on:" + mix(paper, ink, 0.14 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": f"mono {ink} on:" + mix(paper, ink, 0.1), "link": hues["link"] + " under"}
 
 @draws("theme")
 def theme(below):
@@ -90,7 +90,7 @@ def screen(below):
   over_ = {v: node for v in those if not v.room and not v.floats for node in drawn_(v)}
   if not view.talk.come: sight.low = draft.born
   if not middle_ and is_first(): return opening([*over_.values()], told_, floats)
-  far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
+  far, told_ = behind if middle_ else lambda node: node, column(plate(column(*told_), soft=False), *air) if told_ else None  # a list over the talk leaves it in its place, half as bright
   sight.over = column("", told_) if told_ and not middle_ else None
   if middle_ and told_ and tall(paged(both_ := column(told_, "", middle_)), me.width) < me.height - len(air): middle_, told_ = both_, None  # above the list, where it hides none of its rows
   told_ = paged(told_, lift=True) if told_ else None
@@ -115,7 +115,7 @@ def vivid(color):
   parts = [int(color[n:n + 2], 16) for n in (1, 3, 5)]; least = min(parts) * 0.6
   return "#" + "".join(f"{round((one - least) * max(parts) / (max(parts) - least or 1)):02x}" for one in parts)
 def logo(rows):
-  """The logo in the colors of the theme: it turns once, then a light travels through it. Without motion, and where nobody looks, it rests."""
+  """The logo: it turns once, then a light travels through it. Without motion, and where nobody looks, it rests."""
   dark, (across, down) = luma(me.paper) < 0.18, me.cell or (5, 11)
   inks_ = show("inks", dark)
   accent, ring = inks_["accent"], mix(inks_["ink"], inks_["accent"], 0.2)
@@ -222,7 +222,7 @@ def drawn_row(one):
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget with empty rows far from the screen, since each key lays out the whole page. low and high count from its end. What was never laid out is named in all its levels, so one page learns their heights."""
+  """A tall widget with empty rows far from the screen. low and high count from its end. What was never laid out is named in all its levels, so one page learns their heights."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
@@ -322,7 +322,7 @@ def lets_go_of(*_):
   for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda key_: seen[key_].get("used", 0))[:-200]: del seen[key_]
 
 def walks(at, skip, last, high, room):
-  """The row that stands at the edge of the screen, `skip` rows on from the one at `at`, and how much of it is past that edge. The rest fills the room up to the `last` one. high: of a row that nothing measured it gives None, or a guess."""
+  """The row at the edge of the screen, `skip` rows on from the one at `at`, and how much of it is past that edge. The rest fills the room up to the `last` one. high: None or a guess for a row that nothing measured."""
   while at < last and (tall_ := high(at)) is not None and skip >= tall_: skip -= tall_; at += 1
   rest_ = 0
   for n in range(at, last + 1):
@@ -477,7 +477,7 @@ def talk(below, s):
     beside_ = None if head else right
     if s.plain and said[:1] != "/": body = column(*[text(*(row_ or [""]), role="code", right=None if n else beside_) for n, row_ in enumerate(by_line(python(said)))])
     else: body = text((said, "bold"), right=beside_) if s.plain else text(*inline(said), right=beside_) if "\n" not in said and "[" not in said else markdown(said) if head else hour_beside(said, right)
-    return column("", plate(column(text(*head, right=right, cut=True) if head else None, dressed(body, things, s.key), more_), "fill", edge="bar", style="you" if mine else "dim"))
+    return column("", plate(column(text(*head, right=right, cut=True) if head else None, dressed(body, things, s.key), more_), "fill", **edged("you" if mine else "dim")))
   if not own or s.to and s.to[:1] != "@":  # what agents say to each other is one row, and a press opens it
     open_ = folds.get(f"more {s.key}")
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]

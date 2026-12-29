@@ -3,7 +3,7 @@ KINDS = {  # each kind of what the model reads, in its order, with its ink and w
   "Tools": ("rose", "what the model can call, from furb and its kits"),
   "Skills": ("keyword", "how to do one kind of work, from its files"),
   "Memory files": ("ember", "AGENTS.md and files like it"),
-  "Messages": ("you", "your messages, its replies, and summaries of earlier contexts"),
+  "Messages": ("call", "your messages, its replies, and summaries of earlier contexts"),
   "Results": ("good", "the output of its programs"),
   "Files": ("warn", "the files that it read and changed"),
 }
@@ -137,7 +137,8 @@ def most_():
 def context_bar(wide, of=None):
   all_, most = of or filling()[1], most_()
   if not most: return [("━" * wide, "line")]  # a share of what nobody knows would be a guess
-  signs = [(sign, look_) for said, look_ in bar([(n, (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most) for sign in said]
+  hue = "" if reads.open or one("Context").stands() else full(sum(all_.values()) / most) or "dim"  # hues need names beside them
+  signs = [(sign, look_) for said, look_ in bar([(n, hue or (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most) for sign in said]
   if wide >= 20 and 0 < (at := compacts_at()) < most: signs[int(wide * at / most)] = "┿", "dim"
   return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda each: each[1])]
 def paid_by():

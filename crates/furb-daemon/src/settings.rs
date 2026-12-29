@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLike, value};
 
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
-const OWN: [(&str, &str, &str, &str, &str, &str); 11] = [
+const OWN: [(&str, &str, &str, &str, &str, &str); 12] = [
   ("model", "Model", "model", "\"\"", "{}", "The model for new sessions, with its effort, such as opus/high. If you set none, furb takes the one that Codex or a similar program uses here"),
   ("names", "Model aliases", "table", "{}", "{}", "Short names for models, such as cheap = \"haiku\". Of a list, furb takes the first model that is available"),
   ("agents.most", "Agents working at the same time", "number", "0", "{\"0\": \"no limit\"}", "Any more wait for their turn. 0 means no limit"),
@@ -20,6 +20,7 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 11] = [
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The session list then shows how long it has gone without one"),
   ("motion", "Motion", "yes or no", "true", "{}", "Moving lights and spinners show what is working. Without them nothing in the window moves by itself"),
   ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "The side it takes in a wide window"),
+  ("edge", "Edge beside your words", "yes or no", "true", "{}", "A colored line beside your messages and the input"),
 ];
 
 /// Each setting that there is, with its default: those of furb, and those that the `kit.toml` of a kit names.

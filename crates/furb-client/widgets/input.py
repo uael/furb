@@ -49,7 +49,7 @@ def _(told):
     if other_["turn"] <= draft.turn: return
     if me.notes[at] is there: return dict.update(draft, other_)  # else what he wrote here with no link is not told yet, and stays
   if other_["text"] and (not draft.text or (other_.get("born") or 0) > max(draft.born, me.touched)): was = {**draft}; dict.update(draft, other_); return was["text"] and keeps_too(draft, was)
-  keeps_too(draft, other_)  # it is no change of his here: a window that said it would put its own draft over the newer one
+  keeps_too(draft, other_)  # no change of his here: a window that said it would put its draft over the newer one
   if draft.text and (other_.get("born") or 0) < draft.born: keeps_state()  # the newer says both, or a kill leaves only what was told last
 def keeps_too(mine, was):
   """Keep the other draft one key up from mine, but when mine begins with it."""
@@ -57,7 +57,7 @@ def keeps_too(mine, was):
   if not mine["text"].startswith(said_): dict.__setitem__(mine, "beside", said_)
 @on("open")
 def _(_):
-  """With no link the draft of each window waits as a line, and only the last one stands in the end: so it gets the others too."""
+  """With no link the draft of each window waits as a line, of which the last one alone stands: it gets the others too."""
   had = {}
   for line in on_way("note"):
     if line["name"][:7] != "window.": continue
@@ -73,7 +73,7 @@ def change(lo, hi, new=""):
   edits_to(draft.text[:lo] + new + draft.text[hi:], lo + len(new))
   hand.pick, hand.shut = -1, ""
   keeps_notices(lambda n: n[3] != "order" or an_order(draft.text) and n[0] == why_not(whole().strip()))  # said while it lacks that
-edited = {}  # of each session the drafts before this one, those that he took back, and by how many letters the last edit went
+edited = {}  # by session: the drafts before this one, those that he took back, and the letters of the last edit
 def edits_to(text_, caret):
   """Give the draft another text. Letters that come or go one by one are one edit for super+z."""
   was, by = edited.setdefault(view.id, [[], [], 0]), len(text_) - len(draft.text)
@@ -313,7 +313,7 @@ NO_LEVELS = "This model has no levels to choose from"
 HOW = {"rests": "idle", "opens": "working", "works": "working", "asks": "asks you", "waits": "waiting", "paused": "paused", "halted": "can't go on", "ended": "ended"}
 @on("given", "held")
 def _(name, said=None):
-  """An enter or tab before the names counts once they come, with each key behind it. After ten seconds, an esc or a press it only says so."""
+  """An enter or tab before the names counts once they come, with each key behind it. After ten seconds, an esc or a press it says so."""
   if me.late is None: return
   (since_, *keys_), v = me.late, holder()
   v.seen = None
@@ -735,7 +735,7 @@ def typed(below):
     which = ", ".join(labelled(those[n]) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if 0 <= n < len(those)) if draft.text and does_ == "answer" else ""
     under = text(("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint"), right=quiet(), cut=True)
   else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
-  return column(plate(column(edit(shown_, here_ if keys.on != "Search" else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if q else "accent", on="tell card" * bool(q)))
+  return column(plate(column(edit(shown_, here_ if keys.on != "Search" else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
   """Who gets what he types. Where not all fit, the account goes first, then the name is cut."""
   (model, level), gap_ = model_now(), 6 if me.width >= 90 else 3
@@ -749,7 +749,7 @@ def goes_out(name, to):
   left_ = room_ - len(model) - 6  # what the name can have
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or left_ >= min(8, len(name)) else []
   return [(" " * gap_, ""), *who_, *[(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_] * (not draft.python)]
-def beside_ways(): return within() - 27  # what the row under the input has beside the two ways to write and their key
+def beside_ways(): return within() - 27  # the row under the input beside the two ways to write
 @press("others", tip="click to pick somebody else")
 def _(_):
   if not callable_(): return notice("There's no other session yet. /new starts one", "dim")

@@ -9,7 +9,7 @@ own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
 
 def keeping(most):
-  """As functools.lru_cache, for what is made of a text. That takes some hundred times its room, so the bound is on the letters."""
+  """As functools.lru_cache, for what is made of a text, which takes some hundred times its room: the bound is on the letters."""
   def wraps(f):
     had, size = {}, 0
     @functools.wraps(f)
@@ -105,7 +105,7 @@ def box(x, title=None, edge="round", style="", pad=0, **o):
   rule = lambda start, said, end: text(*pieces(said), lead=(start, style), right=(end, style), rest=("─", style), cut=True)
   return column(rule("╭─", title, "╮"), ["b", {"before": side("│ "), "after": side(" │")}, *nodes([x])], rule("╰─", None, "╯"), **o)
 def aired(x, fill, **o):
-  """A box on a paper of its own, with half a row of it above and below, and a whole one beside a bar: no line is half a row high."""
+  """A box on its own paper, with half a row of it above and below, a whole one beside a bar: no line is half a row high."""
   if me.parts: return box(x, fill=fill, **o)
   ink = (fill[3:] if fill[:3] == "on:" else fill + "-air") + " aside"
   air = lambda sign: row(*[text((" ", "on:none"), w=1)] * (o.get("edge") == "level"), text(rest=(sign, ink)))
@@ -124,6 +124,7 @@ def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".s
 def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
   return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: its paper begins where that of a box with a bar does
+def edged(ink): return {"style": ink, "edge": "bar" if ink not in ("you", "line") or setting("edge", True) else "level"}  # a setting takes his away
 WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")  # the signs that take two columns
 def measured(cell): return sum(len(p[0]) + len(WIDE.findall(p[0])) for p in cell)  # how wide these pieces stand in one row
 def tall(x, wide):
@@ -194,9 +195,9 @@ def feed(items, skip=0, **o):
   """Named widgets, one under the other, of which the end is seen. skip says how many rows of the end are hidden."""
   return ["f", {**o, "skip": skip}, items]
 ICONS = {n: (glyph, ink) for n, glyph, ink in (one.replace("_", " ").split(":") for one in """failed:✗:bad stopped:■:dim stuck:■:bad warns:!:bold_warn
-  stop:■:faint asks:?:warn paused:‖:warn done:✓:dim todo:□: unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
+  stop:■:faint asks:?:warn paused:‖:dim done:✓:dim todo:□: unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
   unpicked:○:dim folded:▸:faint open:▾:faint rises:▴:accent falls:▾:accent back:←:dim next:→:dim more:↓:faint came:└:faint gave:→:faint
-  swaps:↔:faint drop:✕:faint close:×:dim swatch:■: file:≡:call folder:◧:number agent:◇:keyword person:◉:you star:✶:faint""".split())}
+  swaps:↔:faint drop:✕:faint close:×:dim swatch:■: file:≡:faint folder:◧:faint agent:◇:faint person:◉:faint star:✶:faint""".split())}
 def places_of(so, name):
   """Where his letters stand in a name that they found: side by side, else each, as far back as can be."""
   so, name = so.lower(), name.lower()
@@ -216,7 +217,7 @@ def lettered(name, so, look, folder="dim"):
   return [("".join(name[n] for n, _ in some), ink) for ink, some in itertools.groupby(enumerate(inks), key=lambda one: one[1])]
 def named(name, sort="file", low="", lit=False, sign=True):
   """What has a name: the sign and the ink of its sort, the folders before it dim, and the letters by which he seeks it lit."""
-  return [icon(sort)] * sign + lettered(name, low, ICONS[sort][1] + " bold" * lit)
+  return [icon(sort)] * sign + lettered(name, low, "bold" * lit)
 def icon(name, ink=None):
   """A sign by what it says, as icon("failed"). Its name in the style lets each client draw its own. " open" has its blank before it."""
   glyph, of = ICONS[name.strip()]

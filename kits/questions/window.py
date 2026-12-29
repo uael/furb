@@ -56,7 +56,7 @@ key("pagedown")(lambda: reads(1 << 9) or bool(on_card()) and "preview" in hidden
 press("reads", tip="click to see the others")(lambda _: reads(1 << 9, [*parts][1:]) or reads(-1 << 9, [*parts][1:]))
 @wheel("card", "preview", "answer")
 def _(rows):
-  """What stands under the pointer turns, and where nothing longer does the first that is. No pick changes, and a turn ends with its part."""
+  """What stands under the pointer turns, else the first that is longer than its place. No pick changes, and a turn ends with its part."""
   longer = [name for name in parts if read_to(name, 1)]
   reads(rows, longer[:1] if me.over in ("tell card", "preview question") else longer[-1:])
 def long_(name, node, high, first=0, **o):
@@ -88,7 +88,7 @@ def one_height(those, wide):
   return min((max(1, round(min(down * me.cell[0] * wide / across, down) / me.cell[1])) for across, down in sizes), default=0) if len(sizes) > 1 else 0
 @draws("choices")
 def _(below, q):
-  """Each answer with what speaks for and against it, its weight and, beside them or above, what the one looks like on which he stands."""
+  """Each answer with its reasons, its weight and, beside them or above, what the one looks like on which he stands."""
   those = q.form.get("options") or []
   if not any("weight" in o for o in those): return below()
   mine_, several, final = has_keys(q), q.form["kind"] == "many", q.form.get("final")
