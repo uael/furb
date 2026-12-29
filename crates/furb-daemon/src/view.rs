@@ -16,11 +16,18 @@ pub(crate) fn cut(text: &str, end: bool, left: &mut u64, most: usize) -> String 
   if end { text.get(text.ceil_char_boundary(over)..) } else { text.get(..text.floor_char_boundary(most)) }.unwrap_or_default().to_owned()
 }
 
-fn short(value: &Value, left: &mut u64, most: usize) -> Value {
+/// A value with its texts cut. Once `room` is spent a list ends, and an object keeps its keys, by which a face reads it.
+fn short(value: &Value, left: &mut u64, most: usize, room: &mut usize) -> Value {
+  let has = *room;
+  *room = has.saturating_sub(value.as_str().map_or(8, str::len));
   match value {
-    Value::String(text) => Value::String(cut(text, false, left, most)),
-    Value::Array(all) => all.iter().map(|one| short(one, left, most)).collect(),
-    Value::Object(all) => all.iter().map(|(key, one)| (key.clone(), short(one, left, most))).collect(),
+    Value::String(text) => cut(text, false, left, most.min(has)).into(),
+    Value::Array(all) => {
+      let some: Vec<_> = all.iter().map_while(|one| (*room > 0).then(|| short(one, left, most, room))).collect();
+      all.iter().skip(some.len()).for_each(|one| *left += one.to_string().len() as u64);
+      some.into()
+    }
+    Value::Object(all) => all.iter().map(|(key, one)| (key.clone(), short(one, left, most, room))).collect(),
     _ => value.clone(),
   }
 }
@@ -59,7 +66,7 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
       let words = entry.said.get(1..).unwrap_or_default();
       // The rows that a reply sends are what [`furb_protocol::What::Context`] gives. A reply can make a call `run` too, in any name.
       let words = if kind == "reply" || kind == "run" && !by.is_empty() { words.get(..1).unwrap_or_default() } else { words };
-      Did::Call { name: entry.name(), kind: kind.to_owned(), by: by.clone(), line: entry.line, words: words.iter().map(|word| short(word, &mut left, most)).collect() }
+      Did::Call { name: entry.name(), kind: kind.to_owned(), by: by.clone(), line: entry.line, words: words.iter().map(|word| short(word, &mut left, most, &mut { usize::MAX })).collect() }
     }
   };
   Some(Row { row: entry.row, at: entry.at, cause: entry.cause, key: entry.key.as_deref().and_then(|key| key.split_once(' ')).map_or_default(|(_, key)| key.trim_start().to_owned()), did, left })
@@ -79,18 +86,14 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
     Some("bash") => {
       lines = count(part(1));
       code = value.get(2).and_then(Value::as_i64).and_then(|code| i32::try_from(code).ok());
-      Value::String(cut(part(1), true, left, most / 2))
+      cut(part(1), true, left, most / 2).into()
     }
-    Some("read") => {
-      lines = count(part(1));
-      Value::String(part(0).to_owned())
-    }
-    Some("write") => {
-      (lines, gone) = call.map_or((0, 0), |call| differ(call.text(4), call.text(2)));
-      Value::String(part(0).to_owned())
+    Some(kind @ ("read" | "write")) => {
+      (lines, gone) = if kind == "read" { (count(part(1)), 0) } else { call.map_or((0, 0), |call| differ(call.text(4), call.text(2))) };
+      part(0).into()
     }
     Some("reply") => Value::Null,
-    _ => short(value, left, most),
+    _ => short(value, left, most, &mut { most }),
   };
   let read = if call.is_some_and(|call| call.kind() == "reply") { read(entry.said.get(2)) } else { 0 };
   Did::Ended { who, read, name: entry.text(1).to_owned(), error: cut(entry.text(3), false, left, most), fails, stopped: entry.text(4).to_owned(), value, code, lines, gone }
@@ -107,8 +110,6 @@ fn differ(old: &str, new: &str) -> (u64, u64) {
 /// A page of a log for a face: at most `most` rows before one, down to `until` in any case.
 pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64) -> Result<(Vec<Row>, bool)> {
   log.before(before, most, until, |entry| {
-    let row = row(&entry, false, log)?;
-    let size = entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum();
-    Some((row, size))
+    Some((row(&entry, false, log)?, entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum()))
   })
 }

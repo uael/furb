@@ -4958,10 +4958,13 @@ piped = '''core | The exit of each part of a pipe that failed can be asked for b
 run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))
 see it was 1 0
 see then 0 3 4 0'''
-its-end = '''core | The last line of a long output is what the command wrote last, and its first one names the file that holds all of it
+its-end = '''core | The last line of a long output is what the command wrote last, and its first one names the file that holds all of it. Of a long list a window gets the first part
 run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1]); print(out.path)
 see last: the very end
-see its two ends: all of it stands in'''
+see its two ends: all of it stands in
+run a = ask([str], "Names?"); await bash("sleep 1"); answer(["a name"] * 9000, a.id); print(len(await a), "names")
+see 9000 names
+holds (echo '{"key": "k", "in": "main", "do": "open", "most": 99}'; sleep 1) | furb link | grep -o '"value":."a name[^]]*' | awk '{n = length} END {exit !(n && n < 20000)}''''
 flood = '''core 8 | A command that writes hundreds of megabytes ends as soon as its program does, and who runs it hears its end
 $ furb begin one; furb run one 'x = await bash("head -c 300000000 /dev/zero; date +%s > over"); print("got", len(x))' 2>&1; test $(($(date +%s) - $(cat over))) -le 4 && echo soon
 see got 1048
