@@ -7699,7 +7699,7 @@ see Here it is
 model await asyncio.Future()
 model say("It went on")
 say Nothing
-see It went on
+see/40 It went on
 read What runs: reply
 read (goes on from line 1)
 run stop()
