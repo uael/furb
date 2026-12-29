@@ -104,7 +104,8 @@ fn reason(told: &str) -> String {
 impl Site {
   pub(crate) fn python(&self, info: &Info) -> Command {
     let mut python = waited("python3");
-    python.arg("-B").envs(self.env(info));
+    // `site` takes a fifth of a start, and no kit was promised it.
+    python.arg("-BS").envs(self.env(info));
     python
   }
 
@@ -151,16 +152,14 @@ impl Site {
   }
 
   /// What the programs that ask models offered last. Who asks before they answered for the settings of now waits for them.
-  pub(crate) fn offers(&self) -> Offers {
-    let kept = held(&self.offers).clone();
-    kept.filter(|(_, version, _)| *version == self.version()).map_or_else(|| self.renewed(0.0), |(.., offers)| offers)
-  }
+  pub(crate) fn offers(&self) -> Offers { self.renewed(f64::INFINITY) }
 
   /// Asks them again, unless they answered within so many seconds. Those who come at one moment wait for one answer.
   pub(crate) fn renewed(&self, within: f64) -> Offers {
     let come = now() - within;
-    let _one = held(&self.asking);
-    if let Some((_, _, offers)) = held(&self.offers).clone().filter(|(at, version, _)| *at >= come && *version == self.version()) {
+    let kept = || held(&self.offers).as_ref().filter(|(at, version, _)| *at >= come && *version == self.version()).map(|(.., offers)| offers.clone());
+    let _one = kept().is_none().then(|| held(&self.asking));
+    if let Some(offers) = kept() {
       return offers;
     }
     let (at, version, counts) = (now(), self.version(), self.counts(&Info::default()));

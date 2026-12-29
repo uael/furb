@@ -52,6 +52,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The words of a person open an agent that ended, and it plays its past (88, 72). An agent, a question and a command open nothing.
 - The owner of a home has one name for good, that of the first start that knew it (`owner` in `src/site.rs`; 92; by `$USER` at each start 0: one begun with none shut him and each agent out; by the system 55: who worked as `@owner` in a container would lose his right).
 - What an agent asks of furb is a line as that of a face, by `Whom::Call` (88).
+- Each look of a kit has a Python of its own, without `site` (85; one that waits and forks 45: no better turn on a full Mac, 11 MB more, and a fork breaks what loads frameworks). What the providers said within a minute serves a face that comes.
 - Who takes back a question ends all that the other agent does only where that one works for him alone (`alone` in `src/stand.rs`; 88; the question alone 70; the calls since it came 60: a later reply goes on with older work too). A guest who loses his right ends all, since who took it looks on.
 - A way back opens the old moment first and stops what came later once that stands (92).
 - What was at work goes on by itself after each end, or with `goes_on` off is paused once nobody asked for that end: an asked one stands as `asked` in the notes of the index, and the next start takes it out. A paused agent begins no call of its replies again before it goes on.
@@ -74,7 +75,6 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 - When the files of furb go away under an open session, all goes on with the copy that stands in `before` of the home (`Site::root`), and one line says so. A deletion takes a folder entry by entry, so once the program beside them is gone, all that stood before stays (92; a second look for each kit 50, the texts in memory for good 60).
 - `off` acts on what runs (90; a check at the start of a reply alone 30): a reply whose kit was turned off is cut, and a kit that an agent loaded goes also when `off` changes no value. The name of the kit that answers stands in the file `kit` beside `ask.json`. So a reply is cut too when another kit that is on has the same model, and that one answers then (88).
 - Before you tighten what a kind of setting takes, read the `about` of each setting of that kind: a value with a meaning of its own, such as -1 for never, stands there in words alone, and a look at the defaults missed two.
-- Each setting has a `title` for a person beside its key (90, other names for the keys 30: they break each file that stands).
 
 What a cloned folder brings is as if it were absent until the person said yes to it.
 

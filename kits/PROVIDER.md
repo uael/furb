@@ -4,7 +4,7 @@ A provider is a kit that asks models for every agent. Its `kit.toml` has a table
 
 ```toml
 [provider]
-program = "ask.py"        # started as `python3 -B <folder of the kit>/ask.py`: Python 3.9 or newer, standard library only
+program = "ask.py"        # started as `python3 -BS <folder of the kit>/ask.py`: Python 3.9 or newer, standard library only
 models = ["scripted/*"]   # the names that it answers. If two kits match, the longer pattern wins, so "*" takes the rest
 ```
 

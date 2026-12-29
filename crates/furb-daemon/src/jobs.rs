@@ -187,7 +187,7 @@ impl Job {
       } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
         let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
         let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
-        let program = ["python3", "-B", &program.display().to_string()].map(str::to_owned).to_vec();
+        let program = ["python3", "-BS", &program.display().to_string()].map(str::to_owned).to_vec();
         let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
         let ask = serde_json::to_vec(&ask)?;
         return job::roomy(|| job::make(folder, &spec, &[("ask.json", &ask), ("kit", format!("{name}\n{by}").as_bytes())])).at(folder);

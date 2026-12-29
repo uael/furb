@@ -219,8 +219,8 @@ impl Shell {
     // With no loop left nobody hears it, and the next daemon asks the log.
     let say = move |happened| drop(says.send(happened));
     match act {
-      act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers) => {
-        let pool = if matches!(&act, Act::Offers) || matches!(&act, Act::Look { line, .. } if matches!(line.what, What::Models | What::Look { .. })) { &self.asks } else { &self.reads };
+      act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers(_)) => {
+        let pool = if matches!(&act, Act::Offers(_)) || matches!(&act, Act::Look { line, .. } if matches!(line.what, What::Models | What::Look { .. })) { &self.asks } else { &self.reads };
         let (at, first) = match &act {
           Act::Look { of, .. } => ((of.info.id.clone(), of.info.folder.clone()), of.first),
           Act::Settings(info) => ((String::new(), info.folder.clone()), false),
@@ -335,7 +335,7 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
       let models = matches!((&whom, &line.what), (Whom::Face(_), What::Models));
       say(Happened::Answered { whom, told: looks::look(site, &line, &of) });
       if models {
-        // A view of them that stays open asks again and again, and has the accounts of that moment too.
+        // A view of them that stays open asks again and again.
         say(Happened::Offers(site.renewed(9.0)));
       }
       if matches!(line.what, What::Set { .. }) {
@@ -348,7 +348,7 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
       }
     }
     Act::Settings(info) => say(Happened::Follows { id: info.id.clone(), told: Told::Settings(Box::new(looks::settings(site, &info))) }),
-    Act::Offers => say(Happened::Offers(site.renewed(0.0))),
+    Act::Offers(within) => say(Happened::Offers(site.renewed(within))),
     _ => {}
   }
 }

@@ -1006,7 +1006,7 @@ impl Index {
   pub(crate) fn opens(&self, id: &str) -> Result<()> { self.does("update session set busy = busy + 1 where id = ?", [id]) }
 
   /// Each session that stands aside or waits may open again.
-  pub(crate) fn forgives(&self) -> Result<Vec<String>> { Ok(self.0.prepare("update session set busy = 1 where busy > ? returning id")?.query_map([TWICE], |one| one.get(0))?.collect::<rusqlite::Result<_>>()?) }
+  pub(crate) fn forgives(&self) -> Result<Vec<String>> { self.asks("update session set busy = 1 where busy > ? returning id", [TWICE], |one| Ok(one.get(0)?)) }
 
   /// Keeps how a session stands as it opened, for the day on which its log is gone, and as its Python is let go. A start looks into the log of a `busy` one.
   pub(crate) fn stands(&self, info: &Info, stand: &Stand, busy: bool) -> Result<()> {

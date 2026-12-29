@@ -41,10 +41,10 @@ async def skill(name: "skill", on=True):
   return said
 
 async def _on_again():
-  found, room = await _found(), 75000  # letters, some 30,000 tokens
+  found, room = me.skills and await _found(), 75000  # letters, some 30,000 tokens
   on_ = {name: await skill(name, False) + ", since no file here holds it" for name in [*me.skills] if name not in found}
   for name, text in sorted([(name, await skill(name)) for name in me.skills], key=lambda one: len(one[1])):
-    if any(text in said for _, said in transcript if said[:8] == "history."): continue  # it came behind the cut, and stays there
+    if any(text in said for _, said in transcript if said[:8] == "history."): continue  # it came behind the cut
     room -= len(text)
     on_[name] = text if room > 0 else f"{await skill(name, False)}, since those on had over 30,000 tokens. skill({name!r}) reads it again"
   return on_
