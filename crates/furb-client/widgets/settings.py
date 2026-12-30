@@ -16,7 +16,7 @@ def in_words(k, value):
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
 def ended_(said, most):
   """An address is told by its start, a path or a model by its last part."""
-  address, last = said.partition("://")[2], said.rpartition("/")[2]
+  address, last = said.partition("://")[2], basename(said)
   if len(said) <= most or "/" not in said or ", " in said: return short(said, most)
   return short(address or last, most) if address or len(last) > most - 2 else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}

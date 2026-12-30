@@ -68,7 +68,7 @@ impl Hand {
       }
     }
     match what {
-      "key" | "type" | "paste" | "release" | "releases" | "focused" | "paper" => events.add(&(what, text)),
+      "key" | "type" | "paste" | "release" | "releases" | "focused" | "paper" | "beside" => events.add(&(what, text)),
       _ => self.moused(what, text, at, painter, events),
     }
   }

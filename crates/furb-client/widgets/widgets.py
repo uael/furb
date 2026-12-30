@@ -155,7 +155,7 @@ def welcome(below):
   name, each, at = model_now()[0], known_now(), homed(rooted())
   who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, " + "signed in as " * ("@" in who) + who, "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
-  return column(text(("What should we work on", "large"), *[(" in ", "large"), (at.rpartition("/")[2] or "/", "large", "view projects")] * (at != "~"), ("?", "large"), lead="  "), text(answers_, lead="  ") if answers_ else None)
+  return column(text(("What should we work on", "large"), *[(" in ", "large"), (basename(at) or "/", "large", "view projects")] * (at != "~"), ("?", "large"), lead="  "), text(answers_, lead="  ") if answers_ else None)
 
 draws("newer")(lambda below: [("a new version is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # or what a kit says
 def is_gone():
@@ -187,7 +187,7 @@ def status(below):
   """What the tab of the terminal says, and when he looks elsewhere for what it calls him, with which words."""
   takes_newer()
   if those := questions(): return ["asks", (said := short(unmarked(those[0].text), 80)), those[0].key, f"furb asks: {said}"]
-  return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
+  return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or basename(me.folder) or "furb", *over()]
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, and its rows. top: where the screen began then
@@ -514,7 +514,7 @@ def noted(below, s):
 def controlled(below, s):
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of, did = s.talk.acts.get(s.by), s.talk.acts.get(s.text), CONTROLS[s.sort].lower()
-  if not of and s.text[:4] == "bash" or of and not of.by and of.kind not in ("reply", "run"): return None  # of before this page, or of furb
+  if not of and s.text[:4] == "bash" or of and not of.by and of.kind not in PROGRAMS: return None  # of before this page, or of furb
   way_ = hasattr(s, "got")  # it is on its way
   his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came

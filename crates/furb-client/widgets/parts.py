@@ -122,7 +122,7 @@ def as_name(name, what, *_):
   """A name, its press, how it stands here, and its folder or what it is."""
   sort = SORTS.get(what.partition(" ")[0], "")
   folder_, _, last = name.rstrip("/").rpartition("/") if sort in ("file", "folder") else (phrase(what), "", name)
-  return [name, f"take {name}" + f" {what}" * (what[:11] == "session of "), pieces([icon(sort) if sort else ("", "")] + [("/", "")] * (word()[0] == "/") + lettered(last, word()[1].rpartition("/")[2], "")), folder_]
+  return [name, f"take {name}" + f" {what}" * (what[:11] == "session of "), pieces([icon(sort) if sort else ("", "")] + [("/", "")] * (word()[0] == "/") + lettered(last, basename(word()[1]), "")), folder_]
 def draft_part():
   q, (does_, to) = asked_here(), aims()
   if draft.text != app.told.get(app.turn): app.turn = max(app.turn + 1, int(me.now * 99)); app.told[app.turn] = draft.text

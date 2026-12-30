@@ -1,14 +1,14 @@
 //! A window for a program that is no terminal, such as an app: `furb page NAME`.
 //!
-//! Both sides say lines of JSON. This one begins with `{"form": 2}`, and then says each [`Act`] as `{"act": ..}`. Its `parts` are what changed in the window, as `widgets/parts.py` makes them.
+//! Both sides say lines of JSON. This one begins with `{"form": 2}`, and then says each [`Act`] as `{"act": ..}`. Its `parts` are what changed in the window, by `widgets/parts.py`.
 //!
-//! The program says events of the window: `["click", NAME]` for a press on what bears that name, `["menu", NAME, 0, 0]`,
+//! The program says events: `["click", NAME]` for a press on it, `["menu", NAME, 0, 0]`,
 //! `["key", "enter"]`, `["draft", TEXT, CARET, NUMBER, TURN]` for what stands in its field, from the draft of that `turn`, `["seeks",
-//! TEXT]` in that of a list and `["fills", TEXT]` in one that it has him fill, `["holds", VIEW]` for which of them has his keys,
-//! `["spans", VIEW, FIRST, LAST]` for the lines he marked, `["leaves", VIEW]` once he closed what stands beside the talk, `["sees", KEY,
+//! TEXT]` in that of a list and `["fills", TEXT]` in one that it has him fill, `["holds", VIEW]` for which has his keys,
+//! `["spans", VIEW, FIRST, LAST]` for lines he marked, `["leaves", VIEW]` once he closed what is beside, `["sees", KEY,
 //! LAST]` for the last row in sight, with no KEY at the end, `["older"]` for more rows, or how many the app shows, `["heard", NUMBER]`,
-//! which comes back as a part once all before it was heard, `["lacks"]` for all parts anew, and `["focused", "1"]`, or `""` once he looks
-//! elsewhere. A side passes over what it does not know. The end of the lines closes the window.
+//! which comes back as a part once all before it was heard, `["lacks"]` for all parts anew, `["focused", "1"]`, or `""` once he looks
+//! elsewhere, and `["beside", "1"]` while its side is open. Each side skips what it does not know. The end of the lines closes the window.
 
 use crate::link::{Link, tells};
 use bumpalo::Bump;

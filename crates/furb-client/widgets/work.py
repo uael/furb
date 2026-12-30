@@ -173,7 +173,7 @@ def parts_of(command):
   left, made_ = re.sub(r"(?m)^\s*#.*$", "", GIVEN.sub("", bared(command[:4000]))), []
   for m in itertools.islice(PARTS.finditer(left), 60):  # one line can hold a thousand
     said = left[AROUND.match(left, m.start(), m.end()).end():m.end()].strip()
-    name = re.match(r"[^\s;]*", said)[0].rpartition("/")[2]
+    name = basename(re.match(r"[^\s;]*", said)[0])
     if name[:1] not in ("", "\\") and "=" not in name and name not in SHELL: made_.append((said, name in PREPARES))
   loud = any(not quiet for _, quiet in made_)
   return [said for said, quiet in made_ if not (loud and quiet)]
@@ -254,7 +254,7 @@ def summed(those, most=90):
   for (verb, thing), some in sorted(sorts.items(), key=lambda s: s[0][0] not in ("Decided for you", "You answered", "Changed", "Could not change")):  # what he has to look at stands before what was only read
     of_ = {file_of(b): b for b in some} if thing == "file" else dict(enumerate(some))
     if thing == "file" and len(of_) < 4:
-      ends_ = [path.rstrip("/").rpartition("/")[2] for path in of_]
+      ends_ = [basename(path.rstrip("/")) for path in of_]
       words_ = [(f"{verb} ", "dim"), *comma(named(end_ if ends_.count(end_) < 2 else "/".join(path.split("/")[-2:]), lit=some[0].kind == "write", sign=False) + lines_changed([b for b in some if b.kind == "write" and file_of(b) == path]) for path, end_ in zip(of_, ends_))]
     elif thing == "answer": words_ = [(f"{verb}  ", "dim"), (", ".join(short((for_him(b) or [(told(b.value),)])[0][0], 30) for b in some), "")]
     elif thing in ("question", "agent"): words_ = [(f"{verb} ", "dim"), *([(many(len(all_), "agent"), "dim")] if len(all_ := {*map(agent_of, some)}) > 1 and all(all_) else whom(map(helper, some)))]
@@ -412,7 +412,7 @@ def because(a):
   came = [f"{'you' if s.who == me.who else s.who} said “{short(unmarked(s.text), 40)}”" for s in heard("talk") if not s.own]
   ends_ = [b for b in acts_ if shown(b) and since_ < b.last and not ((by := a.talk.acts.get(b.by)) and b.end and by.end and b.end <= by.end)]  # what its program did not wait for
   if ends_: came.append(f"{many(len(ends_), 'call')} ended" if ends_[1:] else f"“{ends_[0].question(40)}” was answered" if ends_[0].kind == "ask" else lowers([(worded(ends_[0], 40), "")])[0][0] + ", which failed" * wrong(ends_[0]))
-  came = came or ["the previous one printed"] * any(b.printed and b.kind in ("reply", "run") and since_ <= b.row for b in acts_) or [f"{'the kit ' * (s.who in me.kits)}{s.who} told it something" for s in heard("told")]
+  came = came or ["the previous one printed"] * any(b.printed and b.kind in PROGRAMS and since_ <= b.row for b in acts_) or [f"{'the kit ' * (s.who in me.kits)}{s.who} told it something" for s in heard("told")]
   still_ = [worded(b, 40) for b in acts_ if shown(b) and (b.end is None or b.last > a.row)]
   return text(*[("began after ", "faint"), (some_of(came, 3), "dim")] if came else (), ("   still open: " if came else "still open: ", "faint") if still_ else "", (some_of(still_, 3), "dim"), lead="  ") if came or still_ else None
 @draws("program")
@@ -471,7 +471,7 @@ def under_it(name=""):
   for r in view.talk.state.get("runs", ()): those += [r["name"]] * (not name or r["by"] in those)
   return those
 def ends_with(name):
-  return some_of([thing_of(b) for b in map(view.talk.acts.get, under_it(name)) if b and b.kind not in ("reply", "run")], 2) or "the program"
+  return some_of([thing_of(b) for b in map(view.talk.acts.get, under_it(name)) if b and b.kind not in PROGRAMS], 2) or "the program"
 def for_each(verb, names): return "; ".join(f"{verb}({name!r})" for name in names)
 press("stop", tip="click twice to stop it", acts=True)(lambda name: run("stop({name})", name=name) if is_sure(f"stop {name}") else None)
 press("pause", tip="click to pause it", acts=True)(lambda names: run(for_each("pause", names.split())))
@@ -728,4 +728,4 @@ def _(name):
 @menu("stop")
 def _(name):
   a = view.talk.acts.get(name)
-  return [(short(worded(a, 40) if a.kind not in ("reply", "run") else "What runs now", 40), None), *of_running(name, [a])] if a else []
+  return [(short(worded(a, 40) if a.kind not in PROGRAMS else "What runs now", 40), None), *of_running(name, [a])] if a else []

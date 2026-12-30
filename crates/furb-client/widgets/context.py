@@ -67,7 +67,7 @@ def output_of(name, first=""):
   """The name of an output: the command that wrote most of it, else what its program did, or its first line."""
   a = view.talk.acts.get(name)
   ran_ = [b for b in a.acts if b.kind == "bash" and b.lines] if a else []
-  those = [max(ran_, key=lambda b: b.lines)] if ran_ else [] if not a else a.shown if a.kind in ("reply", "run") else [a]
+  those = [max(ran_, key=lambda b: b.lines)] if ran_ else [] if not a else a.shown if a.kind in PROGRAMS else [a]
   return "".join(each[0] for each in summed(those)) if those else first or "Output of a program"
 def part_of(kind, title, how, lang, said=None, size_=0, nums=(), name="", late=False):
   return types.SimpleNamespace(kind=kind, title=title, how=how, lang=lang, said=said, texts=(said,), size=size_ or len(said or ""), nums=[*nums], name=name, late=late, tokens=0.0, at=0)

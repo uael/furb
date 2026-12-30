@@ -1,10 +1,10 @@
 """The page is made from facts: what the daemon says of each session, and what he folded or typed."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
-me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
+me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
-out, made, doors, notices = [], [], {}, []
+out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
 
@@ -1120,7 +1120,7 @@ class Talk:
     a.cut = r.get("left", 0)
     self.open.add(a.name)
     if kind == "run": a.code, a.who, a.did = [*w, "", ""][:3]
-    if kind in ("reply", "run"):
+    if kind in PROGRAMS:
       self.log.append(a)
       a.acts = sorted([b for b in self.acts.values() if b.by == a.name], key=lambda b: b.row)
     elif by in self.acts: self.acts[by].acts = sorted([*[b for b in self.acts[by].acts if b.name != a.name], a], key=lambda b: b.row)
@@ -1164,7 +1164,7 @@ class Talk:
     if a.kind == "reply" and a.error and not back_:
       self.log += (halves := show("lost", a, self.latest("stop", lambda s: a.name in s.names))); a.said += [s.key for s in halves]
       if halves and not a.halted: self.half = halves[-1]
-    if a.kind in ("reply", "run"): a.wrote = r["at"]
+    if a.kind in PROGRAMS: a.wrote = r["at"]
     else:
       a.end = r["at"]
       if (up := self.acts.get(a.by)) and up.end: up.end = max(up.end, a.end)  # one that was stopped ends before its calls do
@@ -1225,7 +1225,7 @@ news = types.SimpleNamespace(live=False, **(NEWS := dict(first="", past="", line
 seen = {}  # what the daemon gave last to each thing that this window asked
 sent = {}  # what was said to the daemon and has no answer yet, by its key
 def on_way(kind): return [s.line for s in sent.values() if s.line["do"] == kind]
-SPEAKS = {"say", "ask", "answer", "run", "back", "end", "remove", "set", "allow", "restart"}
+SPEAKS, PROGRAMS = {"say", "ask", "answer", "run", "back", "end", "remove", "set", "allow", "restart"}, ("reply", "run")
 
 def told(value):
   if isinstance(value, dict):  # its parts that say something, and one alone needs no name
@@ -1574,6 +1574,7 @@ def receive(kind, *x):
     case ["told", said]: me.heard = me.now; me.seq += "grows" not in said; guarded("furb", "a line of the session", hears, said)
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
     case ["cell", size]: me.cell = size
+    case ["beside", open_]: me.sided = len(open_)  # of an app: so a kit knows it as in a terminal
     case ["laid", those, skip, rows, hits, room]:
       if not me.laid or bool(skip) != bool(me.skip): me.drawn = -1.0  # its bar and foot are wrong, so the next one shows at once
       if any(me.laid.get(k) != n for k, n in those): me.laid.update(those); laid_[0] = None
@@ -1626,7 +1627,7 @@ def draw():
   status = show("status")
   if me.parts: show("parts")
   side = None if me.parts else show("side")
-  if (wide := me.wide - (side[1].get("w", 0) if side else 0)) != me.width: me.width = wide; me.laid.clear()
+  if (wide := me.wide - (side[1].get("w", 0) if side else me.sided)) != me.width: me.width = wide; me.laid.clear()
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
   if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if keys.on and one(keys.on).over else side][::-1 if setting("sidebar") == "left" else 1])
   if painted: forgets()

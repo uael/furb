@@ -13,7 +13,7 @@ def in_one(*facts): return "   ".join(filter(None, facts))
 def of_work(name):
   own, a, in_ = in_work(name)
   if not a: return folds_it(name)
-  if in_.isdigit() or a.kind not in ("reply", "run"):
+  if in_.isdigit() or a.kind not in PROGRAMS:
     those = [b for b in a.shown if b.line == int(in_)] if in_.isdigit() else [a]
     if not those: return folds_it(name)
     b, long_ = those[-1], max(b.lasted for b in those)
@@ -24,7 +24,7 @@ def of_work(name):
   first, why = those[0], because(those[0])
   took = max([x.end or me.now for x in those] + [b.end or me.now for x in those for b in x.acts]) - first.at
   model_ = (a.words or [""])[0] if a.kind == "reply" else "you" if a.who == me.who else a.who
-  return in_one(model_ if len(model_) < 40 else model_.rpartition("/")[2], when(first.at), seconds(took) if took >= 1 else "", many(len(those), "program") if those[1:] else "", letters(why[2]).strip() if why else "", folds_it(name))
+  return in_one(model_ if len(model_) < 40 else basename(model_), when(first.at), seconds(took) if took >= 1 else "", many(len(those), "program") if those[1:] else "", letters(why[2]).strip() if why else "", folds_it(name))
 def of_words(key_):
   s = said_by(key_)
   return in_one(when(s.at) if s else "", folds_it(f"more {key_}"))

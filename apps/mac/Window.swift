@@ -28,7 +28,7 @@ struct SessionWindow: View {
           }
         }.padding(.trailing, aside && !narrow ? 260 : 0).scrollEdgeEffectStyle(.hard, for: .top)
           .overlay(alignment: .trailing) { if aside { HStack(spacing: 0) { Divider().ignoresSafeArea(); Aside() }.frame(width: 260).background(.windowBackground.shadow(.drop(radius: narrow ? 12 : 0))) } }
-          .modifier(Drops()).onChange(of: all < 780, initial: true) { narrow = all < 780; peeks = false }
+          .modifier(Drops()).onChange(of: aside, initial: true) { page.sided = $1 }.onChange(of: all < 780, initial: true) { narrow = all < 780; peeks = false }
       }.navigationTitle(instead?.name ?? (page.head.name.isEmpty ? "New session" : page.head.name)).navigationSubtitle(instead?.head.text ?? page.head.folder)
     }
     .toolbar {
@@ -42,7 +42,8 @@ struct SessionWindow: View {
       }
     }
     .frame(minWidth: columns == .detailOnly ? 420 : 660, minHeight: 360)
-    .onGeometryChange(for: Bool.self) { $0.size.width < 800 } action: { columns = $0 ? .detailOnly : .all }
+    // In the very step of a new width the system takes it back.
+    .onGeometryChange(for: Bool.self) { $0.size.width < 800 } action: { small in Task { columns = small ? .detailOnly : .all } }
     .overlay { if let list = page.at("list") { Panel(over: list).id(list.id) } }
     .overlay {
       if let why = page.ended {

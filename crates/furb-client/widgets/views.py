@@ -53,7 +53,7 @@ def every_session():
   those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
-def top_words(top, look_): return [(top.rpartition("/")[2] or "/", look_), (f"  {homed(top)}", "faint")]
+def top_words(top, look_): return [(basename(top) or "/", look_), (f"  {homed(top)}", "faint")]
 class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted(near(rooted()))
@@ -79,7 +79,7 @@ class Sessions(Sheet):
   def row(self, s, away_, chosen):
     said, top = last_of(s), top_of(s)
     words_ = self.words(s)
-    place_ = [project_name(s)] * away_ + [s["folder"].rpartition("/")[2]] * (s["folder"] != top)
+    place_ = [project_name(s)] * away_ + [basename(s["folder"])] * (s["folder"] != top)
     return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if s["id"] == view.id else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(stands[s['by']])}  " if s["by"] in stands else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
       (since(s), "warn" if since(s)[:5] == "quiet" else "dim"),
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
@@ -204,11 +204,9 @@ def takes_model(name, level="", those=(), new=False, says=""):
   if (q := next(iter(questions()), None)) and q.talk.id == view.id: answers(q, "Go on")
   else: send("say", text="Go on")
 class Finds(Sheet):
-  """A list in which a word that he types lights the first row."""
+  """A list where what he types lights the first row."""
   def type(self, name, said):
-    was = self.sought
-    super().type(name, said)
-    if self.sought != was: self.at = ""
+    was = self.sought; super().type(name, said); self.at *= self.sought == was
 class Model(Finds):
   """The models by who serves them, the one in use first."""
   title, empty, over, levels, now = "Change the model", "Looking for models", True, {}, ("", "")
@@ -216,19 +214,19 @@ class Model(Finds):
   def level(self, m):
     name, level = self.now
     return self.levels.get(m["name"], level if m["name"] == name or level in m["efforts"] else "")
+  def shown(self, m): return self.level(m) or m.get("effort") or "default"
   def steps(self, m, by):
-    those = ["", *m["efforts"]]
-    self.levels = {**self.levels, m["name"]: those[max(0, min(those.index(self.level(m)) + by, len(those) - 1))]}
+    those = levels_of(m)
+    sets_level(f"{m['name']} {those[max(0, min(those.index(self.shown(m)) + by, len(those) - 1))]}")
   def found(self):
-    those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
-    self.now = now
+    those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ ")); self.now = now
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
     those = [*those, *({**a, "efforts": []} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})  # by hand
     of_ = lambda m: "More models" if m.get("why") else (m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours").capitalize()
     if self.sought.strip():
       seek = re.compile(".*?".join(map(re.escape, parts)))
-      those = sorted((m for m in those if seek.search(f"{m['name']} {m.get('version') or ''}".lower())), key=lambda m: (not m["name"].lower().startswith(parts[0]), not m["name"].lower().rpartition("/")[2].startswith(parts[-1]), len(m["name"])))
+      those = sorted((m for m in those if seek.search(f"{m['name']} {m.get('version') or ''}".lower())), key=lambda m: (not m["name"].lower().startswith(parts[0]), not basename(m["name"].lower()).startswith(parts[-1]), len(m["name"])))
     else:
       those.sort(key=lambda m: m["name"] != now[0])
       heads = [*dict.fromkeys(map(of_, those))]
@@ -254,18 +252,18 @@ class Model(Finds):
   def in_app(self, m):
     """Its row in an app: its effort is a menu, what makes it ready a button."""
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m))
-    ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each or "default", "", f"model {m['name']} {each}"] for each in ("", *m["efforts"])], "picked": self.level(m) or "default"} if m["efforts"] else {}
+    ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each + " effort", "", f"model {m['name']} {each * (each != 'default')}"] for each in levels_of(m)], "picked": self.shown(m) + " effort"} if m["efforts"] else {}
     return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == self.now[0]), "accent")], "", self.does(m), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
   def bar(self, m, lit, room_):
     """How much a model can think: while it is lit each level is a button."""
     if m.get("why") or not m["efforts"]: return []
-    has = self.level(m)
-    if not lit: return [(f"  {has or 'default' * (m['name'] in self.levels) or 'effort'}", "dim", f"level {m['name']} {has or 'default'}")]
+    has = self.shown(m)
+    if not lit: return [(f"  {has} effort", "dim", f"level {m['name']} {has}")]
     pad = " " * (me.width >= 80)
-    those = whole_ = [(f"{pad}{each} ", "bold tab" if each == (has or "default") else "", f"level {m['name']} {each}") for each in ("default", *m["efforts"])]
-    while len(those) > 3 and measured(those) + 4 * (those != whole_) > room_:  # those near the lit one stay
+    those = whole_ = [(f"{pad}{each} ", "bold tab" if each == has else "", f"level {m['name']} {each}") for each in levels_of(m)]
+    while len(those) > 3 and measured(those) + 7 + 4 * (those != whole_) > room_:  # those near the lit one stay
       those = those[:-1] if 2 * next((k for k, each in enumerate(those) if each[1]), 0) < len(those) else those[1:]
-    return [("… ", "faint")] * (those[0] != whole_[0]) + those + [("… ", "faint")] * (those[-1] != whole_[-1])
+    return [("effort ", "dim")] + [("… ", "faint")] * (those[0] != whole_[0]) + those + [("… ", "faint")] * (those[-1] != whole_[-1])
   def does(self, m):
     if m.get("why"): return [("enter", f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
     whole_ = "/".join(filter(None, (m["name"], self.level(m))))
@@ -277,9 +275,10 @@ class Model(Finds):
     if to := READY.search(m["why"]): keys.on = ""; order(to[0])
     else: notice(f"{m['name']}: {m['why']}", "warn", 30)
 @press("level", tip="click to set this effort")
-def _(to):
+def sets_level(to):
   v, (name, _, level_) = one("Model"), to.rpartition(" ")
   v.at, v.levels = name, {**v.levels, name: level_ * (level_ != "default")}
+def levels_of(m): return ["default"] * (not m.get("effort")) + m["efforts"]  # or it has its name
 READY = re.compile(r"/[a-z_]+( [\w-]+)*")
 def facts_of(m):
   """What a list says of a model: what its short name means now and what it holds, or what it needs first."""

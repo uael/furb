@@ -13,7 +13,7 @@ def bar(parts, wide, of=1.0):
 # How a session stands.
 
 def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new session"
-def project_name(s): return top_of(s).rstrip("/").rpartition("/")[2] or "/"
+def project_name(s): return basename(top_of(s).rstrip("/")) or "/"
 def name_of(id):
   s = stands.get(id); return called(s) + f" of {project_name(s)}" * (project_name(s) != project_name(stands.get(view.id, s))) if s else "you" if id == me.who else id
 def awake(s): return s.get("does") != "ended"
@@ -63,7 +63,7 @@ def does(s): return now_of(s)[0]
 def awaited(t):
   """The call for whose end it waits, when this window has its rows: one that goes before one that is paused."""
   held_ = {*t.state.get("held", ())} if t else ()
-  return min((b for b in running(t) if shown(b) and b.kind not in ("reply", "run")), key=lambda b: (bool(held_ & {b.name, b.by}), b.row), default=None) if t else None
+  return min((b for b in running(t) if shown(b) and b.kind not in PROGRAMS), key=lambda b: (bool(held_ & {b.name, b.by}), b.row), default=None) if t else None
 def dry_in(t): return next((a for a in running(t) if a.kind == "reply" and a.wrote is None and a.runs.get("stuck")), None)
 TURN = "as many agents work as the settings allow"  # they wait for one another, and each goes on by itself
 def held_since(s): return next((r["since"] for r in s.get("runs", ()) if r.get("stuck")), s.get("last", 0))  # an end moves `last`

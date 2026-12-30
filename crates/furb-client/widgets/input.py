@@ -234,7 +234,7 @@ def key_for(name):
 FIRST = "model effort cd find copy stop config members allow help quit".split()  # what one wants most behind a bare /, in this order
 used = state("deeds", used=[])  # the commands that he gave last, the newest first
 named_so = types.SimpleNamespace(of="", got=[], rows=0, wide=0, word=None, seen=[], since=0, open=False)  # the last answer for a name behind @, how high and wide its list was when, and what he sees for which word since when
-def as_path(low): return low + "/" * (low == "~" or low.rpartition("/")[2] == "..")  # a folder by itself, whose content he wants to see
+def as_path(low): return low + "/" * (low == "~" or basename(low) == "..")  # a folder by itself, whose content he wants to see
 def as_files(paths): return [[path, "folder" if path[-1:] == "/" else "file"] for path in paths]
 def files_for(low):
   """What is named like the word behind @: until its answer, what still fits of the one before."""
@@ -256,7 +256,7 @@ def found(whole_=False):
   else: those, of_rows = values(sign, at[1]), sign.get("type") in ("run", "held", "setting")
   if whole_: return sign != "@" and as_path(low) != low or any(w[0].lower() == low and w[1][:11] != "session of " for w in those)  # of a name that two have he says which
   got = [w for w in {(w[0], w[1]): w for w in those}.values() if low in (w[0] + w[1] * of_rows).lower()]
-  file_, at_ = lambda w: w[0].lower().rstrip("/").rpartition("/")[2], {}
+  file_, at_ = lambda w: basename(w[0].lower().rstrip("/")), {}
   got.sort(key=lambda w: (not file_(w).startswith(low), not w[0].lower().startswith(low), not re.search(rf"(?i)\b{re.escape(low)}", w[0])))
   if sign == "@" and low:  # of all with one name the one nearest to the root is the first
     for w in got: at_.setdefault(file_(w), len(at_))
@@ -588,7 +588,7 @@ def runs_it(to):
 def _(line_, why):
   if isinstance(said := line_.get("text"), str) and not draft.text: fills(said)
 
-def goes_now(): return [a for a in running() if shown(a) or a.kind in ("reply", "run")]
+def goes_now(): return [a for a in running() if shown(a) or a.kind in PROGRAMS]
 def at_work():
   """Whether esc stops something. A message is work from his enter on."""
   return bool(goes_now()) or now_of(in_view())[0] == "works"
@@ -748,12 +748,12 @@ def goes_out(name, to):
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(efforts())
   name, made = to["name"] if to else name, {"model": show("model")} | ({"effort": [(level, "dim", "key f3")]} if level else {})
   laid = lambda: [p for part in frame["bar"] if part in made for p in (("  ", ""), *made[part])][1:]
-  behind_ = show("place", beside_ways() - gap_ - min(16, len(model.rpartition("/")[2])) - measured(pieces(laid())))
+  behind_ = show("place", beside_ways() - gap_ - min(16, len(basename(model))) - measured(pieces(laid())))
   if draft.python: made, behind_ = {}, []
   free_ = lambda: beside_ways() - gap_ - measured(pieces([*laid(), *behind_, *quiet()]))
   for part in frame["goes"]:
     if free_() < 8: made.pop(part, None)
-  if len(model) + len(name) + 6 > (room_ := free_()): model = model.rpartition("/")[2]
+  if len(model) + len(name) + 6 > (room_ := free_()): model = basename(model)
   left_ = room_ - len(model) * bool(made) - 6  # what the name can have
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or name_here() and left_ >= min(8, len(name)) else []
   if made: made["model"] = [(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *made["model"]]
@@ -787,7 +787,7 @@ def standing(below):
   if how == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(at), ("  it takes no more messages" if is_removed() else "  a message opens it again", "faint")]
   if any(q.talk.id == view.id for q in questions()[:1]): return []  # its card says so
   if how == "rests":  # who comes back later asks since when nothing moves
-    if fresh() or stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and a.kind in ("reply", "run") and stays(a)), None)): return []
+    if fresh() or stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and a.kind in PROGRAMS and stays(a)), None)): return []
     over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
     word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"
@@ -823,7 +823,7 @@ def offered(below):
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
   first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if now_of(in_view())[0] == "paused" else [("esc esc", "stop")] * at_work()), *own_("esc")]
   palette_ = [("ctrl+p", "palette")]
-  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # /help has more
+  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[(f"1-{len(picks(q))}", "choose")] * (len(on_card()) == 1 < len(picks(q)) and "space" not in own and not keys_), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # /help has more
   line_ = "shift+enter" if me.releases else "ctrl+j", "new line"
   if draft.text: return [*own_("enter", "tab"), line_] if q else [*first, *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, line_, *own_("ctrl+s")]
   if "tab" in own and far_one(): first = [("up down", own["tab"], "key up"), *first]

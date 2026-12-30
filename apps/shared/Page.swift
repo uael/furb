@@ -209,6 +209,7 @@ extension Dictionary where Key == String {
   /// Gives the keys to a view, or to where he writes, where both stand beside each other.
   @ObservationIgnored var held: String?
   var drops = false
+  var sided = false { didSet { if sided != oldValue { says("beside", sided ? "1" : "") } } }  // whether his side is open
   func holds(_ id: String?) { held = id; if let id = id ?? (pane != nil || finds != nil ? "Input" : nil) { says("holds", id) } }
   func brings(_ files: [String]) { holds(nil); says("paste", files.map { $0.replacing(/[\s'"\\]/) { "\\" + $0.output } }.joined(separator: " ")) }
   func key(_ name: String) { says("key", name) }
@@ -264,6 +265,7 @@ extension Dictionary where Key == String {
     case .form(let form):
       if form != 2 { ended = "This app and your furb are not of one age. Open the app again, and bring furb up to date by: furb update" }
       anew = true; late = []
+      if sided { says("beside", "1") }
       if !talk.rows.isEmpty { says("older", "\(talk.rows.count)") }
     case .copy(let words): copies(words)
     case .opens(let id): opened?(id)
