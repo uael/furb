@@ -50,7 +50,7 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 | know what a push turned red at GitHub | nothing: its owner hears it within minutes of the end. `python3 -B check/reds.py COMMIT` shows what stood there, and only a release waits for it |
 | know what is green in a part, what is red and why | by the line of a story, with `check/wall.py core` in place of the play |
 | see the window as a person does | `uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py 'open 120x40' 'wait 1' 'png /tmp/a.png'`, then look at that image. The folder of a kit as the first word turns it on |
-| try a kit with no build, and play its laws | `check/kit.py` and the `check.py` of the kit, as `kits/README.md` says. With no name it plays the laws that your open change touches, each with its fault, and with `--all` all |
+| try a kit with no build, and play its laws | `check/kit.py kits/NAME` tries it. Its own `check.py`, begun as `kits/README.md` says, plays the laws that your open change touches, each with its fault, and with `--all` all |
 | see whether each page names only what there is | `python3 -B docs/check.py` |
 | see what each part holds, once staged, beside its bound | `uv run -q check/bounds.py` |
 | try furb without touching the one that you work in, whatever you do there | `python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'`: nothing outside can be changed, and all that began there ends with it. Never set a `HOME` by hand |
