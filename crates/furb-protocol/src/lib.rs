@@ -921,8 +921,8 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       let installed = Some(own.join(".local/bin/furb")).filter(|one| home.0 == own.join(".furb/home") && one.exists());
       let serves = if failed.is_some() { before.clone() } else { installed.clone().map_or_else(|| home.goes_on(program), Ok)? };
       let mut serve = process::Command::new(&serves);
-      // It is no part of the command that begins it, as its FURB_JOB says. By the token of a terminal each agent could say what that begins
-      // again, and each shell looks at PWD first, which never answers on a disk that is away. The TMPDIR of a command goes with its session.
+      // By the token of a terminal each agent could say what that begins again, and each shell looks at PWD first, which never answers on a
+      // disk that is away. The TMPDIR of a command goes with its session.
       let scratch = env::var_os("TMPDIR").filter(|at| Path::new(at).starts_with(&home.0)).map(|_| "TMPDIR");
       let own = ["FURB_AS", "FURB_AT", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD", "UV", "UV_RUN_RECURSION_DEPTH", "VIRTUAL_ENV"];
       for own in own.into_iter().chain(scratch) {
@@ -938,7 +938,7 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       serve.envs(failed.as_ref().map(|why| ("FURB_WHY", why)));
       // By it macOS takes back what is free within a heap: 14 MB at rest, and 120 without.
       #[expect(clippy::disallowed_methods, reason = "no project lies there")]
-      serve.arg("serve").env("MallocSpaceEfficient", "1").env("FURB_HOME", &home.0).env("FURB_JOB", &home.0).current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
+      serve.arg("serve").env("MallocSpaceEfficient", "1").env("FURB_HOME", &home.0).current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
       started = Some(serve.spawn().at(&serves)?);
       continue;
     };

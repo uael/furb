@@ -3,7 +3,7 @@
 
 use clap::{Args, Parser, Subcommand};
 use furb_machine::{At as _, Fault, Result, job, waited};
-use furb_protocol::{Did, Does, Page, Place, Stands, What, at, join};
+use furb_protocol::{Did, Does, Home, Page, Place, Stands, What, at, join};
 use serde_json::{Value, json};
 mod link;
 mod page;
@@ -204,7 +204,9 @@ fn does(furb: Furb) -> Result<()> {
   let home = furb.home.map(|folder| path::absolute(&folder).at(&folder)).transpose()?;
   // Only one that begins so has the turn of an app. Its number stays through that, and what it starts has another.
   let first = cfg!(target_os = "macos") && matches!(furb.command, None | Some(Command::Page { .. } | Command::Serve));
-  let mut named = vec![("FURB_HOME", home.map(PathBuf::into_os_string)), ("FURB_AT", furb.at.map(OsString::from)), ("FURB_FIRST", first.then(|| process::id().to_string().into()))];
+  // It says itself that it is no part of what begins it, which can be a window of an older furb.
+  let serves = matches!(furb.command, Some(Command::Serve)).then(Home::found).transpose()?.map(|home| home.0.into());
+  let mut named = vec![("FURB_HOME", home.map(PathBuf::into_os_string)), ("FURB_AT", furb.at.map(OsString::from)), ("FURB_FIRST", first.then(|| process::id().to_string().into())), ("FURB_JOB", serves)];
   named.retain(|(name, value)| value.is_some() && env::var_os(name) != *value);
   if !named.is_empty() {
     let program = Place::program()?;

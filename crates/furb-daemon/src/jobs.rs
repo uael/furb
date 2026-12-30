@@ -1,6 +1,6 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{now, pool::{caught, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
+use crate::{now, pool::{caught, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, wall::brought, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, aside, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
 use furb_protocol::{Stuck, Told};
@@ -115,7 +115,7 @@ impl Job {
     let folder = place(&self.site, &self.info.id, &call.name());
     // Two homes can hold the same session, so its whole path is in it.
     let mark = format!("furb {:.16}", files::digest(folder.as_os_str().as_encoded_bytes()));
-    let (lets, mut env) = (self.site.lets(&self.info, self.his), self.site.env(&self.info));
+    let (lets, mut env) = (self.site.lets(&self.info, self.his || brought(call.text(1), &self.site.used)), self.site.env(&self.info));
     let wall = self.site.wall(&self.info, &lets, &mark);
     let held = !wall.is_empty();
     env.push(("FURB_CALL".to_owned(), call.name()));

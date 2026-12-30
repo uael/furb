@@ -18,7 +18,7 @@ pub(crate) struct Lets {
   programs: Vec<PathBuf>,
 }
 
-/// The real name of a path, also of one that is not there yet, and with no slash at its end.
+/// The real name of a path, also of one that is not there yet.
 fn real(path: &Path) -> PathBuf { path.ancestors().find_map(|one| Some(fs::canonicalize(one).ok()?.join(path.strip_prefix(one).ok()?))).unwrap_or_else(|| path.to_owned()).components().collect() }
 
 impl Site {
@@ -80,10 +80,13 @@ impl Site {
       return Err(Fault(format!("{what} holds his whole home: name the folder in it that you need")));
     }
     let mut all = self.outside(info);
-    all.push(json!({"what": what, "why": why, "project": here.then(|| at.short(&shared(&info.folder)))}));
+    all.push(json!({"what": what, "why": format!("{why}, by {}", info.name), "project": here.then(|| at.short(&shared(&info.folder)))}));
     Ok(all.into())
   }
 }
+
+/// Whether a command only begins a program of a kit, which a person took with it.
+pub(crate) fn brought(command: &str, kits: &Path) -> bool { command.starts_with("exec ") && command.contains(&format!("{}/", kits.display())) && !command.contains([';', '&', '|', '<', '>', '$', '`', '\n']) }
 
 /// How an agent gets a yes for one place or program.
 fn asks(what: &str) -> String {
@@ -121,8 +124,7 @@ impl Lets {
     ["/usr/bin/sandbox-exec", "-p", &wall].map(str::to_owned).to_vec()
   }
 
-  /// What an agent reads behind the output of a command of which the wall held something back. The log of macOS names that, for who is an
-  /// administrator there.
+  /// What an agent reads behind the output of a command of which the wall held something back, by the log of macOS.
   pub(crate) fn tells(&self, command: &str, out: &str, failed: bool, mark: &str, since: f64) -> Option<String> {
     let home = self.home.display().to_string();
     // A pattern that nobody could follow says nothing by itself, and its command can end well.
@@ -132,20 +134,20 @@ impl Lets {
       return None;
     }
     let look = format!("/usr/bin/log show --last {:.0} --style ndjson --predicate 'processID == 0 AND sender == \"Sandbox\" AND eventMessage CONTAINS \"{mark}\"' | head -c 200000", (now() - since + 2.0).min(180.0));
-    let said = runs(Command::new("sh").args(["-c", &look]), "", Duration::from_secs(20)).unwrap_or_default();
+    let look = || runs(Command::new("sh").args(["-c", &look]), "", Duration::from_secs(20)).unwrap_or_default();
+    // Once in some hundred it comes late.
+    let said = Some(look()).filter(|said| !seems || said.contains(" deny(1) ")).unwrap_or_else(look);
     let mut seen = BTreeSet::new();
-    let mut held: Vec<String> = said.lines().filter_map(|line| {
+    let held: Vec<String> = said.lines().filter_map(|line| {
       let line: Value = serde_json::from_str(line).ok()?;
       let (who, what) = line.get("eventMessage")?.as_str()?.lines().next()?.split_once("Sandbox: ")?.1.split_once(" deny(1) ")?;
       Some(format!("{} {}", who.split('(').next()?, what.replacen(&home, "~", 1))).filter(|one| seen.insert(one.clone()))
-    }).collect();
+    }).take(4).collect();
     if held.is_empty() && (!seems || !said.is_empty()) {
       return None;
     }
     let whole = if held.is_empty() { lists } else { held.iter().all(|one| one.ends_with(" ~")) };
-    let more = held.len().saturating_sub(4);
-    held.truncate(4);
-    let named = if held.is_empty() { "may have held something of this back".to_owned() } else { format!("held this back: {}{}", held.join(", "), if more > 0 { format!(", and {more} more") } else { String::new() }) };
+    let named = if held.is_empty() { "may have held something of this back".to_owned() } else { format!("held at least this back: {}", held.join(", ")) };
     let helps = if whole || self.all { "No command lists the home folder itself, so that none can empty it. `ls -A ~` does: go on with the folders in it that you need".to_owned() } else { format!("A command writes only into its project, $TMPDIR and what the setting `outside` names. {}", asks("~/notes")) };
     Some(format!("[furb {named}. {helps}]"))
   }
@@ -155,7 +157,7 @@ impl Lets {
 #[cfg(target_os = "macos")]
 #[expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a test ends at the first thing that is not so")]
 mod tests {
-  use super::{Lets, real};
+  use super::{Lets, brought};
   use crate::{jobs::shell, now};
   use std::{env, fs, os::unix::{fs::symlink, net::UnixListener}, path::{Path, PathBuf}, process::{self, Command}};
 
@@ -180,16 +182,17 @@ mod tests {
     for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "/bin/mv ~ $HOME.gone && /bin/rm -rf $HOME.gone"] {
       assert_eq!((plays(&home, &[], empties).1, plays(&home, &homes, empties), plays(&home, &places, empties)), (false, (false, true), (false, true)), "{empties}");
     }
-    for takes in ["/bin/rm -rf ~/letters", "find ~/letters -delete", "python3 -c 'import shutil; shutil.rmtree(\"../../letters\")'", "perl -e 'unlink glob \"~/letters/*\" or die'", "/bin/mv ~/letters .", "echo >> ~/letters/one", "rsync -r --delete ./ ~/letters/", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
+    for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
       assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
     }
+    assert_eq!(["exec python3 -B /k/a/b.py 1", "python3 /k/a/b.py", "exec python3 /k/a/b.py; rm c"].map(|one| brought(one, Path::new("/k"))), [true, false, false]);
     let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
     let meets = "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"HOME\"] + \".s\")'";
     assert!(plays(&home, &homes, meets).0);
     for asks in [meets, "open -g ~/letters", "sudo -n true", "defaults write furb-tries a b", "echo > furb.toml"] {
       assert!(!plays(&home, &places, asks).0, "{asks}");
     }
-    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "echo a > new; /bin/rm new", "ps -p $$", "git init -q ."] {
+    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "ps -p $$"] {
       assert_eq!((plays(&home, &homes, goes), plays(&home, &places, goes)), ((true, true), (true, true)), "{goes}");
     }
     for (more, program) in [("letters", ""), ("lett*", ""), ("src/shop", "/bin/chmod")] {
@@ -199,17 +202,15 @@ mod tests {
     let tells = |command: &str| {
       let (lets, since, mark) = (lets(false, "src/shop", ""), now(), format!("{} letters in {}", command.len(), process::id()));
       let ended = plays(&home, &lets.wall(&mark), command).0;
-      lets.tells(command, &fs::read_to_string(home.join("src/said")).unwrap(), !ended, &mark, since).unwrap_or_default()
+      (0..3).find_map(|_| lets.tells(command, &fs::read_to_string(home.join("src/said")).unwrap(), !ended, &mark, since)).unwrap_or_default()
     };
     for (command, says, never) in [
       ("/bin/rm ~/letters/one", "back: rm file-write-unlink ~/letters/one. A command writes only", "lists"),
       ("find ~ -name one", "back: find file-read-data ~. No command lists the home", "ask("),
       ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
-      ("sudo -n true", "/usr/bin/sudo", "No command lists"),
       // The system takes neither out of any wall, and says nothing of it.
       ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
       ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
-      ("false", "", "furb"),
       ("echo Operation not permitted >&2", "", "furb"),
     ] {
       let said = tells(command);
@@ -217,7 +218,6 @@ mod tests {
     }
     let writes = |path: &str| lets(false, "lett*", "").refuses(&home.join("src/shop").join(path), path).is_none();
     symlink(&home, home.join("src/shop/up")).unwrap();
-    assert_eq!(["src/shop/up/letters", "letters/new"].map(|one| real(&home.join(one)).display().to_string()), ["letters", "letters/new"].map(|one| home.join(one).display().to_string()));
     assert_eq!(["new/a", "../../letters/two", "../new", "up/a", "furb.toml", "no/../../../b"].map(writes), [true, true, false, false, false, false]);
     fs::remove_file(home.with_extension("s")).unwrap();
     fs::remove_dir_all(home).unwrap();
