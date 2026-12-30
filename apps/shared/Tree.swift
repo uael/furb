@@ -6,7 +6,7 @@ struct Tree: View {
   @Environment(\.plated) private var plated
   var body: some View {
     switch node {
-    case .words(let lines): Words(words: letters.page(lines)).alignmentGuide(.firstTextBaseline) { _ in letters.words }.frame(maxWidth: letters.line, alignment: .leading)
+    case .words(let lines): Words(words: letters.page(lines)).alignmentGuide(.firstTextBaseline) { _ in letters.words }.frame(maxWidth: letters.line / 88 * CGFloat(lines[0].how.w), alignment: .leading)
     case .code(let lines): Code(lines: lines)
     case .fence(let lines): Code(lines: lines, fence: true)
     case .line(let line): Row(line: line)
@@ -26,15 +26,17 @@ struct Row: View {
   let line: Line
   @Environment(\.letters) private var letters
   var body: some View {
+    let beside = letters.words < 28 ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8)) : AnyLayout(VStackLayout(alignment: .leading))
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      each(line.how.right.filter { $0.icon == "open" } + line.how.lead.signs) { _, sign in
-        Group {
-          if let icon = sign.icon, ["folded", "open"].contains(icon) { Image(systemName: signs[icon]!).font(.system(size: size * 0.75, weight: .semibold)).foregroundStyle(.tertiary).accessibilityLabel(icon) }
-          else { Sign(piece: sign).sized(size) }
-        }.frame(width: size + 2)
+      let those = line.how.right.filter { $0.icon == "open" } + line.how.lead.signs
+      each(those) { _, sign in
+        let folds = ["folded", "open"].contains(sign.icon)
+        Sign(piece: sign).sized(size * (folds ? 0.75 : 1)).fontWeight(folds ? .semibold : nil).frame(width: letters.step - 8)
       }
-      Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).wide()
-      Facts(pieces: line.how.right.filter { $0.icon != "open" }, size: size)
+      beside {
+        Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).wide()
+        Facts(pieces: line.how.right.filter { $0.icon != "open" }, size: size)
+      }.padding(.leading, those.isEmpty && line.how.lead.step > 1 ? letters.step : 0)  // so words stand still as a sign comes
     }.modifier(Lights(on: line.how.fill == "mark", able: !line.how.on.isEmpty, round: 6, sides: 6, ends: phone ? 6 : 3)).modifier(Pressed(name: line.how.on))
   }
   private var size: CGFloat { letters.words - 1 }
@@ -93,7 +95,7 @@ struct Plate: View {
         Tree(node: node)
         if !how.foot.blank { Text(letters.text(how.foot.trimmed, size: letters.words - 1.5, ink: .dim)) }
       }.environment(\.plated, true).wide().pad(14, 12)
-        .background(["warn", "bad"].contains(how.ink) ? Color(how.ink == "bad" ? Ink.bad : .warn).opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
+        .background(["warn", "bad"].contains(how.ink) ? Color(look: how.ink).opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
         .modifier(Pressed(name: how.on))
     }
   }
@@ -105,7 +107,7 @@ struct Plate: View {
     }.padding(.vertical, 4)
   }
 }
-/// As wide as what it holds, where there is room. With `least` as high instead, and in less room no lower than that. With `most` its parts share that height, where `fixedSize` gives each all that it likes.
+/// As wide as what it holds, where there is room. With `least` as high instead, and never lower than that. With `most` its parts share that height, which `fixedSize` does not see to.
 struct Hugs: Layout {
   var least, most: CGFloat?
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -118,7 +120,7 @@ struct Hugs: Layout {
   func placeSubviews(in room: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) { subviews[0].place(at: room.origin, proposal: .init(room.size)) }
 }
 
-/// In a view each line wraps. In the talk what came of it stands at its right, and on a Mac a long one moves sideways.
+/// In a view each line wraps. In the talk its result stands at its right, and a long one moves sideways on a Mac.
 struct Code: View {
   let lines: [Line]
   var fence = false
@@ -131,7 +133,7 @@ struct Code: View {
   @State private var wide: CGFloat = 0
   private var most: CGFloat { phone ? 190 : min(340, wide * 0.45) }
   private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: min(letters.words, 20) - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize().padding(.leading, lines[n].how.right.blank ? 0 : 8) }
-  private var copy: Bool { phone && fence }  // no pointer comes over it on a phone, so the button always stands there
+  private var copy: Bool { phone && fence }  // a phone has no pointer, so the button always stands there
   /// A long line fades out at the edge, or in front of what came of it.
   private func free(_ gives: Bool) -> some View {
     let fades = HStack(spacing: 0) { Rectangle(); LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18) }
@@ -146,7 +148,7 @@ struct Code: View {
       }
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
   }
-  /// On a phone nothing moves sideways: each line of a program is one row, and a press or a search opens it whole.
+  /// On a phone nothing moves sideways: a line of a program is one row, which a press or a search opens.
   private func rows(_ gutter: Gutter?) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       each(lines) { n, line in
@@ -213,7 +215,7 @@ struct Sections: View {
       }.task(id: over.goes) { await goes(to) }
     }.environment(\.wraps, true).environment(\.inside, over)
   }
-  /// To the section where furb brings him, and in it to the marked line. How tall all before it is shows only as it is drawn.
+  /// To the section where furb brings him, then to its marked line: how tall all before it is shows only once drawn.
   private func goes(_ to: ScrollViewProxy) async {
     let key = over.goes.key; guard over.goes.n > 0 else { return }
     for n in 0..<12 {

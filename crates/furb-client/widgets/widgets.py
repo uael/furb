@@ -36,7 +36,7 @@ def theme(below):
   still_ = {} if setting("motion", True) else dict.fromkeys(("glow", "turns"), "")  # with no look of its own such a word stands still
   return looks_ | still_ | {f"chip-{kind}": f"{seen_on(looks_[hue], looks_['float'][3:], 4.5)} {looks_['float']}" for kind, hue in dict(picture="keyword", paste="number", file="call", skill="rose", agent="keyword").items()}
 def trouble(what, why="", look="bad", right="", acts=(), on="", lead=None, most=6):
-  """What went wrong, in one form: its sign alone has the color, then what it means for him, and dim why and what he can do."""
+  """What went wrong: its sign alone has the color, then what it means for him, and dim why and what he can do."""
   lead, what, why_, right = lead or icon({"bad": "failed", "warn": "warns"}.get(look, look if look in ICONS else "notice")), pieces(what), reasons(why), [(f"  {right}", "faint")] * bool(right) if isinstance(right, str) else right
   acts_ = [(f"   {word_}", "accent", on_) for word_, on_ in acts]
   if "\n" not in why and measured([*what, *why_, *acts_, *right]) + 9 <= within(): return text(*what, ("   " * bool(why), ""), *why_, lead=lead, right=[*acts_, *right], on=on)

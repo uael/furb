@@ -438,7 +438,7 @@ class Palette(Finds):
     if not draft.text: got.append(deed(f"Write “{short(said, 30)}” to {view.talk.name or 'furb'}", lambda: fills(said), "", "Puts it into the input without sending it", "", "With these words"))
     for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)  # scattered letters are a guess
     for path, _ in values({"type": "path"}, said)[:3] if len(said) > 1 else []:
-      got.append(deed(tailed(path, min(30, me.width - 20)), lambda path=path: one("Input").type("type", f"@{path} "), about=f"Mentions {path} in your message", group="Files", says="mention it"))
+      got.append(deed(tailed(path, min(30, me.width - 20)), lambda path=path: adds(f"@{path} "), about=f"Mentions {path} in your message", group="Files", says="mention it"))
       got[-1].lit = {*places_of(said, got[-1].name)}
     return self.drawn_rows(got)
   def drawn_rows(self, those):

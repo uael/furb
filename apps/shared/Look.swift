@@ -19,6 +19,7 @@ struct Letters: Equatable {
   var words: CGFloat = phone ? 17 : 14, code: CGFloat = phone ? 13.5 : 12.5
   /// Some 100 letters, as wide for code and tables, so all end at one edge.
   var line: CGFloat { words * 48 }
+  var step: CGFloat { words + 9 }  // of a list, and of words at a sign
   var smaller: Letters { var one = self; one.words -= 1; one.code -= 0.5; return one }
   var high: CGFloat { (code * 1.5).rounded() }
 
@@ -57,18 +58,18 @@ struct Letters: Equatable {
       how.lineSpacing = (words * 0.3).rounded()
       if n > 0, line.heads { how.paragraphSpacingBefore = words }
       let item = !lead.isEmpty, next = last ? [] : lines[n + 1].how.lead, tight = !last && lines[n + 1].tight
-      // One list goes on, and another one begins below it with room between them.
+      // One list goes on. Another one begins below it, with room between.
       let more = !next.blank && (next.trimmed.text.first?.isNumber == lead.text.first?.isNumber || next.step != line.how.lead.step)
       how.paragraphSpacing = last || tight && next.blank ? 0 : (words * ((item ? more : tight) ? 0.45 : 0.85)).rounded()
       var row = said(line.pieces.trimmed)
       if line.how.fill == "mark" { row.addAttribute(.backgroundColor, value: Ink.accent.withAlphaComponent(0.2), range: row.whole) }
       // Two signs of a terminal are one step of a list.
-      let begins = CGFloat((line.how.lead.step + line.how.left) / 2) * words * 1.4
+      let begins = CGFloat((line.how.lead.step + line.how.left) / 2) * step
       how.firstLineHeadIndent = begins; how.headIndent = begins
       if item {
-        let point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, bold: point)
-        let ends = begins + max(words * 1.4, sign.size().width + words * 0.5)
-        how.firstLineHeadIndent = begins + (point ? words * 0.4 : 0); how.headIndent = ends; how.tabStops = [NSTextTab(textAlignment: .left, location: ends)]
+        let point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, size: lead[0].looks.contains("turns") ? words * 0.95 : nil, bold: point)  // the font of a spinner is taller
+        let ends = begins + max(step, sign.size().width + words * 0.5)
+        how.firstLineHeadIndent = begins + max(0, (words + 1 - sign.size().width) / 2); how.headIndent = ends; how.tabStops = [NSTextTab(textAlignment: .left, location: ends)]
         if point { sign.addAttribute(.strokeWidth, value: -10, range: NSRange(0..<1)) }  // a larger letter moves its row
         sign.append(NSAttributedString(string: "\t")); sign.append(row); row = sign
       }

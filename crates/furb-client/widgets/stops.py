@@ -34,7 +34,7 @@ def causes():
   got, card = {}, stops_here()
   for s in near():
     if held_back(s): got.setdefault(s.get("why") or "furb failed", []).append(s)
-  return {why: those for why, those in got.items() if not card and any(s["id"] != view.id for s in those) or card and view.id not in [s["id"] for s in those] and not me.stopped}
+  return {why: those for why, those in got.items() if not card and any(s["id"] != view.id for s in those) or card and in_view() not in those and not me.stopped}
 
 class Stops(View):
   def stands(self): return bool(causes())
@@ -43,8 +43,8 @@ class Stops(View):
     for why, those in all_[:3]:
       few, stuck_ = those[:3 if me.width >= 90 else 1], cannot(those[0])
       names_ = [piece for n, s in enumerate(few) for piece in ((", ", "dim"), (called(s), "bold", f"goes {s['id']}"))[not n:]] + [(f" and {len(those) - len(few)} more", "bold", "view sessions")] * (len(those) > len(few))
-      asks_ = [s["id"] for s in those if s["does"] == "works"]  # what failed in furb itself no other model mends
-      rows.append(trouble([*names_, " can't go on" if stuck_ else f" go{'es' * (not those[1:])} on at {clock(those[0]['until'])}"], why * (view.id not in [s["id"] for s in those]), "stuck",  # else the talk has it
-        f"since {clock(min(max(s['since'], s['last']) for s in those))}" * stuck_, [("another model" + " for all" * bool(asks_[1:]), f"mends {' '.join(asks_)}")] * bool(asks_), lead=None if stuck_ else "  "))
+      asks_ = [s["id"] for s in those if s["does"] == "works"]  # no other model mends furb itself
+      rows.append(trouble([*names_, " can't go on" if stuck_ else f" go{'es' * (not those[1:])} on at {clock(those[0]['until'])}"], re.sub(r"(?<=\.)[^.]*/model$", "", why) * (in_view() not in those), "stuck" if stuck_ else "waits",  # else the talk has it
+        f"since {clock(min(map(held_since, those)))}" * stuck_, [("another model" + " for all" * bool(asks_[1:]), f"mends {' '.join(asks_)}")] * bool(asks_)))
     return column(plate(column(*rows, text((f"{many(len(all_) - 3, 'more cause')}", "dim", "view sessions"), lead="  ") if all_[3:] else None), soft=False), *[""] * (me.height >= 24))
 press("mends", tip="click to choose another model for them. They switch at once")(lambda ids: show_view("Model", those=ids.split(), title=f"Another model for {many(len(ids.split()), 'session')}"))

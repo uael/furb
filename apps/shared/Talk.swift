@@ -49,7 +49,7 @@ func ago(_ at: Double, _ now: Date) -> String {
   return past < 60 ? "now" : past < 3600 ? "\(past / 60)m" : past < 86400 ? "\(past / 3600)h" : "\(past / 86400)d"
 }
 
-/// As high as what it holds, and less where there is less room: then it scrolls, and a bar says how much is left.
+/// As high as what it holds. In less room it scrolls, and a bar says how much is left.
 struct Long<Held: View>: View {
   var least: CGFloat = 0
   @ViewBuilder let held: Held
@@ -126,7 +126,7 @@ struct Edges: View {
   private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [CGSize] = [], rest: Task<Void, Never>?, hears: [NSKeyValueObservation] = []
   private weak var ground: Ground.Plain?
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
-  /// What furb heard last, for how many rows it was asked for older ones, and in each session where a row ended that was the last in his sight: there he comes back to it, though the page got lower as he left.
+  /// What furb heard last, for how many rows it was asked for older ones, and in each session where the last row in his sight ended: there he comes back to it, though the page got lower as he left.
   private var said = "", asked = 0, stood: [String: CGFloat] = [:]
   private var past: Set<String> = []  // words over which he went on
   private unowned let page: Page
@@ -139,7 +139,7 @@ struct Edges: View {
     follows = to.key.isEmpty || !page.talk.rows.contains(to.key); led = follows ? nil : to; lines = []
     leads()
   }
-  /// The talk, or the row where furb brings him, has another size before anything is drawn in it. A text can still stand as it did in the old one.
+  /// The talk, or the row where furb brings him, has another size before anything is drawn in it: a text can still stand as in the old one.
   func laid(_ one: Ground.Plain) {
     if !one.key.isEmpty { rows.setObject(one, forKey: one.key as NSString); if one.key != led?.key { return } } else if ground !== one {
       ground = one; follows = led == nil; said = ""; asked = 0

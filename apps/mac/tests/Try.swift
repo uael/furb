@@ -7,9 +7,9 @@ import UniformTypeIdentifiers
   var numberOfValidItemsForDrop = 1, draggingSource: Any?, draggingFormation = NSDraggingFormation.default, animatesToDestination = false
   init(_ at: NSPoint, _ window: NSWindow) { draggingLocation = at; draggingDestinationWindow = window }
 }
-/// Only for a try: windows that look in use and stand behind all others. Each line of TRY_DOES is done, and says what it did.
+/// For a try alone: windows that look in use behind all others. Each line of TRY_DOES is done and told.
 @MainActor enum Posed {
-  /// The first press on a window behind others only brings it to the front, unless what it meets takes it too.
+  /// A first press only brings a window to the front, unless what it meets takes it too.
   static func firsts(_ at: NSPoint, _ window: NSWindow) {
     let yes: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
     var under = window.contentView?.superview?.hitTest(at)
@@ -99,7 +99,7 @@ import UniformTypeIdentifiers
       }
     }
   }
-  /// What VoiceOver finds, with role and place. It asks first, since SwiftUI says nothing before.
+  /// What VoiceOver finds, with role and place. SwiftUI says it only once asked.
   static func told() -> [String] {
     for one in NSApp.windows { one.layoutIfNeeded() }
     (NSApp as NSObject).accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))

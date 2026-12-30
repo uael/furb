@@ -64,7 +64,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
   convenience init(_ page: Page) {
     self.init(usingTextLayoutManager: false)  // the older layout alone says where each line stands
     self.page = page
-    room.replaceLayoutManager(Lays())
+    room.replaceLayoutManager(Lays()); lays.usesFontLeading = false  // or a sign of another font makes its row higher
     room.lineFragmentPadding = 0; isVerticallyResizable = false
     drawsBackground = false; isEditable = false; isSelectable = true; delegate = self
     linkTextAttributes = [.cursor: NSCursor.pointingHand]
@@ -78,7 +78,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
   func needs(_ wide: CGFloat) -> CGSize {
     if let known = sizes[wide] { return known }
     // With no end to its width each line would count as wide as the room.
-    let most = ceil(attributedString().size().width) + 1, had = room.size, own = max(min(wide - beside, most), 1), need = CGSize(width: own + beside, height: high(own))
+    let most = ceil(attributedString().size().width) + 1, had = room.size, own = max(wide == .infinity ? most : wide - beside, 1), need = CGSize(width: own + beside, height: high(own))
     room.size = had; fits()  // only asked, it stays as wide
     sizes[wide] = need
     return need

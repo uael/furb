@@ -5,7 +5,7 @@ struct SessionWindow: View {
   @Environment(Page.self) private var page
   @AppStorage("beside") private var beside = true
   @AppStorage("pane") private var pane = 560.0
-  /// Where the talk gets narrow, what stands beside it goes. Opened there it lies over it, so nothing else moves.
+  /// Where the talk gets narrow, what stands beside it goes. Opened there it lies over it, so nothing moves.
   @State private var narrow = false
   @State private var peeks = false
   @State private var columns = NavigationSplitViewVisibility.all
@@ -18,7 +18,7 @@ struct SessionWindow: View {
         .toolbar { ToolbarItem { Button("New session", systemImage: "square.and.pencil") { page.presses("orders /new") }.help("New session  ⌘N") } }
     } detail: {
       GeometryReader { room in
-        // Where both do not fit, the talk waits. An inspector of the system ends the app where it and the list want the same room.
+        // Where both do not fit, the talk waits: there an inspector of the system ends the app.
         let all = room.size.width, alone = all < 740, wide = alone ? all : min(max(pane, 340), all - 400), aside = page.pane == nil && opens.wrappedValue && tells
         HStack(spacing: 0) {
           if page.pane == nil || !alone { Group { if let instead { Instead(over: instead).padding(.top, page.finds == nil ? 0 : 46) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).pad(20, 10) } } }

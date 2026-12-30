@@ -63,16 +63,16 @@ nonisolated extension [Piece] {
   /// Beside each other what one press does.
   var groups: [[Piece]] {
     reduce(into: [[Piece]]()) { all, one in
-      if let last = all.last?.last, one.blank || last.on == one.on { all[all.count - 1].append(one.blank ? Piece(" ") : one) } else if !one.blank { all.append([one]) }
+      if let last = all.last?.last, one.blank || last.on == one.on { all[all.count - 1].append(one.blank ? Piece(" ", on: last.on) : one) } else if !one.blank { all.append([one]) }
     }.map(\.trimmed)
   }
 }
 
 nonisolated struct How: Value {
-  var lead, right, rest, title, foot: [Piece], on, fill, ink, edge: String, code, cut: Bool, left: Int
+  var lead, right, rest, title, foot: [Piece], on, fill, ink, edge: String, code, cut: Bool, left, w: Int
   init(_ said: Said = Said(nil)) {
     lead = said.lead; right = said.right; rest = said.rest; title = said.title; foot = said.foot
-    on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said.role == "code" || said.mono; cut = said.cut; left = said.left
+    on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said.role == "code" || said.mono; cut = said.cut; left = said.left; w = said["w"].stands ? said.w : 88
   }
 }
 nonisolated struct Line: Value { var how: How, pieces: [Piece], tight = false; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }

@@ -198,7 +198,7 @@ def feed(items, skip=0, **o):
   """Named widgets, one under the other, of which the end is seen. skip says how many rows of the end are hidden."""
   return ["f", {**o, "skip": skip}, items]
 ICONS = {n: (glyph, ink) for n, glyph, ink in (one.replace("_", " ").split(":") for one in """failed:✗:bad stopped:■:dim stuck:■:bad
-  warns:!:bold_warn stop:■:faint asks:?:warn paused:‖:dim done:✓:dim todo:□: unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
+  warns:!:bold_warn stop:■:faint asks:?:warn paused:‖:dim done:✓:dim todo:□: waits:·:dim unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
   unpicked:○:dim folded:▸:faint open:▾:faint rises:▴:accent falls:▾:accent back:←:dim next:→:dim more:↓:faint came:└:faint gave:→:faint
   swaps:↔:faint drop:✕:faint close:×:dim swatch:■: file:≡:faint folder:◧:faint agent:◇:faint person:◉:faint star:✶:faint""".split())}
 def places_of(so, name):
@@ -424,7 +424,7 @@ def part(at, shown, head, body, wide=0, deep=0):
   open_ = shown != state("folds").get(key, False)
   row_ = text(*inline(head), lead=icon("open" if open_ else "folded"), cut=True, on=key)
   return column(row_, box(markdown(body, wide, "", deep), **BARE)) if open_ else row_
-def quoted(head, hue, body, wide=0, deep=0):  # a note has a head and its hue. Each level has a bar of its own
+def quoted(head, hue, body, wide=0, deep=0):  # each level has a bar of its own
   inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, wide, "" if head or me.parts else "dim", deep))
   if me.parts: return box(inside, edge="quote", style=hue)
   return ["b", {"before": [["▎ ", (hue or ("dim" if head else "faint")) + " aside"]]}, inside]
@@ -834,7 +834,7 @@ def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
   return (f"{name:<{wide}}", look)
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
-  """A row of a Sheet, or with no name a heading. does: its keys, as [("enter", "open", f)]. below: nodes under it while he stands there. said: what a list over the talk says of it below its field. app: for an app alone, `about` below its name, `on` as a switch, `picks` as a menu at `picked`, `ways` as buttons."""
+  """A row of a Sheet, or with no name a heading. does: its keys, as [("enter", "open", f)]. below: nodes under it while he stands there. said: what a list over the talk says of it below its field. app: for an app alone, `about` below its name, a switch `on`, a menu of `picks` at `picked`, buttons for `ways`."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
@@ -844,7 +844,7 @@ class Sheet(Page):
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
-    """Ask under his row: a text, one of those, each as (value, words), or a yes by enter. then(value) takes it, and its ValueError says what is wrong. Unless hidden, what he did not send stands there again."""
+    """Ask under his row: a text, one of those, each as (value, words), or a yes by enter. then(value) takes it, and its ValueError says what is wrong. Unless hidden, what he did not send comes back."""
     name = f"{self.name} {self.at} {said}" if text is not None and not hidden else ""
     self.field = types.SimpleNamespace(said=said, then=then, text=dialogs.get(name, text), those=[*those], all=[*those], sought="", pick=pick, name=name, hidden=hidden)
   def takes(self, n=None):
