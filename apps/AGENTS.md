@@ -1,5 +1,7 @@
 # apps: furb with the parts of each system
 
+Both apps stand still, and their look is refused as a whole. Nothing here is repaired or built on: ask `product` first, since they begin again from an empty screen.
+
 `shared/` is what the Mac, `mac/`, and the iPhone, a repository of its own, have in common. Each gives what its system alone has in its `Paper.swift`. `furb page` beside it is the window: its lines stand at the top of `crates/furb/src/page.rs`, and each part of them in `crates/furb-client/widgets/parts.py`. What it would have to know of a session, a widget or a kit belongs into the part.
 
 - `Node` in `shared/Parts.swift` is the one place where rows of a terminal become something else: air goes, paragraphs beside each other become one text, a fence one block. A view never asks for a glyph, a blank or a key of the terminal.
