@@ -10,15 +10,17 @@ def asks(name, *words_):
   send("look", then=comes, kit="setup", name=name, words=[*words_])
 
 def alone():
-  """Whether nobody is signed in and no model answers here."""
-  models, model = given("models", 60), view.talk.state.get("model", "").partition("/")[0]
-  return models is not None and model not in {m["name"].partition("/")[0] for m in models} and not any(a.get("who") for a in me.accounts)
+  """Whether nobody is signed in and no model answers here, None before that is known."""
+  got, model = given("models", 60), view.talk.state.get("model", "").partition("/")[0]
+  return not any(a.get("who") for a in me.accounts) and (None if got is None else model not in {m["name"].partition("/")[0] for m in got})
 def offers(): return [] if page() or homed(here()) == "~" else look("setup", "offers", here(), every=60)
 @draws("welcome")
 def welcome(below):
-  rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}", cut=True) for words_ in offers() or []]
-  if not me.parts and offers() != []: rows += [""] * (3 - len(rows))  # none while git looks: their place is kept, so nothing moves
-  if alone(): rows = [*(show("begins") or []), text(("Watch furb fix a program, no account needed", "accent"), lead="  ", on="demo"), *rows]
+  those, lone = offers(), alone()
+  rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}", cut=True) for words_ in those or []]
+  if lone: rows = [text(("Watch furb fix a program, no account needed", "accent"), lead="  ", on="demo"), *rows[:2], *(show("begins") or [])]
+  if None in (those, lone): rows = []
+  if not me.parts and (lone or is_new() or those != []): rows += [""] * (4 - len(rows))  # a place for all, so no row moves when they come
   if is_new():
     left_ = len({*walk()} - {*kept()})
     rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard", cut=True), *rows]
@@ -56,7 +58,7 @@ class Doctor(Sheet):
     for name, why in show("broken").items(): adds(f"The kit {name}", why, ("enter", "turn it off", lambda name=name: off(name)), ("r", "let the agent fix it", lambda name=name, why=why: (self.ends(), emit("edited", f"Fix the kit {name} in {me.kits[name]['folder']}: {why}"))))
     machine = look("setup", "machine")
     for name, why, line in machine or []: adds(name, why, *[("enter", line, lambda line=line: run("await bash({line}, show=span())", line=line))] * bool(line))
-    if me.newer: adds("A newer furb", "is installed, but this one is still running", ("enter", "restart into it", lambda: send("restart", "")))
+    if me.newer: adds("A newer furb", "is installed, this one is still running", ("enter", "restart into it", lambda: send("restart", "")))
     if made: return made
     if machine is None: return [item("", shine("Checking your setup"))]
     return [item(said, [icon("done"), said]) for said in ("Your settings are valid", f"{many(len([a for a in me.accounts if not a.get('why')]), 'account')} ready to use", "All kits work", "Git works, and there is room on the disk")]
@@ -79,7 +81,6 @@ def elsewhere():
   rows = one("Import").rows() if me.settings and one("Import") else []
   return [i for i in rows if i.name not in ("", "ready")]
 def walk(): return [step for step, (name, _) in WALK.items() if one(name) and (step != "import" or elsewhere())]
-def programs(): return [(name, title) for name, (title, _) in (show("outside") or {}).items()]  # on this machine, of which only a kit that he lacks asks a model
 def lacking(): return [name for name in WORTH if name not in me.kits] if (me.kits.get("store") or {}).get("on") else []
 
 def enters(step):
@@ -91,12 +92,12 @@ def passes():
   after = next_one()
   keeps(steps.step, *["done"] * (not after))
   enters(after) if after else show_view("Setup", at="start")
-def goes_on(so, said="", name="go", first=lambda: 0): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
+def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
 def then_(): return f"and go on to {next_one().capitalize()}" if next_one() else "and finish"
 
 def accounts_(v, by):
   if v.doing: return "", []
-  also = [by[f"at {name}"] for name, _ in programs() if f"at {name}" in by]
+  also = [by[f"at {name}"] for name in show("outside") or () if f"at {name}" in by]
   apart = [i for name, i in by.items() if name[:3] == "at " and name[3:] not in ("codex", "chatgpt", "openrouter", "anthropic")]  # Claude Code, before its kit came and behind it
   if steps.none and not alone(): v.at = "go"  # he signed in
   steps.none = alone()
@@ -140,7 +141,7 @@ def leads(below, v, those):
   return [*rows, *[i for i in those if i.name not in first] * (not steps.none or steps.step != "accounts")]
 @draws("standing")
 def standing(below):
-  """The way on: behind a question of a kit, and once a step left a row in the talk, which takes the first page away, until his first word."""
+  """The way on, behind a question of a kit and once a step left a row in the talk, which ends the first page, until his first word."""
   waits = steps.step and not questions() or is_new() and kept() and page() and not any(isinstance(s, Said) and s.sort == "talk" and s.who[:1] == "@" for s in view.talk.log)
   return [*(below() or []), ("  Go on with the setup", "accent", "orders /onboard")] if waits and not keys.on else below()
 
@@ -148,8 +149,8 @@ def holds(step):
   """What he has now, for the row of a step."""
   match step:
     case "accounts":
-      ready, also = [a["name"] for a in me.accounts if a["of"] != "local" and (a.get("until") or not a.get("why")) or any(m.get("by") == a["name"] for m in given("models", 60) or [])], programs()
-      return [(", then ".join(ready) or "no account yet", "dim" if ready else "warn"), (f". {also[0][1]} is here too" if also else "", "dim")]
+      ready, also = [a["name"] for a in me.accounts if a["of"] != "local" and (a.get("until") or not a.get("why")) or any(m.get("by") == a["name"] for m in given("models", 60) or [])], show("outside")
+      return [(", then ".join(ready) or "no account yet", "dim" if ready else "warn"), (f". {[*also.values()][0][0]} is here too" if also else "", "dim")]
     case "model": return [(view.talk.state.get("model") or "none yet", "dim")]
     case "settings":
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]

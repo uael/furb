@@ -10,7 +10,7 @@ ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().
 Widgets = "crates/furb-client/widgets"
 Input, Views, Parts, Window, Work, Side, News, Stops, Rests = (f"{Widgets}/{name}.py" for name in ("input", "views", "widgets", "window", "work", "side", "news", "stops", "rests"))
 APP = {"opens": {"parts": True}}
-Choose, Context, Ways, Tips, App, Images = "kits/questions/window.py", f"{Widgets}/context.py", f"{Widgets}/ways.py", f"{Widgets}/tips.py", f"{Widgets}/parts.py", "kits/images/window.py"
+Choose, Context, Ways, Tips, App, Images, Setup = "kits/questions/window.py", f"{Widgets}/context.py", f"{Widgets}/ways.py", f"{Widgets}/tips.py", f"{Widgets}/parts.py", "kits/images/window.py", "kits/setup/window.py"
 LAWS, compiles = [], builtins.compile
 def drawing(): return [*sorted((ROOT / Widgets).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))]  # each file that draws
 kept = functools.lru_cache(None)(compiles)  # each hand reads the same texts, but for the one that a fault changed
@@ -534,6 +534,16 @@ def held_open(hand):
 def one_place(hand):
   """The first page stays for who wrote before his session stood."""
   h = hand(); talk = h.furb.view.talk; talk.come = False; h.types("a"); talk.come = True; h.types("b"); h.sees("What should we work on")
+
+@law((Setup, "None in (those, lone)", "those is None"), (Setup, "(4 - len", "(3 - len"), (Setup, "lone or is_new() or", "lone or"), kits=("setup", "providers"))
+def keeps_aim(hand):
+  """No row of the first page moves under his press, in whatever order its offers come."""
+  known = ("models", []), ("setup offers", [*"abcd"]), ("providers here", ["claude"])
+  for order, who, at in itertools.product(itertools.permutations(known), ("", "ada"), ("/room", "")):
+    h, spots = hand(cwd="/home/ada" + at), {}; h.furb.me.accounts = [{"of": "codex", "name": "ada", "who": who, "limits": []}]
+    for name, value in ("models", None), *order:
+      h.gives[name] = value; h.own["seen"].clear(); h.knows(1)
+      assert all(spots.setdefault(row, n) == n for n, row in enumerate(h.page.split("\n")) if row.strip()), h.page
 
 @law((Window, 'emit("held", name, said)', "0"), (Window, "bool(self.seeks())", "0"), (Input, 'me.now - since_ < 10', "1"), (Input, ' waits_ and key_[0] in ("enter", "tab")', " 0"), (Input, ")) if unsure(1e9)", ")) if unsure()"), (Input, 'given("models", 60) is None', "0"))
 def waits_in_order(hand):

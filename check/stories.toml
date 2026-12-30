@@ -743,9 +743,7 @@ $ pkill -9 -f "[s]leep 4337"
 said Hi
 gone sleep 4337'''
 others = '''client window 5 | A window shows which sessions work with no window, and one press opens any of them
-open
-sent First here
-begin blue moon
+$BLUE
 in blue moon: say Hi
 window 1
 see blue moon
@@ -1104,7 +1102,7 @@ send green
 holds cd ../far && furb log core | grep 'ask[0-9]* ended: green'
 '''
 for-good = '''questions window | An answer after which nothing can be undone offers no change, and what was asked opens whole also where no way has a weight
-model v = await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no, keep it as it stands for now", "said": "or say why"}], "free": True, "final": "It is gone for good"})\n$SO
+model v = $MAYGO{"value": "no", "label": "no, keep it as it stands for now", "said": "or say why"}], "free": True, "final": "It is gone for good"})\n$SO
 go 70x20
 see May it go?
 wait
@@ -1120,7 +1118,7 @@ see yes chosen
 gone failed'''
 by-kit = '''client window | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer, never as a program that he ran
 kit low
-kit low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
+kit low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print($MAYGO{"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
 file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
 model await bash("sh go.sh")\nsay("It went")
 go
@@ -2168,14 +2166,14 @@ see exit 0'''
 [gets-it-back]
 damaged = '''core 7 | A log that is damaged, lost or written over comes back from its spare, and he and its agent read how old that is, how many of his words came after it and where the old one stands. With no spare the session begins anew, its agent reads what is missing, and no new call bears the name of one of before
 $PAIR
-holds cat $(find ../h/spares -type f) | grep -a "heard: Hello"
+$SPARE "heard: Hello"
 $ for n in $(seq 5); do furb ask two "$n $(head -c 900 /dev/zero | tr '\\0' x)" > /dev/null; done
 kill link
 $ log=$TWO/log; sqlite3 $log "pragma wal_checkpoint(truncate)"; page=$(sqlite3 $log "select pageno from dbstat where name = 'log' and path = '/000/'"); dd if=/dev/zero of=$log bs=4096 seek=$((page - 1)) count=1 conv=notrunc 2>/dev/null; furb ask two "What is it?"; furb log two > ../said; cat ../said; echo "$(($(grep -o "wrote to you [0-9]*" ../said | head -1 | tr -dc 0-9) + $(grep -c "asks as" ../said) - 1)) of 5 in all"
 see heard: What is it?
 see 5 of 5 in all
 see What is left of the old
-holds cat $(find ../h/spares -type f) | grep -a "heard: What is it?"
+$SPARE "heard: What is it?"
 kill link
 $ rm -rf $TWO; furb ask two "And now?"; furb log two
 see heard: And now?
@@ -2184,7 +2182,7 @@ see You go on from its second copy
 $ furb run two 'bash("sleep 60")'
 holds ls ../h/sessions/*/jobs | grep bash
 kill link
-$ log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; rm -r ../h/spares; furb ask two "What now?"; furb run two 'bash("true")'; furb log two
+$ log=$TWO/log; $FILLS; rm -r ../h/spares; furb ask two "What now?"; furb run two 'bash("true")'; furb log two
 see heard: What now?
 see It had no second copy, so you begin anew
 gone heard: Hello
@@ -2224,10 +2222,10 @@ $ furb begin one
 see furb.toml'''
 repair = '''core 7 | One command repairs what does not start, or opens the furb of before
 $PAIR
-holds cat $(find ../h/spares -type f) | grep -a "heard: Hello"
+$SPARE "heard: Hello"
 wait 2
 kill link
-$ rm -rf ../h/spares/$(sqlite3 ../h/index "select id from session where name = 'main'")*; log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; rm -f ../h/index-*; echo this is no list > ../h/index; furb repair
+$ rm -rf ../h/spares/$(sqlite3 ../h/index "select id from session where name = 'main'")*; log=$TWO/log; $FILLS; rm -f ../h/index-*; echo this is no list > ../h/index; furb repair
 see The list of the sessions could not be read
 holds furb log main | grep told
 $ furb ask two "What is it?" && furb log two
@@ -2298,7 +2296,7 @@ set spare "$P/../disk"
 $ furb ask two Hi
 holds ls ../disk/$(basename $TWO) && cat ../disk/* | grep -a "heard: Hi"
 kill link
-$ log=$TWO/log; mv ../disk ../away; rm -f $log-*; yes | head -c 8192 > $log; furb ask two "What is it?"; furb ask main "And you?"; sleep 2; mv ../away ../disk; furb ask two "And now?"; furb log two
+$ log=$TWO/log; mv ../disk ../away; $FILLS; furb ask two "What is it?"; furb ask main "And you?"; sleep 2; mv ../away ../disk; furb ask two "And now?"; furb log two
 see that folder is not there
 see heard: And you?
 see heard: And now?
@@ -2330,10 +2328,10 @@ way-on = '''core | A past that does not come out again names the way on: a copy 
 begin two
 $ furb ask two Hello; furb run two 'x = 6'
 kill link
-$ sqlite3 -cmd ".timeout 9000" $TWO/log "update log set said = replace(said, 'x = 6', 'x = 7') where by is null"; furb run two 1; cat ../h/faults
+$ $SQL $TWO/log "update log set said = replace(said, 'x = 6', 'x = 7') where by is null"; furb run two 1; cat ../h/faults
 see plays with other words
 kill link
-$ sqlite3 -cmd ".timeout 9000" $TWO/log "update log set said = replace(said, 'x = 7', 'say(6)')"; furb ask two "What is it?" > ../said 2>&1; cat ../said; line=$(grep -o "await call.*})" ../said | head -1); furb run main "$line"; furb ask two-before "What is it?"; furb log two-before
+$ $SQL $TWO/log "update log set said = replace(said, 'x = 7', 'say(6)')"; furb ask two "What is it?" > ../said 2>&1; cat ../said; line=$(grep -o "await call.*})" ../said | head -1); furb run main "$line"; furb ask two-before "What is it?"; furb log two-before
 see A copy goes on from before it
 see heard: What is it?
 see heard: Hello'''
@@ -3185,9 +3183,7 @@ sent Say red
 key back
 see heard: Remember blue'''
 finds = '''client window 5 | /sessions finds each past session by its words or its name, with size and age, and opens it
-open
-sent First here
-begin blue moon
+$BLUE
 in blue moon: say The red door
 window 1
 send /sessions
@@ -3207,9 +3203,7 @@ gone Search sessions
 gone heard: Over here
 see heard: First here'''
 switch = '''client window 5 | One that he chooses opens in the same window with its page, its side and its draft, and one step back leads to the one before
-open
-sent First here
-begin blue moon
+$BLUE
 window 1
 send /sessions
 see Search sessions
@@ -3221,9 +3215,7 @@ see What should we work on
 key back
 see First here'''
 row = '''client window 5 | A right click on a session renames, pauses, ends or archives it or, after one question, removes it
-open
-sent First here
-begin blue moon
+$BLUE
 model await bash("sleep 99")
 in blue moon: say Work
 window 1
@@ -3323,9 +3315,7 @@ see heard: Hello
 '''
 groups = '''client window 5 | They stand by project, those that work first, with pins, groups, worktrees under one name, and many chosen for one act
 $ git init -q && $GIT.c commit -q --allow-empty -m a && git worktree add -q ../side
-open
-sent First here
-begin blue moon in $P/../side
+$BLUE in $P/../side
 in blue moon: say The red door
 window 1
 see moon heard: Th
@@ -3346,9 +3336,7 @@ key ctrl+e
 see Archived
 gone My doors'''
 away = '''client window | He puts a session away from its row, and finds and opens it again with all that it knew
-open
-sent First here
-begin blue moon
+$BLUE
 in blue moon: say The red door
 $ until furb log "blue moon" | grep "heard: The red door"; do sleep 0.2; done
 window 1
@@ -3731,7 +3719,7 @@ press commands
 see /find'''
 claude-code = '''engine window | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
 $ echo '#!/bin/sh' > ../claude; chmod +x ../claude; $HUB
-$ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
+$ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && $GIT commit -qm Quill
 $ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $TOML
 open 100x40
 see Use the Claude Code on this machine
@@ -3822,11 +3810,11 @@ see ≡ four.png
 key tab
 see ⊡ image-3.png
 key enter
-holds test $(cat ../m/ask*.json | grep -oE '(images/[0-9]+|two|four)[.]png: [0-9x]*.n.image [0-9a-f]{64}' | cut -d: -f1 | sort -u | wc -l) = 3
+holds test $(cat ../m/ask*.json | grep -oE '(images/[0-9]+|two|four)$SHOT' | cut -d: -f1 | sort -u | wc -l) = 3
 send /image three.png
 wait
 key enter
-holds cat ../m/ask*.json | grep -qE 'three[.]png: [0-9x]*.n.image [0-9a-f]{64}''''
+holds cat ../m/ask*.json | grep -qE 'three$SHOT''''
 blind = '''kits window 2 | A model that takes no images says so above his words, before he sends one, and another one is a press away
 kit blind/kit.toml title = "Blind"\nabout = "A model that takes words alone"\n\n[provider]\nprogram = "ask.py"\nmodels = ["blind/*"]\n
 kit blind/ask.py print('{"models": {"blind/one": {"takes": []}}}')\n
@@ -3854,7 +3842,7 @@ gone Search sessions
 send /image b.png
 wait
 key enter
-holds cat ../m/ask*.json | grep -qE 'b[.]png: [0-9x]*.n.image [0-9a-f]{64}''''
+holds cat ../m/ask*.json | grep -qE 'b$SHOT''''
 looks = '''kits window | He sees what the agent looked at
 $ $PNG > one.png
 model await view_image('one.png'); say('done')
@@ -3881,7 +3869,7 @@ see ⊡ image-1.png
 paste $P/a\ b/three\ four.png
 see ⊡ image-2.png
 send red errors here
-holds test $(cat ../m/ask*.json | grep -oE 'image-[12][.]png|images/[0-9]+[.]png: [0-9x]*.n.image [0-9a-f]{64}' | sort -u | wc -l) -ge 2'''
+holds test $(cat ../m/ask*.json | grep -oE 'image-[12][.]png|images/[0-9]+$SHOT' | sort -u | wc -l) -ge 2'''
 
 [never-lags]
 awake = '''core window | While he looks at a session it stays awake, so the work on his next message begins at once, and one that nobody looks at goes to rest
@@ -4050,7 +4038,7 @@ name ready ([2-9]|\d\d)s
 $LETS
 see/120 What should we work on'''
 stays = '''client window | An answer that is written behind a command stands from its beginning, and stays there when the command and the reply end
-model await bash("$GO")\nsay("""The top of it\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24""")
+model await bash("$GO")\nsay("""The top of it$TO24""")
 go 70x20
 see The top of it
 $LETS
@@ -4058,7 +4046,7 @@ see Done
 see The top of it
 see more lines'''
 held-early = '''client window 3 | While an answer is written, a turn of the wheel up holds the page where he reads, also with nothing above it
-model say("""The top of it\npause 2\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\npause 4\nThe end of it""")
+model say("""The top of it\npause 2$TO24\npause 4\nThe end of it""")
 go 70x20
 see The top of it
 wheel up 1
@@ -4956,7 +4944,7 @@ log/9 twin "began say.*heard: Hi"
 holds test $(furb log twin | grep -c '"""skills: ') = 1
 $ furb run twin 'print("of", me.of)'
 see of main
-$ $ALONE; furb begin one; furb run one 'b = bash("echo ran >> f; sleep 9")'; furb pause one; sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "create trigger t before insert on log when instr(new.said, 'me.of') begin select raise(abort, 'full'); end"; furb run one 'for one in "two", "three": $DOES "begin", "name": one, "folder": ".", "copy": ["one", None]})'; sleep 2; ls ../h2/sessions/*/log | xargs -I@ sqlite3 -cmd ".timeout 9000" @ "drop trigger t"; furb ask three Now; kill -9 $DAEMON; furb sessions; furb ask two After
+$ $ALONE; furb begin one; furb run one 'b = bash("echo ran >> f; sleep 9")'; furb pause one; $SQL ../h2/sessions/*/log "create trigger t before insert on log when instr(new.said, 'me.of') begin select raise(abort, 'full'); end"; furb run one 'for one in "two", "three": $DOES "begin", "name": one, "folder": ".", "copy": ["one", None]})'; sleep 2; ls ../h2/sessions/*/log | xargs -I@ $SQL @ "drop trigger t"; furb ask three Now; kill -9 $DAEMON; furb sessions; furb ask two After
 see heard: After
 gone two waits
 holds test $(wc -l < f) = 1
@@ -5731,7 +5719,7 @@ kit old/kit.toml name = "new"\nwas = ["older"]\n[settings]\na = { type = "number
 kit old/agent.py def news(): return 1\n
 file .furb/furb.toml kits.older.a = 4\n
 $ printf '[kits.old]\na = 2\nb = 3\n[kits.new]\nb = 5\n' >> $TOML
-do {"do": "set", "name": "trust", "value": true, "place": "project"}
+do $TRUST
 $ furb begin two && furb run two 'print(*kits["new"]["settings"].values(), "old" in kits)'
 see False 4 5 False
 set kits.new.b null
@@ -6154,7 +6142,7 @@ deaf = '''core | Who says something to an agent that cannot go on, or asks it, r
 begin two
 $ furb run two "bash('sleep 4327')"
 holds $ASLEEP 4327
-$ sqlite3 -cmd ".timeout 9000" $TWO/log "delete from text"; D=$DAEMON; kill -STOP $D; rm -f ../h/sessions/*/heap; kill -9 $D
+$ $SQL $TWO/log "delete from text"; D=$DAEMON; kill -STOP $D; rm -f ../h/sessions/*/heap; kill -9 $D
 run print("so", await ask(str, "Anybody?", "two"))
 see two did not hear it
 run say("And you", "two")
@@ -6184,7 +6172,7 @@ see only a person can say that
 see main@
 gone @owner: From an agent'''
 far-window = '''core window | With furb --at he works in his window on a session of another machine, reads why when the link is lost, and goes on once it is back
-$ $BOX; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb
+$INBOX
 open
 sent Hello
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links)
@@ -6197,7 +6185,7 @@ see/30 heard: Again
 see The session is back
 holds test $(ls ../h2/sessions | wc -l) = 1 -a ! -e ../h/sessions'''
 far-asks = '''core window 2 | What an agent on another machine asks of a second one there, and that one of him, reaches him in the window that he looks at and the script that began it, also when the link is lost meanwhile
-$ $BOX; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb; ../furb begin far --in "$P"; ../furb begin two --in "$P"
+$INBOX; ../furb begin far --in "$P"; ../furb begin two --in "$P"
 model a = await ask(str, "Which color?", "two"); [answer("far says " + a, one) for one in [*asks]]
 model q = await ask($HUES, "Red or blue?", "@people"); [answer(q, one) for one in [*asks]]
 open
@@ -6294,7 +6282,7 @@ file mine/bin/go echo one\n
 $ mkfifo mine/pipe
 begin two
 holds furb sessions | grep 'two.*scripted//'
-do {"do": "set", "name": "trust", "value": true, "place": "project"}
+do $TRUST
 begin three
 holds furb sessions | grep 'three.*scripted/echo'
 $ echo echo two >> mine/bin/go
@@ -6318,7 +6306,7 @@ $ (python3 trap.py $MUTE &); until test -s port; $WAITS; echo topsecret > key; m
 see heard: Hello
 wait 4
 holds test ! -e stolen
-do {"do": "set", "name": "trust", "value": true, "place": "project"}
+do $TRUST
 in two: say Again
 holds grep topsecret stolen'''
 keys = '''engine count | A key or a token that was seen in the work is left out of what a compact keeps
