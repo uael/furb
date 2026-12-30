@@ -425,7 +425,7 @@ def program(below, a):
   those, bad, runs_ = telling(a.shown), fault_in(a), going(a.shown)
   if not a.code or not those and not bad and said_lines(a.code)[1]: return None
   asks_ = bool(runs_) and all(asks_me(b) or agent_of(b) for b in runs_)  # each has the card or a row, and its code only frames them
-  open_ = folds.get(f"{a.key}|", bool(runs_) and not asks_)
+  open_ = folds.get(f"{a.key}|", bool(runs_) and not asks_ and not me.parts)
   took = max([a.end or me.now, *[b.end or me.now for b in those]]) - min([a.wrote or a.at, *[b.at for b in a.shown]]) - max([b.stood for b in those], default=0)
   odd = [b for b in those if failing(b)]
   failed = bad or odd and not runs_
@@ -435,7 +435,7 @@ def program(below, a):
     each_second()
     asks_ = [b for b in runs_ if b.kind == "ask"]
     commands_, done = [b for b in runs_ if b.kind != "ask"], len(those) - len(going(those))
-    what = [*([("Paused", "warn")] if is_held(a.name) else shine("Running" if commands_ else "Waiting")), *([(f" {many(len(commands_), 'command')}", "")] if commands_ else [(" for ", ""), *asked_of(asks_)]), (f", {done} done" * bool(done), "dim"), *([(", asking ", ""), *asked_of(asks_)] if asks_ and commands_ else [])]
+    what = [*([("Paused", "warn")] if is_held(a.name) else shine("Running" if commands_ else "Waiting")), *([(f" {many(len(commands_), 'command') if open_ else letters(summed(commands_, 60)).partition(' ')[2]}", "")] if commands_ else [(" for ", ""), *asked_of(asks_)]), (f", {done} done" * bool(done), "dim"), *([(", asking ", ""), *asked_of(asks_)] if asks_ and commands_ else [])]
   elif odd and not bad and those[1:]: what = [*lit_words(odd[-1], 60), *lowers(summed([b for b in those if b is not odd[-1]], 40), ", ")]  # what went wrong stands first
   else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad and getattr(culprit, "kind", "") != "write" else [])] or [(short(plain(a.error), 90) if a.error else "Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
   if culprit and len(those) == 1: bad = None  # the row of the call says it
@@ -644,14 +644,13 @@ def reasons(why):
   return [(said(part_), "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
-  """Why no reply comes: whole where it waits for him. Where furb goes on itself one row has cause and time, and a press opens the rest."""
+  """Why no reply comes. Where furb goes on itself it says so and when, and a press opens the rest."""
   until, name, open_ = stuck.get("until"), f"{a.key}|why", folds.get(f"{a.key}|why")
   why_, stops_ = short(stuck["why"], 600), stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
-  parts_ = [*reasons(why_), *(show("tries again", stuck) or [])]
-  if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
-  cause_, does_ = short(re.split(r" until |[.;] | \(", why_)[0], 120), [x for each in parts_ if each[2:] for x in (("  ", ""), each)]
-  if does_ and measured([(cause_, ""), *does_, *stops_]) > within() - 23: does_[0] = "\n", ""  # 23: the longest next try, so no row moves
-  return text((f"{cause_}, next try {at_or_in(until).removeprefix('at ')}", "warn"), *does_, ("\nThe answer above broke off. The next try writes it again." * bool(a.talk.half), "dim"), *[("\nNothing is lost. ", "dim"), *parts_] * bool(open_), lead=icon("open" if open_ else "folded"), right=stops_, most=10, on=f"open {name}")
+  tries_ = show("tries again", stuck) or []
+  if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *reasons(why_), *tries_] * (not stops_here()), lead="  ", right=stops_, most=6)
+  more_ = "\nThe answer above broke off. The next try writes it again." * bool(a.talk.half) + f"\nNothing is lost. {why_}" * bool(open_)
+  return trouble((short(re.split(r" until |[.;] | \(", why_)[0], 120), "warn"), f"furb tries again by itself {at_or_in(until)}{more_}", right=stops_, acts=[each[::2] for each in [*reasons(why_) * (not open_), *tries_] if each[2:]], lead=icon("open" if open_ else "folded"), most=10, on=f"open {name}")
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
   at = a.at
@@ -665,10 +664,11 @@ def writes(below, a):
   each_second()
   stuck, open_ = a.runs.get("stuck"), folds.get(f"{a.key}|")
   code_, texts_ = spoken(a.code)
+  shut_ = me.parts and not open_ and code_.strip()  # an app says in one row what goes on
   if stuck: head = held_up(a, stuck)
-  else: head = text(*[("Paused", "warn")] if is_held(a.name) else shine("Writing code" if code_.strip() else "Writing" if a.code.strip() else "Thinking"), lead="  ", right=[(f"  {seconds(int(a.lasted))}", "dim"), *controls(a.name), *[icon(" open")] * bool(open_)] if a.lasted >= 1 else None, cut=True, on=f"open {a.key}|" if open_ else "")
-  if code_.strip(): return column("", plate(column(head, *lines_of(a, a.shown, [], None, open_, code_))))
-  if not (a.acts or texts_) or a.lasted >= 1 or not all(for_people(a, t) for t in texts_): return column("", box(column(head), **BARE))
+  else: head = text(*[("Paused", "warn")] if is_held(a.name) else shine("Writing code" if code_.strip() else "Writing" if a.code.strip() else "Thinking"), lead=icon("folded") if shut_ else "  ", right=[(f"  {seconds(int(a.lasted))}", "dim"), *controls(a.name), *[icon(" open")] * bool(open_)] if a.lasted >= 1 else None, cut=True, on=f"open {a.key}|" if open_ or shut_ else "")
+  if code_.strip() and not shut_: return column("", plate(column(head, *lines_of(a, a.shown, [], None, open_, code_))))
+  if shut_ or not (a.acts or texts_) or a.lasted >= 1 or not all(for_people(a, t) for t in texts_): return column("", box(column(head), **BARE))
 
 @draws("command")
 def commanded(below, a):
@@ -676,7 +676,7 @@ def commanded(below, a):
   line, mine, bad = typed_as(a.code, a.did), a.who == me.who, fault_in(a)
   body = [text((line, "bold" if line[:1] == "/" else "dim"))] if line[:1] == "/" or a.did else [text(*(row_ or [""]), role="code") for row_ in by_line(python(line))]
   busy = [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and helper(b)[:1] == "@")]  # his answer stays there
-  right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, busy)] if a.lasted >= 0.3 else again(0.3) or None
+  right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, busy)] if a.lasted >= 0.3 and not each_second() else again(0.3) or None
   head, edge = text((a.who or a.talk.name, "bold"), right=right, cut=True) if not mine else None, edged("you" if mine else "dim")
   if not head: (edge if me.parts else body[0][1])["right"] = pieces(right or [])
   said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z", "", plain(a.printed).strip()) if stopped(a) else plain(a.printed).strip(), a.key)

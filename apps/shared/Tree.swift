@@ -25,20 +25,17 @@ struct Tree: View {
 struct Row: View {
   let line: Line
   @Environment(\.letters) private var letters
-  @State private var over = false
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       each(line.how.right.filter { $0.icon == "open" } + line.how.lead.signs) { _, sign in
         Group {
-          if let icon = sign.icon, ["folded", "open"].contains(icon) { Image(systemName: signs[icon]!).font(.system(size: size * 0.75, weight: .semibold)).foregroundStyle(over ? .secondary : .tertiary).accessibilityLabel(icon) }
+          if let icon = sign.icon, ["folded", "open"].contains(icon) { Image(systemName: signs[icon]!).font(.system(size: size * 0.75, weight: .semibold)).foregroundStyle(.tertiary).accessibilityLabel(icon) }
           else { Sign(piece: sign).sized(size) }
         }.frame(width: size + 2)
       }
       Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).wide()
       Facts(pieces: line.how.right.filter { $0.icon != "open" }, size: size)
-    }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).pad(-6, -3) } }
-      .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
-      .modifier(Pressed(name: line.how.on))
+    }.modifier(Lights(on: line.how.fill == "mark", able: !line.how.on.isEmpty, round: 6, sides: 6, ends: phone ? 6 : 3)).modifier(Pressed(name: line.how.on))
   }
   private var size: CGFloat { letters.words - 1 }
 }
@@ -321,18 +318,17 @@ extension View {
   func sized(_ letters: CGFloat) -> some View { font(.system(size: letters)) }
   func wide() -> some View { frame(maxWidth: .infinity, alignment: .leading) }
   func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) }
-  func reach(_ sides: CGFloat, _ ends: CGFloat) -> some View { pad(sides, ends).contentShape(.rect).pad(-sides, -ends) }
   /// A finger needs 44 points, so on a phone a sign or a word hears a press around it too.
-  @ViewBuilder func small(_ sides: CGFloat, _ ends: CGFloat) -> some View { if phone { buttonStyle(Reaches(sides: sides, ends: ends)) } else { buttonStyle(.borderless) } }
+  func small(_ sides: CGFloat = 5, _ ends: CGFloat = 4) -> some View { buttonStyle(Reaches(sides: phone ? sides : 5, ends: phone ? ends : 4)) }
 }
 struct Lights: ViewModifier {
-  var on = false, round: CGFloat = 8
+  var on = false, able = true, round: CGFloat = 8, sides: CGFloat = 0, ends: CGFloat = 0
   @State private var over = false
-  func body(content: Content) -> some View { content.background(on ? Color.accent.opacity(0.18) : over ? .wash : .clear, in: .rect(cornerRadius: round)).onHover { over = $0 } }
+  func body(content: Content) -> some View { content.pad(sides, ends).contentShape(.rect).background(on ? Color.accent.opacity(0.18) : over && able ? .wash : .clear, in: .rect(cornerRadius: round)).onHover { over = $0 }.pad(-sides, -ends) }
 }
 struct Reaches: ButtonStyle {
   let sides, ends: CGFloat
-  func makeBody(configuration one: Configuration) -> some View { one.label.reach(sides, ends).opacity(one.isPressed ? 0.5 : 1) }
+  func makeBody(configuration one: Configuration) -> some View { one.label.modifier(Lights(round: 6, sides: sides, ends: ends)).opacity(one.isPressed ? 0.5 : 1) }
 }
 extension Seen { func inside<One: Seen>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
 extension NSLayoutManager { func row(_ sign: Int) -> CGRect { lineFragmentRect(forGlyphAt: glyphIndexForCharacter(at: sign), effectiveRange: nil) } }

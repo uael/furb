@@ -37,10 +37,10 @@ def theme(below):
   return looks_ | still_ | {f"chip-{kind}": f"{seen_on(looks_[hue], looks_['float'][3:], 4.5)} {looks_['float']}" for kind, hue in dict(picture="keyword", paste="number", file="call", skill="rose", agent="keyword").items()}
 def trouble(what, why="", look="bad", right="", acts=(), on="", lead=None, most=6):
   """What went wrong, in one form: its sign alone has the color, then what it means for him, and dim why and what he can do."""
-  lead, what, why_, hour = lead or icon({"bad": "failed", "warn": "warns"}.get(look, look if look in ICONS else "notice")), pieces(what), reasons(why), (f"  {right}" * bool(right), "faint")
+  lead, what, why_, right = lead or icon({"bad": "failed", "warn": "warns"}.get(look, look if look in ICONS else "notice")), pieces(what), reasons(why), [(f"  {right}", "faint")] * bool(right) if isinstance(right, str) else right
   acts_ = [(f"   {word_}", "accent", on_) for word_, on_ in acts]
-  if "\n" not in why and measured([*what, *why_, *acts_, hour]) + 9 <= within(): return text(*what, ("   " * bool(why), ""), *why_, lead=lead, right=[*acts_, hour], on=on)
-  return column(text(*what, lead=lead, right=[*acts_ * (not why), hour], on=on), text(*why_, lead="  ", right=acts_, most=most, on=on) if why else None)
+  if "\n" not in why and measured([*what, *why_, *acts_, *right]) + 9 <= within(): return text(*what, ("   " * bool(why), ""), *why_, lead=lead, right=[*acts_, *right], on=on)
+  return column(text(*what, lead=lead, right=[*acts_ * (not why), *right], on=on), text(*why_, lead="  ", right=acts_, most=most, on=on) if why else None)
 folded = set()  # by when it goes: what the window says to him that he pressed
 def told_of(said, look_, end, _="", raw=""):
   """What the window says to him. A press folds a long one, or opens the words of the system behind a short one."""

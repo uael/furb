@@ -1390,8 +1390,7 @@ def stays(o):
   if not view.talk.past(o.row) or not (c := hides()): return view.talk.past(o.row)
   return o is not c and (o.row > c.row or isinstance(o, Act) and (not o.end or o.end > c.at)) and getattr(o, "sign", "") != "anew"
 def rows_in(log, live=False):
-  """The rows of the page, and the place that each thing keeps: words where they were said, and work above the first words that followed it.
-  What runs stands last with the message that it is for, the newest first, but above a message that came while it was being written. live: with the texts that grow."""
+  """The rows of the page: words where they were said, work above the first words after it, what runs last. live: with texts that grow."""
   rows, made, at, up, cut, said = [], [*log], {}, {}, collections.defaultdict(list), {}  # up: above which row a program stays
   first, his = 0, (2 * END, 0)  # where the first thing stands that came of the next reply, and the next message of a person with its place
   for o in reversed(log):

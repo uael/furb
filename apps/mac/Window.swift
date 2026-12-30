@@ -21,7 +21,7 @@ struct SessionWindow: View {
         // Where both do not fit, the talk waits. An inspector of the system ends the app where it and the list want the same room.
         let all = room.size.width, alone = all < 740, wide = alone ? all : min(max(pane, 340), all - 400), aside = page.pane == nil && opens.wrappedValue && tells
         HStack(spacing: 0) {
-          if page.pane == nil || !alone { Group { if let instead { Instead(over: instead) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).pad(20, 10) } } }
+          if page.pane == nil || !alone { Group { if let instead { Instead(over: instead).padding(.top, page.finds == nil ? 0 : 46) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).pad(20, 10) } } }
           if let one = page.pane {
             if !alone { Edge(wide: $pane, now: wide) }
             Pane(over: one).id(one.id).frame(width: wide)
@@ -104,7 +104,7 @@ private struct Finds: View {
       if let count = over.finds?.last, !count.isEmpty { Text(count).aside().monospacedDigit().lineLimit(1) }
       Button("Older", systemImage: "chevron.up") { page.seeks(older: true) }.help("Older  ↩"); Button("Newer", systemImage: "chevron.down") { page.seeks(older: false) }.help("Newer  ⇧↩")
       Button("Done", systemImage: "xmark") { ends() }.help("Done  esc")
-    }.labelStyle(.iconOnly).buttonStyle(.borderless).padding(.horizontal, 14).frame(height: 38).glassEffect(.regular, in: .capsule)
+    }.labelStyle(.iconOnly).small().padding(.horizontal, 14).frame(height: 38).glassEffect(.regular, in: .capsule)
       .onAppear { let was = over.finds?.first ?? ""; sought = page.sought.hasPrefix(was) ? page.sought : was; writes = true; page.waits() }  // the list before it can have heard more
       .onChange(of: writes) { if $1 { page.holds(over.id); page.takesFind = { writes = true }; page.lets() } }
       .onReceive(NotificationCenter.default.publisher(for: NSTextView.didChangeSelectionNotification)) {  // the system chooses all
@@ -132,7 +132,7 @@ struct Pane: View {
       .safeAreaBar(edge: .top) {
         HStack(spacing: 10) {
           VStack(alignment: .leading, spacing: 1) { Text(over.name).fontWeight(.semibold); if !over.head.blank { Text(letters.text(over.head, size: letters.words - 2, ink: .dim)).lineLimit(1).truncationMode(.middle) } }
-          Spacer(); Button("Close", systemImage: "xmark") { page.says("leaves", over.id) }.labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary).help("Close  esc")
+          Spacer(); Button("Close", systemImage: "xmark") { page.says("leaves", over.id) }.labelStyle(.iconOnly).small().foregroundStyle(.secondary).help("Close  esc")
         }.pad(14, 8)
       }
       .safeAreaBar(edge: .bottom) { if !over.writes, !over.keys.isEmpty { Keys(over: over) } }
@@ -201,11 +201,11 @@ struct Foot: View {
             Group {
               if empty, ["works", "waits"].contains(page.sessions[page.head.id]?.it.how) { Button("Stop", systemImage: "stop.circle.fill") { page.presses("orders /stop") }.foregroundStyle(.primary).help("Stop  ⌘.") }
               else { Button("Send", systemImage: "arrow.up.circle.fill") { page.key("enter") }.foregroundStyle(empty ? Color.primary.opacity(0.2) : .accent).disabled(empty).help("Send  ↩") }
-            }.labelStyle(.iconOnly).sized(24)
+            }.labelStyle(.iconOnly).buttonStyle(.plain).sized(24)
           }
         }
       }
-    }.buttonStyle(.plain).foregroundStyle(.secondary).sized(12.5)
+    }.small().foregroundStyle(.secondary).sized(12.5)
   }
   private var names: some View {
     ScrollViewReader { to in
@@ -217,7 +217,7 @@ struct Foot: View {
                 each(one.shown.signs) { Sign(piece: $1) }
                 Text(letters.text(one.shown, size: 13)).fontWeight(.medium).lineLimit(1).truncationMode(.middle).frame(minWidth: 84, alignment: .leading).layoutPriority(1); Text(one.beside).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head); Spacer(minLength: 0)
               }
-                .sized(13).padding(.horizontal, 9).frame(height: 26).contentShape(.rect).modifier(Lights(on: n == page.draft.lit))
+                .sized(13).padding(.horizontal, 9).frame(height: 26).modifier(Lights(on: n == page.draft.lit))
             }.buttonStyle(.plain).id(n)
           }
         }
@@ -289,7 +289,7 @@ private struct ItemRow: View {
         Turns(item: item)
       }.frame(minHeight: 28).padding(.vertical, item.about.isEmpty ? 0 : 4)
       if let under { Tree(node: under).environment(\.letters, letters.smaller).padding(.bottom, 8) }
-    }.padding(.horizontal, 8).contentShape(.rect).modifier(Lights(on: on))
+    }.padding(.horizontal, 8).modifier(Lights(on: on))
       .onTapGesture { page.presses("sheet \(item.name)") }.help(item.says)
   }
 }

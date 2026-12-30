@@ -779,8 +779,8 @@ holds furb run main 'await kit("bad")' 2>&1 | grep SyntaxError'''
 held-up = '''engine window | While no reply comes he reads first why and when furb goes on by itself, and the reason of each account behind it
 try home "private=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 go 140x42
-see/40 next try
-press next try
+see/40 tries again
+press tries again
 see Nothing is lost
 see private is at its
 see b is at its
@@ -795,13 +795,13 @@ in payments: say Hello
 window 1
 name payments\s+(\w{3} \d\d:\d\d)\s
 size 50x42
-see private is at its limit, next'''
+see private is at its limit'''
 asks-now-half = '''client window | A model that falls silent in the middle of its program says so where the program stands, with the same press
 try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it goes on")\n'
 set kits.providers.quiet 6
 go
 see/30 print("two")
-see/30 next try
+see/30 tries again
 gone Writing code
 press try again now
 see/4 it goes on'''
@@ -812,9 +812,9 @@ go
 see Thinking
 wait 4
 see Thinking
-gone next try
+gone tries again
 gone word from a
-see/30 next try
+see/30 tries again
 see word from a
 see for 2 seconds'''
 held-together = '''client window | What stops several agents stands once over his input, with whom, since when and why, and one press leads all of them to another model, with which they go on at once
@@ -842,7 +842,7 @@ try home "a=$(yes 'status 503 busy' | head -12)"
 go
 begin two
 in two: say Also
-press next try
+press tries again
 see quill is not answering (since
 see a no reply
 gone not asked yet
@@ -4985,13 +4985,12 @@ network = '''engine window | While the network is gone he reads since when, and 
 try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\npause 60\ntext say("now it answers")\n'
 set kits.providers.quiet 6
 go
-see next try
+see tries again
 see doesn't answer
 see/30 and on it goes
 send More
-see/30 next try
+see/30 tries again
 see for 6 seconds
-press next try
 press try again now
 see now it answers'''
 safety = '''engine window | What a safety check stops twice another model gives once, for him and for an agent that asked. He reads which one and why, and then his own goes on. With no other model both read why and what they can do, also when that reply had begun
@@ -7191,7 +7190,7 @@ see 100%
 send More
 see still b
 send And more
-see next try
+see tries again
 see at its limit
 key f2
 see Change the model
@@ -7204,7 +7203,7 @@ send Are you there?
 see a again
 # What waited since both were at their limits is answered too
 see a once more
-gone next try
+gone tries again
 send /usage
 see used in this order
 see b quill at its limit until
@@ -7212,7 +7211,7 @@ gone a quill at its limit until
 key esc
 gone used in this order
 send And now?
-see next try
+see tries again
 see a is not signed in, or its key is wrong
 # An account whose sign-in is over is one row at the side, whatever its limits were
 see a not signed in /login'''
