@@ -3,8 +3,8 @@ import contextlib, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfil
 
 HOME = os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb/home")
 KEPT = os.path.join(HOME, "images")  # where the program that asks a model looks for [image NAME]
-EDGE, HEAVY, DRAWN = 1568, 500_000, 3 << 20  # what Claude sees with no loss, what lets a request hold many, and a PNG that goes to a window as it is
-WAYS = ("png", 100, 1), ("jpeg", 85, 1), ("jpeg", 50, 1), ("jpeg", 50, .6)  # the kind, its quality and its part of the edge, until one is light
+EDGE, HEAVY, DRAWN = 1568, 500_000, 3 << 20  # what Claude sees whole, what lets a request hold many, and a PNG that a window gets as it is
+WAYS = ("png", 100, 1), ("jpeg", 85, 1), ("jpeg", 50, 1), ("jpeg", 50, .6)  # kind, quality and part of the edge, until one is light
 KINDS = {b"\x89PNG": "png", b"\xff\xd8": "jpeg", b"GIF8": "gif", b"RIFF": "webp"}
 FILM, FRAMES, WIDE = re.compile(r"\.(gif|mp4|m4v|mov|webm|mkv|avi)$", re.I), 64, 360
 
@@ -61,7 +61,7 @@ def light(path, crop=()):
   raise ValueError("No program here opens it as an image. For a large photo Linux needs ImageMagick" if not full else "No program here makes it smaller or takes a part of it: install ImageMagick")
 
 def see(path, cwd=".", crop=""):
-  """[a name, the size of an image and the line by which a model sees it]. The name is no path, or others take these words for the text of the file."""
+  """[a name, the size and the line by which a model sees it]. The name is no path, or others take these words for the text of the file."""
   at, end = whole(path, cwd), time.time() + 8
   if crop and not re.match(r"\d+x\d+\+\d+\+\d+$", crop): raise ValueError("crop is WIDTHxHEIGHT+RIGHT+DOWN, as 800x600+0+200, and not " + crop)
   while at.startswith(KEPT) and not os.path.exists(at) and time.time() < end: time.sleep(0.05)  # clip() still writes it
@@ -71,7 +71,7 @@ def see(path, cwd=".", crop=""):
   return ["image " + path, "x".join(map(str, now)) + (", from " + "x".join(map(str, full))) * (now != full) + "\n[image %s]" % name]
 
 def shown(path):
-  """{"frames": the PNG files that a terminal can draw for an image or a film, "each": the seconds of one}, with none while they are made, or {"why"}."""
+  """{"frames": the PNG files that a terminal can draw, "each": the seconds of one}, with none while they are made, or {"why"}."""
   try: return drawable(path)
   except (OSError, ValueError) as x:
     if (pasted := re.search(r"/(\d{13})\.png$", path)) and time.time() - int(pasted[1]) / 1000 < 30: return {"frames": []}  # clip() still writes it
@@ -84,7 +84,7 @@ def drawable(path):
   if FILM.search(at):
     if os.path.exists(key + ".film"):
       with open(key + ".film") as file: return json.load(file)
-    if not os.path.exists(key) or time.time() - os.path.getmtime(key) > 200:  # a film takes longer than a look may, so a program of its own makes them
+    if not os.path.exists(key) or time.time() - os.path.getmtime(key) > 200:  # longer than a look may take, so a program of its own makes them
       os.makedirs(key, exist_ok=True)
       subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), at, key], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return {"frames": []}
@@ -111,7 +111,7 @@ def clip(path, *board):
   """Put the image of the clipboard at this path, and give nothing, or else the words that the clipboard holds."""
   at = whole(path)
   os.makedirs(os.path.dirname(at), exist_ok=True)
-  if sys.platform == "darwin":  # a copied file comes before its image, which is only an icon. Each start of osascript takes 0.1 to 0.6 s, so one asks for all
+  if sys.platform == "darwin":  # a copied file goes before its image, an icon. osascript starts in 0.1 to 0.6 s, so one asks for all
     kind, _, held = ran("osascript", "-l", "JavaScript", "-e", CLIP, at, *board).decode(errors="replace")[:-1].partition(" ")
     if (image := kind == "file" and size(held)) and held != at: keep(os.path.basename(at), open(held, "rb").read())
   else:
