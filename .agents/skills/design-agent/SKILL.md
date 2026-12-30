@@ -53,7 +53,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| What a fresh agent begins with | The Python that furb ran: the face of each kit and each value of its `FIRST` under a name: first what all sessions of the machine have alike, behind the row `# This folder` what the `HERE` of a kit names, and last what is of this agent alone. So nothing stands there without its origin | 92, a ruling. A program of furb that prints it all (60): what it printed was prose, and no name led to it |
+| What a fresh agent begins with | The Python that furb ran: the face of each kit and each value of its `FIRST` under a name, first what all sessions of the machine have alike, behind the row `# This folder` what the `HERE` of a kit names, and last what is of this agent alone | 82 as it stands, and it changes: the owner decided that programs of the agent do the setup in steps, each from what the one before gave, and bring all as Python under its name |
 | Who waits for it | A person too, for some milliseconds: he waited for the same looks before | 86. He is asked first (0): then his agent has another past than all others |
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | Its `FIRST` names each value and the def that gives it | 84. A setting (50): each agent then has to be told |
