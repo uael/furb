@@ -1,31 +1,31 @@
 #!/bin/sh
 head=$(git rev-parse -q --verify HEAD)
-# Where `git config furb.branch` names a branch, all work stands on it, in the folder of the repository itself: what stands elsewhere nobody else plays or builds on
+# Where `git config furb.branch` names a branch, all work stands on it in the folder of the repository itself, or nobody else plays or builds on it
 if one=$(git config furb.branch); then
   at=$(git symbolic-ref -q --short HEAD || echo 'no branch')
   [ "$(git rev-parse --path-format=absolute --git-dir --git-common-dir | uniq | wc -l)" -eq 1 ] || at="$at in a linked worktree"
   [ "$at" = "$one" ] || { echo "REFUSED: this commit is on $at, and git config furb.branch wants it on $one, in the folder of the repository itself" >&2; exit 1; }
 fi
-# What a commit takes away can stand in a page of another owner, which then turns main red: so all pages are asked of the index as it will stand
+# What a commit takes away can stand in a page of another owner, so all pages are asked of the index as it will stand
 at=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXXXX") || exit 1; trap 'rm -rf "$at"' EXIT
 git checkout-index -a --prefix="$at/" && said=$(GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at python3 -B "$at/docs/check.py" 2>&1) || { echo "REFUSED: change these lines in the same commit, or ask who has the page: $said" >&2; exit 1; }
-# Who holds a law or a criterion can go with a test of another owner, which then turns main red: so each holder is asked of the index too
+# So can who holds a law or a criterion
 said=$(uv run -q --no-project -p 3.14 python -B "$at/check/wall.py" --laws 2>&1) || { echo "REFUSED: name who holds it now, in check/laws.toml or check/criteria.toml, in the same commit: $said" >&2; exit 1; }
-# Refuses a commit that goes above a bound. The bounds of the last commit judge it, so no open edit of them loosens anything.
+# The bounds of the last commit judge this one, so no open edit loosens them
 export TIKTOKEN_CACHE_DIR="$HOME/.cache/furb-tiktoken"
 { git show HEAD:check/bounds.py 2>/dev/null || cat check/bounds.py; } | uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B - --commit || exit 1
-# A file of TOML that does not read stops each play of all, as when a story stands in it twice, so each one is read as it will stand
+# A file of TOML that does not read, as with a story in it twice, stops each play of all
 for one in $(git diff --cached --name-only --diff-filter=d HEAD -- '*.toml'); do
   git show ":$one" | uv run -q --no-project -p 3.14 python -c 'import re, sys, tomllib
 said = sys.stdin.read()
 try: tomllib.loads(said)
 except tomllib.TOMLDecodeError as x: sys.exit(f"REFUSED: {sys.argv[1]} does not read: {x}, in the value of " + ([""] + re.findall(r"(?m)^([\w.-]+) *=", "\n".join(said.split("\n")[:x.lineno])))[-1])' "$one" || exit 1
 done
-# Rust that does not compile stops all who work in this tree, so it is asked of the index as it will stand, and not of what lies open
+# Rust that does not compile stops all who work in this tree
 if git diff --cached --name-only HEAD | grep -qE '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain'; then python3 -B check/builds.py || exit 1; fi
-# A window of a kit that does not load stands in red above his input, so each one is drawn once with the widgets as they will stand
+# A window of a kit that does not load stands in red above his input
 if git diff --cached --name-only HEAD | grep -qE '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$'; then uv run -q --no-project -p 3.14 python -B check/windows.py --commit || exit 1; fi
-# Two kits that keep a thing under one name of `me` change that of each other, and each works alone, so all of them are asked here
+# Two kits that keep a thing under one name of `me` change that of each other, and each works alone
 if git diff --cached --name-only HEAD | grep -qE '^kits/[^/]*/agent\.py$|/engine\.py$'; then uv run -q --no-project -p 3.14 python -B check/kept.py --commit || exit 1; fi
 # Last, as it takes minutes: plays new to GitHub, and what every story stands on, turned most runs red
 [ "$(git rev-parse -q --verify HEAD)" = "$head" ] || { echo "REFUSED: another commit landed while the hooks judged this one, so git would not take it. Commit it again: .agents/skills/contribute/commit.py does that by itself" >&2; exit 1; }

@@ -1,40 +1,38 @@
 # What main gives of the reserve, and which size it weighed again. The wholes stay: check/bounds.py.
 # An area begins with some 3 % of room, which its owner spends without asking. Whose area is full takes something out first: none goes up without a word of the owner of furb that knows what it is for.
-# A why says what the size holds today, so a new weighing takes the place of its words and adds none: `git log -p check/given.toml` tells how it came.
+# A why says what no pattern of an area says. `git log -p check/given.toml` tells how each size came.
 [models]
 tokens = 20026
-why = "One program asks every model. The rest is the view of the accounts, what all agents share in the cache, how a service or an account fails, and the laws that hold them"
 
 [engine]
 tokens = 27796
 lines = 911
-why = "The engine, with engine.min.py, which is made from it, the interpreter, what brings each name of an agent into a new memory, the four kits that make an agent, their laws, and 2,200 for the half of kits/README.md on the window, which comes from tui"
+why = "With engine.min.py, which is made from the engine, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
 [tui]
 tokens = 85620
 lines = 2837
-why = "The owner of furb gave 5,000 lines more so that the best of the window before comes back, and what is not needed for that goes back to the reserve. 1,700 came from daemon for the parts that the apps draw"
+why = "The owner of furb gave 5,000 lines more for the best of the window before. What is not needed for that goes back to the reserve"
 
 [texts]
 tokens = -132642
-why = "An agent reads the pages and skills, so they are to become shorter and not longer"
+why = "They are to become shorter and not longer"
 
 [proofs]
 tokens = 51946
-why = "The plays of the stories, with the many that the owner of furb wants for sessions that never end, the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
+why = "With the many plays that the owner of furb wants for sessions that never end"
 
 [apps]
 tokens = 46500
 lines = 100
-why = "The owner of furb gave 46,500 and 2,400 lines for the native app on the Mac and for the code that it shares with the app on the iPhone, which stands in a repository of its own"
+why = "The owner of furb gave 46,500 and 2,400 lines for the Mac app and what it shares with the one of the iPhone, which stands in a repository of its own"
 
 [daemon]
 tokens = -4324
 lines = 676
-why = "The daemon, which owns each session of a person on a machine: its log, what furb does there for an agent, the closed box in which his programs run, and what a face may ask of it"
 
 [sizes]
 engine = 4790
 kernel = 6320
 start = 6000
-why = "start is all that an agent holds before the first word, in a fresh home with the kits that are on by default. The owner of furb gave 6,000 for all of it. Each line of the past is Python that the engine writes, runs and sends as one text, and the kernel gives a value back from it, and each name into a new memory"
+why = "start is all that an agent holds before the first word, in a fresh home with the kits that are on by default. The owner of furb gave 6,000 for it"
