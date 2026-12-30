@@ -207,7 +207,7 @@ def costs(wide):
   s, own = view.talk.state, view.talk.state.get("project")
   mine, all_ = s.get("cost") or 0, sum(each.get("cost") or 0 for each in (put_away | stands).values() if each.get("project") == own)
   own_, right_ = f"${mine:,.2f}" if mine else (f"{size(s.get('tokens', 0))} tokens, " * bool(s.get("tokens")) + "no price known") * bool(s.get("used")), f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
-  return text((own_, "dim" if mine else "faint", "orders /usage"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint", "orders /usage"), right=(right_, "faint", "orders /usage"), cut=True)
+  return text((own_, "dim" if mine else "faint"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint"), right=(right_, "faint"), cut=True, on="orders /usage" * bool(own_ or right_))
 @draws("filling")
 def _(below, wide, whole=False):
   """Its share, its bar and its cost, below what fills it while it is open. whole: also while folded."""
@@ -257,8 +257,7 @@ class Context(Page):
   def says(self, wide):
     """What no side says here: how full it is, what the session cost and how much of each limit is used."""
     used, whole_ = filled()
-    limits = [text((f"{share:.0%} of the {name} limit of {a['name']} used", full(share)), (f", resets {clock(until)}" if until else "", "dim")) for a in me.accounts if known_now().get("by") in (None, "", a["name"]) for name, share, until in a.get("limits") or []]
-    return [*([text((f"{used / whole_:.0%} full", full(used / whole_)), (f", {size(max(0, whole_ - used))} of {size(whole_)} tokens left", "dim"))] if whole_ else []), costs(wide), *(limits if me.parts else ["", show("accounts", wide)])]
+    return [*([text((f"{used / whole_:.0%} full", full(used / whole_)), (f", {size(max(0, whole_ - used))} of {size(whole_)} tokens left", "dim"))] if whole_ else []), costs(wide), *["", show("accounts", wide)] * (not me.parts)]
   def largest(self, wide):
     those = once(("largest", self.kind), lambda: sorted(by_file(p for p in parts_read() if self.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6])
     return [text((f"Largest{' in ' * bool(self.kind)}{self.kind}", "dim")), *[kind_line(tailed(p.title, wide - 10) if p.kind in FILED else p.title, p.at == self.part, f"reading {p.at}", (size(p.tokens), "dim")) for p in those], ""]

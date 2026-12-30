@@ -14,9 +14,9 @@ def side_part():
     yield from ((f"session {s['id']}", stands_as(s)) for s, _ in rows)
     all_.append({"key": key_, "name": project_name(heads[0]) if own else key_, "folder": top_of(heads[0]) if own else "", "shut": key_ in shut, "rows": [[s["id"], deep] for s, deep in rows]})
   yield "side", all_
-def lit_in(those, places):
+def lit_in(those, places, seek):
   """These pieces with each place of what he seeks as some of its own, which `places` gets too."""
-  cuts, made, at = [n for m in re.finditer(re.escape(sight.seek), letters(those), re.I) for n in m.span()], [], 0
+  cuts, made, at = [n for m in re.finditer(seek, letters(those), re.I) for n in m.span()], [], 0
   places += (lit_ := [[] for _ in cuts[::2]])
   for said, look_, *on_ in those:
     for a, b in itertools.pairwise([at, *(n for n in cuts if at < n < at + len(said)), at + len(said)]):
@@ -25,12 +25,12 @@ def lit_in(those, places):
       if n % 2: lit_[n // 2].append(made[-1])
     at += len(said)
   return made
-def sought_in(node, places):
-  if not sight.seek or not isinstance(node, list) or len(node) < 3: return node
+def sought_in(node, places, seek):
+  if not seek or not isinstance(node, list) or len(node) < 3: return node
   kind, how, held, *more_ = node
-  if kind == "t": held = lit_in(held, places)
-  elif kind == "table": held = [[lit_in(cell, places) for cell in row_] for row_ in held]
-  else: held = [sought_in(each, places) for each in held] if kind in ("c", "r") else sought_in(held, places)
+  if kind == "t": held = lit_in(held, places, seek)
+  elif kind == "table": held = [[lit_in(cell, places, seek) for cell in row_] for row_ in held]
+  else: held = [sought_in(each, places, seek) for each in held] if kind in ("c", "r") else sought_in(held, places, seek)
   return [kind, how, held, *more_]
 def led_to(those):
   """Where furb brings him: to what he found, to the first that is new as a session opens, else to where he was."""
@@ -54,7 +54,7 @@ def talk_part():
   rows, keys_ = rows[-app.most:], keys_[-app.most:]
   hit, n = sight.hit or ("", 0)
   for key_, one in zip(keys_, rows):
-    drawn = sought_in(lit_row(key_, drawn_row(one)), places := [])
+    drawn = sought_in(lit_row(key_, drawn_row(one)), places := [], re.escape(sight.seek or ""))
     if key_ == hit:
       me.hits = len(places)
       for piece in next(iter(places[-1 - n:]), []): piece[1] += " hit"  # he goes back in time
@@ -65,21 +65,25 @@ def talk_part():
   yield "talk", {"rows": keys_, "more": more_, "new": news.line, "goes": app.goes, "says": [key_of(each) for each in new_ones() if says_it(each) and each.key != news.past and key_of(each) in keys_], "asked": [[key_of(each), short(unmarked(each.text)), clock(each.at)] for _, each in people_said() if key_of(each) in keys_], "asks": asked_below(), "unread": looks() and not all(map(speaks, new_ones()))}
 def head_part():
   model, level = model_now()
-  yield "head", {"model": ended_(model or "", 40), "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "away": bool(me.opens or view.id and not view.talk.come), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
-  own = known_now().get("by")
-  yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a["limits"]} for a in me.accounts if a.get("limits")]
+  yield "head", {"model": ended_(model or "", 40), "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "away": bool(me.opens or view.id and not view.talk.come), "first": is_first() and [show("welcome"), show("offers")]}
   yield "frame", show("frame")
   yield "heard", app.heard
   yield "newer", show("newer") or []
   yield "notices", [[("" if of_kit(each) else "A setting isn't used: ") + f"{each[2]}. {homed(each[0])}, line {each[1]}", "warn"] for each in ignored()] + [[homed(said), look_] for said, look_, *_ in notices] + [[said, "warn"] for said in (is_off(), halts() * (not stops_here())) if said]
 def beside_part():
-  (used, most), all_ = filled(), [(name, n, KINDS.get(name, ["dim"])[0]) for name, n in filling()[1].items()]
-  yield "beside", {"work": show("work", 60), "used": used, "of": most, "says": f"{used / most:.0%} of {size(most)}" if most else "", "inks": [[ink, n] for _, n, ink in all_], "rows": column(*[kind_line(name, False, f"kind {name}", (size(n), "dim"), lead=icon("swatch", ink)) for name, n, ink in all_], costs(60))}
+  """The side of an app, whole. A bar is shares, each with its ink."""
+  (used, most), all_, own = filled(), [(name, n, KINDS.get(name, ["dim"])[0]) for name, n in filling()[1].items()], known_now().get("by")
+  made, on, those = {"work": show("work", 60)}, "orders /usage", [a for a in me.accounts if a.get("limits")]
+  if those: made["accounts"] = column(text(("Accounts", "bold"), on=on), *[x for a in those for x in (text((a["name"], "" if own in (None, a["name"]) else "dim"), on=on), *[y for name, share, until in a["limits"] if share for y in (text((name, "dim"), (f"  resets {clock(until)}" if until else "", "faint"), right=(f"{share:.0%}", full(share) or "dim"), cut=True, on=on), ["bar", {}, [[full(share) or "dim", share]]])])])
+  if used or view.talk.log: made["context"] = column(text(("Context", "bold"), right=(f"{used / most:.0%} of {size(most)}" if used and most else size(used) if used else "fills with the first reply", "dim")), *[["bar", {}, [[ink, n / max(used, most)] for _, n, ink in all_]]] * bool(used and most), *[kind_line(name, False, f"kind {name}", (size(n), "dim"), lead=icon("swatch", ink)) for name, n, ink in all_ if used], *[costs(60), text(("Read all of it", "accent"), on="orders /context")] * bool(used))
+  yield "beside", {"rows": nodes(made.get(n) for n in show("frame").get("beside", [])), "work": made["work"], "used": used, "of": most}
 def card_part():
   if q := next(iter(on_card()), None):
-    hasty(q)
-    yield "card", {"key": q.key, "from": q.talk.id, "who": q.form.get("stops") or name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "ways": [["cancel", "", "key esc"]] if q.takes else show("ways", q), "waits": waited(q)[0].strip(), "asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
-      "answers": [{"name": {"yes": "Yes", "no": "No"}.get(name_ := labelled(o), name_), "says": pieces(unmarked(said := str(o.get("said") or ""))), "whole": markdown(said, 0, "dim"), "weighs": f"fits {o['weight']} of 100" if o.get("weight") else "", "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
+    hasty(q); whole_ = has_keys(q) or not page()  # one of another session takes a row over what he reads, until he answers it here
+    said = {"key": q.key, "from": q.talk.id, "who": q.form.get("stops") or name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "waits": waited(q)[0].strip(), "asks": text(short(unmarked(q.text), 200), cut=True), "ways": [["cancel", "", "key esc"]] if q.takes else [["answer", "", f"tocard {q.key}"]] * (not whole_) + (show("ways", q) or [])}
+    if whole_: said |= {"asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
+      "answers": [{"name": {"yes": "Yes", "no": "No"}.get(name_ := labelled(o), name_), "says": pieces(unmarked(said_ := str(o.get("said") or ""))), "whole": markdown(said_, 0, "dim"), "weighs": f"fits {o['weight']} of 100" if o.get("weight") else "", "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
+    yield "card", said
   if a := faster(): yield "faster", [[a.who[1:], "bold"], [" answered first: ", "dim"], ["" if a.error else told(a.value)]]
 def calls_part():
   """All that calls for him, each under its key: told once, it would stay after he answered elsewhere."""
@@ -105,14 +109,15 @@ def views_part():
     elif isinstance(v, Sheet) and type(v).draw is Sheet.draw:
       v.seen = those = v.all_()
       each, f = v.here(), v.field
-      said |= {"place": "list", "sought": v.sought, "hint": Sheet.hint * (f.text is None) if f else v.hint or said["name"], "empty": letters(v.none_()[2]), "counts": pieces(not f and v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said or said["name"], "text": f.text, "writes": f.text is not None or bool(f.those), "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
-      yield f"rows {v.name}", [] if v.alone else [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, *two_sides(i.left, i.right), i.said if isinstance(i.said, str) else "", i.app] for i in those]
+      lit_ = lambda node: node if "bold accent" in str(node) else sought_in(node, [], "|".join(map(re.escape, v.sought.split())))  # some lists light their letters themselves
+      said |= {"place": "list", "sought": v.sought, "hint": Sheet.hint * (f.text is None) if f else v.hint or said["name"], "empty": letters(v.none_()[2]), "counts": pieces(not f and v.counts() or []), "at": each and each.name, "under": [lit_(row_) for row_ in v.under(each)], "field": f and {"says": f.said or said["name"], "text": f.text, "writes": f.text is not None or bool(f.those), "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
+      yield f"rows {v.name}", [] if v.alone else [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, lit_(["t", {}, left_])[2], right_, i.said if isinstance(i.said, str) else "", i.app] for i in those for left_, right_ in [two_sides(i.left, i.right)]]
     elif those := v.sections():
       head_ = v.head()
       said |= {"head": head_[2] if head_ and head_[0] == "t" and type(v).head is not Page.head else [], "sections": [key_ for key_, *_ in those]}
       yield from ((f"section {v.name} {key_}", [top_, nodes(rows)]) for key_, top_, rows in those)
     else: said["body"] = nodes([v.draw()]); said["place"] *= bool(said["body"])
-    yield f"view {v.name}", said | {"room": v.room, "beside": v.beside}
+    yield f"view {v.name}", said
 def as_name(name, what, *_):
   """A name, its press, how it stands here, and its folder or what it is."""
   sort = SORTS.get(what.partition(" ")[0], "")

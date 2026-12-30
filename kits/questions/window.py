@@ -134,7 +134,7 @@ def _(below, q, n):
   """The other questions stand by their numbers in the head of the card: one message can answer several, as 1 red, 2 blue."""
   those = numbers()
   if len(those) < 2 or q.takes: return below()
-  tabs, at = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(unmarked(one_.text), 48 if me.parts else 24) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for k, one_ in those.items()], [*those.values()].index(q)
+  tabs, at = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(one_.talk.name if me.parts and len({each.talk.id for each in those.values()}) > 1 else unmarked(one_.text), 48 if me.parts else 24) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for k, one_ in those.items()], [*those.values()].index(q)
   while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one in sight has its place
   return column(text(*sum(tabs, []), cut=True), "")
 @draws("ways")

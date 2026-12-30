@@ -72,7 +72,7 @@ def mix(one, two, share):
   return "#" + "".join(f"{round(x + (y - x) * share):02x}" for x, y in zip(a, b))
 def shine(word, look_="ember"):
   """A word that says what goes on, under the light of the page, which the window moves with no page."""
-  return [(word, f"{look_} glow")]
+  return [(word, look_ + " glow" * setting("motion", True))]
 def spaced(*x): return [("  ", ""), *x] if any(y and y[0] for y in x) else []
 def waits_for(name): me.late = [me.now, (name, "")]
 def looks_for(said_):
@@ -297,7 +297,7 @@ def inline(line, base="", on=None):  # what stands in bold, leaning and struck w
       made.append([homed(said), ink, on or (f"link {said}" if how == "bare" else f"file {said}" if file else f"clip {said}" if name else None)])
   return [p if p[-1] else p[:2] for p in [*made, [homed(line[at:]), base, on]] if p[0]]
 TRIPLED = r"\"\"\"[\s\S]*?(?:\"\"\"|\Z)|\'\'\'[\s\S]*?(?:\'\'\'|\Z)|"
-SLASHED, QUOTED, DIGITS = r"//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)", (DOUBLED := r"\"(?:\\.|[^\"\\\n])*\"?") + r"|'(?:\\.|[^'\\\n])*'?", r"\b\d[\w.]*"
+SLASHED, QUOTED, DIGITS = r"//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)", (DOUBLED := r'"(?:\\.|[^"\\\n])*"?') + r"|'(?:\\.|[^'\\\n])*'?", r"\b\d[\w.]*"
 GRAMMARS = {
   "python": (r"#[^\n]*", r"[rbf]{0,2}(?:" + TRIPLED + QUOTED + ")", "", "and as assert async await break case class continue def del elif else except finally for from if import in is lambda match not or pass raise return try while with yield None True False"),
   "rust": (r"//[^\n]*|/\*", r"\b(?:b|c)?r(?P<hashes>#*)\"[\s\S]*?(?:\"(?P=hashes)|\Z)|(?:\b[bc])?\"(?:\\[\s\S]|[^\"\\])*(?:\"|\Z)|(?:\bb)?'(?:\\(?:u\{\w+\}|x\w\w|.)|[^\\'\n])'", r"'\w+|r#\w+", "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while", DIGITS, r"\w+(?=\(|![(\[{ ])!?"),
@@ -629,7 +629,7 @@ def copy(text):
   notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}: {short(text[:999].strip().split(chr(10))[0], 40)}", "", 3)
 def untaken(why): notice(f"not taken: {why}", "bad", 60, "taken")
 def notice(said, style="dim", stay=8, of="", raw=""):
-  """Tell him alone, for some seconds: what happened, why, and raw one press away. A newer one of the same cause takes its place, is_past(of) ends it."""
+  """Tell him for some seconds what happened, why, and raw one press away. A newer one of its cause takes its place, is_past(of) ends it."""
   notices[:] = [n for n in notices if n[0] != said and (not of or n[3] != of)][-3:] + [[said, style, me.now + stay, of, raw]]
 def keeps_notices(fits): notices[:] = filter(fits, notices)
 def is_past(of): keeps_notices(lambda n: n[3] != of)
@@ -778,7 +778,7 @@ class View:
   """What can have the keys, for as long as stands() says so."""
   name, kit, room, over, floats, was, writes = "", "furb", False, False, False, "", False
   beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: right of the talk, which stays. tools: its own keys, as buttons. led: to which section he comes, by the time. field: what he writes there
-  # room: it takes the place of the talk. writes: his input stays below, and has what this view does not take. floats: it stands over all, and was is the view under it
+  # room: in place of the talk. writes: his input stays below, and has what this does not take. floats: over all. was: the view under it
   def __init_subclass__(cls):
     if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.__name__}.{odd[0]} is a method, and for furb it is a value: give it another name")
     cls.name, cls.kit = cls.__name__, loading
@@ -835,7 +835,7 @@ def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
   return (f"{name:<{wide}}", look)
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
-  """A row of a Sheet, with no name a heading. does: its keys, as [("enter", "open", f)]. below: nodes under it while he stands there. said: what a list over the talk says of it below its field. app: for an app alone, `about` below its name, a switch `on`, a menu of `picks` at `picked`, buttons for `ways`."""
+  """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. below: nodes under it, lit. said: what a list over the talk says below its field. app: for an app, `about` below its name, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
@@ -1157,11 +1157,11 @@ class Talk:
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
     if r.get("stopped") == a.name and not a.halted: r = {**r, "stopped": "", "error": "", "fails": False}  # furb let go of an answer whose program raised, or that new words met before its first
     a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r.get("error", ""), r["value"], r["code"], r.get("lines", 0), r.get("gone", 0), r["cause"], r["row"]
-    a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or r.get("error", "")[:28] == "cut: the agent went back to " or len(a.ends) < 2 and a.halted
-    a.took = r.get("read", 0)
+    a.took, back_ = r.get("read", 0), a.error[:28] == "cut: the agent went back to "
+    a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or back_ or len(a.ends) < 2 and a.halted
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
     if a.kind == "reply": self.again(a)
-    if a.kind == "reply" and a.error[:28] not in ("", "cut: the agent went back to "):
+    if a.kind == "reply" and a.error and not back_:
       self.log += (halves := show("lost", a, self.latest("stop", lambda s: a.name in s.names))); a.said += [s.key for s in halves]
       if halves and not a.halted: self.half = halves[-1]
     if a.kind in ("reply", "run"): a.wrote = r["at"]

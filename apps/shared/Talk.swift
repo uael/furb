@@ -98,7 +98,7 @@ struct Ask: View {
   }
 }
 
-/// What he asked, once it stands above what he sees, and how much more stands below, with what is asked at its end.
+/// What he asked, once it stands above what he sees.
 struct Edges: View {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
@@ -109,12 +109,21 @@ struct Edges: View {
         Divider()
       }
       Spacer()
+    }.buttonStyle(.plain)
+  }
+}
+/// In a strip of its own over the field, so it hides no line.
+struct Below: View {
+  @Environment(Page.self) private var page
+  @Environment(\.letters) private var letters
+  var body: some View {
+    Color.clear.frame(height: phone ? 50 : 38).overlay {
       if let new = page.below {
         let left = Int(page.left / letters.high)
         Button { page.key("ctrl+end") } label: { HStack(spacing: 10) { Label(new ? "New below" : left > 1 ? "\(left) more lines" : "To the end", systemImage: "arrow.down").fixedSize(); if !page.talk.asks.isEmpty { Text(page.talk.asks).foregroundStyle(.primary).lineLimit(1) } }.pad(14, phone ? 11 : 7).paper(.capsule) }
-          .fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).padding(12)
+          .fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).buttonStyle(.plain)
       }
-    }.buttonStyle(.plain)
+    }
   }
 }
 /// Where he stands in the talk. Nothing else moves the page.

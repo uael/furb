@@ -18,15 +18,9 @@ nonisolated struct Head: Value {
   }
 }
 nonisolated struct Beside: Value {
-  struct Kind: Value { let look: String, size: Double }
-  let work, rows: Node?, used, of: Double, says: String, kinds: [Kind]
-  init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; says = said.says; kinds = said["inks"].all.map { Kind(look: $0[0], size: $0[1]) }; rows = said.rows }
+  let rows: [Node], used, of: Double
+  init(_ said: Said = Said(nil)) { rows = said["rows"].all.compactMap(Node?.init); used = said.used; of = said.of }
   var full: Double? { of > 0 && used > 0 ? used / of : nil }
-}
-nonisolated struct Account: Value {
-  struct Limit: Value { let name: String, used: Double, until: Double }
-  let name: String, own: Bool, limits: [Limit]
-  init(_ said: Said) { name = said.name; own = said.own; limits = said["limits"].all.map { Limit(name: $0[0], used: min($0[1], 1), until: $0[2]) } }
 }
 nonisolated struct Block: Identifiable, Value { let id: String; var keys: [String] }
 /// Where furb leads him. `n` is another one each time, so the same place can come again.
@@ -117,7 +111,6 @@ nonisolated struct Part: Sendable {
     case "head": let one = Head(said); sets = { if $0.head != one { $0.head = one } }
     case "heard": let n = said.count; sets = { page in DispatchQueue.main.async { page.heard(n) } }
     case "beside": let one = Beside(said); sets = { $0.beside = one }
-    case "accounts": let all = all.map(Account.init); sets = { $0.accounts = all }
     case "frame": let one = said.it as? [String: [String]]; sets = { $0.frame = one ?? [:] }
     case "notices": let all = all.map { [Piece($0)] }; sets = { $0.notices = all }
     case "newer": let one = [Piece](said); sets = { $0.newer = one }
@@ -161,7 +154,6 @@ extension Dictionary where Key == String {
   var projects: [Project] = []
   var head = Head()
   var beside = Beside()
-  var accounts: [Account] = []
   /// What stands where, as the widgets say it. Before they do he can write.
   var frame = ["page": ["input", "bar"], "bar": [""]]
   var notices: [[Piece]] = []

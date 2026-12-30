@@ -22,7 +22,7 @@ pub const CARET: u16 = 64;
 /// Set in a process that takes a face over as the window before it left it: its number, when he last touched the page, and the numbers of
 /// the programs that ran beside it.
 pub const HANDED: &str = "FURB_LEFT";
-/// Where a terminal that opens its windows again gives the secret by which it knows their word. Who has it says what begins there, so nothing that a window begins gets it.
+/// Where a terminal that opens its windows again gives the secret by which it knows their word. Nothing that a window begins gets it.
 pub const SECRET: &str = "OSC7577_TOKEN";
 /// No ground, also inside of a box that has one: what the face has there shows, such as a picture or a color that nobody told.
 pub const OPEN: u32 = 1 << 25;

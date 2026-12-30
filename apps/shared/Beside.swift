@@ -5,31 +5,8 @@ struct Aside: View {
   @Environment(\.letters) private var letters
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 22) {
-        ForEach(page.frame["beside"] ?? [], id: \.self) { part in
-          if part == "work", let work = page.beside.work { Tree(node: work) }
-          if part == "accounts", !page.accounts.isEmpty { Button { page.presses("orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(page.accounts, id: \.self, content: left) }.contentShape(.rect) }.buttonStyle(.plain) }
-          if part == "context", page.beside.used > 0 { context }
-        }
-      }.environment(\.letters, phone ? letters : Letters(words: 13, code: 11.5)).sized(phone ? letters.words - 1 : 12).padding(phone ? 20 : 16).wide()
-    }
-  }
-  private var context: some View {
-    let beside = page.beside, of = max(beside.of, beside.used)
-    return VStack(alignment: .leading, spacing: 8) {
-      HStack { Text("Context").fontWeight(.semibold); Spacer(); Text(beside.says).foregroundStyle(.secondary).monospacedDigit() }
-      GeometryReader { room in HStack(spacing: 1) { each(beside.kinds) { Rectangle().fill(Color(look: $1.look)).frame(width: max(1, room.size.width * $1.size / of)) }; Rectangle().fill(Color.primary.opacity(0.08)) } }.frame(height: 8).clipShape(.capsule)
-      if let rows = beside.rows { Tree(node: rows).environment(\.plated, true) }
-      Button("Read all of it") { page.presses("orders /context") }.controlSize(.small)
-    }
-  }
-  private func left(_ account: Account) -> some View {
-    VStack(alignment: .leading, spacing: 5) {
-      Text(account.name).foregroundStyle(account.own ? .primary : .secondary)
-      ForEach(account.limits, id: \.name) { one in
-        HStack(spacing: 8) { Text(one.name).frame(width: phone ? 76 : 56, alignment: .leading).lineLimit(1); ProgressView(value: one.used).controlSize(.small).tint(one.used > 0.9 ? .red : .secondary); Text("\(Int((one.used * 100).rounded()))%").monospacedDigit().frame(width: phone ? 54 : 42, alignment: .trailing) }.foregroundStyle(.secondary)
-          .help(one.until > 0 ? "It opens again \(Date(timeIntervalSince1970: one.until).formatted(date: .abbreviated, time: .shortened))" : "")
-      }
+      VStack(alignment: .leading, spacing: 22) { each(page.beside.rows) { Tree(node: $1) } }
+        .environment(\.letters, phone ? letters : Letters(words: 13, code: 11.5)).environment(\.plated, true).padding(phone ? 20 : 16)
     }
   }
 }

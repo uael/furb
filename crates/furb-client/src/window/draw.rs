@@ -179,7 +179,7 @@ impl Style {
   }
 
   fn word(word: &str) -> Self {
-    let color = |hex: &str| hex.strip_prefix('#').and_then(|hex| u32::from_str_radix(hex, 16).ok()).map_or(0, |rgb| 1 << 24 | rgb & 0xFF_FFFF);
+    let color = |hex: &str| hex.strip_prefix('#').and_then(|n| u32::from_str_radix(n, 16).ok()).map_or(0, |rgb| 1 << 24 | rgb & 0xFF_FFFF);
     if let Some(paper) = word.strip_prefix("on:") {
       return Self { paper: if paper == "none" { OPEN } else { color(paper) }, ..Self::default() };
     }

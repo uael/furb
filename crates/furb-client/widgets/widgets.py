@@ -155,7 +155,7 @@ def welcome(below):
   name, each, at = model_now()[0], known_now(), homed(rooted())
   who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, " + "signed in as " * ("@" in who) + who, "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
-  return column(text("What should we work on", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
+  return column(text(("What should we work on", "large"), *[(" in ", "large"), (at.rpartition("/")[2] or "/", "large", "view projects")] * (at != "~"), ("?", "large"), lead="  "), text(answers_, lead="  ") if answers_ else None)
 
 draws("newer")(lambda below: [("a new version is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # or what a kit says
 def is_gone():
@@ -328,7 +328,7 @@ def lets_go_of(*_):
   for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda k: seen[k].get("used", 0))[:-200]: del seen[key_]
 
 def walks(at, skip, last, high, room):
-  """The row at the edge of the screen, `skip` rows on from the one at `at`, and how much of it is past that edge. high: None or a guess for a row that nothing measured."""
+  """The row at the edge of the screen, `skip` rows on from that at `at`, and how much is past it. high: None or a guess, not measured."""
   while at < last and (tall_ := high(at)) is not None and skip >= tall_: skip -= tall_; at += 1
   rest_ = 0
   for n in range(at, last + 1):

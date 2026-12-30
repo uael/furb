@@ -75,11 +75,12 @@ nonisolated struct How: Value {
     on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said.role == "code" || said.mono; cut = said.cut; left = said.left; w = said["w"].stands ? said.w : 88
   }
 }
-nonisolated struct Line: Value { var how: How, pieces: [Piece], tight = false; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }
+nonisolated struct Share: Value, Told { let look: String, size: Double; init(_ said: Said) { look = said[0]; size = said[1] } }
+nonisolated struct Line: Value { var how: How, pieces: [Piece], tight = false; var heads: Bool { has("large") }; var glows: Bool { has("glow") }; private func has(_ look: Substring) -> Bool { pieces.contains { $0.looks.contains(look) } } }
 
 /// What a widget draws, as an app needs it: with no row that is only air, and as one what a person marks as one.
 nonisolated indirect enum Node: Value {
-  case words([Line]), code([Line]), fence([Line]), line(Line), parting(Line), column([Node]), row([Node]), plate(How, Node), cells([[[Piece]]]), field(String, String), picture(String, String, String, CGSize)
+  case words([Line]), code([Line]), fence([Line]), line(Line), parting(Line), column([Node]), row([Node]), plate(How, Node), cells([[[Piece]]]), field(String, String), bar([Share]), picture(String, String, String, CGSize)
 
   init?(_ said: Said) {
     let how = How(said[1])
@@ -92,7 +93,7 @@ nonisolated indirect enum Node: Value {
         self = .code([line])
       } else if !how.rest.isEmpty && !line.heads { self = .parting(line) }
       else if line.pieces.blank && how.lead.blank && how.right.blank { return nil }
-      else if !how.on.isEmpty || !how.right.blank { self = .line(line) }
+      else if !how.on.isEmpty || !how.right.blank || line.glows { self = .line(line) }
       else { self = .words([line]) }
     case "c", "f":
       var near = false
@@ -115,6 +116,7 @@ nonisolated indirect enum Node: Value {
       self = .plate(how, inner)
     case "table": self = .cells(said[2].all.map { $0.all.map { [Piece]($0) } })
     case "e": self = .field(said[1].hint, said[2])
+    case "bar": self = .bar(said[2])
     case "i": self = .picture(said[3], said[2], how.on, CGSize(width: Double(said[1]["size"][0]), height: Double(said[1]["size"][1])))
     default: return nil
     }

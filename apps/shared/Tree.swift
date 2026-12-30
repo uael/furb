@@ -16,6 +16,8 @@ struct Tree: View {
     case .plate(let how, let node): Plate(how: how, node: node)
     case .cells(let rows): Cells(rows: rows)
     case .field(let hint, let said): Fills(hint: hint, said: said)
+    case .bar(let shares):
+      GeometryReader { room in HStack(spacing: 1) { each(shares) { Rectangle().fill(Color(look: $1.look)).frame(width: max(1, room.size.width * $1.size)) }; Rectangle().fill(Color.primary.opacity(0.08)) } }.frame(height: 6).clipShape(.capsule)
     case .picture(let sha, let name, let on, let size): Shot(sha: sha, name: name, on: on, size: size)
     }
   }
@@ -34,12 +36,27 @@ struct Row: View {
         Sign(piece: sign).sized(size * (folds ? 0.75 : 1)).fontWeight(folds ? .semibold : nil).frame(width: letters.step - 8)
       }
       beside {
-        Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).wide()
+        Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).modifier(Glows(on: line.glows)).wide()
         Facts(pieces: line.how.right.filter { $0.icon != "open" }, size: size)
       }.padding(.leading, those.isEmpty && line.how.lead.step > 1 ? letters.step : 0)  // so words stand still as a sign comes
     }.modifier(Lights(on: line.how.fill == "mark", able: !line.how.on.isEmpty, round: 6, sides: 6, ends: phone ? 6 : 3)).modifier(Pressed(name: line.how.on))
   }
   private var size: CGFloat { letters.words - 1 }
+}
+/// One light goes over each line that says what works now, all by one clock.
+private struct Glows: ViewModifier {
+  let on: Bool
+  @Environment(\.accessibilityReduceMotion) private var still
+  func body(content: Content) -> some View {
+    if on, !still {
+      content.mask {
+        TimelineView(.animation(minimumInterval: 0.05)) { now in
+          let at = now.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) - 0.4
+          LinearGradient(colors: [.black.opacity(0.45), .black, .black.opacity(0.45)], startPoint: UnitPoint(x: at - 0.4, y: 0), endPoint: UnitPoint(x: at + 0.4, y: 0))
+        }
+      }
+    } else { content }
+  }
 }
 /// A press on all of it. What stands in it and does something goes first.
 struct Pressed: ViewModifier {

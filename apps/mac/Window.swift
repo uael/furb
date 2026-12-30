@@ -11,7 +11,7 @@ struct SessionWindow: View {
   @State private var columns = NavigationSplitViewVisibility.all
   private var opens: Binding<Bool> { narrow ? $peeks : $beside }
   var instead: Over? { page.at("room") }
-  private var tells: Bool { page.beside.used > 0 || !page.talk.rows.isEmpty || !page.accounts.isEmpty }
+  private var tells: Bool { !page.beside.rows.isEmpty }
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
       Side().navigationSplitViewColumnWidth(min: 200, ideal: 262, max: 420)
@@ -28,7 +28,7 @@ struct SessionWindow: View {
           }
         }.padding(.trailing, aside && !narrow ? 260 : 0).scrollEdgeEffectStyle(.hard, for: .top)
           .overlay(alignment: .trailing) { if aside { HStack(spacing: 0) { Divider().ignoresSafeArea(); Aside() }.frame(width: 260).background(.windowBackground.shadow(.drop(radius: narrow ? 12 : 0))) } }
-          .modifier(Drops()).onChange(of: all < 660, initial: true) { narrow = all < 660; peeks = false }
+          .modifier(Drops()).onChange(of: all < 780, initial: true) { narrow = all < 780; peeks = false }
       }.navigationTitle(instead?.name ?? (page.head.name.isEmpty ? "New session" : page.head.name)).navigationSubtitle(instead?.head.text ?? page.head.folder)
     }
     .toolbar {
@@ -42,6 +42,7 @@ struct SessionWindow: View {
       }
     }
     .frame(minWidth: columns == .detailOnly ? 420 : 660, minHeight: 360)
+    .onGeometryChange(for: Bool.self) { $0.size.width < 800 } action: { columns = $0 ? .detailOnly : .all }
     .overlay { if let list = page.at("list") { Panel(over: list).id(list.id) } }
     .overlay {
       if let why = page.ended {
@@ -79,13 +80,20 @@ struct Detail: View {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
   var body: some View {
+    let first = page.talk.rows.isEmpty ? page.head.first : []
     GeometryReader { room in
       ScrollView {
-        ZStack(alignment: page.talk.rows.isEmpty ? .bottom : .top) { Color.clear.containerRelativeFrame(.vertical); TalkRows().mid(letters.line).padding(.top, 18).padding(.bottom, 20) }.background(Ground())
+        ZStack(alignment: .top) { Color.clear.containerRelativeFrame(.vertical); if first.isEmpty { TalkRows().mid(letters.line).padding(.top, 18) } }.background(Ground())
       }.id(page.head.id)
         .onChange(of: page.talk.goes) { page.reads.goes($1) }
         .overlay { Edges() }
-        .safeAreaBar(edge: .bottom) { Foot(high: max(room.size.height * 0.8 - 150, 120)).mid(letters.line).padding(.bottom, 16) }
+        .safeAreaBar(edge: .bottom) {
+          VStack(alignment: .leading, spacing: 18) {
+            if first.isEmpty { Below().padding(.bottom, -18) }
+            each(first) { Tree(node: $1) }.padding(.leading, 16 - letters.step)
+            Foot(high: max(room.size.height * 0.8 - 150, 120))
+          }.mid(letters.line).padding(.bottom, first.isEmpty ? 16 : room.size.height * 0.36).animation(page.talk.rows.last == "thinks" ? .smooth(duration: 0.3) : nil, value: first.isEmpty)
+        }
     }
   }
 }

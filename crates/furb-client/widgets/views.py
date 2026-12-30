@@ -90,7 +90,7 @@ class Sessions(Sheet):
   def told(self, s):
     first_ = " ".join(s.get("first", "").split())
     more_ = [w for w in dict.fromkeys((first_, last_of(s))) if w and w not in (" ".join(self.words(s).split()), first_ * (not s.get("name")))]
-    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
+    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
     self.at = id; self.moves(1)
@@ -104,16 +104,17 @@ def sessions_(words_=""):
 @command
 def new_(name=""):
   """Start a new session in this folder, and keep the current one."""
-  begins(name)
-key("ctrl+n")(lambda: begins())
+  begins_in("", name)
+key("ctrl+n")(lambda: begins_in())
 
 
 def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not (page() or unsent()))  # to him, not the agent
-def begins_in(folder):
-  """Begin a session in another folder. One in view with no word yet makes place, and his draft comes along."""
+def is_bare(): return fresh() and not view.talk.log and view.talk.state.get("by") == me.who  # his, and nobody ever spoke in it
+def begins_in(folder="", name=""):
+  """Begin a session. One in view with no word yet makes place, and his draft comes along into another folder."""
   keys.on = ""
-  was, said = (view.id, whole()) if fresh() and not cleared() else ("", "")
-  begins(folder=folder, then=lambda: was and (fills(said), send("remove", was)))
+  was, said = view.id * is_bare(), whole()
+  begins(name, folder=folder, then=lambda: was and (folder or not said.strip()) and (fills(said), send("remove", was)))
 press("begins", tip="click to start a session there")(begins_in)
 class Projects(Sheet):
   title, over, slash, hint, empty = "Start in", True, True, "Search, or type a path", "No folder has a session yet. Type a path"
@@ -222,8 +223,8 @@ class Model(Finds):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
     self.now = now
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
-    those = [*those, *({**a, "efforts": [], "window": 0} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
-    if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": [], "window": 0})  # one that he wrote by hand
+    those = [*those, *({**a, "efforts": []} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
+    if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})  # by hand
     of_ = lambda m: "More models" if m.get("why") else (m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours").capitalize()
     if self.sought.strip():
       seek = re.compile(".*?".join(map(re.escape, parts)))

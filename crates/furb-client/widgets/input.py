@@ -401,6 +401,7 @@ def goes_on(_=""):
   if a := faster(): del came[f"{view.id} {a.name}"]
   return a
 press("goeson", tip="click to go on", acts=True)(goes_on)
+press("speaks", acts=True)(lambda said: send("say", text=said))
 def meant(q, said):
   """The value that his words are for this question, in a list, or none. What cannot be one raises why."""
   kind, those = q.form.get("kind", "text"), picks(q)
@@ -790,6 +791,7 @@ def standing(below):
     over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
     word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"
+    if me.parts and word_ == "Stopped": return [("Go on", "", "speaks Go on")]  # its row says the rest
     return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()
   if how == "asks": return [("Waiting", "dim"), ago(at), ("  for your answer", "dim")]
@@ -808,7 +810,7 @@ def hints(those, stands_=()):
   parted = [p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]  # what is a button of its own has room before it
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
   left, ends = [("  ", ""), *[*parted, (" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]
-  room_, those = within() - 2 - sum(map(size, ends)), those[:len(those) - len(ends)]
+  room_, those = within() - sum(map(size, ends)) + 1, those[:len(those) - len(ends)]
   if me.width < 80 and sum(map(size, those[:1])) > room_ - measured(left): left = left[:1]  # what he can do goes first
   far = [*itertools.accumulate(map(size, those), initial=measured(left))]
   shown_ = [k for k, end in zip(those, far[1:]) if end < room_]
@@ -988,7 +990,7 @@ def closes(code_=""):
   for s in works_here() if code_ else (): run(code_, s["id"])
   keys.on = ""
   if view.id: keeps_state()
-  if view.id and view.talk.whole and not view.talk.log and view.talk.state.get("by") == me.who and not draft.text: send("remove")  # empty
+  if is_bare() and not draft.text: send("remove")
   do("quit", "")
 for each in ("file", "link"): press(each, tip=lambda it: f"{homed(opened(it))}   click to open it")(lambda it: do("open", it))
 press("clip", tip="click to copy it")(copy)

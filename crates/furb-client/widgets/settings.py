@@ -88,7 +88,7 @@ class Config(Values):
       those_ = [*map(told, value)] if isinstance(value, list) else []
       said = "not saved" if waits_ else str(len(value)) if value and one_of(k) == "table" else next((w for n in range(len(those_), 0, -1) if len(w := some_of(those_, n)) < room_ or n < 2), in_words(k, value))
       ways_ = k["type"].split(" or ")
-      app_ = {} if not me.parts or not ways_[1:] else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)}
+      app_ = {} if not me.parts else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)} if ways_[1:] else {"ways": [[ended_(said, room_), "", f"sheet {k['key']}"]]}
       says_ = f"{k['about']}\n{facts_in(k)}" if self.deep else k["about"].partition(". ")[0]
       made.append(item(k["key"], [cell(short(name, wide - 1), wide, "fills"), (ended_(said, room_) * (not app_), "warn" if waits_ else "accent" if k.get("file") else "")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
     return made

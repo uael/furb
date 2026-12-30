@@ -28,7 +28,8 @@ final class Writes: NSTextView, NSTextViewDelegate {
   private var draft = Draft(), takesNow = false, whose = ""
   var size: CGFloat = 14 { didSet { if size != oldValue { inks() } } }
   private func inks() { typingAttributes = how; signs.addAttributes(how, range: signs.whole) }
-  private var how: [NSAttributedString.Key: Any] { [.font: draft.python ? NSFont.monospacedSystemFont(ofSize: size - 1, weight: .regular) : .systemFont(ofSize: size), .foregroundColor: NSColor.textColor] }  // under glass a label is grey
+  private let airs = { let how = NSMutableParagraphStyle(); how.lineSpacing = 4; return how }()
+  private var how: [NSAttributedString.Key: Any] { [.paragraphStyle: airs, .font: draft.python ? NSFont.monospacedSystemFont(ofSize: size - 1, weight: .regular) : .systemFont(ofSize: size), .foregroundColor: NSColor.textColor] }  // under glass a label is grey
 
   convenience init(_ page: Page) {
     self.init(usingTextLayoutManager: false)
