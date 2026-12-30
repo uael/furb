@@ -573,7 +573,7 @@ impl Site {
   pub(crate) fn places(&self, info: &Info) -> Places { info.places(&self.roots()) }
 
   /// Where the paths of every agent lie, but for its own folders.
-  pub(crate) fn roots(&self) -> Places { Places { folder: PathBuf::new(), home: env::home_dir().unwrap_or_default(), furb: self.root(), kept: self.home.0.clone(), own: None } }
+  pub(crate) fn roots(&self) -> Places { Places { folder: PathBuf::new(), home: env::home_dir().map_or_default(|home| fs::canonicalize(&home).unwrap_or(home)), furb: self.root(), kept: self.home.0.clone(), own: None } }
 
   /// What each program of furb finds in its environment, on top of that of the daemon.
   pub(crate) fn env(&self, info: &Info) -> Vec<(String, String)> {
@@ -595,7 +595,7 @@ impl Site {
 
   /// What goes before a command so that it empties no home of a person: nothing where that is the project or no wall stands, as on Linux.
   pub(crate) fn wall(&self, info: &Info) -> Vec<String> {
-    let Ok(home) = fs::canonicalize(self.roots().home) else { return Vec::new() };
+    let home = self.roots().home;
     let wall = jobs::wall(&home);
     let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).is_ok();
     let goes = !home.starts_with(top(&info.folder)) && (self.walls.load(Ordering::Relaxed) || stands());
