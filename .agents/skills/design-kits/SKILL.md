@@ -51,13 +51,6 @@ Each kit here reaches out by a command of its own program, so the core got no do
 | The web and images | `page()` and `search_web()` give a `Text` with its shows, and `view_image()` an image in the next turn. `web` is a kit outside. `images` ships with furb, since a person pastes one with no word before | 85. `web` in the core (30): each agent reads it at its start |
 | Other agents | `acp/<agent>` is a model, and `editor.py` of the kit `acp` lets an editor drive a session | 86 |
 
-What other harnesses have, by the lists of pages of Claude Code and Codex, and what stands here. The weight is of building what lacks.
-
-| They have | Here | Weight |
-|---|---|---|
-| Errors of a language server after an edit | A command of the project, which the agent runs | 45 |
-| Bots on pull requests, and machines in a cloud | Nothing: they are services of a company | 15 |
-
 No check shows a finished sign-in, since only a person can sign in: the `check.py` of the kit `mcp` and `kits/providers/check.py` play it on stand-ins.
 
 ## What proved false
@@ -67,8 +60,6 @@ No check shows a finished sign-in, since only a person can sign in: the `check.p
 - **A script can stand in the command of a kit.** Each run then writes all of it into the log of its agent, and each window that opens reads it again. A script of more than a line is a file beside `agent.py`, best a def of `look.py`, else run by `folder`.
 - **A verb of the engine can go into a kit to save its lines.** The core and the window then name a verb of a kit, and call it unknown once that is off, as `members()` for an hour. Seek the word in `crates/` first.
 - **A copy can cancel the programs that it took from its source.** A cancel runs their `finally`, so the cleanup ran twice.
-- **A kit that is off ends when its hooks are gone.** Its programs still ran and its calls came home to nobody. Each of them is ended by name.
 - **No text of a kit is longer than a turn takes.** A turn was cut at 40,000 characters, and a skill of 85,000 lost more than half. A text that stays is whole.
-- **A path of an agent counts from where it works.** Once `me.cwd` was another folder, no agent file was found. These kits hand `me.cwd` to their `look.py`, which gives whole paths.
 - **A task that a kit runs outlives a step back of its agent.** A skill that a message named was lost so. A kit keeps what it still owes in `me`, and takes it up on `went`.
 - **A write waits until its agent has read each change of an agent file.** An owner that kept a ledger in its folder was refused each later write. Only a file of which it read nothing holds one.

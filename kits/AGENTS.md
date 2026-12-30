@@ -20,7 +20,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 - What a command gives stands in the past under its first 80 characters. Give it a name by the path in its `made`, as `guard_out` in the kit `guard`. A `made` is a verb, or it is lost over a compaction.
 - A notice that only the agent can act on, such as skills that cost too much, goes to it by `tell()` and never to `@people`: the window shows no row of it. What is for him too the kit draws in his words, by `draws("told")` as in the kit `guard`. Tell it once, and again only when it got clearly worse. It wakes nobody, so what a kit does a day after a notice counts from the word with which the agent reads it.
 - `Not now` of a person to a question of a verb is an answer and no fault: the verb gives it back where `hand.get()` begins with `@`, and raises it in the program of an agent alone, as `_left` in the kit `store`.
-- A key of a line to the daemon has the name that `crates/furb-protocol/src/lib.rs` gives. `answered` for `answer` failed no check.
+- A key of a line to the daemon has the name that `crates/furb-protocol/src/lib.rs` gives.
 
 ## Hooks and calls
 

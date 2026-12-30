@@ -8,25 +8,12 @@ Durability comes first: a program that waits goes on after a KILL, and a resume 
 
 | Option | Weight | Why |
 |---|---|---|
-| **Stock CPython as a WebAssembly interpreter in the daemon** | 84 | All that an agent is stands in one array of bytes, so a save, a copy and an undo of a step need nothing from the interpreter. No clock, chance, file or address enters but by a recorded event. An endless loop and a memory without end stop at the same place each time. The engine is real Python. |
-| A fork of Monty, a Python written in Rust, that keeps programs that wait | 58 | Smaller and faster, and it survives a KILL as well. But it refuses `kernel.py` and `engine.py` as they stand: 56 of the 127 names of the library that furb uses are missing, and 14 of 16 shapes of the language. A loop stops at another place each time, until its limit counts steps: 14 lines did that. 8,491 lines of our own over 257,000 of others would be ours to keep. |
+| **Stock CPython as a WebAssembly interpreter in the daemon** | 84 | All that an agent is stands in one array of bytes, so a save, a copy and an undo of a step need nothing from the interpreter. No clock, chance, file or address enters but by a recorded event. An endless loop and a memory without end stop at the same place each time. The engine is real Python, and 4,582 of 4,583 programs that models wrote ran. |
+| A fork of Monty, a Python written in Rust, that keeps programs that wait | 58 | Smaller, faster with text, and it survives a KILL as well. But 56 of the 127 names of the library that furb uses are missing and 14 of 16 shapes of the language, a loop stops at another place each time, and 8,491 lines of our own over 257,000 of others would be ours to keep. |
 | One native CPython process for each agent | 52 | Native speed and each package. But 16 MB for each agent at rest, a value of a new process differs in 21 of 27 plain reads, so it needs a guard that has holes, and a lost process runs each past program again. Its code reaches the machine. |
-| Monty 1.7.0 as published | 30 | As the fork, with less of Python: no `yield` in what the engine is, and no t-strings. |
-| Lua | 30 | Models know Python better [inferred]. |
 
-What was measured, the median of seven runs on one Mac with release builds. "Models" are programs that models wrote, in two samples:
-
-| | CPython in WebAssembly | Fork of Monty | Monty 1.7.0 |
-|---|---|---|---|
-| The same events again | the same bytes | 4 to 6 bytes differ | 4 to 6 bytes differ |
-| Programs of models that run | 4,582 of 4,583 and 232 of 235 | 4,570 and 198 | 3,867 and 185 |
-| First save, then each one, of a small agent | 19.1 MB, 1.2 MB | 22 KB, 22 KB | 22 KB, 22 KB |
-| The same of a large one | 57.7 MB, 0.8 MB in 7.6 ms | 22.3 MB, 22.3 MB in 73 ms | 22.3 MB, 22.3 MB in 57 ms |
-| Text, JSON, regular expressions (native: 38, 40, 18 ms) | 154, 142, 64 ms | 107, 40, 22 ms | 88, 39, 108 ms |
-
-The price is speed, the size of a small agent, and no compiled package such as numpy. The largest part of that price is gone since: the saved memory is mapped and not read,
-so one of 100 agents at rest takes 0.07 MB in place of 19.2, and the story `never-lost.opens` holds what a large session may take. Weigh it again when many agents must run where no file
-can be mapped, or when a Monty as published brings a loop of events of its own, classes made from `str` and `Task`, and a limit that counts.
+The price is speed, 3.5 to 4 times what a native Python takes for text, JSON and regular expressions, and no compiled package such as numpy. The saved memory is mapped and not read,
+so one of 100 agents at rest takes 0.07 MB, and the story `never-lost.opens` holds what a large session may take. Weigh it again when many agents must run where no file can be mapped.
 A sandbox loads only in the interpreter that made it, so a session names its interpreter by digest and keeps it until its past is cut. Where that one is gone it moves by a
 replay from its first event, when each call comes out equal. A past that was lived before `turn` stood in `kernel.py` also needs the very first memory with which
 the agent began: a set gave its calls by where they lie in the memory, so `for t in done` behind `asyncio.wait` gave other calls at row 25,083 of a real past. What can be

@@ -48,7 +48,6 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - The clock begins at 0 and stands until you move it, so a law on a time begins with "+1". `+60` goes to each moment on the way at which something is due, and to no other. So hold a bound on time by both sides: nothing yet at `+89`, and there at `+2` more.
 - What a kit does at rest comes after the agent has answered: give a program that ends with `say()`, then `+60`. While words of a person wait, nothing rests.
 - A law on one kit knows nothing of the others. What an agent is told at a start or at a compact is played once with all: a play of the way `all` turns on each kit, those outside too.
-- Before a kit comes into `kits/` or leaves it, or a command changes its name, seek who uses it, `git grep -n '/NAME' -- check/stories.toml 'kits/*/check.py'`, and each number of kits that a story names, also the one behind a kit that a play turns off: `grep -nE '[0-9]+ (on|kits)' check/stories.toml`.
 
 ## A play on the real program
 

@@ -131,10 +131,8 @@ A server that must outlive your task begins with `&`: `bash("./server > $TMPDIR/
 
 | Habit | Here |
 |---|---|
-| One command in each reply | All that needs no judgment between, in one program |
 | A new worker for each item, with a long brief | You, item by item. For a long list a few, each with a share: 43 readers of one list once stood side by side, and each read the same beginning. A fork knows the matter, and `first` gives the thing itself |
 | Several asks that one piece of work answers, each looked at in turn | Do the work once, and answer all of them in the program that proves it. An agent that looked at each in turn took 47 replies in 15 minutes that only waited |
-| A list in prose that you tick | A list in a name, and a loop over it |
 | "Tell me how it goes" to an agent | `await` its answer. `await bash("furb log tests", show=span(-40))` shows what it does |
 | `long command \| tail` | `bash(command, show=span(-40))`: you see it fail by its own code, and your program keeps all of it |
 | A rename over thirty folders by `write()` or `>` in each | One script that `bash` runs once. The first `write()` in a folder brings its rules into your past: 25 of them were some 60,000 tokens |

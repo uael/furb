@@ -65,7 +65,7 @@ It stands there for the cache, for the origin of each text and for the form of a
 **One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks. All of it in a kit (52) guards no open ask of another kit, and in the core (45) nobody could choose when to compact.
 
 `forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. When one name cannot cross, the same memory goes on and no kit hears it. What a reply has read since the cut stays word for word, with only what is new of the start behind it (90), and what that replaced goes with the next cut, which also brings the new rows to the front: of 481 cuts in a day 125 came while a program ran, and each later one had paid 28,000 tokens for the rows behind the words. Older forms of rules and skills had become 3.8 of 100 letters that agents read. To write it all into the cache again cost $14 in an hour, and with a start that waits for the next cut (60) a session of 60 days had 11,785 steps to play at each start. The kit decides when, and asks the model what to keep.
-The thinking of a reply is sent back only while all that stood before it is the same. So do a compaction or a change of the model before the hard question, or at a border of the work.
+Thinking is lost with a compaction and a change of the model, so do both before the hard question.
 Before you lower a limit of the kit `compact`, play real tasks: another harness cost 1.7 times as much with a compaction at 100,800 tokens as at 167,000 ([HarnessTax](https://arxiv.org/html/2612.05657v1), table 34). State in a living Python lost 3 to 4 points where a summary lost 21 ([source](https://arxiv.org/html/2608.21690v1)). So keep parts word for word.
 
 ## Other ways that were weighed
@@ -105,7 +105,6 @@ A session keeps the engine that wrote its log until its next compact. Old names 
 ## What proved false
 
 - **A mark in the middle tells that a text was cut.** An agent went past it, and noted that the file was read. So the head says it, and a text made by hand does not replace such a file.
-- **A model that is asked for a program alone writes one alone.** Haiku put a sentence, a stray line or an indent before it. `kits/providers/ask.py` makes such words comments, and words alone a `say()`, and takes off a fence.
 - **An agent that cannot go on asks who gave the whole task.** Its question names the ask of that part. Who has no answer either asks who gave him the whole (90), or the people. What it misses outside, such as a login, is asked of nobody (90): it says so as its state and goes on once that is there. As a question one missing kit gave a person 41 of them.
 - **A turn with nothing new is a reply for nothing.** Of 527 such replies of a day 328 did work: what they needed had been read in the turn of another ask, so to hold them all back is a standstill. Nor may `pass` of one ask wait for any program of another: two agents that ask each other then wait for ever.
 - **Who raised a fault writes the program again.** What ran stays, and the next reply goes on from there: 8 of 962 programs that raised were written again, so a call that runs one with only the wrong words changed has no use.

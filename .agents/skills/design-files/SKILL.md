@@ -4,8 +4,6 @@ description: Use before you change or judge how an agent of furb reads, shows or
 ---
 # Decisions: how an agent reads and writes files
 
-A wall never takes a power that models use: an engine of 6,000 tokens that empowers wins over a small one.
-
 | Option | Weight | Why |
 |---|---|---|
 | **`Text` with its shows in the core** | 95 | The program holds the whole file, and the model reads the lines that it asked for. Each agent has it from its first line. |
