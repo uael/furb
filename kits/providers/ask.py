@@ -213,7 +213,7 @@ class Program:
   """The reply by whole lines, a say() as it comes, with no fence around it, and over before what a model can only make up."""
   text = rest = over = ""
   fenced = begun = False
-  def __init__(self, head=""): self.head, self.words = head, []
+  def __init__(self, head="", ask=""): self.head, self.ask, self.words = head, ask, []
 
   def add(self, words, last=False):
     self.rest += words
@@ -245,6 +245,7 @@ class Program:
       self.over = "fence" if fence else "made up"
       if fence: return
       line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.text else "raise Refused('This reply began with a result, which the world alone gives: write a program')\n"
+    if self.text[:4] == "_ = " and (name := re.match(r"print\((\w+)[),[ ]", line)) and name[1] not in self.text + str(self.ask) and not self.quotes(): line = name[1] + " = _\n" + line  # its first word got lost
     if not self.text: line = self.head + line
     self.text += line
     say(text=line)
@@ -423,7 +424,7 @@ def main():
       wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in own), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
-    program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank else ""), Try(ask, way)
+    program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank else "", ask), Try(ask, way)
     t.at = here()
     try:
       if t.waits(): continue  # its past is in the cache now, of the account that asked first

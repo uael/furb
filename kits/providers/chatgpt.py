@@ -111,7 +111,7 @@ def hear(t, event):
   elif kind == "response.custom_tool_call_input.delta":
     t.beside_it = None
     yield "text", event["delta"]
-  elif kind == "response.output_text.delta" and t.beside_it is not None: t.beside_it += event["delta"]  # words beside a call are no program, and they are one when no call comes
+  elif kind == "response.output_text.delta" and t.beside_it is not None: t.beside_it += event["delta"]  # words beside a call are no program
   elif kind == "response.output_item.done" and event["item"].get("type") == "reasoning" and event["item"].get("encrypted_content"): yield "thought", {key: event["item"][key] for key in ("type", "summary", "encrypted_content") if key in event["item"]}
   elif kind.startswith("response.reasoning"): yield "thinks", event.get("delta") if kind.endswith("_text.delta") else "\n\n" if kind.endswith("_summary_part.added") and event.get("summary_index") else ""
   elif kind in ("response.failed", "error"): raise refusal(500, json.dumps({"error": answer.get("error") or event.get("error") or event}))
@@ -169,13 +169,13 @@ def models(account, settings):
 
 
 def joins(account, settings):
-  """Sign in as an open tool. openai.com/policies/sign-in-with-chatgpt-terms wants his yes for work without him, and one account."""
+  """Sign in as an open tool. Its terms want his yes for work without him, and one account."""
   others = [one["name"] for one in settings["accounts"] if one["of"] == "chatgpt" and one["name"] != account.name and not one.get("off")]
   if others: raise Fault("person", "OpenAI lets furb use one account this way, and that is %s" % others[0])
   if answers("furb asks ChatGPT for its agents while you are away too, such as at night. Write yes to allow that").lower() != "yes": raise Fault("person", "without your yes furb does not use your plan this way")
   file = os.path.join(HOME, "host.json")
   host = load(file) or {"id": "urn:uuid:%s" % uuid.uuid4()}
-  save(file, dict(host, client=None))  # one registration serves each sign-in, since the limit that he gives furb at ChatGPT hangs on it, but none that did not end well
+  save(file, dict(host, client=None))  # gone before a sign-in, kept once that ended well
   who = {"client_id": host["client"]} if host.get("client") else {"client_id": "dynamic_agent_client", "agent_name_hint": "furb"}
   words, gives = by_page(lambda asks: AUTH + "/api/accounts/authorize?" + urllib.parse.urlencode(dict(asks, **who, ext_agent_host_id=host["id"], nonce=asks["code_challenge"], scope="openid profile email offline_access resource.invoke " + PLAN, resource=OPEN)), host="127.0.0.1")
   client = words.get("client_id") or host.get("client")

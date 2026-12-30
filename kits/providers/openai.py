@@ -3,7 +3,7 @@ import hashlib, json, os, re, time, urllib.parse
 from common import Fault, LONG, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream
 
 KEEPS = 0
-# The address of each, the variable of its key and the page that gives one, by its documents. /login finds each other one at models.dev.
+# The address of each, the variable of its key and the page that gives one, by its documents.
 SERVICES = {name: more for name, *more in map(str.split, """
 openrouter https://openrouter.ai/api/v1 OPENROUTER_API_KEY openrouter.ai/settings/keys
 openai https://api.openai.com/v1 OPENAI_API_KEY platform.openai.com/api-keys
