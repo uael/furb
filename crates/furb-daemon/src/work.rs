@@ -75,7 +75,7 @@ impl Body {
     (idle && (stand.furb.replace(FURB.to_owned()).as_deref() != Some(FURB) || self.sandbox.memory().len() > self.room)).then(|| Came::set("me.anew = 1"))
   }
 
-  /// Whether a kill would cost so much that its memory is saved at the next moment in which nothing came, and not only when it rests.
+  /// Whether a kill would cost so much that its memory is saved as soon as nothing comes, and not only when it rests.
   pub(crate) fn dear(&self) -> bool { self.spent > self.opened + 4 * WORTH }
 }
 

@@ -86,7 +86,7 @@ pub struct Step {
   pub calls: Vec<Entry>,
 }
 
-/// Whether a file is still empty. One of another program or another version is a fault for a person, which ends with `to`: what he can do.
+/// Whether a file is still empty. One of another program or version is a fault for a person, which ends with `to`.
 fn begins(db: &Connection, to: &str) -> Result<bool> {
   let (made, version, tables): (i32, i64, i64) = db.query_row("select application_id, user_version, (select count(*) from sqlite_master) from pragma_application_id, pragma_user_version", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
   if tables > 0 && (made, version) != (FURB, VERSION) {
@@ -97,7 +97,11 @@ fn begins(db: &Connection, to: &str) -> Result<bool> {
 
 /// Takes a file whose tables are made next for one of this furb, or says why it is none, with `to` as what he can do.
 pub fn takes(db: &Connection, to: &str) -> Result<()> {
-  if begins(db, to)? { Ok(db.execute_batch(&format!("pragma application_id = {FURB}; pragma user_version = {VERSION};"))?) } else { Ok(()) }
+  if begins(db, to)? {
+    // Beside a journal that a kill left nobody can open a file to read alone, so none is on the disk yet.
+    db.execute_batch(&format!("pragma journal_mode = memory; pragma application_id = {FURB}; pragma user_version = {VERSION};"))?;
+  }
+  Ok(())
 }
 
 impl Log {
@@ -110,8 +114,8 @@ impl Log {
     Ok(Self { db, path: path.to_owned() })
   }
 
-  /// Opens a log beside the one who writes there, to read alone. It never waits for him. Where nothing stands yet, as before the first step
-  /// of a session, it is an empty one.
+  /// Opens a log beside the one who writes there, to read alone. Where nothing stands yet, as before the first step of a session, it is an
+  /// empty one.
   pub fn reads(path: &Path) -> Result<Self> {
     let stands = there(fs::metadata(path)).at(path)?.is_some();
     let mut db = if stands { Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)? } else { Connection::open_in_memory()? };

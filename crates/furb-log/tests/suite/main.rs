@@ -41,7 +41,7 @@ fn a_step_stands_whole_and_an_open_call_ends_once() {
 
 #[test]
 fn what_crosses_into_two_memories_as_it_was_is_written_once() {
-  // 27 MB of names stood in the log six times after one compact, and the next word of the agent came after 8 s.
+  // 27 MB of names stood in the log six times, and the next word of the agent came after 8 s.
   let folder = place("crossed");
   let path = folder.join("log");
   let mut log = Log::open(&path).unwrap();
@@ -79,7 +79,7 @@ fn what_a_model_read_is_folded_from_its_requests() {
 
 #[test]
 fn a_word_is_found_as_it_was_said_whatever_signs_it_holds() {
-  // /find showed nothing for `my_name`, which was said: the signs that a pattern reads were lost from the words.
+  // /find showed nothing for `my_name`: the signs that a pattern reads were lost.
   let folder = place("find");
   let mut log = Log::open(&folder.join("log")).unwrap();
   let said = [r"my_name", "50% done", r"a\b", "\"yes\"", "cost $0 today", "two\nlines"];
@@ -93,7 +93,7 @@ fn a_word_is_found_as_it_was_said_whatever_signs_it_holds() {
   fs::remove_dir_all(folder).unwrap();
 }
 
-/// A second copy took the right to write in the log as long as it read there, so a session with a long past could not hear the first question to it.
+/// A second copy held the right to write as long as it read, so a session with a long past did not hear the first question to it.
 #[test]
 fn who_copies_a_log_gets_it_whole_and_lets_its_session_write() {
   let folder = place("beside");
