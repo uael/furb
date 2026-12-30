@@ -9,7 +9,7 @@ sum() { if command -v sha256sum > /dev/null; then sha256sum < "$1"; else shasum 
 
 system() {
   on=$(uname -sm)
-  [ "$on" != "Darwin x86_64" ] || [ "$(sysctl -n sysctl.proc_translated 2> /dev/null)" != 1 ] || on="Darwin arm64"  # a shell that runs translated on Apple silicon
+  [ "$on" != "Darwin x86_64" ] || [ "$(sysctl -n sysctl.proc_translated 2> /dev/null)" != 1 ] || on="Darwin arm64"  # a shell under Rosetta
   case $on in
     "Darwin arm64") target=aarch64-apple-darwin ;;
     "Linux aarch64" | "Linux arm64") target=aarch64-unknown-linux-musl ;;
@@ -78,8 +78,8 @@ install() {
   if [ "$before" = "$DATA/$NEW" ]; then echo "furb ${NEW%-*} stands here already, and it is the one of this release"
   elif [ -n "$before" ]; then
     "$before/furb" restart > /dev/null 2>&1 || "$LINK" restart > /dev/null 2>&1 || :  # what runs goes on in the newer one. For an agent of furb the one that runs alone reaches its daemon
-    used=$({ ls -l /proc/[0-9]*/exe || :; /usr/sbin/lsof -c furb -a -d txt -Fn || :; } 2> /dev/null)  # a daemon of another FURB_HOME begins no reply without its files
-    for one in "$DATA"/*/; do case "$DATA/$NEW/ $before/ $used" in *"$one"*) ;; *) rm -rf "$one" ;; esac; done  # that of a moment ago stays for what is open
+    used=$({ ls -l /proc/[0-9]*/exe || :; /usr/sbin/lsof -c furb -a -d txt -Fn || :; } 2> /dev/null)  # another home's daemon needs them
+    for one in "$DATA"/*/; do case "$DATA/$NEW/ $before/ $used" in *"$one"*) ;; *) rm -rf "$one" ;; esac; done  # open windows use $before
     echo "furb ${NEW%-*} is here, and what is open goes on in it"; news "${before##*-}"
   else echo "furb ${NEW%-*} is here, in $DATA"; fi
   case ":$PATH:" in
@@ -109,7 +109,7 @@ $works"
   "$LINK" restart > /dev/null 2>&1 || :  # that ends the daemon, and nothing begins one after it
   rm -f "$LINK"; rm -rf "$DATA" "$HOME/.cache/furb/made"; ! ours || rm -rf "$APP"
   file=$(shell_file)
-  if grep -qsF "$MARK" "$file"; then rest=$(grep -vF "$MARK" "$file" || :); printf '%s\n' "$rest" > "$file"; fi  # into the file that stands, which can be a link
+  if grep -qsF "$MARK" "$file"; then rest=$(grep -vF "$MARK" "$file" || :); printf '%s\n' "$rest" > "$file"; fi  # the file can be a link
   echo "furb is gone from this machine. Your sessions and settings stay in ${FURB_HOME:-$HOME/.furb}"
 }
 
