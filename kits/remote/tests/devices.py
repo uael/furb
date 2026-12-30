@@ -386,8 +386,8 @@ if __name__ == "__main__":
   flags = [one for one in sys.argv[1:] if one[:2] == "--"]
   those = " ".join(PARTS.get(one, one) for one in sys.argv[1:] if one not in flags).split() or [*LAWS]
   if len(those) == 1:
-    signal.signal(signal.SIGALRM, stands); signal.alarm(150)  # one wait of a slow machine alone can take 160 s
-    faulthandler.dump_traceback_later(180, exit=True)
+    signal.signal(signal.SIGALRM, stands); signal.alarm(330)  # a slow machine takes 260 s for all four, and the story waits 380 s
+    faulthandler.dump_traceback_later(350, exit=True)
     sys.exit(play(those[0]))
   def plays(name):
     got = subprocess.run([sys.executable, "-B", __file__, *flags, name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
