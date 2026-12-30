@@ -25,9 +25,11 @@ if sys.argv[1] == "bootout":
   os.kill(loop, signal.SIGKILL)
   job.unlink()
 elif job.exists(): sys.exit(5)
-elif loop := os.fork(): job.write_text(str(loop))
+elif os.fork():
+  while not job.exists(): time.sleep(0.01)
 else:
   os.setsid()
+  job.write_text(str(os.getpid()))  # by itself: a look is ended after 10 s with all that it began, and nothing ends a loop with no number
   held = plistlib.load(open(sys.argv[3], "rb"))
   for n, to in enumerate(("/dev/null", "/dev/null", held["StandardErrorPath"])): os.dup2(os.open(to, os.O_RDWR | os.O_CREAT | os.O_APPEND), n)
   while True:
@@ -81,7 +83,7 @@ class Desk(World):
   def asks_(self, *of, **more): return self.gets(*of, **more).status
   def left(self, *of):
     """What runs of these, by its words and its environment."""
-    return [row[:200] for row in subprocess.run(["ps", *(["-axEww"] if sys.platform == "darwin" else ["axeww"]), "-o", "command="], capture_output=True, text=True).stdout.splitlines() if any(one in row for one in (f"--https={self.port} ", *of))]
+    return [row[:200] for row in subprocess.run(["ps", *(["-axEww"] if sys.platform == "darwin" else ["axeww"]), "-o", "etime=,command="], capture_output=True, text=True).stdout.splitlines() if any(one in row for one in (f"--https={self.port} ", *of))]
   def ends_(self, *of):
     self.until(lambda: not self.left(f"{self.home}/remote/kit/door.py", f"{self.at}/u/Library", *of), 15, "its way in stands")
   def strikes(self, how): subprocess.run(f"pkill {how} -P $(pgrep -f '{self.home}/remote/kit/[d]oor.py')", shell=True)  # a signal to each furb behind the door
