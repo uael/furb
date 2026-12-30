@@ -42,7 +42,8 @@ impl Sandbox {
   pub(crate) async fn call(&mut self, export: &str, words: &[&[u8]]) -> Result<(), Stopped> {
     match self.pass(export, words).await {
       Ok(true) => Ok(()),
-      Ok(false) if !self.text().trim_end().ends_with("\nMemoryError") => Err(Stopped::Raised(self.text().to_owned())),
+      // With no room even for its traceback Python gives one bare name.
+      Ok(false) if self.text().trim_end().rsplit_once('\n').is_some_and(|(_, last)| last != "MemoryError") => Err(Stopped::Raised(self.text().to_owned())),
       // Each trap is a cut, also `unreachable`: with that one interpreter.c ends a step in which Python has no room to raise.
       Err(why) if why.downcast_ref() == Some(&Trap::OutOfFuel) => Err(Stopped::Cut("it computed for too long with no `await`: give heavy work to python3 by bash()".to_owned())),
       why => Err(Stopped::Cut(why.map_or_else(|why| format!("{:#}", why.root_cause()), |_| "its memory is full".to_owned()))),

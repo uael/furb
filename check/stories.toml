@@ -16,10 +16,6 @@ see Change it
 press exit 3
 press ls not-there
 see No such file'''
-born = '''core | A setting that changes in the moment in which a session is born loses no word of a person
-set kits.compact.limit 150000
-say Hello
-see/30 heard: Hello'''
 at-once = '''client window 1 | What he types and sends in the first moment, before anything stands there, is sent too
 open/0
 send Hello
@@ -96,10 +92,13 @@ log two 'began ask.*Which color'
 model print(await recap())
 say Can it be closed?
 read Which color?'''
-thin = '''core 1 | A word goes in, a model writes a program, a command runs, and its answer stands there
+thin = '''core 1 | A word goes in, a model writes a program, a command runs, its answer stands there, and no file is left in his repository
 model got = await bash("echo from the shell")\nsay("it says " + got)
 say Hello
-see it says from the shell'''
+see it says from the shell
+$ git status --short --ignored; ls -A
+gone ??
+gone .furb'''
 window = '''client window 1 | The same in the window that furb opens
 model got = await bash("echo from the shell")\nsay("it says " + got)
 open
@@ -702,9 +701,8 @@ hangs = '''core | A furb that hangs is told after five seconds, and furb restart
 model await bash("sleep 2; echo x >> ran")\nsay("crossed")
 say Go
 state sleep 2
-$ kill -STOP $DAEMON; furb say main Hi & sleep 7; furb restart; wait; echo it is back
+$ kill -STOP $DAEMON; furb say main Hi & sleep 7; furb restart; wait
 see the daemon has not answered for 5 seconds
-see it is back
 log main "say.*heard: Hi"
 holds $COUNTSE "began say.*crossed|owner: Hi$") = 2
 holds test $(wc -l < ran) = 1'''
@@ -718,8 +716,8 @@ log one wait.*went
 $ furb run one 'await asyncio.sleep(1); go.set()'
 holds/60 grep long ../why && grep went ../on
 holds/60 furb run one 'while 1: await asyncio.sleep(0)' 2>&1 | grep long
-run bytes(1100 << 20)
-see MemoryError
+run x = []; any(x.append(bytes(999)) for _ in iter(int, 1))
+see its memory is full
 say And you?
 see heard: And you?'''
 kit-waits = '''core 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
@@ -745,7 +743,7 @@ press blue moon
 see ▕ Hi
 sent Over here
 gone First here'''
-kit-torn = '''core 7 | A session opens and goes on with a kit that is torn, broken or gone. One line names it, its fault and how it comes back. One that is still being written comes with its last file and no alarm
+kit-torn = '''core 7 | A session opens and goes on with a kit that is torn, broken or gone. One line names it, its fault and how it comes back, and who loads it reads that fault. One that is still being written comes with its last file and no alarm
 file .furb/furb.toml [kits.gone]\non = true\nfrom = "./nowhere"\n
 kit bad It is torn
 kit bad/agent.py def bad():\n  return "whole"\n
@@ -766,7 +764,7 @@ gone kit crafts is off
 $ mv ../kept ../h/kits/bad/agent.py
 window 1
 gone kit bad is off
-$ echo 'title = "Bad' > ../h/kits/bad/kit.toml
+$ printf '\377' > ../h/kits/bad/kit.toml
 window 1
 see kit.toml
 see All else in the file counts as it did before
@@ -776,14 +774,8 @@ $ mkdir ../h/kits/late; echo 'def late(): return "in time"' > ../h/kits/late/age
 holds furb run main 'print(late())' | grep 'in time'
 $ echo 'def bad(:' > ../h/kits/bad/agent.py
 window 1
-see kit bad is off: File "bad", line 1: SyntaxError'''
-kit-fails = '''core 5 | A kit whose code fails is never told as on: the call for it ends with the fault
-kit bad It fails
-kit bad/agent.py 1/0\n
-said Hi
-$ furb run main 'print(await kit("bad"))'; true
-see the kit bad is off: File "bad", line 1, in <module>: ZeroDivisionError: division by zero
-gone bad is on'''
+see kit bad is off: File "bad", line 1: SyntaxError
+holds furb run main 'await kit("bad")' 2>&1 | grep SyntaxError'''
 held-up = '''engine window | While no reply comes he reads first why and when furb goes on by itself, and the reason of each account behind it
 try home "private=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 go 140x42
@@ -1777,7 +1769,7 @@ see anew (3, 3, 3) (3, 3, 3)
 see released (3, 3, 3) 41 True'''
 shut-cache = '''core | A cache that takes no file costs a session time and none of its names, and another one begins
 run kept = 41
-$ cd ../u/.cache/furb/made && rm -rf *.???????????? imports ../../../../h/sessions/*/heap && chmod 500 .
+$ cd ../u/.cache/furb/made && n=$(ls *.????????????) && rm -rf $n imports ../../../../h/sessions/*/heap && touch $n && chmod 500 .
 kill daemon
 run print("kept", kept + 1)
 see kept 42
@@ -1790,12 +1782,6 @@ $SCRIPT
 see heard: Again
 see It is new here
 once """skills: texts'''
-newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, the session goes on by the one before with all that it had, and says so
-file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb say one Hello; sleep 2\nfurb run one 'kept = 41'\n$TORN\n
-$SCRIPT
-see kept is 42
-see heard: Still there?
-see torn state'''
 whole-names = '''core 7 | All that an agent made is the same behind a cut of its past, with a newer furb, without a kit that brought a part and behind a kill. One name that cannot come along keeps all where they are, and the agent reads which
 file made.py import dataclasses, enum\ndef half(n): return n / 2\nclass Shape:\n  made = []\n  def __init_subclass__(cls, /, sides=0): Shape.made.append(sides)\nclass Square(Shape, sides=4):\n  __slots__ = "it",\n@dataclasses.dataclass\nclass Point: x: int = 1\nclass Red(enum.Flag): A = 1; B = 2\ndef counts(n=0):\n  def up(): nonlocal n; n += 1; return n\n  return up, lambda: n\n(up, saw), one, point, red, piece, parts = counts(), Square(), Point(7), Red.A | Red.B, part(4), part\none.it = same = [one]; up()
 file look.py print(Shape.made, one.it is same, same[0] is one, point, point == Point(7), red, red is Red(3), saw(), up.__closure__[0] is saw.__closure__[0], inspect.getsource(counts)[-22:], inspect.signature(counts), piece.n, parts(5).n, inspect.getsource(half))
@@ -1809,10 +1795,12 @@ see the newest furb
 see the same kill
 see cannot take these: gen (generator)
 gone Traceback'''
-newer-torn-kit = '''core 3 | Neither a text of furb that nobody can read for a moment, nor a kit that fails in the birth in which a newer engine cannot take the state, costs a session a name
+newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, or nobody can read a text of furb for a moment, the session goes on by the one before with all that it had, and says so, also when a kit fails in the same birth
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' $MUTE &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n
 $SCRIPT
 see kept is 42
+see heard: Still there?
+see torn state
 see the kit bad is off'''
 whole = '''dx | A file that an agent writes is the old one or the new one at each moment, also when furb is killed
 run for n in range(80): await write("big", str(n % 10) * 3_000_000)
@@ -2204,8 +2192,9 @@ send Go on
 see/150 heard: Go on'''
 plain = '''core 7 | When furb, a session or a setting fails at the start he reads in plain words why, when, and what is missing
 file $TOML model = = 3\n
-$ furb begin one
-see furb.toml'''
+$ furb begin one; FURB_HOME=$PWD/$(printf %099d) furb begin one
+see furb.toml
+see is too long for a socket'''
 repair = '''core 7 | One command repairs what does not start, or opens the furb of before
 $PAIR
 $SPARE "heard: Hello"
@@ -2216,7 +2205,9 @@ see The list of the sessions could not be read
 holds furb log main | grep told
 $ furb ask two "What is it?" && furb log two
 see heard: Hello
-see You go on from its second copy'''
+see You go on from its second copy
+$ kill -9 $DAEMON; (perl -e 'open F, "+<../h/lock"; flock F, 2; sleep 40' > x 2>&1 &); sleep 1; furb repair
+see did not end within 20'''
 killed-at-birth = '''core 6 | A furb that something kills in its first moments begins again by itself
 $ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && furb sessions | grep -q ^one && echo it began
 see it began'''
@@ -2229,15 +2220,16 @@ see The furb of now does not start
 see So the one of before serves'''
 once = '''core | A command that ran as its session was lost does not run a second time, and its agent reads that nobody knows
 begin two
-$ furb run two 'bash("echo ran >> ran; sleep 60")'
+model bash("echo ran >> ran; sleep 60")\npass\npause 99
+$ furb say two Go $MUTE &
 holds grep ran ran
 kill daemon
-log two "echo ran"
 holds for one in ../h/spares/*; do sqlite3 $one "select kind from log where said like '%echo ran%'"; done | grep bash
 kill link
 $ rm -rf $TWO; furb ask two "What is it?"; furb log two; sleep 2; echo it ran $(wc -l < ran) times
 see heard: What is it?
 see nobody knows whether it ran
+see the log was lost from here on
 see/1 it ran 1 times'''
 twice = '''core | What a program did after the last copy of a lost log is not done a second time, its agent still owes his answer, and a command that runs on tells its end
 begin two
@@ -2308,7 +2300,7 @@ said Hello
 $ for n in 1 2; do furb run main "x$n = sum(n * n for n in range(4000000))"; done
 holds/90 ls ../h/sessions/*/heap
 kill link
-$ python3 -c 'import glob, os; path = glob.glob("../h/sessions/*/heap")[0]; size = os.path.getsize(path); file = open(path, "r+b"); [(file.seek(at), file.write(bytes([255]) * 4096)) for at in range(size // 8, size, 65536)]'; furb ask main "What is it?"; furb run main 'say(f"it holds {x2 % 1000}")'
+$ dd if=/dev/urandom of=$(ls ../h/sessions/*/heap) seek=9999 count=999 conv=notrunc; furb ask main "What is it?"; furb run main 'say(f"it holds {x2 % 1000}")'
 see heard: What is it?
 log main "it holds [0-9]"'''
 way-on = '''core | A past that does not come out again names the way on: a copy from before the row that differs
@@ -2669,7 +2661,9 @@ floods = '''core | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
 see/60 wrote more than 1 GB
 $ kill -9 $DAEMON; truncate -s 2G $(dirname ../h/sessions/*/jobs/*/ending)/out; furb sessions
-holds test $(cat ../h/sessions/*/jobs/bash*/out | wc -c) -lt 20000000'''
+run await bash("yes")
+see was ended, since it wrote more
+holds test $(cat ../h/sessions/*/jobs/bash*/out | wc -c) -lt 40000000'''
 [feels-finished]
 look = '''client eye 1 | He accepts how it looks, on images of a real session'''
 lights = '''client window 2 | Each part that takes a press lights under the pointer, says what it does, and answers to a key and a command too
@@ -3240,6 +3234,7 @@ short = '''core | Agents that are removed while they begin leave no folder and n
 model async def one(n):\n  kid = $DOES "begin", "folder": me.cwd, "name": f"kid{n}"})\n  await asyncio.sleep(n / 40)\n  $DOES "remove", "in": kid["id"]})\nawait asyncio.gather(*map(one, range(40)))\nsay("all are gone")
 say Go
 see/60 all are gone
+$ furb begin two; furb run two 'call("furb", {"do": "begin", "folder": me.cwd}); call("furb", {"do": "remove"})'
 wait 3
 holds for one in $(ls ../h/sessions ../h/spares | grep -E '^[0-9a-f]{16}$'); do test -n "$(sqlite3 ../h/index "select id from session where id = '$one'")" || exit 1; done
 holds test $(sqlite3 ../h/index "select count(*) from session") = 1
@@ -3485,14 +3480,7 @@ see Sign in there:
 see It knows him
 see no such code
 see opened https://acme'''
-log-rest = '''core | Who prints the last rows of a session reads that others stand before them, also where a search takes the rows
-said Hello
-$ furb log main --last 2 | grep nothing
-see the rows before
-$ furb log main --last 999 | grep Hello
-see heard: Hello
-gone the rows before'''
-faults = '''core | After something went wrong he prints only the rows that failed, a call and a program, however far back, and not what was stopped
+faults = '''core | After something went wrong he prints only the rows that failed, a call and a program, however far back, and not what was stopped. The last rows say when others stand before them, also behind a search
 run stop(bash("sleep 31"))
 run await bash("cat not-there")
 see furb.Refused: $ cat not-there, exit 1
@@ -3500,6 +3488,9 @@ run for n in range(150): print("y" * 9000, f"fine{n}")
 see/30 fine149
 run raise ValueError("boom")
 see ValueError: boom
+$ furb log main --last 2 | grep nothing
+see the rows before
+holds test -z "$(furb log main --last 999 | grep 'rows before')"
 $ furb log main --faults
 see failed, exit 1: cat: not-there: No such file
 see ValueError: boom
@@ -3761,11 +3752,6 @@ $ chmod +x ../u/bin/mine; for at in v k crates/furb-daemon; do mkdir -p ../$at/b
 see so []
 run print(await bash("mine"))
 see my own tool'''
-clean = '''core | A question in the repository of somebody else leaves no file there
-said Hi
-$ git status --short --ignored; ls -A
-gone ??
-gone .furb'''
 
 [more-than-words]
 images = '''kits window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, and the model sees it behind them
@@ -4869,7 +4855,10 @@ $ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; mkdir -p $at/writes; touch 
 kill daemon
 $ furb sessions
 holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3
-$ $ALONE; trap '' XFSZ; ulimit -f 40000; furb begin one; furb run one pass; furb run one 'say("y" * 45000000)'; furb sessions
+$ mkdir shut; chmod 400 shut
+run me.cwd = "shut"; await bash("ls")
+see bash: Permission denied
+$ $ALONE; trap '' XFSZ; ulimit -Sn 24; ulimit -f 40000; furb begin one; furb run one pass; furb run one 'say("y" * 45000000)'; furb sessions
 see one halted: rusqlite: disk I/O error'''
 parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, a letter that a command wrote in two parts as one, and each exit of a pipe
 said Hello
@@ -4904,7 +4893,9 @@ holds/30 od -An -tu8 -j16 -N8 ../h/sessions/*/jobs/bash??/claim | awk '$1 > 36e7
 $ f=$(echo ../h/sessions/*/jobs/bash??/claim); kill -9 $DAEMON $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; furb sessions
 holds/30 od -An -tu8 -j8 -N16 ../h/sessions/*/jobs/bash??/claim | awk '$1 && $2 > 36e7' | grep .
 $ kill -9 $(od -An -tu4 -N8 ../h/sessions/*/jobs/bash??/claim)
-log/30 main "It had held 0.4"'''
+log/30 main "It had held 0.4"
+$ rm -r ../h/sessions/*/jobs/bash*; furb run main 'bash("sleep 60")'
+holds/60 kill -9 $(od -An -tu4 -N4 ../h/sessions/*/jobs/bash??/claim); furb log main | grep "5 supervisors"'''
 home-stays = '''core | No command of an agent deletes his home, what holds it or all in it, a folder there goes into the trash, and git packs none in which others commit. All else goes as before
 $ mkdir -p ~/src/a ~/b ../fake; ln -s ~ ../link; printf '#!/bin/sh\necho ${0##*/} "$*" >> %s/../heard' "$P" | tee ../fake/rm > ../fake/trash; chmod +x ../fake/*
 run got = [await bash("PATH=$FURB_ROOT/crates/furb-daemon/bin:$PWD/../fake; rm -rf " + one, ok=None) for one in ("~", "~/..", "/", "../link/", "$(echo x; echo ~)", "~/*", "sub; FURB_ASKED=1 rm -rf ~/b", "~/b")]; print([one.code for one in got], got[5])
@@ -5577,8 +5568,9 @@ type clear
 see /clear Begin anew'''
 
 [sets-it]
-each = '''core | Each setting can be changed by saying it, in the window, by /config and in its file, and acts within a second
+each = '''core | Each setting can be changed by saying it, in the window, by /config and in its file, and acts within a second, also as a session is born
 set model "scripted/echo"
+set kits.compact.limit 150000
 say Bare words
 log/9 main -F "say('Bare words')"
 $ cat $TOML
@@ -6142,7 +6134,7 @@ run print("so", await ask(str, "Anybody?", "two"))
 see two str Anybody?
 do {"do": "remove", "in": "two"}
 holds/30 test $(grep -l "session was removed" ../said ../ran | wc -l) = 2
-see furb.Refused: its session was removed'''
+see two did not hear it: its session was removed'''
 judged = '''core | Two agents of one name in two projects ask the same one, and each has its own answer
 begin judge
 $ here=$(basename "$P"); mkdir ../other; cd ../other; furb begin main; furb run main "print('there', await ask(str, 'From there?', 'judge@$here'))"

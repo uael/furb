@@ -58,22 +58,18 @@ impl Furb {
 }
 
 /// Copies the furb that serves, as it stood at its start, into `before`, unless it stands there already or is that one. Once another build
-/// landed over it nothing is copied: nobody has seen that one serve.
+/// landed over it nothing is kept: nobody has seen that one serve.
 pub(crate) fn keeps(home: &Path, root: &Path, program: &Path, interpreter: &Path, serves: Furb) -> Result<()> {
   let (before, new, old) = (home.join("before"), home.join("before.new"), home.join("before.old"));
-  if fs::canonicalize(&before).is_ok_and(|before| root.starts_with(before)) {
-    return Ok(());
-  }
   let Furb { all, mark } = serves;
-  let other = || Furb::stands(root, program, interpreter).map_or(true, |now| now.mark != mark);
-  if fs::read_to_string(before.join("mark")).is_ok_and(|was| was == mark) || other() {
+  if fs::canonicalize(&before).is_ok_and(|before| root.starts_with(before)) || fs::read_to_string(before.join("mark")).is_ok_and(|was| was == mark) {
     return Ok(());
   }
   // It makes no home that somebody deleted.
   there(fs::remove_dir_all(&new)).and_then(|_| fs::create_dir(&new)).at(&new)?;
   copies(&all, &new).inspect_err(|_| drop(fs::remove_dir_all(&new)))?;
-  // It can land while this copies.
-  if other() {
+  // It can land also while this copies.
+  if Furb::stands(root, program, interpreter).map_or(true, |now| now.mark != mark) {
     return fs::remove_dir_all(&new).at(&new);
   }
   fs::write(new.join("mark"), &mark).at(&new)?;

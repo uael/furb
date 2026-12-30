@@ -761,6 +761,8 @@ impl Core {
     if other {
       self.renews(id, true);
     }
+    // What waits for one that somebody removed is refused, and begins no step more.
+    self.leaves(id);
     self.begins(id);
     if halted.is_none() {
       self.spares(id, now);
@@ -770,7 +772,6 @@ impl Core {
     for from in heard {
       self.show(&from);
     }
-    self.leaves(id);
     let ready: Vec<_> = self.sessions.iter().filter_map(|(id, one)| if let Phase::Ready { until, .. } = one.phase { Some((until, id.clone())) } else { None }).collect();
     if ready.len() > MOST && let Some((_, oldest)) = ready.into_iter().min_by(|one, other| one.0.total_cmp(&other.0)) {
       self.rests(&oldest);
@@ -863,17 +864,13 @@ impl Core {
       Whom::Face(face) => self.acts.push(Act::Tell { face: *face, told }),
       Whom::Gone(_) => {}
       Whom::Call(id, name) => {
+        let does = || self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)?.form.get("do")?.as_str());
         let done = match told {
           Told::Given { value, .. } => json!(["done", name, value, null]),
           Told::Refused { why, printed, .. } => json!(["done", name, null, printed + &why]),
-          Told::Kept { row, .. } => {
-            let does = self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)?.form.get("do")?.as_str());
-            if matches!(does, Some("ask" | "run")) {
-              return;
-            }
-            json!(["done", name, row, null])
-          }
-          _ => return, // what a face alone is told ends no call
+          Told::Kept { row, .. } if !matches!(does(), Some("ask" | "run")) => json!(["done", name, row, null]),
+          // An answer ends that call, and what a face alone is told ends none.
+          _ => return,
         };
         self.comes(&id.clone(), Came::new(done));
       }

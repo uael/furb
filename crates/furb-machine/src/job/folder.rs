@@ -74,13 +74,7 @@ pub(crate) fn peak(folder: &Path) -> Option<Peak> {
   (held != [0; 8]).then(|| Peak { held: gb(u64::from_le_bytes(held)), machine: gb(u64::from_le_bytes(machine)) })
 }
 
-/// Whether a job stands there. A removal takes this file first, so what a kill left of one is none.
-fn stands(folder: &Path) -> bool { folder.join("job.json").exists() }
-
 pub(crate) fn stop(folder: &Path) -> io::Result<()> {
-  if !stands(folder) {
-    return Ok(());
-  }
   // The loop of a session calls this, so it waits for no disk: the log holds each stop, and a loss of power ends the command too.
   there(open(folder, "stop")).map(drop)
 }
@@ -119,7 +113,7 @@ pub(crate) fn stop_all(jobs: &Path, supervisor: Supervisor<'_>) -> io::Result<()
   let Some(all) = there(fs::read_dir(jobs))? else { return Ok(()) };
   let mut folders = all.map(|one| one.map(|one| one.path())).collect::<io::Result<Vec<_>>>()?;
   // One that a kill left half made never ran, and one that it left half gone is over.
-  folders.retain(|one| stands(one) && one.extension().is_none());
+  folders.retain(|one| one.join("job.json").exists() && one.extension().is_none());
   // All are asked before one is waited for. One that cannot be stopped runs on, so nobody waits for it here.
   let asked: Vec<_> = folders.into_iter().map(|folder| (stop(&folder), folder)).collect();
   let mut got = Ok(());
