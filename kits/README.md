@@ -10,11 +10,11 @@ A kit is a folder with a little Python that adds one thing to furb: something th
 | `window.py` | code in each open window |
 | `bin/` | programs that come first in the `PATH` of each command. They get the name of the call in `FURB_CALL` and the folder of the project in `FURB_TOP` |
 
-Take the first place that is enough:
+Take the first that is enough:
 
 | For | Folder | On by |
 |---|---|---|
-| this session | `$FURB_HOME/sessions/$FURB_SESSION/kits/<name>` | `await call("furb", {"do": "set", "name": "kits.<name>.from", "value": "kits/<name>", "place": "session"})` |
+| this session | `$TMPDIR/../kits/<name>` | `await call("furb", {"do": "set", "name": "kits.<name>.from", "value": "kits/<name>", "place": "session"})` |
 | this project | `.furb/kits/<name>` | the same with `".furb/kits/<name>"` and `"project"` |
 | all sessions | `$FURB_HOME/kits/<name>`, in `~/.furb/home` | its `kit.toml` |
 
