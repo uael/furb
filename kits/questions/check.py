@@ -41,4 +41,18 @@ def beside(w):
     assert f"?”: {said}" in w.go(f'="{said}"') and ("so do now" in w.go("+5") + w.go("1 + 1")) == acts
     two in those and w.go('="red"')
 
-prove("kits/questions", {close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
+def at_once(w):
+  """An answer that no program awaits reaches the agent at once, also while a newer one goes on through short commands. A program that heard it goes on alone"""
+  w.do_bash = lambda *x: None  # it stays open
+  w.go("one = ask(str, 'Which color?', '@people')")
+  w.go("await bash('make a')")
+  asked = w.replies()
+  w.go('="blue"')
+  assert w.replies() == asked + 1 and "blue" in w.past(), (asked, w.replies(), w.past())
+  w.go(CLOSE + "\nawait bash('make b')")
+  asked = w.replies()
+  w.go('="blue"')
+  w.go("+5")
+  assert w.replies() == asked
+
+prove("kits/questions", {at_once: [("since = -20", "since += 0"), (" and not a.heard", "")], close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})

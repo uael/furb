@@ -42,10 +42,11 @@ def _his(question, free, begin):
 
 @on("done")
 async def _beside(id, got=None, error=None, *_):
-  """The agent reads his answer, and acts on it while its program waits for something slow. Beside another question only his own words do so."""
+  """The agent reads his answer and acts on it while its program waits for something slow. Beside another question only his own words do."""
   if not hasattr(a := calls.get(id), "his"): return
   if getattr(a, "late", 0): a.late.cancel()
   if error: return
+  if me.reply in running and not a.heard: calls[me.reply].since = -20  # nobody awaits it, so it waits for no program
   tell("questions", f"His answer to “{str(a.his[0]).strip().splitlines()[0]}”: {got}")
   await asyncio.sleep(3)
   slow = [b for b in calls.values() if b.program == a.program and not b.done()]
