@@ -1615,7 +1615,7 @@ see := 'Hello'])
 see @owner ran
 see print(70 * 70)'''
 full = '''client window 3 | /context says how full the past is and which parts fill it, in tokens, each file once however often it changed, and how much came from the cache. The largest parts stand by their names on his phone too
-model say("Got it")\nawait read("a.py", span())\nfor n in "23":\n  me.checked = -99\n  await bash(f"echo x = {n} > a.py")\n  while f"+x = {n}" not in str(history): await asyncio.sleep(.1)
+model say("Got it")\nawait read("a.py", span())\nfor n in "23":\n  await bash(f"echo x = {n} > a.py")\n  me.checked = -99\n  await bash("true")\n  while f"+x = {n}" not in str(history): await asyncio.sleep(.1)
 file a.py x = 1\n
 open 70x55
 send Hello
