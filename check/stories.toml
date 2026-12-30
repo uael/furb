@@ -1593,7 +1593,7 @@ see heard: Hello'''
 stuck = '''core | A cut of the past that computes too long says so. He is heard on, and the next one goes through
 model Slow = type("Slow", (), {"__reduce__": lambda one: sum(iter(int, 1))}); slow = Slow()\nforget((), "short")\nx = await bash("true")
 say Go
-log main 'You go on in the memory of before'
+log/60 main 'You go on in the memory of before'
 say Again
 log main 'began say.*heard: Again'
 holds furb sessions | grep 'main *rests'
