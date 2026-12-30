@@ -87,10 +87,10 @@ class Desk(World):
   def dies(self): subprocess.run(["pkill", "-9", "-f", f"{self.home}/remote/kit/door.py"])
   def falls(self):
     """The door dies, and what begins it again brings the phone back to where it was."""
+    was = self.page.evaluate("id")
     self.dies()
-    self.page.wait_for_timeout(50)  # the last that the old one drew still comes
-    self.page.evaluate("term.reset()")  # so what he sees next is drawn by the new one
-    self.sees("One.", 60)  # where no launchd is, a view of furb begins it after 20 s
+    self.until(lambda: self.page.evaluate("id") != was, 60, "no new door comes")  # where no launchd is, a view of furb begins it after 20 s
+    self.sees("One.")
   def evidence(self):
     at, all_ = self.home / "remote", []
     for way in lambda: self.face.text(), self.shown, (at / "open").read_text, (at / "faults").read_text, lambda: "\n".join(self.left(str(self.home))), lambda: "\n".join(self.logs()):
