@@ -3,17 +3,17 @@ about = "Lets an agent start others that work at the same time, each in a sessio
 shown = true
 
 [settings.most]
-title = "Agents that one agent may start"
+title = "Agents at the same time"
 type = "number"
 default = 12
-about = "How many of them exist at the same time"
+about = "How many each agent can have"
 
 [settings.deep]
-title = "How deep agents may start agents"
+title = "Started agents can start more"
 type = "number"
 default = 3
-words = { "*" = "* levels" }
-about = "With 1, an agent that was started by another one starts none itself"
+words = { "1" = "never", "*" = "down to * levels" }
+about = "At 2 levels an agent starts one, that one another, and there it ends"
 
 [settings.rest]
 title = "Close an unused agent after"

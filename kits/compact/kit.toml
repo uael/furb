@@ -1,5 +1,5 @@
 title = "Compact"
-about = "Shortens the context when it gets too long. The agent itself chooses what to keep."
+about = "Shortens the context when it gets too long. The agent chooses what to keep."
 shown = true
 
 [settings.limit]
@@ -16,11 +16,11 @@ default = {}
 about = "For example opus = 300000, for every model whose name starts with opus"
 
 [settings.rest]
-title = "Compact it while idle above"
+title = "Compact while idle above"
 type = "number"
 default = 150000
 words = { "*" = "* tokens" }
-about = "Some minutes after a reply the provider drops the context from its cache, and the next reply pays for all of it again. A longer one is compacted right before that"
+about = "The provider drops an idle context from its cache, and the next reply pays for all of it again. A longer one is compacted right before"
 
 [settings.start]
 title = "Compact the context to"

@@ -17,7 +17,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Rules | Gives the agent the rules in AGENTS.md and CLAUDE.md. It also tells the agent when a file that it has read changes. |
 | Agents | Lets an agent start others that work at the same time, each in a session that you can open. A new session gets its name from what you ask for there. |
 | Questions | Asks you on a card when an agent needs your decision. Each answer has a score. If one is clearly the best, the agent takes it, and /decisions lets you change that. |
-| Compact | Shortens the context when it gets too long. The agent itself chooses what to keep. |
+| Compact | Shortens the context when it gets too long. The agent chooses what to keep. |
 | Images | Lets the agent see your screenshots, photos and drawings. |
 | Import | Makes a project ready for furb. The agent reads how you work there, and makes the skills and kits that you pick. Rules, MCP servers and sessions of Claude Code, Cursor and others come over too. Type /import. |
 | Setup | Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account. |
