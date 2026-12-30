@@ -717,11 +717,9 @@ log one wait.*any
 log one wait.*went
 $ furb run one 'await asyncio.sleep(1); go.set()'
 holds/60 grep long ../why && grep went ../on
+holds/60 furb run one 'while 1: await asyncio.sleep(0)' 2>&1 | grep long
 run bytes(1100 << 20)
 see MemoryError
-model while True: await asyncio.sleep(0)
-say Go
-log/60 one "reply.* was stopped"
 say And you?
 see heard: And you?'''
 kit-waits = '''core 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
