@@ -12,8 +12,7 @@
 | A kit adds its own by `@draws("begins")`, each a row, and it stands only for who is alone. So `providers` offers the kit that asks a program of this machine | 88. Each kit adds to `welcome` (50): it does not know who is alone, and the row stood there for who works |
 
 - The rows stand above the sessions to go on with: a session that came into that list pushed them down between his look and his press.
-- What a kit adds to `welcome` pushes the input down: look at the page at 70x28 after a change of its height.
-- A kit that goes on or off begins what each window knows anew, so what a page says of the accounts can be wrong for a second: `alone()` says nothing before `given("models", 60)` came.
+- A kit that goes on or off begins what each window knows anew, so `alone()` is None until the models are known. The offers wait for that in the four rows kept for them, and what `begins` adds comes last.
 - The offers stand only while `page()` is empty: a command and its answer are rows of it too, and what furb tells the agent alone is none.
 
 ## /onboard: the setup
