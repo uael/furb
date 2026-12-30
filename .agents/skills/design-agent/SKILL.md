@@ -78,7 +78,7 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | `stop("ask12")` | It ends the debt alone, and the agent ends what served it | All that runs for it ends too (40): one program can serve two asks |
 | `stop()` | It ends all else that programs began, for an ask or for none. The asks stay, 88 | It is refused (72): a person then stops each thing by its name |
 | Several programs that await one call | The stop of one ends the call for all of them | Each has a wait of its own, and the call ends with the last (93) |
-| An answer that names no ask | It is refused, with all that the agent owes | It ends the only one that is owed (90): most agents owe one |
+| An answer that names no ask | It is refused, with all that the agent owes. `ask8` names `@ada.ask8` | It ends the only one that is owed (90): most agents owe one |
 | A `Refused` for a task of a person | It goes out at once | It is told once that size, or a plan that waits for a yes, blocks nothing (88): a small model gave up three of four features in 40 s |
 | An ask to an agent that itself waits for an answer of this one | It counts as any other call. Each question wakes its agent once, and one that then answers nothing is not asked again while its own question is open | It never counts as something that will wake it (88): two that ask each other go on |
 | A wait that nothing can end | The agent is asked again, and `What runs` names the program | The program is stopped and told why (90) |

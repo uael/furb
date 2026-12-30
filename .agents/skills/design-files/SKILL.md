@@ -27,7 +27,7 @@ description: Use before you change or judge how an agent of furb reads, shows or
 
 Each begins with what furb does.
 
-- `Text.show` says `0 of 44 lines` when the program spells each line that it changed, which was read as a write that did nothing (20). To say how many lines the file has and at which it changed has 88.
+- `Text.show` says `0 of 44 lines` when the program spells each line that it changed, which 7 of 20 runs blamed. It costs nobody a look: 13 of 100 read the file again, and 14 after a write that showed lines. So to say at which lines it changed has 60.
 - Of a file of Python that is none nothing is said, and the next run tells it. To say so at once, with its fault and the lines around it, has 88, since that run can be minutes later. A new file or another language needs none: a part or a template is no fault.
 - `write(path, text)` is refused over a file that the agent neither read by `read()` nor wrote since its last cut, also behind a `cat`. To count what a command printed, when all of the file stands in it, has 88: five of five Sonnet read by `cat`.
 - A change whose `old` stands there more than once is refused with the count and the nearest lines. For one that begins with an indent, to take the one place where a line begins so has 84.
