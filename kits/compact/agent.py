@@ -1,6 +1,6 @@
 """compact: me.used says how many tokens your past had at your last reply."""
 COMMANDS = {"compact": "Make the past of the agent shorter, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, and you can still read it"}
-vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0} | vars(me))  # cut: the row at which this past began anew. tried: its size when it was asked last, or as it began. forgets: when its maker does so
+vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": {}} | vars(me))  # cut: where this past began. tried: its size when it was asked last, or as it began. forgets: when its maker does so. unused: for how many cuts, by name
 _must, _why = [], set()  # what must stay, and what woke the agent, while it is asked
 _KEY = re.compile(r"\b(?:sk|pk|hf|npm|glpat|gh[pousr]|github_pat|xox[abprs])[-_](?=[\w-]*\d)[\w-]{12,}|\b(?:AKIA|AIza|eyJ)[\w.-]{12,}")
 _IMAGE = re.compile(r"(?m)^\[(image [\w-]+\.\w+)\]$")
@@ -12,8 +12,7 @@ def compact(keep=""):
 
 def clear():
   transcript[:] = [t for t in transcript if t[0] in ("first", *asks)]
-  said = "A person began anew by /clear. Your past lacks what was before. await past('words') finds it: look before you say you lack it."
-  tell("past", said, "", "", True)  # a face tells it from a compact by that
+  tell("past", "A person began anew by /clear. Your past lacks what was before. await past('words') finds it: look before you say you lack it.", "", "", True)  # a face tells it from a compact by that
   me.sent, me.anew = 0, loop.row
 
 async def past(words, most=5, around=300):
@@ -82,16 +81,16 @@ async def _shrink():
     a = ask(str, f"""Your past has {me.used or sizes.total():,.0f} tokens and is cut now.{" This must stay: " * any(_must)}{"; ".join(filter(None, _must))}
 {"".join(f"{one}{chr(10)}" for one in more if one)}Do no other work before that, and answer with one text. Its first line names the parts that you need word for word, as "keep: reply12 bash7", {room:,.0f} tokens at most, and a line such as "on: NAME" the skills that your next work needs: the others go off. The largest: {", ".join(f"{name} {size:,.0f}" for name, size in sizes.most_common(12))}
 Below it stands what you must know of all else: what is under way and its next step, which words of people are still open, each rule that somebody gave, exact paths, numbers and errors, what is not proved yet and what failed. Later past("words") finds the rest.
-By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last words of people, and your defs, plain values and Texts.
+By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last words of people, and your names, but for large idle ones.
 """, me.name)
-    got, late, mine = await a, _must[1:], [k for k, v in names.items() if k[0] != "_" and not isinstance(v, Call)][-40:] * any(a.id not in source(one) for one in running)
+    got, late = await a, _must[1:]
     news.update(who for who in _why | me.why if not re.match("ask|@", who) and a.id not in source(who))  # a try to answer this wakes nobody
     keep, on_ = (re.findall(r"[\w:-]+", " ".join(re.findall(rf"(?m)^\W*{word}:(.*)", got))) for word in ("keep", "on"))
     for name in [one for one in vars(me).get("skills", ()) if on_ and one not in on_]: await skill(name, False)
     keep = [next((who for who, one in transcript if who[0] != "@" and _name(one)[:1] == (name,)), name) for name in keep]  # who said it
     stay = _parts(keep, a.id)
     lost = [name for name in dict.fromkeys(keep) if name in sizes and name not in (*stay, *asks)]
-    forget(stay, "What people said above is done, but for what is open here.\n" + f"You bound: {', '.join(mine)}\n" * bool(mine) + f"These found no room, and past('words') finds them: {', '.join(lost)}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*(keep|on):.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
+    forget(stay, "What people said above is done, but for what is open here.\n" + f"These found no room, and past('words') finds them: {lost}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*(keep|on):.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
   finally: _must.clear(), _why.clear()
 
 @on("done")
@@ -115,7 +114,9 @@ start(_due)
 
 @on("begin")
 def _large(state="", rows={}, *_):
-  if state and rows["me.anew"][0] != "me.anew = 1": me.cut, me.used = loop.row, 0  # else the daemon brought its whole past
-  used = {name for f in names.values() if isinstance(f, types.FunctionType) for name in f.__code__.co_names}
-  sizes = collections.Counter({k + " (a def uses it)" * (k in used): len(data) for k, (_, data) in rows.items() if k[:3] != "me."})
-  if sizes.total() > 1000000: tell("past", f"Each compact carries these. End some by `del a, b`: pop() shows each: {sizes.most_common(20)}")
+  if not state or rows["me.anew"][0] == "me.anew = 1": return  # the daemon brought its whole past
+  idle = names.keys() - re.findall(r"\w+", " ".join(text for _, text in transcript))
+  idle = idle.difference(*(f.__code__.co_names for f in names.values() if inspect.isfunction(f)))
+  me.cut, me.used, me.unused = loop.row, 0, {k: me.unused.get(k, 0) + 1 for k, (_, data) in rows.items() if k in idle and len(data) > 2e4}
+  for k in (old := [k for k, n in me.unused.items() if n > 1 and not callable(names[k])]): del names[k]
+  if old: tell("past", f"Nothing named these at two cuts, so they are ended: {old}")
