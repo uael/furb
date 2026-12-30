@@ -146,10 +146,12 @@ def detail(b):
   if b.kind == "ask": return column(markdown(str(whole_of(b, "words")[2])), *[row(text(icon("gave"), w=2), box(markdown(told(whole_of(b, "value"))), edge="none", grow=True))] * (b.end is not None and not b.error))
   said = told((b.end and whole_of(b, "value")) or "") or b.out  # what runs has no other
   rows = rows_of(said)
-  if rows == [""]: return why_ or text(("no output" if b.end and not stopped(b) else "no output yet" if b.end is None else "stopped, with no output", "faint"))
-  if sight.seek and (hit := next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), None)) is not None: rows = rows[:max(hit + TAIL // 2, TAIL)]  # around what he seeks
+  if rows == [""]: return why_ or text(("no output yet" if b.end is None else "stopped, with no output" if stopped(b) else "no output", "faint"))
   most = WHOLE if folds.get(f"{b.by}|{b.name}") or folds.get(f"{b.by}|{b.line}") else TAIL
-  return column(*[text((f"… {len(rows) - most} lines above", "faint"), role="code")] * (len(rows) > most), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
+  over = lambda way: [text((f"… {len(rows) - most} lines {way}", "faint"), role="code")] * (len(rows) > most)
+  if b.kind == "read": return column(fenced("\n".join(rows[:most]), posixpath.splitext(b.what)[1][1:]), *over("below"))
+  if sight.seek: rows = rows[:max(next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), len(rows)) + TAIL // 2, TAIL)]
+  return column(*over("above"), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
 def sort_of(b): return ("Could not change", "file") if b.kind == "write" and b.error else VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
 VALUE = r"""(?:\$\((?:[^()]|\((?:[^()]|\([^()]*+\))*+\))*+(?:\)|\Z)|"(?:[^"\\]|\\.)*+"|'[^']*+'|[^\s;&|()"'])*+"""
 LEADS = re.compile(rf"\s*(?:#[^\n]*(?:\n|\Z)|(?:cd|export|set) {VALUE}(?: *(?:&&|;|\n)|\s*\Z)|(?P<name>\w+)=(?P<value>{VALUE})(?:\s*(?:&&|;|\n)|\s+|\Z)|(?P<loop>while|until|for)\b[^\n;]*[;\n]\s*do\b)\s*")  # one that somebody cut short can end in the middle of a value

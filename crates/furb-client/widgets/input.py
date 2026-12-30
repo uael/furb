@@ -406,9 +406,9 @@ def meant(q, said):
   """The value that his words are for this question, in a list, or none. What cannot be one raises why."""
   kind, those = q.form.get("kind", "text"), picks(q)
   if kind == "text": return [said]
-  got = [those[n]["value"] for n in ways_named(q, said)] if those and not his_own(q) else []
-  if kind == "many": return [got] if got else [[said]] if q.form.get("free") else []
-  if those: return got or [said] * bool(q.form.get("free"))
+  got = those and not his_own(q) and [those[n]["value"] for n in ways_named(q, said)] or [said] * bool(q.form.get("free"))
+  if kind == "many": return [got] if got else []
+  if those: return got
   if kind == "number":
     if not re.fullmatch(r"[-+]?\d+(\.\d+)?", said.strip()): raise ValueError("it asks for a number")
     return [float(said) if "." in said else int(said)]
@@ -446,7 +446,7 @@ def waited(q):
   if q.takes: return q.holds, "faint" if q.form.get("stops") else "dim"
   until = q.form.get("until") or 0
   if until <= me.now: return f"waits {seconds(int(me.now - q.at))}" if me.now - q.at >= 1 else "", "dim"
-  best = short(str(next((o.get("label") for o in q.form.get("options") or []), "the best answer")), 24)
+  best = short(str(next((o.get("label") for o in picks(q)), "the best answer")), 24)
   return f"{best} is chosen {at_or_in(until)}", "warn"
 @press("tocard", tip="click to answer it here")
 def _(key_):

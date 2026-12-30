@@ -149,7 +149,7 @@ struct Menus: Commands {
     CommandMenu("Session") {
       says("Go to…", "key", "ctrl+p", "k"); says("Back", "click", "back", "["); says("Forward", "click", "ahead", "]"); Divider()
       says("Change Model…", "click", "view model", "m", [.command, .shift]); says("Think More or Less", "key", "f3", "e", [.command, .shift]); Divider()
-      does("Rename…", nil) { $0.presses("renames \($0.head.id)") }; order("Pause", "/pause"); order("Shorten Its Context", "/compact"); says("Write Python", "key", "ctrl+y"); Divider()
+      does("Rename…", nil) { $0.presses("renames \($0.head.id)") }; does("Changes", "d", [.command, .shift]) { if $0.pane?.id == "Changes" { $0.says("leaves", "Changes") } else { $0.says("click", "orders /changes") } }; order("Pause", "/pause"); order("Shorten Its Context", "/compact"); says("Write Python", "key", "ctrl+y"); Divider()
       order("Stop", "/stop", ".")
     }
   }

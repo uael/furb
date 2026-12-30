@@ -1178,7 +1178,7 @@ class Talk:
     def goes(a): gone.append(a); [*map(goes, a.acts)]
     for a in [a for a in self.acts.values() if a.by not in self.acts and rests(a, at)]: goes(a)
     for a in [a for a in self.acts.values() if len(a.acts) > most and not rests(a, at)]:  # a loop that runs for days
-      if old := [b for b in a.acts[:-(most // 4)] if rests(b, half)]: first, a.acts = half, [b for b in a.acts if b not in old]; [*map(goes, old)]
+      if old := [b for b in a.acts[:-(most // 4)] if rests(b, half)]: first, a.acts = half, [b for b in a.acts if b not in old or goes(b)]
     if first == self.first: return []
     for a in gone: self.acts.pop(a.name, None); self.here.difference_update(a.rows)
     gone += (said := [each for each in self.log if isinstance(each, Said) and each.row < at])
