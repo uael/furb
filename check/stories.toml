@@ -1994,7 +1994,7 @@ holds test $(furb log one | grep -c "began reply") -lt 6'''
 written = '''core | A write whose end the disk refused is not made again over what somebody wrote since
 run print("is " + "up")
 see is up
-$ log=$(ls ../h/sessions/*/log); sqlite3 $log "create trigger t before insert on log when instr(new.said, 'write') and new.kind = 'done' begin select raise(abort, 'full'); end"; furb run main 'await write("a.txt", "two"); print("well " + "done")' & until grep two a.txt; $WAITS; sleep 1; kill -9 $DAEMON; echo three > a.txt; sqlite3 $log "drop trigger t"; furb sessions
+$ log=$(ls ../h/sessions/*/log); sqlite3 $log "create trigger t before insert on log when new.said like '%done_,_write%' begin select raise(abort, 'full'); end"; furb run main 'await write("a.txt", "two"); print("well " + "done")' & until grep two a.txt; $WAITS; sleep 1; kill -9 $DAEMON; echo three > a.txt; sqlite3 $log "drop trigger t"; furb sessions
 see furb: rusqlite: full
 see well done
 holds grep three a.txt'''
