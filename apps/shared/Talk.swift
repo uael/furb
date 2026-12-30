@@ -74,7 +74,7 @@ struct Ask: View {
     Hugs(most: high) {
       VStack(alignment: .leading, spacing: 14) {
         if let asks = card.asks { Long(least: high / 3) { Tree(node: asks).environment(\.letters, Letters(words: letters.words + 1.5, code: letters.code)) } }
-        if !card.final.isEmpty { Label(card.final, systemImage: "exclamationmark.triangle").foregroundStyle(Color(Ink.warn)).font(.system(size: letters.words - 1)) }
+        if !card.final.isEmpty { Label(card.final, systemImage: "exclamationmark.triangle").foregroundStyle(Color(Ink.warn)).sized(letters.words - 1) }
         if !card.answers.isEmpty { let rows = { most in VStack(spacing: 8) { each(card.answers) { row($0, $1, most) } } }; ViewThatFits(in: .vertical) { rows(nil); rows(2); ScrollViewReader { to in Long { rows(2) }.onChange(of: card.lit, initial: true) { _, at in Task { to.scrollTo(at) } } } }.layoutPriority(1) }
       }
     }
@@ -84,13 +84,13 @@ struct Ask: View {
     let on = card.many ? card.marked.contains(n) : card.lit == n && (card.gave || !phone || card.submits), plain = phone && !card.submits && !on, form = card.many ? "square" : "circle", sign = on ? "checkmark.\(form).fill" : form
     return Button { if !phone || card.many || !on { page.answers(n) } } label: {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
-        if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).font(.system(size: letters.words + 2)) }
+        if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).sized(letters.words + 2) }
         VStack(alignment: .leading, spacing: 5) {
           HStack(alignment: .firstTextBaseline) { Text(answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.accent : .primary); Spacer(); Text(answer.weighs).foregroundStyle(.secondary).monospacedDigit() }
           if on, let whole = answer.whole { Tree(node: whole).environment(\.letters, Letters(words: letters.words - 1, code: letters.code)).allowsHitTesting(!card.many) }
           else if !answer.says.blank { Text(letters.text(answer.says.close, size: letters.words - 1, ink: .dim)).lineLimit(on ? nil : most).fixedSize(horizontal: false, vertical: true) }
           if on, let shows = answer.shows { Long(least: high / 3) { Tree(node: shows) } }
-        }.font(.system(size: letters.words)).multilineTextAlignment(.leading).wide()
+        }.sized(letters.words).multilineTextAlignment(.leading).wide()
       }.padding(12).contentShape(.rect)
     }.buttonStyle(.plain).accessibilityValue(on ? "chosen \(answer.says.text)" : "")
       .background(on ? Color.accent.opacity(0.1) : .wash, in: .rect(cornerRadius: 12)).modifier(Lights(round: 12))
@@ -126,7 +126,7 @@ struct Edges: View {
   private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [CGSize] = [], rest: Task<Void, Never>?, hears: [NSKeyValueObservation] = []
   private weak var ground: Ground.Plain?
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
-  /// What furb heard last, for how many rows it was asked for older ones, and in each session where each row ended that was the last in his sight: the page can get lower while he leaves it, and furb leads back to the row that it heard before that.
+  /// What furb heard last, for how many rows it was asked for older ones, and in each session where a row ended that was the last in his sight: there he comes back to it, though the page got lower as he left.
   private var said = "", asked = 0, stood: [String: CGFloat] = [:]
   private var past: Set<String> = []  // words over which he went on
   private unowned let page: Page
@@ -139,7 +139,7 @@ struct Edges: View {
     follows = to.key.isEmpty || !page.talk.rows.contains(to.key); led = follows ? nil : to; lines = []
     leads()
   }
-  /// The whole talk or the row where furb brings him has another size, before anything is drawn in it. A text can still stand there as it did in the old one.
+  /// The talk, or the row where furb brings him, has another size before anything is drawn in it. A text can still stand as it did in the old one.
   func laid(_ one: Ground.Plain) {
     if !one.key.isEmpty { rows.setObject(one, forKey: one.key as NSString); if one.key != led?.key { return } } else if ground !== one {
       ground = one; follows = led == nil; said = ""; asked = 0
@@ -157,7 +157,7 @@ struct Edges: View {
     if let view, one === ground { sized = sizes(view) }
     leads()
   }
-  /// Brings the page to its place, but not between a new height and the moment when all rows stand in it. What it goes by stays until his hand moves the page: a line chosen on the way would be one of a text that is not laid out yet.
+  /// Brings the page to its place, once all rows stand in it. What it goes by stays until his hand moves the page: a line chosen on the way would be of a text that is not laid out yet.
   @objc func leads() {
     guard let view, sizes(view)[0] == sized.first else { return }
     places(view); sized = sizes(view); was = view.sight.minY; rests(8)
@@ -180,7 +180,7 @@ struct Edges: View {
       if at.maxY - (asked.map(row)?.minY ?? at.minY - 36) + 24 > view.sight.height { follows = false; led = Goes(key: asked ?? says, how: asked == nil ? "said" : "top"); return }
     }
   }
-  /// In a new size the system moves the page too, and when that is a new height of the talk up to one of its ends. Who goes down to the last lines wants to stay there, and who goes up a little to leave them.
+  /// A new size moves the page too, and one of the talk alone up to its ends. Who goes down to the last lines wants to stay there, and who goes up a little to leave them.
   @objc private func moved() {
     guard let view, !own, case let y = view.sight.minY, y != was else { return }
     let down = y > was, short = short(view), now = sizes(view)

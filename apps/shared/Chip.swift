@@ -21,7 +21,6 @@ nonisolated final class Chip: NSTextAttachment {
     bounds = CGRect(x: 0, y: -size * 0.38, width: room.width, height: room.height)
   }
   required init?(coder: NSCoder) { nil }
-  /// The words of a draft, and how far its caret stands in them.
   @MainActor static func words(_ draft: Draft, _ size: CGFloat, _ how: [NSAttributedString.Key: Any]) -> (NSAttributedString, Int) {
     let all = NSMutableAttributedString()
     var caret = 0
@@ -34,7 +33,6 @@ nonisolated final class Chip: NSTextAttachment {
   }
 }
 extension NSTextStorage {
-  /// What each thing in it is called, for who does not see it.
   var names: [String] { var all: [String] = []; enumerateAttribute(.attachment, in: whole) { chip, _, _ in if let chip = chip as? Chip { all.append(chip.name) } }; return all }
   func signed(_ range: NSRange) -> String {
     var all = ""

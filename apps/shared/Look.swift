@@ -56,15 +56,17 @@ struct Letters: Equatable {
       let how = NSMutableParagraphStyle(), lead = line.how.lead.trimmed, last = n == lines.count - 1
       how.lineSpacing = (words * 0.3).rounded()
       if n > 0, line.heads { how.paragraphSpacingBefore = words }
-      let item = !lead.isEmpty, next = last ? [] : lines[n + 1].how.lead
+      let item = !lead.isEmpty, next = last ? [] : lines[n + 1].how.lead, tight = !last && lines[n + 1].tight
       // One list goes on, and another one begins below it with room between them.
-      let more = !next.blank && (next.trimmed.text.first?.isNumber == lead.text.first?.isNumber || next.text.prefix { $0 == " " } != line.how.lead.text.prefix { $0 == " " })
-      how.paragraphSpacing = last ? 0 : (words * (item && more ? 0.45 : 0.85)).rounded()
+      let more = !next.blank && (next.trimmed.text.first?.isNumber == lead.text.first?.isNumber || next.step != line.how.lead.step)
+      how.paragraphSpacing = last || tight && next.blank ? 0 : (words * ((item ? more : tight) ? 0.45 : 0.85)).rounded()
       var row = said(line.pieces.trimmed)
       if line.how.fill == "mark" { row.addAttribute(.backgroundColor, value: Ink.accent.withAlphaComponent(0.2), range: row.whole) }
+      // Two signs of a terminal are one step of a list.
+      let begins = CGFloat((line.how.lead.step + line.how.left) / 2) * words * 1.4
+      how.firstLineHeadIndent = begins; how.headIndent = begins
       if item {
-        // Two signs of a terminal are one step of a list.
-        let begins = CGFloat(((line.how.lead.first { !$0.text.isEmpty }?.text.prefix { $0 == " " }.count ?? 0) + line.how.left) / 2) * words * 1.4, point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, bold: point)
+        let point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, bold: point)
         let ends = begins + max(words * 1.4, sign.size().width + words * 0.5)
         how.firstLineHeadIndent = begins + (point ? words * 0.4 : 0); how.headIndent = ends; how.tabStops = [NSTextTab(textAlignment: .left, location: ends)]
         if point { sign.addAttribute(.strokeWidth, value: -10, range: NSRange(0..<1)) }  // a larger letter moves its row
@@ -91,7 +93,7 @@ struct Letters: Equatable {
 }
 extension NSAttributedString.Key { static let hit = Self("hit") }
 extension NSAttributedString { var whole: NSRange { NSRange(0..<length) } }
-extension Color { init(look: String) { self.init(look.split(separator: " ").compactMap { coded[$0] }.first ?? .dim) } }
+extension Color { init(look: String) { self.init(look.split(separator: " ").compactMap { coded[$0] }.last ?? .dim) } }
 extension EnvironmentValues { @Entry var letters = Letters(); @Entry var plated = false }
 extension URL {
   static func press(_ name: String) -> URL? { var one = URLComponents(); one.scheme = "furb"; one.path = name; return one.url }
@@ -104,6 +106,6 @@ nonisolated let signs = ["folded": "chevron.right", "open": "chevron.down", "fai
 struct Sign: View {
   let piece: Piece
   var body: some View {
-    if let icon = piece.icon { Image(systemName: signs[icon] ?? icon).foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: piece.look) : Color(piece.looks.compactMap { prose[$0] }.last ?? .dim)).accessibilityLabel(icon).accessibilityHidden(icon == "swatch") }
+    if let icon = piece.icon { Image(systemName: signs[icon] ?? icon).foregroundStyle(icon == "unread" ? .blue : Color(look: piece.look)).accessibilityLabel(icon).accessibilityHidden(icon == "swatch") }
   }
 }

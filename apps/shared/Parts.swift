@@ -41,6 +41,7 @@ nonisolated extension [Piece] {
   var blank: Bool { allSatisfy(\.blank) }
   var signs: [Piece] { filter { $0.icon != nil } }
   var words: [Piece] { filter { $0.icon == nil } }
+  var step: Int { text.prefix { $0 == " " }.count }
   var text: String { map(\.text).joined() }
   var close: [Piece] {
     var all: [Piece] = [], open = false
@@ -74,7 +75,7 @@ nonisolated struct How: Value {
     on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said.role == "code" || said.mono; cut = said.cut; left = said.left
   }
 }
-nonisolated struct Line: Value { var how: How, pieces: [Piece]; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }
+nonisolated struct Line: Value { var how: How, pieces: [Piece], tight = false; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }
 
 /// What a widget draws, as an app needs it: with no row that is only air, and as one what a person marks as one.
 nonisolated indirect enum Node: Value {
@@ -96,7 +97,14 @@ nonisolated indirect enum Node: Value {
       else if !how.on.isEmpty || !how.right.blank { self = .line(line) }
       else { self = .words([line]) }
     case "c", "f":
-      guard let all = Node.column(said[2].all.compactMap { said[0].words == "f" ? Node($0[1]) : Node($0) }) else { return nil }
+      var near = false
+      let those = said[2].all.compactMap { one in
+        var node = Node(said[0].words == "f" ? one[1] : one)
+        if near, case .words(var lines)? = node { lines[0].tight = true; node = .words(lines) }
+        near = node != nil
+        return node
+      }
+      guard let all = Node.column(those) else { return nil }
       self = all
     case "r":
       // A sign that leads to what stands beside it is only one of a terminal.

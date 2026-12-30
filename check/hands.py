@@ -451,7 +451,7 @@ def one_row(hand):
   def works(program_, run, ok=None, **ended):
     one = h.replies(program_); h.ends(h.begin("bash", run, "", 600, ".", ok, by=one, line=2), **ended); h.done(one)
   works("r = 0\nr = await bash('ls nowhere')", "ls nowhere", [0], fails=True, value="no such folder", code=1); works("r = 0\nr = await bash('ls nowhere .')", "ls nowhere .", value="a.py", code=0); h.says("It is here")
-  h.press("Ran 2 commands", 0); h.deaf = True; h.press("retried"); h.deaf = False; assert h.lit() == h.finds("ls nowhere .")
+  h.press("Ran 2 commands", 0); h.press("retried"); assert h.lit() == h.finds("ls nowhere .")
   assert h.page[h.page.rindex("retried"):h.page.rindex("Ran ls")].count("\n") == 2
   works("# Build it\nr = await bash('make')", "make", value=""); works("# Try it\nr = await bash('make test')", "make test", value="7 passed")
   works("# Put it in\nr = await bash('git')", "git commit -m 'fix: the price holds the tax'", value=""); assert "The price holds the tax   ran make, make test and git commit" in h.page.replace("make test, git", "make test and git")
@@ -569,7 +569,7 @@ def comes_late(hand):
   """A command that comes late goes before one that only holds his letters, and what a program did between two skills parts them not."""
   h = hand(); has = lambda *names: (h.state(commands=[{"name": n, "about": "", "kit": "x", "words": []} for n in names]), h.rest())
   has("clear"); h.types("/lea"); h.shows("No match for"); has("clear", "learn"); h.sees("/learn", no=["No match for"])
-  h = hand(); told = lambda name: (h.makes("told", name=f"skill {name}", text="Do so."), h.tells()); told("tone"); one = h.begin("reply"); h.says("One"); told("look"); h.ends(one); h.says("Go", "@ada"); told("last"); h.shows("Read the skill last")
+  told = lambda name: (h.makes("told", name=f"skill {name}", text="Do so."), h.tells()); told("tone"); one = h.begin("reply"); h.says("One"); told("look"); h.ends(one); h.says("Go", "@ada"); told("last"); h.shows("Read the skill last")
 @law((Input, 'THINKS.get(each, "")', '""'), (Input, 'low == "~" or ', ""), (Input, 'low.rpartition("/")[2] == ".."', "0"), (Input, ' sign != "@" and as_path(low) != low or', ""), (Input, ' and not not_here(low)', ""), (Input, ' not_here(name[1:]) or', ""), (Input, '(from_ := show("brings", name))', "0"), (Input, "known_now() and not names_: return NO_LEVELS", "0: pass"), (Input, '(NO_LEVELS, "warn")', ""), (Input, ', "setting"', ""))
 def offers_what_fits(hand):
   """What each choice gives, which level is none, what a folder holds, and which kit brings a command."""
@@ -748,7 +748,7 @@ def others_words(hand):
 def chips(hand):
   """The foot names a thing in his draft, a press opens it or turns a paste back into text, and the second button removes it."""
   h = hand(); h.stands("kid"); h.knows(); said = "\n".join(f"line {n}" for n in range(9)); hits = lambda at: (h.step(["caret", at, "down"]), h.step(["caret", at, "press"]))
-  h.types("Look at "); h.step(["paste", said]); h.types("and "); h.step(["paste", "/tmp/door.png"]); h.types("now, @kid and $review it"); whole_ = h.draft
+  h.step(["paste", said]); h.types("and "); h.step(["paste", "/tmp/door.png"]); h.types("now, @kid and $review it"); whole_ = h.draft
   shown_ = h.own["laid_out"]()[0]; at = lambda word: shown_.index(word)
   h.step(["rest", f"caret {at('@kid')}", 1, 1]); h.shows("click to go there")
   h.step(["caret", at("image-1"), "down"]); h.step(["menu", f"caret {at('image-1')}", 5, 5])
@@ -762,7 +762,6 @@ def chips(hand):
 def stops_all(hand):
   """What stops several agents stands once over his input: whom, since when and why. What stops this one is a card with what he can do."""
   h = hand(wide=100); why = "a: OAuth token has expired. /login claude a"; names = [f"kid{n}" for n in range(4)]; begun = [h.begin("reply", to=name) for name in names if h.stands(name, by="main") or 1]
-  h.knows()
   for name in names: h.sessions[name]["why"] = why
   h.stands("late", does="works", why="as many agents work as the settings allow"); h.knows()
   h.begin("reply"); h.stuck(why); h.state(why=why); h.knows(6); h.sees("doesn't answer", "kid3, kid2 and 2 more wait too", "1  /login claude a", no=["can't go on"])
@@ -1235,11 +1234,11 @@ def app_once(hand):
   assert not h.parts()["head"]["stands"] and "stop reply" not in h.in_rows() and h.own["reasons"]("Take /model")[-1][0] == "another model"
   h.stuck(f"Full until {h.own['clock'](9)}", until=9); assert "until" not in str(h.parts())
 
-@law((Parts, "if mine and me.parts", "if 0"), (Window, " or me.parts", ""), (Window, "(first > 1 or not me.parts) and ", ""), (Window, "' large less' if me.parts else ", ""))
+@law((Parts, "if mine and me.parts", "if 0"), (Window, " or me.parts", ""), (Window, "(first > 1 or not me.parts) and ", ""), (Window, "' large less' if me.parts else ", ""), (Window, 'lead=re.match(" *", line)[0], ', ""))
 def app_reads(hand):
-  """In an app his hour stands beside his words, a small heading is large too, a quote is as dark as the words around it, and no number stands beside code."""
-  h = hand(**APP); h.says("### Head\n\n> Told\n\n```python\na = 1\nb = 2\n```", "@ada"); said = h.in_rows()
-  assert re.search(r"'right': \[\[.*?'ink': 'you'", said) and "bold large less" in said and "['Told', '']" in said and "'lead': [['', '']]}, [['b = '" in said
+  """In an app his hour stands beside his words, a small heading is large too, a quote is as dark as other words, and no number stands beside code."""
+  h = hand(**APP); h.says("### Head\n\n> Told\n\n- a\n  b\n\n```python\na = 1\nb = 2\n```", "@ada"); said = h.in_rows()
+  assert re.search(r"'right': \[\[.*?'ink': 'you'", said) and "bold large less" in said and "['Told', '']" in said and "  ', '']]}, [['b'" in said and "'lead': [['', '']]}, [['b = '" in said
 
 @law((Context, "(self.part is None", "(0"), (Context, 'if known_now().get("by") in (None, "", a["name"])', ""))
 def app_full(hand):

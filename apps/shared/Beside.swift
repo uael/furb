@@ -11,7 +11,7 @@ struct Aside: View {
           if part == "accounts", !page.accounts.isEmpty { Button { page.presses("orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(page.accounts, id: \.self, content: left) }.contentShape(.rect) }.buttonStyle(.plain) }
           if part == "context", page.beside.used > 0 { context }
         }
-      }.environment(\.letters, phone ? letters : Letters(words: 13, code: 11.5)).font(.system(size: phone ? letters.words - 1 : 12)).padding(phone ? 20 : 16).wide()
+      }.environment(\.letters, phone ? letters : Letters(words: 13, code: 11.5)).sized(phone ? letters.words - 1 : 12).padding(phone ? 20 : 16).wide()
     }
   }
   private var context: some View {

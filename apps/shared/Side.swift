@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The sessions as furb orders them, by project and with those below others, or all that hold what he seeks. What a press on one does is of each system.
+/// The sessions as furb orders them, by project, or all that hold what he seeks. What a press does is of each system.
 struct Projects<Row: View>: View {
   let now: Date
   var sought = ""
@@ -20,7 +20,7 @@ struct SessionRow: View, Identifiable {
     VStack(alignment: .leading, spacing: phone ? 3 : 1) {
       HStack(alignment: .firstTextBaseline, spacing: 4) {
         Text(one.name).lineLimit(1).fontWeight(asks || one.unread && !quiet ? .semibold : .regular)
-          .overlay(alignment: .leading) { Stands(how: one.how, unread: one.unread).font(.system(size: phone ? 17 : 13)).frame(width: 18).offset(x: -25) }
+          .overlay(alignment: .leading) { Stands(how: one.how, unread: one.unread).sized(phone ? 17 : 13).frame(width: 18).offset(x: -25) }
         if one.pinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.tertiary) }
         Spacer(minLength: 4)
         if one.at > 0 { Text(ago(one.at, now)).font(.subheadline).monospacedDigit().fixedSize().foregroundStyle(.secondary) }

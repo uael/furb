@@ -21,7 +21,7 @@ import UniformTypeIdentifiers
     gives(NSWindow.self, ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "hasKeyAppearance", "hasMainAppearance"], yes); gives(NSApplication.self, ["isActive"], yes)
     let front: @convention(block) (AnyObject) -> NSWindow? = { _ in MainActor.assumeIsolated { window } }
     gives(NSApplication.self, ["keyWindow", "mainWindow"], front); setvbuf(stdout, nil, _IOLBF, 0)
-    NSApp.setActivationPolicy(.accessory); if !UserDefaults.standard.bool(forKey: "beside") { UserDefaults.standard.set(true, forKey: "beside") }  // other apps share it
+    NSApp.setActivationPolicy(.accessory); if !kept.bool(forKey: "beside") { kept.set(true, forKey: "beside") }  // other apps share it
     let env = ProcessInfo.processInfo.environment
     Task { await does((try? String(contentsOfFile: env["TRY_DOES"] ?? "", encoding: .utf8)) ?? "") }
   }

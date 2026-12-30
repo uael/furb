@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 @preconcurrency import UserNotifications
 
+let kept = UserDefaults.standard
 @main struct FurbApp: App {
   @NSApplicationDelegateAdaptor private var stays: Stays
   @AppStorage("letters") private var letters = 14.0
@@ -11,7 +12,7 @@ import SwiftUI
       .defaultSize(width: 1180, height: 840).windowToolbarStyle(.unified).commands { Menus(letters: $letters) }
   }
 }
-struct Stood: Codable, Hashable { var id = UUID(), session = UserDefaults.standard.string(forKey: "last") ?? "", place: String? }
+struct Stood: Codable, Hashable { var id = UUID(), session = kept.string(forKey: "last") ?? "", place: String? }
 struct Opened: View {
   @Binding var stood: Stood
   @Environment(\.openWindow) private var brings
@@ -24,8 +25,8 @@ struct Opened: View {
   }
   /// An app that began anew brings back its other windows, the front one last.
   private func returns() {
-    let those = UserDefaults.standard.array(forKey: "stood") as? [[String]] ?? []
-    UserDefaults.standard.removeObject(forKey: "stood")
+    let those = kept.array(forKey: "stood") as? [[String]] ?? []
+    kept.removeObject(forKey: "stood")
     for one in those.dropFirst() { brings(value: Stood(session: one[0], place: one[1])) }
     if let place = those.first?[1] ?? stood.place { stood.place = nil; DispatchQueue.main.async { page.window?.setFrame(from: place) } }
   }
@@ -37,7 +38,7 @@ struct Opened: View {
     page.sends = { one.says($0) }
     page.again = { opens() }
     page.closes = { [weak page] in page?.window?.close() }
-    page.opened = { stood.session = $0; UserDefaults.standard.set($0, forKey: "last") }
+    page.opened = { stood.session = $0; kept.set($0, forKey: "last") }
     one.heard = { [page] act in page.hears(act); if case .form = act { Stays.renews(page) } }
   }
 }
@@ -86,7 +87,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     took.add(page)
     let open = Page.all.allObjects.filter { $0.window != nil }.sorted { $0.window!.orderedIndex > $1.window!.orderedIndex }, how = NSWorkspace.OpenConfiguration()
     guard open.allSatisfy(took.contains) else { return }
-    UserDefaults.standard.set(open.map { [$0.head.id, $0.window!.frameDescriptor] }, forKey: "stood"); UserDefaults.standard.set(open.first?.head.id, forKey: "last")
+    kept.set(open.map { [$0.head.id, $0.window!.frameDescriptor] }, forKey: "stood"); kept.set(open.first?.head.id, forKey: "last")
     how.createsNewApplicationInstance = true; how.activates = NSApp.isActive; how.arguments = ["-ApplePersistenceIgnoreState", "YES"]
     NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { next, _ in if next != nil { DispatchQueue.main.async { NSApp.terminate(nil) } } }
   }
@@ -95,12 +96,12 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   static func leads(_ event: NSEvent) -> NSEvent? {
     guard let page = Page.front, event.window === page.window else { return event }
     if event.type == .otherMouseUp { guard let way = [3: "back", 4: "ahead"][event.buttonNumber] else { return event }; page.presses(way); return nil }
-    let holds = event.window?.firstResponder, reads = holds is Paper || holds is NSWindow
+    let holds = event.window?.firstResponder, reads = holds is Paper || holds is NSWindow || holds is NSTableView
     // What he types behind a press in the list is for that session.
     if event.type == .leftMouseDown { DispatchQueue.main.async { if event.window?.firstResponder is NSTableView { page.takesKeys?() } }; return event }
     if page.holdsKeys, event.modifierFlags.isDisjoint(with: .command) { held.append(event); page.letsKeys = { held.reversed().forEach { NSApp.postEvent($0, atStart: true) }; held = [] }; return nil }
-    if event.keyCode == 53, let pane = page.pane, reads { page.says("leaves", pane.id); return nil }
-    if reads || holds is NSTableView, event.modifierFlags.isDisjoint(with: [.command, .control, .function]), let sign = event.characters?.unicodeScalars.first?.value, sign > 31, sign != 127, !(0xF700...0xF8FF).contains(sign) { page.takesKeys?() }
+    if event.keyCode == 53, reads || !(holds is NSText), page.at("list") == nil, let one = page.pane ?? page.at("room") { page.says("leaves", one.id); return nil }
+    if reads, event.modifierFlags.isDisjoint(with: [.command, .control, .function]), let sign = event.characters?.unicodeScalars.first?.value, sign > 31, sign != 127, !(0xF700...0xF8FF).contains(sign) { page.takesKeys?() }
     return event
   }
   func applicationDidFinishLaunching(_ note: Notification) {

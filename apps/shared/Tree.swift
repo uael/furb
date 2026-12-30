@@ -31,7 +31,7 @@ struct Row: View {
       each(line.how.right.filter { $0.icon == "open" } + line.how.lead.signs) { _, sign in
         Group {
           if let icon = sign.icon, ["folded", "open"].contains(icon) { Image(systemName: signs[icon]!).font(.system(size: size * 0.75, weight: .semibold)).foregroundStyle(over ? .secondary : .tertiary).accessibilityLabel(icon) }
-          else { Sign(piece: sign).font(.system(size: size)) }
+          else { Sign(piece: sign).sized(size) }
         }.frame(width: size + 2)
       }
       Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).wide()
@@ -65,7 +65,7 @@ struct Facts: View {
   var body: some View {
     each(pieces.groups) { _, group in
       let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
-      let all = HStack(spacing: 4) { each(group.signs) { Sign(piece: $1).accessibilityHidden($1.icon == words.text) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).font(.system(size: size))
+      let all = HStack(spacing: 4) { each(group.signs) { Sign(piece: $1).accessibilityHidden($1.icon == words.text) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).sized(size)
       if on == "key esc" { Button("Close", systemImage: "xmark") { page.presses(on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
       else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
       else { Button { page.presses(on) } label: { all.contentShape(.rect) }.small(4, 12) }
@@ -108,7 +108,7 @@ struct Plate: View {
     }.padding(.vertical, 4)
   }
 }
-/// As wide as what it holds, where there is room. With `least` it is as high instead, and in less room no lower than that. With `most` its parts share that height, where `fixedSize` gives each as much as it likes.
+/// As wide as what it holds, where there is room. With `least` as high instead, and in less room no lower than that. With `most` its parts share that height, where `fixedSize` gives each all that it likes.
 struct Hugs: Layout {
   var least, most: CGFloat?
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -172,7 +172,7 @@ struct Code: View {
       }.padding(.trailing, copy && gutter == nil ? 24 : 0).padding(.horizontal, plated ? 0 : 14)
         .background(alignment: .top) { if !whole, !phone, let gutter { VStack(spacing: 0) { each(gutter.rows) { Color(Gutter.ground($1.fill) ?? .clear).frame(height: letters.high) } } } }
         .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : fence ? Color.primary.opacity(0.025) : .wash, in: .rect(cornerRadius: 10)).overlay { if fence, !plated { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) } }
-        .overlay(alignment: .topTrailing) { Group { if over || copy { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).small(11, 12).help("Copy") } else if fence, CGFloat(lines[0].pieces.text.count + 10) * letters.code * 0.62 < wide { Text(lines[0].how.right.trimmed.text).font(.system(size: letters.words - 3)) } }.foregroundStyle(.secondary).padding(plated ? 0 : 11) }
+        .overlay(alignment: .topTrailing) { Group { if over || copy { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).small(11, 12).help("Copy") } else if fence, CGFloat(lines[0].pieces.text.count + 10) * letters.code * 0.62 < wide { Text(lines[0].how.right.trimmed.text).sized(letters.words - 3) } }.foregroundStyle(.secondary).padding(plated ? 0 : 11) }
         .onHover { over = $0 }
     }
   }
@@ -182,7 +182,7 @@ struct Gutter: Equatable {
   let rows: [Row], wide, pad, trail: CGFloat, wraps: Bool
   init?(_ lines: [Line], _ letters: Letters, wraps: Bool, pad: CGFloat) {
     guard lines.contains(where: { !$0.how.lead.blank || Gutter.ground($0.how.fill) != nil }) else { return nil }
-    let leads = lines.map(\.how.lead), bare = pad > 0 ? 0 : leads.filter { !$0.blank }.map { $0.text.prefix { $0 == " " }.count }.min() ?? 0
+    let leads = lines.map(\.how.lead), bare = pad > 0 ? 0 : leads.filter { !$0.blank }.map(\.step).min() ?? 0
     rows = zip(lines, leads).map { line, lead in
       let sign = NSMutableAttributedString(attributedString: letters.lines([lead]))
       sign.deleteCharacters(in: NSRange(0..<min(bare, sign.length)))
@@ -279,11 +279,10 @@ struct Shot: View {
 struct Cells: View {
   let rows: [[[Piece]]]
   @Environment(\.letters) private var letters
-  @State private var wide: CGFloat?
   private func most(_ at: Int) -> Int { rows.map { at < $0.count ? $0[at].text.count : 0 }.max()! }
   var body: some View {
     let needs = rows[0].indices.reduce(0) { $0 + 20 + letters.words / 2 * CGFloat(min(20, most($1))) }
-    Group { if needs > wide ?? .infinity { cards } else { grid } }.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
+    ViewThatFits(in: .horizontal) { grid.frame(idealWidth: needs, maxWidth: .infinity, alignment: .leading); cards.wide() }
   }
   private func reads(_ n: Int, _ at: Int, card: Bool = false) -> AttributedString {
     letters.text(rows[n][at].trimmed, bold: n == 0 || card && at == 0, ink: card && at > 0 ? .dim : .words)
@@ -319,13 +318,13 @@ func each<One, Drawn: View>(_ all: [One], @ViewBuilder _ draws: @escaping (Int, 
 extension View {
   func mid(_ most: CGFloat) -> some View { frame(maxWidth: most).padding(.horizontal, phone ? 18 : 28).frame(maxWidth: .infinity) }
   func main() -> some View { buttonStyle(.borderedProminent).tint(.filled) }
+  func sized(_ letters: CGFloat) -> some View { font(.system(size: letters)) }
   func wide() -> some View { frame(maxWidth: .infinity, alignment: .leading) }
   func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) }
   func reach(_ sides: CGFloat, _ ends: CGFloat) -> some View { pad(sides, ends).contentShape(.rect).pad(-sides, -ends) }
   /// A finger needs 44 points, so on a phone a sign or a word hears a press around it too.
   @ViewBuilder func small(_ sides: CGFloat, _ ends: CGFloat) -> some View { if phone { buttonStyle(Reaches(sides: sides, ends: ends)) } else { buttonStyle(.borderless) } }
 }
-/// Where he stands, and lighter under the pointer.
 struct Lights: ViewModifier {
   var on = false, round: CGFloat = 8
   @State private var over = false

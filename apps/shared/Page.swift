@@ -177,13 +177,13 @@ extension Dictionary where Key == String {
   @ObservationIgnored fileprivate(set) var sections: [String: Box<Sect>] = [:]
   fileprivate(set) var images: [String: Image] = [:]
   @ObservationIgnored fileprivate(set) var sessions: [String: Box<Session>] = [:]
-  @ObservationIgnored var sends: ((Data) -> Void)?
-  @ObservationIgnored var opened: ((String) -> Void)?
+  var sends: ((Data) -> Void)?
+  var opened: ((String) -> Void)?
   /// An address that furb opened on another machine, for him to see here.
-  @ObservationIgnored var leads: ((URL) -> Void)?
+  var leads: ((URL) -> Void)?
   var calls: [Call] = [] { didSet { Page.called?() } }
   @ObservationIgnored static var called: (() -> Void)?
-  @ObservationIgnored var closes: (() -> Void)?
+  var closes: (() -> Void)?
   static let all = NSHashTable<Page>.weakObjects()
   #if os(macOS)
   @ObservationIgnored weak var window: NSWindow?
@@ -195,21 +195,21 @@ extension Dictionary where Key == String {
   init() { Page.all.add(self) }
   @ObservationIgnored private var anew = false  // a newer furb took the place of the one before it, and tells all anew
   @ObservationIgnored private var late: [Part] = []
-  /// What stood in the talk before a newer furb came, which gets its rows a few at a time: they stay until it has them. And where that one leads first, by no act of his.
+  /// What stood in the talk before a newer furb came: it stays until that one has its rows, a few at a time. And where that one leads first, by no act of his.
   @ObservationIgnored private var older: (rows: [String], goes: Goes, first: Goes?)?
   @ObservationIgnored private var marked: Card?
   /// How often he changed the draft. It counts before the change, since SwiftUI can draw in the middle of one.
   @ObservationIgnored private(set) var wrote = 0
   /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back.
   private(set) var leaves: Draft?
-  @ObservationIgnored var gives: ((String) -> Void)?
+  var gives: ((String) -> Void)?
   var behind = false  // that furb has not heard his last press, and what is done once it has
-  @ObservationIgnored var settled: (() -> Void)?
-  @ObservationIgnored var takesKeys: (() -> Void)?
+  var settled: (() -> Void)?
+  var takesKeys: (() -> Void)?
   /// The place of what he seeks and looks at, once its words stand on the screen.
   @ObservationIgnored var shows: (() -> Bool)?
   @ObservationIgnored var lit: (() -> Bool?)?  // the same of a line that a view marks
-  @ObservationIgnored var takesFind: (() -> Void)?
+  var takesFind: (() -> Void)?
   @ObservationIgnored var sought = ""
   var finds: Over? { over.last { $0.finds != nil } }
   var pane: Over? { at("beside") }
@@ -230,7 +230,7 @@ extension Dictionary where Key == String {
     let press = "answer \(one.key) \(n + 1)"
     if one.submits { tells(["click", press]) } else if let gives { gives(press) } else { says("click", press) }
   }
-  func seeks(older: Bool) { if let finds { says("holds", finds.id); key(older ? "enter" : "shift+enter") } }
+  func seeks(older: Bool) { if let finds { strikes(older ? "enter" : "shift+enter", in: finds.id) } }
 
   func says(_ words: Any...) { tells(words); if let what = words[0] as? String, what == "click" || what == "spans" { waits() } }
   private func tells(_ words: [Any]) {
@@ -245,8 +245,8 @@ extension Dictionary where Key == String {
   /// It begins at the time of now, since the window that a phone had before still tells its own.
   @ObservationIgnored private var pressed = Int(Date.now.timeIntervalSince1970)
   @ObservationIgnored var holdsKeys = false
-  @ObservationIgnored var letsKeys: (() -> Void)?
-  @ObservationIgnored var again: (() -> Void)?
+  var letsKeys: (() -> Void)?
+  var again: (() -> Void)?
   func waits() {
     pressed += 1; behind = true; holdsKeys = true; tells(["heard", pressed])
     Task { [n = pressed] in try? await Task.sleep(for: .seconds(1)); if n == pressed { lets() } }

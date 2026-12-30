@@ -53,7 +53,7 @@ def file_of(b):
   return whole_path(path, rooted(), str(at[0] or "")) + "/" * (path[-1:] == "/")
 def untemp(said): return TEMPS.sub("", said) if "/tmp/" in said or "/T/" in said else said  # a file is named by what it is
 def pieces(x):
-  """A text, a (text, style), a (text, style, on) that takes a press, or a list of them, as the pieces of one paragraph."""
+  """A text, a (text, style), a (text, style, on) that takes a press, or a list of them, as pieces of one paragraph."""
   if x is None: return []
   if isinstance(x, str): return [[homed(x), ""]]
   if isinstance(x, tuple): return [[homed(x[0]), *x[1:]]]
@@ -136,7 +136,7 @@ def tall(x, wide):
     case ["b", _, y]: return tall(y, wide - 4)
   return 1
 def table(rows, ends=()):
-  """Rows of cells, each a list of pieces, the first row as the head. What a column cannot hold goes on below. ends: "right" or "middle"."""
+  """Rows of cells, each a list of pieces, the first as the head. ends: "right" or "middle"."""
   if me.parts: return ["table", {"ends": [*ends]}, rows]
   wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; rule = row(parted(w=sum(wide) - 2))
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cell), w=w, inset=2, end=end) for cell, w, end in zip(cells, wide, [*ends, *[""] * len(wide)])]) for n, cells in enumerate(rows)]
@@ -473,7 +473,7 @@ def marked(said, base=""):
       wide = max(map(len, rows)) if rows else 0
       if rows: made.append(["drawn", "rows", raw, table([[inline(c, base) for c in r + [""] * (wide - len(r))] for r in rows], ends), 0, 0])
     elif re.match(r"\s*([-*_])(\s*\1){2,}\s*$", line): made.append(parted())
-    else: made.append(text(*inline(line, base), measure=READS))
+    else: made.append(text(*inline(line.lstrip(), base), lead=re.match(" *", line)[0], measure=READS))
   return column(*made)
 
 # The doors of a kit.
