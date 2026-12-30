@@ -129,6 +129,7 @@ class Window:
   def __init__(self, world, size="120x40", *how):
     import pyte
     pyte.graphics.TEXT[2] = "+blink"  # half as bright, for which it has no word
+    pyte.Screen.display = property(lambda one: ["".join(one.buffer[y][x].data for x in range(one.columns)) for y in range(one.lines)])  # its own falls over a sign of two cells of which one is drawn anew
     self.world, (self.wide, self.high), self.rest, self.wrote, self.watch, self.went, self.draws = world, map(int, size.split("x")), b"", b"", "", [], threading.Lock()
     self.paper, self.ink = ("f8f8f8", "181818") if "light" in how else ("101010", "d4d4d4")
     self.brand, who = ("".join(one for one in how if one != "light" and (one[0] == "@") == guest) for guest in (False, True))
