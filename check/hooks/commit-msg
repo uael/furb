@@ -1,3 +1,5 @@
 #!/bin/sh
+# The program that `git config furb.reader` names says below the words what this commit takes away. It comes first, so that the next line reads that too
+if one=$(git config furb.reader); then $one --message "$1" || exit 1; fi
 # A key that went in stops every push, and so does an image that no message names. Others soon stand on that commit, so it is refused while its words can still change
 python3 -B check/public.py --commit "$1"
