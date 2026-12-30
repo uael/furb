@@ -57,12 +57,12 @@ def finds(w):
   assert asked[0] is None and 0 < (asked[-1] or 0) <= row
 
 def heavy(w):
-  """The names that cross stand in the past after a compact. A large one ends and is told once nothing named it at two cuts, neither the work that stays nor a def"""
-  w.go("price = 4\nfar, near, big = ('x' * 30000 for _ in 'abc')\ndef cut(): return big[:9], '" + "z" * 30000 + "'\nforget()")
+  """The names that cross stand in the past after a compact. A large one ends and is told once nothing named it at two cuts, neither the work that stays nor a class"""
+  w.go("price = 4\nfar, near, big = ('x' * 30000 for _ in 'abc')\nclass cut: at = lambda: [*(big[n] for n in (0, 1))] + ['" + "z" * 30000 + "']\nforget()")
   assert "price = 4\nfar: str  # 30000 long" in w.past("first")
   w.go("print(near[:9])\ncompact()")
   chosen(w), w.go("later = 1")
-  assert "are ended: ['far']" in w.past("past") and "False x" in w.go("print('far' in globals(), cut()[0])"), w.past("past")
+  assert "are ended: ['far']" in w.past("past") and "False x" in w.go("print('far' in globals(), cut.at()[0])"), w.past("past")
 
 def keeps(w):
   """A part that it names stays word for word, the words of an agent by their name too, what a person said must stay is in the question, and a kit that fails there is told"""
@@ -195,7 +195,7 @@ prove("kits/compact", {
   once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("min(me.tried, me.used)", "me.tried")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [(" - around", ""), (' or rows["me.anew"][0] == "me.anew = 1"', ""), ('if t[0] in ("first", *asks)]', "]"), ('"first", *asks)]', "*asks)]"), (', "", "", True)', ")")],
-  heavy: [("n > 1", "n > 2"), (" and not callable(names[k])", ""), ("inspect.isfunction(f)", "0"), ("text for _, text in transcript", "()")],
+  heavy: [("intersection(was)", "difference(was)"), ("if not isinstance(", "if 0 * len("), ("{transcript}", "")],
   keeps: [("stay.append(name)", "pass"), ("== (name,)", "== name"), ('who[0] != "@" and _name', "_name"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1"), ("> 9: t", "> 99: t")],
   long: ('[:8] == "too long"', '[:8] == "too"'),

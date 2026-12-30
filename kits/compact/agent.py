@@ -1,6 +1,7 @@
 """compact: me.used says how many tokens your past had at your last reply."""
+import base64
 COMMANDS = {"compact": "Make the past of the agent shorter, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, and you can still read it"}
-vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": {}} | vars(me))  # cut: where this past began. tried: its size when it was asked last, or as it began. forgets: when its maker does so. unused: for how many cuts, by name
+vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": ()} | vars(me))  # cut: where this past began. tried: its size when it was asked last, or as it began. forgets: when its maker does so. unused: what nothing named then
 _must, _why = [], set()  # what must stay, and what woke the agent, while it is asked
 _KEY = re.compile(r"\b(?:sk|pk|hf|npm|glpat|gh[pousr]|github_pat|xox[abprs])[-_](?=[\w-]*\d)[\w-]{12,}|\b(?:AKIA|AIza|eyJ)[\w.-]{12,}")
 _IMAGE = re.compile(r"(?m)^\[(image [\w-]+\.\w+)\]$")
@@ -115,8 +116,7 @@ start(_due)
 @on("begin")
 def _large(state="", rows={}, *_):
   if not state or rows["me.anew"][0] == "me.anew = 1": return  # the daemon brought its whole past
-  idle = names.keys() - re.findall(r"\w+", " ".join(text for _, text in transcript))
-  idle = idle.difference(*(f.__code__.co_names for f in names.values() if inspect.isfunction(f)))
-  me.cut, me.used, me.unused = loop.row, 0, {k: me.unused.get(k, 0) + 1 for k, (_, data) in rows.items() if k in idle and len(data) > 2e4}
-  for k in (old := [k for k, n in me.unused.items() if n > 1 and not callable(names[k])]): del names[k]
-  if old: tell("past", f"Nothing named these at two cuts, so they are ended: {old}")
+  uses = f"{transcript}{[str(base64.b64decode(rows[k][1]), errors='ignore') for k in rows if not isinstance(names.get(k, ''), str)]}"
+  was, me.cut, me.used, me.unused = me.unused, loop.row, 0, {k for k in names if k in rows and len(rows[k][1]) > 2e4 and k not in uses}
+  for k in (old := me.unused.intersection(was)): del names[k]  # the data of a def names all that it asks for, itself too
+  if old: tell("past", f"Nothing named these at two cuts, so they are ended: {[*old]}")
