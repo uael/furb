@@ -335,8 +335,7 @@ def _(below):
     if left_() < 9: made.pop(name, None)  # an open context needs the height
   made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True)}
   return column(*[made.get(name) or None for name in frame["beside"]], w=inner + 4, **INSET, on="tell side") if breadth() else None
-class Beside(Sheet):
-  """The same column over the page."""
+class Beside(Sheet):  # the same column over the page
   over, about = True, "Sessions"
   def nodes(self):
     return {x[1]["on"]: x for x in self.drawn if x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")}

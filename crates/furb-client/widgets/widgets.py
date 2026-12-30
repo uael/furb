@@ -129,7 +129,6 @@ def logo(rows):
 @press("logo", tip="turn it again")
 def turns_again(*_): sight.turned = me.now
 def opening(over_, told_, floats):
-  """What to do here, the place to say it and its keys."""
   wide, me.width = me.width, min(me.width, 84)
   try:
     list_ = show("list")
@@ -430,7 +429,6 @@ def queued(s):
   return s.row > s.talk.state.get("read", 0) and not s.own and not s.to and not before(s.at + 1)
 @draws("marks")
 def marks(below, s):
-  """What stands at the right of a message: its hour, or how far it came."""
   if not hasattr(s, "got"):
     if waits_ := queued(s): again(1)  # a frame of its own, since the first letter of a draft takes the way back away
     return [(f"{keyed('up')} edit", "accent", "unsays"), ("  ", "")] * (waits_ and not draft.text and getattr(waits_still(), "row", 0) == s.row) + [("queued  ", "dim")] * waits_ + [(clock(s.at), "faint", f"tell when {s.at}")]

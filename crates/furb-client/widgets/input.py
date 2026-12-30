@@ -7,7 +7,6 @@ DROPS = re.compile(r"(~|/).*/?[^/]+\.\w{1,8}$|(~|/(Users|home|root|tmp|private|V
 def thing_at(sign): return draft.things[n] if 0 <= (n := ord(sign) - SIGN) < len(draft.things) else None
 def words_in(kind, what, name): return f"@{what}".replace(" ", "\u00a0") if kind == "session" else label(kind, what, name)
 def puts_in(kind, what, name=""):
-  """Keep a thing, for the sign that stands for it in the draft."""
   if kind == "picture" and not name: name = f"image-{1 + sum(t[0] == 'picture' and chr(SIGN + n) in draft.text for n, t in enumerate(draft.things))}.{IMAGE.search(what)[1].lower().replace('jpeg', 'jpg')}"
   draft.things = [*draft.things, [kind, what, name]]
   return chr(SIGN + len(draft.things) - 1)
@@ -149,7 +148,6 @@ def empties(sent_=""):
   edited.pop(view.id, None)
   swaps("aside")
 def swaps(pocket):
-  """The draft takes the place of the one that waits there."""
   was, draft[pocket], draft.back = draft[pocket], whole(), 0
   fills(was or "")
 def switch():
@@ -290,7 +288,7 @@ def takes_it():
 def lit_name(): return hand.pick if hand.pick >= 0 else takes_it() - 1  # what enter takes, or -1: a command that needs no word runs bare
 def unsure(most=1.5):
   """Whether the session still looks for the file, the skill or the level that he writes."""
-  if not (at := word()) or at[0] not in ("@", "/", "$"): return bool(at and at[1]) and at[0].get("type") == "effort" and given("models", 60) is None
+  if not (at := word()) or at[0] not in ("@", "/", "$"): return bool(at) and at[1][-1:] not in ("", " ") and at[0].get("type") == "effort" and given("models", 60) is None
   those = [seen.get(json.dumps(["paths", view.id, {"word": as_path(at[1]), "folders": False}]))] if at[0] == "@" else [had for asked_, had in seen.items() if asked_[:7] == '["look"' and '"name": "skills"' in asked_ and not had["why"]]
   return any(had and had["got"] is None and me.now - had["at"] < most for had in those)
 def nobody():
@@ -328,7 +326,7 @@ def listed(below):
   """The names that fit, over the input, and below them what the chosen row cuts."""
   got, fit, (sign, low, _) = found(), rows_(), word() or ("", "", 0)
   at_ = got and (view.id, sign, low)
-  if named_so.word != at_ or named_so.open: named_so.word, named_so.seen, named_so.since, named_so.wide = at_, [], me.now, named_so.wide * bool(low)
+  if named_so.word != at_ or named_so.open: vars(named_so).update(word=at_, seen=[], since=me.now, wide=named_so.wide * bool(low))
   if (seeks_ := at_ and at_[1:] == ("@", "") and unsure(1e9)): again(0.3)
   named_so.open = seeks_ and hand.pick < 0  # files that come late still go before all others
   if not got: return plate(column(text(*why_, lead="  "), *[""] * (named_so.rows - 1) * (is_first() or unsure())), "fill", pad=1) if (why_ := looks_for(low) if low and unsure(1e9) else fits_none()) else None
@@ -730,11 +728,10 @@ def hinted(q, to):
   return "You can only read here" if me.may == "read" else f"Python that runs in {name or 'this session'}" if draft.python else "Type your own answer" if q and writes_own(q) else "" if q and not takes_words(q) else asks_for.get(q.form.get("kind", "text"), "" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name or 'furb'}{', @ for files, / for commands' * bool(me.parts)}" if not fresh() and not to else "Describe a task, or ask anything"
 @draws("input")
 def typed(below):
-  """What he types, on the plate that his message will have, and where it goes."""
   shown_, inks_, at, here_ = laid_out()
   q, name, (does_, to) = None if stops_here() else asked_here(), view.talk.state.get("name") or "furb", aimed()[1:]  # then he writes as ever
   first, _, more_ = rest().partition("\n")
-  if draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(draft.held.strip()), shown_, re.I)]
+  if held_ := draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(held_), shown_, re.I)]
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
   colors = {"code": [*([len(each), look_] for each, look_ in python(shown_[:20000])), [0, ""]]} if draft.python else {}
   mark = {"from": at[draft.start]} if picked() else {}

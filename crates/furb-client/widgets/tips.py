@@ -34,7 +34,7 @@ def of_thing(at_):
   *_, kind, what = thing
   if kind == "session": return told_of_session(what)
   if kind == "paste": return in_one(first_of(what), "click to turn it back into text")
-  if kind == "skill": return in_one(next((str(each[1]) for each in show("skills") or [] if each[0] == what), ""), "click to choose another one")
+  if kind == "skill": return in_one(next((str(x[1]) for x in show("skills") or [] if x[0] == what), ""), "click to choose another one")
   return in_one(homed(opened(what)), "click to open it")
 def of_view(name):
   if name != "model": return "click to open it"

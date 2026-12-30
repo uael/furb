@@ -98,7 +98,6 @@ def _(below, q):
   wide = me.width - 2 * edge() - 6
   beside_ = any(o.get("shows") for o in those) and wide >= 82
   broad = wide * 2 // 5 if beside_ else wide
-  # In a low window the names of all answers stay: first what speaks for the others goes, then the look of this one behind a press.
   room_, least = me.height - beside_it() - min(rows_of(q.text, wide) + 99 * bool(linked(q)), asked_high(q)) - (rows_of(final, wide) if final else 0) - 2 * (len(on_card()) > 1), min(rows_of(shown_, wide), 6) + 2 if shown_ else 0
   def left(some):
     """How many rows the look has beside or above these answers."""

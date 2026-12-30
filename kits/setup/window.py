@@ -67,8 +67,6 @@ def doctor():
   """Find and fix problems with your setup."""
   show_view("Doctor")
 
-# /onboard: what holds now and what furb chose, step by step, each in the view where he changes it later.
-
 WALK = {"accounts": ("Accounts", "Which accounts answer, and in which order."), "model": ("Model", "Which model answers in new sessions, and how much it thinks."), "settings": ("Config", "How furb looks, and what it does by itself."),
   "kits": ("Kits", "Which powers furb has, and which ones you can add."), "import": ("Import", "What you did here with other programs, to go on with it in furb.")}
 WORTH = {"guard": "Asks you before a risky command. Without it furb never asks.", "git": "Shows all changes on one page. You can comment on any line of them.", "web": "Lets agents search the web and read pages.", "tasks": "Keeps all that you ask for on one list. Each task stays there until it is done."}
@@ -77,7 +75,6 @@ def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "
 def keeps(*those): note("onboard", [*{*kept(), *those}])
 def is_new(): return view.talk.come and "done" not in kept() and (bool(kept()) or len(stands) < 2)
 def elsewhere():
-  """What other programs left in this project, as the rows of /import."""
   rows = one("Import").rows() if me.settings and one("Import") else []
   return [i for i in rows if i.name not in ("", "ready")]
 def walk(): return [step for step, (name, _) in WALK.items() if one(name) and (step != "import" or elsewhere())]

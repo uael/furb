@@ -2510,7 +2510,7 @@ fault = '''client window 7 | After a kit computed without end the window stands 
 kit tried
 kit tried/window.py @key("f9")\ndef loops():\n  """computes without end"""\n  while True: pass\n@command\ndef tries():\n  """Try it"""\n  notice("it was tried")\n
 kit other
-kit other/window.py @command\ndef others():\n  """Another one"""\n  notice("the other one is there")\n
+kit other/window.py @command\ndef others():\n  """Another one"""\n  notice("the other one is there")\n@key("f10")\ndef looks(): me.looks = 1\nclass Looks(View):\n  def stands(self):\n    while vars(me).get("looks"): pass\n
 open
 see kits ▾
 type my draft
@@ -2525,10 +2525,23 @@ key ctrl+u
 send /others
 see the other one is there
 see tried took too long
-send /update
+kit tried/window.py @key("f9")\ndef ends(): notice("it ended")\n
 gone tried took too long
-send /tries
-see it was tried'''
+key f9
+see it ended
+key f10
+see other took too long
+gone it ended
+key f9
+see it ended
+kit tried/window.py @key("f9")\ndef again_():\n  while 1: pass\n
+gone it ended
+key f9
+see other and tried took too long
+send /update
+gone took too long
+send /others
+see the other one is there'''
 ended = '''client window 7 | It calls a session ended only once nothing of it runs and no link can come back
 model await bash("echo $$ > pid; exec sleep 29.25")
 go

@@ -565,10 +565,11 @@ def keeps_aim(hand):
       h.gives[name] = value; h.own["seen"].clear(); h.knows(1)
       assert all(spots.setdefault(row, n) == n for n, row in enumerate(h.page.split("\n")) if row.strip()), h.page
 
-@law((Window, 'emit("held", name, said)', "0"), (Window, "bool(self.seeks())", "0"), (Input, 'me.now - since_ < 10', "1"), (Input, ' waits_ and key_[0] in ("enter", "tab")', " 0"), (Input, ")) if unsure(1e9)", ")) if unsure()"), (Input, 'given("models", 60) is None', "0"))
+@law((Window, 'emit("held", name, said)', "0"), (Window, "bool(self.seeks())", "0"), (Input, 'me.now - since_ < 10', "1"), (Input, ' waits_ and key_[0] in ("enter", "tab")', " 0"), (Input, ")) if unsure(1e9)", ")) if unsure()"), (Input, 'given("models", 60) is None', "0"), (Input, 'at[1][-1:] not in ("", " ")', "at[1]"))
 def waits_in_order(hand):
   """Enter or tab behind a name that furb still seeks waits for it, as do the next keys. With no answer, or at esc, it says so and keeps his letters."""
   h = hand(model="opus"); h.own["seen"].clear(); h.deaf = True; h.sends("/effort wild"); h.links(); assert not h.of("run")
+  h = hand(model="opus"); h.own["seen"].clear(); h.deaf = True; h.sends("/effort high"); h.rest(11); h.sees("so enter did nothing", no=["delivered"]); h.key("enter"); h.sees("not delivered yet")
   for name in "tab", "enter":
     h = hand(); h.gives["paths"] = ["src/other.py"]; h.deaf = True
     h.types("@oth"); h.rest(3); h.key(name); h.types("now")
@@ -862,17 +863,44 @@ def filled(hand, wide=150):
   h.state(used=20000, cached=15000); h.key("f4"); h.rest()
   return h
 
-@law((Window, "if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()", "pass"), (Window, " or code) == code", ") == code"), (Input, 'if why := letters(not_here(name)): return why', "pass"), (Window, ": runs[5:] = was", ": pass"), (Window, "else me.newer", 'else ""'))
+@law((Window, "if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()", "pass"), (Window, "in (None, code)", "is None"), (Window, "if code and me.off", "if me.off"), (Window, 'if me.off != off: do("off", me.off)', "pass"), (Input, 'if why := letters(not_here(name)): return why', "pass"), (Window, ": runs[5:] = was", ": pass"), (Window, "else me.newer", 'else ""'))
 def kits_come_back(hand):
   """A kit that cut a step goes off alone, with what brings it back, and all go off for a while where none did it twice. Beside a newer furb each stays."""
   tried = lambda more="": {name: f'@command\ndef {name}_it():\n  """Do it"""\n  notice("{name} did it{more}")\n' for name in ("bad", "good")}
-  h = hand(opens={"off": ["bad"]}); h.brings(**tried())
-  h.sends("/bad_it")
+  h = hand(opens={"off": {"bad": None}}); h.told(kits=[h.kit("idle", on=False)] + [h.kit(*each) for each in tried().items()]); h.brings(**tried())
+  assert h.asked("off") == [{"bad": tried()["bad"]}]; h.sends("/bad_it")
   h.brings(**tried(" anew")); h.key("enter"); h.sees("bad did it anew")
   h.told(newer="b"); h.brings(**tried(" later")); h.sends("/good_it"); h.sees("good did it anew")
   h = hand(opens={"bare": 30.0}); h.brings(**tried()); h.sends("/good_it")
   h.rest(40); h.key("enter"); h.sees("good did it")
   h.furb.guarded("bad", "it", lambda: h.furb.guarded("good", "it", lambda: None) or h.said.append(bytes(h.furb.runs[5:]).rstrip(b"\0"))); assert h.said[-1] == b"bad" and not any(h.furb.runs[5:])
+
+@law((Window, 'if loading != "furb": [setattr', "if 0: [setattr"), (Window, "inspect.unwrap(heard)", "heard"), (Window, "guarded(s.kit, ", 'guarded("furb", '), (Views, "act and as_kit(kit_, act)", "act"), (Window, "what, ours(f))", "what, f)"), (Window, "then=ours(then)", "then=then"))
+def names_who_computes(hand):
+  """What a kit gives furb to call runs under its name, so the one that computes without end goes off: a view, what follows an answer, a menu, a row of a list by the mouse and what a row asks."""
+  h = hand(); h.brings(bad='''class Tells(View):
+  def stands(self): me.whose = bytes(runs[5:8]); return False
+  def hears(self, line): 0
+@command
+def bad_it():
+  """Tell it"""
+  send("look", then=lambda *_: 1 / 0, kit="bad", name="it", words=[])
+@menu("context")
+def _(rest): return [["Say who", lambda: setattr(me, "who", bytes(runs[5:8]))]]
+class Rows(Sheet):
+  def rows(self): return [item("a", "a", "", [("enter", "go", lambda: setattr(me, "who", bytes(runs[5:7]))), ("x", "ask", lambda: self.asks("Which?", lambda one: setattr(me, "who", one + bytes(runs[5:7])), those=[(b"1", "one")]))])]
+'''); assert h.furb.me.whose == b"bad" and h.furb.Program("", h.furb.one("Tells").hears).kit == "bad"
+  h.sends("/bad_it"); h.shows("an answer of bad failed"); h.step(["menu", "context", 5, 5]); h.press("Say who"); assert h.furb.me.who == b"bad"
+  h.furb.show_view("Rows"); h.shows("ask"); h.clicks("sheet a"); assert h.furb.me.who == b"ba"; h.key("x"); h.clicks("field 0"); assert h.furb.me.who == b"1ba"
+
+@law((Views, "wide = (43 ", "wide = (44 "), (Window, "[*map(chipped, those)]", "pass"), (Window, "= chipped(x)", "= x"), (Views, "chipped(s) for s in given(", "s for s in given("))
+def lists_in_line(hand):
+  """A name that is cut moves no word beside it, and what somebody pasted into a session stands in a list as its chip."""
+  h = hand(wide=150); h.brings(far='@command\ndef far(where: "title" = ""):\n  """Go on with the work of this session on a machine that stands far away"""\n'); h.sessions.clear() or h.stands("kid", first='<pasted lines="30">'); h.sessions["kid"]["name"] = ""; h.knows()
+  h.key("ctrl+p"); own, his = ([row.index("/") for row in h.page.split("\n") if f"  {word} " in f"{row} " or f"… {word}" in row] for word in ("/copy", "/far")); assert own == his != [], h.page
+  h.key("esc"); h.stands("old", first='<pasted lines="7">'); h.sessions["old"]["name"] = ""; h.sends("/sessions"); h.shows("≡ 30 lines", "≡ 7 lines")
+  h.goes("kid"); h.types("/far "); h.shows("≡ 30 lines")
+
 @law((Context, 're.fullmatch(r"\\w+ = \\{\\}", head)', "0"), (Context, "([\\w-]+):", "(\\w+):"), (Context, "[each[0][:2000], *each[1:]] ", "(each[0][:2000], *each[1:]) "))
 def shows_python(hand):
   """Each part of the context stands there as the Python that the model gets, under the name of what it is."""
@@ -1000,12 +1028,12 @@ def saved_form(hand):
   h.key("enter"); h.types("na"); h.key("esc"); h.shows("add one", no=["“na”"]); h.key("enter", "ctrl+s"); h.rest(25); h.step(*(["told", one] for one in hears(held[0]))); h.shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25); h.key("esc"); h.types("own"); h.key("enter", "esc", "esc"); h.shows("1 found")
 
-@law((Settings, "many_[kit_(k)] < 2", "0"), (Settings, " if self.group else super().ends()", " if 0 else super().ends()"), (Settings, "self.at), self.group)", 'self.at), "")'), (Parts, "me.tells = drawn_(*(v for v in those if v.floats)), max(1, ", "me.tells = drawn_(*(v for v in those if v.floats)), min(1, "), (Settings, "for k in those if whole_ else", "for k in those if 0 else"), (Window, "+= len(lines) <= high + 1", "+= 0"))
+@law((Settings, "many_[kit_(k)] < 2", "0"), (Settings, " if self.group else super().ends()", " if 0 else super().ends()"), (Settings, "self.at), self.group)", 'self.at), "")'), (Parts, "me.tells = drawn_(*(v for v in those if v.floats)), max(1, ", "me.tells = drawn_(*(v for v in those if v.floats)), min(1, "), (Settings, "for k in those if whole_ else", "for k in those if 0 else"), (Settings, "< room or n", "< 999 or n"), (Settings, "[title_of(part) for part, _ in groups_]", "[*map(name_, those)]"), (Window, "+= len(lines) <= high + 1", "+= 0"), (Settings, "room_ - len(off_(part)[0])", "room_"))
 def one_row_each(hand):
   """General stands whole in the settings and each other group as one row. enter opens one, esc goes back to its row, and a word finds all."""
-  h = hand(high=23); h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}", "number", n) for kit, many in (("paint", 3), ("cut", 1), ("draw", 1)) for n in range(many)], *[setting(f"m{n}", f"Memory {n}", "number", n) for n in range(2)]]
-  h.links({"kits": [h.kit(name) for name in ("paint", "cut", "draw")]}); h.sends("/config")
-  h.shows("Model", "More", "Paint      3 settings", "Other kits 2 settings", "Advanced   2 settings", no=["paint 1", "1 more"])
+  h = hand(high=23); h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}" + "!" * 99 * (kit == "paint"), "number", n) for kit, many in (("paint", 3), ("cut", 1), ("draw", 1)) for n in range(many)], *[setting(f"m{n}", f"Memory {n}" + " big" * 9, "number", n) for n in range(2)]]
+  h.links({"kits": [h.kit(name, on=name != "paint") for name in ("paint", "cut", "draw")]}); h.sends("/config")
+  assert len(h.line("!…  off")) < 80; h.shows("Model", "More", "Other kits   Cut, Draw", " big and 1 more")
   h.key("up", "up"); h.shows("Cut, Draw"); h.key("enter"); h.shows("cut 0", "draw 0", "esc back", no=["Model"])
   h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a/furb.toml", 2, "no kit " * 20]]}); h.key("up"); h.shows("ignored", "esc back", no=["Model"]); h.key("down")
   h.key("esc"); assert h.lit() == "sheet part Other kits" and h.page.index("isn't used") < h.page.index("esc ×")
@@ -1259,7 +1287,7 @@ def app_rows(hand):
   h.sends("/model")
   assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"]
 
-@law((Settings, "last in THINKS", "0"), (Views, 'now_=ended_(', 'now_=short('), (Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, ' and " " not in last', ""), (Settings, "len(said) <= most or ", ""), (Settings, "() - 6 - (", "() - 8 - ("))
+@law((Settings, "last in THINKS", "0"), (Views, 'now_=ended_(', 'now_=short('), (Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, ' and " " not in last', ""), (Settings, "len(said) <= most or ", ""), (Settings, "of = self.breadth() - 6", "of = self.breadth() - 8"))
 def cut_values(hand):
   """A value longer than its row keeps what tells it: an address its start, a model its last part, a list how many more it has."""
   h = settled(hand, setting("many", "Many", "list of models", [f"openrouter/google/gemini-3.5-flash-{n}" for n in range(3)]), setting("small", "Small", "model", "openrouter/google/gemini-3.5-flash-lite"), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), setting("model", "Model", "model", "openrouter/google/gemini-3.5-flash-lite/high"), wide=37)

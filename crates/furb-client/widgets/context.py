@@ -50,7 +50,6 @@ def told_as(name, head):
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "System prompt", name, "", None
 def python_row(who, said):
-  """What somebody said as the row of Python that the model gets of it."""
   whole_ = '"""' not in said and said[-1:] not in ('"', "\\") and not re.search(r"[\0\r]", said)
   return f"history.append([{who!r}, " + ("r" * ("\\" in said) + f'"""{said}"""' if whole_ else repr(said)) + "])"
 @functools.lru_cache(60)
@@ -155,8 +154,6 @@ def _(below):
   if not used: return []
   if not most: return [(f"  {size(used)}", "faint", "context")]
   return [("  " + "context " * (me.width >= 80), "faint", "context"), *[(*each, "context") for each in context_bar(8 if me.width >= 80 else 5)], (f" {used / most:.0%}", full(used / most) or "dim", "context")]
-
-# The panel: what fills the context, at the side or as the head of the page.
 
 FILED = "Files", "Memory files"
 def by_file(those):

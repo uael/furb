@@ -181,7 +181,6 @@ def stands_at(q):
   return (named_by(q) or [choice.at])[0]
 def those_marked(q): return named_by(q) or (choice.marks if choice.of == q.key else [])
 def could_answer(q):
-  """Whether his draft can answer this question of another session."""
   draft = state("draft")
   return bool(draft.text.strip() and draft.text[0] != "/" and not draft.python and not has_keys(q) and (q.form.get("free") or not picks(q)))
 def writes_own(q):
@@ -315,8 +314,8 @@ GRAMMARS = {
   "css": (r"/\*[\s\S]*?(?:\*/|\Z)", QUOTED, r"#\w+", "(?!)"),
   "html": (r"<!--[\s\S]*?(?:-->|\Z)", rf"(?<==)(?:{QUOTED})", r"(?<=>)[^<]+", r"(?<=<)/?[\w:.-]+", DIGITS, r"[\w:@.-]+(?==)"),
 }
-LANGUAGES = {ending: lang for lang, endings in {"python": "py pyi python3", "diff": "patch", "rust": "rs", "javascript": "js jsx mjs cjs ts tsx mts cts typescript", "zig": "zon", "toml": "", "shell": "sh bash zsh console", "json": "jsonc json5", "yaml": "yml", "markdown": "md mdx",
-  "go": "golang", "c": "h cc cpp cxx hh hpp java cs", "swift": "kt kts kotlin", "ruby": "rb", "lua": "", "css": "scss less", "html": "htm xml svg vue svelte astro"}.items() for ending in (lang, *endings.split())}
+LANGUAGES = {one: lang for lang, those in {"python": "py pyi python3", "diff": "patch", "rust": "rs", "javascript": "js jsx mjs cjs ts tsx mts cts typescript", "zig": "zon", "toml": "", "shell": "sh bash zsh console", "json": "jsonc json5", "yaml": "yml", "markdown": "md mdx",
+  "go": "golang", "c": "h cc cpp cxx hh hpp java cs", "swift": "kt kts kotlin", "ruby": "rb", "lua": "", "css": "scss less", "html": "htm xml svg vue svelte astro"}.items() for one in (lang, *those.split())}
 FILES = {*LANGUAGES, *"txt jsonl sql log lock csv pdf env png jpg jpeg gif webp".split()}  # endings by which a bare name is a file
 @functools.lru_cache(20)
 def grammar(lang):
@@ -516,32 +515,38 @@ def takes_kit(name, code, settings):
   load(name, code, settings=settings)
 def takes_kits():
   """Bring each kit that is on, that of an agent in its session alone. One whose code cut a step waits for other code or for off and on."""
-  was, me.kits = me.kits, {name: each for (name, of), each in all_kits.items() if of in ("", view.id)}
+  was, off, me.kits = me.kits, {**me.off}, {name: each for (name, of), each in all_kits.items() if of in ("", view.id)}
   for name, each in {**dict.fromkeys(was, {}), **me.kits}.items():
-    code = (me.newer and loaded.get(name, [""])[0] or each.get("window", "")) if each.get("on") and me.now >= me.bare else ""  # once a newer furb is here a kit stays: what comes can call what only that one has
-    if each and (me.off.get(name, "-") or code) == code: me.off[name], code = code, ""
+    code = (me.newer and loaded.get(name, [""])[0] or each.get("window", "")) if each.get("on") else ""  # once a newer furb is here a kit stays: what comes can call what only that one has
+    if code and me.off.get(name, "") in (None, code): me.off[name], code = code, ""
     elif each: me.off.pop(name, None)
-    guarded(name, "window.py", takes_kit, name, code, each.get("settings") or {})
+    guarded(name, "window.py", takes_kit, name, code if me.now >= me.bare else "", each.get("settings") or {})
+  if me.off != off: do("off", me.off)
 runs = bytearray([1, 107, 105, 116, 2, *[0] * 59])  # whose code runs now. It keeps its place, where window.rs reads it once a step was cut
 raised = set()  # what the faults of the home have, since a drawing raises at each frame
+def as_kit(kit, f):
+  def does(*x, **o):
+    was, runs[5:] = runs[5:], kit.encode()[:58].ljust(59, b"\0")
+    try: return f(*x, **o)
+    finally: runs[5:] = was
+  return does
+def ours(f): return f and as_kit(runs[5:].decode().rstrip("\0") or "furb", f)  # what furb calls later, for the kit whose code runs now
 def guarded(kit, name, f, *x):
   """Run a function of furb or of a kit. What it raises shows as one line, kept in /kits until the kit changes."""
-  was, runs[5:] = runs[5:], kit.encode()[:58].ljust(59, b"\0")
-  try: return f(*x)
+  try: return as_kit(kit, f)(*x)
   except Exception as why:
     me.broken[kit] = said = fault(why)
     line = f"{name} of {kit} failed: {said}"
     if line not in raised and len(raised) < 99: raised.add(line); do("fault", line)
     notice(line + (". /update first" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
     return FAILED
-  finally: runs[5:] = was
 
 beside_it = {}  # the programs that run beside the window, by name
 class Program:
   """A program of a kit on his machine, kits/<kit>/<file>. heard(line) gets each JSON of it, and heard(None) its end, the reason in .why."""
   why, ends = "", False
   def __init__(self, file, heard, *words):
-    kit = heard.__globals__["__name__"]
+    kit = inspect.unwrap(heard).__globals__["__name__"]
     me.count += 1  # a name comes once, or the end of an old one would be taken for that of a new one
     self.name, self.kit, self.heard = f"{kit} {file} {me.count}", kit, heard
     beside_it[self.name], self.stands = self, loading != "furb"  # then it begins anew with the window
@@ -779,6 +784,7 @@ class View:
   def __init_subclass__(cls):
     if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.__name__}.{odd[0]} is a method, and for furb it is a value: give it another name")
     cls.name, cls.kit = cls.__name__, loading
+    if loading != "furb": [setattr(cls, name, functools.wraps(made)(as_kit(loading, made))) for name, made in [*vars(cls).items()] if isinstance(made, types.FunctionType)]  # furb calls them itself
     if cls.__module__ != "window": bring("view", cls.name)(cls())
   first = 0  # from which row it shows where the screen cuts it
   def stands(self): return False
@@ -807,7 +813,6 @@ def way_out(*more):
   return [*more, ("      esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
 def headed(left, field, *more):
-  """The head of a page in which he seeks: its name, the field, and the way out."""
   left, right = pieces(left), pieces(way_out(*more))
   return row(text(*left, left=2, w=min(5 + measured(left), me.width - 30), cut=True), field, text(*right, w=measured(right)))
 class Page(View):
@@ -834,7 +839,7 @@ def cell(name, wide, look=""):
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
   """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. below: nodes under it, lit. said: what a list over the talk says of it, lit. app: for an app, `about` below its name, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
-  return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
+  return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[(key_, what, ours(f)) for key_, what, f in does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, hint, lines, wide, tells, reads, slash, alone = False, 0, "Type to find", 28, 999, 2, False, False, ()  # wide: its columns at most. alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
@@ -844,7 +849,7 @@ class Sheet(Page):
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
     """Ask under his row: a text, one of those, each as (value, words), or a yes by enter. then(value) takes it, and its ValueError says what is wrong. Unless hidden, what he did not send comes back."""
     name = f"{self.name} {self.at} {said}" if text is not None and not hidden else ""
-    self.field = types.SimpleNamespace(said=said, then=then, text=dialogs.get(name, text), those=[*those], all=[*those], sought="", pick=pick, name=name, hidden=hidden)
+    self.field = types.SimpleNamespace(said=said, then=ours(then), text=dialogs.get(name, text), those=[*those], all=[*those], sought="", pick=pick, name=name, hidden=hidden)
   def takes(self, n=None):
     f, self.field = self.field, None
     try: f.then(f.those[f.pick if n is None else n][0] if f.those else f.text)
@@ -1239,7 +1244,7 @@ def told(value):
 def title_of(kit): return (me.kits.get(kit) or {}).get("title") or kit
 def some_of(those, most): return ", ".join(those[:most]) + f" and {len(those) - most} more" * (len(those) > most)
 def letters(those): return "".join(p[0] for p in those)
-def waits_for_it(line, then=None, acted=True): sent[line["key"]] = types.SimpleNamespace(line=line, at=me.now, got=False, row=0, then=then, acted=acted)
+def waits_for_it(line, then=None, acted=True): sent[line["key"]] = types.SimpleNamespace(line=line, at=me.now, got=False, row=0, then=then, acted=acted, kit=runs[5:].decode().rstrip("\0") or "furb")
 def send(do_, to=None, then=None, **words_):
   """Say a line of the protocol, kept over a lost link until then(value, why) hears its answer. To speak for him needs a key or press."""
   if do_ in SPEAKS:
@@ -1427,7 +1432,7 @@ def rows_in(log, live=False):
 def settled():
   """The rows of the page that stay as they are, their keys, and what of the log stands below them."""
   rows, at = rows_in(log := [*filter(stays, view.talk.log)])
-  n = next((n for n, each in enumerate(rows) if at[key_of(each)] >= END or isinstance(each, Act) and (each.works or each.end is None)), len(rows))
+  n = next((n for n, a in enumerate(rows) if at[key_of(a)] >= END or isinstance(a, Act) and (a.works or a.end is None)), len(rows))
   return rows[:n], [*map(key_of, rows[:n])], [o for o in log if at[o.key] >= at[key_of(rows[n])]] if n < len(rows) else []
 def last_rows(): return rows_in(settled()[2], True)[0]  # as it is now
 def page(): return [*settled()[0], *last_rows()]
@@ -1480,7 +1485,7 @@ def hears(said):
       marked.had.clear()
     case "state":
       if x["does"] not in ("works", "waits", stands.get(x["id"], x)["does"]): me.spent = 0  # it shows at once, also where nobody was long
-      stands[x["id"]] = x
+      stands[x["id"]] = chipped(x)
       if x["id"] in left: return  # it was on its way
       t = talks.setdefault(x["id"], Talk(x["id"]))
       t.stand(x)
@@ -1524,10 +1529,16 @@ def answered(key_, value, why=""):
   s = sent.pop(key_, None)
   me.seq -= not s or s.line["do"] == "note"
   if not s: return
-  if s.then: his(s.then, value, why) if s.acted else s.then(value, why)
+  if s.then: guarded(s.kit, "what follows an answer", lambda: his(s.then, value, why) if s.acted else s.then(value, why))
   elif why: emit("not taken", s.line, why); s.got and s.line["do"] == "run" and s.line.get("in", view.id) == view.id or why[:10] == "stopped at" or notice(f"That didn't work: {why}", "bad", 30)  # else the row of his command says it
+def chipped(s):
+  """A session as it came, with a chip in its first and last words for what somebody pasted there."""
+  for of, name in (s, "first"), (s.get("said") or {}, "text"):
+    if of.get(name): of[name] = re.sub(r'<pasted lines="(\d+)">', lambda m: f"≡ {many(int(m[1]), 'line')}", of[name])
+  return s
 def lists(those):
   """How sessions stand that changed. One that asks him is followed, whatever project is open, so its question stands here whole."""
+  [*map(chipped, those)]
   if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost")): me.seq, me.next = me.seq - 1, min(me.was, me.now // 1 + 1)  # no row is new, and what one shows of these waits for the page of the next second
   for x in those:
     if x["id"] not in talks or x["id"] not in stands: stands[x["id"]] = x
@@ -1570,7 +1581,7 @@ def receive(kind, *x):
   match [kind, *x]:
     case ["open", about]:
       me.built, me.opens = about.pop("root", None), about.pop("session", None) or ""
-      vars(me).update({k: v for k, v in about.items() if v is not None}, wide=about["width"], off=dict.fromkeys(about.get("off", ())), bare=me.now + about["bare"] if about.get("bare") else 0.0, began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if me.opens else 0.0)
+      vars(me).update({k: v for k, v in about.items() if v is not None}, wide=about["width"], off=about.get("off") or {}, bare=me.now + about["bare"] if about.get("bare") else 0.0, began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if me.opens else 0.0)
       for line in me.waits or (): waits_for_it(line)
     case ["linked"]: links()
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why

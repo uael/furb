@@ -44,7 +44,6 @@ def sees(those):
   if not place.seen or any(says_it(each) for each in unseen() if born(each) <= top): place.seen = top
   else: place.update(seen=top)
 def looked():
-  """What the last frame showed him, he saw."""
   if not looks() or news.opens: return
   those, way_, *_ = ahead()
   if way_: return

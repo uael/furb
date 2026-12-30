@@ -311,8 +311,8 @@ impl Painter {
 
   pub(crate) fn at(&self, x: usize, y: usize) -> u32 {
     let part = |row: &Row| self.base.get(row.from..row.to).unwrap_or_default();
-    let found = self.rows.iter().rev().filter(|row| row.y == y && row.x <= x).find_map(|row| part(row).get(clip(part(row), x - row.x).len()));
-    found.map_or(0, |cell| cell.on)
+    let hit = self.rows.iter().rev().filter(|row| row.y == y && row.x <= x).find_map(|row| part(row).get(clip(part(row), x - row.x).len()));
+    hit.map_or(0, |cell| cell.on)
   }
 
   /// What a press here means, and for how long it stood here: where he had not seen this page yet, what stood before, if it is still there.
@@ -818,7 +818,7 @@ impl<'a> Frame<'_, 'a> {
       lines.truncate(most);
     } else {
       let hidden = hidden(most - 1);
-      let mut told = self.all(lines.iter().find(|row| !row.iter().all(blank)).into_iter().flatten().copied().take_while(blank).map(|cell| Cell { style: Style::default(), on: 0, ..cell }));
+      let mut told = self.all(lines.iter().find(|row| !row.iter().all(blank)).into_iter().flatten().copied().take_while(|cell| blank(cell) || cell.glyph == u32::from('›')).map(|cell| Cell { glyph: GAP, style: Style::default(), on: 0, ..cell }));
       let (sign, many) = if hidden == 0 { ('↑', above) } else { ('…', hidden) };
       let both = if many == above || above == 0 { "" } else { text!(self.arena, "   ↑ {above}") };
       told.extend(self.said(text!(self.arena, "{sign} {many} more row{}{both}", if many == 1 { "" } else { "s" }), "faint"));
@@ -1219,6 +1219,11 @@ mod tests {
       painter.line(y).iter().for_each(|cell| put(&painter.clusters, &mut signs, cell.glyph));
       signs.trim_end().to_owned()
     }).collect()
+  }
+
+  #[test]
+  fn how_many_more_rows_there_are_stands_under_the_names() {
+    assert_eq!(drawn(&json!(["t", {"most": 2}, [["› one\n  two\n  three", ""]]]), 20, 2).1, ["› one", "  … 2 more rows"]);
   }
 
   /// Words on a ground that broke over two rows painted the blank at the end of the first one too.

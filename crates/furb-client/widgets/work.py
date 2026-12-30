@@ -698,8 +698,6 @@ def commanded(below, a):
   else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE) if said else None
   return column("", plate(column(head, *body), "fill", **edge), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
 
-# What the second button offers on a thing: its name first, then each act.
-
 def adds(said): one("Input").type("type", said)
 def copies(said, what="it"): return (f"copy {what}", lambda: copy(said() if callable(said) else said))
 def of_file(path): return [("open it", lambda: do("open", path)), copies(path, "its path"), ("add it to my message", lambda: adds(f'@"{path}" ' if " " in path else f"@{path} "))]

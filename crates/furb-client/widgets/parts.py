@@ -74,7 +74,7 @@ def beside_part():
   """The side of an app, whole. A bar is shares, each with its ink."""
   (used, most), all_, own = filled(), [(name, n, KINDS.get(name, ["dim"])[0]) for name, n in filling()[1].items()], known_now().get("by")
   made, on, those = {"work": show("work", 60)}, "orders /usage", [a for a in me.accounts if a.get("limits")]
-  if those: made["accounts"] = column(text(("Accounts", "bold"), on=on), *[x for a in those for x in (text((a["name"], "" if own in (None, a["name"]) else "dim"), on=on), *[y for name, share, until in a["limits"] if share for y in (text((name, "dim"), (f"  resets {clock(until)}" if until else "", "faint"), right=(f"{share:.0%}", full(share) or "dim"), cut=True, on=on), ["bar", {}, [[full(share) or "dim", share]]])])])
+  if those: made["accounts"] = column(text(("Accounts", "bold"), on=on), *[x for a in those for x in (text((a["name"], "" if own in (None, a["name"]) else "dim"), on=on), *[y for name, share, ends in a["limits"] if share for y in (text((name, "dim"), (f"  resets {clock(ends)}" if ends else "", "faint"), right=(f"{share:.0%}", full(share) or "dim"), cut=True, on=on), ["bar", {}, [[full(share) or "dim", share]]])])])
   if used or view.talk.log: made["context"] = column(text(("Context", "bold"), right=(f"{used / most:.0%} of {size(most)}" if used and most else size(used) if used else "fills with the first reply", "dim")), *[["bar", {}, [[ink, n / max(used, most)] for _, n, ink in all_]]] * bool(used and most), *[kind_line(name, False, f"kind {name}", (size(n), "dim"), lead=icon("swatch", ink)) for name, n, ink in all_ if used], *[costs(60), text(("Read all of it", "accent"), on="orders /context")] * bool(used))
   yield "beside", {"rows": nodes(made.get(n) for n in show("frame").get("beside", [])), "work": made["work"], "used": used, "of": most}
 def card_part():
@@ -114,12 +114,11 @@ def views_part():
       yield f"rows {v.name}", [] if v.alone else [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, lit_(["t", {}, left_])[2], right_, i.said if isinstance(i.said, str) else "", i.app] for i in those for left_, right_ in [two_sides(i.left, i.right)]]
     elif those := v.sections():
       head_ = v.head()
-      said |= {"head": head_[2] if head_ and head_[0] == "t" and type(v).head is not Page.head else [], "sections": [key_ for key_, *_ in those]}
+      said |= {"head": head_[2] if head_ and head_[0] == "t" and type(v).head is not Page.head else [], "sections": [s[0] for s in those]}
       yield from ((f"section {v.name} {key_}", [top_, nodes(rows)]) for key_, top_, rows in those)
     else: said["body"] = nodes([v.draw()]); said["place"] *= bool(said["body"])
     yield f"view {v.name}", said
 def as_name(name, what, *_):
-  """A name, its press, how it stands here, and its folder or what it is."""
   sort = SORTS.get(what.partition(" ")[0], "")
   folder_, _, last = name.rstrip("/").rpartition("/") if sort in ("file", "folder") else (phrase(what), "", name)
   return [name, f"take {name}" + f" {what}" * (what[:11] == "session of "), pieces([icon(sort) if sort else ("", "")] + [("/", "")] * (word()[0] == "/") + lettered(last, basename(word()[1]), "")), folder_]

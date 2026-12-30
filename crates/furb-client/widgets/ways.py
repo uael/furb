@@ -56,7 +56,6 @@ def lit_row(key_, node):
   if key_ != leapt.key or not before(leapt.until): return node
   return leapt.on and lit_first(node, lambda how, _: how.get("on") == leapt.on) or lit_first(node, lambda _, said: letters(said).strip()) or node
 def lit_first(node, fits):
-  """A node with its first paragraph that fits lit, or None."""
   match node:
     case ["t", how, said] if fits(how, said): return ["t", {**how, "fill": "mark"}, said]
     case ["b", how, inside] if made_ := lit_first(inside, fits): return ["b", how, made_]

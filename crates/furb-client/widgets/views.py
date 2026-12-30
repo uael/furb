@@ -50,7 +50,7 @@ def _(key_):
     ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
 def top_of(s): return str(s.get("top") or s["folder"])
 def every_session():
-  those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
+  those = {s["id"]: chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
 def top_words(top, look_): return [(basename(top) or "/", look_), (f"  {homed(top)}", "faint")]
@@ -89,7 +89,7 @@ class Sessions(Sheet):
     return doing(s) or ("" if any(w in first_.lower() for w in re.findall(r"\w{4,}", name.lower())) else name and first_ or last_of(s))
   def told(self, s):
     first_ = " ".join(s.get("first", "").split())
-    more_ = [w for w in dict.fromkeys((first_, last_of(s))) if w and w not in (" ".join(self.words(s).split()), first_ * (not s.get("name")))]
+    more_ = [w for w in {first_: 0, last_of(s): 0} if w and w not in (" ".join(self.words(s).split()), first_ * (not s.get("name")))]
     return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens" * bool(s.get("used")) + f"   ${s.get('cost') or 0:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
@@ -124,7 +124,7 @@ class Projects(Sheet):
     row_ = lambda top, says, **o: item(top, top_words(top, "bold" if top == me.folder else ""), (says, "faint"), [("enter", "start there", lambda: begins_in(top))], **o)
     made = [row_(top, f"{many(len(ends), 'session')}  {clock(max(ends))}") for top, ends in sorted(tops.items(), key=lambda t: -max(t[1]))]
     near_ = "" if self.sought[:1] in "/~." else rooted().rpartition("/")[0] + "/"  # a name means a folder beside this one
-    typed_ = [path[:-1].replace("~", me.home, 1) for path in given("paths", word=near_ + self.sought, folders=True) or []] if self.sought else []
+    typed_ = [path[:-1].replace("~", me.home, 1) for path in self.sought and given("paths", word=near_ + self.sought, folders=True) or []]
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
 @draws("place")
 def _(below, room_):
@@ -249,7 +249,6 @@ class Model(Finds):
       made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
     return made + ways_ * (not self.sought.strip())
   def in_app(self, m):
-    """Its row in an app: its effort is a menu, what makes it ready a button."""
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m))
     ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each + " effort", "", f"model {m['name']} {each * (each != 'default')}"] for each in levels_of(m)], "picked": self.shown(m) + " effort"} if m["efforts"] else {}
     return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == self.now[0]), "accent")], "", self.does(m), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
@@ -446,7 +445,7 @@ class Palette(Finds):
     for each in those:
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
       sign_ = 2 * bool(each.sign)
-      wide = (44 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with none its value has it all
+      wide = (43 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with none its value has it all
       now_ = short(each.now, max(6, wide - len(each.name) - 2))
       name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
       slash_ = each.slash.ljust(slashes)
@@ -497,7 +496,7 @@ def _(name, x, y):
   sort, _, rest_ = name.removeprefix("tell ").partition(" ")
   m = one("Menu")
   if m.stands(): m.ends()
-  those = [pair for kit_, f, _ in doors.get(("menu", sort), []) for got in [guarded(kit_, f"the menu of {sort}", f, rest_)] if got and got is not FAILED for pair in got]
+  those = [(what, act and as_kit(kit_, act)) for kit_, f, _ in doors.get(("menu", sort), []) for got in [guarded(kit_, f"the menu of {sort}", f, rest_)] if got and got is not FAILED for what, act in got]
   i = sort == "sheet" and isinstance(v := holder(), Sheet) and next((i for i in v.rows() if i.name == rest_), None)
   if i: v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
   titled_ = called(s) if sort in ("goes", "near", "sheet") and (s := session_of(rest_)) else short(letters(i.left).strip().partition("  ")[0], 40) if i else ""

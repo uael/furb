@@ -14,7 +14,7 @@ use hand::Hand;
 use link::Link;
 use rustix::{event::{PollFd, PollFlags, Timespec, poll}, fs::fsync, io::Errno, process::{Pid, WaitOptions, wait, waitpid}};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json, value::RawValue};
+use serde_json::{Map, Value, json, value::RawValue};
 use sha2::{Digest as _, Sha256};
 use std::{env, ffi::OsStr, fs::{self, File}, io::{ErrorKind, Write as _}, iter, mem, os::unix::process::CommandExt as _, path::{Path, PathBuf}, process::{self, Command}, sync::mpsc::{self, RecvTimeoutError}, thread, time::{Duration, Instant, SystemTime}};
 
@@ -95,8 +95,8 @@ struct Window<'a> {
   cuts: u32,
   faults: u32,
   failed: f64,
-  /// The kits in whose code a step was cut: each goes off alone.
-  off: Vec<String>,
+  /// The kits in whose code a step was cut. Each is off alone with the code beside it, as the widgets say, and with null until they do.
+  off: Map<String, Value>,
   /// The line that keeps what he writes and where he stands, for the next sandbox, until the daemon has it.
   kept: String,
   /// When what moves by itself is drawn next, and the seconds between two pictures, as the widgets say them.
@@ -192,7 +192,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     work.join().unwrap_or_else(|_| Err(Fault("the interpreter of the window did not begin".to_owned())))
   })?;
   let mut window = Window {
-    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, clock: None, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, off: Vec::new(), kept: String::new(),
+    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, clock: None, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, off: Map::new(), kept: String::new(),
     picture: 0.0, pace: 0.1, wrong: String::new(), goes: Goes::On,
   };
   window.begin()?;
@@ -223,7 +223,7 @@ impl Window<'_> {
     let (mut waits, torn) = self.waited(&id);
     waits.extend(serde_json::from_str::<Option<Value>>(&mem::take(&mut self.kept)).ok().flatten());
     // When it is no kit, the second fault in a row takes all of them off for a while.
-    let bare = if self.faults > 1 { CALM } else { 0.0 };
+    let bare = if self.faults > 1 && now() - self.failed < CALM { CALM } else { 0.0 };
     self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0).map(|(touched, _)| touched)})))?;
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
@@ -390,7 +390,7 @@ impl Window<'_> {
   /// kit in whose code it ended goes off alone, and what he typed then is heard again.
   fn fails(&mut self, why: &str, events: &mut Events) -> Result<()> {
     let mut typed: Vec<Value> = serde_json::from_slice(&mem::take(&mut events.0)).unwrap_or_default();
-    let kit = self.runs().filter(|kit| !self.off.contains(kit));
+    let kit = self.runs().filter(|kit| self.off.get(kit) != Some(&Value::Null));
     typed.retain(|one| kit.is_some() && matches!(one[0].as_str(), Some("type" | "paste")));
     self.cuts += 1;
     if kit.is_none() {
@@ -407,7 +407,7 @@ impl Window<'_> {
     self.sandbox = fresh(&self.here.place.cache, &self.interpreter, &self.texts)?;
     self.link.anew();
     let alone = kit.is_some();
-    self.off.extend(kit);
+    self.off.extend(kit.map(|kit| (kit, Value::Null)));
     self.begin()?;
     typed.iter().try_for_each(|one| self.next.add(one))?;
     if alone { Ok(()) } else { self.next.add(&("note", format!("the window failed and began again: {last}"))) }
@@ -426,6 +426,7 @@ impl Window<'_> {
       "send" => self.link.give(one),
       "waits" => self.keeps(one)?,
       "keeps" => one.clone_into(&mut self.kept),
+      "off" => self.off = serde_json::from_str(one)?,
       "session" => text()?.clone_into(&mut self.session),
       "pace" => self.pace = serde_json::from_str(one)?,
       "theme" => self.painter.dress(Tree::of(one, arena)?),
@@ -469,7 +470,7 @@ impl Window<'_> {
         self.next.add(&("edited", said.trim_end_matches('\n')))?;
         fs::remove_file(&path).map_err(Fault::at(&path))
       }
-      Err(why) => self.next.add(&("note", format!("{why}, so your message is as it was. What you saved there stands in {}", path.display()))),
+      Err(why) => self.next.add(&("note", format!("{why}, so your message is as it was. What you saved stands in {}", path.display()))),
     }
   }
 }
