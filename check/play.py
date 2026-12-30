@@ -489,6 +489,7 @@ def play(story, kills=0, tell=lambda line: None, kits=()):
       world.raises()
   except (Red, SystemExit, OSError, subprocess.TimeoutExpired, AttributeError, IndexError) as fault:
     shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens
+    shown = re.sub(r"(?m)^(.+)(\n\1$)+", r"\1 (again and again)", shown)
     faults = (world.home / "faults").read_text()[-600:] if (world.home / "faults").exists() else ""
     return f"at `{line}`: {fault}", "\n".join([shown[-4000:], faults, *world.told, *world.logs()])
   finally: world.end()
