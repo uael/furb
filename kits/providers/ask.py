@@ -19,7 +19,7 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-PROSE = re.compile(r"""(?!KEY|[a-z_]\w* (?:if|in|and|or|not)\b|[\w, .*[\]"']+=)[\w`][\w'`]*,? [\w'`](?:.*[.:!?`](?:#.*)?\s*$|.*?[.:!?`](?=KEY|\w+ ?=|[\w.]+\())""".replace("KEY", r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])))
+PROSE = re.compile(r"""(?!KEY|[a-z_]\w* (?:if|in|and|or|not)\b|[\w, .*[\]"']+=)[\w`][\w'`.-]*(?:,? [\w`](?:.*[.:!?`]\s*$|.*?[.:!?`](?=#|KEY|\w+ ?=|[\w.]+\())| (?!KEY)[\w`].*\s)""".replace("KEY", r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])))
 
 
 MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, and what furb tells of it
@@ -379,7 +379,7 @@ def wait(why, until, sooner, **more):
   """Say it, then wait by the clock of the wall, which goes on while the machine sleeps."""
   tells(why, until, **more)
   while not sooner():
-    if not os.path.exists("ask.json"): sys.exit()  # nobody reads this any more
+    if not os.path.exists("ask.json"): sys.exit()  # nobody reads it now
     time.sleep(0.5)
 
 
