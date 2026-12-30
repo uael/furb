@@ -76,7 +76,7 @@ fn ends(program: &mut Command, stdin: &str, most: Duration) -> Result<Option<Str
     }
   };
   // A process that it left behind can hold its output open for ever.
-  let text = |stream: Option<Receiver<String>>| stream.and_then(|stream| stream.recv_timeout(Duration::from_secs(1)).ok()).unwrap_or_default();
+  let text = |stream: Option<Receiver<String>>| stream.and_then(|one| one.recv_timeout(Duration::from_secs(1)).ok()).unwrap_or_default();
   if end.success() { Ok(Some(text(out))) } else { Err(Fault(reason(&text(err)))) }
 }
 

@@ -1139,7 +1139,7 @@ impl Core {
 
   /// What somebody may do in a project, and with an empty one in all of them.
   fn right(&self, who: &str, project: &str) -> Option<May> {
-    let own = || self.people.iter().filter(|(name, of, _)| name == who && (of.is_empty() || of == project)).filter_map(|(.., may)| *may).max();
+    let own = || self.people.iter().filter_map(|(name, of, may)| (name == who && (of.is_empty() || of == project)).then_some(*may)?).max();
     if who == self.hello.you { Some(May::Command) } else { own() }
   }
 

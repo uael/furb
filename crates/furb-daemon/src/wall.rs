@@ -34,18 +34,16 @@ impl Site {
       // A program writes a file by another one beside it, whose name begins with that of the first.
       format!("{}{}", place.display(), if place.is_file() { "*" } else { "" })
     };
-    let begun = real(top(&info.folder));
     let mut all: Vec<String> = [own.join("tmp"), own.join("kits"), private.clone(), project.join(".git")].iter().map(|one| real(one).display().to_string()).collect();
     all.extend(["/dev", "/tmp", "/var/tmp", "/var/folders"].iter().filter(|one| !at.home.starts_with(real(Path::new(one)))).chain(&places).map(|one| holds(one)));
-    all.extend(Some(begun).filter(|one| !at.home.starts_with(one) && !real(&at.kept).starts_with(one)).map(|one| one.display().to_string()));
+    all.extend(Some(real(top(&info.folder))).filter(|one| !at.home.starts_with(one) && !real(&at.kept).starts_with(one)).map(|one| one.display().to_string()));
     let programs = programs.into_iter().filter_map(finds).chain(self.program()).filter_map(|one| fs::canonicalize(one).ok()).collect();
     Lets { all: his || places.contains(&"/"), places: all, says: [self.home.0.join("furb.toml"), private.join("furb.toml")].map(|one| real(&one)), programs, home: at.home }
   }
 
   fn outside(&self, info: &Info) -> Vec<Value> {
     let counts = self.counts(info);
-    let one = counts.joined.fill(counts.known).into_iter().find(|one| one.key == "outside");
-    one.and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
+    counts.joined.fill(counts.known).iter().find(|one| one.key == "outside").and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
   }
 
   /// What goes before a command so that it changes only what it may: nothing where no wall stands, as on Linux and in another wall, or
@@ -85,15 +83,22 @@ impl Site {
   }
 }
 
-/// Whether a command, behind `#` lines, only begins a program of a kit: with plain words, others in single quotes, and a text for fd 3.
+/// Whether a command, behind `#` lines, only begins a program of a kit, with words that are plain or in quotes and a text for fd 3.
 /// It has no wall and finds that as `FURB_WALL`, since none begins in another: a kit that holds more puts up one with both.
 pub(crate) fn brought(command: &str, kits: &Path) -> bool {
-  let begins = format!("exec python3 -B {}/", kits.display());
-  let Some(line) = command.lines().find(|line| !line.starts_with('#')).and_then(|line| line.strip_prefix(&begins)) else { return false };
-  let (path, parts) = (line.split(' ').next().unwrap_or(line), line.split('\'').collect::<Vec<_>>());
-  let bare: String = parts.iter().step_by(2).copied().collect();
-  let plain = bare.strip_suffix(" 3<<").unwrap_or(&bare).chars().all(|one| one.is_alphanumeric() || " _-./:=@%+,".contains(one));
-  plain && parts.len() % 2 == 1 && !path.contains('\'') && !path.contains("..")
+  let (mut words, mut quote) = (String::new(), ' ');
+  for one in command.lines().find(|line| !line.starts_with('#')).unwrap_or_default().replace(" 3<<'", " '").chars() {
+    match (quote, one) {
+      (' ', ' ') => words.push('\n'),
+      (' ', '\'' | '"') => quote = one,
+      _ if one == quote => quote = ' ',
+      ('"', '$' | '`' | '\\') => return false,
+      (' ', _) if !one.is_alphanumeric() && !"_-./:=@%+,".contains(one) => return false,
+      _ => words.push(one),
+    }
+  }
+  let (begin, rest) = words.split_once(&format!("\n{}/", kits.display())).unwrap_or_default();
+  quote == ' ' && ["exec\npython3\n-B", "exec\nuv\nrun\n-q\n--script"].contains(&begin) && !rest.lines().take(1).any(|path| path.contains(".."))
 }
 
 /// How an agent gets a yes for one place or program.
@@ -154,8 +159,7 @@ impl Lets {
     if held.is_empty() && (!seems || !said.is_empty()) {
       return None;
     }
-    let whole = if held.is_empty() { lists } else { held.iter().all(|one| one.ends_with(" ~")) };
-    let named = if held.is_empty() { "may have held something of this back".to_owned() } else { format!("held at least this back: {}", held.join(", ")) };
+    let (whole, named) = if held.is_empty() { (lists, "may have held something of this back".to_owned()) } else { (held.iter().all(|one| one.ends_with(" ~")), format!("held at least this back: {}", held.join(", "))) };
     let helps = if whole || self.all { "No command lists the home folder itself, so that none can empty it. `ls -A ~` does: go on with the folders in it that you need".to_owned() } else { format!("A command writes only into its project, $TMPDIR and what the setting `outside` names. {}", asks("~/notes")) };
     Some(format!("[furb {named}. {helps}]"))
   }
@@ -193,10 +197,10 @@ mod tests {
     for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
       assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
     }
-    let begins = |one: &str| brought(&format!("# a\nexec python3 -B /k/{one}\nrm c\nE"), Path::new("/k"));
-    assert!(["a/b.py -x 1", "a/b.py '[\"$(c)\"]' 3<<'E'"].into_iter().all(begins) && !brought("rm c\nexec python3 -B /k/a.py", Path::new("/k")));
-    for more in ["../b.py", "'..'/b.py", "a.py $(c)", "a.py 3<c", "a.py 3<<E", "a.py 'c"] {
-      assert!(!begins(more), "{more}");
+    let begins = |one: &str| brought(one, Path::new("/k k"));
+    assert!(begins("exec uv run -q --script \"/k k/b.py\"") && begins("# a\nexec python3 -B '/k k/b.py' '[\"$(c)\"]' 3<<'E'\nc\nE") && !begins("exec rm '/k k/b'"));
+    for more in ["../b.py'", "b.py' \"$(c)\"", "b.py' 3<<E", "b.py"] {
+      assert!(!begins(&format!("exec python3 -B '/k k/{more}")), "{more}");
     }
     let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
     let meets = "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"HOME\"] + \".s\")'";
