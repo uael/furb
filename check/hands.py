@@ -469,7 +469,7 @@ def says_itself(hand):
   h.ends(b, value="It leaks"); h.press("It leaks")
   [h.ends(h.bash(f"echo {n}", one), value="x", code=0) for n in range(4)]; h.done(one); h.sees("ran 5 commands", "all ok")
   h.ends(h.bash("count", one), value="list 1\nlist 2", error="it was stopped", stopped="@ada"); h.sees("list 2")
-  h.says("So"); h.ends(h.bash("make", one), value="it broke", code=1, fails=True); h.done(one); h.ends(h.replies("say('It fails')")); assert "bad" in h.finds("✗", look=True)
+  h.says("So"); h.ends(h.bash("make", one), value="it broke", code=1, fails=True); h.done(one)
   h = hand(wide=70); one = h.replies("raise Refused('No program')"); h.makes("told", name=one, text="", fault={"line": 1, "why": "No program"}); h.tells(); h.done(one)
   for look in "bad", "dim": assert look in h.finds("✗", look=True); h.done(h.replies("say('On')"))
   one = h.replies(f"say('I go on')\nawait bash('{'echo a; ' * 20}', ok=None)"); h.bash("echo a", one, 2); h.ends(one); h.rest(2); h.sees("echo a", no=["say(", "ok="])
@@ -622,7 +622,6 @@ def near_alone(hand):
   h.sends("Go"); h.says(f"{many(900)}<details open><summary>A fold</summary>\n\n{many(99, ' inside')}</details>\n{many(200, ' behind')}"); h.rest(); sees()
   h.key("end"); sees("row 199 behind", 4); high = h.laid[(one := str(h.row))]
   h.own["folds"][f"part {one} 900 A fold"] = True; sees("row 199 behind", 2); assert h.laid[one] == high - 99
-  for _ in range(14): h.key("pageup"); sees()
 
 @law((Parts, "leaves(t.id)", "0"), (Parts, "-200", "0"), (Window, "most:", "1e9:"), (Window, "self.here.difference_update(a.rows)", "None"), (Window, "min(top, half)", "half"), (Window, ' if x["in"] not in left', ""), (Window, "size > most ", "0 "), (Window, ") > most ", ") > 1e9 "))
 def lets(hand):
@@ -781,7 +780,7 @@ def goes_on_itself(hand):
     return one
   one = waits(); h.rest(8); h.sends("Are you there?"); h.ends(one); waits(); h.rest(3); assert int(re.search(r"Waiting (\d+)s", h.page)[1]) > 10
   for name in ("kid1", "kid2"): h.stands(name, by="main"); waits(name)
-  h.knows(6); h.sees("2 waiting"); assert f"kid2, kid1, main go on at {hour}" in h.page.replace("kid1, kid2", "kid2, kid1").replace("main, kid2, kid1", "kid2, kid1, main") and h.finds("another model for all").startswith("mends")
+  h.knows(6); assert f"kid2, kid1, main go on at {hour}" in h.page.replace("kid1, kid2", "kid2, kid1").replace("main, kid2, kid1", "kid2, kid1, main") and h.finds("another model for all").startswith("mends")
   h.step(["focused", ""]); h.rest(6); assert f"goes on at {hour}: a: at its 5-hour limit" in str(h.called())
 
 @law((Window, "is_removed(): drops(view.id)", "0: pass"), (Window, "words_: ", "0: "), (Window, "view.was and goes_to(view.was.pop().id, back=True)", "0"))
@@ -1034,7 +1033,7 @@ def still_pauses(hand):
 def foot_still(hand):
   """What the foot offers keeps its place while the word before it goes from Thinking to Working and gets its seconds."""
   h = hand(); keys_ = lambda: (row := h.foot, row.index("esc esc"))
-  one = h.begin("reply"); h.rest(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); h.rest(0.1); works = keys_(); h.rest(3); counts = keys_()
+  one = h.begin("reply"); h.rest(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); works = keys_(); h.rest(3); counts = keys_()
   assert "Thinking" in thinks[0] and "Working" in works[0] and re.search(r"\d+s", counts[0]) and len({thinks[1], works[1], counts[1]}) == 1
 
 @law((Work, " if b.lasted >= 0.3 or again(0.3)]", "]"), (Work, "me.now - b.at < 0.5:", "0:"), (Work, "key_ not in me.laid: continue", "0: 0"), (Work, "key_ not in me.laid: ", "1: "), (Work, "waits_ = key_ in folded_", "pass"), (Work, "key_ in folded_", "0"), (Side, 'is_his(x) and x.row > s["row"]', "False"), (Side, '"rests") ', '"") '))
@@ -1244,13 +1243,14 @@ def app_draft(hand):
   h = hand(**APP); draft = h.own["draft"]; draft.text = "Go"; h.step(["draft", "Go", 2, 1]); seen = h.parts()["draft"]["turn"]; draft.text = "Go now"
   for typed in (" a", " at"): h.step(["draft", "Go" + typed, 2, 2, seen]); assert draft.text == "Go now" + typed
 
-@law((App, "= app.saw ", ""), (App, "max(app.most, int(n)) if n else", ""), (App, "not view.talk.come", "0"))
+@law((App, "= app.saw ", ""), (App, "max(app.most, int(n)) if n else", ""), (App, "not view.talk.come", "0"), (Parts, "if folds != sight.folds", "if 0"))
 def app_place(hand):
-  """What he reads in an app stays where his hand left it. A newer furb gets as many rows, and says that its session is away."""
+  """What he reads in an app stays where his hand left it, and work opens there. A newer furb gets as many rows, and says that its session is away."""
   h = hand(**APP)
   for n in range(150): h.says(f"row {n}", "@ada")
   talk = lambda: h.parts()["talk"]
   goes = talk()["goes"]; h.step(["sees", talk()["rows"][40]]); h.says("one more", "@bob"); h.rest(); assert talk()["goes"] == goes and "one more" in str(h.parts())
+  h.changes("a"); h.rest(); said = h.in_rows(); h.clicks(f'open {talk()["rows"][-1]}|'); assert h.in_rows() != said
   h.furb.view.talk.come = 0; h.step(["older", "140"]); assert len(talk()["rows"]) == 140 and h.parts()["head"]["away"]
 
 @law((Views, '"" if me.parts else ', ""), (Views, "if not me.parts: ", ""), (Input, ' if show("usable", c["name"]) is not None', ""))

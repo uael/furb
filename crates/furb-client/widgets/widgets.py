@@ -246,6 +246,7 @@ def afar(node, name, low, high, parts):
   return [kind, how, made[::-1]]
 
 def rows_now():
+  if folds != sight.folds: sight.folds = {**folds}; sight.drawn.clear()  # what he opens shows at once, and also while the link is cut
   new = unsent()
   return [*page(), *new], [*page_keys(), *map(key_of, new)]
 @draws("room")
@@ -256,7 +257,6 @@ def room(below):
   if not rows and t.come and not fresh(): older()
   if not rows and (halts() or fresh()): return middle("" if halts() else show("welcome"))
   if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
-  if folds != sight.folds: sight.folds = {**folds}; sight.drawn.clear()  # what he opens shows at once, and also while the link is cut
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
