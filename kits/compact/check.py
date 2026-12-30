@@ -63,15 +63,20 @@ def heavy(w):
   assert "price = 4\nbig: str  # 1200000 long" in w.past("first") and re.search(r"pop\(\) shows each: \[\('big \(a def uses it\)', 1\d+\), \('\w+', ", w.past("past")), w.past("past")
 
 def keeps(w):
-  """A part that it names stays word for word, what a person said must stay is in the question, and a kit that fails there is told"""
+  """A part that it names stays word for word, the words of an agent by their name too, what a person said must stay is in the question, and a kit that fails there is told"""
   w.step("set", "load('bad', 'def BEFORE(): return 1/0')")
+  w.go("@Go on")
+  part = w.name()
+  w.say("Take the red one", "judge")
+  part += " " + w.name()
+  w.go("print('heard')")
   w.go("print('all', 'here')")
-  part = [who for who, text in w.heap.furb.history if "all here" in text][-1]
+  part += " " + [who for who, text in w.heap.furb.history if "all here" in text][-1]
   w.go("/compact('the color')")
   assert "This must stay: the color" in w.past("ask") and "ZeroDivisionError" in w.past("kit bad")
   w.go("/compact('the size')")
   chosen(w, part)
-  assert "all here" in w.past() and "Said after that: the size" in w.past() and "no room" not in w.past()
+  assert "all here" in w.past() and "Take the red one" in w.past("judge") and "Said after that: the size" in w.past() and "no room" not in w.past()
 
 def lost(w):
   """A part that it names and that found no room is named in what stands for the past"""
@@ -189,7 +194,7 @@ prove("kits/compact", {
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [(" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", *asks)]', "]"), ('"first", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
   heavy: [("> 1000000", "> 10000000"), ("(k in used)", "0")],
-  keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
+  keeps: [("stay.append(name)", "pass"), ("== (name,)", "== name"), ('who[0] != "@" and _name', "_name"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1"), ("> 9: t", "> 99: t")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n")],
