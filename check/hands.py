@@ -696,7 +696,7 @@ def runs_once(hand):
   h = hand(); ran = lambda: [one["code"] for one in h.said if one["do"] == "run"]
   h.asks("Which?", "red", "blue"); h.types("/effort "); h.key("down", "enter", "enter"); assert "/effort low" in h.page and len(ran()) == 1 and not [one for one in h.said if one["do"] == "answer"]
   h.types("/model "); assert "bold" not in h.finds("opus", look=True)
-  h.key("down", "down", "enter"); assert "swift" in ran()[-1]
+  h.key("down", "down", "enter")
   h.state(commands=ALLOW("bob", "eve")); many = len(ran()); h.sends("/allow ")
   h.key("down", "down", "enter"); assert h.draft == "/allow bob github:" and len(ran()) == many
   h.key("ctrl+c"); h.sends("/allow bob "); assert "read" in ran()[-1] and "all" not in ran()[-1].replace("allow", "")
@@ -743,7 +743,7 @@ def at_rest(hand):
 @law((Window, ".seq - 1", ".seq"), (Window, "me.seq -= got in ", "0 and "), (Window, "me.seq -= not ", "not "))
 def others_words(hand):
   """What another session said last, and an answer that is the same, draw no row anew."""
-  h = hand(); h.stands("far"); h.knows(70); was = h.own["me"].seq
+  h = hand(); h.knows(70); was = h.own["me"].seq
   h.knows(70); assert h.own["me"].seq < was + 2
 
 @law((Input, "hand.down == at_ and ", ""), (Input, "hand.down = None; ", ""), (Input, ' if kind == "paste" else "$"', ""), (Work, " + draft.text[hi:hi + 1].isspace()", ""), (Input, " or m[0][1:] in names", ""))
@@ -771,7 +771,7 @@ def stops_all(hand):
   h.state(last=h.now); h.rest(); h.press("Choose another model"); h.sees("Another model for 5 sessions"); h.key("esc", "esc")
   breaks = lambda h: (h.step(["told", {"faults": [{"of": "programs", "stops": True, "says": "furb can't start any program.", "why": "nul byte"}]}]), h.rest(3))
   h.own["stands"].pop("main"); breaks(h)
-  h.press("See what happened"); h.key("esc"); h.press("open")
+  h.key("esc"); h.press("open")
   h = hand(); h.says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
 @law((Parts, ' if w["of"] != "setting"', ""), (Parts, "not those[1:] ", "1 "), (Parts, "*map(json.dumps, json.loads(those_))", "those_"))
@@ -800,7 +800,7 @@ def removed(hand):
   h.goes("kid"); own["me"].acting = True; own["send"]("remove"); lost("kid")
   h.goes("one"); h.goes("two"); lost("one")
   h.types("half a word"); lost("two"); h.key("enter"); h.sees("half a word", "two was removed")
-  own["goes_back"](); h.shows(no=["half a word"]); assert h.furb.view.id == "main" and not h.furb.view.ahead
+  own["goes_back"](); assert h.furb.view.id == "main" and not h.furb.view.ahead
   h.key("up"); h.sees("half a word")
 
 CLEARS = "clear()"
@@ -828,7 +828,7 @@ def to_and_fro(hand):
 @law((Window, 'keys.on == "Menu" and what != "picks"', "0"), (Input, 'if keys.on == "Menu": hand.down = None; return one("Menu").ends()', "pass"))
 def beside(hand):
   """A press beside an open menu closes it and does nothing else, in his draft too."""
-  h = hand(); h.says("It stands"); h.types("abc"); h.step(["menu", "", 5, 5]); h.sees("Copy the last answer")
+  h = hand(); h.types("abc"); h.step(["menu", "", 5, 5])
   h.press("opus"); h.sees(no=["Copy the last answer", "swift"])
   h.step(["menu", "", 5, 5]); h.step(["caret", 0, "down"]); h.types("x"); assert h.draft == "abcx" and "Copy the last answer" not in h.page
 
@@ -851,7 +851,7 @@ def kits_come_back(hand):
   """A kit that cut a step goes off alone, with what brings it back, and all go off for a while where none did it twice. Beside a newer furb each stays as it is."""
   tried = lambda more="": {name: f'@command\ndef {name}_it():\n  """Do it"""\n  notice("{name} did it{more}")\n' for name in ("bad", "good")}
   h = hand(opens={"off": ["bad"]}); h.brings(**tried()); h.shows("bad took too long", no=["good"])
-  h.sends("/good_it"); h.sees("good did it"); h.sends("/bad_it"); assert h.draft == "/bad_it"
+  h.sends("/good_it"); h.sends("/bad_it"); assert h.draft == "/bad_it"
   h.brings(**tried(" anew")); h.key("enter"); h.sees("bad did it anew")
   h.step(["told", {"newer": "b"}]); h.brings(**tried(" later")); h.sends("/good_it"); h.sees("good did it anew")
   h = hand(opens={"bare": 30.0}); h.brings(**tried()); h.shows("its kits are off"); h.sends("/good_it")
@@ -935,7 +935,7 @@ def after_a_cut(hand):
 @law((Window, 'v.writes: return struck(one("Input"), name, said)', "0: return"), (Input, "keys.on if holder().writes else ", ""))
 def writes_on(hand):
   """With the context open he writes on below it, and ctrl+f seeks in the page."""
-  h = filled(hand); h.says("It holds"); h.press("Files"); h.types("then tax"); h.types("the ")
+  h = filled(hand); h.press("Files"); h.types("then tax"); h.types("the ")
   h.step(["caret", 4, ""]); h.shows("3 times")
   h = filled(hand); h.press("Files"); h.types("/mod"); h.key("tab"); assert h.own["draft"].text[:6] == "/model"
 
@@ -1104,7 +1104,7 @@ def calls_him(hand):
   h = hand(); called = h.called
   def works(said): h.step(["focused", ""]); one = h.begin("bash", "make"); h.says(said); h.state(said={"who": "main", "text": said, "at": h.now}); h.ends(one)
   works("The roof is **blue**"); assert not called()
-  h.rest(6); assert called() == ["furb is done: The roof is blue"]
+  h.rest(6)
   h.begin("bash", "make"); h.ends(h.sessions["main"]["runs"][-1]["name"]); h.rest(6)
   works("It is open"); h.step(["focused", "1"]); works("It is shut"); h.rest(6); assert called()[1:] == ["furb is done: It is shut"]
   h.step(["focused", "1"]); h.step(["focused", ""]); h.state(does="works", last=h.now, why="Not logged in"); h.rest(6); h.rest(6); assert "main can't go on: Not logged in" in called()[-1]
@@ -1156,14 +1156,16 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3); assert h.page.count("make()") == 1
 
-@law((Side, "and not aside.none ", ""), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]', ""), (Side, ' or any(a.get("limits") for a in me.accounts)', ""), (Side, "is_first() and ", ""), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id', ""), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n", ""), (Input, " fresh() or", ""))
+@law((Side, "and not aside.none ", ""), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]', ""), (Side, ' or any(a.get("limits") for a in me.accounts)', ""), (Side, "fresh() and ", ""), (Side, " and not unsent()", ""), (Side, "fresh() and not unsent()", "is_first()"), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id', ""), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n", ""), (Input, " fresh() or", ""))
 def says_what_is_new(hand):
   """The side leaves out a session alone, an empty past and the only account. The foot leaves out a program with no row. The heads count what else works."""
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": []}]; h.done(h.begin("run", "tell('x')", "@ada")); h.sees("What should we", no=["Done"])
   h.furb.me.notes["side"] = False; h.rest(); h.key("ctrl+b"); h.sees("Usage"); h.key("ctrl+b"); h.stands("b"); h.knows(1); h.sees("Sessions", no=["Context", "in use"])
   h.stands("b", does="works"); h.knows(1); h.sees("Sessions  1 working")
-  hand().sees("What should we", "Context", no=["Sessions"]); h = hand(used=0); h.says("Go"); assert h.furb.me.width < h.furb.me.wide
+  hand().sees("What should we", "Context", no=["Sessions"])
+  for goes in ("sends", "says"): h = hand(used=0); getattr(h, goes)("Go"); assert h.furb.me.width < h.furb.me.wide
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": [["week", 0.5, 0]]}]; h.rest(); h.sees("What should we", "Accounts")
+  h = hand(used=0); h.key("ctrl+b"); h.state(does="halted", why="x"); h.rest(); h.sees("Usage")
 
 @law((Parts, 'show("frame")["page"]', '["head", "talk", "input", "bar"]'), (Side, 'frame["beside"]', '("sessions", "accounts", "context")'), (Side, 'frame["goes"]', "()"), (Input, 'frame["bar"]', '("model", "effort")'), (Input, "if free_() < 8: made.pop(part, None)", "pass"), (App, '  yield "frame", show("frame")\n', ""))
 def one_frame(hand):

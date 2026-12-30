@@ -328,7 +328,7 @@ def _(below):
   aside.none = False
   if (inner := breadth() - 4) < 0: return None
   those, frame, made = others(filter(awake, stands.values())), show("frame"), {"work": show("work", inner), "accounts": show("accounts", inner), "context": show("filling", inner)}
-  aside.none = is_first() and not (those or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
+  aside.none = fresh() and not unsent() and not (those or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
   left_ = lambda: me.height - sum(tall(x, inner) for x in made.values() if x)
   for name in frame["goes"]:
     if left_() < 9: made.pop(name, None)  # an open context needs the height
