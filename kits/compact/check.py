@@ -1,5 +1,5 @@
 """The laws of the kit compact, each with its planted fault"""
-import random
+import random, re
 import engine
 from kit import prove
 
@@ -58,9 +58,9 @@ def finds(w):
   assert asked[0] is None and 0 < (asked[-1] or 0) <= row
 
 def heavy(w):
-  """The names that cross stand in the past after a compact, and large ones are told with their size"""
-  w.go("price = 4\nbig = 'x' * 1200000\nforget()")
-  assert "price = 4\nbig: str  # 1200000 long" in w.past("first") and "pop() shows each: [('big', 1" in w.past("past")
+  """The names that cross stand in the past after a compact, and large ones are told with their size and a def that needs them"""
+  w.go("price = 4\nbig = 'x' * 1200000\ndef cut(): return big[:9]\nforget()")
+  assert "price = 4\nbig: str  # 1200000 long" in w.past("first") and re.search(r"pop\(\) shows each: \[\('big \(a def uses it\)', 1\d+\), \('\w+', ", w.past("past")), w.past("past")
 
 def keeps(w):
   """A part that it names stays word for word, what a person said must stay is in the question, and a kit that fails there is told"""
@@ -188,7 +188,7 @@ prove("kits/compact", {
   once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("min(me.tried, me.used)", "me.tried"), ("* any(a.id not in source(one)", "* any(a.id in ()")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [(" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", *asks)]', "]"), ('"first", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
-  heavy: ("> 1000000", "> 10000000"),
+  heavy: [("> 1000000", "> 10000000"), ("(k in used)", "0")],
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1"), ("> 9: t", "> 99: t")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
@@ -199,6 +199,6 @@ prove("kits/compact", {
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
-  stays: [("not in on_: await skill(name, False)", "not in on_: pass"), ('t[0] = "first" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"'), ('get("read_rules"', 'get("rules"')],
-  walks: [('t[1][:10] == "The skill "', "0"), (" * bool(on_)", "")],
+  stays: [("if on_ and one not in on_]", "if 0]"), ('t[0] = "first" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"'), ('get("read_rules"', 'get("rules"')],
+  walks: [('t[1][:10] == "The skill "', "0"), ("if on_ and one", "if one")],
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})

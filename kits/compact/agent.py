@@ -88,8 +88,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
     got, late, mine = await a, _must[1:], [k for k, v in names.items() if k[0] != "_" and not isinstance(v, Call)][-40:] * any(a.id not in source(one) for one in running)
     news.update(who for who in _why | me.why if not re.match("ask|@", who) and a.id not in source(who))  # a try to answer this wakes nobody
     keep, on_ = (re.findall(r"[\w:-]+", " ".join(re.findall(rf"(?m)^\W*{word}:(.*)", got))) for word in ("keep", "on"))
-    for name in [*vars(me).get("skills", ())] * bool(on_):
-      if name not in on_: await skill(name, False)
+    for name in [one for one in vars(me).get("skills", ()) if on_ and one not in on_]: await skill(name, False)
     stay = _parts(keep, a.id)
     lost = [name for name in dict.fromkeys(keep) if name in sizes and name not in (*stay, *asks)]
     forget(stay, "What people said above is done, but for what is open here.\n" + f"You bound: {', '.join(mine)}\n" * bool(mine) + f"These found no room, and past('words') finds them: {', '.join(lost)}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*(keep|on):.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
@@ -117,5 +116,6 @@ start(_due)
 @on("begin")
 def _large(state="", rows={}, *_):
   if state and rows["me.anew"][0] != "me.anew = 1": me.cut, me.used = loop.row, 0  # else the daemon brought its whole past
-  sizes = collections.Counter({k: len(data) for k, (_, data) in rows.items() if k[:3] != "me."})
+  used = {name for f in names.values() if isinstance(f, types.FunctionType) for name in f.__code__.co_names}
+  sizes = collections.Counter({k + " (a def uses it)" * (k in used): len(data) for k, (_, data) in rows.items() if k[:3] != "me."})
   if sizes.total() > 1000000: tell("past", f"Each compact carries these. End some by `del a, b`: pop() shows each: {sizes.most_common(20)}")
