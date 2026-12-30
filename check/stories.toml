@@ -7575,6 +7575,7 @@ model kept = {"roof": "blue"}\nbad = bash("echo no way; exit 7")\nw = await asyn
 say Bind
 see Bound
 model forget(text="The roof is mine")
+log main "kept = {'roof'"
 model try:\n  await bad\nexcept Refused: say(f"The roof is {kept['roof']}, and it still failed")
 say Forget
 see The roof is blue, and it still failed
