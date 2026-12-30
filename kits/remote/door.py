@@ -1,6 +1,6 @@
 """The way in for his devices: a page on 127.0.0.1 alone, which `tailscale serve` shows to his own network. Each window there is a furb that stays when the line is lost: in a terminal, or for an app the lines of `furb page`.
 
-An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, and X-Window names its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him to read.
+An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, X-Window its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him.
 
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here. notices.py calls his devices when an agent asks."""
 import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
@@ -11,7 +11,7 @@ ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
 TAILSCALE = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 site = types.SimpleNamespace(name="-", owner="-", url="", why="", over=False)
-held = os.pipe()  # any end of this door closes it, and what reads there then ends with all that it began: on a Mac tailscale is a shell around the program
+held = os.pipe()  # its end closes it, and what reads there ends with all that it began: on a Mac tailscale is a shell around the program
 
 class Window:
   """It knows the last of what furb wrote, so a line that comes again goes on at the same byte."""
@@ -22,7 +22,7 @@ class Window:
     self.at = self.turn = self.left = self.less = 0
     self.fd, inner = (end.detach() for end in socket.socketpair()) if page else os.openpty()
     self.size(size)
-    self.child = subprocess.Popen([ON["furb"], *["page"][:page], *last(session)], cwd=pathlib.Path.home(), env={**os.environ, "OPENS": f"http://127.0.0.1:{PORT}/opens?w={self.id}", "PATH": f"{KEPT / 'bin'}:{os.environ['PATH']}", "TERM": "xterm-256color", "COLORTERM": "truecolor"}, stdin=inner, stdout=inner, stderr=inner, start_new_session=True, preexec_fn=None if page else lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
+    self.child = subprocess.Popen([ON["furb"], *["page"][:page], *last(session)], cwd=pathlib.Path.home(), env={**os.environ, "OPENS": f"http://127.0.0.1:{PORT}/opens?w={self.id}", "PATH": f"{KEPT}/bin:{os.environ['PATH']}", "TERM": "xterm-256color", "COLORTERM": "truecolor"}, stdin=inner, stdout=inner, stderr=inner, start_new_session=True, preexec_fn=None if page else lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
     os.close(inner)
     threading.Thread(target=self.hears, daemon=True).start()
   def size(self, size):

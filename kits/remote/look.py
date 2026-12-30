@@ -94,6 +94,6 @@ def stands():
     if one.suffix: continue
     bell, now = kept(f"notices/{one.name}"), one.name in way.get("here", [])
     called, why = called or bool(bell), bell.get("why")
-    devices.append({"id": one.name, "name": kept(f"devices/{one.name}").get("name"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
+    devices.append({"id": one.name, **kept(f"devices/{one.name}"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
   lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
   return {"on": True, **way, "code": code if way.get("url") else {}, "devices": devices, "lacks": lacks}

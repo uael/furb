@@ -56,7 +56,7 @@ def own():
   if not kept("key"): puts("key", {"key": key()})
   return kept("key")["key"]
 def sends(to, said, topic):
-  """What the service answers: 201 once it has it, 404 or 410 once the page is gone. One that the phone did not get yet goes for a newer one of its topic."""
+  """What the service answers: 201 once it has it, 404 or 410 once the page is gone. A newer one of its topic replaces one that waits."""
   head = {"TTL": "604800", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "Authorization": signs(own(), to["endpoint"]), "Urgency": "high", "Topic": hashlib.sha256(topic.encode()).hexdigest()[:32]}
   try:
     said = hides(json.dumps(said, ensure_ascii=False).encode(), *(un64(to["keys"][one]) for one in ("p256dh", "auth")))
@@ -72,7 +72,7 @@ def words(ask):
   return re.sub(r"\*\*|`|(?m:^#+ )", "", said).encode()[:1500].decode(errors="ignore")
 
 def tells(url, names, here, seen):
-  """Each question goes once to each device where he does not look: at once when he looks at no furb, else after a minute. It says whether one is held back."""
+  """Each question goes once to each device where he does not look, after a minute if he looks elsewhere. It says whether one waits."""
   now, held = time.time(), False
   for at in [one for one in (KEPT / "notices").glob("*") if not one.suffix]:
     id, one = at.name, kept(f"notices/{at.name}")
