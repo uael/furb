@@ -28,8 +28,8 @@ lines = 100
 why = "The owner of furb gave 46,500 and 2,400 lines for the Mac app and what it shares with the one of the iPhone, which stands in a repository of its own"
 
 [daemon]
-tokens = 450
-lines = 860
+tokens = 550
+lines = 865
 
 [sizes]
 engine = 4790
