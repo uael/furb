@@ -4,8 +4,8 @@
 //!
 //! A file is never changed in place: a new one takes its place whole, by [`replace`] for the files of furb and by [`write()`] for those
 //! that others write too. Meanwhile `.name.<mark>.part` or `.name.<mark>.new` stands beside `name`. One that has such a name already is
-//! left, and the change is refused. No text of someone else is ever removed: one that finds no way back to its place gets the name
-//! `<name>.aside<n>`, and the refusal says so.
+//! left, and the change is refused. No text of someone else is ever removed: one that finds no way back to its place stays beside
+//! it, and the refusal says so.
 //!
 //! What furb keeps for itself goes through [`keep`] and [`kept`]. Its first line says that furb made it, its [`Kind`] and its length, and
 //! its second one is a note of who keeps it.

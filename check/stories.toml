@@ -1662,10 +1662,13 @@ type still here
 see still here'''
 over = '''engine 6 | A file that an agent read or wrote can be written anew as a whole, and one that it never saw is refused with the true reason
 file door.md # Old\n
-model await write("README.md", "# Blue")\nawait write("README.md", "# Green")\nawait write("door.md", "# New")
+# A stick of another system knows no exchange of two files
+$ [ $(uname) != Darwin ] || (hdiutil create -size 40m -type SPARSE -fs ExFAT ../a && hdiutil attach ../a.sparseimage -nobrowse -mountpoint ../h2); mkdir -p ../h2/b
+model await write("../h2/b/a", "one")\nawait write((await read("../h2/b/a")).replace("one", "two"))\nawait write("README.md", "# Blue")\nawait write("README.md", "# Green")\nawait write((await bash("echo old > $TMPDIR/a; echo $TMPDIR/a")).strip(), "# Red")\nawait write("door.md", "# New")
 say Go
 read stands there already
-holds test "$(cat README.md door.md)" = "# Green# Old"'''
+holds test "$(cat ../h/sessions/*/tmp/a)" = "# Red"
+holds test "$(cat ../h2/b/a README.md door.md)" = "two# Green# Old" -a ! -e ../h2/b/.a*'''
 kill = '''core 7 | A kill at any moment loses nothing and does nothing twice, with a program that waits, commands and a reply in flight
 kills 12
 model for n in range(8): await bash(f"echo {n} >> ran; sleep 0.3")\nsay("all of them ran")
@@ -2560,11 +2563,12 @@ holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
 log two "for 7 days: old. Delete"'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; grep -rl Afterwards ../h2/.Tr*
 see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room
 see heard: Afterwards
+see .gone/log
 gone before/furb'''
 draws-little = '''client window | A window draws nothing while nothing on it changes, and once a second beside an agent that runs five commands in that time
 kit tried
@@ -4805,6 +4809,8 @@ model say("It goes on")
 kill link
 kill all
 holds ! $ASLEEP 4342 && ! $ASLEEP 4343 && test -e ../h/socket && test -e ../h/lock
+# The system gives their numbers to a stranger
+$ perl -e 'setpgrp; exec "sleep 4344"' $MUTE & for n in 4342 4343; do perl -e "print pack('lQ', $!, $n - 4342)" | dd conv=notrunc bs=4 seek=1 of=$(dirname $(grep -l $n ../h/sessions/*/jobs/bash*/job.json))/claim $MUTE; done
 open/0*5
 window 1
 see/60 Sessions
@@ -4814,6 +4820,7 @@ holds test $(lsof -t ../h/lock | sort -u | wc -l) = 1
 log two "began say.*it came back"
 log/30 three "began say.*It goes on"
 log four "began say.*It goes on"
+holds $ASLEEP 4344 && ! furb log four | grep "still runs"
 holds test $(cat ../ran | wc -l) = 1'''
 denied = '''core 2 | What the disk refuses is told with its reason: a stop, a command that cannot begin, what goes by itself, and a file that is not there with its folder. A name that no file can bear ends nothing
 said Hello
@@ -6213,7 +6220,7 @@ gone @ada'''
 yes = '''core | A kit, a setting, a server or the code of a skill that comes with a project counts only after he read it and said yes on this machine, and again after a change
 file .furb/furb.toml model = "scripted/echo"\nkits.mine.from = "mine"\n
 file mine/kit.toml title = "M"\nabout = "M"\n
-file mine/agent.py """m: one."""\n
+file mine/agent.py def choose(): 0\n
 file mine/bin/go echo one\n
 $ mkfifo mine/pipe
 begin two
@@ -6221,6 +6228,7 @@ holds furb sessions | grep 'two.*scripted//'
 do $TRUST
 begin three
 holds furb sessions | grep 'three.*scripted/echo'
+holds (echo '{"key": "k", "in": "three", "do": "settings"}'; sleep 1) | furb link | grep p/mine/agent.py
 $ echo echo two >> mine/bin/go
 holds furb begin f$$ && furb sessions | grep "f$$.*scripted//"'''
 no-agent = '''core | An agent says no yes for him to what came with a project, nor changes it, gives nobody a right and answers no question to people

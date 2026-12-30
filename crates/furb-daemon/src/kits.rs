@@ -128,11 +128,11 @@ impl Site {
   /// Each kit as a face needs it, for a person and for the sessions that somebody uses. One that is on in any of them has its window.
   pub(crate) fn kits(&self, sessions: &[Info]) -> Vec<Kit> {
     // Two sessions can each have made a kit of one name.
-    let (mut all, own) = (Vec::<Kit>::new(), |at: &Path| at.starts_with(self.home.0.join("sessions")));
+    let (mut all, own) = (Vec::<Kit>::new(), |at: &Path| at.starts_with(self.home.0.join("sessions")).then(|| at.to_owned()));
     for info in [&Info::default()].into_iter().chain(sessions) {
       let counts = self.counts(info);
       for (name, (folder, kit)) in &counts.kits {
-        let (on, old) = (counts.on(name), all.iter_mut().find(|one| one.name == *name && (one.folder == *folder || !own(&one.folder) && !own(folder))));
+        let (on, old) = (counts.on(name), all.iter_mut().find(|one| one.name == *name && own(&one.folder) == own(folder)));
         if old.as_ref().is_some_and(|old| old.on || !on) {
           continue;
         }

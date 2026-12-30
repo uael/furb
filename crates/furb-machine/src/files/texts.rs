@@ -165,6 +165,10 @@ mod tests {
     fs::write(&file, "z").unwrap();
     assert!(matches!(Write::new(&file, Some(&digest(b"a")), &digest(b"b"), "late", &note("late")).put("b"), Ok(Put::Other)));
     assert!(!note("late").exists());
+    // Behind a kill the text of a third writer lies beside, and stays.
+    fs::write(&left, "y").unwrap();
+    fs::write(note("kill"), begun(was, both)).unwrap();
+    assert!(write(&file, "a.txt", "a", "b", "kill").unwrap_err().contains("kill.new"));
     fs::remove_dir_all(own).unwrap();
   }
 }

@@ -91,7 +91,7 @@ impl<'a> Write<'a> {
   /// Gives the place back to the text that stands beside it. What someone wrote there meanwhile is newer, so a second exchange leaves it.
   fn back(&self) -> io::Result<Put> {
     let back = |_| swapped(&self.new, &self.path).is_ok() && holds(&self.new, Some(self.after));
-    if (0..2).any(back) { cleared(&self.new).map(|()| Put::Other) } else { aside(&self.new, &self.path).map(Put::Aside) }
+    if (0..2).any(back) { cleared(&self.new).map(|()| Put::Other) } else { Ok(Put::Aside(self.new.clone())) }
   }
 
   /// Notes that the text stands, before what it replaced goes. With no room for the note a kill right here has it written once more, which
@@ -118,23 +118,11 @@ impl<'a> Write<'a> {
       was if stood || was.is_none() || was == after => put,
       was if was == before => write.stands(),
       _ if holds(&write.path, after) => return write.back(),
-      _ => return aside(&write.new, &write.path).map(Put::Aside),
+      _ => return Ok(Put::Aside(write.new)),
     };
     cleared(&write.new)?;
     turn.sync_all()?;
     Ok(put)
-  }
-}
-
-/// Gives a file a name after `name` that nothing has, and says which.
-pub(crate) fn aside(from: &Path, name: &Path) -> io::Result<PathBuf> {
-  let mut n = 1_u32;
-  loop {
-    let to = name.with_added_extension(format!("aside{n}"));
-    if moved(from, &to)? {
-      return Ok(to);
-    }
-    n += 1;
   }
 }
 

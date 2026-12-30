@@ -177,8 +177,11 @@ impl Job {
   }
 
   fn write(&self, call: &Entry) -> Result<Value> {
-    let (path, text, before) = (call.text(1), call.text(2), call.text(4));
-    let real = self.site.places(&self.info).real(call.text(3), path);
+    let (path, text, places) = (call.text(1), call.text(2), self.site.places(&self.info));
+    let real = places.real(call.text(3), path);
+    // Its scratch folder is its own, so what it writes there takes the place of what stands.
+    let own = call.text(4).is_empty() && real.starts_with(self.site.folder(&self.info.id).join("tmp"));
+    let before = &if own { files::read(&places, path, call.text(3)).unwrap_or_default() } else { call.text(4).to_owned() };
     let mark = format!("{}.{}", self.info.id.get(..8).unwrap_or(&self.info.id), call.name());
     let notes = self.site.folder(&self.info.id).join("writes");
     let both = files::write(&real, path, before, text, &mark, &notes.join(call.name())).map_err(Fault)?;

@@ -323,7 +323,7 @@ fn word(text: &str) -> Word {
   let rest = text.get(name.len()..).unwrap_or_default();
   let (kind, must) = match rest.strip_prefix(':') {
     Some(kind) => kind.split_once(" = ").map_or((kind, true), |(kind, _)| (kind, false)),
-    None => ("", rest.is_empty() && !name.starts_with('*')),
+    None => ("", rest.is_empty()),
   };
   let kind = kind.trim().trim_matches('\'').to_owned();
   let choices = kind.strip_prefix("typing.Literal[").and_then(|all| all.strip_suffix(']')).and_then(|all| serde_json::from_str(&format!("[{}]", all.replace('\'', "\""))).ok()).unwrap_or_default();
