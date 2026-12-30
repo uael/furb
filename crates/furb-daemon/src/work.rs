@@ -206,7 +206,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
         if let Some((many, birth, was)) = before.take().filter(|_| stays || came.kind() == "set") {
           steps.truncate(many);
           stand = was;
-          // A kit that fails in a birth leaves none of it in the log: it comes again without it, and the memory of before stands until then.
+          // A kit that fails in a birth leaves none of it in the log: it comes again without it, and the memory of before stands till then.
           if !stays {
             queue = birth;
             queue.retain(|one| *one != came);
@@ -405,7 +405,7 @@ fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Re
   // One that cannot be read is left out, and the settings name it.
   let (on, model) = (counts.lives().filter_map(|(name, _)| site.load(&counts, name).ok()).collect::<Vec<_>>(), counts.model());
   let zone = zone(now);
-  let mut all: Vec<Came> = (mem::replace(&mut stand.zone, zone) != zone).then(|| Came::set(format!("me.zone = {zone}"))).into_iter().collect();
+  let mut all: Vec<_> = (mem::replace(&mut stand.zone, zone) != zone).then(|| Came::set(format!("me.zone = {zone}"))).into_iter().collect();
   // Its log says from where its project moved, so it hears that once, whatever ended in between.
   if let Some(top) = site.index().projects()?.remove(&info.project).filter(|top| *top != stand.top) {
     if stand.top.is_absolute() && let Ok(rest) = site.places(info).real(".", &stand.cwd).strip_prefix(&stand.top) {
@@ -452,14 +452,14 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   let (mut kits, sets): (Vec<Came>, Vec<Came>) = loads(site, info, stand, now, false)?.into_iter().partition(|came| came.text(1).starts_with("load("));
   let mut held = kits.iter().map(|kit| log.keep(kit.text(1))).collect::<Result<Vec<_>>>()?;
   let first = Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone));
-  // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there, or whose first turn has no end, comes alone, so its fault is told.
-  if fresh(site, log, &born(&held)).is_ok_and(|mut tried| tried.step(now, 2, &first.said, false).is_ok()) { kits.clear() } else { held.clear() }
+  // All with the same kits share one snapshot. A kit that fails there, or whose first turn never ends, comes alone, so its fault is told.
+  if fresh(site, log, &born(&held)).is_ok_and(|mut one| one.step(now, 2, &first.said, false).is_ok()) { kits.clear() } else { held.clear() }
   let mut all = vec![Came::new(Value::Array(born(&held))), first];
   all.extend(sets.into_iter().chain(kits).chain(begin));
   Ok(all)
 }
 
-/// What an agent hears who could not begin anew, as when that takes more than a step may. He stays where he is, and what else came now comes again.
+/// What an agent hears who could not begin anew, as when that takes longer than a step may. He stays, and what else came now comes again.
 fn stays_there(came: Came, stays: bool, crosses: bool, why: &str) -> Vec<Came> {
   let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
   if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() }
@@ -470,7 +470,7 @@ fn whose(name: &str, stand: &Stand) -> String {
   format!("{}{name}", if stand.loaded.contains_key(name) { "the kit " } else { "" }).replace("__main__", "what you began by on() or start()")
 }
 
-/// An event that no step could hear is told. Its program is stopped, or the kit of its hook goes off, and it comes again. Else it is a fault.
+/// An event that no step could hear is told. Its program stops, or the kit of its hook goes off, and it comes again. Else it is a fault.
 fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, gives: &mut Stepped, stand: &mut Stand) {
   let stops = runs.or_else(|| (came.kind() == "wrote").then(|| came.text(1)));
   let off = runs.map_or_else(|| came.text(1).strip_prefix("load(\"").filter(|_| came.kind() == "set").and_then(|kit| kit.split_once('"')).map(|(kit, _)| kit), |who| who.strip_prefix('@'));

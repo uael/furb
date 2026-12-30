@@ -144,7 +144,7 @@ impl Site {
   pub(crate) fn new(Place { home, root, program, interpreter, cache }: Place) -> Result<Self> {
     ["sessions", "projects"].iter().try_for_each(|name| fs::create_dir_all(home.0.join(name))).at(&home.0)?;
     let (index, fault) = Index::open(&home.0)?;
-    let whole = Mutex::new(index.notes(WHOLE)?.into_iter().filter_map(|(path, text)| Some((path.into(), text.as_str()?.to_owned()))).collect());
+    let whole = Mutex::new(index.notes(WHOLE)?.into_iter().filter_map(|(path, text)| Some((path.into(), text.as_str()?.into()))).collect());
     let said = env::var("USER").ok();
     let owner = index.notes(OWNER)?.into_keys().next().unwrap_or_else(|| format!("@{}", said.as_deref().unwrap_or(OWNER)));
     // A start writes nothing twice, since the disk can be full.
@@ -299,7 +299,7 @@ impl Site {
   /// The last row of a session, or 0.
   pub(crate) fn row(&self, id: &str) -> i64 { Log::reads(&self.folder(id).join("log")).and_then(|log| log.last()).unwrap_or_default() }
 
-  /// Each session with how it stood last, and how often in a row the daemon opened it. For one that was at work its log says so: above 0 with no row, it is not to be read.
+  /// Each session as it stood last, and how often in a row it was opened. Above 0 its log says how it stood, or with no row cannot be read.
   pub(crate) fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
     let mut all = self.index().all()?;
     for (info, stand, opens) in &mut all {
@@ -734,7 +734,7 @@ impl Site {
     Ok(id)
   }
 
-  /// Looks at each file that these sessions read from. It says whether one changed since somebody looked at it, and nothing when none did and none is new to it.
+  /// Looks at each file that these sessions read from, and says whether one changed since the last look: nothing when none did or is new.
   fn changed(&self, infos: &[Info]) -> Option<bool> {
     let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
     for info in infos.iter().chain([&Info::default()]) {
@@ -844,7 +844,7 @@ impl Counts {
     broken
   }
 
-  /// Each kit that is on and answers for models: its name, its folder, what it says, and the kit whose program asks, which is itself or the one to which it brings a maker.
+  /// Each kit that is on and answers for models: its name, folder and words, and who asks: itself, or the kit to which it brings a maker.
   fn brings(&self) -> impl Iterator<Item = (&str, &Path, &Value, &str)> {
     self.lives().filter_map(|(name, (folder, kit))| {
       let by = kit.get("provider")?.get("with").map_or(Some(name.as_str()), Value::as_str)?;

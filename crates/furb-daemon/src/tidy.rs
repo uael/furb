@@ -20,7 +20,7 @@ const LARGE: Duration = Duration::from_hours(3 * 24);
 /// All that lies in a folder, and nothing for one that is not there.
 pub(crate) fn inside(folder: &Path) -> Vec<PathBuf> { fs::read_dir(folder).into_iter().flatten().filter_map(|one| Some(one.ok()?.path())).collect() }
 
-/// The bytes that a path takes on the disk with all below it, and when somebody used any of it last. A look into a folder is no use of it, and a change of what lies there is one.
+/// What a path takes on the disk with all below it, and its last use. A look into a folder is no use, a change of what lies there is one.
 fn weighs(path: &Path) -> (u64, SystemTime) {
   let Ok(own) = fs::symlink_metadata(path) else { return (0, SystemTime::UNIX_EPOCH) };
   let read = own.accessed().ok().filter(|_| !own.is_dir());

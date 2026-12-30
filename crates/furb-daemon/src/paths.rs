@@ -28,7 +28,7 @@ fn rank(path: &str, word: &str) -> Option<usize> {
 
 /// The names in a folder, each folder with a slash at its end.
 fn inside(folder: &Path) -> Vec<String> {
-  tidy::inside(folder).iter().filter_map(|one| Some(format!("{}{}", one.file_name()?.to_str()?, if one.is_dir() { "/" } else { "" }))).collect()
+  tidy::inside(folder).iter().filter_map(|one| Some(one.file_name()?.to_str()?.to_owned() + if one.is_dir() { "/" } else { "" })).collect()
 }
 
 /// Each file and folder below one: what git knows and what it does not ignore, or with no repository the first ones that a walk finds.

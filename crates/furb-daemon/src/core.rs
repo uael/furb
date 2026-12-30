@@ -529,7 +529,7 @@ impl Core {
     self.tidies(now);
     if self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every) {
       self.looked = now;
-      let all: Vec<Info> = self.sessions.values().filter(|one| one.watched() || !one.faces.is_empty()).map(|one| one.info.clone()).collect();
+      let all: Vec<_> = self.sessions.values().filter(|one| one.watched() || !one.faces.is_empty()).map(|one| one.info.clone()).collect();
       let projects = all.iter().filter_map(|info| self.projects.get_key_value(&info.project)).map(|(id, folder)| (id.clone(), folder.clone())).collect();
       self.acts.push(Act::Watch { all, projects });
       self.offers(now, FRESH);
@@ -1103,7 +1103,7 @@ impl Core {
     if self.sessions.get(to).is_none_or(|to| to.info.project == one.info.project) { one.info.name.clone() } else { format!("{}@{}", one.info.name, one.place()) }
   }
 
-  /// Ends what somebody began who has no right to it any more: what he ran, what he asked, what his own sessions do, and what his words began where nobody spoke after him.
+  /// Ends what somebody began who lost his right: his runs, his asks, the work of his sessions, and what his words began if he spoke last.
   fn ends(&mut self) {
     let lost = |who: &str, project: &str, takes: May| self.people.iter().any(|(name, ..)| name == who) && self.right(who, project) < Some(takes);
     let mut stops: Vec<(String, String)> = Vec::new();

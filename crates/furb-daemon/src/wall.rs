@@ -26,7 +26,7 @@ impl Site {
     let (at, project, private, own) = (self.roots(), shared(&info.folder), self.private(&info.project), self.folder(&info.id));
     let said = self.outside(info);
     let counts = said.iter().filter(|one| one["project"].as_str().is_none_or(|of| at.real(".", of) == project));
-    let (places, programs): (Vec<&str>, Vec<&str>) = counts.filter_map(|one| one["what"].as_str()).partition(|what| what.contains(['/', '~']));
+    let (places, programs): (Vec<_>, Vec<_>) = counts.filter_map(|one| one["what"].as_str()).partition(|what| what.contains(['/', '~']));
     let path = self.path();
     let finds = |name: &str| path.split(':').map(|one| Path::new(one).join(name)).find(|one| one.exists());
     let holds = |place: &str| {

@@ -17,7 +17,7 @@ use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Writ
 struct Furb {
   /// The session to open, by name or ID. Without one, furb opens the last session of this folder or starts a new one.
   name: Option<String>,
-  /// Run this on another machine over SSH, by a name that `ssh` knows. furb has to be installed there. Folders are those of that machine, from your home there.
+  /// Run this on another machine over SSH, by a name that `ssh` knows, where furb is installed. Folders are those there, from your home.
   #[arg(long, value_name = "MACHINE", global = true)]
   at: Option<String>,
   /// Where furb keeps your sessions and settings, instead of `FURB_HOME`.

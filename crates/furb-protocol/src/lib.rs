@@ -796,7 +796,7 @@ impl Home {
 
   pub fn socket(&self) -> PathBuf { self.0.join("socket") }
 
-  /// The program by which furb goes on here: this one, or once it is gone, as an older install that a newer one took away, the newest that is installed, or the copy in `before`.
+  /// The program by which furb goes on: this one, or once a newer install took it away, the one installed now, or the copy in `before`.
   pub fn goes_on(&self, program: &Path) -> Result<PathBuf> {
     let installed = env::home_dir().unwrap_or_default().join(".local/bin/furb");
     [program.to_owned(), installed, self.0.join("before/furb")].into_iter().find(|one| one.exists()).ok_or_else(|| Fault(format!("the program of furb is gone: {}. Install furb again, and it goes on", program.display())))

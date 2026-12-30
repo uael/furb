@@ -23,7 +23,7 @@ struct Lines {
   still: (PipeReader, PipeWriter),
 }
 
-/// Opens it, and returns once its program lets go of it. With no name it is the session in which somebody spoke last, since an app stands in no folder of his.
+/// Opens it, and returns once its program lets go of it. With no name it is where somebody spoke last, since an app stands in no folder.
 pub(crate) fn open(place: &Place, mut name: String) -> Result<()> {
   if name.is_empty() {
     let at = |one: &Stands| one.said.as_ref().map_or_default(|said| said.at);
