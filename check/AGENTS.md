@@ -16,7 +16,7 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 
 - A file on which a play stands without naming it gets its place in `check/needs.py`, or what it breaks is seen only in the night.
 - **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended.
-- **More machines never make up for a slow suite**: what waits in the row at GitHub is cured by checks that ask for less. Time each law of a slow check alone, and profile it.
+- **More machines never make up for a slow suite**: time each law of a slow check alone, and profile it.
 - **Change the tool here whose seconds times its runs of a day are the most.** Play both on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen: seek its bare name, since that file writes `check/{hands,inks}.py`.
 
 ## Write one
@@ -33,7 +33,7 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 - What goes on before the act before it has ended holds on each quick machine, and falls on one core, where `check/github.py --times=12` lays each play. Hold the act that came too late back for 4 s, before you repair such a red: that says whether the play is wrong or the program. Then play it with `--alone` too, where the other one comes first. Twelve of a play that takes over a minute meet their end of 400 s there: part it into stories.
 - What comes first: compare the places of both in what was read, never whether the second is there yet.
 - A `see` of words that stood there before a key, a press or a drag, or that the letters of a `send` draw alone, is STALE with `--slow`, as GitHub plays each new play once, and a `gone` that holds already goes by at once: wait first for what that act alone shows. To see that something never comes, wait first for what stands beside it.
-- In a `real` play `see` leaves out the code of a reply, and `gone` also what a program printed: let that print `"x" in y`, and `see` False.
+- In a `real` play `see` leaves out the code of a reply, and `gone` also what a program printed: let that print `"x" in y`, and `see` False. `read` finds the code of the play too: let it seek what furb adds.
 - A play takes only the words that its own promise is about. After a change of what a function takes or gives, `git grep -lF` the function, and not its file, also in each `../furb-*/check.py`, and play what it names.
 - A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. A short state lasts until it was looked at, and never for a count of seconds.
 - A planted fault sits in what the play really brings (one in Rust does nothing where the last build is packed), lasts as long as the check looks, and has folders of its own: a good one beside it else mends what it leaves. One with no fault, made in the same way, has to hold, or its making is what fell. One that needs a race makes what the race leaves. In the `window.py` of a kit a name of the widgets raises: look for `failed` on its page.
