@@ -1639,7 +1639,7 @@ see := 'Hello'])
 see @owner ran
 see print(70 * 70)'''
 full = '''client window 3 | /context says how full the past is and which parts fill it, in tokens, each file once however often it changed, and how much came from the cache. The largest parts stand by their names on his phone too
-model await read("a.py", span())\nsay("Got it")\nfor n in "23":\n  me.checked = -99\n  await bash(f"echo x = {n} > a.py")\n  while f"+x = {n}" not in str(history): await asyncio.sleep(.1)
+model say("Got it")\nawait read("a.py", span())\nfor n in "23":\n  me.checked = -99\n  await bash(f"echo x = {n} > a.py")\n  while f"+x = {n}" not in str(history): await asyncio.sleep(.1)
 file a.py x = 1\n
 open 70x55
 send Hello
@@ -2859,7 +2859,10 @@ type first words
 key ctrl+g
 see first words and more'''
 disk = '''client window 7 | While the disk refuses to write nothing takes the window from him, and one that must end leaves his words in the terminal
+model await bash('sleep 90')
 open
+send Hello
+see sleep
 type my words
 wait
 $ find "$FURB_HOME" ! -name socket ! -type l -exec chmod a-w {} +

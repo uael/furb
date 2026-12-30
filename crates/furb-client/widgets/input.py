@@ -968,7 +968,7 @@ def quit():
   if keys.on == "Closing" or not asks_last(): return closes()
   keys.on, one("Closing").pick = "Closing", 0
 def works_here(): return [s for s in near() if s["does"] in ("works", "waits", "opens")]
-def asks_last(): return works_here() and next((p.get("faces", 1) for p in me.people if p["name"] == me.who), 1) < 2
+def asks_last(): return me.linked and works_here() and next((p.get("faces", 1) for p in me.people if p["name"] == me.who), 1) < 2
 class Closing(View):
   """What becomes of the work that runs once no window is open."""
   pick, ways = 0, [("Keep working", ""), ("Pause: finish what's running, start nothing new", "pause()"), ("End the session", "stop()")]
