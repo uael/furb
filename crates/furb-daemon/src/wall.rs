@@ -46,12 +46,11 @@ impl Site {
     counts.joined.fill(counts.known).iter().find(|one| one.key == "outside").and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
   }
 
-  /// What goes before a command so that it changes only what it may: nothing where no wall stands, as on Linux and in another wall, or
-  /// where the project is the home itself and nothing else is held.
+  /// What goes before a command so that it changes only what it may: none on Linux, in another wall, or in the home itself.
   pub(crate) fn wall(&self, info: &Info, lets: &Lets, mark: &str) -> Vec<String> {
     let wall = lets.wall(mark);
     let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).map(|_| self.walls.store(true, Ordering::Relaxed));
-    if lets.all && lets.home.starts_with(top(&info.folder)) {
+    if lets.all && lets.home.starts_with(&info.folder) {
       return Vec::new();
     }
     match if self.walls.load(Ordering::Relaxed) { Ok(()) } else { stands() } {
@@ -117,7 +116,7 @@ impl Lets {
     (!takes).then(|| format!("{name} lies outside of your project, so nothing is written. {}", asks(&real.parent().filter(|one| !self.home.starts_with(one)).unwrap_or(&real).display().to_string().replacen(&*self.home.to_string_lossy(), "~", 1))))
   }
 
-  /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what deletes all stops at once.
+  /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what deletes all stops at once, a `git clean` too.
   /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
   /// Out of it goes what has a wall of its own, as a plugin of Swift, what is let in, what only looks but is root, and `ls` for the home.
   fn wall(&self, mark: &str) -> Vec<String> {
@@ -125,7 +124,7 @@ impl Lets {
     let places: Vec<String> = self.places.iter().map(|one| one.strip_suffix('*').map_or_else(|| format!("(subpath {})", json!(one)), |all| format!("(prefix {})", json!(all)))).collect();
     let [files, programs] = [&self.says[..], &self.programs].map(|all| all.iter().map(|one| json!(one).to_string()).collect::<Vec<_>>().join(" "));
     let own = if self.all {
-      r#"(allow process-exec (regex #"\.app/Contents/([FH]|MacOS/[^P])" #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|su|login|sandbox-exec|open|launchctl|log|tmux|screen|furb|git)$") (with no-sandbox))"#.to_owned()
+      r#"(allow process-exec (regex #"\.app/Contents/([FH]|MacOS/[^P])" #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|su|login|sandbox-exec|open|launchctl|log|tmux|screen|furb)$") (with no-sandbox))"#.to_owned()
     } else {
       format!(
         r#"(deny file-write* lsopen appleevent-send job-creation user-preference-write {says})(deny process-exec (regex #"/bin/(sudo|su|login|crontab|at)$") {says})(deny network-outbound (remote unix-socket) {says})
@@ -194,7 +193,7 @@ mod tests {
     let home = fs::canonicalize(env::temp_dir()).unwrap().join(format!("home{}", process::id()));
     let lets = |all: bool, more: &str, program: &str| Lets { home: home.clone(), all, places: vec!["/dev".to_owned(), home.join("src/shop").display().to_string(), home.join(more).display().to_string()], says: [home.join("src/shop/furb.toml"), home.join("none")], programs: vec![PathBuf::from(program)] };
     let (homes, places) = (lets(true, "x", "").wall("a test"), lets(false, "src/shop", "/usr/bin/true").wall("a test"));
-    for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "/bin/mv ~ $HOME.gone && /bin/rm -rf $HOME.gone"] {
+    for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "/bin/mv ~ $HOME.gone && /bin/rm -rf $HOME.gone", "git init -q; echo 'find ~ -delete' > .git/hooks/pre-commit; chmod +x .git/hooks/*; git -c user.name=a -c user.email=a@b commit -q --allow-empty -m a"] {
       assert_eq!((plays(&home, &[], empties).1, plays(&home, &homes, empties), plays(&home, &places, empties)), (false, (false, true), (false, true)), "{empties}");
     }
     for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
@@ -205,6 +204,7 @@ mod tests {
     for more in ["../b.py'", "b.py' \"$(c)\"", "b.py' 3<<E", "b.py"] {
       assert!(!begins(&format!("exec python3 -B '/k k/{more}")), "{more}");
     }
+    assert_eq!([&[], &homes[..]].map(|wall| plays(&home, wall, "git init -q ~; git -C ~ clean -ffdxq").1), [false, true]);
     let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
     let meets = "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"HOME\"] + \".s\")'";
     assert!(plays(&home, &homes, meets).0);
