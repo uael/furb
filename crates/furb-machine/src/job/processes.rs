@@ -1,7 +1,7 @@
 use crate::{base::opened, job::folder::OWN};
 use rustix::process::{Pid, Signal, getpgid, getpid, kill_process};
-use std::{collections::HashSet, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::Path, sync::mpsc, thread, time::{Duration, Instant}};
-use system::{all, bears, held, machine, process, ran};
+use std::{collections::HashSet, ffi::OsStr, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::{Path, PathBuf}, sync::mpsc, thread, time::{Duration, Instant}};
+use system::{all, held, machine, process, ran, words};
 
 /// A process as the system shows it while it lives. Its number goes to another one later, but never with the same birth.
 struct Process {
@@ -117,14 +117,31 @@ impl Weight {
 }
 
 /// The variable that each process of a command has from its beginning, with the folder of its job, and that each one gets which it starts.
+/// What belongs to no job has its home there, as the daemon: a command that began it would halt and end all others with itself.
 pub(crate) const MARK: &str = "FURB_JOB";
 
-/// All that a command started, by what each look found: its group, the children of each, and what bears its mark, wherever that went.
+/// Whose a process is by its [`MARK`]: of this job, of the home in which that lies, or of neither.
+#[derive(PartialEq)]
+enum Of { Job, Home, Other }
+
+/// Gives nothing while the system hides the variables of a process, and so its PATH too.
+fn whose(id: Pid, folder: &Path) -> Option<Of> {
+  let words = words(id)?;
+  let named = |name: &str| words.split(|sign| *sign == 0).find_map(|word| word.strip_prefix(name.as_bytes())?.strip_prefix(b"=")).map(|at| Path::new(OsStr::from_bytes(at)));
+  match named(MARK) {
+    Some(at) if at == folder => Some(Of::Job),
+    Some(at) if folder.starts_with(at) => Some(Of::Home),
+    at => at.or_else(|| named("PATH")).map(|_| Of::Other),
+  }
+}
+
+/// All that a command started, by what each look found: its group, the children of each, and what bears its mark, wherever that went. What
+/// is of its home is none of it, whoever began that.
 pub(crate) struct Kin {
   all: Vec<Process>,
   /// The groups that it had as its end began, since what loses its parent at that moment may have no other sign.
   groups: Vec<i32>,
-  mark: Vec<u8>,
+  folder: PathBuf,
   /// Those alive that bear another mark or none, by number and birth.
   strangers: HashSet<(Pid, u64)>,
   /// How long each of `all` had run when `holds` was asked last, when that changed last, and when all of it was looked for.
@@ -136,22 +153,32 @@ pub(crate) struct Kin {
 
 impl Kin {
   pub(crate) fn of(folder: &Path) -> Self {
-    let (mark, now) = ([MARK.as_bytes(), b"=", folder.as_os_str().as_bytes()].concat(), Instant::now());
-    Self { all: Vec::new(), groups: Vec::new(), mark, strangers: HashSet::new(), ran: None, busy: now, looked: now, holds: Vec::new() }
+    let now = Instant::now();
+    Self { all: Vec::new(), groups: Vec::new(), folder: folder.to_owned(), strangers: HashSet::new(), ran: None, busy: now, looked: now, holds: Vec::new() }
   }
 
   /// Looks for all of it anew, and says whether it found one more.
   fn look(&mut self, leader: Leader) -> bool {
     // Each look takes the name anew, since a process that begins another program keeps its number and its birth.
-    let (known, mut others): (Vec<_>, Vec<_>) = all().into_iter().partition(|now| self.all.iter().any(|one| (now.id, now.born) == (one.id, one.born)));
+    let (mut known, mut others): (Vec<_>, Vec<_>) = all().into_iter().partition(|now| self.all.iter().any(|one| (now.id, now.born) == (one.id, one.born)));
+    // Until its program begins, a daemon looks like the command that starts it, and can be halted with that.
+    known.extract_if(.., |one| whose(one.id, &self.folder) == Some(Of::Home)).for_each(|one| kill_process(one.id, Signal::CONT).unwrap_or_default());
     self.all = known;
     self.strangers = others.iter().map(|one| (one.id, one.born)).filter(|one| self.strangers.contains(one)).collect();
     // As in `runs`: no group of that number is left once a stranger has it.
     let (had, own) = (self.all.len(), !leader.replaced());
     loop {
       let ours = |one: &mut Process| {
-        own && one.group == leader.id.as_raw_pid() || self.groups.contains(&one.group) || self.all.iter().any(|known| known.id.as_raw_pid() == one.parent)
-          || one.born >= leader.born && !self.strangers.contains(&(one.id, one.born)) && bears(one.id, &self.mark).is_some_and(|ours| ours || !self.strangers.insert((one.id, one.born)))
+        let near = own && one.group == leader.id.as_raw_pid() || self.groups.contains(&one.group) || self.all.iter().any(|known| known.id.as_raw_pid() == one.parent);
+        let asks = near || one.born >= leader.born && !self.strangers.contains(&(one.id, one.born));
+        match asks.then(|| whose(one.id, &self.folder)).flatten() {
+          None => near,
+          Some(Of::Job) => true,
+          Some(of) => {
+            self.strangers.insert((one.id, one.born));
+            near && of == Of::Other
+          }
+        }
       };
       let more: Vec<Process> = others.extract_if(.., ours).collect();
       if more.is_empty() {
@@ -283,17 +310,17 @@ mod system {
     (got == 0).then_some(one)
   }
 
-  /// Whether a process has this variable from its beginning. A program of macOS shows none, nor does any in the moment in which it becomes
-  /// another one, as `/usr/bin/python3` becomes the Python of Xcode: both give nothing.
-  pub(super) fn bears(id: Pid, mark: &[u8]) -> Option<bool> {
+  /// The words of a process, and the variables of its beginning. A program of macOS shows none of these, nor does any in the moment in which
+  /// it becomes another one, as `/usr/bin/python3` becomes the Python of Xcode.
+  pub(super) fn words(id: Pid) -> Option<Vec<u8>> {
     // As much as all words and variables of a process may take.
     let (mut name, mut words) = ([libc::CTL_KERN, libc::KERN_PROCARGS2, id.as_raw_pid()], vec![0_u8; 1 << 20]);
     let mut size = words.len();
     #[expect(unsafe_code, reason = "no safe call tells the variables of another process")]
     // SAFETY: the name has three numbers, and the system writes at most `size` bytes into the list, which is its size. It keeps no pointer.
     let got = unsafe { libc::sysctl(name.as_mut_ptr(), 3, words.as_mut_ptr().cast(), &raw mut size, null_mut(), 0) };
-    let mut words = words.get(..size)?.split(|sign| *sign == 0);
-    if got != 0 { None } else { words.clone().any(|word| word == mark).then_some(true).or_else(|| words.any(|word| word.starts_with(b"PATH=")).then_some(false)) }
+    words.truncate(size);
+    (got == 0).then_some(words)
   }
 
   fn number(name: &CStr) -> Option<u64> {
@@ -343,8 +370,8 @@ mod system {
     text.lines().filter_map(|line| line.split_once(':')).filter(|(name, _)| names.contains(name)).filter_map(|(_, rest)| rest.trim().strip_suffix(" kB")?.parse::<u64>().ok()).sum::<u64>() << 10
   }
 
-  /// Whether a process has this variable from its beginning. One of another user gives nothing.
-  pub(super) fn bears(id: Pid, mark: &[u8]) -> Option<bool> { Some(fs::read(format!("/proc/{}/environ", id.as_raw_pid())).ok()?.split(|sign| *sign == 0).any(|word| word == mark)) }
+  /// The variables of its beginning. One of another user gives nothing.
+  pub(super) fn words(id: Pid) -> Option<Vec<u8>> { fs::read(format!("/proc/{}/environ", id.as_raw_pid())).ok() }
 
   /// What it holds alone, with its part of what it shares: the copies of one server share most of theirs.
   pub(super) fn held(id: Pid) -> u64 { fs::read_to_string(format!("/proc/{}/smaps_rollup", id.as_raw_pid())).map_or(0, |text| sum(&text, &["Pss", "SwapPss"])) }

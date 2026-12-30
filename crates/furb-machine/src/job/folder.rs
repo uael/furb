@@ -15,7 +15,7 @@
 //! stands still. It can stand there before the folder does.
 
 use crate::{files::there, held, job::{End, How, Peak, Supervisor, Spec, output::output, supervisor::roomy, processes::{Kin, Leader, gb}}};
-use rustix::process::test_kill_process_group;
+use rustix::process::{Signal, kill_process, test_kill_process_group};
 use std::{fs::{self, File}, io::{self, Write as _}, os::unix::fs::FileExt as _, path::Path, process, sync::{Mutex, PoisonError}};
 
 /// So many supervisors of one job may be killed before its end is given up.
@@ -32,12 +32,12 @@ pub(crate) const OWN: u64 = 32;
 
 /// What still runs of a command that ended, in its group or elsewhere, each by its name and number.
 pub(crate) fn left(folder: &Path) -> io::Result<Option<String>> {
-  let group = leader(folder);
+  let group = named(folder, GROUP);
   let kin = group.and_then(|one| Kin::left(folder, one));
   Ok(if kin.is_none() && runs(folder, group)? { Some("one that hides its name".to_owned()) } else { kin })
 }
 
-fn leader(folder: &Path) -> Option<Leader> { Leader::read(&File::open(folder.join("claim")).ok()?, GROUP) }
+fn named(folder: &Path, place: u64) -> Option<Leader> { Leader::read(&File::open(folder.join("claim")).ok()?, place) }
 
 /// Whether something of a command runs, also what hides its name.
 pub(crate) fn runs(folder: &Path, leader: Option<Leader>) -> io::Result<bool> {
@@ -87,7 +87,7 @@ pub(crate) fn hold(folder: &Path, on: bool) -> io::Result<()> {
 pub(crate) fn halts(folder: &Path) -> bool { folder.with_added_extension("held").exists() && !folder.join("stop").exists() }
 
 pub(crate) fn settle(folder: &Path) {
-  if let Some(leader) = leader(folder).filter(|one| one.lives()) {
+  if let Some(leader) = named(folder, GROUP).filter(|one| one.lives()) {
     Kin::settle(folder, leader, || halts(folder));
   }
 }
@@ -137,8 +137,12 @@ pub(crate) fn run(folder: &Path, supervisor: Supervisor<'_>) -> io::Result<End> 
 
 /// Starts a supervisor, unless one runs or the job is over, and waits until none runs. It gives nothing when that one was killed.
 fn waited(folder: &Path, supervisor: Supervisor<'_>) -> io::Result<Option<End>> {
-  let mut own = None;
-  if let Some(lock) = held(&folder.join("lock"))? && !folder.join("end").exists() {
+  let (mut own, lock) = (None, held(&folder.join("lock"))?);
+  // Whoever halted the one that runs, nobody else would ever let it go on.
+  if lock.is_none() && let Some(one) = named(folder, SUPERVISOR) {
+    kill_process(one.id, Signal::CONT).unwrap_or_default();
+  }
+  if let Some(lock) = lock && !folder.join("end").exists() {
     // One that never began needs no program for its end.
     if folder.join("stop").exists() && !folder.join("claim").exists() {
       return Ok(Some(End { how: How::Stopped, left: false, code: 0.into() }));

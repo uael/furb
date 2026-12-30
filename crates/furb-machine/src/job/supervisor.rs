@@ -90,7 +90,6 @@ impl Load {
     let others = self.all.as_mut().and_then(|all| all.says(weight.sum).ok()).zip(spec.together.as_ref()).map(|(others, (_, share))| (*share, others));
     Ok(match weight.fits(spec.memory, others) {
       Ok(wait) => {
-        self.all.as_ref().map_or(Ok(()), Together::free)?;
         // One look that takes long, as at many pages, is no reason to do nothing else.
         self.next = began + Duration::from_secs_f64(wait).max(began.elapsed() * 2);
         Ok(weight)

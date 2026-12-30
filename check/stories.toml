@@ -1865,10 +1865,11 @@ run resume()
 see through
 holds test "$(echo $(cat ran))" = "a b c"
 holds test -z "$(furb run main pass 2>&1)"
-model await bash("sleep 3")\nsay("by itself")
+model await bash("touch on; sleep 4")\nsay("by itself")
 say Again
-holds $KEEPS
-$ furb restart
+holds ls on
+# Whoever halted what keeps it, the next furb lets that go on
+$ kill -STOP $($KEEPS); furb restart
 holds furb log main | grep "say[0-9].*by itself"'''
 renamed = '''core | A session that gets another name while it begins has it, and who gave it hears no fault, also when furb is killed then
 run for n in range(12):\n  one = $DOES "begin", "folder": me.cwd, "name": f"helper{n}"})\n  $DOES "name", "in": one["name"], "name": f"door{n}"})\nprint("all " + "over")
@@ -2640,16 +2641,23 @@ run bash("python3 eat.py", ok=None)
 in two: run for one in range(3): bash("python3 eat.py & echo")
 holds/30 test $({ cat ../h/sessions/*/jobs/bash*/out; furb log two; } | grep -c "together held.*setting memory_all") = 2
 $ touch go
-holds test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
-away = '''core | What an agent starts has a bound of memory that furb holds, what leaves its command too
+holds test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2
+# As one does that stands still at that moment
+$ (perl -e 'open F, "+<", shift; flock F, 2; print "held"; close STDOUT; sleep 40' ../u/.cache/furb/holds-1 > held 2>&1 &); until test -s held; $WAITS
+run print("ended with", (await bash("true")).code)
+see ended with 0'''
+away = '''core | What an agent starts has a bound of memory that furb holds, what leaves its command too, and furb goes on though that began it
 file away.py import subprocess, sys\nsubprocess.Popen(["sh", "-c", 'sleep 3; exec "$0" -c "import time; time.sleep(12); x = b\\"1\\" * (1200 << 20); time.sleep(4344)"', sys.executable], start_new_session=True)
 set memory 1
 run await bash("$HEAVY20)'")
 see furb ended this command
-run print(await bash("python3 away.py $MUTE"))
+run print(await bash("(until [ -e go ]; $WAITS; sleep 99 | furb link) $MUTE & python3 away.py $MUTE"))
 see (pid
-see GB of memory
-holds ! pgrep -f "[s]leep.4344"'''
+kill link
+$ d=$DAEMON; touch go; until [ $DAEMON != $d ]; $WAITS; echo $DAEMON > one
+holds/40 furb log main | grep "left running.*GB of memory"
+holds ! pgrep -f "[s]leep.4344"
+holds test $DAEMON = $(cat one)'''
 left = '''core | What a command leaves running is told by its name, keeps the bound of memory past a restart too, with no process beside it, and its end is told once, also when a kill meets it halfway
 set memory 1
 run print(await bash("($GO; for j in $TMPDIR/../jobs/bash*; do mkfifo $j/ending; done; $HEAVY77.4)' $P; echo over) $MUTE & echo begun"))
