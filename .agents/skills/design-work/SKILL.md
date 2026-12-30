@@ -38,10 +38,10 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 
 What brings it onto the machine of one person is no part of this repository. `release/tests/over.py` plays what has to hold before.
 
-- Each commit that is green at GitHub as a whole comes, 90. Once in 30 minutes (60) was for moves that stopped a large session for a minute.
+- One furb a day, 90: the newest commit that is green as a whole in the evening, tried through the night and laid down in the morning. Each green commit within minutes (60) let him meet the faults of all of them while he worked. A repair of what blocks him comes the same day, alone on the furb that he has.
 - GitHub plays `FIRST` of it on the program as it was packed, 90. To build and play it on the machine of the person before each install (40) took 24 minutes, and three in one evening ended for its memory.
 - A furb that opens a session of the one before, or of a release that people can have, with a fault stays away, 92: `OVER` changes a rule in such a session and says a word. A word alone let one through that hit ten sessions at once. Ask there for no kits of a new session (30): an open one keeps its older kits whole until its past is cut.
-- No newer build is tried on a copy of each agent first. That took 15 to 35 minutes, so people met each repair that late.
+- It is tried on a copy of each open session first, 92: every name crosses into the new memory and stands behind a kill. That takes two minutes for 19 sessions, and the night has room for it.
 - A program reads the texts of its own commit, which stand beside it, 88. With those of the tree (0) one half-written engine stopped each new agent.
 - Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. `852188e4a:xtask/check/judged.py` did, on the largest real session: that one stood at 450 ms for each frame while a made up one held.
 

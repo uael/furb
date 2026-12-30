@@ -30,7 +30,7 @@ All owners edit one folder on `main`, so a half edit of yours stops their builds
 - Go on at once, and wait for no run: `dx` tells each owner what is red in his part within minutes of its end. Repair that before all else, by what `python3 -B check/reds.py COMMIT` shows.
 - A fault in the folder of another: read `git log -5 -- <file>` and say one word to its owner, both before the first edit. Else two repair the same line.
 - One that raises in each agent costs all of them until its repair is in the furb that they run in. A kit `$FURB_HOME/kits/mend-x`, whose `agent.py` binds the broken name anew, reaches each open session within seconds. Take its folder away once the repair came.
-- Every session runs in the newest furb that was green at GitHub: a red push of yours holds all others back until it is repaired.
+- One furb is made of the newest green commit each evening, and everybody gets it the next morning: a red push of yours at that hour holds the work of all back for a day. What blocks a person comes the same day, alone: name that commit to `dx`.
 
 ## What stays half done for long
 
