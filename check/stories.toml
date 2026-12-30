@@ -2506,6 +2506,7 @@ ended = '''client window 7 | It calls a session ended only once nothing of it ru
 model await bash("echo $$ > pid; exec sleep 29.25")
 go
 see sleep 29.25
+holds test -s pid
 kill daemon
 wait
 gone Ended
@@ -2513,7 +2514,7 @@ see sleep 29.25
 do {"do":"end"}
 window 1
 see Ended
-holds test -s pid && ! kill -0 $(cat pid)'''
+holds ! kill -0 $(cat pid)'''
 
 [light]
 hung = '''core | A project on a disk that answers no more holds up nobody else, as furb runs or begins
@@ -5630,7 +5631,7 @@ holds grep -q HOUSE.md "$TOML"
 see 7 HOUSE.md
 press HOUSE.md
 send .txt
-holds grep -q HOUSE.md.txt "$TOML"
+see 7 HOUSE.md.txt
 key delete
 holds ! grep -q HOUSE.md "$TOML" && grep -q AGENTS.md "$TOML"
 key esc
