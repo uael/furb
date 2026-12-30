@@ -107,14 +107,14 @@ Your code also has `settings`, the current values, and `folder`, a copy of your 
 
 | Code | What it's for |
 |---|---|
-| `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it. Only `bash(f"exec python3 -B {folder}/x.py")` may write anywhere, with the wall of the agent in `FURB_WALL` |
+| `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it. Only `exec python3 -B '{folder}/x.py'` or `exec uv run -q --script ..` may write anywhere, with the wall of the agent in `FURB_WALL` |
 | `await call("look", "watch", "sizes", ["src"])` | gets the JSON that `sizes("src")` in your `look.py` returns within 10 seconds. It runs on the user's `python3`, 3.9 or newer, with only the standard library. There and in each `bash()`, `$FURB_PROJECT` is the folder for what your kit keeps about a project outside git: make it with `mkdir -p` |
 | `await call("furb", {"do": "begin", "name": "judge", "folder": "."})` | asks furb for what a window can. `What` in [`furb-protocol`](../crates/furb-protocol/src/lib.rs) lists every message, and `in` names another session |
 | `await call("ask", "@people", "str", "Go?", {"options": [{"value": "yes"}]})` | asks the user with a card of your own. Your `window.py` finds that dict in `q.form` |
 | `tell("watch1", text)` | adds a text to the agent's context under that name. No window shows it unless your `draws("told")` does. With `"reply"` as the third argument it wakes the agent |
 | `await ask(str, "Repair it", me.name)` | gives the agent work that it owes you until it answers |
 | `running["first watch"] = asyncio.current_task()` in an `@on("say")` | holds the model back until you `del` it in a `finally`, for what has to be there before the agent answers this message |
-| `start(f, *words)` | runs a job beside everything else. `asyncio.sleep()` in it wakes only the job, but loads an idle session for that, so sleep only while something can still happen |
+| `start(f, *words)` | runs a job beside everything else. `asyncio.sleep()` in it wakes only the job, but loads an idle session for that, so sleep only while something can happen |
 | `kits["web"]["page"]`, `"web" in kits` | uses another kit, if it's on |
 | `loop.time()` | the time. Python's own clock, chance and files give nothing real |
 
