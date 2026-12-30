@@ -20,7 +20,7 @@ tokens = -132642
 why = "An agent reads the pages and skills, so they are to become shorter and not longer"
 
 [proofs]
-tokens = 50990
+tokens = 51096
 why = "The plays of the stories, with the many that the owner of furb wants for sessions that never end, the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
 
 [apps]
@@ -29,7 +29,7 @@ lines = 100
 why = "The owner of furb gave 46,500 and 2,400 lines for the native app on the Mac and for the code that it shares with the app on the iPhone, which stands in a repository of its own"
 
 [daemon]
-tokens = -4347
+tokens = -4324
 lines = 688
 why = "The daemon, which owns each session of a person on a machine: its log, what furb does there for an agent, the closed box in which his programs run, and what a face may ask of it"
 
