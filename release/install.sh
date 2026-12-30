@@ -64,7 +64,7 @@ install() {
     "$new/furb/furb" --version > /dev/null || fail "the furb of this release does not run on this machine, and nothing changed here"
     mv "$new/furb" "$DATA/$NEW"
   fi
-  ln -s "$DATA/$NEW/furb" "$BIN/.furb.$$"; mv -f "$BIN/.furb.$$" "$LINK"  # in one step, so each moment has a furb
+  ln -s "$DATA/$NEW/furb" "$LINK.$$"; mv -f "$LINK.$$" "$LINK"  # in one step, so each moment has a furb
   app=""
   if [ -d "$DATA/$NEW/furb.app" ]; then
     if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then
@@ -77,7 +77,7 @@ install() {
   fi
   if [ "$before" = "$DATA/$NEW" ]; then echo "furb ${NEW%-*} stands here already, and it is the one of this release"
   elif [ -n "$before" ]; then
-    "$LINK" restart > /dev/null 2>&1 || :  # what runs goes on in the newer one
+    "$before/furb" restart > /dev/null 2>&1 || "$LINK" restart > /dev/null 2>&1 || :  # what runs goes on in the newer one. For an agent of furb the one that runs alone reaches its daemon
     used=$({ ls -l /proc/[0-9]*/exe || :; /usr/sbin/lsof -c furb -a -d txt -Fn || :; } 2> /dev/null)  # a daemon of another FURB_HOME begins no reply without its files
     for one in "$DATA"/*/; do case "$DATA/$NEW/ $before/ $used" in *"$one"*) ;; *) rm -rf "$one" ;; esac; done  # that of a moment ago stays for what is open
     echo "furb ${NEW%-*} is here, and what is open goes on in it"; news "${before##*-}"

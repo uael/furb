@@ -93,6 +93,6 @@ def enters(*command):
   os.execvpe(words[0], words, {**env, "DOOR": at, "HOME": at, "TMPDIR": at, "XDG_RUNTIME_DIR": at, "FURB_ROOT": os.environ.get("STILL", str(ROOT)), "GIT_OPTIONAL_LOCKS": "0"})
 
 if __name__ != "__main__":
-  if not inside(): sys.exit("Give this program as a file: it begins anew behind the door") if sys.argv[0] in ("", "-") else enters(sys.executable, *getattr(sys, "orig_argv", ["", "-B", *sys.argv])[1:])
+  if "--laws" not in sys.argv and not inside(): sys.exit("Give this program as a file: it begins anew behind the door") if sys.argv[0] in ("", "-") else enters(sys.executable, *getattr(sys, "orig_argv", ["", "-B", *sys.argv])[1:])
 elif sys.argv[1:2] == ["--closes"]: closes(sys.argv[2], int(sys.argv[3]))
 else: enters(*(["sh", "-c", TRY + sys.argv[2]] if sys.argv[1] == "--furb" else sys.argv[1:])) if sys.argv[1:] not in ([], ["--furb"]) else sys.exit(__doc__)
