@@ -192,7 +192,7 @@ def own_words(q, n):
   said = ("Answer with your draft", "accent") if could_answer(q) else ("Type your own answer", "faint")
   return text(said, lead=numbered(n, False), fill="fill", on=f"ownwords {q.key}") if q.form.get("free") and not writes_own(q) else None
 def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why for good
-def for_itself(a): return a.kind == "run" and not a.did and bool(re.fullmatch(r"await kits\[.*\]\(.*\)", a.code.strip()))  # what a kit runs for itself, by a verb that only its own files name
+def for_itself(a): return a.kind == "run" and a.who == a.talk.name  # a command of the agent, or a kit for it, asked its own session: what came of it stands in the output of that command
 def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middle(), grow=True, **o) if x else column(grow=True)
 def feed(items, skip=0, **o):
   """Named widgets, one under the other, of which the end is seen. skip says how many rows of the end are hidden."""

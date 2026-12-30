@@ -1096,27 +1096,28 @@ press Asked you
 see this once
 see yes chosen
 gone failed'''
-by-kit = '''client window | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer, never as a program that he ran
+by-kit = '''client window | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer. No program that a command sends to its own session stands there
 kit low
-kit low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
-file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
+kit low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
+file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"; furb run $FURB_SESSION "1/0"; :
 model await bash("sh go.sh")\nsay("It went")
 go
 see May it go?
 see The kit Low asks in main
 see ● It is gone for good
 see 1  yes   this once
-see 2  no    or say why
 gone/0 await kits
-gone/0 paused
 wait
 press 1  yes
 press Submit
 see You answered yes
 see It went
+see Done
 gone await kits
 gone resumed
-gone ask('May'''
+gone ZeroDiv
+press Ran go.sh
+see ZeroDiv'''
 with-words = '''client window | He picks an answer of a question and writes on: his pick stays lit, the row under his words says that both go, and the agent gets the answer and then his words
 model v = await choose("What shall it be?", {"web": [60, "A page that anybody opens"], "cli": [55, "A command for those who type"], "app": [50, "A program with a sign of its own"]})\nsay("so" + " " + v)
 model say("then " + next(text for who, text in history[::-1] if who[:1] == "@"))
