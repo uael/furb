@@ -25,6 +25,7 @@ pub(crate) fn opened(site: &Site, info: &Info, after: Option<i64>, most: usize, 
 }
 
 #[derive(Default)]
+#[expect(clippy::struct_excessive_bools, reason = "each look asks for one of them alone")]
 pub(crate) struct Of {
   /// The session, or an empty one for the person himself.
   pub(crate) info: Info,
@@ -33,6 +34,8 @@ pub(crate) struct Of {
   /// Whether a person has it open, or asks himself, so it goes before those of all others.
   pub(crate) first: bool,
   pub(crate) agent: bool,
+  /// Whether an agent says it by itself, and no person through a program of his own in it.
+  pub(crate) itself: bool,
   /// The digest of the kit that it asks, as it loaded that.
   pub(crate) mark: Option<String>,
   pub(crate) who: String,
@@ -88,6 +91,8 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
       }
       Ok(json!(all))
     }
+    // It says yes to nothing by itself.
+    What::Set { name, value, .. } if of.itself && name == "outside" => set(site, info, name, &site.lent(info, value)?, Scope::Person),
     What::Set { name, value, place } => set(site, info, name, value, *place),
     What::Paths { word, .. } | What::Bytes { path: word, .. } if of.guest && !within(site, info, &site.places(info).real(&from.to_string_lossy(), word)) => Err(Fault(format!("{word} lies outside of the project"))),
     What::Paths { word, folders } => Ok(json!(paths(&site.places(info), from, word, *folders))),

@@ -18,6 +18,8 @@ sed -e "s/ NEW='[^']*'/ NEW='9.9.9-bad'/" -e "s/^\(SUMS='\)\{0,1\}[0-9a-f]\{64\}
 
 wants "sh $at/new/old.sh" "Next: open a new terminal" "one command installs it"
 wants ". ~/.profile; furb begin one && furb run one 'kept = 41'; furb run one 'print((await bash(\"command -v rm\")).split(), kept + 1)'" "daemon/bin/rm'] 42" "a new terminal finds it, and a session of it runs a program"
+walled="letters: b"; ! /usr/bin/sandbox-exec -p "(version 1)(allow default)" /usr/bin/true 2> /dev/null || walled="not permitted"  # none stands on Linux or in another one
+wants ". ~/.profile; mkdir ~/letters; furb begin two; furb run two 'await call(\"furb\", {\"do\": \"set\", \"name\": \"outside\", \"value\": [], \"place\": \"person\"}); own = program.set(\"\"); a = bash(\"echo a > ~/letters/b\", ok=None); program.reset(own); print(await a)'; furb end two; echo letters: \$(ls ~/letters)" "$walled" "a command of an agent changes nothing outside of its project where a wall stands"
 wants "cp -R ~/.local/share/furb/0.0.1-$old ~/.local/share/furb/0.0.0-kept; export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb begin k && ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 4)'" 44 "another FURB_HOME runs from an older one"
 wants "sh $at/new/install.sh" "New since the one before:" "a newer one says what changed"
 wants "export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 5)'; ~/.local/share/furb/0.0.0-kept/furb restart" 45 "the older one stays while something runs from it"

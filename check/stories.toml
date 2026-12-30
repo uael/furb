@@ -323,6 +323,34 @@ see two, which waits for sleep 367.1
 press two
 see Count the doors
 see sleep 367.1'''
+walled = '''core window | An agent writes only into its project. For any other folder it asks him, his one yes lasts, and he takes it back in the settings
+$ mkdir ~/letters; echo his > ~/letters/a
+set outside []
+model for tries in (lambda: write("~/letters/a", "hers"), lambda: call("furb", {"do": "set", "name": "outside", "value": [{"what": "/"}], "place": "person"})):\n  try: await tries()\n  except Exception as x: print("so not:", x)
+model a = ask(typing.Literal["~/letters in this project", "~/letters everywhere", "no"], "May I write there?", "@people"); await a; await call("furb", {"do": "set", "name": "outside", "place": "person", "value": {"what": "~/letters", "why": "his post", "by": a.id}}); await write("~/letters/b", "hers"); say("It is let in")
+open 120x40
+send Go
+see May I write there?
+wait 1
+key enter
+see It is let in
+holds grep -x his ~/letters/a && grep hers ~/letters/b
+holds furb log main | grep "so not: ~/letters/a lies outside" && furb log main | grep "so not: only @"
+model try: await write("~/letters/c", "hers")\nexcept Exception: say("It is shut again")
+send /config
+see Search
+type where agents may
+see Besides the project
+key enter
+see his post
+key delete
+see not saved yet
+key ctrl+s
+gone not saved yet
+key esc esc
+send Again
+see It is shut again
+holds ! ls ~/letters/c'''
 
 [sees-why]
 below = '''client window 1 | Where the agent works below the folder of the session each file that it changed counts once, what waited for its rules has no row, and a test that failed before the repair is no failure

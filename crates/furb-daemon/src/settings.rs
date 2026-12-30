@@ -8,13 +8,14 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLike, value};
 
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
-const OWN: [(&str, &str, &str, &str, &str, &str); 12] = [
+const OWN: [(&str, &str, &str, &str, &str, &str); 13] = [
   ("model", "Model", "model", "\"\"", "{}", "The model for new sessions, with its effort, such as opus/high. If you set none, furb takes the one that Codex or a similar program uses here"),
   ("names", "Model aliases", "table", "{}", "{}", "Short names for models, such as cheap = \"haiku\". Of a list, furb takes the first model that is available"),
   ("agents.most", "Agents working at the same time", "number", "0", "{\"0\": \"no limit\"}", "More wait for their turn. 0 means no limit"),
   ("agents.limits", "Agents per model at the same time", "table", "{}", "{}", "Such as opus = 4, which counts every model whose name starts with opus"),
   ("memory", "Memory for one command", "number", "50", "{\"0\": \"no limit\", \"*\": \"* percent\"}", "How much of this machine's memory a command and everything it started may use. furb stops one that uses more. 0 means no limit"),
   ("memory_all", "Memory for all commands together", "number", "60", "{\"0\": \"no limit\", \"*\": \"* percent\"}", "How much of this machine's memory the commands of all sessions may use. Above that, furb stops the largest one. 0 means no limit"),
+  ("outside", "Where agents may write", "list of tables", r#"[{"what": "/", "why": "Nothing is limited yet. Remove this line, and agents write only into their project and the places below"}, {"what": "~/.cache", "why": "cache"}, {"what": "~/Library/Caches", "why": "cache"}, {"what": "~/.npm", "why": "cache"}, {"what": "~/.cargo/registry", "why": "cache"}, {"what": "~/.cargo/git", "why": "cache"}, {"what": "~/.cargo/.*", "why": "cache"}, {"what": "~/.rustup", "why": "cache"}, {"what": "~/.local/share/uv", "why": "cache"}, {"what": "~/.local/state", "why": "cache"}, {"what": "~/go/pkg", "why": "cache"}, {"what": "~/.swiftpm", "why": "cache"}, {"what": "~/Library/Developer/Xcode/DerivedData", "why": "cache"}]"#, r#"{"fields": {"what": {"type": "text", "about": "A folder or a file. With * at the end, all whose path starts like this. Or the name of a program, which then runs without limits"}, "why": {"type": "text", "about": "What needs it"}, "project": {"type": "text", "about": "Only in this project. Empty means in all of them"}}}"#, "Besides the project and a temporary folder. An agent that needs more asks you. On a Mac this also limits every command it runs, elsewhere only the files that furb writes for it. With / in the list nothing is limited"),
   ("spare", "Folder for backups", "text", "\"\"", "{}", "Each session is also copied there while it works, for example to another disk"),
   ("goes_on", "Continue after a crash", "yes or no", "true", "{}", "If furb or the machine stops unexpectedly, each agent continues its work by itself afterwards. With no, agents stay paused until you resume them"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The session list then shows how long it has had none"),
@@ -26,7 +27,11 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 12] = [
 /// Each setting that there is, with its default: those of furb, and those that the `kit.toml` of a kit names.
 pub(crate) fn known(kits: &BTreeMap<String, (PathBuf, Value)>) -> Vec<Setting> {
   let json = |text| serde_json::from_str::<Value>(text).unwrap_or_default();
-  let mut all = Vec::from(OWN.map(|(key, title, kind, default, words, about)| Setting { words: json(words), ..unset(key.to_owned(), [title, kind, about], json(default)) }));
+  let mut all = Vec::from(OWN.map(|(key, title, kind, default, words, about)| {
+    let mut words = json(words);
+    let fields = words.as_object_mut().and_then(|words| words.remove("fields")).unwrap_or_default();
+    Setting { words, fields, ..unset(key.to_owned(), [title, kind, about], json(default)) }
+  }));
   for (name, (folder, kit)) in kits {
     all.push(unset(format!("kits.{name}.on"), [&text(kit, "title"), "yes or no", &text(kit, "about")], true.into()));
     all.push(Setting { value: json!(folder), ..unset(format!("kits.{name}.from"), ["Its folder", "text", ""], Value::Null) });

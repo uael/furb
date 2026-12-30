@@ -10,19 +10,7 @@ A crate is for a person who reads: each is one subject, and there are few.
 
 **One for each subject that a reader looks for** (90): the name says the subject, and a crate reaches only what the contract of another one offers. One for each job (68) parts files from commands, which are one subject to a reader. Four by layer (60) have names that say nothing, and one crate with modules (42) stops none from reaching into another.
 
-In the order in which to read them. Each one uses only those above it. A crate with two parts has a public module for each, with a contract
-of its own.
-
-| Crate | Its subject |
-|---|---|
-| `furb-machine` | What furb does on the machine: files that a kill leaves whole, and commands that go on without furb |
-| `furb-log` | The one truth of a session, on the disk |
-| `furb-agent` | What runs an agent: its Python in a closed box, and how it goes on from a snapshot or its saved memory |
-| `furb-protocol` | What a client and a session say to each other, and how a person gets in |
-| `furb-daemon` | All sessions of a person on this machine: who may do what in them, what follows from each thing that happens, and each setting and kit |
-| `furb-client` | What each window shares, whatever draws it: the layout of a page, the pointer over it, the link to its session, and the trait `Face` |
-| `furb-tui` | The terminal as a face |
-| `furb` | The commands of the program, and the window as lines for an app, in `crates/furb/src/page.rs` |
+The `AGENTS.md` of the root says the subject of each. In the order in which to read them: `furb-machine`, `furb-log`, `furb-agent`, `furb-protocol`, `furb-daemon`, `furb-client`, `furb-tui`, `furb`. Each one uses only those above it. A crate with two parts has a public module for each, with a contract of its own. The window as lines for an app stands in `crates/furb/src/page.rs`.
 
 - Where two crates would need each other, the lower one takes a value: a job gets the program of its supervisor, and the window the place of its daemon (84 to 88). One more crate for the words that both use (50 to 66) has no subject of its own.
 - One `Fault` of `furb-machine` serves each crate: words for a person, with the name of the crate that failed. Where a caller reacts, the case has a

@@ -85,7 +85,7 @@ pub(crate) enum Act {
   First(String),
   Rest { info: Info, stand: Stand, body: Box<Body> },
   /// Begins the call of a row, or goes on with it.
-  Start { info: Info, name: String, model: String },
+  Start { info: Info, name: String, model: String, his: bool },
   /// Stops a call. A reply that names a model for `anew` begins again with that.
   Stop { id: String, name: String, anew: Option<String> },
   Hold { id: String, name: String, on: bool },
@@ -904,7 +904,7 @@ impl Core {
       } else if open.kind == "kit" {
         self.comes(id, Came::new(json!(["kit", name, open.text])));
       } else if open.kind != "ask" {
-        self.acts.push(Act::Start { info: one.info.clone(), name, model: model.clone() });
+        self.acts.push(Act::Start { info: one.info.clone(), name, model: model.clone(), his: !open.whose.is_empty() });
       } else if !open.asks_people() && open.to != one.info.name {
         let kind = open.form.get("type").and_then(Value::as_str).unwrap_or("str").to_owned();
         match self.found(&self.person(id), id, &open.to) {
@@ -1198,7 +1198,8 @@ impl Core {
     self.may(&person, &project, &line.what)?;
     // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
     let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
-    if !near.is_empty() && !his && (matches!(line.what, What::Allow { .. } | What::Answer { .. }) || matches!(&line.what, What::Set { name, .. } if name == "trust")) {
+    let itself = !near.is_empty() && !his;
+    if itself && (matches!(line.what, What::Allow { .. } | What::Answer { .. }) || matches!(&line.what, What::Set { name, .. } if name == "trust")) {
       return Err("only a person can say that, by a line of his own".to_owned());
     }
     if self.limits.full && matches!(line.what, What::Begin { .. } | What::Say { .. } | What::Ask { .. }) {
@@ -1372,7 +1373,7 @@ impl Core {
       What::People => self.tell(whom, Told::Given { key, value: json!(self.everybody(now)) }),
       // The rest waits for the disk or a program, and `looks` alone names each.
       _ => {
-        let mut of = Of { first: matches!(whom, Whom::Face(_)), agent: matches!(whom, Whom::Call(..)), guest: person != self.hello.you, who: person, ..Of::default() };
+        let mut of = Of { first: matches!(whom, Whom::Face(_)), agent: matches!(whom, Whom::Call(..)), itself, guest: person != self.hello.you, who: person, ..Of::default() };
         if let Some(one) = session.as_ref().and_then(|id| self.sessions.get(id)) {
           (of.info, of.cwd, of.row) = (one.info.clone(), one.real(&self.roots, "."), one.stand.row);
           of.first |= !one.faces.is_empty();

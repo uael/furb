@@ -25,7 +25,7 @@ def behind(at, *command, lends=()):
   if not MAC: return command
   # `(remote unix-socket)` in the rule on sockets refuses each hard link too, and each play would compile the interpreter anew.
   own = " ".join(f'(subpath "{os.path.realpath(one)}")' for one in (at, *(HOME / one for one in WRITES), *lends))
-  walls = ' (literal "/usr/bin/sandbox-exec")' * (command[0] == "cargo" or "WALLS" in os.environ)  # what it starts is out of the door
+  walls = ' (literal "/usr/bin/sandbox-exec")(literal "/usr/bin/log")' * (command[0] == "cargo" or "WALLS" in os.environ)  # what it starts is out of the door
   images = " ".join(rf'(regex #"^{re.escape(os.path.realpath(one))}/.*\.(png|gif|mp4|svg)$")' for one in ("/tmp", tempfile.gettempdir()))
   return "/usr/bin/sandbox-exec", "-p", f"""(version 1)(allow default)
 (deny file-write*)(allow file-write* {own} (subpath "/dev") (regex #"^/private/(tmp/diff[.][^/]+$|var/folders/.*/(xcrun_db|T/(TemporaryItems/NSIRD_|com[.]google[.]Chrome[.]|[.]?[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-Za-z-]+$)))"))

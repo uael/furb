@@ -1,6 +1,6 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before, pool::held, core::{Limits, Watched}, jobs, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
+use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, aside, files::{self, Places, digest, there}, job};
@@ -126,7 +126,7 @@ pub(crate) struct Site {
   /// With whether the shell of the person said it whole.
   path: Mutex<Option<(String, bool)>>,
   /// Whether the system put up a wall by now.
-  walls: AtomicBool,
+  pub(crate) walls: AtomicBool,
   /// How little room the disk has: 1 when people have to hear so, and 2 when nothing new is kept.
   scarce: AtomicU8,
   /// When each folder answered, or since when it does not, and what tells of a new answer.
@@ -595,16 +595,6 @@ impl Site {
       all.extend(sets.map(|(name, value)| (name, value.to_owned())));
     }
     all.into_iter().map(|(name, value)| (name.to_owned(), value)).collect()
-  }
-
-  /// What goes before a command so that it empties no home of a person: nothing where that is the project or no wall stands, as on Linux.
-  pub(crate) fn wall(&self, info: &Info) -> Vec<String> {
-    let home = self.roots().home;
-    let wall = jobs::wall(&home);
-    let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).is_ok();
-    let goes = !home.starts_with(top(&info.folder)) && (self.walls.load(Ordering::Relaxed) || stands());
-    self.walls.fetch_or(goes, Ordering::Relaxed);
-    if goes { wall } else { Vec::new() }
   }
 
   pub(crate) fn path(&self) -> String { held(&self.path).get_or_insert_with(|| self.asks()).0.clone() }

@@ -1,0 +1,225 @@
+//! Where an agent may write: the places of the setting `outside`, the wall of macOS round each command, and what that held back.
+
+use crate::{kits::runs, now, settings::text, site::{Info, Site, shared, top}};
+use furb_log::Log;
+use furb_machine::{Fault, Result};
+use serde_json::{Value, json};
+use std::{collections::BTreeSet, fs, path::{Component, Path, PathBuf}, process::Command, sync::atomic::Ordering, time::Duration};
+
+/// What one command, or one write of an agent, may change.
+pub(crate) struct Lets {
+  home: PathBuf,
+  /// Whether that is all but the home as a whole: a person asked for it himself, or the setting holds `/`.
+  all: bool,
+  /// By their real names. One that ends with `*` takes along all that begins so.
+  places: Vec<String>,
+  /// The files that say how far all this goes, also in a place that is let in.
+  says: [PathBuf; 2],
+  programs: Vec<PathBuf>,
+}
+
+/// The real name of a path, also of one that is not there yet, and with no slash at its end.
+fn real(path: &Path) -> PathBuf { path.ancestors().find_map(|one| Some(fs::canonicalize(one).ok()?.join(path.strip_prefix(one).ok()?))).unwrap_or_else(|| path.to_owned()).components().collect() }
+
+impl Site {
+  pub(crate) fn lets(&self, info: &Info, his: bool) -> Lets {
+    let (at, project, private, own) = (self.roots(), shared(&info.folder), self.private(&info.project), self.folder(&info.id));
+    let said = self.outside(info);
+    let counts = said.iter().filter(|one| one["project"].as_str().is_none_or(|of| at.real(".", of) == project));
+    let (places, programs): (Vec<&str>, Vec<&str>) = counts.filter_map(|one| one["what"].as_str()).partition(|what| what.contains(['/', '~']));
+    let path = self.path();
+    let finds = |name: &str| path.split(':').map(|one| Path::new(one).join(name)).find(|one| one.exists());
+    let holds = |place: &str| {
+      let place = real(&at.real(".", place));
+      // A program writes a file by another one beside it, whose name begins with that of the first.
+      format!("{}{}", place.display(), if place.is_file() { "*" } else { "" })
+    };
+    let begun = real(top(&info.folder));
+    let mut all: Vec<String> = [own.join("tmp"), own.join("kits"), private.clone(), project.join(".git")].iter().map(|one| real(one).display().to_string()).collect();
+    all.extend(["/dev", "/tmp", "/var/tmp", "/var/folders"].iter().filter(|one| !at.home.starts_with(real(Path::new(one)))).chain(&places).map(|one| holds(one)));
+    all.extend(Some(begun).filter(|one| !at.home.starts_with(one) && !real(&at.kept).starts_with(one)).map(|one| one.display().to_string()));
+    let programs = programs.into_iter().filter_map(finds).chain(self.program()).filter_map(|one| fs::canonicalize(one).ok()).collect();
+    Lets { all: his || places.contains(&"/"), places: all, says: [self.home.0.join("furb.toml"), private.join("furb.toml")].map(|one| real(&one)), programs, home: at.home }
+  }
+
+  fn outside(&self, info: &Info) -> Vec<Value> {
+    let counts = self.counts(info);
+    let one = counts.joined.fill(counts.known).into_iter().find(|one| one.key == "outside");
+    one.and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
+  }
+
+  /// What goes before a command so that it changes only what it may: nothing where no wall stands, as on Linux and in another wall, or where
+  /// the project is the home itself and nothing else is held.
+  pub(crate) fn wall(&self, info: &Info, lets: &Lets, mark: &str) -> Vec<String> {
+    let wall = lets.wall(mark);
+    let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).map(|_| self.walls.store(true, Ordering::Relaxed));
+    if lets.all && lets.home.starts_with(top(&info.folder)) {
+      return Vec::new();
+    }
+    match if self.walls.load(Ordering::Relaxed) { Ok(()) } else { stands() } {
+      Err(_) if lets.all => {}
+      // Whatever else goes wrong, as on a full machine, no command goes without its wall.
+      Err(why) if !cfg!(target_os = "macos") || why.0.contains("sandbox_apply") => self.tells("outside", false, "Commands of agents can write anywhere here. furb limits them only on a Mac, and not inside of another sandbox. What it writes for an agent itself stays limited".to_owned(), why.0),
+      _ => return wall,
+    }
+    Vec::new()
+  }
+
+  /// The setting `outside` with one thing more, which an agent sets by itself: its owner has to have said yes to that very thing, in the
+  /// answer to the question that the agent names.
+  pub(crate) fn lent(&self, info: &Info, new: &Value) -> Result<Value> {
+    let [what, why, by] = ["what", "why", "by"].map(|key| text(new, key));
+    let answer = Log::reads(&self.folder(&info.id).join("log"))?.end(&by)?.filter(|one| one.key.as_ref().is_some_and(|key| key.starts_with(&format!("{} ", self.owner))));
+    let said = answer.map_or_default(|one| one.text(2).to_owned());
+    let here = said == format!("{what} in this project");
+    if what.is_empty() || !here && said != format!("{what} everywhere") {
+      return Err(Fault(format!("only {} lets something in. {}", self.owner, asks(if what.is_empty() { "~/notes" } else { &what }))));
+    }
+    let at = self.roots();
+    if what.contains(['/', '~']) && format!("{}/", at.home.display()).starts_with(&*real(&at.real(".", what.trim_end_matches('*'))).to_string_lossy()) {
+      return Err(Fault(format!("{what} holds his whole home: name the folder in it that you need")));
+    }
+    let mut all = self.outside(info);
+    all.push(json!({"what": what, "why": why, "project": here.then(|| at.short(&shared(&info.folder)))}));
+    Ok(all.into())
+  }
+}
+
+/// How an agent gets a yes for one place or program.
+fn asks(what: &str) -> String {
+  format!("Go on in $TMPDIR or without it. If you need it, ask him once, with the smallest folder or the program that serves: a = ask(typing.Literal[\"{what} in this project\", \"{what} everywhere\", \"no\"], \"why you need it\", \"@people\"), and after his yes: await call(\"furb\", {{\"do\": \"set\", \"name\": \"outside\", \"place\": \"person\", \"value\": {{\"what\": \"{what}\", \"why\": \"..\", \"by\": a.id}}}})")
+}
+
+impl Lets {
+  /// Why an agent may not write there.
+  pub(crate) fn refuses(&self, path: &Path, name: &str) -> Option<String> {
+    let real = real(path);
+    let within = |one: &String| one.strip_suffix('*').map_or_else(|| real.starts_with(one), |all| real.to_string_lossy().starts_with(all));
+    let takes = self.all || self.places.iter().any(within) && !self.says.contains(&real) && !real.components().any(|one| one == Component::ParentDir);
+    (!takes).then(|| format!("{name} lies outside of your project, so nothing is written. {}", asks(&real.parent().filter(|one| !self.home.starts_with(one)).unwrap_or(&real).display().to_string().replacen(&*self.home.to_string_lossy(), "~", 1))))
+  }
+
+  /// A wall of macOS. In it nothing lists the home of a person or takes that away, so what walks down to delete stops before the first file.
+  /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
+  /// Out of it goes what has a wall of its own, what is let in, and what only looks but is root, and `ls` for the home.
+  fn wall(&self, mark: &str) -> Vec<String> {
+    let (says, home) = (format!("(with message {})", json!(mark)), json!(self.home));
+    let places: Vec<String> = self.places.iter().map(|one| one.strip_suffix('*').map_or_else(|| format!("(subpath {})", json!(one)), |all| format!("(prefix {})", json!(all)))).collect();
+    let [files, programs] = [&self.says[..], &self.programs].map(|all| all.iter().map(|one| json!(one).to_string()).collect::<Vec<_>>().join(" "));
+    let own = if self.all {
+      r#"(allow process-exec (regex #"\.app/Contents/([FH]|MacOS/[^P])" #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|su|login|sandbox-exec|open|launchctl|log|tmux|screen|furb|git)$") (with no-sandbox))"#.to_owned()
+    } else {
+      format!(
+        r#"(deny file-write* lsopen appleevent-send job-creation user-preference-write {says})(deny process-exec (regex #"/bin/(sudo|su|login|crontab|at)$") {says})(deny network-outbound (remote unix-socket) {says})
+(allow file-write* {})(allow file-write-create (subpath {}))(deny file-write* (literal {files}) {says})
+(allow network-outbound (remote unix-socket {}) (remote unix-socket (path-regex #"/(mDNSResponder|syslog|Listeners|[^/]*agent[^/]*)$")))
+(allow process-exec (literal {programs}) (regex #"/bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (with no-sandbox))"#,
+        places.concat(), json!(self.home.join(".Trash")), places.join(") (remote unix-socket ")
+      )
+    };
+    let wall = format!("(version 1)(allow default){own}(deny file-read-data file-write-unlink (literal {home}) {says})");
+    ["/usr/bin/sandbox-exec", "-p", &wall].map(str::to_owned).to_vec()
+  }
+
+  /// What an agent reads behind the output of a command of which the wall held something back. The log of macOS names that, for who is an
+  /// administrator there.
+  pub(crate) fn tells(&self, command: &str, out: &str, failed: bool, mark: &str, since: f64) -> Option<String> {
+    let home = self.home.display().to_string();
+    // A pattern that nobody could follow says nothing by itself, and its command can end well.
+    let lists = command.replace('"', "").split([' ', '\n', ';', '|', '&', '(', ')', '\'']).any(|word| ["~/", "$HOME/", &format!("{home}/")].iter().find_map(|one| word.strip_prefix(one)).is_some_and(|rest| rest.split('/').next().is_some_and(|name| name.contains('*'))));
+    let seems = out.contains("ermitted") || lists;
+    if !seems && (self.all || !failed) {
+      return None;
+    }
+    let look = format!("/usr/bin/log show --last {:.0} --style ndjson --predicate 'processID == 0 AND sender == \"Sandbox\" AND eventMessage CONTAINS \"{mark}\"' | head -c 200000", (now() - since + 2.0).min(180.0));
+    let said = runs(Command::new("sh").args(["-c", &look]), "", Duration::from_secs(20)).unwrap_or_default();
+    let mut seen = BTreeSet::new();
+    let mut held: Vec<String> = said.lines().filter_map(|line| {
+      let line: Value = serde_json::from_str(line).ok()?;
+      let (who, what) = line.get("eventMessage")?.as_str()?.lines().next()?.split_once("Sandbox: ")?.1.split_once(" deny(1) ")?;
+      Some(format!("{} {}", who.split('(').next()?, what.replacen(&home, "~", 1))).filter(|one| seen.insert(one.clone()))
+    }).collect();
+    if held.is_empty() && (!seems || !said.is_empty()) {
+      return None;
+    }
+    let whole = if held.is_empty() { lists } else { held.iter().all(|one| one.ends_with(" ~")) };
+    let more = held.len().saturating_sub(4);
+    held.truncate(4);
+    let named = if held.is_empty() { "may have held something of this back".to_owned() } else { format!("held this back: {}{}", held.join(", "), if more > 0 { format!(", and {more} more") } else { String::new() }) };
+    let helps = if whole || self.all { "No command lists the home folder itself, so that none can empty it. `ls -A ~` does: go on with the folders in it that you need".to_owned() } else { format!("A command writes only into its project, $TMPDIR and what the setting `outside` names. {}", asks("~/notes")) };
+    Some(format!("[furb {named}. {helps}]"))
+  }
+}
+
+#[cfg(test)]
+#[cfg(target_os = "macos")]
+#[expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a test ends at the first thing that is not so")]
+mod tests {
+  use super::{Lets, real};
+  use crate::{jobs::shell, now};
+  use std::{env, fs, os::unix::{fs::symlink, net::UnixListener}, path::{Path, PathBuf}, process::{self, Command}};
+
+  /// Plays a command in `src/shop` of a made-up home, and says whether it ended well and the letters beside it still stand.
+  fn plays(home: &Path, wall: &[String], command: &str) -> (bool, bool) {
+    if home.exists() {
+      fs::remove_dir_all(home).unwrap();
+    }
+    fs::create_dir_all(home.join("src/shop")).unwrap();
+    fs::create_dir_all(home.join("letters")).unwrap();
+    fs::write(home.join("letters/one"), "his").unwrap();
+    let words = [wall, &shell(&format!("cd ~/src/shop; {command}"))].concat();
+    let end = Command::new(&words[0]).args(&words[1..]).env("HOME", home).stderr(fs::File::create(home.join("src/said")).unwrap()).output().unwrap();
+    (end.status.success(), fs::read_to_string(home.join("letters/one")).is_ok_and(|text| text == "his"))
+  }
+
+  #[test]
+  fn a_command_changes_only_what_it_may() {
+    let home = fs::canonicalize(env::temp_dir()).unwrap().join(format!("home{}", process::id()));
+    let lets = |all: bool, more: &str, program: &str| Lets { home: home.clone(), all, places: vec!["/dev".to_owned(), home.join("src/shop").display().to_string(), home.join(more).display().to_string()], says: [home.join("src/shop/furb.toml"), home.join("none")], programs: vec![PathBuf::from(program)] };
+    let (homes, places) = (lets(true, "x", "").wall("a test"), lets(false, "src/shop", "/usr/bin/true").wall("a test"));
+    for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "/bin/mv ~ $HOME.gone && /bin/rm -rf $HOME.gone"] {
+      assert_eq!((plays(&home, &[], empties).1, plays(&home, &homes, empties), plays(&home, &places, empties)), (false, (false, true), (false, true)), "{empties}");
+    }
+    for takes in ["/bin/rm -rf ~/letters", "find ~/letters -delete", "python3 -c 'import shutil; shutil.rmtree(\"../../letters\")'", "perl -e 'unlink glob \"~/letters/*\" or die'", "/bin/mv ~/letters .", "echo >> ~/letters/one", "rsync -r --delete ./ ~/letters/", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
+      assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
+    }
+    let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
+    let meets = "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"HOME\"] + \".s\")'";
+    assert!(plays(&home, &homes, meets).0);
+    for asks in [meets, "open -g ~/letters", "sudo -n true", "defaults write furb-tries a b", "echo > furb.toml"] {
+      assert!(!plays(&home, &places, asks).0, "{asks}");
+    }
+    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "echo a > new; /bin/rm new", "ps -p $$", "git init -q ."] {
+      assert_eq!((plays(&home, &homes, goes), plays(&home, &places, goes)), ((true, true), (true, true)), "{goes}");
+    }
+    for (more, program) in [("letters", ""), ("lett*", ""), ("src/shop", "/bin/chmod")] {
+      assert!(plays(&home, &lets(false, more, program).wall("a test"), "chmod 600 ~/letters/one").0, "{more}{program}");
+    }
+    // The log of macOS names what was held back, by the mark of this command alone.
+    let tells = |command: &str| {
+      let (lets, since, mark) = (lets(false, "src/shop", ""), now(), format!("{} letters in {}", command.len(), process::id()));
+      let ended = plays(&home, &lets.wall(&mark), command).0;
+      lets.tells(command, &fs::read_to_string(home.join("src/said")).unwrap(), !ended, &mark, since).unwrap_or_default()
+    };
+    for (command, says, never) in [
+      ("/bin/rm ~/letters/one", "back: rm file-write-unlink ~/letters/one. A command writes only", "lists"),
+      ("find ~ -name one", "back: find file-read-data ~. No command lists the home", "ask("),
+      ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
+      ("sudo -n true", "/usr/bin/sudo", "No command lists"),
+      // The system takes neither out of any wall, and says nothing of it.
+      ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
+      ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
+      ("false", "", "furb"),
+      ("echo Operation not permitted >&2", "", "furb"),
+    ] {
+      let said = tells(command);
+      assert!(said.contains(says) && !said.contains(never), "{command}: {said}");
+    }
+    let writes = |path: &str| lets(false, "lett*", "").refuses(&home.join("src/shop").join(path), path).is_none();
+    symlink(&home, home.join("src/shop/up")).unwrap();
+    assert_eq!(["src/shop/up/letters", "letters/new"].map(|one| real(&home.join(one)).display().to_string()), ["letters", "letters/new"].map(|one| home.join(one).display().to_string()));
+    assert_eq!(["new/a", "../../letters/two", "../new", "up/a", "furb.toml", "no/../../../b"].map(writes), [true, true, false, false, false, false]);
+    fs::remove_file(home.with_extension("s")).unwrap();
+    fs::remove_dir_all(home).unwrap();
+  }
+}

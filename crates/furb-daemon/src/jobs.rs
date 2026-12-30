@@ -13,6 +13,8 @@ pub(crate) struct Job {
   pub(crate) name: String,
   /// The model that a reply asks when its program has not begun.
   pub(crate) model: String,
+  /// Whether a person asked for it by a program of his own.
+  pub(crate) his: bool,
   pub(crate) says: Sender<Happened>,
   pub(crate) left: Sender<PathBuf>,
 }
@@ -111,8 +113,11 @@ impl Job {
 
   fn bash(&self, call: &Entry) -> Result<Vec<Value>> {
     let folder = place(&self.site, &self.info.id, &call.name());
-    let (wall, mut env) = (self.site.wall(&self.info), self.site.env(&self.info));
-    let home = wall.get(2).map(|home| home.trim_start_matches("HOME=").to_owned());
+    // Two homes can hold the same session, so its whole path is in it.
+    let mark = format!("furb {:.16}", files::digest(folder.as_os_str().as_encoded_bytes()));
+    let (lets, mut env) = (self.site.lets(&self.info, self.his), self.site.env(&self.info));
+    let wall = self.site.wall(&self.info, &lets, &mark);
+    let held = !wall.is_empty();
     env.push(("FURB_CALL".to_owned(), call.name()));
     let spec = Spec { program: [wall, shell(call.text(1))].concat(), cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
     job::roomy(|| job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())])).at(&folder)?;
@@ -125,7 +130,8 @@ impl Job {
       }
       true
     })?;
-    Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder, home.as_deref()))
+    let tells = |out: &str, failed| held.then(|| lets.tells(call.text(1), out, failed, &mark, call.at)).flatten();
+    Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder, tells))
   }
 
   /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough. While the system begins no
@@ -179,6 +185,9 @@ impl Job {
   fn write(&self, call: &Entry) -> Result<Value> {
     let (path, text, places) = (call.text(1), call.text(2), self.site.places(&self.info));
     let real = places.real(call.text(3), path);
+    if let Some(why) = self.site.lets(&self.info, self.his).refuses(&real, path) {
+      return Err(Fault(why));
+    }
     // Its scratch folder is its own, so what it writes there takes the place of what stands.
     let own = call.text(4).is_empty() && real.starts_with(self.site.folder(&self.info.id).join("tmp"));
     let before = &if own { files::read(&places, path, call.text(3)).unwrap_or_default() } else { call.text(4).to_owned() };
@@ -332,28 +341,12 @@ struct Writes {
 /// can delete here. The first trap ends with a pipe of the same exits, since the bash of macOS else takes its own for `PIPESTATUS`, and a
 /// check that failed looks well. An `eval` for any number of them leaves its own. A search that finds nothing ends with `NOTHING` here, and
 /// so does its pipe when nothing else in it failed: in `pytest | grep FAILED` that is the other one.
-fn shell(command: &str) -> Vec<String> {
+pub(crate) fn shell(command: &str) -> Vec<String> {
   let begins = r#"_f() { command "$@" || return $(($?==1?201:$?)); }; grep() { _f grep "$@" || return; }; egrep() { _f egrep "$@" || return; }; pgrep() { _f pgrep "$@" || return; }; rg() { _f rg "$@" || return; }
 git() { case ${1-}/${2-}/${3-} in grep/*|-*/grep/*|-*/grep) _f git "$@" || return;; *) command git "$@" || return;; esac; }
 set -E; trap '_s=${PIPESTATUS[*]}; case $BASH_COMMAND in cd|cd\ *|pushd\ *) exit 1;; esac; _p=($_s); case ${#_p[*]} in 1) (exit $_p);; 2) (exit $_p)|(exit ${_p[1]});; 3) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]});; *) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]})|(exit ${_p[3]});; esac' ERR
 trap 'if [ $? = 201 ]; then case $- in *e*) exit 1;; esac; for _c in ${_s-}; do case $_c in 0|141|201);; *) exit $_c;; esac; done; fi' EXIT; "#;
   ["bash", "-o", "pipefail", "-c", &format!("{begins}{command}")].map(str::to_owned).to_vec()
-}
-
-/// Puts a wall of macOS around a command: nothing in there lists the home of a person or takes it away, so what walks down to delete stops
-/// before the first file. Out of it goes what has a wall of its own, is root or goes on for a person, `ls`, and `git` for a home in git.
-pub(crate) fn wall(home: &Path) -> Vec<String> {
-  let wall = r#"(version 1)(allow default)(deny file-read-data (literal (param "HOME")))(deny file-write-unlink (literal (param "HOME")))
-(allow file-write* (require-not (regex #"^/(private|dev)/|/(target|node_modules|sessions)/")) (with report) (with message "furb"))
-(allow process-exec (regex #"\.app/Contents/([FH]|MacOS/[^P])" #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|su|login|sandbox-exec|open|launchctl|log|tmux|screen|furb|git)$") (with no-sandbox))"#;
-  ["/usr/bin/sandbox-exec", "-D", &format!("HOME={}", home.display()), "-p", wall].map(str::to_owned).to_vec()
-}
-
-/// What a text names right in this home, and nothing where it names the home itself.
-fn names<'a>(text: &'a str, home: &str) -> Vec<&'a str> {
-  let ends = [' ', '\n', ';', '|', '&', ')', '\'', ':', ','];
-  let words = [" ~", "$HOME", home].into_iter().flat_map(|one| text.split(one).skip(1)).filter_map(|rest| rest.split(ends).next());
-  words.filter(|word| word.is_empty() || word.starts_with(['/', '"'])).filter_map(|word| word.trim_start_matches(['/', '"']).split('/').next()).collect()
 }
 
 /// The code of a search that found nothing. A person and an agent read 1, as the search itself gave it.
@@ -369,16 +362,15 @@ fn ended(value: Value, why: impl Into<String>, stopped: bool) -> Vec<Value> {
 }
 
 /// The end of a command: its first line, its output, its code and whether it failed. Only one that has no code of its own says why.
-fn judged(call: &Entry, end: End, folder: &Path, home: Option<&str>) -> Vec<Value> {
+fn judged(call: &Entry, end: End, folder: &Path, tells: impl Fn(&str, bool) -> Option<String>) -> Vec<Value> {
   let command = call.text(1);
   // Its own program set this limit, so it may go on, with the code by which the command `timeout` says the same.
   let is = if end.how == How::Late { 124 } else { end.code.get() };
   let code = if is == NOTHING { 1 } else { is };
   let place = folder.join("out");
   let Output { text: mut out, cut } = job::output(&place);
-  // A pattern that nobody could follow says nothing by itself, and its command can end well.
-  if home.is_some_and(|home| names(command, home).iter().any(|one| one.contains('*')) || out.contains("not permitted") && [command, &out].iter().any(|text| names(text, home).contains(&""))) {
-    out = format!("{}\n[furb lets no command list the home folder itself, so that none can empty it. `ls -A ~` does: go on with the folders in it that you need]", out.trim_end());
+  if let Some(told) = tells(&out, ![0, 141, NOTHING].contains(&is)) {
+    out = format!("{}\n{told}", out.trim_end());
   }
   let why = match end.how {
     How::Ended | How::Failed | How::Late => String::new(),
@@ -423,28 +415,5 @@ mod tests {
     for fails in ["false && grep x /dev/null", "false | grep n /etc/hosts", "set -e; false; grep x /dev/null", "set -e; grep x /dev/null", "git -C / commit -m 'a grep x'", "(exit 2) | grep x", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {
       assert!(!empty(fails), "{fails}");
     }
-  }
-
-  #[test]
-  #[cfg(target_os = "macos")]
-  fn no_command_empties_a_home() {
-    use std::{env, fs, process};
-    assert_eq!(super::names("rm ~ $HOME/*; ls /u/me/a ~x", "/u/me"), ["", "*", "a"]);
-    let home = fs::canonicalize(env::temp_dir()).unwrap().join(format!("home{}", process::id()));
-    let plays = |wall: &[String], command: &str| {
-      fs::create_dir_all(home.join("src/shop")).unwrap();
-      fs::write(home.join("src/letter"), "his").unwrap();
-      let words = [wall, &super::shell(&format!("cd ~/src/shop; {command}"))].concat();
-      let end = Command::new(&words[0]).args(&words[1..]).env("HOME", &home).output().unwrap();
-      (end.status.success(), home.join("src/letter").exists())
-    };
-    let wall = super::wall(&home);
-    for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "mv ~ $HOME.gone && /bin/rm -rf $HOME.gone"] {
-      assert_eq!((plays(&[], empties).1, plays(&wall, empties)), (false, (false, true)), "{empties}");
-    }
-    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "echo a > ~/new; /bin/rm ~/new"] {
-      assert_eq!(plays(&wall, goes), (true, true), "{goes}");
-    }
-    fs::remove_dir_all(home).unwrap();
   }
 }

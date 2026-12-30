@@ -27,6 +27,7 @@ mod site;
 mod stand;
 mod tidy;
 mod view;
+mod wall;
 mod work;
 
 /// A furb that served for so long is good enough to come back to.
@@ -243,8 +244,8 @@ impl Shell {
           say(Happened::Rested { id: info.id });
         });
       }
-      Act::Start { info, name, model } => {
-        let job = Arc::new(jobs::Job { site, info, name, model, says: self.says.clone(), left: self.left.clone() });
+      Act::Start { info, name, model, his } => {
+        let job = Arc::new(jobs::Job { site, info, name, model, his, says: self.says.clone(), left: self.left.clone() });
         self.starts.does("", true, move || aside("job", { let job = Arc::clone(&job); move || job.run() }, |why| job.lacks(why)));
       }
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
