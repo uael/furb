@@ -220,15 +220,15 @@ key("f6")(lambda: show_view("Branches"))
 | Code | What you write below it |
 |---|---|
 | `@draws("top")` | `f(below, *x)` returns what to show in that part, and `below()` is what would be there without you |
-| `class Mine(Sheet)` | a list in place of the conversation. `rows()` returns its `item()`s, and `show_view("Mine")` opens it. Arrow keys, esc and search work by themselves. In `item(name, left, right, does, below=.., find=..)`, `below` has rows that show while the item is selected, and `find` more words for the search. A click does what enter does. With `reads = True` it only opens `below`, if there is one: for a list whose first action changes something. `over = True` lays the list over the conversation, and `hint` is the text in the empty search field. `self.asks("New name?", then, text=name)` asks for a text there, `those=[(value, words)]` for one of some, and `hidden=True` for a key |
+| `class Mine(Sheet)` | a list in place of the conversation. `rows()` returns its `item()`s, and `show_view("Mine")` opens it. Arrow keys, esc and search work by themselves. In `item(name, left, right, does, below=.., find=..)`, `below` has rows for the selected item, and `find` more words for the search. A click does what enter does, or with `reads = True` only opens `below`: for a list whose first action changes something. `over = True` lays the list over the conversation, and `hint` is the text in the empty search field. `self.asks("New name?", then, text=name)` asks for a text there, `those=[(value, words)]` for one of some, and `hidden=True` for a key |
 | `class Mine(Page)` | one long page that scrolls. `body()` returns its widgets |
 | `class Mine(View)` | rows above the input that stay as long as `stands()` is true. `draw()` returns them, and `keys()` its keys, which it has after `keys.on = "Mine"` |
-| `@command` | `def name(words)` is `/name`, with its docstring in the list of commands. A type in quotes completes an argument, as in `agent.py` |
+| `@command` | `def name(words)` is `/name`, with its docstring in the list of commands. A type in quotes completes an argument |
 | `@completes("branch")` | `f(word)` returns the choices for an argument of that type, each as `[name, what it is]`. Enter on a choice runs the command, so offer no examples, and end one that needs more typing with `:` or `/` |
-| `@press("branch", tip="..")` | `f(rest)` gets a click on anything whose `on=` is `branch`, with the words that follow it. `tip`, a text or a function of `rest`, shows in the last row while the pointer is there. Set `acts=True` for a click that sends or stops something: it then does nothing on what has just appeared. `is_sure(name)` is true at the second click |
+| `@press("branch", tip="..")` | `f(rest)` gets a click on anything whose `on=` is `branch`, with the words that follow it. `tip`, a text or a function of `rest`, shows in the last row while the pointer is there. Set `acts=True` for one that sends or stops something: it then does nothing on what has just appeared. `is_sure(name)` is true at the second click |
 | `@menu("session")` | `f(rest)` returns what a right click offers there, each as `[words, function]` |
 | `@key("f6")` | runs on a key that nothing else uses at that moment. `/help` shows its docstring |
-| `@on("row")` | `f(talk, row)` gets each row of a session. There is also `"view"` for a switch to another session, `"says"` with the user's message, `"strikes"` with each key as `f(name, said)`, and each kind of `Told` in the protocol, such as `"notes"` or `"state"`. Return True to keep a message from the agent or a key from the view. `said` can hold several letters that were typed fast |
+| `@on("row")` | `f(talk, row)` gets each row of a session. It holds 8 KB of a value: later texts come empty, and `row["left"]` counts the missing bytes. So put short fields such as an id first. `"view"` is a switch to another session, `"says"` the user's message, and `"strikes"` a key as `f(name, said)`, where `said` can hold several letters typed fast. Each kind of `Told` in the protocol works too, such as `"state"`. Return True to keep a message from the agent or a key from the view |
 
 If your function raises, one line shows the error and its place in your file, and the window draws what was there without you.
 
@@ -239,19 +239,19 @@ After a comma stand the arguments that your function gets behind `below`.
 | Part | What it is |
 |---|---|
 | `top`, `foot`, `input`, `welcome` | the first row, the last row, the input, and the page of a session without a message |
-| `hints` | the keys in the last row: `[*below(), ("f6", "branches")]`. If there's no room, yours are left out first |
+| `hints` | the keys in the last row: `[*below(), ("f6", "branches")]`. With no room, yours go first |
 | `standing` | the left end of the last row, on the state of the session: `[*below(), ("  3 open", "dim")]` |
 | `work, wide` | rows in the sidebar below the sessions, for work that goes on |
 | `session, s` | what follows the name of a session in each list |
-| `marks, s` | the right end of the user's message `s`, such as what became of it: `[("done", "dim", "branch"), *below()]` |
+| `marks, s` | the right end of the user's message `s`: `[("done", "dim", "branch"), *below()]` |
 | `elsewhere` | sessions of another daemon, for the list of all: `[*below(), {"machine": "box", "why": "away", "sessions": []}]`, each as in `stands` |
 | `filling, wide, *x` | the context in the sidebar |
-| `model` | what follows the name of the model below the input |
+| `model` | what follows the model below the input |
 | `question, q, n` | the card of an open question. `q.form` is what your agent sent as `form`. Its parts are `asked, q`, the text, and `choices, q`, the answers |
 | `questions` | the questions for the user. Show one that you leave out somewhere else |
 | `on card` | what the card holds: `questions`, and before them any of your own, as in [`questions`](questions/window.py). Its `takes(value)` gets the answer, or `None` if nothing changes |
 | `gave look, b` | the right end of a call of a `look.py`, of the kit `b.words[0]`: `[("3 found", "dim")]` |
-| `call look, b` | everything that such a call returned, once it's opened |
+| `call look, b` | all that such a call returned, once it's opened |
 | `line, a, n, pieces` | line `n` of an open program: `[pieces, *widgets below it]` |
 | `accounts, wide` | rows in the sidebar above the context, for what is left of something |
 | `skills` | what `$` offers, each as `[name, what it is]` |
@@ -262,7 +262,7 @@ After a comma stand the arguments that your function gets behind `below`.
 
 `text("plain", ("bold one", "bold"), ("press me", "accent", "branch"))` is a row of pieces, each with its words, its look and what a click on it does. `text(.., lead=, right=, cut=True, fill="mark", on="branch")` adds a sign in front, a right end, a cut after one line, a background, and a click for the whole row. `column(..)` puts widgets below each other and `row(..)` next to each other, where `w=20` is a width and `grow=True` takes the rest. There are also `markdown(x)`, `text(*code(x, "rust"))`, `table([[[("a cell", "")]]])`, `plate(x)`, `icon("done")`, `seconds(75)`, `clock(at)`, `many(3, "file")`, `size(12_000)` for tokens and `short(text, 60)`.
 
-A look is one or more of these words: `bold`, `dim`, `faint`, `accent`, `good`, `bad`, `warn`, `you`, `link`, `keyword`, `number`, `string`, `call`. No color of your own can be read on every theme. No text is wider than its `wide`: a phone has 70 columns.
+A look is made of `bold`, `dim`, `faint`, `accent`, `good`, `bad`, `warn`, `you`, `link`, `keyword`, `number`, `string`, `call`. No color of your own can be read on every theme. No text is wider than its `wide`: a phone has 70 columns.
 
 ## What `window.py` can read and do
 
@@ -275,7 +275,7 @@ Only the names in [`window.py`](../crates/furb-client/widgets/window.py), such a
 | `me` | `who` the user is, `now`, `width`, `height`, `folder`, `notes`, `kits` |
 | `settings` | the settings of your kit |
 | `look(__name__, "branches", folder)` | what that function in your `look.py` returned, asked again every 10 seconds while it shows, or `None` before its first answer |
-| `given("paths", word="src")` | the same for each message of the protocol that only reads |
+| `given("whole", 1e9, row=n)` | the same for each message of the protocol that only reads. This one gets all of a long row |
 | `run("stop({name})", name=x)` | runs a program in the session as the user, only from a key or a click. Values become Python literals, and a tuple a command line with each word quoted. Never build the program yourself, because the name of a branch can hold code. The conversation shows `says="Stop the build"` for it |
 | `send("begin", "", folder=.., name=..)` | sends any other message. With `then=f`, `f(value, why)` gets the answer, and may act for the user if a click of theirs began it |
 | `Program("hear.py", heard, "word")` | starts a program of your kit where the user sits, such as for a microphone. Each side writes JSON lines: `.say(at=1)`, `.end()`, and `heard(line)`, with `None` at its end and the reason in `.why` |
@@ -290,7 +290,7 @@ Only the names in [`window.py`](../crates/furb-client/widgets/window.py), such a
 uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py kits/branch 'open 120x24' 'wait 1' look 'type /branches' 'key enter' 'wait 1' 'png /tmp/a.png'
 ```
 
-After `cargo build` this opens the real window with your kit, does the steps of `check/play.py`, and prints the screen at each `look` and the end. Look at the image before you call a page good, and at `open 70x28`.
+After `cargo build` this opens the real window with your kit, does the steps of `check/play.py`, and prints the screen at each `look` and the end. Look at the image too, and at `open 70x28`.
 
 They also make a test of your window in `check.py`:
 
@@ -310,4 +310,4 @@ holds grep heads/red .git/HEAD""", ("goes(name))", "copy(name))"))})
 
 Run it as above, with `--with pyte` before `python`.
 
-`ctrl+g` in `/kits` puts your kit on GitHub, for everyone.
+`ctrl+g` in `/kits` puts your kit on GitHub.
