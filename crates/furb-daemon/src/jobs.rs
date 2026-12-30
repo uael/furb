@@ -391,32 +391,3 @@ fn judged(call: &Entry, end: End, folder: &Path, tells: impl Fn(&str, bool) -> O
   let whole = if cut { format!(", its two ends: all of it stands in {}", place.display()) } else { String::new() };
   ended(json!([format!("$ {head}{exit}{whole}"), out, own.then_some(code), fails]), why, end.how == How::Stopped)
 }
-
-#[cfg(test)]
-#[expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a test ends at the first thing that is not so")]
-mod tests {
-  use std::process::Command;
-
-  #[test]
-  fn a_cd_that_fails_ends_the_command() {
-    let says = |command: &str| {
-      let words = super::shell(command);
-      let out = Command::new(&words[0]).args(&words[1..]).output().unwrap();
-      (out.status.code(), String::from_utf8(out.stdout).unwrap())
-    };
-    for ends in ["cd /nowhere\necho on", "f() { cd /nowhere; echo on; }; f", "(cd /nowhere; echo on)", "pushd /nowhere; echo on"] {
-      assert_eq!(says(ends), (Some(1), String::new()), "{ends}");
-    }
-    for goes_on in ["cd /nowhere || cd /usr; echo on", "if cd /nowhere; then echo no; fi; echo on", "false; echo on"] {
-      assert_eq!(says(goes_on), (Some(0), "on\n".to_owned()), "{goes_on}");
-    }
-    assert_eq!(says("(echo on; exit 3) | cat"), (Some(3), "on\n".to_owned()), "a pipe whose first part fails");
-    let empty = |command: &str| says(command).0 == Some(super::NOTHING);
-    for none in ["grep x /dev/null", "echo on; grep x /dev/null", "yes | head -1 | grep x | grep -v y", "git -C /etc grep --no-index 'x;y' hosts 2>&1 | cat;", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null", "set -u; v=$(grep x /dev/null)"] {
-      assert!(empty(none), "{none}");
-    }
-    for fails in ["false && grep x /dev/null", "false | grep n /etc/hosts", "set -e; false; grep x /dev/null", "set -e; grep x /dev/null", "git -C / commit -m 'a grep x'", "(exit 2) | grep x", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {
-      assert!(!empty(fails), "{fails}");
-    }
-  }
-}

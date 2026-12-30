@@ -3554,6 +3554,11 @@ holds $ASLEEP 4341
 $ furb run one 'print("Traceback " + "of before"); await bash("echo a | grep b | cat")'; echo "no fault: $?"; furb run one 'await bash("false | grep FAILED")' 2>&1
 see no fault: 0
 see $ false | grep FAILED, exit 1'''
+cd-fails = '''core | A command whose cd fails ends there, so nothing is done in the wrong folder, and a search that finds nothing is told from what failed
+file ../tries.py async def ends(one, **more):\n  try: return (a := await bash(one, **more)).code, a.strip()[-2:] == "on"\n  except Exception: return "fails"\nasync def each(all, **more): return await asyncio.gather(*[ends(one, **more) for one in all])\nstops = ["cd /nowhere" + chr(10) + "echo on", "f() { cd /nowhere; echo on; }; f", "(cd /nowhere; echo on)", "pushd /nowhere; echo on"]\ngoes = ["cd /nowhere || cd /usr; echo on", "if cd /nowhere; then echo no; fi; echo on", "false; echo on"]\nnone = ["grep x /dev/null", "echo on; grep x /dev/null", "yes | head -1 | grep x | grep -v y", "git -C /etc grep --no-index 'x;y' hosts 2>&1 | cat;", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null", "set -u; v=$(grep x /dev/null)"]\nfails = [*stops, "false && grep x /dev/null", "false | grep n /etc/hosts", "set -e; false; grep x /dev/null", "set -e; grep x /dev/null", "git -C / commit -m 'a grep x'", "(exit 2) | grep x", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"]\nprint("stops", {*await each(stops, ok=None)}, "goes", {*await each(goes, ok=None)}, await ends("(echo on; exit 3) | cat", ok=None))\nprint("none", {one[0] for one in await each(none)}, "fails", (await each(fails)).count("fails"))
+$ furb begin one; furb run one "$(cat ../tries.py)"
+see stops {(1, False)} goes {(0, True)} (3, True)
+see none {1} fails 12'''
 
 [first-minutes]
 built-in = '''kits window | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
