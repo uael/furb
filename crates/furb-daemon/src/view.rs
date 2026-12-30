@@ -75,21 +75,21 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
 fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Did {
   let value = entry.said.get(2).unwrap_or(&Value::Null);
   let part = |at: usize| value[at].as_str().unwrap_or_default();
-  let count = |text: &str| text.lines().count() as u64;
   let who = match call.filter(|call| call.kind() == "ask") {
     Some(call) => entry.key.as_deref().and_then(|key| key.split_once(' ')).map_or("", |(who, _)| if who.starts_with('@') { who } else { call.text(1) }).to_owned(),
     None => String::new(),
   };
-  let fails = !entry.text(3).is_empty() || value.get(3) == Some(&Value::Bool(true));
+  let fails = !entry.text(3).is_empty() || value[3] == true;
   let (mut lines, mut gone, mut code) = (0, 0, None);
   let value = match call.map(Entry::kind) {
-    Some("bash") => {
-      lines = count(part(1));
+    Some(kind @ ("bash" | "read")) => {
+      lines = part(1).lines().count() as u64;
       code = value[2].as_i64().and_then(|code| i32::try_from(code).ok());
-      cut(part(1), true, left, most / 2).into()
+      // Few people open a read.
+      cut(part(1), true, left, if kind == "read" { most.saturating_sub(MOST) } else { most / 2 }).into()
     }
-    Some(kind @ ("read" | "write")) => {
-      (lines, gone) = if kind == "read" { (count(part(1)), 0) } else { call.map_or((0, 0), |call| differ(call.text(4), call.text(2))) };
+    Some("write") => {
+      (lines, gone) = call.map_or((0, 0), |call| differ(call.text(4), call.text(2)));
       part(0).into()
     }
     Some("reply") => Value::Null,

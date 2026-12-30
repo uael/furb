@@ -587,7 +587,7 @@ pub enum Did {
     /// Who stopped it: a person, a session, or the program that did, as `reply12`.
     #[serde(default)]
     stopped: String,
-    /// What it gave: of a command its output, also of one that failed or was stopped, of a read the text, of an ask the answer.
+    /// What it gave: of a command its output, also of one that failed or was stopped, of a read the text in [`What::Whole`] alone, of an ask the answer.
     value: Value,
     /// The exit code of a command, unless somebody or furb ended it.
     code: Option<i32>,
