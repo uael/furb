@@ -66,11 +66,10 @@ struct Facts: View {
       let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
       let all = HStack(spacing: 4) { each(group.signs) { Sign(piece: $1).accessibilityHidden($1.icon == words.text) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).sized(size)
       if on == "key esc" { Button("Close", systemImage: "xmark") { page.presses(on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
-      else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
+      else if on.isEmpty || on.hasPrefix("tell ") { all.help(Double(on.trimmingPrefix("tell when ")).map { Date(timeIntervalSince1970: $0).formatted(date: .complete, time: .shortened) } ?? "") }
       else { Button { page.presses(on) } label: { all.contentShape(.rect) }.small(4, 12) }
     }
   }
-  private func told(_ on: String) -> String { on.hasPrefix("tell when ") ? Double(on.dropFirst(10)).map { Date(timeIntervalSince1970: $0).formatted(date: .complete, time: .shortened) } ?? "" : "" }
 }
 struct Parting: View {
   let line: Line
@@ -287,14 +286,14 @@ struct Cells: View {
     letters.text(rows[n][at].trimmed, bold: n == 0 || card && at == 0, ink: card && at > 0 ? .dim : .words)
   }
   private var grid: some View {
-    let short = rows[0].indices.allSatisfy { most($0) < 14 }
+    let long = rows[0].indices.contains { most($0) > 13 }  // columns that share the room are all as wide as the widest
     return Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 0) {
       each(rows) { n, row in
         if n > 0 { Divider().gridCellUnsizedAxes(.horizontal) }
         GridRow {
           each(row) { at, _ in
             Text(reads(n, at)).lineSpacing(3).textSelection(.enabled).fixedSize(horizontal: most(at) < 14, vertical: true)
-              .frame(maxWidth: short || most(at) > 13 ? .infinity : nil, alignment: .leading).padding(.vertical, 8)
+              .frame(maxWidth: (long ? most(at) > 13 : at == row.count - 1) ? .infinity : nil, alignment: .leading).padding(.vertical, 8)
           }
         }
       }
