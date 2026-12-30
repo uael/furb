@@ -4946,7 +4946,7 @@ holds test "$(xargs < ../heard)" = "rm -rf sub trash $HOME/b"
 run print(await bash("rm -r ~/src/a ../link; command -v rm; git config gc.auto; git config maintenance.auto"))
 see crates/furb-daemon/bin/rm 0 false
 holds test ! -e ~/src/a -a ! -e ../link -a -d ~/b'''
-copy = '''core | A copy of an agent reads nothing a second time, owes nothing of its source, also when furb dies as it is made, and says nothing before somebody speaks to it
+copy = '''core | A copy of an agent reads nothing a second time, owes nothing of its source, even on a full disk, and says nothing before somebody speaks to it
 model print(await fork("twin"))
 say Go
 log twin "You are twin, a copy of main"
@@ -4958,7 +4958,7 @@ log/9 twin "began say.*heard: Hi"
 holds test $(furb log twin | grep -c '"""skills: ') = 1
 $ furb run twin 'print("of", me.of)'
 see of main
-$ $ALONE; furb begin one; furb run one 'x = sum(range(10 ** 7)); b = bash("echo ran >> f; sleep 9")'; furb pause one; (for n in $(seq 999); do test $(ls ../h2/sessions/*/log | wc -l) = 2 && break; done; sleep 0.1; kill -9 $DAEMON) & (echo '{"key": "k", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link > /dev/null; furb sessions; furb ask two After
+$ $ALONE; furb begin one; furb run one 'b = bash("echo ran >> f; sleep 9")'; furb pause one; sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "create trigger t before insert on log when instr(new.said, 'me.of') begin select raise(abort, 'full'); end"; furb run one '$DOES "begin", "name": "two", "folder": ".", "copy": ["one", None]})'; sleep 2; kill -9 $DAEMON; ls ../h2/sessions/*/log | xargs -I@ sqlite3 @ "drop trigger t"; furb sessions; furb ask two After
 see heard: After
 gone two waits
 holds test $(wc -l < f) = 1'''

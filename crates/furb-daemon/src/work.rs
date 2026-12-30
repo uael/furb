@@ -60,7 +60,7 @@ pub(crate) struct Body {
 }
 
 impl Body {
-  /// Whether its engine or kernel is another one than furb has by now: it keeps both until its past is cut.
+  /// Whether its engine or kernel is another one than furb has: it keeps both until its past is cut.
   fn old(&self, site: &Site) -> Result<bool> {
     let born = self.log.entry(self.born)?;
     Ok(born.is_some_and(|born| site.texts().is_ok_and(|[kernel, engine, _]| [kernel, engine].map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)])))
@@ -431,8 +431,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there comes alone, so its fault is told.
   if fresh(site, log, &born(&held)).is_ok() { kits.clear() } else { held.clear() }
   let mut all = vec![Came::new(Value::Array(born(&held))), Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone))];
-  all.extend(sets.into_iter().chain(kits));
-  all.extend(begin);
+  all.extend(sets.into_iter().chain(kits).chain(begin));
   Ok(all)
 }
 
@@ -583,19 +582,20 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   let last = log.last()?;
   if last > 0 {
     let unread = stands.is_some() && stood.is_none();
-    let (body, stand) = match stood {
+    let (body, mut stand) = match stood {
       Some((_, stand)) => (opened(on, log)?, stand),
       None => as_it_was(on, log, last).map(|(body, stand, _)| (body, stand))?,
     };
     if unread {
-      // Another build wrote how it stood, in words that this one does not know.
+      // Another build wrote how it stood, in words unknown to this one.
       gives.stand = stand;
       return Ok(body);
     }
-    // It hears what it is before what came sooner, and nothing of that asks for a reply: it has nothing to do yet. Its chance is its own.
+    // It hears what it is before what came sooner, and none of that asks for a reply. Its chance is its own.
     let by = if info.by.starts_with('@') { &info.by } else { &stand.name };
     queue.push_front(Came::tells(&format!("You are {}, a copy of {} from here on, made by {by}. What ran there goes on there", info.name, stand.name)));
-    for (row, open) in stand.open.iter().rev() {
+    for (row, open) in stand.open.iter_mut().rev() {
+      open.waits = true; // it never begins here
       queue.push_front(Came::fails(&open.name(row), format!("it runs in {} alone, of which you are a copy", stand.name)));
     }
     let quiet = format!("asks.clear(); held.difference_update({{'', '@', *calls}}); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; {ENDS}");

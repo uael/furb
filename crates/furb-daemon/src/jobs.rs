@@ -367,7 +367,7 @@ fn judged(call: &Entry, end: End, folder: &Path, home: Option<&str>) -> Vec<Valu
   let place = folder.join("out");
   let Output { text: mut out, cut } = job::output(&place);
   // A pattern that nobody could follow says nothing by itself, and its command can end well.
-  if home.is_some_and(|home| names(command, home).iter().any(|one| one.contains('*')) || code != 0 && [command, &out].iter().any(|text| names(text, home).contains(&""))) {
+  if home.is_some_and(|home| names(command, home).iter().any(|one| one.contains('*')) || out.contains("not permitted") && [command, &out].iter().any(|text| names(text, home).contains(&""))) {
     out = format!("{}\n[furb lets no command list the home folder itself, so that none can empty it. `ls -A ~` does: go on with the folders in it that you need]", out.trim_end());
   }
   let why = match end.how {
@@ -384,8 +384,7 @@ fn judged(call: &Entry, end: End, folder: &Path, home: Option<&str>) -> Vec<Valu
   let head: String = command.chars().take(80).collect();
   let exit = if own && code != 0 { format!(", exit {code}") } else { String::new() };
   let whole = if cut { format!(", its two ends: all of it stands in {}", place.display()) } else { String::new() };
-  let first = format!("$ {head}{exit}{whole}");
-  ended(json!([first, out, own.then_some(code), fails]), why, end.how == How::Stopped)
+  ended(json!([format!("$ {head}{exit}{whole}"), out, own.then_some(code), fails]), why, end.how == How::Stopped)
 }
 
 #[cfg(test)]
