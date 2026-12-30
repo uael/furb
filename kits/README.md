@@ -39,7 +39,7 @@ default = 60
 about = "How long a watch waits before its next run"
 ```
 
-`/config` shows the 60 as `1 minute`, so the title names no unit. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too, and `*` is every other number. The other types are `text`, `number`, `yes or no`, `model`, `secret`, `table`, `list`, and a choice such as `left or right`.
+`/config` shows the 60 as `1 minute`. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too, and `*` is every other number. The other types are `text`, `number`, `yes or no`, `model`, `secret`, `table`, `list`, and a choice such as `left or right`.
 
 `kits/watch/agent.py`
 
@@ -108,7 +108,7 @@ Your code also has `settings`, the current values, and `folder`, a copy of your 
 | Code | What it's for |
 |---|---|
 | `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it |
-| `await call("look", "watch", "sizes", ["src"])` | gets the JSON that `sizes("src")` in your `look.py` returns within 10 seconds. It runs on the user's `python3`, 3.9 or newer, with only the standard library. A def that returns such a call can pass on `made=Text` and `show=show`, as `read()` does. There and in each `bash()`, `$FURB_PROJECT` is the folder for what your kit keeps about a project outside git: make it with `mkdir -p` |
+| `await call("look", "watch", "sizes", ["src"])` | gets the JSON that `sizes("src")` in your `look.py` returns within 10 seconds. It runs on the user's `python3`, 3.9 or newer, with only the standard library. There and in each `bash()`, `$FURB_PROJECT` is the folder for what your kit keeps about a project outside git: make it with `mkdir -p` |
 | `await call("furb", {"do": "begin", "name": "judge", "folder": "."})` | asks furb for what a window can. `What` in [`furb-protocol`](../crates/furb-protocol/src/lib.rs) lists every message, and `in` names another session |
 | `await call("ask", "@people", "str", "Go?", {"options": [{"value": "yes"}]})` | asks the user with a card of your own. Your `window.py` finds that dict in `q.form` |
 | `tell("watch1", text)` | adds a text to the agent's context under that name. No window shows it unless your `draws("told")` does. With `"reply"` as the third argument it wakes the agent |
