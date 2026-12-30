@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 python -B check/lives.py [WORD ..]    the MANY that spoke last in $FURB_HOME, or those whose name holds a word
 When all hold it plants a widget that raises and one that computes too long. It asks for rows alone, so no session wakes or counts as read."""
-import contextlib, json, os, pathlib, re, socket, subprocess, sys, time
+import contextlib, json, os, pathlib, re, subprocess, sys, threading, time
 import hands
 
 MANY, ROWS, MOST = 40, 1000, 0.5  # sessions, rows of each, and the seconds of a step at most
@@ -18,18 +18,18 @@ def nothing(why): sys.exit(print(f"No real session was judged: {why}"))
 
 def asked(*lines):
   """What the daemon of this person answers to these lines. An older one that knows them not holds no new furb back."""
-  link, got = socket.socket(socket.AF_UNIX), {}
-  link.settimeout(60)
-  try:
-    link.connect(str(HOME / "socket"))
-    link.sendall("".join(json.dumps({**line, "key": f"lives.{n}"}) + "\n" for n, line in enumerate(lines)).encode())
-    for line in link.makefile():
+  got = {}
+  with contextlib.suppress(OSError), subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, stderr=-3, text=True, env=os.environ | {"FURB_HOME": str(HOME)}) as link:  # its socket is shut for the commands of an agent
+    late = threading.Timer(60, link.kill); late.start()
+    print(*(json.dumps({**line, "key": f"lives.{n}"}) for n, line in enumerate(lines)), sep="\n", file=link.stdin, flush=True)
+    for line in link.stdout:
       (kind, x), = json.loads(line).items()
-      if kind == "refused" and lines[0]["do"] != "look": nothing(f"the daemon refused, {x['why']}")
-      if kind in ("given", "refused"): got[x["key"]] = x.get("value")
-      if len(got) == len(lines): return [got[f"lives.{n}"] for n in range(len(lines))]
-  except OSError as why: nothing(f"no daemon answered, {why}")
-  nothing("the daemon ended")
+      if kind in ("given", "refused"): got[x["key"]] = x
+      if len(got) == len(lines): break
+    late.cancel(); link.kill()
+  if len(got) < len(lines): nothing("no daemon answered in time")
+  if lines[0]["do"] != "look" and (whys := [x["why"] for x in got.values() if "why" in x]): nothing(f"the daemon refused, {whys[0]}")
+  return [got[f"lives.{n}"].get("value") for n in range(len(lines))]
 
 def newest(page): return max((row["row"] for row in page["rows"]), default=0)
 
