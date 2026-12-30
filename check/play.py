@@ -72,8 +72,8 @@ def named(kit): return pathlib.Path(kit).expanduser().resolve().name.removeprefi
 
 CACHE = pathlib.Path.home() / ".cache/furb"
 def beside():
-  """The kits in repositories of their own: furb-* in the nearest folder above the tree that holds one."""
-  return next((those for up in root.parents if (those := [one.parent for one in sorted(up.glob("furb-*/kit.toml"))])), [])
+  """The kits in repositories of their own: furb-* in the nearest folder above the tree that holds one. No command of an agent may list the home, and a copy deep below it is no neighbor of what stands there."""
+  return next((those for up in root.parents if (up == root.parent or up != pathlib.Path.home()) and (those := [one.parent for one in sorted(up.glob("furb-*/kit.toml"))])), [])
 
 def shares(here, there):
   """What is compiled takes a minute and bears the name of its bytes, so each home has what another one made. By links: `furb repair` in a play took it from all."""
