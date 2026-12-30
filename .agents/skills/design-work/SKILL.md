@@ -11,7 +11,8 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 - For what would stop all others, as `check/hooks/pre-commit` lists it, 92. For each short check (30): a dozen commits waited so. For all checks of each change on this machine (45).
 - A change on which stories of every owner stand plays all of them at GitHub first, 88, as `check/github.py --commit` asks. The plays of the days alone (60) showed two of four changes of the window that turned `main` red in a day.
 - A commit that adds above a bound is refused, 88. A warning alone (30) stopped nobody: `main` grew by 5,000 lines in 17 hours. A word that lets one through (40) would stand in each title.
-- Before you take a wait away, say what it proves. One that proves nothing goes. One that guards an open session stays, and goes on beside the work.
+- A fresh reader looks at each change of code, 92, where `git config furb.reader` names him: a true case beside it costs a third of a dollar, and a repair five. Behind the commit (60) the fault is in by then. He saw 9 of 31 faults that people met, so he replaces no play.
+- Before you take a wait away, say what it proves. One that proves nothing goes.
 - The checks and what runs them are Python, 84. Rust (55): they play the texts of the agent, which are Python, and the bound on lines of Rust is for what a person runs.
 - Cargo builds with no store beside it. With one (40) a build after an edit took 12.2 s in place of 6.4.
 
@@ -31,8 +32,6 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 - Only a Mac builds the interpreter, and the cache of GitHub keeps it by the hash of `interpreter.lock`, 92. GitHub took a release of its own for it (30) for the latest one, so the install line in `README.md` found nothing.
 - A debt that is accepted for now stands as a number that may only fall, 88. As a red check (0) no whole run ends green, so its verdict says nothing.
 - A power that is new in the core, or in a kit that is on for all, goes into a play that `check/wall.py --kills` plays. What was proven before it came says nothing of a kill in the middle of it.
-- No other model reviews each change (40): that took ten minutes for each of 100 a day, and it found its 13 faults on the whole.
-- No log keeps what a person looks at (20): it is his own.
 
 ## How a commit reaches the furb in use
 
@@ -51,5 +50,5 @@ What brings it onto the machine of one person is no part of this repository. `re
 - The version stays below 1.0.0 until furb is given to others and advertised. Only from then on a release counts its number and lists its changes from the commits.
 - One line installs it, `curl -fsSL <release>/install.sh | sh`, 90. `cargo install --git` (30) needs Rust, and brings no interpreter and no kit. A brew tap (55) is a second place to keep, for later.
 - A machine with no `python3` of 3.9 or newer gets one for furb alone, 88, which his own terminal never finds. In each archive (60) it is 25 MB more for all. Words alone (72): a bare Linux and a Mac without the developer tools would stop at the first message.
-- GitHub builds a release from any commit, each system on a machine of its own, 90. One Mac for all systems (30) proved the start of another processor alone. A second workflow for one without the app (35) would drift.
+- GitHub builds a release from any commit, each system on a machine of its own, 90. One Mac for all systems (30) proved the start of another processor alone.
 - The notices of all that a release holds are made with it, 88, by `notices()` of `release/make.py`. `cargo-about` (70) knows the crates alone. Nothing refuses a crate whose license nobody has read now, as `852188e4a:xtask/check/licenses.py` did.
