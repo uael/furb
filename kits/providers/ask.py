@@ -210,20 +210,22 @@ class Try:
 
 
 class Program:
-  """The reply by whole lines, with no fence around it. It is over before what a model can only make up."""
-  def __init__(self, head=""): self.head, self.text, self.rest, self.words, self.fenced, self.begun, self.over = head, "", "", [], False, False, ""
+  """The reply by whole lines, a say() as it comes, with no fence around it. It is over before what a model can only make up."""
+  text = rest = over = ""
+  fenced = begun = False
+  def __init__(self, head=""): self.head, self.words = head, []
 
   def add(self, words, last=False):
     self.rest += words
-    while not self.over and ("\n" in self.rest or last and self.rest):
-      line, _, self.rest = self.rest.partition("\n")
-      self.line(line + "\n")
+    while self.rest and not self.over and ("\n" in self.rest or last or self.rest[24:] and re.search(r"(?ms)^ *say\(((?!\)$).)+\Z", self.text + self.rest)):  # so much shows what MADE_UP looks for
+      line, end, self.rest = self.rest.partition("\n")
+      self.line(line + (end or "\n" * last))
     if last and self.words and not self.begun and not self.over:  # with no program behind them they are its answer
       said, self.words = "\n".join(self.words), []
       self.line("say(%r)\n" % said)
 
   def quotes(self):
-    """Whether the next line stands in a long text of the program."""
+    """Whether the next line stands in a long text."""
     try: return not [*tokenize.generate_tokens(io.StringIO(self.text).readline)]  # an older ast takes no new syntax
     except (tokenize.TokenError, SyntaxError) as no: return re.search("line string|triple", str(no))
 
@@ -239,7 +241,7 @@ class Program:
       line = re.sub(r"^\s*(?=[=,])", "_ ", line)  # Haiku began 1 of 24 programs with `= await read(..)`
       if self.begun: line = "".join("# %s\n" % one for one in self.words) + line
     found, fence = MADE_UP.match(line), self.fenced and line.strip() == "```"
-    if (found or fence) and not self.quotes():
+    if (found or fence) and self.text[-1:] in "\n" and not self.quotes():
       self.over = "fence" if fence else "made up"
       if fence: return
       line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.text else "raise Refused('This reply began with a result, which the world alone gives: write a program')\n"

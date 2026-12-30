@@ -27,7 +27,7 @@ It prints one JSON object per line:
 
 | Line | What it says | What furb does |
 |---|---|---|
-| `{"text": "x = 1\n"}` | the next whole lines of the program | runs them |
+| `{"text": "x = 1\n"}` | the next words of the program | runs them |
 | `{"thinks": "First"}` | the next words of a thought, or `""` for one without words | shows them to the user alone |
 | `{"waits": "why", "until": 1766700000}` | why nothing comes, and when it goes on, or null. `""` ends the wait | shows the last one until another line comes |
 | `{"used": {..}}` | the cost so far. The last one counts, also for a reply that was stopped | saves it |

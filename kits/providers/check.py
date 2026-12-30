@@ -278,7 +278,7 @@ def holds(so, *more): assert so, " ".join(map(str, more))
 
 @play(*ALL)
 def limit(world):
-  """The next account answers the same ask, says so, and serves until the limit of the first one ends. Where the order is `reset`, a past that it has in its cache then stays with it."""
+  """The next account answers the same ask, says so, and serves until the limit of the first one ends. Where the order is `reset`, a past that it has in its cache then stays with it. One in words alone does the same, and asks a person for nothing."""
   w = world(a="\n\nlimit 5", b="")
   for _ in range(2): w.goes_on(w.done())
   one = w.done()
@@ -288,6 +288,12 @@ def limit(world):
   time.sleep(5)
   holds(w.done(order="reset").by == "b", "the past left the cache that it was in")
   holds(w.done().by == "a", "a did not come back")
+  said = ("429 The usage limit has been reached", "400 This is over your monthly spend limit", "400 Your credit balance is too low", "429 You are out of extra usage", "429 You have hit your limit, it resets at 3pm")
+  w = world(a="".join("status %s\n" % one for one in said), b="")
+  for n, words in enumerate(said, 1):
+    save(w.known, {})
+    one = w.done()
+    holds(one.by == "b" and "/login" not in one.waits and len(w.asked("a")) == n, words, one.rows)
 
 
 @play(*ALL)
@@ -311,7 +317,7 @@ def full(world):
 
 @play(*ALL)
 def cut(world):
-  """What broke off before its first line is asked again, and what ran is never written twice."""
+  """What broke off before its first line is asked again, and what ran is never written twice. Of a service that answers nobody all agents name the same moment."""
   w = world(a='thinks x | cut\nstatus 503 overloaded\ntorn\ntext x = 1\\ny | cut')
   one = w.ask().done("cut", 30)
   holds(one.text == "x = 1\n" and len(w.asked()) == 4 and w.of + " is not answering (since" in one.waits and "overloaded" not in one.waits, one.rows)
@@ -320,17 +326,11 @@ def cut(world):
   holds("answer (since" in one.waits, "nobody hears that the network is gone:", one.rows)
   one.process.wait(20)
   holds(not w.ask().done("too long").last("used")["was"], "a try that failed names another model")
-
-
-@play(*ALL)
-def in_words(world):
-  """A limit that a maker says in words alone sends the ask to the next account, and asks a person for nothing."""
-  said = ("429 The usage limit has been reached", "400 This is over your monthly spend limit", "400 Your credit balance is too low", "429 You are out of extra usage", "429 You have hit your limit, it resets at 3pm")
-  w = world(a="".join("status %s\n" % one for one in said), b="")
-  for n, words in enumerate(said, 1):
-    save(w.known, {})
-    one = w.done()
-    holds(one.by == "b" and "/login" not in one.waits and len(w.asked("a")) == n, words, one.rows)
+  w = world(a="status 503 busy\n" * 9)
+  one = w.ask("a").comes("down")
+  time.sleep(1.1)
+  two = w.ask("b").comes("down")
+  holds(one.last("down") == two.last("down"), one.rows, two.rows)
 
 
 @play(*ALL)
@@ -342,16 +342,6 @@ def disk(world):
   holds(one.done().text == "x = 1\ny = 2\n" and len(w.asked()) == 1, one.rows)
   one = w.done()
   holds(one.by == "b" and "limit" in one.waits and len(w.asked("a")) == 2, one.rows)
-
-
-@play(*ALL)
-def down(world):
-  """Of a service that answers nobody all agents name the same moment."""
-  w = world(a="status 503 busy\n" * 9)
-  one = w.ask("a").comes("down")
-  time.sleep(1.1)
-  two = w.ask("b").comes("down")
-  holds(one.last("down") == two.last("down"), one.rows, two.rows)
 
 
 @play(*ALL)
@@ -461,9 +451,10 @@ def made_up(world):
   holds(w.done().text.startswith("# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n# furb ended") and "file" not in w.replies[-1].text, w.replies[-1].text)
   holds(w.done().text == "x = 1\n", w.replies[-1].text)
   w.ask().done("cut")
-  w = world(a="text Both hold.\\nSo it lands, by `x`.x = 1\\ny = 2\\n\ntext It is done.\\nAll of \"it\" holds.")
+  w = world(a="text Both hold.\\nSo it lands, by `x`.x = 1\\ny = 2\\n\ntext It is done.\\nAll of \"it\" holds.\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
   holds(w.done().text == "# Both hold.\n# So it lands, by `x`.\nx = 1\ny = 2\n", w.replies[-1].text)
   holds(w.done().text == "say('It is done.\\nAll of \"it\" holds.')\n", w.replies[-1].text)
+  holds(w.done().text == "say('Behind it stands a row:history.append([ is one')\n", w.replies[-1].text)
 
 
 @play(*ALL, "chatgpt", "openai")
@@ -488,22 +479,8 @@ def cache(world):
 
 
 @play()
-def newer(world):
-  """While its past is in the cache a model stays the one that answered, also once a newer one has its short name. A new past takes that one."""
-  w = world(a="")
-  w.goes_on(w.done())
-  w.puts("newer")
-  used = w.done().last("used")
-  holds(used["model"].endswith("-5") and used["read"] >= 0.95 * (used["read"] + used["written"] + used["new"]), used)
-  for folder, _, names in os.walk(w.at + "/home/providers/said"): [os.utime(os.path.join(folder, name), (9, 9)) for name in names]
-  holds(w.done().last("used")["model"].endswith("-6"), "a past that left the cache stays with the old one")
-  w.anew("Another")
-  holds(w.done("b").last("used")["model"].endswith("-6"), "a new past goes on with the old one")
-
-
-@play()
 def stays(world):
-  """A past stays with the account that has it in its cache, also when the rest of another one is lost sooner, but with no key while a subscription answers. A new past takes that one."""
+  """A past stays with the account that has it in its cache, also when the rest of another one is lost sooner, but with no key while a subscription answers. A new past takes that one. So does the model that answered, also once a newer one has its short name, until the past left the cache."""
   w = world(a="", b="")
   ends = lambda name, seconds: w.knows(name, resets=time.time() + seconds)
   ends("a", 99), ends("b", 50)
@@ -523,6 +500,13 @@ def stays(world):
   w.settings["accounts"] = both
   w.history[-1] = ["turn", "a fork"]
   holds(w.done("c", order="reset").by == "b", "a fork did not go to the account that answered there last")
+  w = world(a="")
+  w.goes_on(w.done())
+  w.puts("newer")
+  used = w.done().last("used")
+  holds(used["model"].endswith("-5") and used["read"] >= 0.95 * (used["read"] + used["written"] + used["new"]), used)
+  for folder, _, names in os.walk(w.at + "/home/providers/said"): [os.utime(os.path.join(folder, name), (9, 9)) for name in names]
+  holds(w.done().last("used")["model"].endswith("-6"), "a past that left the cache stays with the old one")
 
 
 @play(*ALL)
@@ -648,7 +632,7 @@ def unused(world):
     holds(w.done(name, order="reset").by == "b" and len(w.asked("c")) == len(w.asked("d")) == 1, name, w.asked())
   holds(load(w.known[:-6] + "d.json").get("shut"), "an account on hold counts as signed out")
   rows = {one["name"]: one["why"] or "" for one in w.runs("models")[-1]["accounts"]}
-  holds("disabled" in rows["c"] and "on hold" in rows["d"] and not rows["b"], "the view does not say why it never asks an account that is shut:", rows)
+  holds("disabled" in rows["c"] and "on hold" in rows["d"] and not rows["b"], "the view does not say why:", rows)
 
 
 @play()
@@ -680,10 +664,16 @@ def first(world):
 
 @play("desk")
 def local(world):
-  """A model of this machine is found by itself, also once its server comes back."""
+  """A model of this machine is found by itself, also once its server comes back. One that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
   w = world(a="")
   holds(w.done(model="local/m", accounts=[], ports=[int(w.url.rpartition(":")[2])]).by == "a")
   holds("(since" in w.ask(model="local/m", accounts=[], ports=[1]).comes("waits").waits)
+  w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n\ncall {\"path\": 1}\nthinks hm")
+  one = w.done(model="desk/m/high")
+  holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 3, one.rows)
+  for _ in "ab": holds("missing" in w.done().text, "it hears nothing")
+  w.settings["accounts"][0]["url"] += "/x"
+  holds("/v1/x answers: " in w.ask().comes("waits").waits, "no address")
 
 
 @play("codex")
@@ -704,17 +694,6 @@ def renews(world):
   holds(not w.done().waits and os.path.exists(w.at + "/renewed"), "one that OpenAI refuses before its end is not renewed")
   w.settings["accounts"][0]["login"] = {"env": "TOKEN"}
   w.ask().until(lambda one: "needs a file" in json.dumps(one.rows))
-
-
-@play("desk")
-def without(world):
-  """A model that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
-  w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n\ncall {\"path\": 1}\nthinks hm")
-  one = w.done(model="desk/m/high")
-  holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 3, one.rows)
-  for _ in "ab": holds("missing" in w.done().text, "it hears nothing")
-  w.settings["accounts"][0]["url"] += "/x"
-  holds("/v1/x answers: " in w.ask().comes("waits").waits, "no address")
 
 
 def goes_on_without(w, model):
@@ -843,7 +822,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "full": [('if mine: known["tried"] = time.time()', "pass")],
     "cut": [("PLAIN.get(status if status in PLAIN else found)", "None")],
     "disk": [("      held.update(known)\n", "")],
-    "in_words": [("(usage|spend)[", "(spend)[")],
+    "limit": [("(usage|spend)[", "(spend)[")],
     "signed_out": [('at > known.get("signed", 0)', "True")],
     "unused": [("account is on hold|", ""), ("now + 86400", "now")],
     "fallback": [('name if no.only != "all" else "all"', '"all"'), ('if one not in ("all", name)', "if False")],
@@ -857,12 +836,12 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "full": [("till() != were or ", "")],
     "limit": [('("key" in way.account.given, cold(way))', '(cold(way) or "key" in way.account.given)'),
       ("for place in reversed(self.places) if", "for place in self.places if")],
-    "stays": [('("key" in way.account.given, cold(way))', '(cold(way), "key" in way.account.given)'),
+    "stays": [('self.model = warm.get("model") if', "self.model = None if"), ("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)"),
+      ('("key" in way.account.given, cold(way))', '(cold(way), "key" in way.account.given)'),
       ('"model": self.used.get("model"), **kept, "account": self.account.name', '"model": self.used.get("model"), "account": self.account.name, **kept'),
       ("way.account.name != warm.get(way.model)", "False")],
-    "cut": [('no.kind == "no network"', "False")],
+    "cut": [('no.kind == "no network"', "False"), ('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
     "disk": [("tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],")],
-    "down": [('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
     "hangs.desk": [(" or told and here() != t.at", "")],
     "hangs": [('"cut: " + gone', '"cut: %s" % no'), ('tells("")  #', "0  #"), ("came + quiet: told", "t.spoke + quiet: told"),
       ("if time.time() >= end or", "if time.time() >= end and not t.used or"), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
@@ -882,12 +861,11 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "steps_in": [("if stops > 1 else []", "if stops else []"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('"key" not in one.account.given or', "True or"), ('if not settings.get("steps_in")', "if False")],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
       ("named_in(self.turns[:n])", "()"), ('if kept.get("beside") == self.beside(n, *more) and', 'if False and')],
-    "newer": [('self.model = warm.get("model") if', "self.model = None if"), ("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)")],
     "one_out": [("cold(way) and way.account.lacks(way.name)", "False")],
     "all_out": [('      lost = ""', "      pass"), ("if names[1:]", "if 0")],
     "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
-    "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"),
+    "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""')],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
@@ -915,9 +893,8 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False"), ("not looks(", "looks(")],
     "hangs.desk": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],
-    "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", ')],
+    "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
-    "without": [("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],
     "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.without', "False"), ('("summary", "summar"), ', "")],
   },
   "look.py": {
