@@ -233,7 +233,7 @@ class Program:
   def line(self, line):
     if not self.begun:
       if line.startswith("```"): self.fenced = True
-      if re.match(r"```|(:|<\S*)?\s*$", line): return
+      if re.match(r"```|(:|-+|<\S*)?\s*$", line): return
       if said := PROSE.match(line):
         self.words.append(said[0].strip())
         line = line[said.end():]
@@ -246,7 +246,7 @@ class Program:
       self.over = "fence" if fence else "made up"
       if fence: return
       line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.text else "raise Refused('This reply began with a result, which the world alone gives: write a program')\n"
-    if self.text[:4] == "_ = " and (name := re.match(r"print\((\w+)[),[ ]", line)) and name[1] not in self.text + str(self.ask) and not self.quotes(): line = name[1] + " = _\n" + line  # its first word got lost
+    if self.text[:4] == "_ = " and (name := re.match(r"print\((?:\w+\()*(\w+)[),[]", line)) and name[1] not in self.text + str(self.ask) and not self.quotes(): line = name[1] + " = _\n" + line  # its first word got lost
     if not self.text: line = self.head + line
     self.text += line
     say(text=line)

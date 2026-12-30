@@ -450,8 +450,8 @@ def made_up(world):
   holds(w.done().text.startswith("# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n# furb ended") and "file" not in w.replies[-1].text, w.replies[-1].text)
   holds(w.done().text == "x, y, *z = a.b(1)\n", w.replies[-1].text)
   w.ask().done("cut")
-  w = world(a="text :\\n`a-b.c` holds it\\nso it lands, by `x`.x = 1\\ny = 2\\n\ntext  = '''\\nprint(a_)'''\\nprint(ada)\\nprint(found)\\n\ntext It is done.\\nAll of \"it\" holds.\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
-  for text in ("# `a-b.c` holds it\n# so it lands, by `x`.\nx = 1\ny = 2\n", "_ = '''\nprint(a_)'''\nprint(ada)\nfound = _\nprint(found)\n",
+  w = world(a="text :\\n---\\n`a-b.c` holds it\\nso it lands, by `x`.x = 1\\ny = 2\\n\ntext  = '''\\nprint(a_)'''\\nprint(ada)\\nprint(str(found))\\n\ntext It is done.\\nAll of \"it\" holds.\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
+  for text in ("# `a-b.c` holds it\n# so it lands, by `x`.\nx = 1\ny = 2\n", "_ = '''\nprint(a_)'''\nprint(ada)\nfound = _\nprint(str(found))\n",
     "say('It is done.\\nAll of \"it\" holds.')\n", "say('Behind it stands a row:history.append([ is one')\n"):
     holds(w.done().text == text, w.replies[-1].text)
 
