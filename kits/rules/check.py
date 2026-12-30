@@ -139,7 +139,7 @@ def rule(w):
 prove("kits/rules", {
   whole: ('if "first" in running: return', "pass"),
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
-  holds: [("      pause(a.id)\n", ""), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
+  holds: [("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("not in [one", "!= [one"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],

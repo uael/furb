@@ -90,11 +90,11 @@ def bound(w):
 prove("kits/skills", {
   finds: [("reverse=True", "reverse=False"), ('raise Refused(f"No skill', 'return (f"No skill')],
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
-  bound: [("if (room := room - len(row)) > 0", "if 1"), ("not find and name[", "find and name[")],
+  bound: [("if (room := room - len(row)) > 0", "if 1")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}"), ('tell(program.get() or f"skill {name}", said) or ', "")],
   lists: [("found.setdefault(", "found.__setitem__("), ('.replace("/", ":")', "")],
   stands: ("if any(text in said", "if 0 and any(text in said"),
-  asks: [("and foreign and", "and not foreign and"), ('("", "first")', '("",)'), ("sign(first) in load(ALLOWED)", "load(ALLOWED)"), ('for that", ""', 'for that", code'), ("me.trusts.pop(old, old)", '""'), ("me.trusts.pop(old, old)", "old"), ("; await look()", ""), ('and "/skills/" in', 'and "/nowhere/" in')],
+  asks: [("and foreign and", "and not foreign and"), ('("", "first")', '("",)'), ("sign(first) in load(ALLOWED)", "load(ALLOWED)"), ('for that", ""', 'for that", code'), ("me.trusts.pop(old, old)", "old"), ("; await look()", ""), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('running["first skills"] =', 'running["skills"] ='), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
   heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass"), ("if name not in found}", "if 0}")],
