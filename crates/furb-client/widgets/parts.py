@@ -60,6 +60,7 @@ def talk_part():
     yield f"row {key_}", drawn
   if rows and at_work() and not goes_now(): keys_ = [*keys_, "thinks"]; yield "row thinks", column("", box(column(text(*shine("Thinking"), lead="  ")), **BARE))  # where the reply comes
   yield from ((f"image {shot.sha}", shot.bytes) for shot in shots.values() if shot.sha and shot.bytes)
+  if sight.hold: app.goes, sight.hold = [app.goes[0] + 1, sight.hold, "opens"], ""  # also once the rest of it came
   shown = {*keys_[-app.most:]}
   said = {"says": [key_of(each) for each in new_ones() if says_it(each) and each.key != news.past and key_of(each) in shown], "asked": [[key_of(each), short(unmarked(each.text)), clock(each.at)] for _, each in people_said() if key_of(each) in shown], "asks": asked_below(), "unread": looks() and not all(map(speaks, new_ones()))} if rows else {}
   yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, **said}
@@ -179,11 +180,12 @@ def _(n=""):
   app.asked = 0 if view.id else app.most
 @on("sees")
 def _(key_, last=""):
-  """The last row that stands on his screen, or none at the end, and there the last one of the app: an answer can be on its way to it."""
+  """The last row on his screen, or none at the end, and the last one of the app: an answer can be on its way to it."""
   rows, keys_ = rows_now()
   if key_ != place.key: me.near = me.now  # at the end the app says it with each row that comes, and not his hand
   place.key, place.skip = app.saw = key_, 0
-  if not key_: app.most = 60
+  if key_: sight.opened = ""
+  else: app.most = 60
   if looks(): sees([each for each in (rows[:keys_.index(last or key_) + 1] if (last or key_) in keys_ else rows * (not last)) if isinstance(born(each), int)])  # what he sent has no row before the log has it
 @on("view")
 def _(*_): app.most, app.asked, app.saw = max(60, app.asked), 0, None

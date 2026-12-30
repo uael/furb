@@ -1,5 +1,7 @@
 import Foundation
 
+typealias Value = Hashable & Sendable
+
 /// What a line says. What is not there is empty, so a side passes over what it does not know.
 @dynamicMemberLookup nonisolated struct Said: @unchecked Sendable {
   let it: Any?
@@ -23,7 +25,7 @@ nonisolated extension Bool: Told { init(_ said: Said) { self = (said.it as? NSNu
 nonisolated extension Array: Told where Element: Told { init(_ said: Said) { self = said.all.map(Element.init) } }
 nonisolated extension Node?: Told { init(_ said: Said) { self = said[0].it is String ? Node(said) : Node.column(said.all.compactMap { Node($0) }) } }
 
-nonisolated struct Piece: Hashable, Sendable, Told {
+nonisolated struct Piece: Value, Told {
   var text: String, look = "", on = ""
   init(_ said: Said) { text = said[0]; look = said[1]; on = said[2] }
   init(_ text: String, _ look: String = "", on: String = "") { self.text = text; self.look = look; self.on = on }
@@ -65,17 +67,17 @@ nonisolated extension [Piece] {
   }
 }
 
-nonisolated struct How: Hashable, Sendable {
+nonisolated struct How: Value {
   var lead, right, rest, title, foot: [Piece], on, fill, ink, edge: String, code, cut: Bool, left: Int
   init(_ said: Said = Said(nil)) {
     lead = said.lead; right = said.right; rest = said.rest; title = said.title; foot = said.foot
     on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said.role == "code" || said.mono; cut = said.cut; left = said.left
   }
 }
-nonisolated struct Line: Hashable, Sendable { var how: How, pieces: [Piece]; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }
+nonisolated struct Line: Value { var how: How, pieces: [Piece]; var heads: Bool { pieces.contains { $0.looks.contains("large") } } }
 
 /// What a widget draws, as an app needs it: with no row that is only air, and as one what a person marks as one.
-nonisolated indirect enum Node: Hashable, Sendable {
+nonisolated indirect enum Node: Value {
   case words([Line]), code([Line]), fence([Line]), line(Line), parting(Line), column([Node]), row([Node]), plate(How, Node), cells([[[Piece]]]), field(String, String), picture(String, String, String, CGSize)
 
   init?(_ said: Said) {
@@ -103,7 +105,7 @@ nonisolated indirect enum Node: Hashable, Sendable {
       self = all.count == 1 ? all[0] : .row(all)
     case "b":
       guard let inner = Node(said[2]) else { return nil }
-      if case .code(let lines) = inner, how.ink.isEmpty, how.on.isEmpty { self = .fence(lines); return }
+      if case .code(let lines) = inner, how.ink.isEmpty, how.on.isEmpty, !said[1].grow { self = .fence(lines); return }
       if how.edge == "none" || how.edge.isEmpty, how.fill.isEmpty, how.title.blank, how.foot.blank { self = inner; return }
       self = .plate(how, inner)
     case "table": self = .cells(said[2].all.map { $0.all.map { [Piece]($0) } })

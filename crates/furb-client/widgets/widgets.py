@@ -106,7 +106,7 @@ def _(below):
 
 def is_first():
   """Whether nobody spoke here yet, so the input stands in the middle. What he began to write at the foot keeps it there."""
-  return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not unsent() and not questions() and not halts()
+  return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not questions() and not halts()
 def strokes():
   """The logo for `s` of the painter: both halves of the ring, the letter and its short leg."""
   stem, wave = 10.6 + 26.22j, 53.25 + 8.99j  # the end of the stem, and the middle of the turn from there to the ring
@@ -451,7 +451,7 @@ def whole_of(s, what="text"):
   """The whole text of a row, which holds 8 kB: the rest comes once he sees or seeks it."""
   left, row = "cut" if what == "words" else "left", s.last if what == "value" else s.row
   if getattr(s, left) and (got := given("whole", 1e9, row=row)):
-    if sight.opened: sight.hold = sight.opened  # what comes stands above what he saw of it, and the row that he pressed stays
+    if sight.opened: sight.hold = sight.opened  # what comes stands above what he saw, and his row stays
     vars(s).update({left: 0, what: said_in(got) if what == "text" else got["text" if what == "more" else what]})
   return getattr(s, what)
 

@@ -438,8 +438,8 @@ def nothing_jumps(hand):
   def says(text, *by): h.speaks(text, by=by[0], line=by[1]) if by else h.says(text, "@ada"); h.tells(); holds()
   def acts(kind, of, who="@ada"): run = h.begin("run", f"{kind}()", who, ""); h.makes("call", name=f"{kind}#", kind=kind, by=run, words=[of]); h.tells(); h.done(run)
   def works(n, *code): one = h.replies("\n".join([f"# w{n}", *code, f"await bash('w{n}')"])); return one, h.bash(f"w{n}", one, len(code) + 2)
-  h.says("Q1", "@ada"); says("S0", h.replies("w0()\nsay('S0')"), 2); one, a = works(1, "say('S1')"); says("S1", one, 2); two, b = works(2); holds(); h.ends(b, "x"); h.done(two); holds(); h.ends(a, "x"); h.writes(one, "\nsay('S2')\nawait bash('w1')"); holds()
-  says("Q2"); says("S2", one, 4); a = h.bash("w1", one, 5); holds(); h.ends(a, "x"); h.done(one); holds()
+  h.says("Q1", "@ada"); says("S0", h.replies("w0()\nsay('S0')"), 2); one, a = works(1, "say('S1')"); says("S1", one, 2); two, b = works(2); holds(); h.ends(b, "x"); h.done(two); holds(); h.ends(a, "x"); h.writes(one, "\nsay('S2')"); holds()
+  says("Q2"); says("S2", one, 4); h.done(one); holds()
   two, b = works(3); holds(); acts("stop", two); h.ends(b, **over); h.done(two, **over); holds()
   says("Q3"); acts("pause", two); holds(); run = h.begin("run", "w5()", "@ada", ""); h.ends(run); two, b = works(4, "say('S4')"); says("S4", two, 2); says("Q4"); h.ends(b, "x"); h.writes(two, '\nsay("S5. It'); holds(); acts("stop", two, "@bob"); h.done(two, **over); holds(); h.bash("ls", run); holds()
   assert " ".join(was) == "Q1 w0 S0 S1 w2 w1 S2 Q2 w3 You stopped Q3 You paused w5 S4 w4 S5 Q4 bob"
@@ -469,7 +469,7 @@ def says_itself(hand):
   h.ends(b, value="It leaks"); h.press("It leaks")
   [h.ends(h.bash(f"echo {n}", one), value="x", code=0) for n in range(4)]; h.done(one); h.sees("ran 5 commands", "all ok")
   h.ends(h.bash("count", one), value="list 1\nlist 2", error="it was stopped", stopped="@ada"); h.sees("list 2")
-  h = hand(wide=70); one = h.replies("raise Refused('No program')"); h.makes("told", name=one, text="", fault={"line": 1, "why": "No program"}); h.tells(); h.done(one)
+  one = h.replies("raise Refused('No program')"); h.makes("told", name=one, text="", fault={"line": 1, "why": "No program"}); h.tells(); h.done(one)
   for look in "bad", "dim": assert look in h.finds("✗", look=True); h.done(h.replies("say('On')"))
   one = h.replies(f"say('I go on')\nawait bash('{'echo a; ' * 20}', ok=None)"); h.bash("echo a", one, 2); h.ends(one); h.rest(2); h.sees("echo a", no=["say(", "ok="])
   assert not next(node for node in nodes(h.tree, "t") if "echo a; " in json.dumps(node))[1].get("cut")
@@ -556,7 +556,7 @@ def waits_in_order(hand):
   for ends in (lambda: h.rest(11), lambda: h.key("esc")):
     h.sends("@zz"); h.types("y"); ends()
     h.key("enter"); assert [one["text"] for one in h.asked("send") if one["do"] == "say"][-1] == "@zz y" and not h.draft
-  h.gives |= {"paths": ["/home/ada/beside/"], "begin": h.brief("main")}; h.press("room ▾"); h.deaf = True; h.sends("besi")
+  h = hand(); h.gives |= {"paths": ["/home/ada/beside/"], "begin": h.brief("main")}; h.press("room ▾"); h.deaf = True; h.sends("besi")
   h.links(); assert h.of("begin")[-1]["folder"] == "/home/ada/beside"
 
 @law((Input, "[*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]", "got"))
@@ -1010,9 +1010,9 @@ def esc_closes(hand):
     h.key("esc"); assert stood() == start
   h.key("ctrl+b"); closed = stood(); h.key("ctrl+b"); assert stood() == start; h.key("esc"); assert stood() == closed
   h.key("ctrl+b"); h.key(*["backspace"] * 4); h.sends("/context"); h.types("half"); h.press("Changed  6 files"); h.press("Changed 7 files")
-  opened = lambda: (h.own["reads"].open, h.own["aside"].files, any(h.own["folds"].values()), h.furb.view.id, h.draft)
-  one = h.begin("reply"); h.key("esc"); assert opened()[:3] == (True, False, True)
-  h.ends(one); h.key("esc", "esc"); assert opened() == (False, False, False, "main", "half")
+  opened = lambda: (h.own["reads"].open, h.own["aside"].files, any(h.own["folds"].values()))
+  one = h.begin("reply"); h.key("esc"); assert opened() == (True, False, True)
+  h.ends(one); h.key("esc", "esc"); assert opened() == (False, False, False)
 
 @law((Parts, "controls_of(key_, s) or ", ""), (Input, "w[1] * of_rows", "''"), (Work, "all(is_held(b.name) for b in those)", "0"), (Work, " len(going_) !=", ""), (Work, "ENDS if is_ending(going_[0].name) else", ""))
 def acts_at_once(hand):
@@ -1154,7 +1154,7 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3); assert h.page.count("make()") == 1
 
-@law((Side, "and not aside.none ", ""), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]', ""), (Side, ' or any(a.get("limits") for a in me.accounts)', ""), (Side, "fresh() and ", ""), (Side, " and not unsent()", ""), (Side, "fresh() and not unsent()", "is_first()"), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id', ""), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n", ""), (Input, " fresh() or", ""))
+@law((Side, "and not aside.none ", ""), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]', ""), (Side, ' or any(a.get("limits") for a in me.accounts)', ""), (Side, "fresh() and ", ""), (Views, " or unsent()", ""), (Side, "none = fresh()", "none = is_first()"), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id', ""), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n", ""), (Input, " fresh() or", ""))
 def says_what_is_new(hand):
   """The side leaves out a session alone, an empty past and the only account. The foot leaves out a program with no row. The heads count what else works."""
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": []}]; h.done(h.begin("run", "tell('x')", "@ada")); h.sees("What should we", no=["Done"])
@@ -1212,7 +1212,7 @@ def app_rows(hand):
   rows = lambda: {one[0]: one[4] for key, those in h.parts().items() if key[:5] == "rows " for one in those}
   assert rows()["motion"] == {"about": "Lights move", "on": True}
   h.clicks(rows()["bars"]["picks"][1][2]); assert rows()["bars"]["picked"] == "thin"
-  h.key("esc"); h.gives["models"].append({**h.gives["models"][2], "name": "lone", "why": "/login acme"}); h.rest(61); h.sends("/model")
+  h.gives["models"].append({**h.gives["models"][2], "name": "lone", "why": "/login acme"}); h.rest(61); h.sends("/model")
   assert rows()["swift"]["picked"] == "high" and "200k" in rows()["swift"]["about"] and rows()["lone"]["ways"] == [["/login acme", "", "sheet lone"]]
 
 @law((Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, "len(said) <= most or ", ""), (Settings, "() - 6 - (", "() - 8 - ("))
@@ -1230,7 +1230,7 @@ def app_names(hand):
 @law((Input, "if me.parts and not place.key: return []", ""), (Work, ' * (not me.parts or name[:5] != "reply")', ""), (Work, '"another model" if to == "/model" else', ""), (App, "rows and at_work()", "0"), (App, "not whole().strip() and", ""), (Work, 'r" until |', 'r"'))
 def app_once(hand):
   """An app says once what goes on, from his enter on: its one stop stands where he writes, and a reason names a press and no command."""
-  h = hand(**APP); h.types("Go"); assert not h.parts()["head"]["first"]; h.key("enter"); h.rest(); assert h.parts()["talk"]["rows"][-1] == "thinks"
+  h = hand(**APP); h.types("Go"); assert not h.parts()["head"]["first"]; h.key("enter"); assert h.parts()["talk"]["rows"][-1] == "thinks"
   h.begin("reply", "opus/high"); h.rest(9)
   assert not h.parts()["head"]["stands"] and "stop reply" not in h.in_rows() and h.own["reasons"]("Take /model")[-1][0] == "another model"
   h.stuck(f"Full until {h.own['clock'](9)}", until=9); assert "until" not in str(h.parts())

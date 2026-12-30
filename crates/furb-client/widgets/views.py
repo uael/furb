@@ -1,6 +1,6 @@
 @press("sheet", tip=lambda name: "click to read it" if any(i.name == name and i.below for i in getattr(holder(), "seen", None) or ()) and holder().reads else "click for what enter does there")
 def _(name):
-  """A press on a row of a list does what enter does there, or opens alone what there is to read before."""
+  """A press on a row does what enter does there, or only opens what there is to read before."""
   if not isinstance(v := holder(), Sheet): return  # it has just closed
   if any(name != other and me.now - since_ < STOOD for other, (_, since_) in (v.places or {}).items()): return notice("a row has just moved: press again", "warn", 5)  # it was meant for what stood there before
   v.at, v.field = name, None
@@ -108,9 +108,9 @@ def new_(name=""):
 key("ctrl+n")(lambda: begins())
 
 
-def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not page())  # not what the agent alone was told
+def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not (page() or unsent()))  # to him, not the agent
 def begins_in(folder):
-  """Begin a session in another folder. One in view with no word yet makes place for it, and his draft comes along."""
+  """Begin a session in another folder. One in view with no word yet makes place, and his draft comes along."""
   keys.on = ""
   was, said = (view.id, whole()) if fresh() and not cleared() else ("", "")
   begins(folder=folder, then=lambda: was and (fills(said), send("remove", was)))

@@ -1,41 +1,41 @@
 import Observation
 import SwiftUI
 
-nonisolated struct Project: Identifiable, Hashable, Sendable {
-  struct Place: Identifiable, Hashable, Sendable { let id: String, deep: Int }
+nonisolated struct Project: Identifiable, Value {
+  struct Place: Identifiable, Value { let id: String, deep: Int }
   let id, name, folder: String, shut: Bool, rows: [Place]
   init(_ said: Said) { id = said.key; name = said.name; folder = said.folder; shut = said.shut; rows = said["rows"].all.map { Place(id: $0[0], deep: $0[1]) } }
 }
-nonisolated struct Session: Hashable, Sendable {
+nonisolated struct Session: Value {
   let name, how, says: String, at: Double, more: [Piece], unread, pinned: Bool
   init(_ said: Said) { name = said.name; how = said.how; at = said.at; says = said.says; more = said.more; unread = said.unread; pinned = said.pinned }
 }
-nonisolated struct Head: Hashable, Sendable {
+nonisolated struct Head: Value {
   let id, name, folder, model, effort: String, back, ahead: Bool, first: [Node]; var stands: [Piece]
   init(_ said: Said = Said(nil)) {
     id = said.id; name = said.name; folder = said.folder; model = said.model; effort = said.effort; back = said.back; ahead = said.ahead
     stands = .init(said["stands"]); first = said["first"].all.compactMap(Node?.init)
   }
 }
-nonisolated struct Beside: Hashable, Sendable {
-  struct Kind: Hashable, Sendable { let look: String, size: Double }
+nonisolated struct Beside: Value {
+  struct Kind: Value { let look: String, size: Double }
   let work, rows: Node?, used, of: Double, says: String, kinds: [Kind]
   init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; says = said.says; kinds = said["inks"].all.map { Kind(look: $0[0], size: $0[1]) }; rows = said.rows }
   var full: Double? { of > 0 && used > 0 ? used / of : nil }
 }
-nonisolated struct Account: Hashable, Sendable {
-  struct Limit: Hashable, Sendable { let name: String, used: Double, until: Double }
+nonisolated struct Account: Value {
+  struct Limit: Value { let name: String, used: Double, until: Double }
   let name: String, own: Bool, limits: [Limit]
   init(_ said: Said) { name = said.name; own = said.own; limits = said["limits"].all.map { Limit(name: $0[0], used: min($0[1], 1), until: $0[2]) } }
 }
-nonisolated struct Block: Identifiable, Hashable, Sendable { let id: String; var keys: [String] }
+nonisolated struct Block: Identifiable, Value { let id: String; var keys: [String] }
 /// Where furb leads him. `n` is another one each time, so the same place can come again.
-nonisolated struct Goes: Hashable, Sendable, Told {
+nonisolated struct Goes: Value, Told {
   var n = 0.0, key, how: String
   init(key: String, how: String) { self.key = key; self.how = how }
   init(_ said: Said) { n = said[0]; key = said[1]; how = said[2] }
 }
-nonisolated struct Talk: Hashable, Sendable {
+nonisolated struct Talk: Value {
   /// says: rows of words he has not seen. asked: row, words and time of each message.
   var rows, says: [String], asked: [[String]], more, unread: Bool, new, asks: String, goes: Goes
   /// A block keeps its first row, so what comes in above moves the others whole.
@@ -46,8 +46,8 @@ nonisolated struct Talk: Hashable, Sendable {
   }
   init(_ said: Said = Said(nil)) { rows = said.rows; says = said.says; asked = said.asked; asks = said.asks; more = said.more; unread = said.unread; new = said.new; goes = said.goes }
 }
-nonisolated struct Card: Hashable, Sendable {
-  struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], whole, shows: Node? }
+nonisolated struct Card: Value {
+  struct Answer: Value { let name, weighs: String, says: [Piece], whole, shows: Node? }
   let key, from, who, final, waits: String, many, free, submits: Bool, ways: [Piece], tabs, asks: Node?, answers: [Answer]
   var lit: Int, ready: Bool, marked: Set<Int>, gave = false
   /// Names what he marked, so nothing that comes in between changes it.
@@ -59,11 +59,11 @@ nonisolated struct Card: Hashable, Sendable {
   }
 }
 /// What calls for him: a question with presses that answer it, or that all work ended, by who spoke last.
-nonisolated struct Call: Hashable, Sendable {
+nonisolated struct Call: Value {
   let id, from, who, says: String, free: Bool, answers: [[String]]
   init(_ said: Said) { from = said.from; who = said.who; says = said.says; id = said.key; free = said.free; answers = said.answers }
 }
-nonisolated struct Item: Identifiable, Hashable, Sendable {
+nonisolated struct Item: Identifiable, Value {
   var id: String { name.isEmpty ? "\n" + left.text : name }  // by its place alone, a row that a search moved would never change again
   let name, says, about, picked: String, left, right, picks, ways: [Piece], on: Bool?
   init(_ said: Said) {
@@ -71,14 +71,14 @@ nonisolated struct Item: Identifiable, Hashable, Sendable {
     let app = said[4]; about = app.about; picks = app.picks; picked = app.picked; ways = app.ways; on = app["on"].stands ? app.on : nil
   }
 }
-nonisolated struct Sect: Hashable, Sendable {
+nonisolated struct Sect: Value {
   let head: Node?, rows: [Node]
   init(_ said: Said) { head = Node(said[0]); rows = Node.merged(said[1].all.compactMap { Node($0) }) }
 }
-nonisolated struct Over: Hashable, Sendable {
-  struct Key: Hashable, Sendable { let key, does: String }
-  struct Asked: Hashable, Sendable { let says, text: String, those: [String], pick: Int, hidden, writes: Bool }
-  struct Choice: Hashable, Sendable { let says: String, can: Bool }
+nonisolated struct Over: Value {
+  struct Key: Value { let key, does: String }
+  struct Asked: Value { let says, text: String, those: [String], pick: Int, hidden, writes: Bool }
+  struct Choice: Value { let says: String, can: Bool }
   /// It is a `list` or a `menu`, or stands `beside` the talk, in the `room` of it or `above` the input.
   let place: String, sections: [String], goes: Goes, writes: Bool
   let id, name: String, keys: [Key], those: [Choice]?, sought, hint, empty, at: String, counts, head: [Piece], under, body: Node?, field: Asked?, finds: [String]?
@@ -92,8 +92,8 @@ nonisolated struct Over: Hashable, Sendable {
     let f = said["field"]; field = f.stands ? Asked(says: f.says, text: f.text, those: f.those, pick: f.pick, hidden: f.hidden, writes: f.writes) : nil
   }
 }
-nonisolated struct Draft: Hashable, Sendable {
-  struct Name: Hashable, Sendable { let on, beside: String, shown: [Piece] }
+nonisolated struct Draft: Value {
+  struct Name: Value { let on, beside: String, shown: [Piece] }
   /// `turn` says from which text of furb it was written on: furb puts in what changed there. The field gives its own, since this page can be ahead of it.
   var n, turn: Int, text: String, at: Int, things: [Piece], python: Bool, hint, does: String, names: [Name], lit: Int
   init(_ said: Said = Said(nil)) {
@@ -219,6 +219,7 @@ extension Dictionary where Key == String {
   var drops = false
   func holds(_ id: String?) { held = id; if let id = id ?? (pane != nil || finds != nil ? "Input" : nil) { says("holds", id) } }
   func brings(_ files: [String]) { holds(nil); says("paste", files.map { $0.replacing(/[\s'"\\]/) { "\\" + $0.output } }.joined(separator: " ")) }
+  func key(_ name: String) { says("key", name) }
   func strikes(_ key: String, in place: String? = nil) { holds(place); says("key", key) }
   func presses(_ name: String, in place: String? = nil) { if place != nil { holds(place) }; says("click", name) }
   /// Shows at once, also over a dead line. One that only marks he still sends.
@@ -229,7 +230,7 @@ extension Dictionary where Key == String {
     let press = "answer \(one.key) \(n + 1)"
     if one.submits { tells(["click", press]) } else if let gives { gives(press) } else { says("click", press) }
   }
-  func seeks(older: Bool) { if let finds { says("holds", finds.id); says("key", older ? "enter" : "shift+enter") } }
+  func seeks(older: Bool) { if let finds { says("holds", finds.id); key(older ? "enter" : "shift+enter") } }
 
   func says(_ words: Any...) { tells(words); if let what = words[0] as? String, what == "click" || what == "spans" { waits() } }
   private func tells(_ words: [Any]) {
@@ -260,7 +261,7 @@ extension Dictionary where Key == String {
   }
   func writes(_ text: String, _ at: Int, _ turn: Int? = nil) { wrote += 1; draft.turn = turn ?? draft.turn; draft.text = text; draft.at = at; draft.n = wrote; if leaves == nil { drafts() } }
   private func drafts() { says("draft", draft.text, draft.at, draft.n, draft.turn) }
-  func leave() { leaves = draft; says("key", "enter"); waits() }
+  func leave() { leaves = draft; key("enter"); waits() }
 
   func hears(_ act: Act) {
     switch act {

@@ -28,12 +28,14 @@ struct Row: View {
   @State private var over = false
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      ForEach(line.how.lead.signs, id: \.self) { sign in
-        if sign.icon == "folded" || sign.icon == "open" { Image(systemName: "chevron.right").font(.system(size: size * 0.75, weight: .semibold)).rotationEffect(.degrees(sign.icon == "open" ? 90 : 0)).foregroundStyle(over ? .secondary : .tertiary).frame(width: size + 2).accessibilityLabel(sign.icon!) }
-        else { Sign(piece: sign).font(.system(size: size)).frame(width: size + 2) }
+      each(line.how.right.filter { $0.icon == "open" } + line.how.lead.signs) { _, sign in
+        Group {
+          if let icon = sign.icon, ["folded", "open"].contains(icon) { Image(systemName: signs[icon]!).font(.system(size: size * 0.75, weight: .semibold)).foregroundStyle(over ? .secondary : .tertiary).accessibilityLabel(icon) }
+          else { Sign(piece: sign).font(.system(size: size)) }
+        }.frame(width: size + 2)
       }
       Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).wide()
-      Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
+      Facts(pieces: line.how.right.filter { $0.icon != "open" }, size: size)
     }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).pad(-6, -3) } }
       .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
       .modifier(Pressed(name: line.how.on))
@@ -63,7 +65,7 @@ struct Facts: View {
   var body: some View {
     each(pieces.groups) { _, group in
       let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
-      let all = HStack(spacing: 4) { ForEach(group.signs, id: \.self) { Sign(piece: $0) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).font(.system(size: size))
+      let all = HStack(spacing: 4) { each(group.signs) { Sign(piece: $1) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).font(.system(size: size))
       if on == "key esc" { Button("Close", systemImage: "xmark") { page.presses(on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
       else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
       else { Button { page.presses(on) } label: { all.contentShape(.rect) }.small(4, 12) }
@@ -147,7 +149,7 @@ struct Code: View {
       }
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
   }
-  /// On a phone nothing moves sideways: each line of a program is one row, and a press opens it whole. While he seeks in it all of it does.
+  /// On a phone nothing moves sideways: each line of a program is one row, and a press or a search opens it whole.
   private func rows(_ gutter: Gutter?) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       each(lines) { n, line in
@@ -183,7 +185,7 @@ struct Gutter: Equatable {
     let leads = lines.map(\.how.lead), bare = pad > 0 ? 0 : leads.filter { !$0.blank }.map { $0.text.prefix { $0 == " " }.count }.min() ?? 0
     rows = zip(lines, leads).map { line, lead in
       let sign = NSMutableAttributedString(attributedString: letters.lines([lead]))
-      if !lead.blank { sign.deleteCharacters(in: NSRange(0..<bare)) }
+      sign.deleteCharacters(in: NSRange(0..<min(bare, sign.length)))
       return Row(sign: sign, fill: line.how.fill, on: line.how.on)
     }
     wide = ceil(rows.map { $0.sign.size().width }.max() ?? 0) + pad; self.pad = pad; trail = phone && pad == 0 ? 24 : pad; self.wraps = wraps
@@ -244,13 +246,13 @@ struct Fills: View {
         HStack {
           Spacer()
           Button("Cancel") { does("esc") }.buttonStyle(.bordered).tint(.primary)
-          Button(one.does.capital) { does("enter") }.buttonStyle(.borderedProminent).tint(.filled)
+          Button(one.does.capital) { does("enter") }.main()
         }.controlSize(.small)
       }
     }.onAppear { text = said; writes = true }.onChange(of: writes) { if $1 { page.lets() } }.onChange(of: text) { if $1 != said { page.holds(inside?.id); page.says("fills", $1) } }
   }
   /// Return can come before a change of the text is told.
-  private func does(_ key: String) { page.holds(inside?.id); if key == "enter" { page.says("fills", text) }; page.says("key", key) }
+  private func does(_ key: String) { page.holds(inside?.id); if key == "enter" { page.says("fills", text) }; page.key(key) }
 }
 struct Turns: View {
   let item: Item
@@ -316,6 +318,7 @@ struct Cells: View {
 func each<One, Drawn: View>(_ all: [One], @ViewBuilder _ draws: @escaping (Int, One) -> Drawn) -> some View { ForEach(Array(all.enumerated()), id: \.offset) { draws($0, $1) } }
 extension View {
   func mid(_ most: CGFloat) -> some View { frame(maxWidth: most).padding(.horizontal, phone ? 18 : 28).frame(maxWidth: .infinity) }
+  func main() -> some View { buttonStyle(.borderedProminent).tint(.filled) }
   func wide() -> some View { frame(maxWidth: .infinity, alignment: .leading) }
   func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) }
   func reach(_ sides: CGFloat, _ ends: CGFloat) -> some View { pad(sides, ends).contentShape(.rect).pad(-sides, -ends) }

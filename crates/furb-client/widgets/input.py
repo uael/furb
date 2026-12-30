@@ -282,7 +282,7 @@ press("take", tip="click to use this one")(takes)
 @wheel("take")
 def rolls(rows): hand.pick = max(0, min(max(lit_name(), 0) + rows, len(found()) - 1))
 def is_guess(name, about, *_):
-  """Whether his letters behind a slash begin no word of this name. Enter alone never takes such a one."""
+  """Whether no word of this name begins with his letters. Enter alone never takes it."""
   sign, low, _ = word()
   return sign == "/" and about[:1] != "/" and not re.search(rf"(?:^|[\W_]){re.escape(low.lower())}", name.lower())
 def takes_it():
@@ -494,7 +494,7 @@ def by_words(key_):
 def just_came(): notice("this question has just appeared: press again", "dim")
 @press("submits", tip="click to answer so", acts=True)
 def _(rest_):
-  """An app names the question and what he marked there, as `submits ID ask1 2,3`: nothing that came between changes that."""
+  """What he marked in an app, as `submits ID ask1 2,3`, whatever came between."""
   key_, _, those = rest_.rpartition(" ")
   if not key_: return sends()
   if not (q := asked_by(key_)): return
@@ -592,7 +592,7 @@ def at_work():
   """Whether esc stops something. A message is work from his enter on."""
   return bool(goes_now()) or now_of(in_view())[0] == "works"
 def twice_so(key_, does, most=2):
-  """Whether he presses it for the second time in so many seconds. After the first the foot says what the next one does."""
+  """Whether he presses it again within so many seconds. After the first the foot says what the next one does."""
   was, hand.again = hand.again, (key_, does, me.now + most)
   if was[:2] != (key_, does) or was[2] <= me.now: return False
   hand.again = "", "", 0.0

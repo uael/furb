@@ -89,7 +89,7 @@ def _(*_):
 def people_said(): return [(n, each) for n, each in enumerate(settled()[0]) if is_a("talk", each) and each.who[:1] == "@"]
 topped = types.SimpleNamespace(said=None)
 def asked_above():
-  """What a person asked, in one row, once it stands above the screen and no other message of his is on it."""
+  """What a person asked, once it stands above the screen and no other message of his is on it."""
   at_, tall, unknown = heights()
   at = at_.get(place.key, len(at_) - 1)
   first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))

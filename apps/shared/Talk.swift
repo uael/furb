@@ -111,7 +111,7 @@ struct Edges: View {
       Spacer()
       if let new = page.below {
         let left = Int(page.left / letters.high)
-        Button { page.says("key", "ctrl+end") } label: { HStack(spacing: 10) { Label(new ? "New below" : left > 1 ? "\(left) more lines" : "To the end", systemImage: "arrow.down").fixedSize(); if !page.talk.asks.isEmpty { Text(page.talk.asks).foregroundStyle(.primary).lineLimit(1) } }.pad(14, phone ? 11 : 7).paper(.capsule) }
+        Button { page.key("ctrl+end") } label: { HStack(spacing: 10) { Label(new ? "New below" : left > 1 ? "\(left) more lines" : "To the end", systemImage: "arrow.down").fixedSize(); if !page.talk.asks.isEmpty { Text(page.talk.asks).foregroundStyle(.primary).lineLimit(1) } }.pad(14, phone ? 11 : 7).paper(.capsule) }
           .fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).padding(12)
       }
     }.buttonStyle(.plain)
@@ -120,8 +120,8 @@ struct Edges: View {
 /// Where he stands in the talk. Nothing else moves the page.
 @MainActor final class Reads: NSObject {
   private var follows = true
-  /// Where furb brings him, until the page rests there. Then the first line at its upper edge keeps its place, whatever changes above it, and at another width: a row can be taller than the window.
-  private var led: Goes?
+  /// Where furb brings him, until the page rests there. Then the first line at its upper edge keeps its place, at another width too: a row can be taller than the window.
+  private var led: Goes?, from: CGFloat = 0  // where the row stood that he opens: it goes up only as far as that needs
   private struct Line { weak var paper: Paper?; let at: Int, off: CGFloat }
   private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [CGSize] = [], rest: Task<Void, Never>?, hears: [NSKeyValueObservation] = []
   private weak var ground: Ground.Plain?
@@ -135,6 +135,7 @@ struct Edges: View {
 
   func turns(_ by: CGFloat) { if let view { view.moves(0, by * (view.sight.height - 40)) } }
   func goes(_ to: Goes) {
+    if let view { from = row(to.key).minY - view.sight.minY }
     follows = to.key.isEmpty || !page.talk.rows.contains(to.key); led = follows ? nil : to; lines = []
     leads()
   }
@@ -167,7 +168,7 @@ struct Edges: View {
     if follows { view.moves(0, short(view)) } else if let led {
       if led.how == "hit", let shows = page.shows { return shows() }
       let at = row(led.key); if at.isNull { return false }
-      view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - (led.how == "said" ? 60 : 24))
+      view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - (led.how == "said" ? 60 : led.how == "opens" ? max(24 - at.height, min(from, max(24, view.sight.height - at.height - 72))) : 24))
     } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
     return true
   }

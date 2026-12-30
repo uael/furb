@@ -23,7 +23,6 @@ import UniformTypeIdentifiers
     gives(NSApplication.self, ["keyWindow", "mainWindow"], front); setvbuf(stdout, nil, _IOLBF, 0)
     NSApp.setActivationPolicy(.accessory); if !UserDefaults.standard.bool(forKey: "beside") { UserDefaults.standard.set(true, forKey: "beside") }  // other apps share it
     let env = ProcessInfo.processInfo.environment
-    NSApp.appearance = NSAppearance(named: env["LOOK"] == "dark" ? .darkAqua : .aqua)
     Task { await does((try? String(contentsOfFile: env["TRY_DOES"] ?? "", encoding: .utf8)) ?? "") }
   }
   static var window: NSWindow? { NSApp.windows.filter { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) }.min { $0.windowNumber < $1.windowNumber } }
@@ -38,7 +37,7 @@ import UniformTypeIdentifiers
       let word = line.prefix { $0 != " " }, rest = String(line.dropFirst(word.count + 1)), window = window!; var those = rest.split(separator: " ").compactMap { Double($0) }
       // Right inside the upper corner of what such a row of `told` says.
       func corner(_ row: String?) -> [Double] { row!.split(separator: "@").last!.split(separator: " ").map { Double($0)! + 9 } }
-      if word == "click", those.isEmpty { those = corner(told().first { $0.contains("\"\(rest)\" @") }) }
+      if word == "click", those.isEmpty { those = corner(told().first { $0.contains("\"\(rest)") }) }
       func place(_ n: Int) -> NSPoint { NSPoint(x: those[n], y: window.frame.height - those[n + 1]) }
       func wheel(_ by: some StringProtocol) -> NSEvent { NSEvent(cgEvent: CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(by)!, wheel2: 0, wheel3: 0)!)! }
       print("does", line)

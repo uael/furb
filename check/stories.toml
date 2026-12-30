@@ -2585,18 +2585,17 @@ see .gone/log
 gone before/furb'''
 draws-little = '''client window | A window draws nothing while nothing on it changes, and once a second beside an agent that runs five commands in that time
 kit tried
-kit tried/window.py drew = set()\n@draws("newer")\ndef _(below):\n  drew.add(me.now)\n  many = sum(me.now - 18 < at < me.now - 2 for at in drew)\n  return [(("none" if many < 2 else "few" if many < 30 else "many") + " drawn", "dim")]
+kit tried/window.py drew, came = {}, []\nfor kind in "state rows grows sessions notes notice given".split(): on(kind)(lambda *_, kind=kind: came.append(kind))\n@draws("newer")\ndef _(below):\n  drew[me.now] = " ".join(came) or "clock"; came.clear()\n  many = [why for at, why in drew.items() if me.now - 12 < at < me.now - 2]\n  return [(("none" if len(many) < 4 else "few" if len(many) < 20 else "many") + f" drawn {many[:9]}", "dim")]
 model for _ in range(200): await bash("sleep 0.2")
 open 150x40
-$ furb run main 1 > /dev/null
-window 1
-wait 26
+see/60 What should we
+wait 40
 type a
 see/2 none drawn
 $ furb begin two; furb say two Go
 window 1
 see 1 working
-wait 24
+wait 16
 see/2 few drawn'''
 untouched = '''client window | A window that nobody touches takes far less of a processor than one that he uses, beside the same work and once it began anew by itself
 kit gone/kit.toml title = "Gone"\nabout = "He is gone"\ndefault = true\n

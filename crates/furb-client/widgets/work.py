@@ -149,7 +149,7 @@ def detail(b):
   if rows == [""]: return why_ or text(("no output" if b.end and not stopped(b) else "no output yet" if b.end is None else "stopped, with no output", "faint"))
   if sight.seek and (hit := next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), None)) is not None: rows = rows[:max(hit + TAIL // 2, TAIL)]  # around what he seeks
   most = WHOLE if folds.get(f"{b.by}|{b.name}") or folds.get(f"{b.by}|{b.line}") else TAIL
-  return column(*[text((f"… {len(rows) - most} lines above", "faint"))] * (len(rows) > most), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
+  return column(*[text((f"… {len(rows) - most} lines above", "faint"), role="code")] * (len(rows) > most), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
 def sort_of(b): return ("Could not change", "file") if b.kind == "write" and b.error else VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
 VALUE = r"""(?:\$\((?:[^()]|\((?:[^()]|\([^()]*+\))*+\))*+(?:\)|\Z)|"(?:[^"\\]|\\.)*+"|'[^']*+'|[^\s;&|()"'])*+"""
 LEADS = re.compile(rf"\s*(?:#[^\n]*(?:\n|\Z)|(?:cd|export|set) {VALUE}(?: *(?:&&|;|\n)|\s*\Z)|(?P<name>\w+)=(?P<value>{VALUE})(?:\s*(?:&&|;|\n)|\s+|\Z)|(?P<loop>while|until|for)\b[^\n;]*[;\n]\s*do\b)\s*")  # one that somebody cut short can end in the middle of a value
@@ -557,7 +557,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """What he can read of a program as it comes, each with begin, end, words, whether people hear them, and whether it only has a name yet."""
+  """What he can read of a program as it comes: begin, end, words, whether people hear them, whether it only has a name yet."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
     at, said, each, long_, listed = m.end(), "", None, False, "[" in m[0] or m["join"]
@@ -650,7 +650,7 @@ def held_up(a, stuck):
   parts_ = [*reasons(why_), *(show("tries again", stuck) or [])]
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
   cause_, does_ = short(re.split(r" until |[.;] | \(", why_)[0], 120), [x for each in parts_ if each[2:] for x in (("  ", ""), each)]
-  if does_ and measured([(cause_, ""), *does_, *stops_]) > within() - 23: does_[0] = "\n", ""  # 23: the next try at its longest, so no second moves a row
+  if does_ and measured([(cause_, ""), *does_, *stops_]) > within() - 23: does_[0] = "\n", ""  # 23: the longest next try, so no row moves
   return text((f"{cause_}, next try {at_or_in(until).removeprefix('at ')}", "warn"), *does_, ("\nThe answer above broke off. The next try writes it again." * bool(a.talk.half), "dim"), *[("\nNothing is lost. ", "dim"), *parts_] * bool(open_), lead=icon("open" if open_ else "folded"), right=stops_, most=10, on=f"open {name}")
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
