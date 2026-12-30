@@ -4858,7 +4858,7 @@ holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3
 $ mkdir shut; chmod 400 shut
 run me.cwd = "shut"; await bash("ls")
 see bash: Permission denied
-$ $ALONE; trap '' XFSZ; ulimit -Sn 24; ulimit -f 40000; furb begin one; furb run one pass; furb run one 'say("y" * 45000000)'; furb sessions
+$ $ALONE; trap '' XFSZ; ulimit -Sn 13; ulimit -f 40000; furb begin one; furb run one pass; furb run one 'say("y" * 45000000)'; furb sessions
 see one halted: rusqlite: disk I/O error'''
 parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, a letter that a command wrote in two parts as one, and each exit of a pipe
 said Hello
