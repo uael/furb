@@ -62,11 +62,11 @@ def main():
       code = next((code for hook in ([hooks / "pre-commit"], [hooks / "commit-msg", message]) if hook[0].exists() and (code := subprocess.run(hook, env=env).returncode)), 0)
       if code and git("rev-parse", "HEAD") == head: sys.exit(code)
       if code: print("Others committed while the hooks judged this against the commit before, so they judge it again", file=sys.stderr); continue
-      new = git("commit-tree", tree, "-p", head, "-m", title)
+      new = git("commit-tree", tree, "-p", head, "-F", message)
     if not git("update-ref", "-m", f"commit: {title}", "HEAD", new, head, fails=True).returncode:
       print(git("show", "--stat", "--format=%h %s", new), flush=True)
       for _ in range(600):
-        if b"index.lock" not in git("reset", "-q", "--", *{path for path, *_ in those}, fails=True).stderr: return  # the shared index alone: it ends with 1 when something else is open
+        if b"index.lock" not in git("reset", "-q", "--", *{path for path, *_ in those}, fails=True).stderr: return  # it ends with 1 when something else is open
         time.sleep(1)  # another commit holds that index while its hooks judge. Left as it is, it would take these lines back with the next commit that names no path
       return print("Another commit held the shared index for ten minutes, so it has the older lines of these files. Once .git/index.lock is gone: git reset -- " + " ".join({path for path, *_ in those}), file=sys.stderr)
   sys.exit("others committed at each of nine tries: call it again")
