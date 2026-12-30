@@ -11,7 +11,7 @@ why = "With engine.min.py, which is made from the engine, and 2,200 for the half
 
 [tui]
 tokens = 87340
-lines = 2834
+lines = 2829
 why = "The owner of furb gave 5,000 lines more for the best of the window before. What is not needed for that goes back to the reserve"
 
 [texts]
@@ -29,7 +29,7 @@ why = "The owner of furb gave 46,500 and 2,400 lines for the Mac app and what it
 
 [daemon]
 tokens = 1387
-lines = 870
+lines = 875
 
 [sizes]
 engine = 4790
