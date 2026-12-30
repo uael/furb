@@ -529,7 +529,7 @@ impl Core {
     self.tidies(now);
     if self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every) {
       self.looked = now;
-      let all: Vec<Info> = self.sessions.values().filter(|one| one.watched()).map(|one| one.info.clone()).collect();
+      let all: Vec<Info> = self.sessions.values().filter(|one| one.watched() || !one.faces.is_empty()).map(|one| one.info.clone()).collect();
       let projects = all.iter().filter_map(|info| self.projects.get_key_value(&info.project)).map(|(id, folder)| (id.clone(), folder.clone())).collect();
       self.acts.push(Act::Watch { all, projects });
       self.offers(now, FRESH);

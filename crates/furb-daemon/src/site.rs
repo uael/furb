@@ -435,7 +435,11 @@ impl Site {
       }
       None => Value::Null,
     };
-    self.index().note(TRUST, &file.to_string_lossy(), &brought)
+    self.index().note(TRUST, &file.to_string_lossy(), &brought)?;
+    self.moves_on();
+    // The next look takes it for changed, and tells each window and session that is open.
+    held(&self.seen).insert(file, None);
+    Ok(())
   }
 
   /// What counts for a session: the four files joined, and each kit that there is. A line that says nothing counts as not there.

@@ -6316,14 +6316,19 @@ gone @ada'''
 
 [strangers]
 yes = '''core | A kit, a setting, a server or the code of a skill that comes with a project counts only after he read it and said yes on this machine, and again after a change
-file .furb/furb.toml model = "scripted/echo"\nkits.mine.from = "mine"\n
+file .furb/furb.toml model = "scripted/echo"\nkits.mine.from = "mine"\nkits.digs.from = "digs"\n
 file mine/kit.toml title = "M"\nabout = "M"\n
 file mine/agent.py def choose(): 0\n
 file mine/bin/go echo one\n
+file digs/kit.toml title = "D"\nabout = "D"\n
+file digs/agent.py def digs(): return "it digs"\n
 $ mkfifo mine/pipe
+run 1
 begin two
 holds furb sessions | grep 'two.*scripted//'
 do $TRUST
+$ $WITHIN 15 sh -c 'until furb run main "print(digs())"; $WAITS'
+see it digs
 begin three
 holds furb sessions | grep 'three.*scripted/echo'
 holds (echo '{"key": "k", "in": "three", "do": "settings"}'; sleep 1) | furb link | grep p/mine/agent.py
