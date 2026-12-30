@@ -357,7 +357,7 @@ pub struct Stands {
   pub until: Option<f64>,
   /// Since when it does that, in seconds since 1970, as each time here. Of a wait it is when the call or question began for which it waits.
   pub since: f64,
-  /// When its work began, or its last one, which lasted until [`Self::since`] once it rests: with the last word of a person, or by itself. The time in which it was paused or waited for a person is left out.
+  /// When its work began, or at rest its last one, which lasted until [`Self::since`], without the time in which it was paused or waited for a person.
   #[serde(default)]
   pub began: f64,
   pub born: f64,
@@ -688,11 +688,14 @@ pub struct Model {
   pub kit: String,
   /// How much it can think: `high`.
   pub efforts: Vec<String>,
+  /// That of a name which says none, or an empty text.
+  #[serde(default)]
+  pub effort: String,
   pub window: u64,
   /// What it reads, as `image`, or null when nobody knows.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub takes: Option<Vec<String>>,
-  /// The exact name for which its short one stands now, the model with its effort for which a name stands, or an empty text.
+  /// What a short name stands for now, as the exact one or a model with its effort, or an empty text.
   #[serde(default)]
   pub version: String,
   /// The account that would answer now.

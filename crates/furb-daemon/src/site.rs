@@ -157,7 +157,7 @@ impl Site {
     Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
   }
 
-  /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another, and that of the furb before, which kept none. No session looks for one until it ends.
+  /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another, and that of the furb before, which kept none.
   pub(crate) fn lasts(&self, from: &Path) -> Result<()> {
     for from in [from, &self.home.0.join("before/interpreter")] {
       let Some(bytes) = there(fs::read(from.join("interpreter.wasm"))).at(from)? else { continue };
