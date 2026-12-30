@@ -372,9 +372,9 @@ def ticks(q, n):
 def ready(q): return not his_own(q) and bool(those_marked(q) if is_many(q) else stands_at(q) >= 0)  # whether enter has an answer to give
 def chosen(q):
   """Enter: the answer on which he stands or that his draft names, or all that he marked, with the words that go along."""
-  those, several, said = picks(q), is_many(q), draft.text if named_by(q) else ""
-  if not ready(q): return notice("write your answer first" if his_own(q) else "select an answer first, with Space or a click" if several else "choose an answer first", "warn", of="chooses")
-  value, along = [those[n]["value"] for n in those_marked(q)] if several else those[stands_at(q)]["value"], goes_along(q) and whole().strip()
+  those, many, said = picks(q), is_many(q), draft.text if named_by(q) else ""
+  if not ready(q): return notice("write your answer first" if his_own(q) else "select an answer first, with Space or a click" if many else "choose an answer first", "warn", of="chooses")
+  value, along = [those[n]["value"] for n in those_marked(q)] if many else those[stands_at(q)]["value"], goes_along(q) and whole().strip()
   if said or along: empties(along or "")
   answers(q, value, said)
   if along: send("say", q.talk.id, text=along, about=f"{short(unmarked(q.text), 60)} {told(value)}")
@@ -680,7 +680,7 @@ on("pull")(lambda rows: scroll(rows))
 @on("bar")
 def _(row_, of):
   """The bar beside the page: go to that share of what is here."""
-  below_ = round((of - row_) / of * max(sum(me.laid.get(key_of(each), 4) for each in page()) - me.room, 0))
+  below_ = round((of - row_) / of * max(heights()[1][-1] - me.room, 0))
   to_end()
   if below_: scroll(below_)
 
@@ -778,7 +778,7 @@ def standing(below):
   if how == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(at), ("  it takes no more messages" if is_removed() else "  a message opens it again", "faint")]
   if any(q.talk.id == view.id for q in questions()[:1]): return []  # its card says so
   if how == "rests":  # who comes back later asks since when nothing moves
-    if fresh() or stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and stays(a)), None)): return []
+    if fresh() or stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and a.kind in ("reply", "run") and stays(a)), None)): return []
     over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
     word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"
@@ -791,7 +791,7 @@ def standing(below):
     if dry_in(view.talk): return [("Waiting", "warn"), ago(at)]
     runs_ = getattr(awaited(view.talk), "kind", "") == "bash"
     return [("Running" if runs_ else "Waiting", "dim"), ago(at), (f"  {'for ' * (not runs_ and why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
-  word_ = "Preparing" if not goes_ else "Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working"
+  word_ = ("Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working") if goes_ else "Preparing"
   return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
 
 def hints(those, stands_=()):
@@ -817,7 +817,7 @@ def offered(below):
   line_ = "shift+enter" if me.releases else "ctrl+j", "new line"
   if draft.text: return [*own_("enter", "tab"), line_] if q else [*first, *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, line_, *own_("ctrl+s")]
   if "tab" in own and far_one(): first = [("up down", own["tab"], "key up"), *first]
-  if place.key or ahead()[2]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or at_work()), ("pageup", "scroll up"), ("ctrl+f", "find")]
+  if place.key or ahead()[1]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or at_work()), ("pageup", "scroll up"), ("ctrl+f", "find")]
   return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if at_work() and not draft.python else [])]
 @draws("foot")
 def foot(below):

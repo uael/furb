@@ -1,4 +1,4 @@
-# What came that he has not seen: where it begins, how much it is, and the one press that leads there.
+# # What came that he has not seen, and the one press that leads there.
 
 def is_his(each):
   """Whether he did or wrote it himself, a pause too, which bears the name of its program."""
@@ -23,24 +23,19 @@ def reaches(most=1 << 60, then=lambda: None):
   if not me.linked or not lacks() or view.talk.last - view.talk.first > most: then(); return False
   older(then=lambda: reaches(most, then)); return True
 def under():
-  keys = page_keys()
-  return place.skip + sum(me.laid.get(k, 4) for k in keys[keys.index(place.key) + 1:]) if place.key in keys else 0
+  at, tall, _ = heights()
+  return place.skip + tall[-2 - at[place.key]] if place.key in at else 0
 def hidden_lines():
   """How many of them say something: a row that is whole below the screen has a line of air."""
-  keys, left_ = page_keys(), place.skip
-  at = nth(keys, place.key, len(keys))
-  n = sum(me.laid.get(k, 4) - 1 for k in keys[at + 1:])
-  for k in keys[at::-1] if place.key in keys else ():
-    if left_ <= 0: break
-    n, left_ = n + min(left_, (high_ := me.laid.get(k, 4)) - 1), left_ - high_
-  return n
+  return (n := under()) - bisect.bisect(heights()[1], n) + 1
 def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: he missed no work that ended above them
 def ahead():
-  """What he has not seen, its rows without the air at its begin, and whether it begins 1 below what he sees or -1 above it."""
-  those = unseen()
-  tall_, below_ = [n for each in those if (n := me.laid.get(key_of(each)))], under()  # what no frame measured yet counts with the next
-  been = not those or starts(those) == news.past or starts(those) == place.met and (sum(tall_) > below_ or me.laid.get(place.met, 0) <= place.high)  # what grew below while he reads further up is new again
-  return those, sum(tall_) - len(tall_), 0 if been or not tall_ else 1 if sum(tall_) <= below_ else -1 if sum(tall_) > below_ + me.room + 3 else 0
+  """What he has not seen, if it begins 1 below what he sees or -1 above, its rows without the air at its begin, and how many nothing measured."""
+  those, below_, (_, tall, unknown) = unseen(), under(), heights()
+  new_ = len(unknown) - bisect.bisect_left(unknown, len(tall) - 1 - len(those))  # these count with the next frame
+  high = tall[len(those)] - 4 * new_
+  been = not those or starts(those) == news.past or starts(those) == place.met and (high > below_ or me.laid.get(place.met, 0) <= place.high)  # what grew below while he reads further up is new again
+  return those, 0 if been or not high else 1 if high <= below_ else -1 if high > below_ + me.room + 3 else 0, high - len(those) + new_, new_
 
 def to_end():
   place.key, place.skip, sight.up = "", 0, False
@@ -55,17 +50,17 @@ def sees(those):
 def looked():
   """What the last frame showed him, he saw."""
   if not looks() or news.opens: return
-  those, _, way_ = ahead()
+  those, way_, *_ = ahead()
   if way_: return
   if starts(those) in me.laid: place.update(met=starts(those), high=me.laid[starts(those)])
   if not place.key: sees([each for each in those or page() if key_of(each) in me.laid])
 def to_new():
   """To what he has not seen, and from there to its end."""
-  those, _, way_ = ahead()
+  those, way_, *_ = ahead()
   if way_ and lacks() and me.linked: return reaches(then=to_new)
   if way_: news.first = news.line = key_of(those[0])
   else: to_end()
-def leads_to(): return "to what is new" if ahead()[2] else "to the end"
+def leads_to(): return "to what is new" if ahead()[1] else "to the end"
 key("ctrl+end")(to_new)
 press("new", tip=lambda _: f"click to go {leads_to()}")(lambda _: to_new())
 
@@ -99,10 +94,10 @@ def people_said(): return [(n, each) for n, each in enumerate(settled()[0]) if i
 topped = types.SimpleNamespace(said=None)
 def asked_above():
   """What a person asked, in one row, once it stands above the screen and no other message of his is on it."""
-  at = nth(keys := page_keys(), place.key, len(keys) - 1)
+  at_, tall, unknown = heights()
+  at = at_.get(place.key, len(at_) - 1)
   first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))
-  those = keys[at:first_:-1]
-  topped.said = said if said and (said is topped.said and not {*those} <= me.laid.keys() or any(tall_ >= place.skip + me.room for tall_ in itertools.accumulate(me.laid.get(k, 4) for k in those))) else None
+  topped.said = said if said and (said is topped.said and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or tall[-2 - first_] - tall[-2 - at] >= place.skip + me.room) else None
   return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, **edged("you" if is_his(said) else "dim"), on=f"asked_above {said.key}") if topped.said else ""
 press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
@@ -114,8 +109,8 @@ press("asked_below", tip="click to go to the end")(lambda _: to_end())
 @draws("new")
 def new_rows(below):
   """In the free row over the input: how much came that he has not seen, where, and what is asked at its end."""
-  those, many_, way_ = ahead()
+  those, way_, many_, new_ = ahead()
   word_, n = "new line" if way_ else "more line", many_ if way_ else hidden_lines() * bool(those)
-  sure_ = sum(key_of(each) not in me.laid for each in those) < 3  # else the next frames measure the rest
+  sure_ = new_ < 3  # else the next frames measure the rest
   asked_ = asked_below() if n else ""
   if n: return row(middle(), text((f" {'↑' if way_ < 0 else '↓'} {'over ' * (sure_ and way_ < 0 and lacks())}{many(n, word_) if sure_ else word_ + 's'} ", "accent tab"), *[(f" {short(asked_, max(12, me.width - 32))} ", "tab", "asked_below")] * bool(asked_), on="new"), middle())

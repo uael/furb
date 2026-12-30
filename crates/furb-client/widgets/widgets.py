@@ -70,7 +70,7 @@ press("hides", tip="click to put it away")(lambda those_: note("hides", [*(me.no
 def _(end): folded.symmetric_difference_update({float(end)})
 
 def halts():
-  """Why nothing goes on here until he acts. It stands whole: its last words say what he can do."""
+  """Why nothing goes on here until he acts, whole: its last words say what he can do."""
   s = view.talk.state
   return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
@@ -115,7 +115,7 @@ def vivid(color):
   parts = [int(color[n:n + 2], 16) for n in (1, 3, 5)]; least = min(parts) * 0.6
   return "#" + "".join(f"{round((one - least) * max(parts) / (max(parts) - least or 1)):02x}" for one in parts)
 def logo(rows):
-  """The logo: it turns once, then a light travels through it. Without motion, and where nobody looks, it rests."""
+  """The logo. Without motion, and where nobody looks, it rests."""
   dark, (across, down) = luma(me.paper) < 0.18, me.cell or (5, 11)
   inks_ = show("inks", dark)
   accent, ring = inks_["accent"], mix(inks_["ink"], inks_["accent"], 0.2)
@@ -198,7 +198,7 @@ def typed_as(code_, did=""):
   except ValueError: return code_
   return " ".join([f"/{node.func.id}", *words_])
 def controls_of(key_, s):
-  """A stop, a pause or a resume on its way, in the words that it will have, and no code."""
+  """A stop, a pause or a resume on its way, in the words that it will have."""
   acts_ = [re.fullmatch(r"(stop|pause|resume)\((?:'([^']*)')?\)", each) for each in s.line.get("code", "").strip().split("; ")]
   if not all(acts_): return None
   names = [each[2] for each in acts_ if each[2]]
@@ -254,7 +254,8 @@ def room(below):
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
-  if place.key and place.key not in keys:  # it went into a row with others, or is gone: the one above is still there
+  at_, tall, unknown_ = heights(keys)
+  if place.key and place.key not in at_:  # it went into a row with others, or is gone: the one above is still there
     was = above_it()
     to = key_of(row_) if (row_ := on_page(place.key)) else next((k for k in was if k in keys), "")
     place.skip -= sum(me.laid.get(k, 1) for k in was[:was.index(to)]) if to in was else 0
@@ -263,17 +264,16 @@ def room(below):
   first, news.live, from_ = first_row(keys) * (not sight.hit), True, []  # what he found goes before what is new
   if not first and top_ and top_[0] in keys: first, *from_ = top_
   sight.place = (place.key, place.skip) if still_ and not first else None
-  at, skip = nth(keys, first or place.key, len(rows) - 1), place.skip * (not first)
-  if sight.to and sight.hit: at = nth(keys, sight.hit[0], at)
+  at, skip = at_.get(first or place.key, len(rows) - 1), place.skip * (not first)
+  if sight.to and sight.hit: at = at_.get(sight.hit[0], at)
   if sight.hold or sight.to or first or still_ and place.key:  # what gets shorter around the row that he reads can need a screen of rows below it, and only the painter knows
     own_ = min(skip, me.laid.get(keys[at], 1))
     while at < len(rows) - 1 and skip - own_ < me.height: at += 1; skip += me.laid.get(keys[at], 1)
   sight.last, sight.keys = keys[at], keys
-  tall = [*map(me.laid.get, keys, itertools.repeat(4))]
-  below_, all_ = sum(tall[at + 1:]) + skip, sum(tall)
+  below_, all_ = tall[-2 - at] + skip, tall[-1]
   made, left, parts = [], me.height * 3 // 2 + skip, {}
   low, high = (-1 << 60, 1 << 60) if first or sight.seek or sight.to or sight.hold else (skip - me.height, skip + 2 * me.height)  # what he goes to, seeks or opens can stand anywhere
-  unknown_ = [n for n in range(min(at + 1, nth(keys, news.start, at + 1)), len(rows)) if keys[n] not in me.laid]
+  unknown_ = unknown_[bisect.bisect_left(unknown_, min(at + 1, at_.get(news.start, at + 1))):]
   far = [[keys[n], with_line(keys[n], drawn_row(rows[n]) or "")] for n in [*unknown_, *(n for n in range(at + 1, len(rows)) if keys[n] in me.laid and isinstance(rows[n], Act))][:120]]  # how much stands below, and above it of what is new
   if unknown_[120:]: again(0.05)
   while at >= 0 and left > 0:
@@ -310,7 +310,7 @@ def begins_at():
 lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # seconds until it looks again, how much of a session stands here, and how many sessions where he was
 @on("rows", "sessions")
 def lets_go_of(*_):
-  """Let go of what is long out of sight, since a window stands open for weeks. The daemon has it still."""
+  """Let go of what is long out of sight. The daemon has it still."""
   if me.now - lets.at < lets.every: return
   lets.at = me.now
   near_ = {view.id, *(each.id for those in (view.was, view.ahead) for each in those[-lets.sessions:])}

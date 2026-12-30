@@ -132,7 +132,7 @@ PLANTS = {  # each fault as the window.py of a kit
   "crowd": '@draws("top")\ndef slow(below):\n  for _ in range(60_000): running()\n  return below()\n',
   "menu": '@on("menu")\ndef slow(*_): sum(n * n for n in range(1_000_000))\n',
   "even": 'count = [0]\n@on("wheel")\ndef turns(*_): count[0] += 1\n@draws("foot")\ndef uneven(below): return column(below(), text("one row more")) if count[0] // 3 % 2 else below()\n',
-  "waste": 'late = [0]\nclass Twice(dict):\n  def update(self, *those):\n    dict.update(self, *those)\n    if late[0]: me.drawn = -1.0\nme.laid = Twice(me.laid)\n@on("wheel")\ndef twice(*_): late[0] = 2\n@draws("top")\ndef top(below):\n  late[0] = max(late[0] - 1, 0)\n  return column(below(), text("before")) if late[0] else below()\n',
+  "waste": 'late = [0]\n@on("wheel")\ndef twice(*_): late[0] = 2\n@on("laid")\ndef soon(*_): me.drawn = -1.0 if late[0] else me.drawn\n@draws("top")\ndef top(below):\n  late[0] = max(late[0] - 1, 0)\n  return column(below(), text("before")) if late[0] else below()\n',
   "rest": 'due, more = [0.0], [0]\n@on("wheel")\ndef later(*_): due[0] = me.now + 0.2; again(0.2)\n@draws("top")\ndef goes(below):\n  if due[0] and me.now >= due[0]: due[0] = 0.0; more[0] ^= 1\n  elif due[0]: again(due[0] - me.now)\n  return column(below(), text("one row more")) if more[0] else below()\n',
 }
 

@@ -123,6 +123,7 @@ def once(key_, f):
 def filling():
   those = parts_read()
   return those, once("counts", lambda: {kind: n for kind in KINDS if (n := sum(p.tokens for p in those if p.kind == kind and not p.late))})
+@still
 def fresh_cut():
   """The cut from which the agent began anew, with no reply asked since."""
   for x in reversed(view.talk.log):
@@ -323,11 +324,11 @@ class Context(Page):
     those = ["", *filling()[1]]
     self.opens(those[(those.index(self.kind) + 1) % len(those)] if self.kind in those else "")
   def keys(self):
-    then, esc_, find_ = self.next(), ("esc", "all" if self.finds else "back", self.ends), [("ctrl+f", "find", self.seeks)] * (not self.finds)
+    then, esc_, finds = self.next(), ("esc", "all" if self.finds else "back", self.ends), [("ctrl+f", "find", self.seeks)] * (not self.finds)
     if not self.finds and found(): return []  # the list over his input has them
-    if draft.text and not self.finds: return [*[each for each in super().keys() if each[0][:4] == "page"], ("enter", "send", self.sends), *find_, esc_]
+    if draft.text and not self.finds: return [*[each for each in super().keys() if each[0][:4] == "page"], ("enter", "send", self.sends), *finds, esc_]
     turns_ = [("left", "earlier context", lambda: self.turns(-1)), ("right", "later one" * bool(self.past), lambda: self.turns(1))] if self.part is None and not self.sought and view.talk.state.get("cuts") else []
-    return [*super().keys()[:-2], *turns_, ("enter", "", lambda: None), *find_, ("tab", "next part" if then else "one kind", (lambda: self.opens(part=then.at)) if then else self.steps), esc_, ("ctrl+c", "", self.ends)]
+    return [*super().keys()[:-2], *turns_, ("enter", "", lambda: None), *finds, ("tab", "next part" if then else "one kind", (lambda: self.opens(part=then.at)) if then else self.steps), esc_, ("ctrl+c", "", self.ends)]
   def seeks(self):
     if self.part is not None: self.ends()
     self.finds = True

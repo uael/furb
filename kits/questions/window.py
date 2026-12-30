@@ -118,7 +118,7 @@ def _(below, q):
     said = closed(o.get("said", ""))
     body_ = markdown(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", said) if n == at else said, broad - 5, "dim")
     return column(head, box(long_(f"said {q.key} {n}", body_, own - longer) if low else body_, edge="none", **{"fill": "mark" if n == on_ else "", "on": "preview"} if low else {}, left=5 + 4 * several) if said and (n == at and own - longer > 1 or not few) else None, fill="mark" if n == on_ else "", on=f"answer {q.key} {n + 1}")
-  parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(o_.get("said") for o_ in those)) + [way(n, o)])]
+  parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(x.get("said") for x in those)) + [way(n, o)])]
   rows = [no_way_back(q), text("", right=("score out of 100", "faint")) if not low else None, *parts_, *[""] * (len(parts_) > len(those)), own_words(q, len(those), gives(q) == "words") if not low or free else None]
   if low and own < 0: return column(rows[0], long_(f"names {q.key} {at}", column(*parts_), max(3, room_), at - room_ // 2, on="reads"))  # not even all the names fit
   if low: return column(*rows)

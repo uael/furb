@@ -499,7 +499,7 @@ def sum_stays(hand):
   """What all sessions of a project cost counts those that ended before this window began."""
   h = hand(wide=150); h.sessions["old"] = h.sessions["main"] | {"id": "old", "cost": 2.5}; h.own["put_away"].clear(); h.own["knows_costs"](""); h.shows("$2.50")
 
-@law((Work, ": return halted_by(b)", ": return 'stopped'"), (Work, ' by.who if by and by.kind == "run" and by.who else', ""), (Work, "-most:])], why_", ""), (Work, "(each.exit or each.fails)", "each.exit"), (Work, 'b.last == a.fault["cause"]', "0"), (Work, r're.sub(r"\A\s*\n", "", said.replace("\r\n", "\n"))', "said"))
+@law((Work, ": return halted_by(b)", ": return 'stopped'"), (Work, ' by.who if by and by.kind == "run" and by.who else', ""), (Work, "-most:])], why_", ""), (Work, "(each.exit or each.fails)", "each.exit"), (Work, 'b.last == a.fault["cause"]', "0"), (Work, r're.sub(r"\A\s*\n", "", said.replace("\r\n", "\n"))', "said"), (Input, ' and a.kind in ("reply", "run")', ""))
 def ends_so(hand):
   """A command that failed shows its output like any other, with the reason below it where furb ended it. A stopped one says by whom."""
   def works(h, **ended):
@@ -509,8 +509,9 @@ def ends_so(hand):
   h.press("Ran make"); assert "bad" not in h.finds("first of it", look=True) and h.page.count("no rule") == 2 and "└  first" in h.page
   h = hand(); works(h, value="", code=3, fails=True); h.sees(no=["wrote nothing"])
   h = hand(); works(h, value="a long file", error="it was ended, since it wrote more than 1 GB"); h.press("Ran make")
-  for by, said in ("@bob", "@bob"), ("reply1", "main"), ("", "you"):
+  for by, said in ("", "you"), ("@bob", "@bob"), ("reply1", "main"):
     h = hand(); by = by or h.begin("run", "stop('bash1')", "@ada", ""); works(h, value="half of it", error="it was stopped", stopped=by); h.press("Ran make"); h.shows(f"stopped by {said}", "half of it")
+  h.ends(h.replies("x"), stopped="@ada"); h.done(h.begin("bash", "x")); assert "Stopped" in h.foot
 
 @law((Parts, "controls_of(key_, s) and ", "0 and "), (Window, "; self.open.add(name)", ""))
 def on_its_way(hand):
@@ -877,7 +878,7 @@ def says_what_comes_back(hand):
   h = hand(); h.stands("kid"); h.state("kid"); h.own["goes_to"]("kid"); h.rest()
   assert [one["opens"] for one in h.asked("act") if "opens" in one] == ["main", "kid"]
 
-@law((News, "said is topped.said and not {*those} <= me.laid.keys() or ", ""))
+@law((News, "said is topped.said and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or ", ""))
 def stays_above(hand):
   """His words above the page stay there behind an answer that no frame measured whole."""
   h = hand(); h.says("Go", "@ada"); one = h.begin("reply"); two = ["\n\n".join(f"Part {n}" for n in range(many)) for many in (11, 9)]; above = lambda: "asked_above" in json.dumps(h.tree)

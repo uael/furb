@@ -249,7 +249,7 @@ class Model(Finds):
       made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)))
     return made + ways_ * (not self.sought.strip())
   def in_app(self, m):
-    """Its row in an app, with room for its whole name: its effort is a menu, what makes it ready a button."""
+    """Its row in an app: its effort is a menu, what makes it ready a button."""
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m))
     ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each or "default", "", f"model {m['name']} {each}"] for each in ("", *m["efforts"])], "picked": self.level(m) or "default"} if m["efforts"] else {}
     return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == self.now[0]), "accent")], "", self.does(m), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
@@ -257,7 +257,7 @@ class Model(Finds):
     """How much a model can think: while it is lit each level is a button."""
     if m.get("why") or not m["efforts"]: return []
     has = self.level(m)
-    if not lit: return [("  " + (has or "default" * (m["name"] in self.levels) or "effort"), "dim", f"level {m['name']} {has or 'default'}")]
+    if not lit: return [(f"  {has or 'default' * (m['name'] in self.levels) or 'effort'}", "dim", f"level {m['name']} {has or 'default'}")]
     pad = " " * (me.width >= 80)
     those = whole_ = [(f"{pad}{each} ", "bold tab" if each == (has or "default") else "", f"level {m['name']} {each}") for each in ("default", *m["efforts"])]
     while len(those) > 3 and measured(those) + 4 * (those != whole_) > room_:  # those near the lit one stay

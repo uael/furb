@@ -169,7 +169,7 @@ STARTS = re.compile(r"(?:(?:\S*/)?(?:uv run|uvx|npx|python[\d.]*|node|ruby|perl|
 TWO_WORDS = re.compile(r"""(git|gh|cargo|npm|pnpm|yarn|bun|uv|make|docker|kubectl|brew|go|furb)(?:\s+(?:-[cCR]|--(?:repo|prefix|git-dir|work-tree|context|namespace|cwd))[ =](?:"[^"]*"|'[^']*'|[^\s"'])+|\s+-\S+)*\s+([a-z][\w:-]*)(?=[\s)]|\Z)""")  # whose second word says the act
 @functools.lru_cache(1000)
 def parts_of(command):
-  """The parts of a command that run a program, each with its pipe. Those that only prepare or look count when nothing else is there."""
+  """The parts of a command that run a program, each with its pipe. Those that only prepare or look count where no other is."""
   left, made_ = re.sub(r"(?m)^\s*#.*$", "", GIVEN.sub("", bared(command[:4000]))), []
   for m in itertools.islice(PARTS.finditer(left), 60):  # one line can hold a thousand
     said = left[AROUND.match(left, m.start(), m.end()).end():m.end()].strip()
@@ -180,7 +180,7 @@ def parts_of(command):
 TELLS = re.compile(r"(?:wc|cat|ls|head|tail|grep|sed|awk|sort|echo|printf|date|uptime|pwd|rm)\b")  # what only looks at what came
 LOOP = re.compile(r"\s*(?:cd [^;&\n]+(?:&&|;|\n)\s*)?(for|while|until)\b([^;\n]*)")
 def loop_of(command):
-  """Whether a command is a loop around what only prints or waits. What it does each time says nothing of the whole."""
+  """Whether a command is a loop around what only prints or waits."""
   those = parts_of(command)
   if not (m := LOOP.match(command)) or any(program_of(said) not in PREPARES for said in those): return ""
   return "a loop" + (f" {m[1]}{m[2].rstrip()}" if m[1] != "for" else f" with {program_of(those[0])}" if those else "")
@@ -364,7 +364,7 @@ def said_lines(code):
   return frozenset(n for node in says for n in range(node.lineno, node.end_lineno + 1)), quiet
 @draws("empty")
 def empty(below, a):
-  """Whether what ended shows him nothing: it only said words or waited, is a control of his with its own row, or a kit told the agent."""
+  """Whether what ended shows him nothing: it only said words or waited, is a control of his, or a kit told the agent."""
   if a.lost: return not any(map(shown, a.acts))
   if a.kind == "run": return (for_itself(a) or bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)", a.code.strip()))) and not a.fault
   return not any(map(shown, a.acts)) and not a.fault and (said_lines(a.code)[1] or stopped(a)) and not wrong(a)
@@ -422,7 +422,7 @@ def because(a):
   return text(*[("began after ", "faint"), (some_of(came, 3), "dim")] if came else (), ("   still open: " if came else "still open: ", "faint") if still_ else "", (some_of(still_, 3), "dim"), lead="  ") if came or still_ else None
 @draws("program")
 def program(below, a):
-  """A program: one row once it ended, and while it runs its lines. So many tries of a model with no word are one row."""
+  """A program: one row once it ended, and while it runs its lines. Many tries of a model with no word are one row."""
   if a.error and not a.code:
     said_, why_ = f"{model_now((a.words or ['The model'])[0])[0]} didn't answer{f' {a.times} times' * (a.times > 1)}", plain(a.error).removeprefix("cut: ")
     return column("", box(trouble([(f"{halted_by(a)} before it wrote", "dim")], look="stopped") if stopped(a) else trouble([(said_, "dim")], show("went on", a, went) or why_, "stopped") if (went := passed(a)) else trouble(said_, why_, acts=[("another model", "view model")]), edge="none", pad=2))
@@ -561,7 +561,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """What a person can read of a program as it comes, each with its begin and end: "said" in a say(), "named" by its name, "quiet" a long one before that, "waits" one too short to tell."""
+  """What he can read of a program as it comes, each with begin and end: "said" in a say(), "named" by its name, "quiet" a long one before that, "waits" one too short to tell."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
     at, said, open_, each, listed = m.end(), "", True, None, "[" in m[0] or m["join"]
@@ -616,7 +616,7 @@ def again_(below, a, more):
   return next((key_in(a, t) for t in unsaid(a) if t[2].startswith(half_) and len(t[2].rstrip()) >= len(half_) + more), "")
 @draws("lost")
 def lost(below, a, under):
-  """What an answer had said when it was cut, as no say() brings it any more, with why below it where no row says that."""
+  """What an answer had said when it was cut, as no say() brings it any more, with why below where no row says that."""
   texts_ = [t for t in unsaid(a) if t[2].strip() and not never_sure(a, t)]
   a.lost = a.lost or bool(texts_)
   made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[3] == "quiet", key=key_in(a, t), late="await" in a.code[:t[0]], lost=True) for t in texts_ if not stands_half(a, t)]
@@ -653,7 +653,7 @@ def held_up(a, stuck):
   orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
   says_, open_, behind_ = f"furb tries again {at_or_in(until)}", bool(folds.get(name)), [x for each in orders_ for x in (("  ", ""), each)]
-  first, fits_ = (says_ + ", and nothing is lost" * (not me.parts), "warn"), lambda those: measured([first, *those, *stops_]) + 6 <= within()
+  first, fits_ = (says_ + ", and nothing is lost" * (not me.parts), "warn"), lambda them: measured([first, *them, *stops_]) + 6 <= within()
   if fits_(parts_): return text(first, ("  ", ""), *parts_, lead="  ", right=stops_)
   head = text(first if fits_(behind_) else (says_, "warn"), *behind_, lead=icon("open" if open_ else "folded"), right=stops_, cut=True, on=f"open {name}")
   return column(head, *[text(*parts_, lead="  ", most=6)] * open_)

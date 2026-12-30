@@ -248,7 +248,7 @@ def written_():
 def _(below): return {path: lines_ for n, (path, lines_) in enumerate(wrote_here().items()) if n > 40 or not lacks_it(given("paths", 60, word=path, folders=False), path)}  # what a command took away again is no change
 @still
 def wrote_here():
-  """The files that this session wrote, the last first, as {path: (lines that came, that went)}. A kit of git gives what no commit has."""
+  """The files that this session wrote, the last first, as {path: (lines come, gone)}. A kit of git gives what no commit has."""
   files_ = {}
   for a in sorted(written_(), key=lambda a: -a.row):
     more, less = files_.get(file_of(a), (0, 0))

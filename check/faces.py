@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 python -B check/faces.py [COMMIT]    each count that rose since HEAD or this commit, and what says the same for every face
 
-A new file begins at 0, but for what left another one in the same change. Each run plants one of each kind in a new kit, to be refused."""
+A new file begins at 0, but for what left another one in the same change."""
 import ast, collections, io, pathlib, re, subprocess, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

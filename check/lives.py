@@ -1,4 +1,4 @@
-"""The page of real sessions, by the widgets alone: their rows hold what no made-up session has.
+"""The page of real sessions, by the widgets alone.
 
 uv run -q --no-project -p 3.14 python -B check/lives.py [WORD ..]    the MANY that spoke last in $FURB_HOME, or those whose name holds a word
 When all hold it plants a widget that raises and one that computes too long. It asks for rows alone, so no session wakes or counts as read."""

@@ -625,7 +625,7 @@ def copy(text):
   each.end()
   notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}: {short(text[:999].strip().split(chr(10))[0], 40)}", "", 3)
 def notice(said, style="dim", stay=8, of="", raw=""):
-  """Tell this person alone, for some seconds: what happened, then why, and raw one press away. A newer one of the same cause takes its place, and is_past(of) ends it."""
+  """Tell this person alone, for some seconds: what happened, then why, and raw one press away. A newer one of the same cause takes its place, is_past(of) ends it."""
   notices[:] = [n for n in notices if n[0] != said and (not of or n[3] != of)][-3:] + [[said, style, me.now + stay, of, raw]]
 def keeps_notices(fits): notices[:] = filter(fits, notices)
 def is_past(of): keeps_notices(lambda n: n[3] != of)
@@ -810,7 +810,7 @@ def headed(left, field, *more):
   left, right = pieces(left), pieces(way_out(*more))
   return row(text(*left, left=2, w=min(5 + measured(left), me.width - 30), cut=True), field, text(*right, w=measured(right)))
 class Page(View):
-  """A view in the place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
+  """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
   room, title, skip, last = True, "", 0, 1 << 30
   def stands(self): return keys.on == self.name
   def body(self): return []
@@ -835,13 +835,13 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
-  """A list in the place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, hint, lines, tells, reads, slash = False, 0, "Type to find", 28, 2, False, False  # reads: a press only opens what stands below a row. slash: he can seek a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: those below its field on the lit row
+  """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
+  over, first, hint, lines, tells, reads, slash = False, 0, "Type to find", 28, 2, False, False  # reads: a press only opens what is below a row. slash: he can seek a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: those below its field on the lit row
   at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: the heading of each row, and since when if it came as he looked. heads: the rows of head(). opens: the first lit row, -1 for the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
-    """Ask under the row where he stands: a text, one of those, each as (value, words), or a yes by enter. then(value) takes it, and its ValueError says what is wrong. Unless hidden, what he did not send stands there again."""
+    """Ask under his row: a text, one of those, each as (value, words), or a yes by enter. then(value) takes it, and its ValueError says what is wrong. Unless hidden, what he did not send stands there again."""
     name = f"{self.name} {self.at} {said}" if text is not None and not hidden else ""
     self.field = types.SimpleNamespace(said=said, then=then, text=dialogs.get(name, text), those=[*those], all=[*those], sought="", pick=pick, name=name, hidden=hidden)
   def takes(self, n=None):
@@ -1247,7 +1247,7 @@ def note(name, value):
   me.notes[name] = value
   send("note", "", name=name, value=value)
 def run(code, to=None, then=None, says="", **values):
-  """Run a program in his name. Each {name} of values becomes a literal, a tuple a command line, so no text of others is code. then(value, why) hears its end, and says stands in the talk."""
+  """Run a program in his name. Each {name} of values becomes a literal, a tuple a command line, so no text of others is code. then(value, why) hears its end, says stands in the talk."""
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):
@@ -1427,6 +1427,13 @@ def in_row(row_): return row_ if isinstance(row_, list) else [row_]
 def key_of(each): return in_row(each)[0].key
 def on_page(key_): return next((row_ for row_ in page() if any(s.key == key_ for s in in_row(row_))), None)
 def page_keys(): return [*settled()[1], *map(key_of, last_rows())]
+laid_ = [None] * 3
+def heights(keys_=None):
+  """Where each row stands, how tall the last n are together, and which ones nothing measured. A turn of the wheel asks six times."""
+  keys_ = keys_ or page_keys()
+  if laid_[:2] != [keys_, len(me.laid)]:
+    laid_[:] = keys_, len(me.laid), ({k: n for n, k in enumerate(keys_)}, [0, *itertools.accumulate(me.laid.get(k, 4) for k in reversed(keys_))], [n for n, k in enumerate(keys_) if k not in me.laid])
+  return laid_[2]
 
 # What a person writes behind a slash.
 
@@ -1565,7 +1572,8 @@ def receive(kind, *x):
     case ["cell", size]: me.cell = size
     case ["laid", those, skip, rows, hits, room]:
       if not me.laid or bool(skip) != bool(me.skip): me.drawn = -1.0  # its bar and foot are wrong, so the next one shows at once
-      me.laid.update(those); me.skip, me.rows, me.hits, me.room = skip, rows, hits, room
+      if any(me.laid.get(k) != n for k, n in those): me.laid.update(those); laid_[0] = None
+      me.skip, me.rows, me.hits, me.room = skip, rows, hits, room
     case ["paper", color]: me.paper = me.ground = color
     case ["focused", value]: me.focused = bool(value)
     case ["note", said]: notice(said, "bad", 30)
