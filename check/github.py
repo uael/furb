@@ -40,7 +40,7 @@ def waits(paths):
   here = play = ""
   for part, name, *said in re.findall(r"(?m)^\[([\w-]+)\]$|^([\w-]+) = '|^(?:see|gone|press|point)\S* (.+)|grep [^|']*'([^']+)'", ran("git", "show", ":check/stories.toml")):
     here, play, said = part or here, name or play, max(re.split(r"[^\w ,'-]+", "".join(said)), key=len).strip()  # a pattern has signs of its own
-    if len(said) > 11 and said in was and said not in now: yield f"{here}.{play}"
+    if len(said) > 9 and said in was and said not in now: yield f"{here}.{play}"
 
 def keeps(**held):
   with open(PLAYED, "a") as file: file.write(json.dumps(held) + "\n")

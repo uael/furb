@@ -40,7 +40,7 @@ def stories(rev="", **env):
 
 def reaches(path, way, steps):
   if PLAYER.match(path): return True
-  if WINDOW.match(path): return way == "window" or bool(re.search(r"(?m)^(open|go)\b|check/(look|hands|motion|smooth|windows|inks|patterns)\.py", steps))
+  if WINDOW.match(path): return way == "window" or bool(re.search(r"(?m)^(open|go)\b|check/(look|windows|kits_draw)|remote/tests", steps))
   if path == "check/stories.toml": return False  # by its own steps
   parts = path.split("/")
   if re.match(r"check/(maker/|service)|kits/providers/check", path) and (way == "wire" or "\ntry " in "\n" + steps): return True
