@@ -226,6 +226,7 @@ mod tests {
       ("find ~ -name one", "back: find file-read-data ~. No command lists the home", "ask("),
       ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
       ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
+      ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
       ("echo Operation not permitted >&2", "", "furb"),
     ] {
       let said = tells(command);
