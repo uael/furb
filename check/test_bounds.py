@@ -120,6 +120,10 @@ def main():
       git("config", *["furb.branch", branch] if branch else ["--unset", "furb.branch"])
       got = git("-C", folder, "commit", "-qm", name, "--allow-empty")
       missed += blind(name, want, got.stderr, bool(got.returncode) == bool(want))
+    git("config", "furb.branch", "main")
+    for reader in "false", "true":
+      git("config", "furb.reader", reader)
+      missed += blind(f"the reader of a change decides, here {reader}", "", "", bool(git("commit", "-qm", "read", "--allow-empty").returncode) == (reader == "false"))
     git("reset", "-q", "--hard", "base")
     for path, text in {"check/bounds.py": WIDER, **gives("daemon", tokens=10000), "check/hooks/pre-commit": "#!/bin/sh\n"}.items():
       (at / path).write_text(text)
