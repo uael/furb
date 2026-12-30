@@ -205,7 +205,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
         if let Some((many, birth, was)) = before.take().filter(|_| stays || came.kind() == "set") {
           steps.truncate(many);
           stand = was;
-          // A kit that fails in a birth leaves none of it in the log: the birth comes once more without that kit, and the memory of before stands until it is whole.
+          // A kit that fails in a birth leaves none of it in the log: it comes again without it, and the memory of before stands until then.
           if !stays {
             queue = birth;
             queue.retain(|one| *one != came);
@@ -397,8 +397,8 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
 
 fn ahead(queue: &mut VecDeque<Came>, all: Vec<Came>) { all.into_iter().rev().for_each(|came| queue.push_front(came)); }
 
-/// What brings the kits of a session to what stands on the disk: those that are new or changed, and those that went. While its engine or kernel is an `old` one
-/// it keeps its copy of what furb brings, since a newer one was made for the newer ones: all of them come together as it begins anew.
+/// What brings the kits of a session to what stands on the disk: those that are new or changed, and those that went. While its engine or
+/// kernel is an `old` one it keeps its copy of what furb brings, which was made for that one: all of them come together as it begins anew.
 fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Result<Vec<Came>> {
   let counts = site.counts(info);
   // One that cannot be read is left out, and the settings name it.
@@ -452,7 +452,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   Ok(all)
 }
 
-/// An event that no step could hear is told. The program that computed at it is stopped, and then it comes again. When no kernel names one, it ends as a fault.
+/// An event that no step could hear is told. The program that computed at it is stopped, and it comes again. With none named it is a fault.
 fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, gives: &mut Stepped) {
   let stops = runs.or_else(|| (came.kind() == "wrote").then(|| came.text(1)));
   let what = match (stops, came.kind()) {

@@ -1,12 +1,13 @@
 //! The one truth of a session: all that happened to its agent, in one file of SQLite.
 //!
-//! An *event* is what came to the agent. A *call* is what its programs asked for because of it. An event and its calls are one *step*, which the log holds whole
-//! or not at all. All rows stand in one line of numbers, and a call is named by its kind and its row, as `bash12`.
+//! An *event* is what came to the agent. A *call* is what its programs asked for because of it. An event and its calls are one *step*,
+//! which the log holds whole or not at all. All rows stand in one line of numbers, and a call is named by its kind and its row, as
+//! `bash12`.
 //!
 //! An agent *began* where a row `born` stands, at its birth and at each new beginning of its memory. The events after the last one, played
 //! again, give the agent as it is. What stood before is there to read alone.
 //!
-//! The agent can go back to before a row. Nothing is deleted then: a row `back` says where to, and [`Log::line`] says which rows are the past of the agent since.
+//! The agent can go back to before a row. Nothing is deleted then: a row `back` says where to, and [`Log::line`] which rows are its past.
 
 pub use furb_machine::{Fault, Result};
 
@@ -134,7 +135,7 @@ impl Log {
 
   /// Keeps some steps at once, with what the session is and how it stands after them, so that a log alone is enough to have it back.
   ///
-  /// With `sync` it returns once the disk itself holds them, so whatever follows from them can begin. Without it a loss of power can take them, and a kill not.
+  /// With `sync` it returns once the disk itself holds them, so what follows from them can begin. Without it a loss of power can take them.
   ///
   /// While the disk is full it waits for room.
   pub fn record(&mut self, steps: &[Step], stands: &str, sync: bool) -> Result<()> {

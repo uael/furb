@@ -153,7 +153,7 @@ struct Session {
   again: f64,
   /// What came and is in no log yet.
   inbox: Vec<Came>,
-  /// How far each open call is, by its row, and one that is not here is new. A step takes the stand along and gives it back as it was, so this stands beside it.
+  /// How far each open call is, by its row: one that is not here is new. A step gives the stand back as it was, so this stands beside it.
   calls: BTreeMap<i64, Goes>,
   /// The rows of its outbox that others have by now.
   heard: BTreeSet<i64>,
@@ -289,7 +289,7 @@ impl Session {
 
   fn place(&self) -> String { self.top.file_name().map_or_default(|top| top.to_string_lossy().into_owned()) }
 
-  /// Whether a name means it: its own, one that it bore before or that its agent has until it hears the new one, or its own with the folder of its project behind an @.
+  /// Whether a name means it: its own, one of before, which its agent has until it hears the new one, or its own with the project behind @.
   fn bears(&self, name: &str) -> bool { self.info.name == name || self.stand.name == name || self.stand.was.iter().any(|was| was == name) || name.rsplit_once('@').is_some_and(|(own, top)| own == self.info.name && top == self.place()) }
 
   fn next(&self) -> Option<f64> {
@@ -1304,7 +1304,7 @@ impl Core {
         one.info.ended = true;
         self.acts.push(Act::Put(one.info.clone(), None));
         let (why, asked) = (format!("{who} ended {} before it answered", one.info.name), one.stand.asked.clone());
-        // A birth holds the program below back, and what is asked meanwhile counts. So this ends at its own row what is owed, also what came to it a moment ago.
+        // A birth holds the program below back, and what is asked meanwhile counts. So this ends at its own row what is owed by then.
         one.inbox.push(Came::set(format!("[answer(Refused({}), id) for id in [*asks]]", json!(why))));
         self.over(&id, asked, &why);
         // What its kits began has no program, so stop() alone leaves it.

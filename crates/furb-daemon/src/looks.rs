@@ -116,7 +116,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
   }
 }
 
-/// Whether a path lies in the folder of a session or among the images that people gave, by its real place. A name that nobody has yet counts where its folder is.
+/// Whether a path lies in the folder of a session or among the images of people, by its real place. A new name counts where its folder is.
 fn within(site: &Site, info: &Info, path: &Path) -> bool {
   path.ancestors().find_map(|one| fs::canonicalize(one).ok()).is_some_and(|real| [&info.folder, &site.home.0.join("images")].into_iter().any(|own| fs::canonicalize(own).is_ok_and(|own| real.starts_with(own))))
 }

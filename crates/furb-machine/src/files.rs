@@ -77,7 +77,7 @@ pub fn there<T>(got: io::Result<T>) -> io::Result<Option<T>> { whole::there(got)
 
 /// Gives the text of a file, or the names in a folder, one on a line.
 ///
-/// It refuses a file over 4 MiB, a file that is not UTF-8, and what is no file, such as a pipe. Where each line ends as Windows writes it, the agent gets `\n`.
+/// It refuses a file over 4 MiB, one that is not UTF-8, and what is no file, as a pipe. Where each line ends as on Windows, `\n` comes.
 pub fn read(places: &Places, path: &str, cwd: &str) -> Outcome<String> { texts::read(places, path, cwd) }
 
 /// Puts `new` in the place of the file at `real`, which `before` was made from. A file that is not there is made.

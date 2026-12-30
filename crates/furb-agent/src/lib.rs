@@ -1,7 +1,8 @@
 //! Python in a closed box: the place where the programs of an agent run.
 //!
-//! An *agent* is one model with its living Python. That Python is a usual `CPython`, compiled to WebAssembly and named the *interpreter*. It has no files, no
-//! network, no processes and no clock of its own. An event goes in as JSON, the calls that it asks for come out, and nothing else passes.
+//! An *agent* is one model with its living Python. That Python is a usual `CPython`, compiled to WebAssembly and named the *interpreter*.
+//! It has no files, no network, no processes and no clock of its own. An event goes in as JSON, the calls that it asks for come out, and
+//! nothing else passes.
 //!
 //! 1. [`Interpreter::new`] compiles the interpreter once for the whole process.
 //! 2. [`Interpreter::open`] makes a [`Sandbox`] from the file of a *snapshot*, which is the memory of an agent that has heard nothing yet.
@@ -9,8 +10,9 @@
 //! 3. [`Sandbox::step`] gives it one event after the other, and what it answers.
 //! 4. [`Sandbox::memory`] is the whole state of the agent. Kept in a file, it is the [`Start::memory`] from which the agent goes on.
 //!
-//! The same events give the same memory: the time is a part of the event, random numbers come from its row, its time and a number of the agent, and a step that
-//! computes too long is cut after a count of instructions and by no clock. So an agent comes back because its events are played again.
+//! The same events give the same memory: the time is a part of the event, random numbers come from its row, its time and a number of the
+//! agent, and a step that computes too long is cut after a count of instructions and by no clock. So an agent comes back because its events
+//! are played again.
 //!
 //! A step holds the thread that asks for it until it ends. A sandbox can go to another thread between two steps.
 
@@ -111,6 +113,6 @@ impl Sandbox {
 
   pub fn memory(&self) -> &[u8] { self.0.memory() }
 
-  /// The program that went on last in this step, so the one that a [`Stopped::Cut`] met: it can be over by then. Nothing where none did, or an older kernel.
+  /// Who went on last in this step, so the one that a [`Stopped::Cut`] met, which can be over by then. None by an older kernel.
   pub fn runs(&self) -> &str { &self.0.store.data().runs }
 }

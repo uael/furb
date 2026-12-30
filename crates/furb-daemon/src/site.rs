@@ -365,7 +365,7 @@ impl Site {
     [self.home.0.join("furb.toml")].into_iter().chain(own.into_iter().filter(|_| !info.id.is_empty())).collect()
   }
 
-  /// What a file of settings says. One that is torn, as while somebody writes it, still says what it did when it was whole last, and a line in `wrong` tells so.
+  /// What a file of settings says. One that is torn, as while somebody writes it, says what it did when it was whole, and `wrong` tells so.
   fn said(&self, path: &Path, wrong: &mut Vec<(PathBuf, usize, String)>) -> Option<String> {
     let was = held(&self.whole).get(path).cloned();
     let (line, why) = match there(reads(path)) {
@@ -778,13 +778,13 @@ impl Site {
   }
 }
 
-/// `has FOLDER` ends well when a python3 of this machine runs what furb brings, or one that lies in that folder, which it names. `fetch FOLDER` brings that one.
+/// `has FOLDER` ends well when a python3 of this machine runs what furb brings, or one in that folder, which it names. `fetch` brings it.
 const PYTHON: &str = include_str!("python.sh");
 
 /// The engine as a model reads it, below the folder of furb.
 const ENGINE: &str = "crates/furb-agent/text/engine.min.py";
 
-/// Who asks a model: the kit that answers for it, and the one by whose program and settings it does. That is itself, or the one to which it brings a maker.
+/// Who asks a model: the kit that answers for it, and the one whose program and settings do it: itself, or one that it brings a maker.
 pub(crate) struct Asks {
   pub(crate) model: String,
   pub(crate) name: String,
@@ -957,7 +957,7 @@ pub(crate) struct Index(Connection);
 pub(crate) fn wrong(of: &str, stops: bool, says: String, why: String) -> Wrong { Wrong { of: of.to_owned(), stops, says, why } }
 
 impl Index {
-  /// Opens the index of a home, and says what it means for people when it was lost, and why. Each session stands in its own log, so it is made anew from these.
+  /// Opens the index of a home, and says what it means for people when it was lost, and why. It comes anew from the log of each session.
   fn open(home: &Path) -> Result<(Self, Option<(String, String)>)> {
     let (path, all) = (home.join("index"), home.join("sessions"));
     let why = if fs::metadata(&path).is_ok_and(|one| one.len() > 0) {

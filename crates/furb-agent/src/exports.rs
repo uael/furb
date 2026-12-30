@@ -1,4 +1,4 @@
-//! What the interpreter can ask of furb while it runs: the text of a module, the time and random numbers. It says which program goes on, and has no other way out.
+//! What the interpreter can ask of furb: the text of a module, the time and random numbers. It says who goes on, and has no other way out.
 
 use serde_json::value::RawValue;
 use std::{collections::HashMap, sync::{Arc, OnceLock}};
