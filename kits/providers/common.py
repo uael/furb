@@ -1,8 +1,7 @@
 """What every maker shares: files, faults and their classes, secrets, the network, an account with its limits, and a sign-in on a page."""
-import base64, contextlib, fcntl, hashlib, http.client, http.server, json, os, queue, re, secrets, socketserver, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import base64, contextlib, fcntl, hashlib, json, os, queue, re, subprocess, sys, threading, time, urllib.error, urllib.parse
 
 HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb"), "providers")
-LOST = OSError, http.client.HTTPException  # what a network that comes and goes raises
 LONG = "it was longer than the model may write"
 # What the words of a maker mean. The first that fits counts, and a status counts before the last two.
 CLASSES = (
@@ -115,20 +114,20 @@ def refusal(status, body, headers={}):
   return classed(why, status, 0 if behind.get("raw") else until or wait and time.time() + wait)  # a full host is no limit of the account
 
 
-class Stays(urllib.request.HTTPRedirectHandler):
-  def redirect_request(self, *_): return None
-
-DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}), Stays)
-
-
+@contextlib.contextmanager
 def opened(url, body, heads, timeout):
-  """An answer. What this machine is asked goes through no proxy and follows no way out of it."""
+  """An answer, whose every break is an OSError. What this machine is asked goes through no proxy and follows no way out of it."""
+  from http.client import HTTPException
+  from urllib import request  # here, since both hold 2.4 MB, and a maker can ask by a program of its own
   near = urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
-  return (DIRECT.open if near else urllib.request.urlopen)(urllib.request.Request(url, body and json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "furb", **heads}), timeout=timeout)
+  own = [request.ProxyHandler({}), type("Stays", (request.HTTPRedirectHandler,), {"redirect_request": lambda *_: None})] * near
+  asked = request.Request(url, body if isinstance(body, bytes) else body and json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "furb", **heads})
+  try:
+    with request.build_opener(*own).open(asked, timeout=timeout) as answer: yield answer
+  except HTTPException as no: raise OSError(repr(no))
 
 
 def got(url, body=None, heads={}, timeout=20):
-  """The JSON of an answer."""
   with opened(url, body, heads, timeout) as answer: return json.load(answer)
 
 
@@ -143,7 +142,7 @@ def secret(place):
 
 
 def listed(service):
-  """What is known of the models of a service by name: `reads`, `efforts`, `takes` and `price` of kits/PROVIDER.md, and `model`, its exact name."""
+  """The models of a service by name: `reads`, `efforts`, `takes` and `price` of kits/PROVIDER.md, and `model`, its exact name."""
   return load(stands("lists", service))
 
 
@@ -196,7 +195,7 @@ class Account:
       return mine
 
   def answers(self, began, name):
-    """It answers, so its limit is over for all, but one of another model alone. An answer that began before the limit says nothing of it."""
+    """It answers, so its limit is over for all, but one of another model alone. An answer that began before says nothing of it."""
     known, down = self.known(), stands("down", self.of)
     if (known.get("full") or known.get("why") or known.get("no")) and known.get("parked", 0) < began:
       full = {one: end for one, end in (known.get("full") or {}).items() if one not in ("all", name) and end > time.time()}
@@ -210,7 +209,7 @@ class Account:
       new = str(no) not in (known.get("no"), known.get("why"))
       if no.kind == "person":
         self.out = self.out[0] + 1, now, str(no)
-        known.update(no=str(no), lacks=dict(known.get("lacks") or {}, **{name: now}))  # what the window says of it, and nothing that stops another reply
+        known.update(no=str(no), lacks=dict(known.get("lacks") or {}, **{name: now}))  # for the window alone, it stops no reply
       elif no.kind == "shut": known.update(why=str(no), shut=now + 86400)  # each ask only adds to that
       else: known.update(why=str(no), parked=now, tried=now, full=dict(known.get("full") or {}, **{name if no.only != "all" else "all": max(no.until or now + 300, now + 5)}))
     return new
@@ -243,7 +242,9 @@ def parted(read):
   return data, [row for row in read if row not in data]
 
 
-class Door(socketserver.ThreadingTCPServer): allow_reuse_address = daemon_threads = True  # HTTPServer asks DNS for the name of this machine: 30 s on a Mac that has none
+def serves(port, by):
+  from socketserver import ThreadingTCPServer  # HTTPServer asks DNS for the name of this machine: 30 s on a Mac that has none
+  return type("Door", (ThreadingTCPServer,), {"allow_reuse_address": True, "daemon_threads": True})(("127.0.0.1", port), by)
 
 
 def answers(question):
@@ -271,6 +272,7 @@ def proved(proof): return base64.urlsafe_b64encode(hashlib.sha256(proof.encode()
 
 def by_page(page, port=0, host="localhost"):
   """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here."""
+  import http.server, secrets
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
 
   class Back(http.server.BaseHTTPRequestHandler):
@@ -280,21 +282,19 @@ def by_page(page, port=0, host="localhost"):
       self.end_headers()
       self.wfile.write(b"You can close this page and go back to furb.")
       found.put(self.path)
-  try: server = Door(("127.0.0.1", port), Back)
+  try: server = serves(port, Back)
   except OSError: raise Fault("person", "another sign-in runs on port %d" % port)
   back = "http://%s:%d/auth/callback" % (host, server.server_address[1])
   threading.Thread(target=server.serve_forever, daemon=True).start()
   threading.Thread(target=lambda: [found.put(line) for line in sys.stdin] + [found.put("")], daemon=True).start()
   say(open=page({"response_type": "code", "redirect_uri": back, "state": state, "code_challenge": proved(proof), "code_challenge_method": "S256"}), says="Allow furb on this page")
   say(asks="When the browser stands on another machine: the address of the page that it cannot open")
-  until = time.time() + 900
-  while time.time() < until:
-    try: said = found.get(timeout=1).strip()
-    except queue.Empty: continue
-    if not said: raise Fault("person", "the sign-in was given up")
-    words = dict(urllib.parse.parse_qsl(said.partition("?")[2]))
-    if words.get("state", state) != state: continue
-    if "code" in words: return words, {"grant_type": "authorization_code", "code": words["code"], "code_verifier": proof, "redirect_uri": back}
-    if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
-    if said[0] != "/": say(asks="No code stands in that. A few digits from a mail belong into the page. Here goes the whole address of the page that the browser cannot open")
-  raise Fault("person", "nobody signed in within 15 minutes")
+  try:
+    for said in iter(lambda: found.get(timeout=900).strip(), ""):
+      words = dict(urllib.parse.parse_qsl(said.partition("?")[2]))
+      if words.get("state", state) != state: continue
+      if "code" in words: return words, {"grant_type": "authorization_code", "code": words["code"], "code_verifier": proof, "redirect_uri": back}
+      if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
+      if said[0] != "/": say(asks="No code stands in that. A few digits from a mail belong into the page. Here goes the whole address of the page that the browser cannot open")
+  except queue.Empty: raise Fault("person", "nobody signed in within 15 minutes")
+  raise Fault("person", "the sign-in was given up")

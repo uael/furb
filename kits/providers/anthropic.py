@@ -16,8 +16,8 @@ def begin(t):
   for turn, at in t.marks(): heard[turn - len(t.turns)][at].update(MARK)
   if said[0]["role"] == "assistant": said.insert(0, {"role": "user", "content": "#start"})
   body = {"model": t.name, "max_tokens": 64000, "stream": True, "system": [dict({"type": "text", "text": t.system}, **MARK)], "messages": said}
-  if t.effort and "effort" not in t.way.without: body["output_config"] = {"effort": t.effort}
-  if t.effort and "thought" not in t.way.without: body["thinking"] = {"type": "adaptive"}  # Claude 5 and later do so by themselves
+  if t.effort and "effort" not in t.without: body["output_config"] = {"effort": t.effort}
+  if t.effort and "thought" not in t.without: body["thinking"] = {"type": "adaptive"}  # Claude 5 and later do so by themselves
   yield from stream(t, url + "/messages", body, {"Authorization": "Bearer " + key, "anthropic-version": "2026-10-21"})
 
 

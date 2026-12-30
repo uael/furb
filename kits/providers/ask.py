@@ -10,11 +10,9 @@
   login(name, account, settings)   signs in, and gives the account as the settings name it
   first(), cheap(names)          if it has them: the model that he had set elsewhere, and the one for small work
 """
-import copy, sys
-sys.dont_write_bytecode = True
-import base64, contextlib, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
+import base64, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
-from common import CLOCK, HOME, LOST, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
+from common import CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
 
 FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
@@ -113,9 +111,8 @@ def worth(used, price): return sum(used.get(word, 0) * one for word, one in zip(
 class Try:
   """One ask of one account, with all that its maker needs."""
   def __init__(self, ask, way):
-    self.way, self.maker, self.account, self.name, self.effort = way, way.maker, way.account, way.name, way.effort
-    self.system, self.settings, self.agent, self.turns = ask["system"], ask["settings"], ask["agent"], turns(ask["history"])
-    self.places, sofar = [], digest(4, way.service, way.name, ask["system"])  # 4 is the form of a past: with another one no thought holds
+    vars(self).update(vars(way), way=way, **ask)
+    self.turns, self.places, sofar = turns(ask["history"]), [], digest(4, way.service, way.name, ask["system"])  # 4 is the form of a past: with another one no thought holds
     alike = [*itertools.takewhile(lambda row: row[0] == "first", self.turns[0][1])]
     self.leads = len(alike)
     self.heads = {stands("said", digest(self.account.name, sofar, self.turns[0][0], alike[:n])): n for n, (_, code) in enumerate(alike) if n and (code[:1] == "#" or n == self.leads - 1)}  # what agents of this machine begin with, and those of a folder: the last row is of one alone
@@ -153,7 +150,7 @@ class Try:
     waited = False
     while not self.warm() and (place := next((one for one in self.shared if not self.stays(one)), None)):
       self.first = alone(place + ".first")
-      if self.first or time.time() > self.since + self.settings["quiet"] or os.path.exists(stands("down", self.way.service)): return
+      if self.first or time.time() > self.since + self.settings["quiet"] or os.path.exists(stands("down", self.service)): return
       waited = True
       time.sleep(0.2)
     return waited
@@ -167,8 +164,8 @@ class Try:
 
   def before(self, n, *more):
     """What the model thought before its words in turn n. It holds only behind the same images. `by` is the account that thought it, and `account` the one that has this past in its cache by now."""
-    kept = load(self.places[n - 1]) if n and "thought" not in self.way.without else {}
-    return kept if kept.get("beside") == self.beside(n, *more) and ("others" not in self.way.without or kept.get("by") == self.account.name) else {}
+    kept = load(self.places[n - 1]) if n and "thought" not in self.without else {}
+    return kept if kept.get("beside") == self.beside(n, *more) and ("others" not in self.without or kept.get("by") == self.account.name) else {}
 
   def marks(self):
     """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and what others begin with. A mark finds what was marked up to 20 pieces before it, and lets that live on, so many images in one turn lose no past. Its system text a maker marks itself."""
@@ -194,7 +191,7 @@ class Try:
         yield {"iVBO": "png", "/9j/": "jpeg", "R0lG": "gif", "UklG": "webp"}.get(data[:4], "png"), data
 
   def unsees(self, why):
-    """Whether an image was refused. The last ones go no more to this model, since it took those before. After one more refusal none goes."""
+    """Whether an image was refused. The last ones go no more to this model, which took those before, and after one more refusal none goes."""
     names = [name for name in named_in(self.turns[-1:]) if name in self.pictures] or [*self.pictures]
     if not names or not re.search("image", why, re.I): return False
     with changes(self.blind, self.way.unseen) as known: known.update(dict.fromkeys(names, why))
@@ -203,12 +200,12 @@ class Try:
 
   def cost(self):
     """The line `used`."""
-    one, known, used = listed(self.way.service).get(self.name) or {}, self.account.known(), dict(dict.fromkeys(("read", "written", "new", "out"), 0), **self.used)
+    one, known, used = listed(self.service).get(self.name) or {}, self.account.known(), dict(dict.fromkeys(("read", "written", "new", "out"), 0), **self.used)
     was, price = one.get("model"), one.get("price")
     if used.get("usd") is None: used["usd"] = (worth(used, price) + self.kept * price[0]) / 1e6 if price and None not in price else None
     who = known.get("who")
     keeps = self.maker.KEEPS
-    return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, plan="key" not in self.account.given and (self.maker is not openai or self.way.service == "local") and not known.get("billed"),
+    return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, plan="key" not in self.account.given and (self.maker is not openai or self.service == "local") and not known.get("billed"),
       by=self.account.name + (" (%s)" % who if who else ""), model=used.get("model") or self.name, was=was if used.get("model", was) != was else None, reads=used.get("reads") or one.get("reads"), limits=known.get("limits") or {})
 
 
@@ -358,8 +355,8 @@ def keeps(t, left, over):
       continue  # it looks before each read, however long the last one took
     left, again, at = left and left - 1, copy.copy(t), time.time()
     try: used = next(value for line in patient(again) for what, value in t.maker.hear(again, json.loads(line)) if what == "used")
-    except (StopIteration, ValueError, Fault, *LOST) as no: return print("note: the past was not kept: %s" % no, file=sys.stderr)
-    price = (listed(t.way.service).get(t.name) or {}).get("price") or [1, 5, 0.1, 1.25]
+    except (StopIteration, ValueError, Fault, OSError) as no: return print("note: the past was not kept: %s" % no, file=sys.stderr)
+    price = (listed(t.service).get(t.name) or {}).get("price") or [1, 5, 0.1, 1.25]
     t.read, t.kept = at, t.kept + worth(used, price) / price[0]
     if left is not None:  # the next reply tells what this cost
       tidy(lambda: os.utime(t.places[-1], (at, at)))
@@ -438,7 +435,7 @@ def main():
     except urllib.error.HTTPError as answer:
       no = t.maker.refuses(t, answer.code, answer.read().decode(errors="replace"), answer.headers)
       if no is None: continue
-    except (Fault, *LOST) as fault: no = far(way.service, fault)
+    except (Fault, OSError) as fault: no = far(way.service, fault)
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
@@ -482,7 +479,7 @@ def models():
     own, all_ = accounts(service, settings), {}
     for account in own:
       try: all_.update(maker(service).models(account, settings))
-      except (Fault, ValueError, KeyError, *LOST) as no:
+      except (Fault, ValueError, KeyError, OSError) as no:
         account.out = 1, time.time(), str(no := far(account.name, no))
         account.learns(said=no.said)
     if settings["order"] != "list": own.sort(key=Account.lost)
@@ -502,7 +499,7 @@ def models():
       told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price")}, "efforts": one.get("efforts") or [], "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
   services = serving(settings)
   side_by_side(look, services, 15)
-  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # each start holds this list, so its order stays, for the cache
+  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache: each start holds it
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
@@ -521,8 +518,8 @@ def login(service, name=""):
   if out and known not in own: return say(done="no account is named " + name)
   try:
     given = {"name": name, "of": service, "off": True} if out else maker(service).login(name, Account(service, known), settings)
-    found = out or maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)  # a key that is refused is no sign-in
-  except (Fault, *LOST) as no: return say(done=": ".join(filter(None, (str(no := far(service, no)), no.said))))
+    found = out or maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)
+  except (Fault, OSError) as no: return say(done=": ".join(filter(None, (str(no := far(service, no)), no.said))))
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != settings["accounts"]: say(set={"accounts": own + others})
   for place in known.values() if out else ():
@@ -531,4 +528,7 @@ def login(service, name=""):
   say(done="", says=name + (" is signed out of furb" if out else " is signed in") if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
 
 
-if __name__ == "__main__": {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
+def starts(): {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
+
+
+if __name__ == "__main__": starts()

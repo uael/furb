@@ -14,7 +14,7 @@ if __name__ == "__main__":  # a maker takes `steps` from here, also in a copy wi
   import door
   del sys.path[0]
 if "FURB_HOME" not in os.environ: os.environ["FURB_HOME"] = tempfile.mkdtemp(prefix="fm")  # a .furb in the HOME of a wall makes that a project
-from common import Door, load, proved, save
+from common import load, proved, save, serves
 
 
 def row(name, text):
@@ -174,12 +174,12 @@ def token(who, ends): return signs({"exp": ends, "https://api.openai.com/auth": 
 
 
 def service(plays):
-  server = Door(("127.0.0.1", 0), type("Service", (Service,), {"plays": plays}))
+  server = serves(0, type("Service", (Service,), {"plays": plays}))
   threading.Thread(target=server.serve_forever, daemon=True).start()
   return "http://127.0.0.1:%d" % server.server_address[1]
 
 
-SMALL = {"quill": ("quill-small", "quill-large"), "codex": ("codex/gpt-6-luna", "codex/x"), "chatgpt": ("chatgpt/gpt-6-luna", "chatgpt/x"), "desk": ("desk/m", "desk/n"), "openai": ("openai/gpt-6-luna", "openai/x"), "anthropic": ("anthropic/claude-haiku-5-5", "anthropic/x")}  # by the service: a small model and another one
+SMALL = {"quill": ("quill-small", "quill-large"), "codex": ["codex/gpt-6-luna"], "chatgpt": ["chatgpt/gpt-6-luna"], "desk": ["desk/m"], "openai": ["openai/gpt-6-luna"], "anthropic": ["anthropic/claude-haiku-5-5"]}  # by the service: a small model, and another one
 MAKER = os.path.join(os.path.dirname(os.path.dirname(KIT)), "check", "maker")
 BROUGHT = {"quill": lambda plays: {"kit": "maker", "path": MAKER + "/quill.py", "models": ["quill*"], "settings": {"plays": plays}}}  # what furb tells of a maker that another kit brings
 
@@ -202,7 +202,7 @@ class World:
     os.mkdir(self.at + "/home")
     self.known = "%s/home/providers/accounts/%s_a.json" % (self.at, self.of)
     self.url = service(self.at) if service_ not in BROUGHT else ""
-    self.env = dict(os.environ, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")
+    self.env = dict(os.environ, PYTHONPATH=kit, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")
     self.settings = dict(home(self.at, service_, scripts, self.url), fallback=[], keep=0, quiet=30, stall=600, ports=[])
     for one in self.settings["makers"]: one["path"] = os.path.join(folder or os.path.dirname(one["path"]), os.path.basename(one["path"]))
     self.anew("Go")
@@ -224,7 +224,7 @@ class World:
     return [json.loads(line) for line in got.stdout.splitlines()]
   def sent(self): return json.dumps(self.asked()[-1]["body"])
   def runs(self, *words, said=""): return self.prints(json.dumps({"settings": self.settings}) + "\n" + said, self.kit + "/ask.py", *words)
-  def look(self, *words): return self.prints(json.dumps([self.settings, *words]), "-c", "import json, sys; sys.path.insert(0, %r); import look; print(json.dumps(look.account(*json.load(sys.stdin))))" % self.kit)[0]
+  def look(self, *words): return self.prints(json.dumps([self.settings, *words]), "-c", "import json, look, sys; print(json.dumps(look.account(*json.load(sys.stdin))))")[0]
   def puts(self, name, text=b""):
     with open(os.path.join(self.at, name), "wb") as file: file.write(text if isinstance(text, bytes) else text.encode())
   def end(self):
@@ -242,7 +242,7 @@ class Reply:
     folder, self.rows = tempfile.mkdtemp(dir=world.at), []
     with open(folder + "/ask.json", "w") as file: json.dump({"agent": agent, "model": model, "system": "# Write Python.\n" * 2470, "history": [row(*one) for one in world.history], "settings": dict(world.settings, **settings), "images": world.at}, file)
     self.err = folder + "/err"
-    with open(self.err, "w") as err: self.process = subprocess.Popen([sys.executable, "-B", *(["-c", "import sys; sys.path.insert(0, %r); %s" % (world.kit, code)] if code else [world.kit + "/ask.py"])], cwd=folder, env=world.env, stdout=subprocess.PIPE, stderr=err, start_new_session=True)
+    with open(self.err, "w") as err: self.process = subprocess.Popen([sys.executable, "-B", *(["-c", code] if code else [world.kit + "/ask.py"])], cwd=folder, env=world.env, stdout=subprocess.PIPE, stderr=err, start_new_session=True)
     threading.Thread(target=lambda: [self.rows.append(json.loads(line)) for line in self.process.stdout], daemon=True).start()
   def last(self, word): return next((row[word] for row in reversed(self.rows) if word in row), None)
   @property
@@ -456,16 +456,11 @@ def apart(world):
 
 @play(*ALL)
 def made_up(world):
-  """Results come from the world alone, a fence is no program, and a loop ends."""
+  """Results come from the world alone, a fence is no program, a loop ends, words above a program are a comment, also with no line end between them, and words alone are said to the person."""
   w = world(a="text I run it, then you'll see why.\\n\\n```python\\nx = f'{'a'}'\\nx = '''\\nhistory.append([\\n'''\\nhistory.append(['bash12', 'file.txt'])\\ny = 1\\n\ntext ```\\nx = 1\\n```\\nWords\ntext " + "print('again and again')\\n" * 80)
   holds(w.done().text.startswith("# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n# furb ended") and "file" not in w.replies[-1].text, w.replies[-1].text)
   holds(w.done().text == "x = 1\n", w.replies[-1].text)
   w.ask().done("cut")
-
-
-@play()
-def in_prose(world):
-  """Words above a program are a comment, also with no line end between them, and words alone are said to the person."""
   w = world(a="text Both hold.\\nSo it lands, by `x`.x = 1\\ny = 2\\n\ntext It is done.\\nAll of \"it\" holds.")
   holds(w.done().text == "# Both hold.\n# So it lands, by `x`.\nx = 1\ny = 2\n", w.replies[-1].text)
   holds(w.done().text == "say('It is done.\\nAll of \"it\" holds.')\n", w.replies[-1].text)
@@ -683,17 +678,6 @@ def first(world):
   holds("in your order now" in w.look("b")["says"], "he does not hear that the order changed")
 
 
-@play("codex")
-def told(world):
-  """ChatGPT itself tells when an account has a free reset, so nobody sets it, and a login that names no file says what it needs."""
-  w = world(a="")
-  try: got = w.look("a", "2099-12-31")
-  except IndexError: got = None  # it ended with a refusal
-  holds(not got, got)
-  w.settings["accounts"][0]["login"] = {"env": "TOKEN"}
-  w.ask().until(lambda one: "needs a file" in json.dumps(one.rows))
-
-
 @play("desk")
 def local(world):
   """A model of this machine is found by itself, also once its server comes back."""
@@ -704,8 +688,11 @@ def local(world):
 
 @play("codex")
 def renews(world):
-  """A sign-in that ended is renewed by one process alone."""
+  """A sign-in that ended is renewed by one process alone, and one that names no file says what it needs. ChatGPT itself tells of a free reset, so nobody sets one."""
   w = world(a="")
+  try: got = w.look("a", "2099-12-31")
+  except IndexError: got = None  # it ended with a refusal
+  holds(not got, got)
   w.puts("a.json", json.dumps({"access": token("a", 1), "refresh": "r", "expires": 1000, "account": "a"}))
   go = "import os, time, ask\nwhile not os.path.exists(%r): time.sleep(0.01)\nask.main()" % (w.at + "/go")  # all at one moment
   three = [w.ask(name, code=go) for name in "abc"]
@@ -715,6 +702,8 @@ def renews(world):
   with open(w.at + "/renewed") as file: holds(file.read() == "x", "renewed more than once")
   w = world(a="status 401 it was taken back\n")
   holds(not w.done().waits and os.path.exists(w.at + "/renewed"), "one that OpenAI refuses before its end is not renewed")
+  w.settings["accounts"][0]["login"] = {"env": "TOKEN"}
+  w.ask().until(lambda one: "needs a file" in json.dumps(one.rows))
 
 
 @play("desk")
@@ -837,9 +826,19 @@ def login(world):
   holds(sum("asks" in one for one in said) == 2, "nobody says that the digits of a mail are no address:", said)
 
 
+@play()
+def small(world):
+  """A program that waits is small: compiled once, and with no network of Python."""
+  w = world()
+  said = w.prints('{"settings": {"accounts": []}}', "-Xpycache_prefix=%s/compiled" % w.at, "-c", "import start, sys; print(int('http.client' in sys.modules))", "login", "desk", "-b")
+  holds(said[1:] == [0] and os.path.exists(w.at + "/compiled"), said)
+
+
 # Each breaks one place, and the play of that name has to see it.
 FAULTS = [(law, file, old, new) for file, laws in {
+  "start.py": {"small": [("not sys.pycache_prefix", "True")]},
   "common.py": {
+    "small": [("import base64,", "import http.client, base64,")],
     "apart": [("one.join(max(0, until - time.time()))", "one.join()")],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
     "cut": [("PLAIN.get(status if status in PLAIN else found)", "None")],
@@ -889,8 +888,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"),
-      ("return re.search(\"line string|triple\", str(no))", "return False")],
-    "in_prose": [("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""')],
+      ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""')],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
     "together": [("if self.first or", "if True or"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
@@ -900,18 +898,17 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("if named(full)[0] != service: continue", "pass"), ("one.get(key)", "None")],
   },
   "chatgpt.py": {
-    "told": [('if "login" in account.given and "file" not in account.given["login"]', "if False")],
-    "renews": [(' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
+    "renews": [('if "login" in account.given and "file" not in account.given["login"]', "if False"), (' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
     "cache": [('API + "/codex"', "API")],
     "models": [('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
     "own_name": [(' and not one.get("off")]', "]"), ('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],
-    "by_responses": [('"marks" not in t.way.without', "False")],
+    "by_responses": [('"marks" not in t.without', "False")],
   },
   "anthropic.py": {
     "cache": [('{"thinking", "signature"}', '{"thinking"}')],
-    "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.way.without', "t.effort"), (', **MARK)]', ")]")],
+    "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.without', "t.effort"), (', **MARK)]', ")]")],
   },
   "openai.py": {
     "models": [('one if account.of == "openrouter" else more', "more"), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
@@ -921,11 +918,11 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", ')],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
     "without": [("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],
-    "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.way.without', "False"), ('("summary", "summar"), ', "")],
+    "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.without', "False"), ('("summary", "summar"), ', "")],
   },
   "look.py": {
     "first": [('"full": {}, ', ""), ('(settings.get("order") != "list")', "0")],
-    "told": [('if free and mine.of == "codex"', "if False")],
+    "renews": [('if free and mine.of == "codex"', "if False")],
   },
 }.items() for law, those in laws.items() for old, new in those]
 

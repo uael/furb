@@ -1,7 +1,7 @@
-"""ChatGPT by a subscription: codex/<model>, and chatgpt/<model>, whose sign-in holds a `client`. AGENTS.md names the source of each field."""
-import base64, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request, uuid
+"""ChatGPT by a subscription: codex/<model>, or chatgpt/<model> with a `client` in its sign-in. AGENTS.md names the source of each field."""
+import base64, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, uuid
 from openai import priced, provider, spent
-from common import HOME, LONG, LOST, Fault, answers, by_page, got, listed, lists, load, locked, parted, private, proved, refusal, save, stream
+from common import HOME, LONG, Fault, answers, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream
 
 KEEPS = 0
 STAND_IN = os.environ.get("FURB_OPENAI_URL")
@@ -61,7 +61,7 @@ def trades(path, client=None, nonce="", **fields):
       file.write(" " * 32768)
       file.flush()
       os.fsync(file.fileno())
-      with urllib.request.urlopen(urllib.request.Request(AUTH + url, urllib.parse.urlencode(dict(fields, **more)).encode()), timeout=20) as answer: new = json.load(answer)
+      with opened(AUTH + url, urllib.parse.urlencode(dict(fields, **more)).encode(), {"Content-Type": "application/x-www-form-urlencoded"}, 20) as answer: new = json.load(answer)
       held = {"access": new["access_token"], "refresh": new.get("refresh_token") or fields.get("refresh_token"), "expires": int(time.time() + new["expires_in"]) * 1000, **({"client": client} if client else {"account": whose(new["access_token"])})}
       if nonce:  # OpenAI itself gave it by TLS, which stands for its signature: OpenID Connect Core, 3.1.3.7
         said = claims(new["id_token"])
@@ -96,11 +96,11 @@ def begin(t, held=None):
       said.append({"type": "custom_tool_call", "call_id": "call_%d" % n, "name": TOOL["name"], "input": words})
       said.append({"type": "custom_tool_call_output", "call_id": "call_%d" % n, "output": parts(data)})
     if spoken: said.append({"type": "message", "role": "user", "content": parts(spoken)})
-  if held and "marks" not in t.way.without:  # by a key its cache finds only what ends at a mark or with a last message
+  if held and "marks" not in t.without:  # by a key its cache finds only what ends at a mark or with a last message
     spoken = [one["content"] for one in said if "role" in one]
     for turn, at in [(0, 0), *[(1, n - 1) for n in t.heads.values()]]: spoken[turn][at]["prompt_cache_breakpoint"] = {"mode": "explicit"}
   body = {"model": t.name, "input": said, "tools": [TOOL], "tool_choice": "auto", "parallel_tool_calls": False, "store": False, "stream": True, "include": ["reasoning.encrypted_content"], "prompt_cache_key": session,
-    "reasoning": dict({} if "summary" in t.way.without else {"summary": "auto"}, **{"effort": t.effort} if t.effort else {}), "text": {"format": {"type": "text"}, "verbosity": "low"}}
+    "reasoning": dict({} if "summary" in t.without else {"summary": "auto"}, **{"effort": t.effort} if t.effort else {}), "text": {"format": {"type": "text"}, "verbosity": "low"}}
   more = {"session-id": session, "x-client-request-id": session, **({"session_id": session} if "client" in t.held else {"openai-beta": "responses=experimental"}), "Accept": "text/event-stream"}
   yield from stream(t, base(t.held) + "/responses", body, dict(heads(t.held), **more), lambda headers: limits(t.account, headers))
 
@@ -127,7 +127,7 @@ def hear(t, event):
 def refuses(t, status, body, headers):
   limits(t.account, headers)
   if status == 401 and not hasattr(t.way, "refused"): t.way.refused = t.held["access"]  # another process renewed it, or this one does
-  elif status == 400 and "thought" not in t.way.without and re.search("encrypted|reasoning", body): t.way.without.add("thought")  # what another account thought is no use here
+  elif status == 400 and "thought" not in t.without and re.search("encrypted|reasoning", body): t.without.add("thought")  # what another account thought is no use here
   elif status == 401: return Fault("person", "OpenAI refuses the sign-in")
   else: return refusal(status, body, headers)
 
@@ -148,7 +148,7 @@ def looks(account):
   said = got(base(held) + "/models" + ("" if "client" in held else "?client_version=" + VERSION), heads=heads(held))["models"]
   if any(not (known.get(one["slug"]) or {}).get("price") for one in said) and time.time() - account.known().get("priced", 0) > 86400:
     try: costs = provider("openai")["models"]
-    except (*LOST, ValueError, KeyError): pass
+    except (OSError, ValueError, KeyError): pass
     account.learns(priced=time.time())
   lists(account.of, {one["slug"]: {"reads": (one.get("context_window") or one.get("max_context_window") or 0) * (one.get("effective_context_window_percent") or 95) // 100 or None,
     "efforts": [level["effort"] for level in one.get("supported_reasoning_levels") or []], "takes": one.get("input_modalities") or ["image"], "price": priced(costs.get(one["slug"]) or {}) or (known.get(one["slug"]) or {}).get("price")} for one in said if one.get("visibility") == "list"})
@@ -164,7 +164,7 @@ def models(account, settings):
   credential(account)
   if account.stale(600):
     try: looks(account)
-    except (*LOST, KeyError):
+    except (OSError, KeyError):
       if not listed(account.of): raise
   return listed(account.of)
 
@@ -178,8 +178,7 @@ def joins(account, settings):
   host = load(file) or {"id": "urn:uuid:%s" % uuid.uuid4()}
   save(file, dict(host, client=None))  # one registration serves each sign-in, since the limit that he gives furb at ChatGPT hangs on it, but none that did not end well
   who = {"client_id": host["client"]} if host.get("client") else {"client_id": "dynamic_agent_client", "agent_name_hint": "furb"}
-  page = lambda asks: AUTH + "/api/accounts/authorize?" + urllib.parse.urlencode(dict(asks, **who, ext_agent_host_id=host["id"], nonce=asks["code_challenge"], scope="openid profile email offline_access resource.invoke " + PLAN, resource=OPEN))
-  words, gives = by_page(page, host="127.0.0.1")
+  words, gives = by_page(lambda asks: AUTH + "/api/accounts/authorize?" + urllib.parse.urlencode(dict(asks, **who, ext_agent_host_id=host["id"], nonce=asks["code_challenge"], scope="openid profile email offline_access resource.invoke " + PLAN, resource=OPEN)), host="127.0.0.1")
   client = words.get("client_id") or host.get("client")
   trades(place(account), client, proved(gives["code_verifier"]), **gives)
   save(file, dict(host, client=client))
@@ -188,10 +187,8 @@ def joins(account, settings):
 
 def login(name, account, settings):
   if account.of == "chatgpt": return dict(account.given, login={"file": joins(account, settings)})
-  path = place(account)
-  path = os.path.join(HOME, "keys", name + ".json") if path == THEIRS else path  # that of the program codex stays as it is
-  page = lambda asks: AUTH + "/oauth/authorize?" + urllib.parse.urlencode(dict(asks, client_id=CLIENT, scope="openid profile email offline_access", id_token_add_organizations="true", codex_cli_simplified_flow="true", originator="furb"))
-  trades(path, **by_page(page, PORT)[1])
+  path = place(account) if place(account) != THEIRS else os.path.join(HOME, "keys", name + ".json")  # that of codex itself stays as it is
+  trades(path, **by_page(lambda asks: AUTH + "/oauth/authorize?" + urllib.parse.urlencode(dict(asks, client_id=CLIENT, scope="openid profile email offline_access", id_token_add_organizations="true", codex_cli_simplified_flow="true", originator="furb")), PORT)[1])
   return dict(account.given, login={"file": path})
 
 

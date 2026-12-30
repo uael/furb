@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine."""
 import hashlib, json, os, re, time, urllib.parse
-from common import Fault, LONG, LOST, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream
+from common import Fault, LONG, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents. /login finds each other one at models.dev.
@@ -25,7 +25,7 @@ togetherai https://api.together.ai/v1 - api.together.ai/settings/api-keys
 azure https://$RESOURCE.openai.azure.com/openai/v1 - ai.azure.com
 amazon-bedrock https://bedrock-mantle.$REGION.api.aws/v1 - console.aws.amazon.com/bedrock
 """.strip().splitlines())}
-NONSENSE = (*LOST, ValueError, KeyError, TypeError, AttributeError, IndexError)  # what a port with no server of models comes to
+NONSENSE = (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError)  # what a port with no server of models comes to
 LEAST = 16384  # tokens that an agent needs to begin and to go on
 # Where each server of this machine says how much a model reads now, and what gives it more. A name of None is each model.
 KINDS = {
@@ -89,11 +89,11 @@ def loaded(name, settings):
 
 def begin(t):
   (url, key), t.hears = where(t.account, t.settings, t.name), None
-  if t.way.service == "openai" and "responses" not in t.way.without:
+  if t.service == "openai" and "responses" not in t.without:
     import chatgpt  # here, since it rests on this file
     t.hears = chatgpt.hear
     return (yield from chatgpt.begin(t, {"access": key, "client": "", "url": url}))
-  router, claude, without = t.way.service == "openrouter", t.name.startswith("anthropic/"), t.way.without
+  router, claude, without = t.service == "openrouter", t.name.startswith("anthropic/"), t.without
   if not router: yield b""  # a server of his own can think with no sign
   calls = not claude and "tool" not in without  # Claude writes a program as text, and refuses a forced call while it thinks
   parts = lambda rows: [{"type": "text", "text": one} if isinstance(one, str) else {"type": "image_url", "image_url": {"url": "data:image/%s;base64,%s" % one}} for one in t.pieces(rows)]
@@ -177,9 +177,9 @@ def refuses(t, status, body, headers):
   """A model that takes no effort, thought back or tool is asked at once without it, and one that Responses refuses by Chat Completions."""
   no = refusal(status, body, headers)
   if t.hears and status in (400, 404, 422) and no.kind in ("refused", "person") and not re.search("image|policy", body):
-    return t.way.without.add(next((what for what, word in (("summary", "summar"), ("marks", "breakpoint"), ("thought", "encrypted")) if word in body and what not in t.way.without), "responses"))
+    return t.without.add(next((what for what, word in (("summary", "summar"), ("marks", "breakpoint"), ("thought", "encrypted")) if word in body and what not in t.without), "responses"))
   for what, words in ("effort", "effort|reasoning value|support thinking") if t.effort else ("", "$^"), ("thought", "reasoning|thinking|signature|thought"), ("tool", "tool"):
-    if status in (400, 404, 422) and what not in t.way.without and re.search(words, body): return t.way.without.add(what)
+    if status in (400, 404, 422) and what not in t.without and re.search(words, body): return t.without.add(what)
   return Fault("person", "%s answers: %s" % (where(t.account, t.settings, t.name)[0], no)) if status == 404 and no.kind == "person" else no
 
 
@@ -230,7 +230,7 @@ def proves(account, settings):
 
 
 def tends(t):
-  if t.way.service != "local" and t.account.stale(86400): looks(t.account, t.settings)
+  if t.service != "local" and t.account.stale(86400): looks(t.account, t.settings)
 
 
 def models(account, settings):
@@ -245,8 +245,7 @@ def login(name, account, settings):
   given, service = dict(account.given), account.of
   if service == "local" and not given.get("url"): return given  # the servers of this machine ask for no key
   if service == "openrouter":
-    page = lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": asks["redirect_uri"], "code_challenge": asks["code_challenge"], "code_challenge_method": "S256", "key_label": "furb"})
-    _, gives = by_page(page)
+    gives = by_page(lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": asks["redirect_uri"], "code_challenge": asks["code_challenge"], "code_challenge_method": "S256", "key_label": "furb"}))[1]
     return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": gives["code"], "code_verifier": gives["code_verifier"], "code_challenge_method": "S256"})["key"])
   url, _, page = SERVICES.get(service) or ("", "", "")
   if not given.get("url") and (not url or "$" in url):
