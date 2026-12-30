@@ -8230,12 +8230,13 @@ send Begin
 see Thinking
 $HALT
 send Later than that
+see sending
 key up
 $WAKE
 see save the draft
 key ctrl+c
 see Message main
-# The one that ran goes on, or it began anew
+# It went on, or began anew
 name (Slow is here|heard: Begin)
 $ $TAKEN
 holds/1 test -e held
