@@ -43,7 +43,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("a program beside the website", [{"docs/site/a.py": words(300001)}], "texts, tokens"),
   ("lines of kits", [{"kits/web/agent.py": "a = 1\n" * 8051}], "reserve, lines"),
   ("what main gave", [gives("daemon", lines=100) | MAIN, {RUST: rows(9100)}], ""),
-  ("more than main has", [{"more/a.md": words(150000)}, {"check/given.toml": "[daemon]\ntokens = 9000\n"}], "reserve, tokens"),
+  ("more than main has", [{"more/a.md": words(150000)}, {"check/given.toml": "[daemon]\ntokens = 40000\n"}], "reserve, tokens"),
   ("less, though still above", [{"force": "", ENGINE: doc(6000)}, {ENGINE: doc(5000)}], ""),
   ("elsewhere, though above here", [{"force": "", ENGINE: doc(6000)}, {"docs/a.md": "a"}], ""),
   ("a key that strangers would read", [{"docs/a.md": "ghp_" + "a1B2" * 9} | HOOK], "holds a key of GitHub"),
@@ -126,7 +126,7 @@ def main():
       git("add", path)
       git("commit", "-qm", f"A change of {path}", "--no-verify")
     told = subprocess.run(["uv", "run", "-q", here / "bounds.py", "--range", "base..HEAD"], cwd=at, capture_output=True, text=True).stdout
-    for want in "all, tokens: 1,000,000 to 3,000,000", "daemon, tokens: 160,000 to 170,000", "pre-commit is another one":
+    for want in f"all, tokens: {int(MOST[1]):,} to 3,000,000", "daemon, tokens: 160,000 to 170,000", "pre-commit is another one":
       missed += blind(f"GitHub names what went past the hook: {want}", want, told)
     for name, files, want in KITS:
       shutil.rmtree(at / "furb-web", ignore_errors=True)

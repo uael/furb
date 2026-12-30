@@ -5146,7 +5146,7 @@ $ uv run -q check/bounds.py | grep whole
 see engine whole
 gone ABOVE'''
 day = '''engine model | One or two agents at work all day stay well inside a subscription'''
-whole = '''dx count 8 | All files that somebody writes have 1,000,000 tokens at most and the code 25,000 lines without the apps, and the bounds see each way around them
+whole = '''dx count 8 | All that an agent reads and all code stay within what the owner of furb gave, and the bounds see each way around them
 $ uv run -q check/bounds.py | grep all
 see all, lines
 gone ABOVE
