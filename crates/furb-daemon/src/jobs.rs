@@ -22,7 +22,7 @@ pub(crate) struct Job {
 /// So often a program that asks a model begins again at once when it is gone.
 const TRIES: u32 = 3;
 
-/// So many bytes at most, the last, does a face get at one look of what a running command wrote.
+/// So many bytes, the last, does a face get at one look of what a running command wrote.
 const SHOWN: u64 = 16_000;
 
 /// What the running commands of a session wrote last, which no row holds.
@@ -137,8 +137,8 @@ impl Job {
     Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder, tells))
   }
 
-  /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough. While the system begins no
-  /// program it says so, and tries again.
+  /// Runs a job to its end, and `hears` what it writes until that says it is enough. While the system begins no program it says so, and
+  /// tries again.
   fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
     let runs = || {
       let (site, place, left, (says, ends)) = (Arc::clone(&self.site), folder.to_owned(), self.left.clone(), mpsc::channel());
@@ -147,8 +147,8 @@ impl Job {
     };
     let (path, mut tail, mut ends, mut seen, mut since) = (folder.join("out"), None, runs(), 0, Instant::now());
     loop {
-      // The longer nothing came the less often it looks, so what comes is late by a fiftieth of that silence.
-      let end = ends.recv_timeout((since.elapsed() / 50).clamp(every, Duration::from_secs(1)));
+      // So what comes is late by a twentieth of the silence before it, and in a reply by far less.
+      let end = ends.recv_timeout(since.elapsed().mul_f64(every.as_secs_f64() / 4.0).clamp(every, Duration::from_secs(1)));
       if tail.is_none() && let Some(new) = Tail::open(&path) {
         self.site.mended("programs");
         // Why a reply waits stands until its program writes, or each try would hide it.
@@ -202,7 +202,7 @@ impl Job {
   }
 
   /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it
-  /// says for what the reply waits, and looks again: what changes while it looks, nobody could tell it.
+  /// says for what the reply waits, and looks again: nobody could tell it what changed.
   fn asks(&self, call: &Entry, folder: &Path, model: &str) -> Result<()> {
     let mut told = String::new();
     while !folder.exists() {
