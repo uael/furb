@@ -29,17 +29,10 @@
 <template class="box"><code>docker run --rm -it -u "$(id -u)" -e HOME=/tmp -v "$PWD":/work -w /work buildpack-deps:scm sh -c 'curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh &amp;&amp; ~/.local/bin/furb'</code><p>Run this in a clone of your project. furb can change that folder and use the network, and it can't read your other files. It needs Docker, and your sign-in is gone when you leave. <a href="start.html#run-it-in-a-container">Or keep the container</a></p></template>
 
 <section class="task">
-<fieldset class="faces">
-<input type="radio" name="in" id="in-terminal" checked aria-label="Terminal"><input type="radio" name="in" id="in-mac" aria-label="Mac"><input type="radio" name="in" id="in-phone" aria-label="iPhone">
-<div class="tabs"><label for="in-terminal">Terminal</label><label for="in-mac">Mac</label><label for="in-phone">iPhone</label></div>
 <div class="stage">
-<div class="in-terminal term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1380" height="951" alt="furb in a terminal. Asked why test_cart_total fails now and then, Claude Sonnet answers that the cart keeps its coupons in a set, so their order changed between runs and with it the price: 35.50 or 36.00. The test failed on 22 of 50 seeds before and on none after, and there is a new test."></picture></div>
-<picture class="in-mac"><source media="(max-width: 760px) and (prefers-color-scheme: light)" srcset="mac-small-light.webp"><source media="(max-width: 760px)" srcset="mac-small-dark.webp"><source media="(prefers-color-scheme: light)" srcset="mac-light.webp"><img src="mac-dark.webp" width="2160" height="1280" alt="The same session in the app for the Mac, with the list of sessions at the left, and the changed files and what the model has read at the right."></picture>
-<div class="in-phone"><picture><source media="(prefers-color-scheme: light)" srcset="phone-list-light.webp"><img src="phone-list-dark.webp" width="720" height="1565" alt="The sessions in the app for the iPhone, each with its result or with what it does now."></picture><picture><source media="(prefers-color-scheme: light)" srcset="phone-talk-light.webp"><img src="phone-talk-dark.webp" width="720" height="1565" alt="The same session on the iPhone, with the answer."></picture></div>
+<div class="term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1380" height="951" alt="furb in a terminal. Asked why test_cart_total fails now and then, Claude Sonnet answers that the cart keeps its coupons in a set, so their order changed between runs and with it the price: 35.50 or 36.00. The test failed on 22 of 50 seeds before and on none after, and there is a new test."></picture></div>
 </div>
-<div class="told small"><p class="in-terminal">The command above installs this one.</p><p class="in-mac">The same sessions in an app for the Mac. It isn't released yet.</p><p class="in-phone">Your computer does the work, and the iPhone app shows it. It isn't released yet.</p></div>
-<p class="cap">A real session with Claude Sonnet 5.6, played again in each window with every reply as Sonnet wrote it. The shop is made up, and so are the other sessions in the lists.</p>
-</fieldset>
+<p class="cap">A real session with Claude Sonnet 5.6, played again with every reply as Sonnet wrote it. The shop is made up.</p>
 </section>
 
 <section>
@@ -176,14 +169,6 @@ function step(now) { const t = (now - begun) / 1000; if (t >= END) return end();
 function play() { begun = performance.now(); play_.textContent = "Skip"; frame = requestAnimationFrame(step); show(0) }
 play_.onclick = () => frame ? end() : play()
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) new IntersectionObserver((seen, eye) => { if (seen[0].isIntersecting) { eye.disconnect(); play() } }, { threshold: .4 }).observe(document.querySelector(".run"))
-const faces = document.querySelector(".faces"), picks = [...faces.querySelectorAll("input")], tabs = [...faces.querySelectorAll("label")]
-const marks = () => tabs.forEach((tab, n) => tab.classList.toggle("now", picks[n].checked))
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  faces.classList.add("goes", "waits"); marks()
-  new IntersectionObserver(seen => faces.classList.toggle("waits", !seen.at(-1).isIntersecting), { threshold: .3 }).observe(faces.querySelector(".stage"))
-  faces.addEventListener("animationend", () => { picks[(picks.findIndex(one => one.checked) + 1) % picks.length].checked = true; marks() })
-  for (const what of ["pointerdown", "keydown", "change"]) faces.addEventListener(what, () => faces.classList.remove("goes"))
-}
 </script>
 <script src="numbers.js"></script>
 <script src="chart.js"></script>
