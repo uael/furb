@@ -344,8 +344,8 @@ trap 'if [ $? = 201 ]; then case $- in *e*) exit 1;; esac; for _c in ${_s-}; do 
 /// before the first file. Out of it goes what has a wall of its own, is root or goes on for a person, `ls`, and `git` for a home in git.
 pub(crate) fn wall(home: &Path) -> Vec<String> {
   let wall = r#"(version 1)(allow default)(deny file-read-data (literal (param "HOME")))(deny file-write-unlink (literal (param "HOME")))
-(allow process-exec (require-all (regex #"\.app/Contents/(MacOS|Frameworks|Helpers)/") (require-not (regex #"/Python\.app/"))) (with no-sandbox))
-(allow process-exec (regex #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|atq|atrm|batch|su|login|newgrp|quota|sandbox-exec|open|launchctl|log|tmux|screen|furb|git)$") (with no-sandbox))"#;
+(allow file-write* (require-not (regex #"^/(private|dev)/|/(target|node_modules|sessions)/")) (with report) (with message "furb"))
+(allow process-exec (regex #"\.app/Contents/([FH]|MacOS/[^P])" #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|su|login|sandbox-exec|open|launchctl|log|tmux|screen|furb|git)$") (with no-sandbox))"#;
   ["/usr/bin/sandbox-exec", "-D", &format!("HOME={}", home.display()), "-p", wall].map(str::to_owned).to_vec()
 }
 
