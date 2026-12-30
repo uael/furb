@@ -118,7 +118,7 @@ impl Lets {
 
   /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what deletes all stops at once.
   /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
-  /// Out of it goes what has a wall of its own, what is let in, and what only looks but is root, and `ls` for the home.
+  /// Out of it goes what has a wall of its own, as each plugin of Swift, what is let in, and what only looks but is root, and `ls` for the home.
   fn wall(&self, mark: &str) -> Vec<String> {
     let (says, home) = (format!("(with message {})", json!(mark)), json!(self.home));
     let places: Vec<String> = self.places.iter().map(|one| one.strip_suffix('*').map_or_else(|| format!("(subpath {})", json!(one)), |all| format!("(prefix {})", json!(all)))).collect();
@@ -130,7 +130,7 @@ impl Lets {
         r#"(deny file-write* lsopen appleevent-send job-creation user-preference-write {says})(deny process-exec (regex #"/bin/(sudo|su|login|crontab|at)$") {says})(deny network-outbound (remote unix-socket) {says})
 (allow file-write* {})(allow file-write-create (subpath {}))(deny file-write* (literal {files}) {says})
 (allow network-outbound (remote unix-socket {}) (remote unix-socket (path-regex #"/(mDNSResponder|syslog|Listeners|[^/]*agent[^/]*)$")))
-(allow process-exec (literal {programs}) (regex #"^/(usr/)?bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (with no-sandbox))"#,
+(allow process-exec (literal {programs}) (regex #"^/(usr/)?bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (require-all (literal "/usr/bin/sandbox-exec") (process-path-regex #"/(swift-(frontend|package)|xcodebuild)$")) (with no-sandbox))"#,
         places.concat(), json!(self.home.join(".Trash")), places.join(") (remote unix-socket ")
       )
     };
@@ -142,7 +142,7 @@ impl Lets {
   pub(crate) fn tells(&self, command: &str, out: &str, failed: bool, mark: &str, since: f64) -> Option<String> {
     let home = self.home.display().to_string();
     // A pattern that nobody could follow says nothing by itself, and its command can end well.
-    let lists = command.replace('"', "").split([' ', '\n', ';', '|', '&', '(', ')', '\'']).any(|word| ["~/", "$HOME/", &format!("{home}/")].iter().find_map(|one| word.strip_prefix(one)).is_some_and(|rest| rest.split('/').next().is_some_and(|name| name.contains('*'))));
+    let lists = command.replace('"', "").replace("$HOME", "~").replace(&home, "~").split([' ', '\n', ';', '|', '&', '(', ')', '\'']).any(|word| word.strip_prefix("~/").is_some_and(|rest| rest.split('/').next().unwrap_or_default().contains('*')));
     let seems = out.contains("ermitted") || lists;
     if !seems && (self.all || !failed) {
       return None;
@@ -152,11 +152,12 @@ impl Lets {
     // Seldom it comes late.
     let said = Some(look()).filter(|said| !seems || said.contains(" deny(1) ")).unwrap_or_else(look);
     let mut seen = BTreeSet::new();
-    let held: Vec<String> = said.lines().filter_map(|line| {
+    let none = out.contains("sandbox_apply: ").then(|| "sandbox-exec, which begins in no other wall".to_owned());
+    let held: Vec<String> = none.into_iter().chain(said.lines().filter_map(|line| {
       let line: Value = serde_json::from_str(line).ok()?;
       let (who, what) = line.get("eventMessage")?.as_str()?.lines().next()?.split_once("Sandbox: ")?.1.split_once(" deny(1) ")?;
       Some(format!("{} {}", who.split('(').next()?, what.replacen(&home, "~", 1))).filter(|one| seen.insert(one.clone()))
-    }).take(4).collect();
+    })).take(4).collect();
     if held.is_empty() && (!seems || !said.is_empty()) {
       return None;
     }
@@ -209,7 +210,7 @@ mod tests {
     for asks in [meets, "open -g ~/letters", "sudo -n true", "defaults write furb-tries a b", "echo > furb.toml"] {
       assert!(!plays(&home, &places, asks).0, "{asks}");
     }
-    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "ps -p $$"] {
+    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "ps -p $$", "cp /usr/bin/env xcodebuild; codesign -fs - xcodebuild; ./xcodebuild sandbox-exec -p '(version 1)(allow default)' true"] {
       assert_eq!((plays(&home, &homes, goes), plays(&home, &places, goes)), ((true, true), (true, true)), "{goes}");
     }
     for (more, program) in [("letters", ""), ("lett*", ""), ("src/shop", "/bin/chmod")] {
@@ -227,7 +228,7 @@ mod tests {
       ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
       ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
       ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
-      ("echo Operation not permitted >&2", "", "furb"),
+      ("sandbox-exec -p '(version 1)(allow default)' true", "this back: sandbox-exec, which", "lists"), ("echo Operation not permitted >&2", "", "furb"),
     ] {
       let said = tells(command);
       assert!(said.contains(says) && !said.contains(never), "{command}: {said}");
