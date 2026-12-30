@@ -269,7 +269,7 @@ see sleep 4331
 send /stop
 holds ! $ASLEEP 4331
 sent Do this'''
-last = '''client window 1 | What runs and what waits for him stands last with the message that it is for, where he looks, with no scroll, and all that ended above it by its end
+last = '''client window 1 | What runs and what waits for him stands last, where he looks, with no scroll, all that ended above it by its end, and his messages in their order
 model say("""row\n""" * 90)
 model await bash("sleep 61.6")
 go
@@ -279,7 +279,7 @@ send Paint it
 see sleep 61.6
 sent Two
 open
-name (?s)heard: Two.*(Paint it).*sleep 61'''
+name (?s)(Paint it).*heard: Two.*sleep 61'''
 acts = '''client window 1 | A program shows each act in one line with what came of it, the one that runs is lit, and each opens to all of it
 model await bash("echo one")\nawait bash("echo two; echo 日 deep inside; sleep 1; exit 3", ok=None)\nsay("both")
 go

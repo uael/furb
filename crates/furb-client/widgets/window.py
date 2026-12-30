@@ -840,7 +840,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, hint, lines, tells, reads, slash, alone = False, 0, "Type to find", 28, 2, False, False, ()  # alone: only for its question. reads: a press only opens what is below a row. slash: he can seek a path. over: it lies over the talk, from the row first. hint: in its empty field. lines: its rows at most. tells: those below its field on the lit row
+  over, first, hint, lines, tells, reads, slash, alone = False, 0, "Type to find", 28, 2, False, False, ()  # alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
   at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: each row's heading, and since when if it came as he looked. heads: rows of head(). opens: first lit row, -1 for the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
@@ -1393,7 +1393,7 @@ def stays(o):
 def rows_in(log, live=False):
   """The rows of the page: words where they were said, work above the first words after it, what runs last. live: with texts that grow."""
   rows, made, at, up, cut, said = [], [*log], {}, {}, collections.defaultdict(list), {}  # up: above which row a program stays
-  first, his = 0, (2 * END, 0)  # where the first thing stands that came of the next reply, and the next message of a person with its place
+  first, his = 0, [2 * END] * 2  # where the next reply begins, and his next message with the place that none before it passes
   for o in reversed(log):
     now = END + o.row
     if isinstance(o, Act):
@@ -1404,9 +1404,10 @@ def rows_in(log, live=False):
       for x in words: at[x.key] = min(now, k - 0.002) if not x.late else now if x.writes and o.key in up and not kept else k + 0.002
       at[o.key] = k
       if o.kind != "run" and (o.code or o.error or o.end is None): first = min(k, said.get(o.key, k), *[at[x.key] for x in words])
-    elif o.sort == "talk" and o.who[:1] == "@" and o.by[:5] != "reply": his = o.row, at.setdefault(o.key, first - 0.02 if first else now)
+    elif o.sort == "talk" and o.who[:1] == "@" and o.by[:5] != "reply": his = o.row, at.setdefault(o.key, min(first or now, his[1]) - 0.02)
     else:
       at[o.key] = said[o.by] = o.row
+      if o.sort == "cut": his = his[0], min(his[1], o.row)
       if o.lost: cut[o.by].append(o)
       elif o.late: up[o.by] = o.row - 0.01
       if o.sort in CONTROLS and o.by[:5] != "reply": first = o.row
