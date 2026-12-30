@@ -23,7 +23,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 | What | How |
 |---|---|
 | The laws of a kit with their planted faults, in seconds | `PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B kits/NAME/check.py`, and the name of a story behind it plays that one alone |
-| What an agent reads of a kit | `uv run -q --no-project -p 3.14 python -B check/kit.py kits/NAME 'await verb()' +60 '/command' '@words of a person' '=true'`. Several kits stand in the first word, with a space between them |
+| What an agent reads of a kit | `python3 -B check/kit.py kits/NAME 'await verb()' +60 '/command' '@words of a person' '=true'`. Several kits stand in the first word, with a space between them |
 | One law of the engine, with its planted fault | `uv run -q --no-project -p 3.14 python -B .agents/skills/kits-scenes/one.py 'words of it'`, which plays no walk |
 | All laws of the engine, then walks of chance | `uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py 300`. When `engine.py` changed it writes `engine.min.py` anew and ends as a fault: commit both |
 | Any of these with your files alone, while others change the engine | `python3 -B .agents/skills/testing/trial.py PATH .. -- COMMAND` |

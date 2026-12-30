@@ -12,7 +12,7 @@ See it run before you write yours, in seconds, with no build, daemon or model:
 ```sh
 export PYTHONPATH=check
 uv run -q --no-project -p 3.14 python -B .agents/skills/kits/green/check.py      # its laws, each with its planted fault
-KIT="uv run -q --no-project -p 3.14 python -B check/kit.py"
+KIT="python3 -B check/kit.py"
 $KIT .agents/skills/kits/green "print(await green('test ! -e b')); say('kept')" "say('done'); await write('b', 'x')" 'forget()' '/green("ls", keep=False)'   # all that the agent reads, step by step
 ```
 

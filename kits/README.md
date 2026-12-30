@@ -143,7 +143,7 @@ A compact, `/clear` and an update of furb each put the agent into a new memory. 
 ## Try it
 
 ```sh
-uv run -q --no-project -p 3.14 python -B check/kit.py kits/watch 'watch("date", 5)' +60 '/watch("ls")'
+python3 -B check/kit.py kits/watch 'watch("date", 5)' +60 '/watch("ls")'
 ```
 
 This prints what the agent reads, and `"forget()"` is a compact. The top of `check/kit.py` lists the rest.
