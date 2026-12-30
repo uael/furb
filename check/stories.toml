@@ -2574,7 +2574,7 @@ $ printf '#!/bin/sh\nexec %s --resume\n' $WRAPS
 open
 see Paint the door blue'''
 rest = '''core | At rest furb takes almost no processor and little memory, however many sessions and commands wait, holds no log open, and his next word finds all
-model bash("sleep 66.6")\nx = 41 + 0 * len("a" * 700_000_000)\nsay("one")
+model bash("sleep 666.6")\nx = 41 + 0 * len("a" * 700_000_000)\nsay("one")
 say Hi
 see one
 begin two
