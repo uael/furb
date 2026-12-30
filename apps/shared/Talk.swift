@@ -168,7 +168,7 @@ struct Edges: View {
     if follows { view.moves(0, short(view)) } else if let led {
       if led.how == "hit", let shows = page.shows { return shows() }
       let at = row(led.key); if at.isNull { return false }
-      view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - (led.how == "said" ? 60 : led.how == "opens" ? max(24 - at.height, min(from, max(24, view.sight.height - at.height - 72))) : 24))
+      view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - (led.how == "said" ? 60 : led.how == "stays" ? from : led.how == "opens" ? max(24 - at.height, min(from, max(24, view.sight.height - at.height - 72))) : 24))
     } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
     return true
   }

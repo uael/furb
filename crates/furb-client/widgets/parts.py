@@ -60,7 +60,7 @@ def talk_part():
     yield f"row {key_}", drawn
   if rows and at_work() and not goes_now(): keys_ = [*keys_, "thinks"]; yield "row thinks", column("", box(column(text(*shine("Thinking"), lead="  ")), **BARE))  # where the reply comes
   yield from ((f"image {shot.sha}", shot.bytes) for shot in shots.values() if shot.sha and shot.bytes)
-  if sight.hold: app.goes, sight.hold = [app.goes[0] + 1, sight.hold, "opens"], ""  # also once the rest of it came
+  if sight.hold: app.goes, sight.hold = [app.goes[0] + 1, sight.hold, sight.how], ""  # also once the rest of it came
   shown = {*keys_[-app.most:]}
   said = {"says": [key_of(each) for each in new_ones() if says_it(each) and each.key != news.past and key_of(each) in shown], "asked": [[key_of(each), short(unmarked(each.text)), clock(each.at)] for _, each in people_said() if key_of(each) in shown], "asks": asked_below(), "unread": looks() and not all(map(speaks, new_ones()))} if rows else {}
   yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, **said}
@@ -93,7 +93,7 @@ def calls_part():
 def _(rest_):
   """An answer in a notice. The daemon alone knows whether its question is over."""
   id_, name, value = rest_.split(" ", 2)
-  send("answer", id_, lambda got, why: why and notice(f"not taken: {why}", "bad", 60), name=name, value=json.loads(value))
+  send("answer", id_, lambda got, why: why and untaken(why), name=name, value=json.loads(value))
 def views_part():
   stands_by.away = next((v.name for v in views() if v.beside and v.stands()), stands_by.away)
   for v in views():

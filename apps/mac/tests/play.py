@@ -12,7 +12,7 @@ echo > $HOME/open; printf '#!/bin/sh\nexport PATH=%s:$PATH FURB_ROOT={ROOT} FURB
 (for one in one two empty long wide tall; do $HOME/furb begin $one; done; for one in long wide tall; do $HOME/furb run $one "for n in range(1, 91): say(f'row {{n}} ' + 'of a long talk ' * 20)" & done; wait) > /dev/null && echo $HOME && cat"""
 
 red, lines = [], {}
-def runs(code): return "type ```", "key shift+enter", "type " + code, "key shift+enter", "type ```", "key enter"
+def runs(*code): return "type ```", *(step for one in code for step in ("key shift+enter", "type " + one)), "key shift+enter", "type ```", "key enter"
 def later(what, session, *steps, **how):
   """Goes on from the play before it in its session, beside other sessions."""
   lines.setdefault(session, []).append(lambda: plays(what, session, *steps, **how))
@@ -38,9 +38,8 @@ def stands(told, words, nth=0):
   return [[*map(int, at)] for look in told.split("does tells")[1:] for at in re.findall(rf'"{words}.*" @(\S+) (\S+) (\S+) (\S+)', look)[nth:nth + 1]]
 def read_best(told):
   row, said, sends, answer = (stands(told, it, n) for it, n in (("row 90", 0), ("Paint the café", 0), ("Send", 0), ("Paint the café", 1)))
-  if not all(one[2] < 620 if n == 0 else 660 < one[2] < 680 for n, one in enumerate(row)): return f"the widths: {row}"
-  if any(abs(his[0] + his[2] - at[0] - at[2] - 2) > 3 for his, at in zip(said, sends)): return f"his words beside the input: {said} {sends}"
-  if any(not (0 < at[1] - his[1] - his[3] < 50 and 0 < at[1] < 800) for his, at in zip(said, answer)): return f"the answer: {said} {answer}"
+  wrong = [any(not (one[2] < 620 if n == 0 else 660 < one[2] < 680) for n, one in enumerate(row)), any(abs(his[0] + his[2] - at[0] - at[2] - 2) > 3 for his, at in zip(said, sends)), any(not (0 < at[1] - his[1] - his[3] < 50 and 0 < at[1] < 800) for his, at in zip(said, answer))]
+  return any(wrong) and [wrong, row, said, sends, answer]
 def keeps(told):
   looks = [{n: at for n in range(1, 91) for at in stands("does tells" + look, f"row {n} ")} for look in told.split("does tells")[1:]]
   first = min((n for n, at in looks[0].items() if at[1] + at[3] > 56), default=0)
@@ -49,11 +48,11 @@ def keeps(told):
   if max(tops) - min(tops) > 25 or tops[0] > 300: return f"where row {first} went: {looks}"
 def reads_card(told):
   asks, old, none = (stands(told, *it) for it in (("Which way\\? word", 1), ("old, ",), ("none, ",)))
-  if not (asks[0][1] - asks[1][1] > 200 and old[0] == old[1] and none[0][1] > 550 > none[2][1] + none[2][3]): return f"the card: {asks} {old} {none}"
+  return not (asks[0][1] - asks[1][1] > 200 and old[0] == old[1] and none[0][1] > 550 > none[2][1] + none[2][3]) and [asks, old, none]
 sizes = [step for wide in (640, 1400, 2200) for step in (f"size {wide} 800", "wait 1", "tells")]
 door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 home = door.stdout.readline().strip() or sys.exit("no furb began behind the door")
-plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "type Paint the café", "key enter", 'until "Paint the café" @2', 'until AXTextArea "Message one', 'until "Context"', holds=lambda told: stands(told, "Paint the café")[0][1] < 200)
+plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "type Paint the café", "key enter", 'until "Paint the café" @2', 'until AXTextArea "Message one', 'until "Context"', holds=lambda told: stands(told, "Paint the café")[0][1] > 200)
 later("ctrl+cmd+i or a narrow window takes the side away and back, a row that a search moved can change, and esc says no", "one", 'until "Context"', "key ctrl+cmd+i", 'gone "Context"', "key ctrl+cmd+i", 'until "Context"', "size 700 640", 'gone "Context"', "key ctrl+cmd+i", 'until "Context"', "key ctrl+cmd+s", 'gone "empty"', "key ctrl+cmd+s", 'until "empty"', "size 1100 800", 'until "Context"', "press orders /config", "until Motion", "type agent", "wait 1", "press key tab", "until kits.agents.deep", "until kits.compact.shown", "press key esc", "press key esc", "press view sessions", "key ctrl+x", "until Remove ", "key esc", "gone Remove ", "press key esc")
 later("a session that is gone gives his last one", "gone", "until lost furb", "key enter", "until Paint the café", lacks=["lost furb"])
 later("what an input method composes is his once it is whole, and cmd+q keeps it", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", "tells", "draws", "type  and more", "until and more", "key cmd+q", wants=['"日本"'], lacks=["にほ"])
@@ -72,6 +71,7 @@ later("his lines are as wide as they are read best", "wide", "key cmd+a", "type 
 later("he goes up a line while words come, and a press leads to what is new", "tall", *runs('say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")'), 'until more 2" @', "wait 1", "wheel 300", "wait 0.2", "tells", "until New below", "tells", "click New below", "gone New below", "key pageup", "until To the end", holds=lambda told: keeps(told.rpartition("does tells")[0]))
 later("a long answer rests at its first line, a press leads to what it asks, and cmd+f keeps each letter", "tall", "key cmd+a", "puts " + "word. " * 900 + "Ship it?", "key enter", "until more lines, Ship it?", "tells", "press key ctrl+end", "gone more lines", "key cmd+f", "until What you wrote", "type row", "wait 0.4", "type s", 'until AXTextField "rows"', "click Done", holds=lambda told: not 90 < stands(told, "word", 1)[0][1] < 180)
 later("a long row that he opens shows its head, closed it is where it was, and esc leaves a view", "tall", "key cmd+a", *runs('await bash("seq 60"); say("One\\nTwo")'), "until folded, Ran seq", "wait 1", "tells", "click folded, Ran seq", "until open, Ran seq", "wait 1", "tells", "click open, Ran seq", "until folded, Ran seq", "wait 1", "tells", "press orders /context", "until Everything of", "key esc", "gone Everything of", "wait 1", holds=lambda told: (at := stands(told, r"\w+, Ran seq"))[0] != at[2] or not 60 < at[1][1] < 100 or not stands(told, "began after")[0][3] < 20 or not re.search(r'Two" @\S+ \S+ \S+ [34]\d\n', told))
+later("a line that he opens stays under his pointer", "tall", *runs('await bash("echo It")', 'await bash("seq 60; echo OK"); say("So")'), "until folded, Ran seq,", "wait 1", "click folded, Ran seq,", "until open, Ran", "tells", "click OK", "wait 1", "tells", holds=lambda told: (at := stands(told, "It"))[0] != at[1])
 with concurrent.futures.ThreadPoolExecutor() as pool: [*pool.map(lambda line: [one() for one in line], lines.values())]
 # A question stands in the window of each session, so it comes last.
 plays("a long question scrolls beside its answers, and the answer that a key marks comes into sight", "empty", "size 1100 640", "until What should we", "press key ctrl+y", 'type await choose("Which way? " + "word " * 900, {n: [w, "why " * 90, "row" + chr(10) * 60] for n, w in (("old", 60), ("new", 50), ("both", 40), ("none", 30))})', "key enter", "until Which way? word", "press key ctrl+y", "wait 1", "tells", "turn -9000 Which way? word", "wait 0.5", "tells", *["key down"] * 3, "wait 0.5", holds=reads_card)

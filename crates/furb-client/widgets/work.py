@@ -427,10 +427,9 @@ def program(below, a):
   asks_ = bool(runs_) and all(asks_me(b) or agent_of(b) for b in runs_)  # each has a card or a row, which its code only frames
   open_ = folds.get(f"{a.key}|", bool(runs_) and not asks_ and not me.parts)
   took = max([a.end or me.now, *[b.end or me.now for b in those]]) - min([a.wrote or a.at, *[b.at for b in a.shown]]) - max([b.stood for b in those], default=0)
-  odd = [b for b in those if failing(b)]
-  failed = bad or odd and not runs_
   culprit = bad[2] if bad and bad[2] in those else None
-  stops_ = bool(those) and stopped(those[-1])
+  odd = [b for b in those if failing(b) and b is not culprit]
+  failed, stops_ = bad or odd and not runs_, bool(those) and stopped(those[-1])
   if runs_:
     each_second()
     asks_ = [b for b in runs_ if b.kind == "ask"]
@@ -512,9 +511,9 @@ def lines_of(a, those, runs_, bad, whole, writes_=""):
     one_ = (runs_ or a.end is None) and len(some) == 1 and each.lasted >= 1  # what runs is read whole, and keeps its rows as it ends
     made_.append(text(*[[s, "faint"] for s, *_ in own] if n in skips else own, lead=[(f"{sign[0]:>3}  ", f"{sign[1]} aside")], role="code", cut=not (one_ or whole and opened), most=4 * (not opened),
       right=spaced(gives, (f"  {expects}" * bool(expects), "faint"), *lasting(a, some)) if some else None, fill="live" if busy else "", on=f"open {name}" if some else ""))
-    if bad and bad[0] == n and not any(b.fails for b in some): made_.append(text((bad[1], "bad"), lead=("  └  ", "faint aside"), most=6))
+    if bad and bad[0] == n and not any(b.fails for b in some): made_.append(came_of(text((bad[1], "bad"), most=6)))
     if len(some) > 1 and (busy or opened): made_ += [row_of(a, b, wide) for b in some if whole or b.end is None or agent_of(b)]
-    elif some and opened: made_.append(came_of(each))
+    elif some and opened: made_.append(came_of(detail(each)))
     elif busy: made_ += lately(each)
     made_ += under
   if before < len(rows) and not whole and any(rows[before:]): gap(len(rows) - before)
@@ -523,8 +522,8 @@ def lately(b):
   """The last three rows of a command that runs, and none of one that ends at once or right behind its first word, or the page jumps."""
   if (early_ := max(0.12 - b.lasted, b.heard + 0.25 - me.now)) > 0: again(early_); return []
   rows = [r for r in rows_of(b.out[-3000:]) if plain(r).strip()][-3:] if b.kind == "bash" and b.end is None else []
-  return [text(*r, lead=("     " if k else "  └  ", "faint aside"), role="code", cut=True) for k, r in enumerate(in_inks(rows, "dim"))]
-def came_of(b, lead="  └  ", w=5): return box(detail(b), edge="quote") if me.parts and b.kind == "ask" else row(text((lead, "faint aside"), w=w), box(detail(b), edge="none", grow=True))
+  return [came_of(column(*[text(*r, role="code", cut=True) for r in in_inks(rows, "dim")]))] * bool(rows)
+def came_of(it, lead="  └  ", w=5): return box(it, edge="quote", grow=True) if me.parts else row(text((lead, "faint aside"), w=w), box(it, edge="none", grow=True))
 def going(those): return [b for b in those if b.end is None]
 def lasting(a, those):
   """How long these calls of a program took or take, and the press that ends the one that runs while others do too."""
@@ -539,8 +538,8 @@ def row_of(a, b, wide, lead="  └ "):
   if who:
     most = min(max(len(name_of(agent_of(each))) for each in a.shown if agent_of(each)), wide // 3)
     head = row(text((name_of(who), "keyword", f"goes {who}"), lead=lead_, cut=True, w=len(lead) + 4 + most), text((b.question(wide) if (why_ := stands_so(who))[:5] in ("", "waits") else why_, "dim") if b.end is None else gave(b, wide), right=time_, grow=True, **how), **how)
-  else: head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=lead_, right=spaced(gave(b, wide // 3), *time_), role="code", **how)
-  return column(head, came_of(b, "", len(lead) + 3)) if folds.get(name) else head
+  else: head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=[("  ", ""), (f"  {sign}  ", f"{ink} aside")] if me.parts else lead_, right=spaced(gave(b, wide // 3), *time_), role="code", **how)
+  return column(head, came_of(detail(b), "", len(lead) + 3)) if folds.get(name) else head
 def usual(b):
   """How long the same command took before, once it takes longer, and how long it may take."""
   took = b.runs.get("usual")

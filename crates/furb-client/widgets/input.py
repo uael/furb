@@ -418,7 +418,7 @@ def meant(q, said):
 def answers(q, value, said=""):
   """Give a value to a question. One that the session refuses comes back into the input, with the reason."""
   def comes(got, why):
-    if why: notice(f"not taken: {why}", "bad", 60, "taken"); draft.text or fills(said)
+    if why: untaken(why); draft.text or fills(said)
     if why and whole() == said: draft.asked = q.key
   is_past("taken")
   choice.of = ""
@@ -546,7 +546,7 @@ def sends(took=False):
   if q and does_ == "answer": return chosen(q)
   if q:
     try: value = meant(q, said)
-    except ValueError as why: return notice(f"not taken: {why}", "bad", 60, "taken")
+    except ValueError as why: return untaken(why)
     if value: empties(said); return answers(q, value[0], said)
   empties(said)
   away.rows = []
@@ -838,7 +838,7 @@ def foot(below):
   v = holder()
   if tip_ and tip_ is not FAILED: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)  # what it does now keeps its place
   if v.name == "Input": return hints(show("hints"), show("standing"))
-  those = [("up down", "move", "key down")] * (isinstance(v, Sheet) and (not v.field or bool(v.field.those))) + [(name, what) for name, what, _ in v.keys() if what]
+  those = [("up down", "move", "key down")] * (isinstance(v, Sheet) and me.width >= 80 and (not v.field or bool(v.field.those))) + [(name, what) for name, what, _ in v.keys() if what]
   return hints([k for k in those if k[0] != "esc" or me.width >= 90 or not v.over])  # the corner of such a list has it
 for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_))  # a press on it in the foot opens its list, which comes behind a blank alone
 

@@ -357,7 +357,7 @@ def holds(key_, name):
   """Open or close a thing of the page. Its first row stays under his pointer."""
   folds[name] = not folds.get(name)
   opens(f"row {name}", (lambda: holds(key_, name)) if folds[name] else None)
-  sight.hold = sight.opened = key_
+  sight.opened, sight.hold, sight.how = key_, key_, "stays" if "|" in name[:-1] else "opens"  # a line of a program stays
   me.dirty = True
 
 # What people and agents said.

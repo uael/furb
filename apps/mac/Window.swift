@@ -81,7 +81,7 @@ struct Detail: View {
   var body: some View {
     GeometryReader { room in
       ScrollView {
-        ZStack(alignment: .bottom) { Color.clear.containerRelativeFrame(.vertical); TalkRows().mid(letters.line).padding(.top, 18).padding(.bottom, 20) }.background(Ground())
+        ZStack(alignment: page.talk.rows.isEmpty ? .bottom : .top) { Color.clear.containerRelativeFrame(.vertical); TalkRows().mid(letters.line).padding(.top, 18).padding(.bottom, 20) }.background(Ground())
       }.id(page.head.id)
         .onChange(of: page.talk.goes) { page.reads.goes($1) }
         .overlay { Edges() }

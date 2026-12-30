@@ -88,9 +88,7 @@ nonisolated indirect enum Node: Value {
       var line = Line(how: how, pieces: .init(said[2]))
       if how.code {
         // Of what stands before a line of code only its number is none of it.
-        line.pieces = how.lead.filter { !$0.looks.contains("aside") } + line.pieces; line.how.lead = how.lead.filter { $0.looks.contains("aside") && !$0.text.contains("└") }
-        // A call beside others has its sign in the column of the numbers, and stands further in.
-        if how.lead.count > 1, how.lead[0].text.contains("└") { line.how.lead.insert(Piece("  "), at: 0); line.pieces.insert(Piece("  "), at: 0) }
+        line.pieces = how.lead.filter { !$0.looks.contains("aside") } + line.pieces; line.how.lead = how.lead.filter { $0.looks.contains("aside") }
         self = .code([line])
       } else if !how.rest.isEmpty && !line.heads { self = .parting(line) }
       else if line.pieces.blank && how.lead.blank && how.right.blank { return nil }
@@ -107,8 +105,7 @@ nonisolated indirect enum Node: Value {
       guard let all = Node.column(those) else { return nil }
       self = all
     case "r":
-      // A sign that leads to what stands beside it is only one of a terminal.
-      let all = said[2].all.filter { one in one[0].words != "t" || !one[2].stands || [Piece](one[2]).contains { !$0.looks.contains("aside") || $0.icon != nil } }.compactMap { Node($0) }
+      let all = said[2].all.compactMap { Node($0) }
       if all.isEmpty { return nil }
       self = all.count == 1 ? all[0] : .row(all)
     case "b":

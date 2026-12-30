@@ -627,8 +627,9 @@ def copy(text):
   do("give", each.name, said)
   each.end()
   notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}: {short(text[:999].strip().split(chr(10))[0], 40)}", "", 3)
+def untaken(why): notice(f"not taken: {why}", "bad", 60, "taken")
 def notice(said, style="dim", stay=8, of="", raw=""):
-  """Tell this person alone, for some seconds: what happened, then why, and raw one press away. A newer one of the same cause takes its place, is_past(of) ends it."""
+  """Tell him alone, for some seconds: what happened, why, and raw one press away. A newer one of the same cause takes its place, is_past(of) ends it."""
   notices[:] = [n for n in notices if n[0] != said and (not of or n[3] != of)][-3:] + [[said, style, me.now + stay, of, raw]]
 def keeps_notices(fits): notices[:] = filter(fits, notices)
 def is_past(of): keeps_notices(lambda n: n[3] != of)
@@ -776,7 +777,7 @@ def to_shut(works, beside):
 class View:
   """What can have the keys, for as long as stands() says so."""
   name, kit, room, over, floats, was, writes = "", "furb", False, False, False, "", False
-  beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: at the right of the talk, which stays. tools: the keys for all of it, as buttons. led: to which section he comes, by the time. field: what he writes there
+  beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: right of the talk, which stays. tools: its own keys, as buttons. led: to which section he comes, by the time. field: what he writes there
   # room: it takes the place of the talk. writes: his input stays below, and has what this view does not take. floats: it stands over all, and was is the view under it
   def __init_subclass__(cls):
     if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.__name__}.{odd[0]} is a method, and for furb it is a value: give it another name")
@@ -834,13 +835,13 @@ def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
   return (f"{name:<{wide}}", look)
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
-  """A row of a Sheet, or with no name a heading. does: its keys, as [("enter", "open", f)]. below: nodes under it while he stands there. said: what a list over the talk says of it below its field. app: for an app alone, `about` below its name, a switch `on`, a menu of `picks` at `picked`, buttons for `ways`."""
+  """A row of a Sheet, with no name a heading. does: its keys, as [("enter", "open", f)]. below: nodes under it while he stands there. said: what a list over the talk says of it below its field. app: for an app alone, `about` below its name, a switch `on`, a menu of `picks` at `picked`, buttons for `ways`."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, hint, lines, tells, reads, slash, alone = False, 0, "Type to find", 28, 2, False, False, ()  # alone: it stands for its question only. reads: a press only opens what is below a row. slash: he can seek a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: those below its field on the lit row
-  at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: the heading of each row, and since when if it came as he looked. heads: the rows of head(). opens: the first lit row, -1 for the last. seen: its rows until a key
+  over, first, hint, lines, tells, reads, slash, alone = False, 0, "Type to find", 28, 2, False, False, ()  # alone: only for its question. reads: a press only opens what is below a row. slash: he can seek a path. over: it lies over the talk, from the row first. hint: in its empty field. lines: its rows at most. tells: those below its field on the lit row
+  at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: each row's heading, and since when if it came as he looked. heads: rows of head(). opens: first lit row, -1 for the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -850,7 +851,7 @@ class Sheet(Page):
   def takes(self, n=None):
     f, self.field = self.field, None
     try: f.then(f.those[f.pick if n is None else n][0] if f.those else f.text)
-    except ValueError as why: self.field = f; return notice(f"not taken: {why}", "bad", 20, "taken")
+    except ValueError as why: self.field = f; return untaken(why)
     is_past("taken")
     if dialogs.pop(f.name, None) is not None: me.dirty = True
     if self.alone: self.ends()
@@ -923,7 +924,7 @@ class Sheet(Page):
     return column(paged(self.head()), "", paged(says_), paged(column(*drawn or [self.none_(left=2)], more)), grow=True)
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
-  def under(self, each): return each and (each.below() if callable(each.below) else each.below) or []
+  def under(self, each): return [*(each and (each.below() if callable(each.below) else each.below) or [])]
   def lies(self, those, each):
     """A list over the talk, on one plate that grows up from the input."""
     lines, says_ = [], self.leads()
