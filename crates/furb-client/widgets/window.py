@@ -9,7 +9,7 @@ own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
 
 def keeping(most):
-  """As functools.lru_cache, for what is made of a text, which takes some hundred times its room: the bound is on the letters."""
+  """As functools.lru_cache, with a bound on the letters: what is made of a text takes some hundred times its room."""
   def wraps(f):
     had, size = {}, 0
     @functools.wraps(f)
@@ -741,7 +741,7 @@ for to_, names_ in {"alt+left": "ctrl+left alt+b", "alt+right": "ctrl+right alt+
 TAKES = {"backspace": "left", "shift+backspace": "left", "delete": "right", "ctrl+u": "home", "super+backspace": "home", "ctrl+k": "end",
   **dict.fromkeys(("alt+backspace", "ctrl+w", "ctrl+backspace"), "alt+left"), **dict.fromkeys(("alt+delete", "alt+d"), "alt+right")}
 def edits(said, at, name, new="", *_):
-  """What such a key does to a text: the part that goes, what comes, and the caret. None for any other key."""
+  """What a key does to a text: the part that goes, what comes, and the caret, or None."""
   if name in ("type", "paste"): return at, at, new
   if name in TAKES: return *sorted((at, REACHES[TAKES[name]](said, at))), ""
   if name in REACHES: return REACHES[name](said, at), REACHES[name](said, at), ""
@@ -754,7 +754,7 @@ def edit_by(said, at, *key):
   lo, hi, new = edits(said, at, *key) or (at, at, "")
   return said[:lo] + new + said[hi:], lo + len(new)
 def clock(at):
-  """When something was or will be: the hour today, its weekday within six days, then the day, the month and another year."""
+  """When something was or will be: the hour today, the weekday within six days, else the day, month and another year."""
   then, today = (time.localtime(one + me.offset) for one in (at, me.now))
   return time.strftime("%H:%M" if then[:3] == today[:3] else "%a %H:%M" if abs(at - me.now) < 6 * 86400 else f"{then[2]} %b" + " %Y" * (then[0] != today[0]), then)
 def when(at): return time.strftime("%H:%M:%S" if clock(at)[2:3] == ":" else "%a %d %b %Y %H:%M:%S", time.localtime(at + me.offset))  # whole
@@ -1068,6 +1068,7 @@ class Talk:
   def itself(self, ask_):
     """Whom a question names when the agent, or a kit of it, asked itself."""
     return "itself" * bool(re.fullmatch(r"ask\d+", ask_))
+  def inside(self, ask_): return (a := self.acts.get(ask_)) and a.by
   def hear(self, r):
     """A row of its past, in any order: what is told of a call that is not here yet waits for it."""
     row, at, did = r["row"], r["at"], r["did"]
@@ -1077,14 +1078,14 @@ class Talk:
     if s := sent.get(r.get("key")): s.row = row
     if did == "said":
       if r["who"][:1] == "@": self.half = None
-      self.adds(row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=r.get("to") or self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0))
+      if not self.inside(r["who"]): self.adds(row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r["about"], to=r.get("to") or self.itself(r["who"]), ask=r["ask"], left=r["left"])
       if s and s.line["do"] == "say": answered(r["key"], None)
     elif did == "call": self.calls(r)
-    elif did == "cut": self.adds(row, at, "", "Started fresh with /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0))
+    elif did == "cut": self.adds(row, at, "", "Started fresh with /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r["left"])
     elif did == "back": self.away.append((r["to"], row)); self.notes(row, at, "Went back. What came after that is no longer in the context", "back"); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
-    elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
+    elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r["left"])
     return True
   def latest(self, sort, fits): return next((s for s in self.log[-50:] if is_a(sort, s) and fits(s)), None)
   def adds(self, *of, **more): self.log.append(Said(self, *of, **more))
@@ -1108,8 +1109,9 @@ class Talk:
       self.notes(row, at, f"{self.name} gave this window {short(w[2], 80)}", "gave", on=f"orders {w[2]}")
       return guarded("furb", w[2].split(" ")[0], order, w[2]) if self.come and row == self.last and self.id == view.id else None
     if kind in ("say", "answer"):
+      if self.inside(w[0]): return
       to, about = (w[0], w[1]) if kind == "say" else (self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], "")
-      return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, by=by, left=r.get("left", 0)))
+      return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, by=by, left=r["left"]))
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
     if kind in CONTROLS:  # one act of his is one row, whatever it ends
       had = self.latest(kind, lambda s: s.cause == r["cause"])
@@ -1117,7 +1119,7 @@ class Talk:
       if not {*w[:1]} <= {*had.names}: had.text = ""; had.names += w[:1]  # to stop a call ends what waits there too, by the same name
       return
     a = self.acts[r["name"]] = Act(self, r["name"], kind, by, r.get("line"), w, at, row)
-    a.cut = r.get("left", 0)
+    a.cut = r["left"]
     self.open.add(a.name)
     if kind == "run": a.code, a.who, a.did = [*w, "", ""][:3]
     if kind in PROGRAMS:
@@ -1137,7 +1139,7 @@ class Talk:
     a.rows.append(r["row"])
     match r["did"]:
       case "wrote":
-        at, more, left = a.known, r["text"], r.get("left", 0)
+        at, more, left = a.known, r["text"], r["left"]
         if left and len(live := a.code[at:].encode()) >= (whole := len(more.encode()) + left): more, left = live[:whole].decode(errors="ignore"), 0
         a.parts.append([r["row"], more, left])
         a.known += len(more)
@@ -1156,7 +1158,7 @@ class Talk:
     """How it ended, by the last of its ends that is part of the past."""
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
     if r.get("stopped") == a.name and not a.halted: r = {**r, "stopped": "", "error": "", "fails": False}  # furb let go of an answer whose program raised, or that new words met before its first
-    a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r.get("error", ""), r["value"], r["code"], r.get("lines", 0), r.get("gone", 0), r["cause"], r["row"]
+    a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r["error"], r["value"], r["code"], r["lines"], r["gone"], r["cause"], r["row"]
     a.took, back_ = r.get("read", 0), a.error[:28] == "cut: the agent went back to "
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or back_ or len(a.ends) < 2 and a.halted
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
@@ -1359,7 +1361,7 @@ def asks_him(s):
   """Whether a question to people is open in a session. A pause ends none."""
   return bool(s.get("question")) and s["does"] != "ended" and (not answers_to(s["id"]) or s["id"] in talks and bool(to_him(talks[s["id"]])))
 def questions():
-  """Each question to this person in the sessions that he follows: the one to which he turned, then those of the session in view."""
+  """The questions to this person where he follows: the one to which he turned, then those of the session in view."""
   those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", takes=None, **q) for t in talks.values() for q in to_him(t)]
   return show("questions", sorted(those, key=lambda q: (q.key != choice.up, q.talk.id != view.id, q.at))) or []
 
@@ -1453,7 +1455,7 @@ def as_call(c, rest):
   return f"{c['name']}({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
 def commands(): return view.talk.state.get("commands", [])
 def order(line):
-  """Do a line that begins with a slash: a command of the window, or one of a kit, which runs in the session."""
+  """Do a line with a slash: a command of the window, or of a kit, which runs in the session."""
   name, _, rest = line[1:].partition(" ")
   deeds = state("deeds", used=[])  # what he does by a command, the newest first: a list with no letters begins with it
   deeds.used = [name, *[n for n in deeds.used if n != name]][:9]

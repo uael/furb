@@ -474,7 +474,7 @@ def talk(below, s):
   if own and s.to and s.to[:1] != "@" and s.to != "itself": right = [("not read yet  " if s.row in s.talk.state.get("unread", ()) else "read  ", "dim"), *right]
   said_ = whole_of(s)
   to = [(" to everyone" if s.to == "@people" else f" to {s.to}", "dim")] if s.to not in ("", me.who) else []
-  about = [(f" about {short(s.about, 60)}", "dim")] if s.about else []
+  about = [(f" about {short(s.about, 60)}", "dim")] if not re.fullmatch(r"([a-z]+\d+)?", s.about) else []
   if s.who[:1] == "@":
     (said, things), edge = parted_in(said_), edged("you" if mine else "dim")
     if mine and me.parts: edge["right"], right = pieces(right), None  # beside his words

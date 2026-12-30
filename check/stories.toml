@@ -4774,10 +4774,10 @@ press Look at the door
 see to two'''
 answered = '''client window 5 | The row of a program at rest says whom it asked and the first words of each answer
 begin two
-model v = await ask(str, "Which color?", "two")\nsay("done")
+model v = await ask(str, "Which color?", "main")\nsay("done")
 go
 see done
-see two
+see Asked main
 see heard: Which color?'''
 
 [strong-hands]

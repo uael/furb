@@ -5,7 +5,7 @@ OPTIONS = re.compile(r"""(?<=["')\d])(?:, (?:ok|show)=(?:\([^()\n]*\)|\w+(?:\([^
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
 def fault_in(a):
-  """The fault that ended a program, as its line, reason and failed call, or None, as for a stop or his own words in place of a choice."""
+  """The fault that ended a program, as its line, reason and failed call, or None, as for a stop or his own words to a choice."""
   if not a.fault or a.halted or (by := ended_by(a)) and by.halted or any(b.kind == "ask" and told(b.value).split("\n")[-1] == a.fault["why"] for b in a.acts): return None
   return a.fault.get("line") or next((b.line for b in reversed(a.acts) if b.fails), 0), because_of(by) if by else REFUSED.sub("", a.fault["why"]), by
 REFUSED = re.compile(r"\A(furb\.)?Refused: |[.:] It wrote:$")
@@ -71,7 +71,7 @@ def gave(b, wide):
 
 @functools.lru_cache(100)
 def differs(old, new):
-  """Two versions of a file as the rows of a change, each as [sign, line, text], with two lines around each place."""
+  """Two versions of a file as the rows of a change, each as [sign, line, text], two lines around each place."""
   a, b, made_ = old.splitlines(), new.splitlines(), []
   for group in aligned(a, b).get_grouped_opcodes(2):
     if made_: made_.append(["┆", 0, ""])
@@ -88,7 +88,7 @@ def over_words(those, marks_):
 CHANGED = 400  # rows of one change that show
 @functools.lru_cache(60)
 def drawn_change(old, new, ending):
-  """A change of a file: each line with its number, in the colors of the language, and what differs in plain ink on a stronger ground."""
+  """A change of a file: each line with its number, in the colors of the language, and what differs plain on a stronger ground."""
   rows = differs(old, new)
   colored = {sign: by_line(code(said, ending)) if len(said) < 100_000 else None for sign, said in (("-", old), ("+", new))}
   marks_, at = {}, 0
@@ -244,10 +244,10 @@ def whom(names_):
 def comma(those): return [piece for n, some in enumerate(those) for piece in [(", ", "dim")] * bool(n) + some]
 def helper(b): return str((b.words[0].get("name") or "itself") if b.kind == "furb" else b.words[0])
 def telling(those):
-  """The calls that a row names: not that a file was read before its change, or that an asked agent began and ended."""
+  """The calls that a row names: no read before a change, no begin and end of an asked agent, and none of itself."""
   way_ = lambda b: (b.kind, {"read": file_of, "furb": helper}.get(b.kind, id)(b))
   known_ = {("read", file_of(b)) for b in those if b.kind == "write" and not b.error} | {("furb", agent_of(b)) for b in those}
-  return [b for b in those if b.error or way_(b) not in known_]
+  return [b for b in those if (b.error or way_(b) not in known_) and not (b.kind == "ask" and b.what == b.talk.name)]
 def summed(those, most=90):
   """What some calls did, in one line: by programs, files, agents and numbers, and one alone by its words."""
   if len(those) == 1: return lit_words(those[0], most)
@@ -307,7 +307,7 @@ def purposed(words_, those, room):
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z|\d+[:-]|[\w.~-]*/)(?=[a-z0-9][^{}<>=]*$).*\b(?:\d[\d,.]* [a-z]{3,}|ok|done|pass(?:ed|es)|holds?|failed|clean|up to date|nothing|success\w*|finished|no [a-z]{3,})(?=[.,:;!)]*(?:\s|\Z))")
 FAILS = re.compile(r"(?i)(?<!\b0 )(?<!\bno )\b(?:failed|failures?|errors?)\b")
 def outcome(those):
-  """What the last command of some work wrote last, for the end of its row, when that is short and says how it went."""
+  """What the last command of some work wrote last, when that is short and says how it went."""
   last = those[-1] if those and those[-1].kind == "bash" else None
   if not last or last.end is None or last.error or last.exit: return []
   runs_ = [b for b in those if b.kind == "bash"]
@@ -321,7 +321,7 @@ def shows_too(those):
   if those and stopped(those[-1]): return [text((last_line(those[-1]), "dim"), lead="  ", cut=True)] if last_line(those[-1]) else []
   if asked_[1:] or going(asked_): return [row_of(b.talk.acts[b.by], b, within() - 4, "") for b in asked_[:ROLLS]]
   small_ = changed_by(one_) if one_ and not more_ and not one_.error and 0 < (one_.lines or 0) + (one_.gone or 0) <= SMALL else []
-  return [box(column(*small_), edge="none", left=2)] if small_ and not one_.cut and len(small_) <= 2 * SMALL else []  # one that is not here whole yet would show another change
+  return [box(column(*small_), edge="none", left=2)] if small_ and not one_.cut and tall(column(*small_), within()) <= 2 * SMALL else []  # one that is not here whole yet shows another change
 def mended(a):
   """The program that went on after this one failed, with a word for it. After a failed command only one that runs a command does."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or b.exit and checks(b))  # also a check that is green by now
@@ -520,7 +520,7 @@ def lines_of(a, those, runs_, bad, whole, writes_=""):
   if before < len(rows) and not whole and any(rows[before:]): gap(len(rows) - before)
   return made_
 def lately(b):
-  """The last three rows of a command that runs, and none of one that ends at once or right behind its first word, or the page jumps."""
+  """The last three rows of a command that runs, none where it ends at once or right behind its first word, or the page jumps."""
   if (early_ := max(0.12 - b.lasted, b.heard + 0.25 - me.now)) > 0: again(early_); return []
   rows = [r for r in rows_of(b.out[-3000:]) if plain(r).strip()][-3:] if b.kind == "bash" and b.end is None else []
   return [came_of(column(*[text(*r, role="code", cut=True) for r in in_inks(rows, "dim")]))] * bool(rows)
@@ -552,7 +552,7 @@ LITERAL = re.compile(r"""(?s)([rfRF]{0,2})(\"{3}|'{3}|\"|')((?:\\.|(?!\2).)*)(\2
 LETTERS = {"n": "\n", "t": "  ", "\n": ""}
 AGENT = re.compile(r""",\s*(?!(?:to\s*=\s*)?["']@|about\s*=)\S""")
 def is_prose(said):
-  """Whether a person reads a text of a program, and it is no file of code: words in rows, with few signs of a language."""
+  """Whether a text of a program is for people: words in rows, with few signs of a language."""
   full = [r for r in said.split("\n") if r.strip()]
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)

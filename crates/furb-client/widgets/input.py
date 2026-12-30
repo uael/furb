@@ -25,7 +25,7 @@ def fills(said):
   edits_to(text_, len(text_))
   draft.things, draft.asked, hand.shut = [list(t) for t in things], "", True
 def laid_out():
-  """The draft as it is drawn: its words, where its things stand, and the place of each letter and of the caret."""
+  """The draft as drawn: its words, where its things stand, and the place of each letter and the caret."""
   shown_, inks_, at = "", [], []
   for sign in draft.text:
     at.append(len(shown_))
@@ -369,7 +369,7 @@ def ticks(q, n):
   choice.at, choice.marks, choice.by = n, sorted({*those_marked(q)} ^ {n}), draft.text
 def ready(q): return not his_own(q) and bool(those_marked(q) if is_many(q) else stands_at(q) >= 0)  # whether enter has an answer to give
 def chosen(q):
-  """Enter: the answer on which he stands or that his draft names, or all that he marked, with the words that go along."""
+  """Enter: the answer on which he stands or that his draft names, or all that he marked, with his words."""
   those, many, said = picks(q), is_many(q), draft.text if named_by(q) else ""
   if not ready(q): return notice("write your answer first" if his_own(q) else "select an answer first, with Space or a click" if many else "choose an answer first", "warn", of="chooses")
   value, along = [those[n]["value"] for n in those_marked(q)] if many else those[stands_at(q)]["value"], goes_along(q) and whole().strip()
