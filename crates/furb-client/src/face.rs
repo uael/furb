@@ -19,8 +19,8 @@ pub const STRIKE: u16 = 16;
 pub const REVERSE: u16 = 32;
 /// The caret stands on this cell.
 pub const CARET: u16 = 64;
-/// Set in a process that takes a face over as the window before it left it: its number, when he last touched the page, and the numbers of
-/// the programs that ran beside it.
+/// Set in a process that takes a face over as the window before it left it: its number, when he last touched the page, and the programs
+/// beside it.
 pub const HANDED: &str = "FURB_LEFT";
 /// Where a terminal that opens its windows again gives the secret by which it knows their word. Nothing that a window begins gets it.
 pub const SECRET: &str = "OSC7577_TOKEN";
@@ -101,8 +101,7 @@ pub struct Input<'a> {
   pub at: (usize, usize),
 }
 
-/// What a window asks of its face beside a page.
-/// A widget names those that are read from JSON, as `{"title": "furb"}`. The others are for the window alone.
+/// What a window asks of its face beside a page. A widget asks those that are read from JSON, as `{"title": "furb"}`.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Act {

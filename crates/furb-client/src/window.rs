@@ -228,8 +228,7 @@ impl Window<'_> {
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
-  /// The lines that wait in the files of other windows, such as killed ones. From here on they stand in that of this one. What cannot be
-  /// read stays, and is named.
+  /// The lines that wait in the files of other windows, such as killed ones, for that of this one. What cannot be read stays, and is named.
   fn waited(&mut self, id: &str) -> (Vec<Value>, Vec<PathBuf>) {
     // What he said to another machine, or as somebody else, is for no other daemon.
     let whose: String = [at(), env::var("FURB_AS").ok()].into_iter().flatten().collect();

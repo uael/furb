@@ -9,8 +9,8 @@ use signal_hook::{consts::{SIGHUP, SIGINT, SIGTERM, SIGWINCH}, iterator::{backen
 use std::{collections::BTreeSet, env, ffi::OsStr, fmt::{self, Display, Write as _}, io::{self, IsTerminal as _, Stdin, Stdout, Write as _}, iter::repeat_n, mem, os::{fd::{AsFd as _, BorrowedFd}, unix::net::UnixStream}, process::Command};
 
 const SCREEN: &str = "\x1b[?1049h\x1b[2J";
-/// Paste as one text, each move of the mouse, the focus, wide signs as one, the size as it changes, keys with their names and their
-/// release, then its own name and kind, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
+/// Paste as one text, each move of the mouse, the focus, wide signs as one, the size as it changes, keys with names and release, its own
+/// name and kind, whether it moves a part of the page, and OSC 7501 for what a program waits for.
 const ENTER: &str = "\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?2027h\x1b[?2048h\x1b[?2031h\x1b[>3u\x1b[>q\x1b[>c\x1b[?69$p\x1b]7501;?\x1b\\";
 const LEAVE: &str = "\x1b]2;\x07\x1b]22;\x1b\\\x1b]7501;state=clear\x1b\\\x1b[<u\x1b[?2031l\x1b[?2048l\x1b[?2027l\x1b[?1004l\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l";
 /// Asks whether it took that release, and for the color of its paper.
@@ -225,7 +225,7 @@ impl Term {
     Ok(term)
   }
 
-  /// Give the terminal a PNG in base64, to draw over so many columns and rows at the signs of this number. With no bytes it drops it.
+  /// [`Act::Image`] in the words of a terminal.
   fn image(&mut self, [number, wide, high]: [usize; 3], bytes: &str) -> Result<()> {
     let Some(images) = &mut self.images else { return Ok(()) };
     images.insert(number);

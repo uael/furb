@@ -191,7 +191,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, and its rows. top: where the screen began then
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0, first=0, turned=0.0)  # turned: the logo, by him. hold: the row that he pressed. low: a draft begun at the foot, before the session stood. over: what lies over the end. up: he holds a page with nothing above
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, turned=0.0)  # turned: the logo, by him. hold: the row that he pressed. low: a draft begun at the foot, before the session stood. over: what lies over the end. above: whose words lie over the page. up: he holds a page with nothing above
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -272,11 +272,10 @@ def room(below):
   sight.place = (place.key, place.skip) if still_ and not first else None
   at, skip = at_.get(first or place.key, len(rows) - 1), place.skip * (not first)
   if sight.to and sight.hit: at = at_.get(sight.hit[0], at)
-  if sight.hold or sight.to or first or still_ and place.key:  # what gets shorter around the row that he reads can need a screen of rows below it, and only the painter knows
+  if sight.hold or sight.to or first or still_ and place.key:  # what gets shorter there can need a screen of rows below it
     own_ = min(skip, me.laid.get(keys[at], 1))
     while at < len(rows) - 1 and skip - own_ < me.height: at += 1; skip += me.laid.get(keys[at], 1)
-  sight.last, sight.keys = keys[at], keys
-  below_, all_ = tall[-2 - at] + skip, tall[-1]
+  sight.last, sight.keys, below_, all_ = keys[at], keys, tall[-2 - at] + skip, tall[-1]
   made, left, parts = [], me.height * 3 // 2 + skip, {}
   low, high = (-1 << 60, 1 << 60) if first or sight.seek or sight.to or sight.hold else (skip - me.height, skip + 2 * me.height)  # what he goes to, seeks or opens can stand anywhere
   unknown_ = unknown_[bisect.bisect_left(unknown_, min(at + 1, at_.get(news.start, at + 1))):]
@@ -294,7 +293,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); sight.top = 0; made.append(["", text(*shine("loading more", "dim"), lead="  ")])
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
 
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():

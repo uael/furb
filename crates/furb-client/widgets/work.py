@@ -304,15 +304,14 @@ def purposed(words_, those, room):
     if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(len(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += len(said)
   return made_
-OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z)(?=[a-z0-9])(?![\w.~-]*/)(?=[^{}<>=]*$).*(?:\b\d[\d,.]* [a-z]{3,}|\b(?:ok|done|pass(?:ed|es)?|holds?|failed|clean|up to date|nothing|none|success\w*|finished|landed|no [a-z]{3,})\b)")
+OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z|\d+[:-]|[\w.~-]*/)(?=[a-z0-9][^{}<>=]*$).*\b(?:\d[\d,.]* [a-z]{3,}|ok|done|pass(?:ed|es)|holds?|failed|clean|up to date|nothing|success\w*|finished|no [a-z]{3,})(?=[.,:;!)]*(?:\s|\Z))")
 FAILS = re.compile(r"(?i)(?<!\b0 )(?<!\bno )\b(?:failed|failures?|errors?)\b")
 def outcome(those):
   """What the last command of some work wrote last, for the end of its row, when that is short and says how it went."""
   last = those[-1] if those and those[-1].kind == "bash" else None
   if not last or last.end is None or last.error or last.exit: return []
   runs_ = [b for b in those if b.kind == "bash"]
-  all_ = unlit(str(last.value or "")[-4000:]).rstrip()
-  said = all_.rpartition("\n")[2].strip()
+  all_ = unlit(str(last.value or "")[-4000:]).rstrip(); said = all_.rpartition("\n")[2].strip()
   if (tests_ := re.search(r"\bRan (\d+ tests?)\b", all_)) and said[:2] == "OK": said = f"{tests_[1]} OK"
   said = re.sub(r"\A=+ | =+\Z| in [\d.]+ ?m?s\b", "", said)  # its time stands beside it
   return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else [("all ok", "dim")] * (len(runs_) > 1 and all(b.exit == 0 for b in runs_))

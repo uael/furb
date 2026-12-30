@@ -88,6 +88,8 @@ pub(crate) struct Painter {
   pub(crate) moved: isize,
   /// Whether rows of it stood below the screen.
   below: bool,
+  /// The item that a row over the feed repeats while nothing of it is seen.
+  above: u64,
   /// The number of the name under the pointer, or 0.
   pub(crate) over: u32,
   /// The number of the name at each column of each row of the screen, since when it stands there, and the one before.
@@ -314,8 +316,7 @@ impl Painter {
     found.map_or(0, |cell| cell.on)
   }
 
-  /// What a press here means, and for how long it stood here. What stood here before, if the page still has it, was meant where he had not
-  /// seen this page yet.
+  /// What a press here means, and for how long it stood here: where he had not seen this page yet, what stood before, if it is still there.
   pub(crate) fn met(&self, x: usize, y: usize) -> (String, f64) {
     let (on, since, before) = self.stands.get(y * self.room.wide + x).copied().unwrap_or_default();
     let stood = now() - since;
@@ -452,7 +453,7 @@ impl Painter {
     (if here == from.0 { from.1 } else { self.across.start })..(if here == to.0 { (to.1 + 1).min(self.across.end) } else { self.across.end })
   }
 
-  /// Each row that is marked: its text without what stands beside it, what joins it to the next one when both are one line, and the columns
+  /// Each marked row: its text without what stands beside it, what joins it to the next one when both are one line, and the columns
   /// where its words and the mark begin.
   pub(crate) fn picked(&self) -> Vec<(String, Option<&'static str>, usize, usize)> {
     self.drag.iter().flat_map(|drag| &drag.rows).filter_map(|(id, line)| {
@@ -483,8 +484,8 @@ impl Painter {
     words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
   }
 
-  /// Lays a tree out in a room. When the first row went below the screen, or the last one came back, it gives a page only by `again`: the
-  /// widgets hear of it first, so the way to that row shows with it.
+  /// Lays a tree out in a room. Where the end or what stands `above` came into sight, or the end left it, it gives a page only by `again`:
+  /// the widgets hear of it first, so what they say of it is right.
   pub(crate) fn frame(&mut self, tree: Tree<'_>, room: Room, again: bool, arena: &Bump) -> serde_json::Result<Option<Page<'_>>> {
     let other = Room { cell: room.cell, ..self.room } != room;
     (self.room, self.across) = (room, 0..room.wide);
@@ -499,7 +500,7 @@ impl Painter {
       self.rest = Rest::default();
       self.before.clear();
       self.were.clear();
-      // The widgets guess what a new size does to the last news, so they hear it again also when it is the same.
+      // The widgets forgot the heights of another size, so they hear them also when they are the same.
       self.news.clear();
     }
     let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena), left: 0 };
@@ -517,7 +518,7 @@ impl Painter {
     self.stand();
     self.meet();
     let rolls = (self.top..self.top + self.ids.len(), self.across.clone(), self.moved);
-    let turns = (skip > 0) != mem::replace(&mut self.below, skip > 0);
+    let turns = (skip > 0) != mem::replace(&mut self.below, skip > 0) || self.ids.iter().any(|id| id.0 != 0 && id.0 == self.above);
     Ok((again || !turns).then(|| Page { rolls, ..self.again() }))
   }
 
@@ -566,8 +567,7 @@ impl Painter {
     self.joins(&was);
   }
 
-  /// Join all words that glow into one path, to and fro from the top down. The light stays in its word, wherever that stands now, or begins
-  /// anew above the first one.
+  /// Join all words that glow into one path, to and fro from the top down. The light stays in its word, or begins anew above the first.
   #[expect(clippy::cast_precision_loss, reason = "the cells of one screen stand far inside of the type")]
   fn joins(&mut self, was: &[Run]) {
     let Light { at, way, .. } = self.light;
@@ -618,8 +618,8 @@ impl Painter {
     self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves))
   }
 
-  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye from what is read. Elsewhere
-  /// a faint swell rolls over the page.
+  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye from what is read, and a faint
+  /// swell over the page.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
     let (time, Light { at, path, way, drawn }) = (self.time, self.light);
@@ -986,16 +986,17 @@ impl<'a> Frame<'_, 'a> {
     }))
   }
 
-  /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Only the wheel
-  /// or what a person seeks moves rows. At the end they go up alone: what gets shorter there leaves empty rows for what comes next, two at
-  /// most once it is `calm`, or those that he made when he closed something. The end gives way to `clear`, a widget over it. `first` begins
-  /// at the first row of that widget, or at the end where all from there on fits, and `into`, a row and how many it had then, as far into
-  /// it: a page left at another size. What is `far` stands below the screen, and is only measured. `top` hides so many rows from the first.
+  /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Rows move by
+  /// the wheel or for what a person seeks. An end that gets shorter leaves empty ones for what comes next, two at most once it is `calm`,
+  /// or those that he made when he closed something, and gives way to `clear`, a widget over it. `first` begins at the first row of that
+  /// widget, or at the end where all from there on fits, `into` so far into it, as a row and how many it had: a page left at another size.
+  /// What is `far` stands below the screen and is only measured. `top` hides so many rows from the first.
   fn feed(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
     let opts = node.at(1);
     let (skip, high) = (opts.get("skip").size(), high.unwrap_or(usize::MAX / 4));
     let (hit, to) = (opts.get("hit"), opts.get("to").yes());
     let top = if let top @ Tree::Number(_) = opts.get("top") { Some(top.size().cast_signed()) } else { None };
+    self.painter.above = item(opts.get("above").text());
     self.seek = self.all(opts.get("seek").text().chars().flat_map(char::to_lowercase));
     for one in opts.get("far").list() {
       let lines = self.block(one.at(1), wide, None);

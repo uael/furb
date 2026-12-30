@@ -74,11 +74,12 @@ def first_row(keys):
   if news.opens: return "" if lacks() else news.start  # too much came to begin where it begins
   return next((key_of(each) for each in those if says_it(each) and each.key != news.past and (speaks(each) or me.laid.get(key_of(each), 1 << 30) > me.room)), "")
 def lined(key_): return 2 * (key_ == news.line)  # the rows that this line takes
-def with_line(key_, node): return column("", text(("new ", "accent"), rest=("─", "line"), left=2), node) if key_ == news.line else node
+def with_line(key_, node): return column("", text(("new ", "accent"), rest=("─", "line"), **INSET), node) if key_ == news.line else node
 @on("view")
 def _(_): sight.place = None; news.__dict__.update(NEWS)
 @on("laid")
 def _(*_):
+  if sight.above and not asked_above(): me.drawn = -1.0
   if not news.live: return  # a page of its own stands there
   sight.hold, sight.to, sight.place = "", False, (place.key, place.skip)
   settles(); news.first, news.live = "", False
@@ -87,14 +88,13 @@ def _(*_):
 
 @still
 def people_said(): return [(n, each) for n, each in enumerate(page()) if is_a("talk", each) and each.who[:1] == "@"]
-topped = types.SimpleNamespace(said=None)
 def asked_above():
   """What a person asked, once it stands above the screen and no other message of his is on it."""
   at_, tall, unknown = heights()
   at = at_.get(place.key, len(at_) - 1)
   first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))
-  topped.said = said if said and (said is topped.said and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or tall[-2 - first_] - tall[-2 - at] >= place.skip + me.room) else None
-  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, **edged("you" if is_his(said) else "dim"), on=f"asked_above {said.key}") if topped.said else ""
+  sight.above = said if said and (said is sight.above and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or tall[-2 - first_] - tall[-2 - at] >= place.skip + me.room) else None
+  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, **edged("you" if is_his(said) else "dim"), on=f"asked_above {said.key}") if sight.above else ""
 press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
   """The question with which the page ends."""

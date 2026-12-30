@@ -73,9 +73,8 @@ impl Hand {
     }
   }
 
-  /// A press that goes nowhere is a click on what it met, also when a hand slips by one cell. One that moves marks a text, and its end
-  /// gives that text. In the text that he types it sets the caret as the button goes down, and the widgets mark a drag. A thing in it is
-  /// one place, whose press ends where it began.
+  /// A press that slips by a cell at most is a click on what it met. One that moves marks a text, and its end gives that text. In the text
+  /// that he types it sets the caret at once, and the widgets mark a drag. A thing in it is one place, whose press ends where it began.
   fn moused(&mut self, what: &str, text: &str, (x, y): (usize, usize), painter: &mut Painter, events: &mut Events) -> Result<()> {
     if what != "wheelup" && what != "wheeldown" {
       self.still = None;
