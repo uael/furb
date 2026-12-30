@@ -925,9 +925,10 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       for own in own.into_iter().chain(scratch) {
         serve.env_remove(own);
       }
-      // A kit runs in a Python of its own, which would be that of each command, and be missing there once it goes.
+      // A kit runs in a Python of its own, which would be that of each command, and be missing there once it goes. The `bin` of each kit and of
+      // furb comes anew for each command, so those of the one that begins it would pile up behind them, one more with each furb.
       let path = env::var_os("PATH").unwrap_or_default();
-      serve.env("PATH", env::join_paths(env::split_paths(&path).filter(|one| !one.with_file_name("pyvenv.cfg").exists())).unwrap_or(path));
+      serve.env("PATH", env::join_paths(env::split_paths(&path).filter(|one| !one.ends_with("crates/furb-daemon/bin") && ["pyvenv.cfg", "kit.toml"].iter().all(|sign| !one.with_file_name(sign).exists()))).unwrap_or(path));
       if installed.is_some() || serves != program {
         serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER");
       }

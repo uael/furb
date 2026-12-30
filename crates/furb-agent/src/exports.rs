@@ -2,7 +2,7 @@
 
 use serde_json::value::RawValue;
 use std::{collections::HashMap, sync::{Arc, OnceLock}};
-use wasmtime::{Caller, Engine, Extern, Linker, StoreLimits};
+use wasmtime::{Caller, Engine, Extern, Linker};
 
 /// The text of each module by its name, after p for a package or m, as JSON in the file where it stands.
 pub(crate) struct Library {
@@ -28,7 +28,6 @@ pub(crate) struct Host {
   /// The number of the agent, and the chance of this step.
   pub(crate) own: u64,
   pub(crate) chance: u64,
-  pub(crate) limits: StoreLimits,
   /// The program that went on last in this step, also behind its turn, or nothing where the kernel says none.
   pub(crate) runs: String,
 }

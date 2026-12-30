@@ -1,6 +1,6 @@
 #!/bin/sh
 # The rm that a command of an agent finds first. It takes away no home of a person, nothing that holds one and not all that stands in one: the
-# rm behind this folder never hears of that. A whole folder right in a home goes into the trash. It begins no other program else, since a build calls rm a thousand times.
+# rm behind this folder never hears of that. A whole folder right in a home goes into the trash, or for good once a kit that asks a person set FURB_ASKED. It begins no other program else, since a build calls rm a thousand times.
 home=${FURB_USER_HOME:-$HOME} all=:$PATH: own=${0%/*} last='' whole='' seen=0 dots=0
 no() { echo "rm: refused, and nothing was deleted: $1 the home folder of a person. Check the path, then name the one thing in it that shall go" >&2; exit 1; }
 names() { [ $# -le $(($1 + 1)) ]; }
@@ -23,7 +23,7 @@ for one; do
   fi
 done
 if { [ $seen -gt 1 ] && names $seen "$home"/*; } || { [ $dots -gt 1 ] && names $dots "$home"/.[!.]*; }; then no "this names all that stands in"; fi
-if [ "$whole" ]; then
+if [ "$whole" ] && [ -z "$FURB_ASKED" ]; then
   for one; do shift; case $one in -*) ;; *) if [ -e "$one" ] || [ -L "$one" ]; then set -- "$@" "$one"; fi ;; esac; done
   if trash "$@" 2>/dev/null || gio trash "$@" 2>/dev/null; then echo "rm: this went into the trash, since $whole stands right in the home folder of a person. Its room is free once he empties the trash" >&2; exit 0; fi
   echo "rm: refused, since $whole stands right in the home folder of a person and no trash took it. Let him delete it" >&2; exit 1

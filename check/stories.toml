@@ -3739,14 +3739,13 @@ see Start in
 key esc
 size 63x40
 see model.py beside ▾ 12 kits ▾'''
-shell = '''core | A command finds each program that his own shell finds, also when an app or ssh started furb, and whatever his profile prints, ends with or goes on in. A Python of who started it is none of them
+shell = '''core | A command finds each program that his own shell finds, also when an app or ssh started furb, and whatever his profile prints, ends with or goes on in. A Python, a kit or a furb of who started it is none of them
 file ../u/bin/mine #!/bin/sh\necho my own tool\n
 file ../u/.profile export PATH="$P/../u/bin:$PATH"\ntrap 'echo bye; exit 3' EXIT\ncase $- in *i*) exec true ;; esac\n
-$ chmod +x ../u/bin/mine; mkdir -p ../v/bin; touch ../v/pyvenv.cfg; cp ../u/bin/mine ../v/bin/its; $ALONE; VIRTUAL_ENV=a PATH=$(cd ../v/bin; pwd):$PATH furb begin one; furb run one 'print("so", (await bash("echo $VIRTUAL_ENV; command -v its", ok=None)).split())'
+$ chmod +x ../u/bin/mine; for at in v k crates/furb-daemon; do mkdir -p ../$at/bin; cp ../u/bin/mine ../$at/bin/its; PATH=$P/../$at/bin:$PATH; done; touch ../v/pyvenv.cfg ../k/kit.toml; $ALONE; VIRTUAL_ENV=a furb begin one; furb run one 'print(await bash("echo so [$VIRTUAL_ENV$(command -v its)]"))'
 see so []
-model say("it says " + await bash("mine"))
-say Go
-see it says my own tool'''
+run print(await bash("mine"))
+see my own tool'''
 clean = '''core | A question in the repository of somebody else leaves no file there
 said Hi
 $ git status --short --ignored; ls -A
@@ -4868,9 +4867,9 @@ $ f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1); kill -9 $(od -An -tu4 -
 log/30 main "It had held 0.4"'''
 home-stays = '''core | No command of an agent deletes his home, what holds it or all in it, a folder there goes into the trash, and git packs none in which others commit. All else goes as before
 $ mkdir -p ~/src/a ~/b ../fake; ln -s ~ ../link; printf '#!/bin/sh\necho ${0##*/} "$*" >> %s/../heard' "$P" | tee ../fake/rm > ../fake/trash; chmod +x ../fake/*
-run got = [await bash("PATH=$FURB_ROOT/crates/furb-daemon/bin:$PWD/../fake; rm -rf " + one, ok=None) for one in ("~", "~/..", "/", "../link/", "$(echo x; echo ~)", "~/*", "sub", "~/b")]; print([one.code for one in got], got[5])
+run got = [await bash("PATH=$FURB_ROOT/crates/furb-daemon/bin:$PWD/../fake; rm -rf " + one, ok=None) for one in ("~", "~/..", "/", "../link/", "$(echo x; echo ~)", "~/*", "sub; FURB_ASKED=1 rm -rf ~/b", "~/b")]; print([one.code for one in got], got[5])
 see [1, 1, 1, 1, 1, 1, 0, 0] rm: refused, and nothing was deleted
-holds test "$(xargs < ../heard)" = "rm -rf sub trash $HOME/b"
+holds test "$(xargs < ../heard)" = "rm -rf sub rm -rf $HOME/b trash $HOME/b"
 run print(await bash("rm -r ~/src/a ../link; command -v rm; git config gc.auto; git config maintenance.auto"))
 see crates/furb-daemon/bin/rm 0 false
 holds test ! -e ~/src/a -a ! -e ../link -a -d ~/b'''

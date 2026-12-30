@@ -6,12 +6,11 @@ use foldhash::quality::FixedState;
 use memmap2::Mmap;
 use rustix::mm::{MapFlags, ProtFlags, mmap};
 use std::{env::consts::ARCH, fs::{self, File}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, path::{Path, PathBuf}, sync::Arc};
-use wasmtime::{Config, Engine, InstancePre, Module, Store, StoreLimitsBuilder};
+use wasmtime::{Config, Engine, InstancePre, Module, Store};
 
 /// A step that computes longer than this is cut. It is a count and no clock, so a cut comes at the same place each time.
 const FUEL: u64 = 40_000_000_000;
 const STACK: usize = 64 << 20;
-const MOST: usize = 1 << 30;
 const SNAPSHOT: Kind = Kind { name: "snapshot", version: 2 };
 /// What stands for a kernel until the first step brings the real one, below the modules that it imports. `start` is the first Python of
 /// interpreter.c: its `boot` takes the texts and shuts the door `Early`, which `seal` opens again for them.
@@ -100,11 +99,8 @@ impl Interpreter {
   }
 
   async fn fresh(&self) -> Result<Sandbox> {
-    let limits = StoreLimitsBuilder::new().memory_size(MOST).build();
-    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, limits, runs: String::new() };
+    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, runs: String::new() };
     let mut store = Store::new(&self.engine, host);
-    store.limiter(|host| &mut host.limits);
-    store.set_fuel(self.fuel).map_err(interpreter)?;
     let made = self.pre.instantiate_async(&mut store).await.map_err(interpreter)?;
     let memory = made.get_memory(&mut store, "memory").ok_or_else(|| interpreter("no memory"))?;
     Ok(Sandbox { fuel: self.fuel, store, made, memory, said: 0..0 })
@@ -160,7 +156,7 @@ impl Interpreter {
 
   /// A sandbox from the snapshot of a file, or nothing when no snapshot stands there whole. Its note is the print of the memory.
   async fn load(&self, path: &Path) -> Result<Option<Sandbox>> {
-    let Some(file) = kept(path, SNAPSHOT).at(path)?.filter(|file| file.size() <= MOST) else { return Ok(None) };
+    let Some(file) = kept(path, SNAPSHOT).at(path)? else { return Ok(None) };
     let sandbox = self.mapped(&file).await?;
     let whole = sandbox.memory().get(..file.size()).is_some_and(|memory| print(memory) == file.note());
     Ok(whole.then_some(sandbox))
