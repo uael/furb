@@ -57,7 +57,7 @@ class Accounts(Sheet):
     notice(value or f"not signed in: {why}", "good" if value else "bad", 30)
   def types(self, said):
     if not said.strip(): raise ValueError("nothing is typed, and esc gives the sign-in up")
-    self.doing.says, self.doing.page = "One moment", ""
+    self.doing.says = "One moment"
     send("types", "", of=self.doing.key, text=said)
   def leaves(self):
     d, self.doing, self.field = self.doing, None, None
@@ -112,8 +112,8 @@ def _(below, a, wide):
 def _(x):
   v = one("Accounts")
   if not v.doing: return
-  v.doing.key = x["key"]
-  if x["open"]: v.doing.page, v.doing.says = x["open"], x["says"]; do("open", x["open"])
+  v.doing.key, v.doing.says = x["key"], x["says"] or v.doing.says
+  if x["open"]: v.doing.page = x["open"]; do("open", x["open"])
   if x["asks"]: v.asks(x["asks"], v.types, text="")
 @command
 def usage():

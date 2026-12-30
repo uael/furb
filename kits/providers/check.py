@@ -801,8 +801,8 @@ def login(world):
   for its, says in ("/none", " azure/NAME"), ("/late/v1", "signed in"):  # no list, and one by a key
     said = w.runs("login", "azure", said=w.url + its + "\n$ echo sk-secret\n")
     holds("your-resource" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
-  said = w.runs("login", "openrouter", said="123456\n")
-  holds(sum("asks" in one for one in said) == 2, "nobody says that the digits of a mail are no address:", said)
+  said = w.runs("login", "openrouter", said="123456\n?state=old&code=1\n")
+  holds(sum("asks" in one for one in said) == 3, "nobody says that this is no address of the page:", said)
 
 
 @play()
@@ -827,7 +827,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "unused": [("account is on hold|", ""), ("now + 86400", "now")],
     "fallback": [('name if no.only != "all" else "all"', '"all"'), ('if one not in ("all", name)', "if False")],
     "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0")],
-    "login": [("if said[0] != \"/\": say(", "if False: say("), ('"run": ["sh"', '"no": ["sh"')],
+    "login": [("if said[0] != \"/\"", "if False"), (' * ours(said)', ""), ('"run": ["sh"', '"no": ["sh"')],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and"),
       ("weekly = limits and", "weekly = not limits or")],

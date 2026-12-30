@@ -1,7 +1,7 @@
 """ChatGPT by a subscription: codex/<model>, or chatgpt/<model> with a `client` in its sign-in. AGENTS.md names the source of each field."""
 import base64, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, uuid
 from openai import priced, provider, spent
-from common import HOME, LONG, Fault, answers, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream
+from common import HOME, LONG, Fault, answers, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream, tidy
 
 KEEPS = 0
 STAND_IN = os.environ.get("FURB_OPENAI_URL")
@@ -147,8 +147,7 @@ def looks(account):
   held, known, costs = credential(account), listed(account.of), {}
   said = got(base(held) + "/models" + ("" if "client" in held else "?client_version=" + VERSION), heads=heads(held))["models"]
   if any(not (known.get(one["slug"]) or {}).get("price") for one in said) and time.time() - account.known().get("priced", 0) > 86400:
-    try: costs = provider("openai")["models"]
-    except (OSError, ValueError, KeyError): pass
+    tidy(lambda: costs.update(provider("openai")["models"]))
     account.learns(priced=time.time())
   lists(account.of, {one["slug"]: {"reads": (one.get("context_window") or one.get("max_context_window") or 0) * (one.get("effective_context_window_percent") or 95) // 100 or None,
     "efforts": [level["effort"] for level in one.get("supported_reasoning_levels") or []], "takes": one.get("input_modalities") or ["image"], "price": priced(costs.get(one["slug"]) or {}) or (known.get(one["slug"]) or {}).get("price")} for one in said if one.get("visibility") == "list"})

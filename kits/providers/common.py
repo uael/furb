@@ -274,27 +274,26 @@ def by_page(page, port=0, host="localhost"):
   """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here."""
   import http.server, secrets
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
+  ours = lambda said: "state=" not in said or state in said
 
   class Back(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_): pass
     def do_GET(self):
       self.send_response(200)
       self.end_headers()
-      self.wfile.write(b"You can close this page and go back to furb.")
+      self.wfile.write(b"You can close this page." if ours(self.path) else b"furb waits for a newer page.")
       found.put(self.path)
   try: server = serves(port, Back)
   except OSError: raise Fault("person", "another sign-in runs on port %d" % port)
   back = "http://%s:%d/auth/callback" % (host, server.server_address[1])
   threading.Thread(target=server.serve_forever, daemon=True).start()
   threading.Thread(target=lambda: [found.put(line) for line in sys.stdin] + [found.put("")], daemon=True).start()
-  say(open=page({"response_type": "code", "redirect_uri": back, "state": state, "code_challenge": proved(proof), "code_challenge_method": "S256"}), says="Allow furb on this page")
-  say(asks="When the browser stands on another machine: the address of the page that it cannot open")
-  try:
+  ask = lambda why="", **more: say(says="Allow furb on this page", asks=why + "When the browser stands on another machine: the whole address that it cannot open", **more)
+  ask(open=page({"response_type": "code", "redirect_uri": back, "state": state, "code_challenge": proved(proof), "code_challenge_method": "S256"}))
+  with contextlib.suppress(queue.Empty):
     for said in iter(lambda: found.get(timeout=900).strip(), ""):
-      words = dict(urllib.parse.parse_qsl(said.partition("?")[2]))
-      if words.get("state", state) != state: continue
+      words = dict(urllib.parse.parse_qsl(said.partition("?")[2] * ours(said)))
       if "code" in words: return words, {"grant_type": "authorization_code", "code": words["code"], "code_verifier": proof, "redirect_uri": back}
       if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
-      if said[0] != "/": say(asks="No code stands in that. A few digits from a mail belong into the page. Here goes the whole address of the page that the browser cannot open")
-  except queue.Empty: raise Fault("person", "nobody signed in within 15 minutes")
-  raise Fault("person", "the sign-in was given up")
+      if said[0] != "/": ask("This page does not lead there, and digits from a mail go into it. ")
+  raise Fault("person", "nobody signed in within 15 minutes")
