@@ -174,6 +174,7 @@ class Account:
   def learns(self, **more):
     with self.changes() as known: known.update(more)
   def stale(self, seconds): return time.time() - self.known().get("looked", 0) > seconds
+  def why(self): return self.out[2] or self.known().get("why") or "not signed in"
 
   def ends(self, name):
     """When its limit for this model ends, or 0."""

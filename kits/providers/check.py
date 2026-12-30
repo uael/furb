@@ -301,18 +301,17 @@ def full(world):
   """At the limit of all it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted."""
   w = world(a="limit 3600", b="limit 6")
   one = w.ask().comes("until")
-  holds(all(name + " is at its " in one.waits for name in "ab") and " until " in one.waits and one.last("until") < time.time() + 8, one.rows)
-  one.done()
-  holds(one.by == "b", one.text)
+  why = w.runs("models")[-1]["models"][SMALL[w.of][0]]["why"]
+  holds(all(name + " is at its " in said for name in "ab" for said in (one.waits, why)) and " until " in one.waits and one.last("until") < time.time() + 8, why, one.rows)
+  holds(one.done().by == "b", one.text)
   w = world(a="limit 3600\npause 1 | limit 1800\nlimit 3600")
-  first = w.ask("a").comes("until")
-  more = [w.ask(name).comes("until") for name in "bcd"]
+  every = [w.ask(name).comes("until") for name in "abcd"]
   save(w.known, dict(load(w.known), tried=0))  # a minute later
   time.sleep(1.5)
   holds(len(w.asked()) == 2, len(w.asked()))
-  for one in [first, *more]: one.until(lambda one: one.last("until") < time.time() + 1900)
-  first.until(lambda _: save(w.known, {}) or all(one.last("done") is not None for one in [first, *more]))  # a limit that comes late is lifted too
-  [one.done() for one in [first, *more]]
+  for one in every: one.until(lambda one: one.last("until") < time.time() + 1900)
+  one.until(lambda _: save(w.known, {}) or all(one.last("done") is not None for one in every))  # a limit that comes late is lifted too
+  [one.done() for one in every]
 
 
 @play(*ALL)
@@ -451,11 +450,10 @@ def made_up(world):
   holds(w.done().text.startswith("# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n# furb ended") and "file" not in w.replies[-1].text, w.replies[-1].text)
   holds(w.done().text == "x, y, *z = a.b(1)\n", w.replies[-1].text)
   w.ask().done("cut")
-  w = world(a="text :\\nBoth hold.# It\\nso it lands, by `x`.x = 1\\ny = 2\\n\ntext  = '''\\nprint(a_)'''\\nprint(ada)\\nprint(b_)\\n\ntext It is done.\\nAll of \"it\" holds.\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
-  holds(w.done().text == "# Both hold.# It\n# so it lands, by `x`.\nx = 1\ny = 2\n", w.replies[-1].text)
-  holds(w.done().text == "_ = '''\nprint(a_)'''\nprint(ada)\nb_ = _\nprint(b_)\n", w.replies[-1].text)
-  holds(w.done().text == "say('It is done.\\nAll of \"it\" holds.')\n", w.replies[-1].text)
-  holds(w.done().text == "say('Behind it stands a row:history.append([ is one')\n", w.replies[-1].text)
+  w = world(a="text :\\nBoth hold.# It\\nso it lands, by `x`.x = 1\\ny = 2\\n\ntext  = '''\\nprint(a_)'''\\nprint(ada)\\nprint(found)\\n\ntext It is done.\\nAll of \"it\" holds.\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
+  for text in ("# Both hold.# It\n# so it lands, by `x`.\nx = 1\ny = 2\n", "_ = '''\nprint(a_)'''\nprint(ada)\nfound = _\nprint(found)\n",
+    "say('It is done.\\nAll of \"it\" holds.')\n", "say('Behind it stands a row:history.append([ is one')\n"):
+    holds(w.done().text == text, w.replies[-1].text)
 
 
 @play(*ALL, "chatgpt", "openai")
@@ -833,7 +831,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and")],
   },
   "ask.py": {
-    "full": [("till() != were or ", "")],
+    "full": [("till() != were or ", ""), ("if own[1:]", "if 0")],
     "limit": [('("key" in way.account.given, cold(way))', '(cold(way) or "key" in way.account.given)'),
       ("for place in reversed(self.places) if", "for place in self.places if")],
     "stays": [('self.model = warm.get("model") if', "self.model = None if"), ("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)"),

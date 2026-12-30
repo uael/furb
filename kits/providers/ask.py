@@ -416,9 +416,9 @@ def main():
       till = lambda: [one.account.ends(one.name) for one in own]
       were = till()
       ends, whys, does = [end for end in were if end > time.time()], {}, ""
-      for one in own:
-        why = one.account.out[2] or one.account.known().get("why") or "not signed in"
-        his, why = "" if one.account.ends(one.name) > time.time() else helps(one.account, why), re.split("[.,] /login", why)[0]
+      for one, end in zip(own, were):
+        why = one.account.why()
+        his, why = "" if end in ends else helps(one.account, why), re.split("[.,] /login", why)[0]
         whys.setdefault(why + (", " + his if his and ends else ""), {})[one.account.name], does = 1, does or his + ". "
       why = "; ".join(so(why, *names) for why, names in whys.items()) or ("/login. No account" if named(ask["model"])[1] else "/kits. No kit that is on") + " answers for " + ask["model"]
       wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in own), **{"down": round(min(ends) / 600) * 600} if ends else {})
@@ -498,8 +498,8 @@ def models():
     for name, one in (all_ or own and listed(service) or {}).items():
       full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it
-      able = [account for account in own if account.ready(name, 1e9)]
-      told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price")}, "efforts": one.get("efforts") or [], "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
+      able = next((account.name for account in own if account.ready(name, 1e9)), None)
+      told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price", "efforts")}, "by": able, "why": "; ".join(so(account.why(), account.name) if own[1:] else account.why() for account in own if not able)}
   services = serving(settings)
   side_by_side(look, services, 15)
   told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache: each start holds it
