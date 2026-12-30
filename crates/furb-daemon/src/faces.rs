@@ -60,8 +60,7 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
   }
   drop(says.send(Happened::Joined { face, who: owner }));
   let (mut guest, home) = (false, env::home_dir().unwrap_or_default());
-  let mut reads = BufReader::new(stream);
-  let mut line = Vec::new();
+  let (mut reads, mut line) = (BufReader::new(stream), Vec::new());
   while reads.by_ref().take(UNREAD as u64).read_until(b'\n', &mut line).is_ok_and(|size| size > 0) {
     // The rest of a longer one is read and forgotten: a face that lost its link for it would come back and say it again.
     let long = line.len() == UNREAD && !line.ends_with(b"\n") && reads.skip_until(b'\n').is_ok();

@@ -2,8 +2,7 @@
 
 use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, led}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
-use furb_machine::At as _;
-use furb_machine::files::digest;
+use furb_machine::{At as _, files::digest};
 use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Setting, Settings, Spoken, Told, What};
 use serde_json::{Value, json};
 use std::{fs, path::{Path, PathBuf}};
@@ -65,13 +64,11 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
     }
     What::Whole { row } => {
       let log = log(site, info)?;
-      let row = log.entry(*row)?.and_then(|one| view::row(&one, true, &log)).ok_or_else(|| Fault(format!("no row {row}")))?;
-      Ok(json!(row))
+      Ok(json!(log.entry(*row)?.and_then(|one| view::row(&one, true, &log)).ok_or_else(|| Fault(format!("no row {row}")))?))
     }
     What::Find { text, before, most } => {
       let log = log(site, info)?;
-      let mut rows: Vec<Row> = log.find(text, before.unwrap_or(i64::MAX), *most)?.iter().filter_map(|one| view::row(one, false, &log)).collect();
-      rows.reverse();
+      let rows: Vec<Row> = log.find(text, before.unwrap_or(i64::MAX), *most)?.iter().rev().filter_map(|one| view::row(one, false, &log)).collect();
       Ok(json!(Page { session: info.id.clone(), rows, first: false }))
     }
     What::Context { part, upto } => {
@@ -116,15 +113,12 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
 
 /// Whether a path lies in the folder of a session or among the images that people gave, by its real place. A name that nobody has yet counts where its folder is.
 fn within(site: &Site, info: &Info, path: &Path) -> bool {
-  let real = path.ancestors().find_map(|one| fs::canonicalize(one).ok());
-  real.is_some_and(|real| [&info.folder, &site.home.0.join("images")].into_iter().any(|own| fs::canonicalize(own).is_ok_and(|own| real.starts_with(own))))
+  path.ancestors().find_map(|one| fs::canonicalize(one).ok()).is_some_and(|real| [&info.folder, &site.home.0.join("images")].into_iter().any(|own| fs::canonicalize(own).is_ok_and(|own| real.starts_with(own))))
 }
 
 /// Takes the values out that can hold a key, for who is not the owner.
 pub(crate) fn hides(all: &mut Settings) {
-  for one in all.keys.iter_mut().filter(|one| secret(&one.kind, &one.fields)) {
-    one.value = one.default.clone();
-  }
+  all.keys.iter_mut().filter(|one| secret(&one.kind, &one.fields)).for_each(|one| one.value = one.default.clone());
 }
 
 pub(crate) fn settings(site: &Site, info: &Info) -> Settings {
@@ -135,7 +129,7 @@ pub(crate) fn settings(site: &Site, info: &Info) -> Settings {
 pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Scope) -> Result<Value> {
   let path = site.files(info).into_iter().nth(place as usize).ok_or_else(|| Fault("say for which session, by `in`".to_owned()))?;
   if name == "trust" {
-    site.trust(info, value.as_bool().unwrap_or(false))?;
+    site.trust(info, *value == true)?;
     return Ok(value.clone());
   }
   let Counts { mut known, was, .. } = site.counts(info);
@@ -183,12 +177,13 @@ pub(crate) fn recall(site: &Site, info: &Info, key: &str, row: i64) -> Result<Op
   let name = format!("run{}", row + 1);
   let (mut printed, mut why) = (String::new(), "");
   for one in &after {
+    let own = one.text(1) == name;
     match one.kind() {
-      "told" if one.by.is_some() && one.text(1) == name && one.text(3).is_empty() => printed.extend([one.text(2), "\n"]),
-      "told" if one.by.is_some() && one.text(1) == name && why.is_empty() => why = one.text(2).trim_end(),
+      "told" if own && one.by.is_some() && one.text(3).is_empty() => printed.extend([one.text(2), "\n"]),
+      "told" if own && one.by.is_some() && why.is_empty() => why = one.text(2).trim_end(),
       // One that computes too long says nothing of its end: furb does, by its name.
       "say" if one.text(1) == "furb" && one.text(2).starts_with(&format!("{name} ")) => why = one.text(2),
-      "stop" if one.text(1) == name && why.is_empty() => why = "it was stopped",
+      "stop" if own && why.is_empty() => why = "it was stopped",
       _ => {}
     }
   }

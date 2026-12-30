@@ -266,7 +266,7 @@ impl Waits {
       tells("that is no answer to it");
       return None;
     }
-    let refused = if value.is_none() { "He leaves it to you".to_owned() } else { String::new() };
+    let refused = if value.is_none() { "He leaves it to you" } else { "" }.to_owned();
     let (of, _, one) = self.open.remove(0);
     Some((of, What::Answer { name: one.name, value: value.unwrap_or_default(), refused }))
   }

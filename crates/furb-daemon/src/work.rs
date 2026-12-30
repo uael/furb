@@ -257,7 +257,6 @@ fn mends(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, why: &str, que
     let anew = mend("held.difference_update(running); running.clear(); loop._scheduled.clear(); loop._ready.clear(); loop.waits = []; me.anew = 1");
     ahead(queue, [anew].into_iter().chain(ran).chain([Came::tells(&told)]).collect());
   } else {
-    gives.unheard = mem::take(queue).into();
     return Err(Fault(fault));
   }
   opened(on, body.log)

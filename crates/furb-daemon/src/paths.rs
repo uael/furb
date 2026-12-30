@@ -1,6 +1,6 @@
-use crate::kits::runs;
+use crate::{kits::runs, tidy};
 use furb_machine::{files::Places, waited};
-use std::{collections::BTreeSet, fs, path::Path, time::Duration};
+use std::{collections::BTreeSet, path::Path, time::Duration};
 
 const MOST: usize = 100;
 /// So many entries of a folder with no repository are looked at.
@@ -28,10 +28,7 @@ fn rank(path: &str, word: &str) -> Option<usize> {
 
 /// The names in a folder, each folder with a slash at its end.
 fn inside(folder: &Path) -> Vec<String> {
-  fs::read_dir(folder).into_iter().flatten().filter_map(|one| {
-    let one = one.ok()?;
-    Some(format!("{}{}", one.file_name().to_str()?, if one.path().is_dir() { "/" } else { "" }))
-  }).collect()
+  tidy::inside(folder).iter().filter_map(|one| Some(format!("{}{}", one.file_name()?.to_str()?, if one.is_dir() { "/" } else { "" }))).collect()
 }
 
 /// Each file and folder below one: what git knows and what it does not ignore, or with no repository the first ones that a walk finds.

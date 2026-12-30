@@ -13,7 +13,7 @@
 //! session stand in one line of numbers. A call is named by its kind and its row, as `bash12` or `reply40`, and each later row about it
 //! bears that name. [`Row::cause`] joins what came of one event: a stop, and the end of each thing that ended with it.
 
-use furb_machine::At as _;
+use furb_machine::{At as _, files::room};
 pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
@@ -875,7 +875,7 @@ fn far(at: &str) -> Result<(Mouth, Ears)> {
 
 /// Links a face with the daemon, and starts one by `program serve` when none serves. It never makes a home again that is gone. With `FURB_AT` it is that of another machine, as `ssh` names it.
 ///
-/// When one fails at its start, that of before takes its place, which the daemon keeps in `before` of its home. With none the wait ends at once, with what it wrote last.
+/// When one fails at its start, that of before takes its place, which the daemon keeps in `before` of its home. With none, or on a full disk, where none can start, the wait ends at once.
 pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
   let (mut mouth, mut ears) = if let Some(at) = at() { far(&at)? } else { near(home, program)? };
   // The link of another person, for a door of somebody else and for who looks at furb as a guest does.
@@ -921,8 +921,8 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       // It is no part of the command that begins it. By the token of a terminal each agent could say what that begins again, and each
       // shell looks at PWD first, which never answers on a disk that is away. The TMPDIR of a command lies in its session, and goes with it.
       let scratch = env::var_os("TMPDIR").filter(|at| Path::new(at).starts_with(&home.0)).map(|_| "TMPDIR");
-      let own = ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"];
-      for own in own.into_iter().chain(["UV", "UV_RUN_RECURSION_DEPTH", "VIRTUAL_ENV"]).chain(scratch) {
+      let own = ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD", "UV", "UV_RUN_RECURSION_DEPTH", "VIRTUAL_ENV"];
+      for own in own.into_iter().chain(scratch) {
         serve.env_remove(own);
       }
       // A kit runs in a Python of its own, which would be that of each command, and be missing there once it goes.
@@ -942,13 +942,14 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
     // A signal from outside says nothing of the program, so it begins again, and only one that dies so each time has a fault.
     kills += u32::from(ended.is_some_and(|end| end.code().is_none()));
     let fails = ended.is_some_and(|end| !end.success() && (end.code().is_some() || kills > 9));
-    if fails && failed.is_none() && before.exists() {
+    let full = room(&home.0).is_ok_and(|room| room < 64 << 20);
+    if fails && !full && failed.is_none() && before.exists() {
       (failed, started, kills) = (Some(said()), None, 0);
       continue;
     }
     // A new build of furb compiles its interpreter once, which takes a loaded machine most of a minute.
     if fails || begun.elapsed() > Duration::from_mins(2) {
-      return Err(Fault(if fails { said() } else { format!("no daemon serves {}: {why}. It said last: {}", home.0.display(), said()) }));
+      return Err(Fault(if full { format!("the disk of {} is full. furb starts once it has room", home.0.display()) } else if fails { said() } else { format!("no daemon serves {}: {why}. It said last: {}", home.0.display(), said()) }));
     }
     thread::sleep(Duration::from_millis(10));
     if ended.is_some() {

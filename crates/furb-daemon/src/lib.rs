@@ -9,7 +9,7 @@
 
 use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, caught}, site::{FULL, Info, Site}};
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
-use furb_protocol::{Hello, Place, Told, What};
+use furb_protocol::{Hello, Line, Place, Told, What};
 use rustix::process::setsid;
 use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
@@ -54,7 +54,7 @@ pub fn serve(place: Place) -> Result<()> {
   let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: site.roots().home, now: now(), zone: zone(now()) };
   site.sweep()?;
   site.lasts(&interpreter).unwrap_or_else(|why| note(&format!("the Python of a furb could not be kept: {why}")));
-  if let Some(why) = env::var("FURB_WHY").ok().filter(|why| !why.is_empty()) {
+  if let Ok(why) = env::var("FURB_WHY") {
     site.tells("older", false, "The furb of now does not start. So the one of before serves, until `furb restart` tries the other one again".to_owned(), why);
   }
   let sessions = site.all()?;
@@ -144,7 +144,7 @@ pub fn serve(place: Place) -> Result<()> {
 pub fn repair(place: Place) -> Result<Vec<String>> {
   let Place { home, cache, .. } = place.clone();
   let mut told = Vec::new();
-  let Some((lock, ended)) = takes(&home.lock(), ENDS).at(home.lock())? else {
+  let Some((_lock, ended)) = takes(&home.lock(), ENDS).at(home.lock())? else {
     return Err(Fault(format!("the daemon that runs did not end within {} seconds, as one that waits for its disk. Nothing was changed. Look whether the disk of {} answers, and repair again", ENDS.as_secs(), home.0.display())));
   };
   if ended {
@@ -162,7 +162,6 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
   }
   site.index().forgives()?;
   told.extend(site.faults().iter().map(ToString::to_string));
-  drop(lock);
   Ok(told)
 }
 
@@ -206,7 +205,7 @@ impl Shell {
     let say = move |happened| drop(says.send(happened));
     match act {
       act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers(_)) => {
-        let pool = if matches!(&act, Act::Offers(_)) || matches!(&act, Act::Look { line, .. } if matches!(line.what, What::Models | What::Look { .. })) { &self.asks } else { &self.reads };
+        let pool = if matches!(&act, Act::Offers(_) | Act::Look { line: Line { what: What::Models | What::Look { .. }, .. }, .. }) { &self.asks } else { &self.reads };
         let (info, first) = match &act {
           Act::Look { of, .. } => (of.info.clone(), of.first),
           Act::Settings(info) => (info.clone(), false),

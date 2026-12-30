@@ -147,7 +147,8 @@ impl Site {
     let whole = Mutex::new(index.notes(WHOLE)?.into_iter().filter_map(|(path, text)| Some((path.into(), text.as_str()?.to_owned()))).collect());
     let said = env::var("USER").ok();
     let owner = index.notes(OWNER)?.into_keys().next().unwrap_or_else(|| format!("@{}", said.as_deref().unwrap_or(OWNER)));
-    if said.is_some() || index.all()?.is_empty() {
+    // A start writes nothing twice, since the disk can be full.
+    if index.notes(OWNER)?.is_empty() && (said.is_some() || index.all()?.is_empty()) {
       index.note(OWNER, &owner, &json!(true))?;
     }
     let (index, faults) = (Mutex::new(index), Mutex::new((fault.map(|(says, why)| ("index".to_owned(), wrong("index", false, says, why))).into_iter().collect(), false)));
@@ -552,10 +553,8 @@ impl Site {
   pub(crate) fn still(&self, sessions: &[(Info, Stand, u32)]) -> Result<BTreeSet<String>> {
     let asked = !self.index().notes(ASKED)?.is_empty();
     self.index().note(ASKED, "", &Value::Null)?;
-    if asked || self.counts(&Info::default()).joined.get("goes_on") != false {
-      return Ok(BTreeSet::new());
-    }
-    Ok(sessions.iter().filter(|(_, stand, opens)| *opens > 0 && (stand.works() || stand.paused())).map(|(info, ..)| info.id.clone()).collect())
+    let waits = !asked && self.counts(&Info::default()).joined.get("goes_on") == false;
+    Ok(sessions.iter().filter(|(_, stand, opens)| waits && *opens > 0 && (stand.works() || stand.paused())).map(|(info, ..)| info.id.clone()).collect())
   }
 
   /// The share of the memory of the machine that a command of a session may hold, or nothing when it may take all.
@@ -566,8 +565,7 @@ impl Site {
   pub(crate) fn together(&self, info: &Info) -> Option<(PathBuf, f64)> { Some((self.cache.with_file_name("holds-1"), self.part(info, "memory_all", 60.0)?)) }
 
   fn part(&self, info: &Info, key: &str, usual: f64) -> Option<f64> {
-    let percent = self.counts(info).joined.get(key).as_f64().unwrap_or(usual);
-    (percent > 0.0).then_some(percent / 100.0)
+    Some(self.counts(info).joined.get(key).as_f64().unwrap_or(usual) / 100.0).filter(|part| *part > 0.0)
   }
 
   pub(crate) fn places(&self, info: &Info) -> Places { info.places(&self.roots()) }
