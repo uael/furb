@@ -335,7 +335,7 @@ trap 'if [ $? = 201 ]; then case $- in *e*) exit 1;; esac; for _c in ${_s-}; do 
 pub(crate) fn wall(home: &Path) -> Vec<String> {
   let wall = r#"(version 1)(allow default)(deny file-read-data (literal (param "HOME")))(deny file-write-unlink (literal (param "HOME")))
 (allow process-exec (require-all (regex #"\.app/Contents/(MacOS|Frameworks|Helpers)/") (require-not (regex #"/Python\.app/"))) (with no-sandbox))
-(allow process-exec (regex #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|atq|atrm|batch|su|login|newgrp|quota|sandbox-exec|tmux|screen|furb|git)$") (with no-sandbox))"#;
+(allow process-exec (regex #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|atq|atrm|batch|su|login|newgrp|quota|sandbox-exec|open|launchctl|log|tmux|screen|furb|git)$") (with no-sandbox))"#;
   ["/usr/bin/sandbox-exec", "-D", &format!("HOME={}", home.display()), "-p", wall].map(str::to_owned).to_vec()
 }
 
@@ -432,7 +432,7 @@ mod tests {
     for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "mv ~ $HOME.gone && /bin/rm -rf $HOME.gone"] {
       assert_eq!((plays(&[], empties).1, plays(&wall, empties)), (false, (false, true)), "{empties}");
     }
-    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/sandbox-exec -p '(version 1)(allow default)' true", "echo a > ~/new; /bin/rm ~/new"] {
+    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "echo a > ~/new; /bin/rm ~/new"] {
       assert_eq!(plays(&wall, goes), (true, true), "{goes}");
     }
     assert!(!plays(&wall, "/bin/rm -rf ~/src").1);
