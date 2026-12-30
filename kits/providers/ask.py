@@ -10,7 +10,7 @@
   login(name, account, settings)   signs in, and gives the account as the settings name it
   first(), cheap(names)          if it has them: the model that he had set elsewhere, and the one for small work
 """
-import base64, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
+import base64, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
 from common import CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
 
@@ -19,14 +19,14 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-PROSE = re.compile(r"([A-Z][\w']*,? [\w'`].*[.:!])\s*$|([A-Z][\w']*,? [\w'`].*?[.:!`])(?=(?:await|async|import|from|for|if|with|def|pass)\b|[A-Za-z_]\w* ?=|[A-Za-z_][\w.]*\()")  # a sentence above the program with no line end behind it
+PROSE = re.compile(r"""(?!KEY|[a-z_]\w* (?:if|in|and|or|not)\b|[\w, .*[\]"']+=)[\w`][\w'`]*,? [\w'`](?:.*[.:!?`](?:#.*)?\s*$|.*?[.:!?`](?=KEY|\w+ ?=|[\w.]+\())""".replace("KEY", r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])))
 
 
 MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, and what furb tells of it
 
 
 def brings(settings):
-  """The settings, once what other kits bring is known. Of two for one service the last counts, as for furb."""
+  """The settings, with what other kits bring. Of two for one service the last counts."""
   for one in settings.get("makers") or (): BROUGHT[os.path.basename(one["path"])[:-3]] = one
   for one in settings.get("accounts") or (): one.setdefault("of", one["name"])
   return settings
@@ -76,7 +76,7 @@ def ways(models, settings):
 
 
 def instead(ask, asked):
-  """Who gives one reply for a model that a safety check stopped twice: those that he named, else of each maker the dearest model that is no dearer, that of another maker first. What is billed by use he names himself."""
+  """Who gives one reply for a model that a safety check stopped twice: those that he named, else of each maker the dearest model that is no dearer, that of another maker first. What is billed by use only he names."""
   settings, names, size = ask["settings"], ask["settings"]["fallback"], len(str(ask["history"])) / 2.3  # letters for a token, at the least
   if not settings.get("steps_in"): return []
   own, cost = listed(asked.service).get(asked.name) or {}, lambda one: (one.get("price") or [0, 0])[1]
@@ -122,7 +122,7 @@ class Try:
     self.marked = sorted(self.heads, key=touched)[:1 if self.turns[1:] else 2]  # four marks at most, so a later reply renews the older one
     self.shared = self.places[-2:-1] or self.marked  # what others begin with too: forks all but the last turn
     warm = self.warm()
-    self.model = warm.get("model") if warm.get("account") == self.account.name else None  # its whole name while the cache lasts, since a newer one behind a short name reads none of it
+    self.model = warm.get("model") if warm.get("account") == self.account.name else None  # its whole name: a newer one behind a short name reads none of the cache
     self.used, self.thought, self.kept, self.since, self.first, self.shown, self.stop = {}, [], 0, time.time(), None, set(), lambda: None
     self.blind = stands("unseen", "%s %s" % (way.service, way.name))
     self.unseen = dict(load(self.blind), **way.unseen)
@@ -168,7 +168,7 @@ class Try:
     return kept if kept.get("beside") == self.beside(n, *more) and ("others" not in self.without or kept.get("by") == self.account.name) else {}
 
   def marks(self):
-    """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and what others begin with. A mark finds what was marked up to 20 pieces before it, and lets that live on, so many images in one turn lose no past. Its system text a maker marks itself."""
+    """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and what others begin with. A mark finds what was marked up to 20 pieces before it, and lets that live on, so many images in one turn lose no past."""
     end = len(self.turns) - 1
     return [(end, -1), *[(end - 1, -1)] * bool(end), *[(0, self.heads[one] - 1) for one in self.marked]]
 
@@ -191,7 +191,7 @@ class Try:
         yield {"iVBO": "png", "/9j/": "jpeg", "R0lG": "gif", "UklG": "webp"}.get(data[:4], "png"), data
 
   def unsees(self, why):
-    """Whether an image was refused. The last ones go no more to this model, which took those before, and after one more refusal none goes."""
+    """Whether an image was refused: the last ones go no more to this model, and after one more refusal none."""
     names = [name for name in named_in(self.turns[-1:]) if name in self.pictures] or [*self.pictures]
     if not names or not re.search("image", why, re.I): return False
     with changes(self.blind, self.way.unseen) as known: known.update(dict.fromkeys(names, why))
@@ -210,7 +210,7 @@ class Try:
 
 
 class Program:
-  """The reply by whole lines, a say() as it comes, with no fence around it. It is over before what a model can only make up."""
+  """The reply by whole lines, a say() as it comes, with no fence around it, and over before what a model can only make up."""
   text = rest = over = ""
   fenced = begun = False
   def __init__(self, head=""): self.head, self.words = head, []
@@ -232,13 +232,13 @@ class Program:
   def line(self, line):
     if not self.begun:
       if line.startswith("```"): self.fenced = True
-      if line.startswith("```") or not line.strip(): return
+      if re.match(r"```|(:|<\S*)?\s*$", line): return
       if said := PROSE.match(line):
         self.words.append(said[0].strip())
         line = line[said.end():]
         if not line: return
       self.begun = line[0] != "#"
-      line = re.sub(r"^\s*(?=[=,])", "_ ", line)  # Haiku began 1 of 24 programs with `= await read(..)`
+      line = re.sub(r"^\s*:?(?=[=,])", "_ ", line)  # `= await read(..)`
       if self.begun: line = "".join("# %s\n" % one for one in self.words) + line
     found, fence = MADE_UP.match(line), self.fenced and line.strip() == "```"
     if (found or fence) and self.text[-1:] in "\n" and not self.quotes():
@@ -280,12 +280,12 @@ def seat(account):
 
 
 def patient(t):
-  """Each line that comes. A silence is told, and is a fault once nothing at all came for `stall`, at the start for 4 times `quiet`, or no word for 6 times `stall`: a thought that nobody shows looks the same. A silent link is dead too once here() says something else."""
+  """Each line that comes. A silence is told. It is a fault once nothing came for `stall`, at the start for 4 times `quiet`, or no word for 6 times `stall`, since a hidden thought looks the same, and once here() changed."""
   box, told, quiet, stall = queue.Queue(), False, t.settings["quiet"], t.settings["stall"]
 
   def pump():
     try:
-      t.shown = set()  # what is read again to keep it names each image anew
+      t.shown = set()  # what is read again names each image anew
       for line in t.maker.begin(t): box.put(line)
       box.put(None)
     except Exception as no: box.put(no)
@@ -349,7 +349,7 @@ def listen(t, program):
 
 
 def keeps(t, left, over):
-  """Read the past again just before its maker lets go of it: while a reply is written, and `left` times after it, until the agent asks anew."""
+  """Read the past again before its maker lets go of it: while a reply is written, and `left` times after it."""
   agent = stands("agents", t.agent)
   while left != 0 and not over.is_set() and load(agent).get("ask") == START and time.time() <= t.read + t.maker.KEEPS:  # the machine slept
     if time.time() < t.read + t.maker.KEEPS - 50:
@@ -375,7 +375,7 @@ def tells(why, until=None, **more):
 
 
 def wait(why, until, sooner, **more):
-  """Say it, then wait, by the clock of the wall, which also passes while the machine sleeps."""
+  """Say it, then wait by the clock of the wall, which goes on while the machine sleeps."""
   tells(why, until, **more)
   while not sooner():
     if not os.path.exists("ask.json"): sys.exit()  # nobody reads this any more
@@ -406,7 +406,7 @@ def main():
   settings, agent = brings(ask["settings"]), stands("agents", ask["agent"])
   with changes(agent, {}) as known: kept, known["ask"], (stops, why) = known.pop("kept", 0), START, known.pop("stops", (0, ""))
   own, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10
-  tells("")  # furb begins one with no line anew for ever, so this comes before what costs
+  tells("")  # before what costs, since furb begins one with no line anew for ever
   all_ = stops > 1 and own and instead(ask, own[0]) or own
   while True:
     way, soonest = pick(all_, settings, ask, soonest) or pick(own, settings, ask, soonest), 60
