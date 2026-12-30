@@ -83,19 +83,7 @@ struct Detail: View {
         .defaultScrollAnchor(.bottom, for: .alignment)
         .onChange(of: page.talk.goes) { page.reads.goes($1) }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .overlay(alignment: .bottom) {
-          if let new = page.below {
-            let left = Int(page.left / letters.high)
-            Button { page.says("key", "ctrl+end") } label: { HStack(spacing: 10) { Label(new ? "New below" : left > 1 ? "\(left) more lines" : "To the end", systemImage: "arrow.down").fixedSize(); if !page.talk.asks.isEmpty { Text(page.talk.asks).foregroundStyle(.primary).lineLimit(1) } }.pad(12, 7).paper(.capsule) }
-              .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).padding(12)
-          }
-        }
-        .overlay(alignment: .top) {
-          if let asked = page.above, page.finds == nil {
-            Button { page.presses("asked_above \(asked[0])") } label: { HStack(spacing: 10) { Text(asked[1]).lineLimit(1); Spacer(); Text(asked[2]).monospacedDigit() }.aside(13).mid(letters.line).frame(height: 32).background(.background).overlay(alignment: .bottom) { Divider() }.contentShape(.rect) }
-              .buttonStyle(.plain).help("Go to this message")
-          }
-        }
+        .overlay { Edges() }
         .safeAreaBar(edge: .bottom) { Foot(high: max(room.size.height * 0.8 - 150, 120)).mid(letters.line).padding(.bottom, 16) }
     }
   }
@@ -154,9 +142,8 @@ struct Pane: View {
   }
 }
 
-private extension View {
+extension View {
   /// Glass turns dark over a grey message, also in a light window.
-  func mid(_ most: CGFloat) -> some View { frame(maxWidth: most).padding(.horizontal, 28).frame(maxWidth: .infinity) }
   func paper(_ shape: some InsettableShape = .rect(cornerRadius: 14)) -> some View { background(.background, in: shape).overlay { shape.strokeBorder(Color.line) } }
   func aside(_ size: CGFloat = 12) -> some View { font(.system(size: size)).foregroundStyle(.secondary) }
 }
@@ -256,7 +243,7 @@ struct Panel: View {
     ZStack(alignment: .top) {
       Color.black.opacity(0.12).ignoresSafeArea().onTapGesture { page.says("key", "esc") }
       VStack(spacing: 0) {
-        if let asks { Text(asks.says).font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading).padding([.horizontal, .top], 16).padding(.bottom, writes_ ? 0 : 16) }
+        if let asks { Text(asks.says).font(.system(size: 14, weight: .semibold)).wide().padding([.horizontal, .top], 16).padding(.bottom, writes_ ? 0 : 16) }
         if writes_ { HStack(spacing: 10) {
           Image(systemName: over.hint.isEmpty ? "pencil" : "magnifyingglass").foregroundStyle(.secondary)
           Group { if asks?.hidden == true { SecureField("", text: words) } else { TextField(over.hint, text: words) } }.focused($writes)

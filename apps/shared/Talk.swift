@@ -90,7 +90,7 @@ struct Ask: View {
           if on, let whole = answer.whole { Tree(node: whole).environment(\.letters, Letters(words: letters.words - 1, code: letters.code)).allowsHitTesting(!card.many) }
           else if !answer.says.blank { Text(letters.text(answer.says.close, size: letters.words - 1, ink: .dim)).lineLimit(on ? nil : most).fixedSize(horizontal: false, vertical: true) }
           if on, let shows = answer.shows { Long(least: high / 3) { Tree(node: shows) } }
-        }.font(.system(size: letters.words)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+        }.font(.system(size: letters.words)).multilineTextAlignment(.leading).wide()
       }.padding(12).contentShape(.rect)
     }.buttonStyle(.plain).accessibilityValue(on ? "chosen \(answer.says.text)" : "")
       .background(on ? Color.accent.opacity(0.1) : .wash, in: .rect(cornerRadius: 12)).modifier(Lights(round: 12))
@@ -98,6 +98,25 @@ struct Ask: View {
   }
 }
 
+/// What he asked, once it stands above what he sees, and how much more stands below, with what is asked at its end.
+struct Edges: View {
+  @Environment(Page.self) private var page
+  @Environment(\.letters) private var letters
+  var body: some View {
+    VStack(spacing: 0) {
+      if let asked = page.above, page.finds == nil {
+        Button { page.presses("asked_above \(asked[0])") } label: { HStack(spacing: 10) { Text(asked[1]).lineLimit(1); Spacer(); Text(asked[2]).monospacedDigit() }.font(.callout).foregroundStyle(.secondary).padding(.vertical, 8).mid(letters.line).background(.background) }.help("Go to this message")
+        Divider()
+      }
+      Spacer()
+      if let new = page.below {
+        let left = Int(page.left / letters.high)
+        Button { page.says("key", "ctrl+end") } label: { HStack(spacing: 10) { Label(new ? "New below" : left > 1 ? "\(left) more lines" : "To the end", systemImage: "arrow.down").fixedSize(); if !page.talk.asks.isEmpty { Text(page.talk.asks).foregroundStyle(.primary).lineLimit(1) } }.pad(14, phone ? 11 : 7).paper(.capsule) }
+          .fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).padding(12)
+      }
+    }.buttonStyle(.plain)
+  }
+}
 /// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand.
 @MainActor final class Reads: NSObject {
   private var follows = true
@@ -147,7 +166,7 @@ struct Ask: View {
     if follows { stops(view) }
     if follows { view.moves(0, short(view)) } else if let led {
       if led.how == "hit", let shows = page.shows { return shows() }
-      guard let at = row(led.key) else { return false }
+      let at = row(led.key); if at.isNull { return false }
       view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - (led.how == "said" ? 60 : 24))
     } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
     return true
@@ -155,9 +174,9 @@ struct Ask: View {
   /// New words that do not fit stop at their first line, under what he asked where that stands close above them.
   private func stops(_ view: Scrolls) {
     for says in page.talk.says where !past.contains(says) {
-      guard let at = row(says) else { continue }
-      let asked = page.talk.asked.last { row($0[0]).map { (0..<view.sight.height / 4).contains(at.minY - $0.minY) } == true }?[0]
-      if at.maxY - (asked.flatMap(row)?.minY ?? at.minY - 36) + 24 > view.sight.height { follows = false; led = Goes(key: asked ?? says, how: asked == nil ? "said" : "top"); return }
+      let at = row(says); if at.isNull { continue }
+      let asked = page.talk.asked.last { (0..<view.sight.height / 4).contains(at.minY - row($0[0]).minY) }?[0]
+      if at.maxY - (asked.map(row)?.minY ?? at.minY - 36) + 24 > view.sight.height { follows = false; led = Goes(key: asked ?? says, how: asked == nil ? "said" : "top"); return }
     }
   }
   /// In a new size the system moves the page too, and when that is a new height of the talk up to one of its ends. Who goes down to the last lines wants to stay there, and who goes up a little to leave them.
@@ -169,7 +188,7 @@ struct Ask: View {
     if down, follows { past = Set(page.talk.says) }
     stands(view); rests(8)
   }
-  private func row(_ key: String) -> CGRect? { rows.object(forKey: key as NSString).flatMap { $0.enclosingScrollView === view ? $0.convert($0.bounds, to: view?.inner) : nil } }
+  private func row(_ key: String) -> CGRect { rows.object(forKey: key as NSString).flatMap { $0.enclosingScrollView === view ? $0.convert($0.bounds, to: view?.inner) : nil } ?? .null }
   private func rests(_ more: Int) {
     if let view, led == nil, page.talk.more, asked != page.talk.rows.count, view.sight.minY < view.sight.height * 3 { asked = page.talk.rows.count; page.says("older") }
     rest?.cancel()
@@ -183,12 +202,12 @@ struct Ask: View {
       led = nil
       if lines.isEmpty || lines.contains(where: { $0.paper?.window == nil }) { stands(view) }
       // The last row in his sight. At its end furb hears each one that comes.
-      guard ground?.of == page.head.id, let last = page.talk.rows.last(where: { row($0).map { $0.minY < view.sight.maxY - 8 } == true }) else { return }
+      guard ground?.of == page.head.id, let last = page.talk.rows.last(where: { row($0).minY < view.sight.maxY - 8 }) else { return }
       let id = page.head.id, rows = page.talk.rows
       page.below = follows || short(view) < 1 ? nil : rows.drop { $0 != last }.dropFirst().contains(where: page.talk.says.contains)
       page.left = last == rows.last ? short(view) : 0
-      page.above = page.talk.asked.last { row($0[0]).map { $0.minY < view.sight.maxY } == true }.flatMap { row($0[0])!.maxY < view.sight.minY ? $0 : nil }
-      stood["\(id) \(last)"] = row(last)!.maxY - view.sight.minY
+      page.above = page.talk.asked.last { row($0[0]).minY < view.sight.maxY }.flatMap { row($0[0]).maxY < view.sight.minY ? $0 : nil }
+      stood["\(id) \(last)"] = row(last).maxY - view.sight.minY
       if said != "\(follows) \(last)" || page.talk.unread { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last, last) }
     }
   }
