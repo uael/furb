@@ -581,13 +581,11 @@ impl Site {
 
   /// What each program of furb finds in its environment, on top of that of the daemon.
   pub(crate) fn env(&self, info: &Info) -> Vec<(String, String)> {
-    let mut all = vec![("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string()), ("PATH", self.path())];
+    // A kit can bring programs, which stand before those of the machine, and between them the `rm` that deletes no home.
+    let bins = self.counts(info).lives().map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir()).chain([self.root().join("crates/furb-daemon/bin")]).map(|bin| bin.display().to_string()).chain([self.path()]).collect::<Vec<_>>();
+    let mut all = vec![("PATH", bins.join(":")), ("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string())];
     if !info.id.is_empty() {
-      // A kit can bring programs, which stand before those of the machine, and between them the `rm` that deletes no home.
-      let counts = self.counts(info);
-      let own = counts.lives().map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir());
-      let path = own.map(|bin| bin.display().to_string()).chain([self.root().join("crates/furb-daemon/bin").display().to_string(), self.path()]).collect::<Vec<_>>().join(":");
-      all.extend([("PATH", path), ("FURB_USER_HOME", self.roots().home.display().to_string()), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
+      all.extend([("FURB_USER_HOME", self.roots().home.display().to_string()), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
     }
     // Many commit in one folder, and two that packed its objects at once took commits away. So none packs by itself, unless he set these.
     if env::var_os("GIT_CONFIG_COUNT").is_none() {
@@ -807,17 +805,18 @@ pub(crate) struct Counts {
 
 impl Counts {
   /// Each kit that is on and whose code cannot be read, or has a verb of another one, by the line of that verb: an agent holds each name
-  /// once. Those of furb go before those of a person, and then the name decides. A verb of the engine is free, since each kit around it
-  /// goes on to the one below.
+  /// once. Those of furb go before those of a person, but last beside a kit that still bears their former name, as his own copy of one,
+  /// and then the name decides. A verb of the engine is free, since each kit around it goes on to the one below.
   fn clashes(&self, root: &Path) -> BTreeMap<String, (&'static str, usize, String)> {
-    let mut on: Vec<(bool, _, _)> = self.lives().map(|(name, (folder, _))| (!folder.starts_with(root), name, folder)).collect();
+    let was = |kit: &Value| kit["was"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|was| self.kits.contains_key(was));
+    let mut on: Vec<_> = self.lives().map(|(name, (folder, kit))| (was(kit), !folder.starts_with(root), name, folder)).collect();
     on.sort();
     let engine = fs::read_to_string(root.join(ENGINE)).unwrap_or_default();
     let free: BTreeSet<&str> = engine.lines().filter_map(verb).collect();
     let (mut taken, mut broken) = (BTreeMap::<String, &String>::new(), BTreeMap::new());
-    for (_, name, folder) in on {
+    for (_, _, name, folder) in on {
       // One that only draws, asks models, or brings skills or a theme, needs no code of an agent.
-      let bare = || ["window.py", "skills"].iter().any(|one| folder.join(one).exists()) || self.kits.get(name).is_some_and(|(_, kit)| kit.get("provider").or_else(|| kit.get("settings")?.get("theme")).is_some());
+      let bare = || ["window.py", "skills", "bin"].iter().any(|one| folder.join(one).exists()) || self.kits.get(name).is_some_and(|(_, kit)| kit.get("provider").or_else(|| kit.get("settings")?.get("theme")).is_some());
       let code = match there(fs::read_to_string(folder.join("agent.py"))) {
         Ok(Some(code)) => code,
         Ok(None) if bare() => continue,
@@ -845,7 +844,7 @@ impl Counts {
   fn brings(&self) -> impl Iterator<Item = (&str, &Path, &Value, &str)> {
     self.lives().filter_map(|(name, (folder, kit))| {
       let by = kit.get("provider")?.get("with").map_or(Some(name.as_str()), Value::as_str)?;
-      Some((name.as_str(), folder.as_path(), kit, by))
+      Some((name.as_str(), folder.as_path(), kit, self.was.get(by).map_or(by, String::as_str)))
     })
   }
 

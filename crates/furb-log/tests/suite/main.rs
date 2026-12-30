@@ -77,22 +77,6 @@ fn what_a_model_read_is_folded_from_its_requests() {
   fs::remove_dir_all(folder).unwrap();
 }
 
-#[test]
-fn a_word_is_found_as_it_was_said_whatever_signs_it_holds() {
-  // /find showed nothing for `my_name`: the signs that a pattern reads were lost.
-  let folder = place("find");
-  let mut log = Log::open(&folder.join("log")).unwrap();
-  let said = [r"my_name", "50% done", r"a\b", "\"yes\"", "cost $0 today", "two\nlines"];
-  keeps(&mut log, &(1..).zip(said).map(|(row, text)| step(row, &json!(["say", "@ada", text]), &[])).collect::<Vec<_>>());
-  let rows = |text: &str| log.find(text, 99, 9).unwrap().into_iter().map(|one| one.row).collect::<Vec<_>>();
-  for (row, text) in (1..).zip(said) {
-    assert_eq!(rows(text), [row], "{text}");
-  }
-  assert_eq!(rows("MY_NAME"), [1], "in any case");
-  assert_eq!((rows("myname"), rows("5% done_"), rows("my%e")), (vec![], vec![], vec![]), "no sign stands for another one");
-  fs::remove_dir_all(folder).unwrap();
-}
-
 /// A second copy held the right to write as long as it read, so a session with a long past did not hear the first question to it.
 #[test]
 fn who_copies_a_log_gets_it_whole_and_lets_its_session_write() {

@@ -88,9 +88,10 @@ impl Site {
 /// It has no wall and finds that as `FURB_WALL`, since none begins in another: a kit that holds more puts up one with both.
 pub(crate) fn brought(command: &str, kits: &Path) -> bool {
   let (mut words, mut quote) = (String::new(), ' ');
-  for one in command.lines().find(|line| !line.starts_with('#')).unwrap_or_default().replace(" 3<<'", " '").chars() {
+  for one in command.split_inclusive('\n').skip_while(|line| line.starts_with('#')).collect::<String>().replace(" 3<<'", " '").chars() {
     match (quote, one) {
-      (' ', ' ') => words.push('\n'),
+      (' ', '\n') => break,
+      (' ', ' ') => words.push('\0'),
       (' ', '\'' | '"') => quote = one,
       _ if one == quote => quote = ' ',
       ('"', '$' | '`' | '\\') => return false,
@@ -98,8 +99,8 @@ pub(crate) fn brought(command: &str, kits: &Path) -> bool {
       _ => words.push(one),
     }
   }
-  let (begin, rest) = words.split_once(&format!("\n{}/", kits.display())).unwrap_or_default();
-  quote == ' ' && ["exec\npython3\n-B", "exec\nuv\nrun\n-q\n--script"].contains(&begin) && !rest.lines().take(1).any(|path| path.contains(".."))
+  let (begin, rest) = words.split_once(&format!("\0{}/", kits.display())).unwrap_or_default();
+  quote == ' ' && ["exec\0python3\0-B", "exec\0uv\0run\0-q\0--script"].contains(&begin) && !rest.split('\0').take(1).any(|path| path.contains(".."))
 }
 
 /// How an agent gets a yes.
@@ -118,7 +119,7 @@ impl Lets {
 
   /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what deletes all stops at once.
   /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
-  /// Out of it goes what has a wall of its own, as each plugin of Swift, what is let in, and what only looks but is root, and `ls` for the home.
+  /// Out of it goes what has a wall of its own, as a plugin of Swift, what is let in, what only looks but is root, and `ls` for the home.
   fn wall(&self, mark: &str) -> Vec<String> {
     let (says, home) = (format!("(with message {})", json!(mark)), json!(self.home));
     let places: Vec<String> = self.places.iter().map(|one| one.strip_suffix('*').map_or_else(|| format!("(subpath {})", json!(one)), |all| format!("(prefix {})", json!(all)))).collect();
@@ -200,7 +201,7 @@ mod tests {
       assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
     }
     let begins = |one: &str| brought(one, Path::new("/k k"));
-    assert!(begins("exec uv run -q --script \"/k k/b.py\"") && begins("# a\nexec python3 -B '/k k/b.py' '[\"$(c)\"]' 3<<'E'\nc\nE") && !begins("exec rm '/k k/b'"));
+    assert!(begins("exec uv run -q --script \"/k k/b.py\"") && begins("# a\nexec python3 -B '/k k/b.py' '[\"$(c)\"]\n' 3<<'E'\nc\nE") && !begins("exec rm '/k k/b'") && !begins("'exec\npython3\n-B' '/k k/b.py'\nrm x"));
     for more in ["../b.py'", "b.py' \"$(c)\"", "b.py' 3<<E", "b.py"] {
       assert!(!begins(&format!("exec python3 -B '/k k/{more}")), "{more}");
     }

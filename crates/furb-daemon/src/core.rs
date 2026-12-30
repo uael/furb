@@ -467,13 +467,13 @@ impl Core {
       }
       Happened::Begun { whom, key, chosen, row, mut info, project } => {
         // Who began it was removed meanwhile, and one of nobody has the rights of the owner.
-        if !info.by.starts_with('@') && !self.sessions.contains_key(&info.by) {
+        if whom != Whom::Nobody && !info.by.starts_with('@') && !self.sessions.contains_key(&info.by) {
           return self.acts.push(Act::Remove { info, top: project, whom, key });
         }
         let id = info.id.clone();
         self.moves(&info.project, &project);
         info.name = self.free(&info.name, &info.project, &id);
-        let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, since: now, at: now, ..Stand::default() };
+        let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, read: row, since: now, at: now, ..Stand::default() };
         if !self.sessions.contains_key(&id) {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
         }

@@ -897,10 +897,12 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
 }
 
 fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
-  let (begun, mut started, mut failed, mut kills) = (Instant::now(), None::<Child>, None::<String>, 0);
+  let (begun, mut started, mut failed, mut kills, mut tight) = (Instant::now(), None::<Child>, None::<String>, 0, false);
   let before = home.0.join("before/furb");
   let said = || fs::read_to_string(home.faults()).unwrap_or_default().lines().rfind(|line| !line.starts_with("note: ")).unwrap_or("it says nothing").trim_start_matches("furb: ").to_owned();
   loop {
+    let full = room(&home.0).is_ok_and(|room| room < 64 << 20);
+    tight |= full;
     let why = match UnixStream::connect(home.socket()) {
       Ok(link) => {
         // Else it stays in the list of the machine once it ended.
@@ -946,9 +948,9 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
     // A signal from outside says nothing of the program, so it begins again, and only one that dies so each time has a fault.
     kills += u32::from(ended.is_some_and(|end| end.code().is_none()));
     let fails = ended.is_some_and(|end| !end.success() && (end.code().is_some() || kills > 9));
-    let full = room(&home.0).is_ok_and(|room| room < 64 << 20);
-    if fails && !full && failed.is_none() && before.exists() {
-      (failed, started, kills) = (Some(said()), None, 0);
+    // What fell for want of room says nothing of the program either, also once there is some again.
+    if fails && !full && (tight || failed.is_none() && before.exists()) {
+      (failed, started, kills, tight) = (failed.or_else(|| (!tight).then(said)), None, 0, false);
       continue;
     }
     // A new build of furb compiles its interpreter once, which takes a loaded machine most of a minute.
@@ -956,10 +958,8 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       return Err(Fault(if full { format!("the disk of {} is full. furb starts once it has room", home.0.display()) } else if fails { said() } else { format!("no daemon serves {}: {why}. It said last: {}", home.0.display(), said()) }));
     }
     thread::sleep(Duration::from_millis(10));
-    if ended.is_some() {
-      // Another one held the lock at that moment, and serves or was just about to end, or this one was killed.
-      started = None;
-    }
+    // Another one held the lock at that moment, and serves or was just about to end, or this one was killed.
+    started.take_if(|_| ended.is_some());
   }
 }
 
