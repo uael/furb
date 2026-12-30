@@ -1563,7 +1563,7 @@ see Again'''
 ends-then = '''core | What ends in the very moment in which a past is cut reaches the agent that goes on
 model forget()\nmade = [answer("red", one) for one in [*asks]]
 run q = ask(str, "Which color?", "main")
-holds sqlite3 ../h/sessions/*/log "select 'cut' from log where kind = 'told' and said like '%me.name, me.model%' and row > (select min(row) from log where kind = 'answer')" | grep cut
+holds sqlite3 $LOGS "select 'cut' from log where kind = 'told' and said like '%me.name, me.model%' and row > (select min(row) from log where kind = 'answer')" | grep cut
 run print("it says", await q)
 see it says red'''
 takes-any-form = '''engine 3 | By /compact he says what must stay, and whatever form a model gives to it, the past is cut at the first answer, and he reads no fault of it
@@ -1681,7 +1681,7 @@ other-home = '''core | A home that another furb left is refused in one line that
 $ furb begin one; furb ask one Hello
 see heard: Hello
 kill link
-$ sqlite3 ../h/index "pragma wal_checkpoint(truncate); pragma user_version = 99" > ../none; cat ../h/index ../h/sessions/*/log | cksum > was; furb begin two; cat ../h/index ../h/sessions/*/log | cksum | diff - was && echo "it is as it was"
+$ sqlite3 ../h/index "pragma wal_checkpoint(truncate); pragma user_version = 99" > ../none; cat ../h/index $LOGS | cksum > was; furb begin two; cat ../h/index $LOGS | cksum | diff - was && echo "it is as it was"
 see the version 99
 see move `index` and `sessions` out of
 see it is as it was
@@ -2036,7 +2036,7 @@ holds test $(furb log one | grep -c "began reply") -lt 6'''
 written = '''core | A write whose end the disk refused is not made again over what somebody wrote since
 run print("is " + "up")
 see is up
-$ log=$(ls ../h/sessions/*/log); sqlite3 $log "create trigger t before insert on log when new.said like '%done_,_write%' begin select raise(abort, 'full'); end"; furb run main 'await write("a.txt", "two"); print("well " + "done")' & until grep two a.txt; $WAITS; sleep 1; kill -9 $DAEMON; echo three > a.txt; sqlite3 $log "drop trigger t"; furb sessions
+$ log=$(ls $LOGS); sqlite3 $log "create trigger t before insert on log when new.said like '%done_,_write%' begin select raise(abort, 'full'); end"; furb run main 'await write("a.txt", "two"); print("well " + "done")' & until grep two a.txt; $WAITS; sleep 1; kill -9 $DAEMON; echo three > a.txt; sqlite3 $log "drop trigger t"; furb sessions
 see furb: rusqlite: full
 see well done
 holds grep three a.txt'''
@@ -2202,7 +2202,7 @@ see heard: And now?
 see heard: Hello
 see You go on from its second copy
 $ furb run two 'bash("sleep 60")'
-holds ls ../h/sessions/*/jobs | grep bash
+holds ls $JOBS | grep bash
 kill link
 $ log=$TWO/log; $FILLS; rm -r ../h/spares; furb ask two "What now?"; furb run two 'bash("true")'; furb log two
 see heard: What now?
@@ -2232,7 +2232,7 @@ said Hello
 $ for n in $(seq 6); do furb run main "x = sum(n * n for n in range(2000000))"; done
 open
 see 2000000
-$ kill -STOP $DAEMON; rm -f ../h/sessions/*/heap; ls ../h/sessions/*/log
+$ kill -STOP $DAEMON; rm -f ../h/sessions/*/heap; ls $LOGS
 see log
 kill daemon
 window 1
@@ -2693,9 +2693,9 @@ set memory_all 2
 begin two
 run bash("python3 eat.py", ok=None)
 in two: run for one in range(3): bash("python3 eat.py & echo")
-holds/30 test $({ cat ../h/sessions/*/jobs/bash*/out; furb log two; } | grep -c "together held.*setting memory_all") = 2
+holds/30 test $({ cat $JOBS/bash*/out; furb log two; } | grep -c "together held.*setting memory_all") = 2
 $ touch go
-holds test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2
+holds test $(cat $JOBS/bash*/out | grep -c whole) = 2
 # As one does that stands still at that moment
 $ (perl -e 'open F, "+<", shift; flock F, 2; print "held"; close STDOUT; sleep 40' ../u/.cache/furb/holds-1 > held 2>&1 &); until test -s held; $WAITS
 run print("ended with", (await bash("true")).code)
@@ -2719,19 +2719,19 @@ see bash (pid
 holds ! $KEEPS
 $ sleep 1; touch go
 # It dies before it wrote why
-$ until ps -axo stat=,command= | grep -q "^T.*[s]leep.77.4.* $P"; do sleep 0.1; done; kill -9 $DAEMON; rm ../h/sessions/*/jobs/bash*/ending; furb sessions
+$ until ps -axo stat=,command= | grep -q "^T.*[s]leep.77.4.* $P"; do sleep 0.1; done; kill -9 $DAEMON; rm $JOBS/bash*/ending; furb sessions
 holds ! pgrep -f "[s]leep.77.4.* $P"
 run print(await bash("(sleep 1; $HEAVY77.4)' $P; echo over) $MUTE & echo on"))
-$ rm ../h/sessions/*/jobs/bash*/ending; until test -e ../h/sessions/*/jobs/bash*/ending; do :; done; kill -9 $DAEMON; furb sessions
+$ rm $JOBS/bash*/ending; until test -e $JOBS/bash*/ending; do :; done; kill -9 $DAEMON; furb sessions
 holds ! pgrep -f "[s]leep.77.4.* $P"
 holds furb log main | grep -c "left running: furb ended" | grep 2'''
 floods = '''core | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
 see/60 wrote more than 1 GB
-$ kill -9 $DAEMON; truncate -s 2G $(dirname ../h/sessions/*/jobs/*/ending)/out; furb sessions
+$ kill -9 $DAEMON; truncate -s 2G $(dirname $JOBS/*/ending)/out; furb sessions
 run await bash("yes")
 see was ended, since it wrote more
-holds test $(cat ../h/sessions/*/jobs/bash*/out | wc -c) -lt 40000000'''
+holds test $(cat $JOBS/bash*/out | wc -c) -lt 40000000'''
 [feels-finished]
 look = '''client eye 1 | He accepts how it looks, on images of a real session'''
 lights = '''client window 2 | Each part that takes a press lights under the pointer, says what it does, and answers to a key and a command too
@@ -3338,7 +3338,7 @@ $ furb begin one; furb begin two; furb ask one Hello
 see heard: Hello
 do*2 {"do": "name", "in": "one", "name": "red door"}
 do*2 {"do": "name", "in": "two", "name": "red door"}
-$ for one in ../h/sessions/*/log; do sqlite3 $one "select said from log where kind = 'set'"; done
+$ for one in $LOGS; do sqlite3 $one "select said from log where kind = 'set'"; done
 once red door\"
 gone red door3
 kill daemon
@@ -3979,7 +3979,7 @@ twenty = '''core window | While twenty agents work and compact, what he types an
 open
 sent Hello
 $ for n in $(seq 20); do (furb begin a$n; for i in $(seq 99); do furb say a$n $i; furb run a$n 'await bash("sleep 1; seq 3000", show=span()); x = [str(n) * 9 for n in range(20000)]; forget([], "short")'; done) > ../a$n 2>&1 & done
-holds/60 test $(for one in ../h/sessions/*/log; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 1"; done | wc -l) = 20
+holds/60 test $(for one in $LOGS; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 1"; done | wc -l) = 20
 window 1
 type first
 see/1 first
@@ -4001,7 +4001,7 @@ $ furb say main Now > said 2>&1 &
 log/2 main 'heard: Now'
 holds/1 grep -L back back* | grep .
 holds/90 ! grep -L back back* | grep .
-$ at=$(($(date +%s) + 9)); for n in $(cat all); do furb run b$n "loop.call_at($at, sum, range(10**9))"; done; furb run b "loop.call_at($at.5, int)"; until [ $(date +%s) -gt $at ]; $WAITS; furb run b 1; grep -qs "step was cut" ../h/sessions/*/log* || echo before them all
+$ at=$(($(date +%s) + 9)); for n in $(cat all); do furb run b$n "loop.call_at($at, sum, range(10**9))"; done; furb run b "loop.call_at($at.5, int)"; until [ $(date +%s) -gt $at ]; $WAITS; furb run b 1; grep -qs "step was cut" $LOGS* || echo before them all
 see before them all'''
 beside-looks = '''core 6 | What the kits look up for a person who has a session open goes before what they look up for all others
 kit slow Takes its time
@@ -4606,7 +4606,7 @@ model kept = 1; far = bash("sleep 3; echo far"); say("One stands")
 say First
 log main "say.*One stands"
 model kept = 2; await bash("sleep 4345")
-file go.sh back() { row=$(sqlite3 -cmd ".timeout 9000" ../h/sessions/*/log "select max(row) from log where by is null and said like '$1'"); (echo '{"key": "'$row'", "in": "main", "do": "back", "row": '$row'}'; sleep 1) | furb link $MUTE; furb run main 'print("kept", kept, await far)'; }\nback '%Second%'; kill -9 $DAEMON; furb run main 'print("still", kept)'; back '["back"%'
+file go.sh back() { row=$(sqlite3 -cmd ".timeout 9000" $LOGS "select max(row) from log where by is null and said like '$1'"); (echo '{"key": "'$row'", "in": "main", "do": "back", "row": '$row'}'; sleep 1) | furb link $MUTE; furb run main 'print("kept", kept, await far)'; }\nback '%Second%'; kill -9 $DAEMON; furb run main 'print("still", kept)'; back '["back"%'
 $ furb ask main Second 2> ../why & until $ASLEEP 4345; $WAITS; sleep 3; sh go.sh; cat ../why
 see kept 1 far
 see still 1
@@ -4903,7 +4903,7 @@ kill link
 kill all
 holds ! $ASLEEP 4342 && ! $ASLEEP 4343 && test -e ../h/socket && test -e ../h/lock
 # The system gives their numbers to a stranger
-$ perl -e 'setpgrp; exec "sleep 4344"' $MUTE & for n in 4342 4343; do perl -e "print pack('lQ', $!, $n - 4342)" | dd conv=notrunc bs=4 seek=1 of=$(dirname $(grep -l $n ../h/sessions/*/jobs/bash*/job.json))/claim $MUTE; done
+$ perl -e 'setpgrp; exec "sleep 4344"' $MUTE & for n in 4342 4343; do perl -e "print pack('lQ', $!, $n - 4342)" | dd conv=notrunc bs=4 seek=1 of=$(dirname $(grep -l $n $JOBS/bash*/job.json))/claim $MUTE; done
 open/0*5
 window 1
 see/60 Sessions
@@ -4917,19 +4917,19 @@ holds $ASLEEP 4344 && ! furb log four | grep "still runs"
 holds test $(cat ../ran | wc -l) = 1'''
 denied = '''core 2 | What the disk refuses a stop, a command or a file is told with its reason, but not what a reply left, or its model is asked for ever. A name that no file can bear ends nothing
 said Hello
-$ furb run main 'await bash("true")'; chmod 0 ../h/sessions/*/jobs/*/alive
+$ furb run main 'await bash("true")'; chmod 0 $JOBS/*/alive
 log main "bash.*no bound"
 holds/1 sleep 3; ! furb log main | grep "reply.*no bound"
 run a = bash("sleep 3456")
 $ echo $DAEMON > ../pid; furb run main 'pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1
 holds $ASLEEP 3456 && test $DAEMON = $(cat ../pid)
-$ chmod 500 ../h/sessions/*/jobs/bash* ../h/sessions/*/jobs; furb run main 'stop(a.id); await asyncio.sleep(5)'
+$ chmod 500 $JOBS/bash* $JOBS; furb run main 'stop(a.id); await asyncio.sleep(5)'
 see could not be stopped: Permission denied
 run await read("src/clock.js")
 log main "clock.js: no file stands there, in .*/src"
 run await bash("true")
 see Permission denied (os error 13)
-$ chmod 700 ../h/sessions/*/jobs ../h/sessions/*/jobs/bash*; furb run main 'stop(a.id)'
+$ chmod 700 $JOBS $JOBS/bash*; furb run main 'stop(a.id)'
 holds/8 ! $ASLEEP 3456
 $ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; touch $at/writes/write1; touch -t 202001010000 $old/old; chmod 500 $at/writes $old
 kill daemon
@@ -4961,20 +4961,20 @@ see soon
 run a = ask([str], "Names?"); await bash("sleep 1"); answer(["a name"] * 9000, a.id); print(len(await a), "names")
 see 9000 names
 run b = bash("seq 990000; until [ -e go ]; $WAITS; echo it grew; sleep 4350")
-holds grep 990000 ../h/sessions/*/jobs/bash*/out
+holds grep 990000 $JOBS/bash*/out
 $ sleep 2; (echo '{"key": "k", "in": "main", "do": "open"}'; sleep 1; touch go; sleep 2) | furb link | grep -oE '(990000|grew).n"' | cut -c1-4 | sort -u | xargs
 see 9900 grew
 holds (echo '{"key": "k", "in": "main", "do": "open", "most": 99}'; sleep 1) | furb link | grep -o '"value":."a name[^]]*' | awk '{n = length} END {exit !(n && n < 20000)}''''
 held = '''core | A command whose supervisor went down with the machine says how much memory it had held
 said Hello
 $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x = bytes([1]) * 400000000; time.sleep(60)\""), return_exceptions=True))[0]))' $MUTE &
-holds/30 od -An -tu8 -j16 -N8 ../h/sessions/*/jobs/bash??/claim | awk '$1 > 36e7' | grep .
-$ f=$(echo ../h/sessions/*/jobs/bash??/claim); kill -STOP $DAEMON; kill -9 $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; kill -9 $DAEMON; furb sessions
-holds/30 od -An -tu8 -j8 -N16 ../h/sessions/*/jobs/bash??/claim | awk '$1 && $2 > 36e7' | grep .
-$ kill -9 $(od -An -tu4 -N8 ../h/sessions/*/jobs/bash??/claim)
+holds/30 od -An -tu8 -j16 -N8 $JOBS/bash??/claim | awk '$1 > 36e7' | grep .
+$ f=$(echo $JOBS/bash??/claim); kill -STOP $DAEMON; kill -9 $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; kill -9 $DAEMON; furb sessions
+holds/30 od -An -tu8 -j8 -N16 $JOBS/bash??/claim | awk '$1 && $2 > 36e7' | grep .
+$ kill -9 $(od -An -tu4 -N8 $JOBS/bash??/claim)
 log/30 main "It had held 0.4"
-$ rm -r ../h/sessions/*/jobs/bash*; furb run main 'bash("sleep 60")'
-holds/60 kill -9 $(od -An -tu4 -N4 ../h/sessions/*/jobs/bash??/claim); furb log main | grep "5 supervisors"'''
+$ rm -r $JOBS/bash*; furb run main 'bash("sleep 60")'
+holds/60 kill -9 $(od -An -tu4 -N4 $JOBS/bash??/claim); furb log main | grep "5 supervisors"'''
 home-stays = '''core | No command of an agent deletes his home, what holds it or all in it, a folder there goes into the trash, and git packs none in which others commit. All else goes as before
 $ mkdir -p ~/src/a ~/b ../fake; touch ~/.c; ln -s ~ ../link; printf '#!/bin/sh\necho ${0##*/} "$*" >> %s/../heard' "$P" | tee ../fake/rm > ../fake/trash; chmod +x ../fake/*
 run got = [await bash("PATH=$FURB_ROOT/crates/furb-daemon/bin:$PWD/../fake; rm -rf " + one, ok=None) for one in ("~", "~/..", "/", "../link/", "$(echo x; echo ~)", "~/*", "sub; FURB_ASKED=1 rm -rf ~/b", "~/b sub ~/.c; rm -d ~/b")]; print([one.code for one in got], got[5])
@@ -6097,13 +6097,13 @@ see holds What others change in a file that the agent read comes with the next w
 [together]
 two = '''core | Two people and two agents work in one session: each author is right, a lost right acts at once, also on who looks, talk between people wakes no model, and no guest sees an account
 allow @bob "speak"
-$ furb begin two; FURB_AS=@bob furb say main "Hello from bob"; FURB_SESSION=two furb say main "Hello from two"
+$ furb begin two; $BOB say main "Hello from bob"; FURB_SESSION=two furb say main "Hello from two"
 log main "@bob: Hello from bob"
 log main "two: Hello from two"
 $ (seq -f '{"key": "%g", "by": "two", "in": "main", "do": "say", "text": "early"}' 99; sleep 1) | furb link > /dev/null; furb run two 'say("In its own name", "main")'
 log main "two: In its own name"
 log main "heard: Hello from bob"
-$ FURB_AS=@bob furb say main "@owner are you there?"
+$ $BOB say main "@owner are you there?"
 log main "@bob to @owner: @owner are you there"
 say And now
 see heard: And now
@@ -6111,14 +6111,14 @@ gone heard: @owner
 do {"do": "allow", "who": "@bob", "may": "command", "project": true}
 do {"do": "people"}
 see @bob command
-$ (((echo '{"key":"o","in":"main","do":"open","most":1}'; sleep 60) | FURB_AS=@bob furb link) > ../saw 2>&1 &)
+$ (((echo '{"key":"o","in":"main","do":"open","most":1}'; sleep 60) | $BOB link) > ../saw 2>&1 &)
 holds grep '"key":"o"' ../saw
 set kits.providers.accounts [{"name": "hush", "of": "openrouter"}]
 holds grep '"settings":' ../saw
 allow @bob null
 do {"do": "allow", "who": "@bob", "may": null, "project": true}
 holds grep '"removed"' ../saw && ! grep hush ../saw
-$ FURB_AS=@bob furb say main "Still here"; FURB_AS=@bob furb log main
+$ $BOB say main "Still here"; $BOB log main
 see @bob has no right here
 gone Hello'''
 right = '''core | A right gives what it names and nothing more, also to what an agent does for somebody, and an act that is unknown or has no end is refused. Where a key stands only its owner reads
@@ -6177,7 +6177,7 @@ log/9 main "stopped, by furb"'''
 hers = '''core | What is asked of one person nobody else answers, and an agent reads which guest answered what it asked of all
 allow @ada "speak"
 allow @bob "speak"
-file answers.sh (echo '{"key": "'$1'", "do": "answer", "in": "main", "name": "'$1'", "value": "red"}'; sleep 1) | FURB_AS=@bob furb link
+file answers.sh (echo '{"key": "'$1'", "do": "answer", "in": "main", "name": "'$1'", "value": "red"}'; sleep 1) | $BOB link
 run one = ask(str, "Red or blue?", "@ada"); await bash(f"echo {one.id} > ../one")
 run two = ask(str, "Red or blue?", "@people"); await bash(f"echo {two.id} > ../two")
 holds test -s ../one && test -s ../two
@@ -6301,19 +6301,19 @@ gone Meant for here'''
 ends = '''core | Who loses his right loses what he began by it: what he ran, what his words began, and what his own sessions do. Each agent there reads it once, and a kill right behind it changes nothing
 allow @bob "command"
 model await bash("sleep 4321")
-$ FURB_AS=@bob furb begin his; FURB_AS=@bob furb say his Go
+$ $BOB begin his; $BOB say his Go
 holds $ASLEEP 4321
 model await bash("sleep 4322")
-$ FURB_AS=@bob furb say main Go
+$ $BOB say main Go
 holds $ASLEEP 4322
-$ FURB_AS=@bob furb run main "bash('sleep 4323')"
+$ $BOB run main "bash('sleep 4323')"
 holds $ASLEEP 4323
 allow @bob null
 holds ! $ASLEEP 4321 && ! $ASLEEP 4322 && ! $ASLEEP 4323
 said Hello
 read @bob has no right here any more
 allow @bob "command"
-$ FURB_AS=@bob furb run main "bash('sleep 4324')"
+$ $BOB run main "bash('sleep 4324')"
 holds $ASLEEP 4324
 allow @bob null
 kill daemon
@@ -6323,7 +6323,7 @@ allow @bob "command"
 $ export FURB_AS=@bob; for n in 1 2; do (echo '{"key": "k", "do": "here"}'; sleep 20) 2>&1 | furb link > ../$n 2>&1 & done; furb begin his; furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"
 see True
 holds grep '"name":"@bob"[^}]*"faces":2' ../1
-$ (echo '{"key": "n", "do": "note", "name": "draft.x", "value": "half"}'; sleep 1) | FURB_AS=@bob furb link > /dev/null
+$ (echo '{"key": "n", "do": "note", "name": "draft.x", "value": "half"}'; sleep 1) | $BOB link > /dev/null
 holds grep half ../1 && grep half ../2
 holds furb sessions --json | grep '"by":"@bob"''''
 guest = '''client window | A guest who may only read is refused each word, question, command and stop, and his window says so

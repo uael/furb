@@ -43,6 +43,9 @@ LONG = {  # what several stories say in the same words
   "$SHOT": '[.]png: [0-9x]*.n.image [0-9a-f]{64}',
   "$BLUE": 'open\nsent First here\nbegin blue moon',
   "$SQL": 'sqlite3 -cmd ".timeout 9000"',
+  "$JOBS": '../h/sessions/*/jobs',
+  "$LOGS": '../h/sessions/*/log',
+  "$BOB": 'FURB_AS=@bob furb',
 }
 
 def steps_of(text):
