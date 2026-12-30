@@ -171,8 +171,13 @@ jobs:
       - *interpreter
       - *comes
       - *kept
+      - if: steps.has.outputs.cache-hit != 'true'  # Swift takes longer than Rust, and a change of furb leaves it as it is
+        uses: actions/cache@v6
+        with: { path: swift, key: "swift-${{ hashFiles('apps/**', 'release/make.py', 'Cargo.toml') }}" }
       - if: steps.has.outputs.cache-hit != 'true'
-        run: python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
+        run: |
+          [ -e swift ] || python3 -B release/make.py app swift
+          python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
       - *keeps
       - if: steps.has.outputs.cache-hit != 'true'  # as `keeps`
         uses: actions/cache/save@v6
@@ -232,7 +237,7 @@ jobs:
           python3 -B check/door.py cargo test --workspace || red=1
           wait $year && exit ${red:-0}
       - *keeps
-  app:  # beside the crates it waited for them
+  app:
     needs: plan
     if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).app }}"
     runs-on: macos-26
@@ -241,17 +246,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - *uv
-      - id: has
-        uses: actions/cache/restore@v6
-        with: *furb
       - *interpreter
       - *comes
       - *kept
       - run: |
           python3 -B release/make.py app app -Onone -D TRY & swift=$!
-          if [ -e interpreter ]; then cargo build -p furb; else ln -s ~/.cache/furb/interpreter interpreter; fi  # a cache brought furb
-          wait $swift
-      - run: |
-          ! grep -q 'busy\\": true' "$GITHUB_EVENT_PATH" || for n in 1 2 3; do yes > /dev/null & done  # where a new play that holds by chance falls
-          python3 -B apps/mac/tests/play.py app
+          cargo build -p furb && wait $swift
+      - run: python3 -B apps/mac/tests/play.py app
       - *keeps

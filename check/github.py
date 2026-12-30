@@ -2,7 +2,7 @@
 
 python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
-With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended. With --alone one after the other on all cores, for a play with a browser or a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
+With --times each plays so often at once on one core of its own, where one falls that waits for nothing, but not one whose two sides can change places. With --alone one after the other on all cores, for a play with a browser or a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named.
 python3 -B check/github.py --all -- PATH ..     all that check/needs.py says a PATH can turn red, for a change of what all stand on. What main has red already is not yours.
 With --kills the daemon dies at moments of chance, as each night.
@@ -93,7 +93,7 @@ def room(many, places=range(18)):
 def begins(said, tree, head):
   """The run of a trial, once it ended: the message of its commit is what `plan` says at a push"""
   held = room(min(18, len(said.get("linux") or ()) + (said.get("text", 0) + said.get("year", 0) + len(said.get("hand") or ()) + 1) // 2))  # the short jobs are over after half of the time
-  branch = f"trial-{time.time_ns()}-{os.getpid()}"  # by it its run and its claims are found
+  branch = f"trial-{os.environ.get('FURB_NAME', 'hand')}-{time.time_ns()}-{os.getpid()}"  # by it its run and its claims are found, and whose it is
   sha = ran("git", "commit-tree", tree, "-p", head, stdin=json.dumps(said))
   signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
   ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
@@ -135,7 +135,7 @@ def main(words):
     if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
     if whole:
       said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" or "interpreter.lock" in str(asked) else {})  # a Mac alone builds one
-      said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked)), "busy": any("apps/mac/tests/" in one for one in paths)}
+      said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked))}
     else:
       often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and not mac and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
       shares = 1 if mac else min(5, -(-len(names) // int(side[0])))

@@ -35,7 +35,8 @@ def part(target, out):
   ran(out / "furb", "repair", HOME=at, FURB_HOME=f"{at}/h", FURB_ROOT=str(ROOT), FURB_INTERPRETER=str(out / "interpreter"))
   shutil.copy2(*pathlib.Path(at).rglob("*.cwasm"), out / "interpreter")
   while os.path.exists(at): shutil.rmtree(at, ignore_errors=True)  # its daemon still writes there
-  if target.endswith("-darwin"): app(out)
+  built = ROOT / "swift/furb.app"  # prove.yml keeps it while no Swift changes
+  if target.endswith("-darwin"): shutil.copytree(built, out / "furb.app") if built.exists() else app(out)
 
 def version(): return re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1]
 

@@ -1,7 +1,7 @@
 """reds.py COMMIT: waits until the run at GitHub that plays this commit has ended, and writes each story that is red there, with its owner and what stood there. It ends with 0 when all is green.
 reds.py [FILE]: what the last push that was played whole by prove.yml turned red, as {owner: [rows]}. It prints nothing while that run holds or none is there.
 
-reds.py --chance: what fell at its first try in two of the last 12 runs, as {owner: [rows]}.
+reds.py --chance: what fell at its first try in two runs of a day, as {owner: [rows]}.
 
 FILE is a kept log in place of the one at GitHub."""
 import concurrent.futures, itertools, json, os, re, subprocess, sys, time
@@ -78,14 +78,15 @@ def shown(run):
       if name not in seen: print(f"RED {who.get(name) or whose(name)} {name}, in {job['name']}\n{stood}\n")
       seen.add(name)
 
-def chances(most=12):
+def chances():
   """No verdict shows it, since what holds at its second try is green."""
   who, way, name, met, told, its = {}, "", "", {}, {}, {}
   for row in open(os.path.join(ROOT, "check/stories.toml")):
     if one := re.match(r"\[([\w-]+)\]$|([\w-]+) = \W+([\w-]+) ", row): way = one[1] or way; name = f"{way}.{one[2]}"; who[name] = one[3]
     its.setdefault(name, []).append(row.strip("'\n"))
-  runs = [run for run in pushes(["--status", "completed"], 8 * most) if run["conclusion"] in ("success", "failure")][:most]
-  with concurrent.futures.ThreadPoolExecutor(4) as pool: logs = [*pool.map(lambda run: gh("run", "view", run["databaseId"], "-R", REPO, "--log"), runs)]
+  day = time.strftime(">%FT%TZ", time.gmtime(time.time() - 86400))
+  runs = [run for run in pushes(["-s", "completed", "--created", day], 300) if run["conclusion"] in ("success", "failure")]
+  with concurrent.futures.ThreadPoolExecutor(16) as pool: logs = [*pool.map(lambda run: gh("run", "view", run["databaseId"], "-R", REPO, "--log"), runs)]
   for run, log in zip(runs, logs):
     for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.+)", log):
       if f" {name}: " not in log: met.setdefault(name, []).append((system, run["databaseId"], why))  # else it fell at its second try too, and `reds` tells it
