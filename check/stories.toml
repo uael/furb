@@ -2238,7 +2238,7 @@ killed-at-birth = '''core 6 | A furb that something kills in its first moments b
 $ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && furb sessions | grep -q ^one && echo it began
 see it began'''
 starter = '''core 7 | A new build that does not serve gives way by itself to the one before. The clock of an agent is that of his person
-$ $ALONE && export TZ=AAA-5 && furb begin one && furb run one 'print(time.strftime("%z"), time.localtime(0)[3], time.mktime(time.gmtime(0)))' && furb say one Hello && $MARKED; furb restart; export FURB_INTERPRETER=/nowhere; $WHAT; furb log one
+$ $ALONE && mkdir ../h2/before && touch -t 202001010000 ../h2/before && export TZ=AAA-5 && furb begin one && furb run one 'print(time.strftime("%z"), time.localtime(0)[3], time.mktime(time.gmtime(0)))' && furb say one Hello && $MARKED; furb restart; export FURB_INTERPRETER=/nowhere; $WHAT; furb log one
 see +0500 5 -18000.0
 see heard: What is it?
 see heard: Hello

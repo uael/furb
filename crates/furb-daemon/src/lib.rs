@@ -31,7 +31,7 @@ mod work;
 
 /// A furb that served for so long is good enough to come back to.
 const GOOD: Duration = Duration::from_secs(10);
-/// And for so long, to take the place of the one that stands there.
+/// And for so long, to take the place of one that is no day old, since a fault can show late.
 const PROVED: Duration = Duration::from_secs(3600);
 /// So long a repair waits for the daemon to end.
 const ENDS: Duration = Duration::from_secs(20);
@@ -42,9 +42,10 @@ const LOOKS: f64 = 20.0;
 pub fn serve(place: Place) -> Result<()> {
   let Place { home, root, program, interpreter, .. } = place.clone();
   fs::set_permissions(&home.0, fs::Permissions::from_mode(0o700)).at(&home.0)?;
-  let Some(lock) = held(&home.lock()).at(home.lock())? else { return Ok(()) };
+  let at = home.lock();
+  let Some(lock) = held(&at).at(&at)? else { return Ok(()) };
   sign(&lock)?;
-  let (own, at) = (lock.metadata()?, home.lock());
+  let own = lock.metadata()?;
   // The terminal in which somebody began it can close, and the shell of `Site::path` has to have none.
   let _own = setsid();
   opens_many()?;
@@ -82,12 +83,11 @@ pub fn serve(place: Place) -> Result<()> {
       for folder in [&site.cache, &site.used] {
         tidy::cache(folder, site.interpreter.name());
       }
-      // The one that stands there has served, and a fault of a newer one can show late.
-      if site.home.0.join("before").exists() {
+      if before::stamp(&site.home.0.join("before")).is_some_and(|(_, at)| at.elapsed().is_ok_and(|since| since < 24 * PROVED)) {
         thread::sleep(PROVED);
       }
       if let Err(why) = serves.and_then(|serves| before::keeps(&site.home.0, &site.own, &site.program, &interpreter, serves)) {
-        site.tells("before", false, "No furb of before could be kept, to which this one can go back".to_owned(), why.0);
+        site.tells("before", false, "No furb could be kept to which this one can go back".to_owned(), why.0);
       }
     }
   }, |_| ());
