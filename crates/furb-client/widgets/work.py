@@ -434,7 +434,7 @@ def program(below, a):
     asks_ = [b for b in runs_ if b.kind == "ask"]
     commands_, done = [b for b in runs_ if b.kind != "ask"], len(those) - len(going(those))
     what = [*([("Paused", "warn")] if is_held(a.name) else shine("Running" if commands_ else "Waiting")), *([(f" {many(len(commands_), 'command') if open_ else letters(summed(commands_, 60)).partition(' ')[2]}", "")] if commands_ else [(" for ", ""), *asked_of(asks_)]), (f", {done} done before" * bool(done), "dim"), *([(", asking ", ""), *asked_of(asks_)] if asks_ and commands_ else [])]
-  elif odd and not bad and those[1:]: what = [*lit_words(odd[-1], 60), *lowers(summed([b for b in those if b is not odd[-1]], 40), ", ")]  # what went wrong stands first
+  elif odd and not bad and those[1:]: what = [*lit_words(odd[-1], 60), *lowers(summed([b for b in those if b is not odd[-1]], 40), ", ")]
   else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad and getattr(culprit, "kind", "") != "write" else [])] or [(short(plain(a.error), 90) if a.error else "Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
   if culprit and len(those) == 1: bad = None  # the row of the call says it
   result = [] if open_ or asks_ else (halted_by(those[-1]), "dim") if stops_ else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), red(a)) if odd else [] if runs_ or bad else outcome(those)

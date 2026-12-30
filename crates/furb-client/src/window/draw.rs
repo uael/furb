@@ -8,8 +8,7 @@ use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHas
 use unicode_segmentation::UnicodeSegmentation as _;
 use unicode_width::UnicodeWidthStr as _;
 
-/// How long the feed rests before what came under a still pointer lights up, and before the widgets hear by a step how tall things are:
-/// while a hand goes on, its next input brings that.
+/// How long the feed rests before what came under a still pointer lights up, and the widgets hear by a step of its own how tall things are.
 pub(super) const STILL: f64 = 0.06;
 /// How long the hand of a person is on its way to a thing, which can move meanwhile.
 const AIMS: f64 = 0.4;
@@ -453,8 +452,7 @@ impl Painter {
     (if here == from.0 { from.1 } else { self.across.start })..(if here == to.0 { (to.1 + 1).min(self.across.end) } else { self.across.end })
   }
 
-  /// Each marked row: its text without what stands beside it, what joins it to the next one when both are one line, and the columns
-  /// where its words and the mark begin.
+  /// Each marked row: its text without what is beside it, what joins it to the next when both are one line, and where words and mark begin.
   pub(crate) fn picked(&self) -> Vec<(String, Option<&'static str>, usize, usize)> {
     self.drag.iter().flat_map(|drag| &drag.rows).filter_map(|(id, line)| {
       let marks = self.marks(*id);
@@ -474,8 +472,7 @@ impl Painter {
     }).collect()
   }
 
-  /// How tall each item of the feed is, its rows hidden below, where each row of the input begins, and the rows that a search found and the
-  /// feed has, when it changed.
+  /// When it changed: how tall each item of the feed is, its rows hidden below, where each row of the input begins, the rows found and all.
   pub(crate) fn news(&mut self) -> Option<&str> {
     self.tells.take().and_then(|_| str::from_utf8(&self.news).ok())
   }
@@ -618,8 +615,7 @@ impl Painter {
     self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves))
   }
 
-  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye from what is read, and a faint
-  /// swell over the page.
+  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye, and a swell over the page.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
     let (time, Light { at, path, way, drawn }) = (self.time, self.light);

@@ -5653,24 +5653,32 @@ $ printf 'memory = "sk-hid%s\n' den >> $TOML
 run try: print("TAKEN", $DOES "set", "name": "memory", "value": 10, "place": "person"}))\nexcept Exception as x: print(x)
 see cannot be read
 gone sk-hidden'''
-page = '''client window 2 | /config is one page in groups with a search, each value changes in its row by a choice, a switch, a word or the right button, and he leaves with nothing changed
-open
-send /config
+page = '''client window 2 | /config shows what changes most, a row for each other group that opens it, and nothing beside. A search finds all, each value changes in its row by a choice, a switch, a word or the right button, and he leaves with nothing changed
+open 150x40
+type Aside
+key f6
+see Tell me about new releases
+gone Aside
 menu Animations
 see Details
 menu Fallback models
 see Add one
 gone kits.providers
 key esc
+press Compact
+see Compact the context at
+see esc back
+key esc
+see Fallback models
 type compact the
 see Compact the context at
 key esc
-see Describe a task'''
+see Aside'''
 values = '''client window 5 | The settings stand in one column, and a list opens in a view of its own, where each value changes and goes alone
 open
 send /config
 type CLAUDE.local
-see CLAUDE.md and 3 more
+see AGENTS.md and 5 more
 key enter
 see 1 AGENTS.md
 press add one
@@ -7000,9 +7008,9 @@ see The side it takes in a wide window
 see $1
 key end
 gone $1
-key tab
+key enter end tab
 see quiet seconds
-key esc
+key esc esc
 gone Search settings'''
 answers = '''dx window 3 | He answers questions: three at once in any order, several of one, one that he puts off, one with his own words standing there, and one that he takes back
 open 120x50

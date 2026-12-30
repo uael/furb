@@ -80,7 +80,7 @@ def screen(below):
   told_ = [*unmended(), *[told_of(*each) for each in [*notices, *[[said, look_, n] for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
   drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
-  floats = drawn_(*(v for v in those if v.floats))
+  floats, me.tells = drawn_(*(v for v in those if v.floats)), max(1, tall(paged(plate(column(*told_), soft=False)), me.width))
   whole_ = next((v for v in reversed(those) if v.room), None) or next((under for v in those if v.floats and (under := one(v.was)) and under.room), None)
   middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
   air = [""] * (me.height >= 24)  # what he reads, what he types and what the keys do stand apart
@@ -228,7 +228,7 @@ def drawn_row(one):
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget with empty rows far from the screen. low and high count from its end. What was never laid out is named in all its levels, so one page learns their heights."""
+  """A tall widget with empty rows far from the screen. low and high count from its end. What was never laid out is named in all levels."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node

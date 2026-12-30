@@ -1,5 +1,4 @@
-//! face: the one border between a window and what draws it. A window gives its face whole pages and acts, and hears inputs. It knows no
-//! byte of a terminal and no pixel.
+//! face: the one border between a window and what draws it. It gives whole pages and acts, hears inputs, and knows no terminal or pixel.
 mod cells;
 
 pub(crate) use cells::{blank, clip, span};
@@ -19,8 +18,7 @@ pub const STRIKE: u16 = 16;
 pub const REVERSE: u16 = 32;
 /// The caret stands on this cell.
 pub const CARET: u16 = 64;
-/// Set in a process that takes a face over as the window before it left it: its number, when he last touched the page, and the programs
-/// beside it.
+/// Set in a process that takes a face over as the window before left it: its number, his last touch of the page, the programs beside it.
 pub const HANDED: &str = "FURB_LEFT";
 /// Where a terminal that opens its windows again gives the secret by which it knows their word. Nothing that a window begins gets it.
 pub const SECRET: &str = "OSC7577_TOKEN";

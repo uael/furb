@@ -67,7 +67,7 @@ def long_(name, node, high, first=0, **o):
 def beside_it():
   """The rows that neither the question nor its answers have. The talk keeps some of them, but not on a phone with its keyboard open."""
   return (16 if me.height >= 30 else 12) + min(max(3, me.height // 3), rows_of(state("draft").text, me.width - 2 * edge() - 4))
-def asked_high(q): return max(2, min(max(4, me.height // 3), me.height - beside_it() - 5 - len(picks(q))))  # the answers stay in sight below it, with what speaks for one
+def asked_high(q): return max(2, min(max(4, me.height // 3), me.height - beside_it() - 5 - len(picks(q))))  # its answers stay in sight
 @draws("asked")
 def _(below, q):
   parts.clear(); hidden.clear(); one("Question").first = went.get(q.key, 0)

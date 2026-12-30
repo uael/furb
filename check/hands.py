@@ -296,13 +296,20 @@ def as_marked(hand):
     [h.clicks(f"{step} main {one} 2") for step in ("answer", "submits")[not marks:]]
     assert [each["value"] for each in h.of("answer")] == ["b"] * marks
 
+@law((Input, "is_many(q) and he_lit(q)): by", "0): by"), (Input, "is_many(q) and he_lit(q)): by", "he_lit(q)): by"))
+def kept_marks(hand):
+  """What he marked goes out with the remark for which he clicks into the empty input. One that he tapped to read gives way to his words there."""
+  for kind, gives in ("many", ["blue"]), ("one", "small"):
+    h = hand(); one = h.asks("Which?", *[{"value": each, "label": each, "said": "It is"} for each in ("red", "blue")], kind=kind, free=True); h.rest(); h.clicks(f"answer main {one} 2")
+    h.step(["caret", 0, "down"]); h.step(["caret", 0, "press"]); h.sends("small"); assert h.of("answer")[0]["value"] == gives, h.of("answer")
+
 @law((Input, ' if k[0] != "esc esc"', ""), (Input, "), line", "), *palette_, line"))
 def three_keys(hand):
   """Below a question stand three keys at most, before he writes and after, and none of them stops the work."""
   h = hand(wide=70, high=55); h.begin("reply"); h.asks("Which one?", "Postgres", "SQLite", free=True); h.rest()
   for said in ("", "neither of them"): h.types(said); assert "answer" in h.foot and not re.search("stop|palette", h.foot)
 
-@law((Parts, "plate(column(*told_), soft=False)", "column(*told_)"), (Parts, 'column("", told_) if told_ and not middle_ else ', ""), (Parts, "middle_, told_ = both_, None", "pass"), (Input, '" " * bool(draft.text[:draft.caret][-1:].strip()) + ', ""), (Input, 'r" +(?=[^\\s#]|$)" if draft.python else ', ""))
+@law((Parts, "plate(column(*told_), soft=False), *air", "column(*told_), *air"), (Parts, 'column("", told_) if told_ and not middle_ else ', ""), (Parts, "middle_, told_ = both_, None", "pass"), (Input, '" " * bool(draft.text[:draft.caret][-1:].strip()) + ', ""), (Input, 'r" +(?=[^\\s#]|$)" if draft.python else ', ""))
 def for_whom(hand):
   """A press on whom his words go to lists the others first, and keeps what he wrote. With nobody else it says so, and writes nothing. A decorator names nobody."""
   h = hand(); h.gives["paths"] = ["src/", "a.py"]; h.says("Hi"); h.clicks("others")
@@ -946,7 +953,7 @@ def writes_on(hand):
 
 def setting(key, title, sort, value, **more): return {"key": key, "title": title, "type": sort, "value": value, "default": value, "about": f"About {title}", "words": {}, "fields": None, "file": None} | more
 def settled(hand, *those, **how):
-  h = hand(**how); h.settings = [*those]; h.sends("/config"); h.rest()
+  h = hand(**how); h.settings = [*those]; h.own["USUAL"] = [k["key"] for k in those]; h.sends("/config"); h.rest()
   return h
 
 @law((Window, "(1 + self.tells - tall(field, room_) - tall(low_, room_))", "0"), (Settings, "None if self.field or not self.deep else ", ""))
@@ -959,12 +966,23 @@ def still_rows(hand):
   for _ in range(6): h.key("down"); assert high() == was
   h.key("up", "enter"); assert high() == was
 
-@law((Settings, " *settings_()", ""), (Settings, "(LookupError, TypeError)", "NameError"))
+@law((Settings, " *settings_()", ""), (Settings, ', sought=one("Config").sought', ""), (Settings, "(LookupError, TypeError)", "NameError"), (Settings, 'str(form.path[-1]), ""', "str(form.path[-1]), self.sought"))
 def saved_form(hand):
-  """A form that he saves stands as he wrote it, also when the settings came anew before the yes. Once another window took it away its list stands there."""
+  """A form that he saves stands as he wrote it, also when the settings came anew before the yes. Once another window took it away its list stands there. A way up shows all, whatever he sought."""
   h = settled(hand, setting("own", "Own.", "list of tables", [], fields={"name": {"type": "text", "about": ""}})); held, hears = [], h.hears; h.hears = lambda line: held.append(line) or [] if line["do"] == "set" else hears(line)
-  h.key("enter", "ctrl+s"); h.rest(25); h.step(*(["told", one] for one in hears(held[0]))); h.shows("Own. ▸ 1", "name", no=["not saved"])
-  h.settings[0]["value"] = []; h.rest(25)
+  h.key("enter"); h.types("na"); h.key("esc"); h.shows("add one", no=["“na”"]); h.key("enter", "ctrl+s"); h.rest(25); h.step(*(["told", one] for one in hears(held[0]))); h.shows("Own. ▸ 1", "name", no=["not saved"])
+  h.settings[0]["value"] = []; h.rest(25); h.key("esc"); h.types("own"); h.key("enter", "esc", "esc"); h.shows("1 found")
+
+@law((Settings, "many_[kit_(k)] < 2", "0"), (Settings, " if self.group else super().ends()", " if 0 else super().ends()"), (Settings, "self.at), self.group)", 'self.at), "")'), (Parts, "me.tells = drawn_(*(v for v in those if v.floats)), max(1, ", "me.tells = drawn_(*(v for v in those if v.floats)), min(1, "), (Settings, "for k in those if whole_ else", "for k in those if 0 else"), (Window, "+= len(lines) <= high + 1", "+= 0"))
+def one_row_each(hand):
+  """General stands whole in the settings and each other group as one row. enter opens one, esc goes back to its row, and a word finds all."""
+  h = hand(high=23); h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}", "number", n) for kit, many in (("paint", 3), ("cut", 1), ("draw", 1)) for n in range(many)], *[setting(f"m{n}", f"Memory {n}", "number", n) for n in range(2)]]
+  h.links({"kits": [h.kit(name) for name in ("paint", "cut", "draw")]}); h.sends("/config")
+  h.shows("Model", "More", "Paint      3 settings", "Other kits 2 settings", "Advanced   2 settings", no=["paint 1", "1 more"])
+  h.key("up", "up"); h.shows("Cut, Draw"); h.key("enter"); h.shows("cut 0", "draw 0", "esc back", no=["Model"])
+  h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a/furb.toml", 2, "no kit " * 20]]}); h.key("up"); h.shows("ignored", "esc back", no=["Model"]); h.key("down")
+  h.key("esc"); assert h.lit() == "sheet part Other kits" and h.page.index("isn't used") < h.page.index("esc ×")
+  h.types("paint"); h.key("down"); h.shows("paint 2", no=["Model"]); h.key("esc"); h.shows(no=["Settings"])
 
 @law((Settings, ' + ".from"', ' + ".at"'), (Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"))
 def grouped(hand):
@@ -989,7 +1007,7 @@ def _(below, v, those):
 class Long(Sheet):
   def rows(self): return [item(f"n{n}", f"Number {n}.") for n in range(90)]
 """
-  h = hand(high=30); h.settings = [setting(f"n{n}", f"Number {n}.", "number", 7) for n in range(9)]; h.brings(guide=guide)
+  h = hand(high=30); h.settings = [setting(f"n{n}", f"Number {n}.", "number", 7) for n in range(9)]; h.own["USUAL"] = [k["key"] for k in h.settings]; h.brings(guide=guide)
   for view in "Config", "Long":
     h.own["show_view"](view); h.knows(); h.shows("Look here", "Which one?", "2 of 3", "Number 0."); page = h.page
     assert page.index("Keep it") < page.index("Number 7.") < page.index("Number 0.") and high(h.tree) <= 30
@@ -1213,11 +1231,11 @@ def app_rows(hand):
   h.sends("/model")
   assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"]
 
-@law((Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, "len(said) <= most or ", ""), (Settings, "() - 6 - (", "() - 8 - ("))
+@law((Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, ' and " " not in last', ""), (Settings, "len(said) <= most or ", ""), (Settings, "() - 6 - (", "() - 8 - ("))
 def cut_values(hand):
-  """A value longer than its row keeps what tells it: an address its start, a model its last part."""
-  h = settled(hand, setting("small", "Small", "model", "openrouter/google/gemini-3.5-flash-lite"), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), wide=37)
-  h.sees(" gemini-3.5-flash-lite\n", " openrouter.ai/", "https://a.b/c")
+  """A value longer than its row keeps what tells it: an address its start, a model its last part, a list how many more it has."""
+  h = settled(hand, setting("many", "Many", "list of models", [f"openrouter/google/gemini-3.5-flash-{n}" for n in range(3)]), setting("small", "Small", "model", "openrouter/google/gemini-3.5-flash-lite"), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), wide=37)
+  h.sees("-0 and 2 more", " gemini-3.5-flash-lite\n", " openrouter.ai/", "https://a.b/c")
 
 @law((App, "[icon(sort)", '[("", "")'), (App, "lettered(last", "lettered(name"), (App, 'basename(word()[1])', '""'))
 def app_names(hand):

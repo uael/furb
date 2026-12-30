@@ -840,8 +840,8 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, hint, lines, tells, reads, slash, alone = False, 0, "Type to find", 28, 2, False, False, ()  # alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
-  at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: a kit leads. places: each row's heading, and since when. heads: rows of head(). opens: first lit row, -1 the last. seen: its rows until a key
+  over, first, hint, lines, wide, tells, reads, slash, alone = False, 0, "Type to find", 28, 999, 2, False, False, ()  # wide: its columns at most. alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
+  at, sought, empty, field, heads, opens, seen, places, says, step, group = "", "", "Nothing here", None, 1, 0, None, None, "", "", ""  # says, step: a kit leads. group: the open one. places: each row's heading, since when. opens: first lit row, -1 the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -892,12 +892,12 @@ class Sheet(Page):
     if each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
   def head(self):
     n, told_ = sum(bool(i.name) for i in self.seen or []), [*self.counts(), (f"   {self.step}", "dim")]
-    if self.over: return text((self.title or self.name, "bold"), (f"  {n} found" * bool(self.sought and n), "faint"), right=way_out(*told_), cut=True)
+    if self.over: return text((self.title or self.name, "bold"), (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True)
     return headed([(self.title or self.name, "bold")], self.writes_in(self.sought, not self.field, hint="type to find", grow=True), *told_)
   def counts(self): return []
   def drawn_item(self, i, lit):
     left, right = i.left, spaced(*i.right)
-    if not i.name: return text(*left, right=right, cut=True)
+    if not i.name: return text(*left, right=right, lead="  " * self.over, cut=True)
     if lit and self.over and left: left = [(left[0][0], f"{left[0][1]} bold", *left[0][2:]), *left[1:]]
     return text(*left, right=right, lead="  ", cut=True, fill=self.ground(i, lit), on=f"sheet {i.name}")
   def draw(self):
@@ -925,24 +925,27 @@ class Sheet(Page):
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
   def under(self, each): return [*(each and (each.below() if callable(each.below) else each.below) or [])]
+  def breadth(self): return within() if me.parts else min(within(), self.wide)
   def lies(self, those, each):
     """A list over the talk, on one plate that grows up from the input."""
-    lines, says_ = [], self.leads()
+    lines, says_ = [], self.leads(left=2)
     for i in those: lines += [None] * (not i.name and bool(lines)) + [i]
-    room_ = within() - 6
+    room_, beside_ = self.breadth() - 6, (within() - self.breadth()) // 2
     told_ = each and (each.said() if callable(each.said) else each.said) or ""
     seen_whole = each and measured(each.left) + measured(each.right) + 4 <= room_ and each.left and each.left[-1][0] == told_
     said_ = told_ if isinstance(told_, list) else text("" if seen_whole else short(told_, self.tells * room_ - 8), left=2)
     field = self.drawn_field() if self.field else self.writes_in(self.sought, hint=self.hint, lead=pieces(("› ", "accent")))
     low_ = column(box(column(*self.under(each), most=max(4, me.height // 3)), edge="none", left=2), said_)
     foot = ["", low_, *[""] * (1 + self.tells - tall(field, room_) - tall(low_, room_)), parted(), field]  # always as high
-    at, high = next((n for n, i in enumerate(lines) if i is each), 0), max(3, min(self.lines, me.height - 12 - tall(column(says_, *foot), room_)))
+    at, high = lines.index(each) if each else 0, max(3, min(self.lines, me.height - 9 - me.tells - tall(column(says_, *foot), room_)))
     if at <= self.first: self.first = at - (at > 0 and bool(lines[at - 1]) and not lines[at - 1].name)  # its heading too
+    high += len(lines) <= high + 1  # no row says that there is more
     self.first = max(0, min(max(self.first, at - high + 1), len(lines) - high))
     seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name) for i in lines[self.first + high:])
     if more and seen_[-1] and not seen_[-1].name: seen_[-1] = None  # no heading at the end with nothing below it
     rows = ["" if i is None else self.drawn_item(i, i is each) for i in seen_]
-    return plate(column(self.head(), "", says_, *rows or [self.none_(lead="  ")], text(icon("more"), (f"{more} more", "faint")) if more else "", *foot), "fill", on="tell sheet")
+    plate_ = plate(column(self.head(), "", says_, *rows or [self.none_(lead="  ")], *[text(icon("more"), (f"{more} more", "faint")) if more else ""] * (len(lines) != high), *foot), "fill", on="tell sheet", **{"edge": "none"} if beside_ else {})
+    return box(plate_, edge="none", pad=beside_) if beside_ else plate_  # beside it stands nothing
   def keys(self):
     i, f = self.here(), self.field
     if f:
@@ -950,7 +953,7 @@ class Sheet(Page):
       return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
     return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
-      *self.closing("close" if self.over and not self.was else "back")]
+      *self.closing("close" if self.over and not self.was and not self.group else "back")]
   def type(self, name, said):
     if said[:1] == "/" and not (self.slash or self.sought or self.field): keys.on = ""; return one("Input").type(name, (state("draft").text and " ") + said)
     if not self.field: self.sought = typed_in(self.sought, name, said)
@@ -1254,7 +1257,7 @@ def note(name, value):
   me.notes[name] = value
   send("note", "", name=name, value=value)
 def run(code, to=None, then=None, says="", **values):
-  """Run a program in his name. Each {name} of values becomes a literal, a tuple a command line, so no text of others is code. then(value, why) hears its end, says stands in the talk."""
+  """Run a program in his name. Each {name} of values becomes a literal, a tuple a command line: none is code. then(value, why) hears it."""
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):
@@ -1336,7 +1339,7 @@ def pages(page_):
   if not t.come: me.near = me.now  # what he opened shows at once
   for r in page_["rows"]: guarded("furb", "a row", t.hear, r) and emit("row", t, r)
   for name in {*t.loose} & {*t.acts}: [guarded("furb", "a row", t.goes, t.acts[name], r) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page, and its first rows too
-  if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)  # an older page comes after a newer one
+  if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)  # older pages
   [t.again(a) for a in running(t) if a.parts]; t.ordered = len(t.log)  # once for a page: a program of 80 kB comes in hundreds of pieces
   t.whole = t.whole or page_.get("first", False)
   t.come = t.come or t.whole or bool(page_["rows"])  # of one that asks him from elsewhere only the question came

@@ -672,7 +672,7 @@ def _(at_, how):
   elif how == "line": draft.start, draft.caret = REACHES["home"](draft.text, to), REACHES["end"](draft.text, to)
   else:
     draft.caret, draft.start, keys.on, hand.down = to, None, keys.on if holder().writes else "", at_
-    if (q := asked_here()) and writes_own(q) and not draft.text: by_words(q.key)
+    if (q := asked_here()) and writes_own(q) and not (draft.text or is_many(q) and he_lit(q)): by_words(q.key)
 @on("marked")
 def _(rows):
   """Copy what a drag went over as it was written, with no break of the window, and all rows from one edge."""
@@ -841,7 +841,7 @@ def foot(below):
   if tip_ and tip_ is not FAILED: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)  # what it does now keeps its place
   if v.name == "Input": return hints(show("hints"), show("standing"))
   those = [("up down", "move", "key down")] * (isinstance(v, Sheet) and me.width >= 80 and (not v.field or bool(v.field.those))) + [(name, what) for name, what, _ in v.keys() if what]
-  return hints([k for k in those if k[0] != "esc" or me.width >= 90 or not v.over])  # the corner of such a list has it
+  return hints([k for k in those if k[1] != "close" or me.width >= 90 or not v.over])  # the corner of such a list has it
 for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_))  # a press on it in the foot opens its list, which comes behind a blank alone
 
 # What he seeks in the talk.
