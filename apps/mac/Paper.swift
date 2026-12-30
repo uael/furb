@@ -37,7 +37,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
   weak var page: Page?
   var inside: String?
   var gutter: Gutter? { didSet { room.widthTracksTextView = gutter == nil; sizes = [:]; fits(); needsDisplay = true } }
-  /// Where each line begins, the one under the mouse, and those over which he draws at the numbers.
+  /// Where each line begins, the one under the mouse, and those marked at the numbers.
   var begins = [0], from: Int?
   var over: Int? { didSet { if over != oldValue { needsDisplay = true } } }
   var picks: ClosedRange<Int>? { didSet { needsDisplay = true } }

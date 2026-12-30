@@ -105,7 +105,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
       Ok(json!(Bytes { data: (sha != *known).then(|| base64(&all)), sha }))
     }
     What::Sent { most } => {
-      let mut all: Vec<Spoken> = of.near.iter().filter_map(|one| Some(log(site, one).ok()?.said(&of.who, *most).ok()?.into_iter().map(move |said| (&one.id, said)))).flatten().map(|(id, one)| Spoken { who: of.who.clone(), text: one.text(2).to_owned(), at: one.at, session: id.clone() }).collect();
+      let mut all: Vec<Spoken> = of.near.iter().filter_map(|one| Some(log(site, one).ok()?.said(&of.who, *most).ok()?.into_iter().map(move |said| (&one.id, said)))).flatten().map(|(id, one)| Spoken { row: one.row, who: of.who.clone(), text: one.text(2).to_owned(), at: one.at, session: id.clone() }).collect();
       all.sort_by(|one, other| other.at.total_cmp(&one.at));
       all.truncate(*most);
       Ok(json!(all))

@@ -900,6 +900,7 @@ def copy_(what: "copied" = "answer"):
 @key("ctrl+f")
 def find_(words_=""):
   """Find in this session."""
+  if not words_ and not one("Context").stands(): return opens_sent("Turns")
   seeks()
   if words_: one("Search").type("type", words_)
 @command

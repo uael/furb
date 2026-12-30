@@ -19,7 +19,7 @@ struct SessionWindow: View {
         .toolbar { ToolbarItem { Button("New session", systemImage: "square.and.pencil") { page.says("click", "orders /new") }.help("New session  ⌘N") } }
     } detail: {
       GeometryReader { room in
-        // Where both do not fit, the talk waits until he closes the other. An inspector of the system keeps its old width, and ends the app where it and the list want the same room.
+        // Where both do not fit, the talk waits until he closes the other. An inspector of the system ends the app where it and the list want the same room.
         let all = room.size.width, alone = all < 740, wide = alone ? all : min(max(pane, 340), all - 400), aside = page.pane == nil && opens && tells
         HStack(spacing: 0) {
           if page.pane == nil || !alone { Group { if let instead { Instead(over: instead) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).id(finds.id).padding(.horizontal, 20).padding(.top, 10) } } }
@@ -124,6 +124,7 @@ private struct Finds: View {
   private var finds: [String] { over.finds ?? ["", ""] }
   @Environment(Page.self) private var page
   @State private var sought = ""
+  @State private var fresh = true
   @FocusState private var writes: Bool
   var body: some View {
     HStack(spacing: 10) {
@@ -136,8 +137,11 @@ private struct Finds: View {
       Button("Done", systemImage: "xmark") { ends() }.help("Done  esc")
     }.labelStyle(.iconOnly).buttonStyle(.borderless).padding(.horizontal, 14).frame(height: 38).glassEffect(.regular, in: .capsule)
       .onAppear { sought = finds[0]; writes = true; page.takesFind = { writes = true } }
-      .onChange(of: sought) { if $1 != finds[0] { page.says("seeks", $1) } }
+      .onChange(of: sought) { if $1 != finds[0] { fresh = false; page.says("seeks", $1) } }
       .onChange(of: writes) { if $1 { page.holds(over.id) } }
+      .onReceive(NotificationCenter.default.publisher(for: NSTextView.didChangeSelectionNotification)) {  // the system chooses all
+        if fresh, let words = $0.object as? NSTextView, words.selectedRange().length > 0 { fresh = false; words.moveToEndOfDocument(nil) }
+      }
       .onDisappear { page.takesFind = nil; page.takesKeys?() }
   }
   private func ends() { page.strikes("esc", in: over.id) }
@@ -170,11 +174,11 @@ struct Pane: View {
 }
 
 private extension View {
-  /// A paper over the talk, since glass turns dark over a grey message, also in a light window.
+  /// Glass turns dark over a grey message, also in a light window.
   func paper(_ shape: some InsettableShape = .rect(cornerRadius: 14)) -> some View { background(.background, in: shape).overlay { shape.strokeBorder(Color.line) } }
   func aside(_ size: CGFloat = 12) -> some View { font(.system(size: size)).foregroundStyle(.secondary) }
 }
-/// Where he writes. A question stands right above his words, since these can be its answer.
+/// A question stands above his words, since these can be its answer.
 struct Foot: View {
   let high: CGFloat
   @Environment(Page.self) private var page
@@ -273,7 +277,7 @@ struct Panel: View {
           .onKeyPress(keys: [.upArrow, .downArrow, .tab]) { page.says("key", $0.key == .tab ? "tab" : $0.key == .upArrow ? "up" : "down"); return .handled }
         Divider()
         if let those = over.field?.those, !those.isEmpty { choices(those) }
-        // It keeps its height while he seeks, so nothing below moves.
+        // It stays as high while he seeks.
         Group { if all.isEmpty { Text(over.empty.capital).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity) } else { rows(all) } }
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
         Keys(over: over).pad(14, 9)
@@ -289,7 +293,7 @@ struct Panel: View {
   }
   private func rows(_ all: [Item]) -> some View {
     ScrollViewReader { to in
-      // Few stand as high as they are. Many are drawn only where he sees them.
+      // Many are drawn only where he sees them.
       ScrollView { Group { if all.count <= 12 { VStack(alignment: .leading, spacing: 0) { those(all) } } else { LazyVStack(alignment: .leading, spacing: 0) { those(all) } } }.padding(.bottom, 6) }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: high(all)).fixedSize(horizontal: false, vertical: all.count <= 12)
         .padding(.horizontal, 8).onChange(of: over.at) { to.scrollTo($1) }
     }

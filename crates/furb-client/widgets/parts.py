@@ -128,6 +128,7 @@ def _(said, at, n, seen=0):
   draft.caret, app.n = at, n
 @on("seeks")
 def _(said):
+  if holder().name == "Turns": seeks()
   v = holder()
   if isinstance(v, Sheet): v.sought, v.seen = said, None
   elif v.name != "Search": v.sought = said

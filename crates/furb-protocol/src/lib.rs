@@ -422,9 +422,10 @@ pub struct Spoken {
   /// The words, or their first line in what a session said last.
   pub text: String,
   pub at: f64,
-  /// The id of the session in which he said it, where that is not told beside it.
+  /// The id of the session in which he said it, and its row in the log there, where that is not told beside it.
   #[serde(rename = "in", default)]
   pub session: String,
+  #[serde(default)] pub row: i64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

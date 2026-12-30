@@ -618,7 +618,7 @@ impl Painter {
     self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves))
   }
 
-  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye away from what is read. Elsewhere
+  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye from what is read. Elsewhere
   /// a faint swell rolls over the page.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
@@ -817,7 +817,7 @@ impl<'a> Frame<'_, 'a> {
     if tail {
       lines.reverse();
     }
-    let hidden = |from| lines.iter().skip(from).filter(|line| line.iter().any(|cell| !blank(cell) && cell.style.marks & ASIDE == 0)).count();
+    let hidden = |from| lines.iter().skip(from).filter(|row| row.iter().any(|cell| !blank(cell) && cell.style.marks & ASIDE == 0)).count();
     if above == 0 && hidden(most) == 0 {
       lines.truncate(most);
     } else {
@@ -837,7 +837,7 @@ impl<'a> Frame<'_, 'a> {
 
   fn text(&mut self, node: Tree<'a>, opts: Tree<'a>, wide: usize) -> Rows<'a> {
     let (mut lead, mut right, mut body) = (self.cells(opts.get("lead")), self.cells(opts.get("right")), self.cells(node.at(2)));
-    let small = |cell: &Cell| char::from_u32(cell.glyph).filter(|_| !blank(cell)).and_then(|sign| sign.to_lowercase().next()).unwrap_or(' ');
+    let small = |cell: &Cell| char::from_u32(cell.glyph).filter(|_| !blank(cell)).and_then(|one| one.to_lowercase().next()).unwrap_or(' ');
     for cells in [&mut lead, &mut body, &mut right].into_iter().filter(|_| !self.seek.is_empty()) {
       let mark = self.painter.look("mark");
       for at in 0..cells.len() {

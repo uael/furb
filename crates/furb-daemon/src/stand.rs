@@ -266,7 +266,7 @@ impl Stand {
   }
 
   fn speaks(&mut self, who: String, text: &str, at: f64) {
-    self.said = Some(Spoken { who, text: line(text, 200), at, session: String::new() });
+    self.said = Some(Spoken { who, text: line(text, 200), at, session: String::new(), row: 0 });
   }
 
   fn stops(&mut self, call: &Entry) {

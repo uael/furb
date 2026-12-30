@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Where he writes. It tells furb each change, and takes what furb makes of it.
+/// It tells furb each change, and takes what furb makes of it.
 struct Field: NSViewRepresentable {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
@@ -114,7 +114,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
 enum Board {
   static var copied = NSPasteboard.general, dragged = NSPasteboard(name: .drag)
   private static let only: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
-  /// A picture, but no words that hold one too, such as cells of a table. A browser adds its address.
+  /// A picture, but no words that hold one.
   private static func pictures(_ board: NSPasteboard) -> Bool { board.canReadObject(forClasses: [NSImage.self]) && board.string(forType: .string).map { $0.hasPrefix("http") && !$0.contains(/\s/) } != false }
   static func holds(_ board: NSPasteboard) -> Bool { board.canReadObject(forClasses: [NSURL.self], options: only) || pictures(board) }
   static func files(_ board: NSPasteboard) -> [String]? {

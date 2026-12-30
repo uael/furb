@@ -1,4 +1,4 @@
-//! link: the daemon and the programs beside a window. One thread joins it, reads it and joins again, another writes, so no daemon that hangs
+//! link: the daemon and the programs beside a window. One thread joins, reads and joins again, another writes, so no daemon that hangs
 //! holds a key. A program has two of its own.
 use super::Events;
 use crate::{Fault, Result, face::SECRET};

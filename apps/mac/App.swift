@@ -11,7 +11,6 @@ import SwiftUI
       .defaultSize(width: 1180, height: 840).windowToolbarStyle(.unified).commands { Menus(letters: $letters) }
   }
 }
-/// A window and its session. Two can show the same one.
 struct Stood: Codable, Hashable { var id = UUID(), session = UserDefaults.standard.string(forKey: "last") ?? "", place: String? }
 struct Opened: View {
   @Binding var stood: Stood
@@ -31,7 +30,7 @@ struct Opened: View {
     if let place = those.first?[1] ?? stood.place { stood.place = nil; DispatchQueue.main.async { page.window?.setFrame(from: place) } }
   }
   private func opens() {
-    // One whose session is gone opens as the last one in which somebody spoke.
+    // One whose session is gone opens the last in which somebody spoke.
     let session = page.ended != nil && page.head.id.isEmpty ? "" : stood.session, one = Furb.early.removeValue(forKey: session) ?? Furb(session)
     Furb.early.values.forEach { $0.ends() }; Furb.early = [:]; page.ended = nil
     furb = one
@@ -42,10 +41,9 @@ struct Opened: View {
     one.heard = { [page] act in page.hears(act); if case .form = act { Stays.renews(page) } }
   }
 }
-/// What holds for all windows.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
   private static var told: Set<String> = []
-  /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
+  /// Each call that he does not see has a notice until it is over.
   static func calls() {
     let all = Page.all.allObjects.flatMap(\.calls), asks = Set(all.map(\.id).filter { !$0.hasPrefix("over ") }).count, center = UNUserNotificationCenter.current()
     NSApp.dockTile.badgeLabel = asks > 0 ? "\(asks)" : nil
@@ -67,7 +65,6 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   static var looks: Bool { NSApp.isActive }
   #endif
   nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent note: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
-  /// A press on a notice brings its session. One on an answer gives it.
   nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive answer: UNNotificationResponse) async {
     let note = answer.notification.request.content, does = answer.actionIdentifier, words = (answer as? UNTextInputNotificationResponse)?.userText
     await MainActor.run { Stays.takes(does, words, of: note.categoryIdentifier, in: note.threadIdentifier) }
@@ -81,7 +78,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     let page = Page.all.allObjects.first { $0.head.id == id } ?? Page.front
     page?.window?.makeKeyAndOrderFront(nil); if page?.head.id != id { page?.says("click", "near \(id)") }
   }
-  /// A newer app stands in this one's place, which begins with the last window.
+  /// A newer app stands in this one's place.
   private static let file = number(), took = NSHashTable<Page>.weakObjects()
   private static func number() -> Int? { (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath!))?[.systemFileNumber] as? Int }
   static func renews(_ page: Page) {
@@ -99,7 +96,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     guard let page = Page.front, event.window === page.window else { return event }
     if event.type == .otherMouseUp { guard let way = [3: "back", 4: "ahead"][event.buttonNumber] else { return event }; page.says("click", way); return nil }
     let holds = event.window?.firstResponder, reads = holds is Paper || holds is NSWindow
-    // A press in the list of the sessions chooses one, and what he types next is for it.
+    // What he types behind a press in the list is for that session.
     if event.type == .leftMouseDown { DispatchQueue.main.async { if event.window?.firstResponder is NSTableView { page.takesKeys?() } }; return event }
     if page.holdsKeys, event.modifierFlags.isDisjoint(with: .command) { held.append(event); page.letsKeys = { let those = held; held = []; for one in those.reversed() { NSApp.postEvent(one, atStart: true) } }; return nil }
     if event.keyCode == 53, let pane = page.pane, reads { page.says("leaves", pane.id); return nil }

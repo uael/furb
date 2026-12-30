@@ -4569,6 +4569,20 @@ gone my draft
 see The red door
 key esc
 see my draft'''
+yesterday = '''client window 2 | ctrl+f lists what he wrote in this session, the newest first, and a press goes there, however far back. A letter finds in all that stands here
+open
+sent The red door
+$ furb run main "for n in range(400): say(f'row {n}')"
+sent A blue one
+see row 399
+gone The red door
+key ctrl+f
+see What you wrote here esc × A blue one
+press The red door
+see row 0
+key ctrl+f
+type 377
+see 1 of 1'''
 
 [goes-back]
 knows-before = '''engine model | After /clear he can still ask for what he said before, and the first answer has it'''

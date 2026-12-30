@@ -5,7 +5,7 @@ nonisolated final class Furb: @unchecked Sendable {
   private let program = Process(), into = Pipe(), from = Pipe(), wrong = Pipe(), says = DispatchQueue(label: "furb says")
   static var path: String { ProcessInfo.processInfo.environment["FURB"] ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".local/bin/furb").path }
 
-  /// By its session, one that begins before the window, which takes longer than its answer.
+  /// By session, each that begins before its window, which takes longer.
   @MainActor static var early: [String: Furb] = [:]
   private var came: [Act] = [], lock = NSLock()
   @MainActor var heard: ((Act) -> Void)? { didSet { gives() } }

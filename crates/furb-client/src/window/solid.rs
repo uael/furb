@@ -1,4 +1,4 @@
-//! solid: a mark of a few strokes as a round body in dots of braille. It turns once, then a light goes along its strokes, by the clock alone.
+//! solid: a mark of a few strokes as a round body in braille. It turns once, then a light goes along its strokes, by the clock alone.
 //! `logo()` in `crates/furb-client/widgets/widgets.py` gives its form and colors.
 use super::draw::mix;
 use crate::{face::{Cell, GAP}, tree::Tree};
@@ -7,7 +7,7 @@ use std::f64::consts::{PI, TAU};
 /// The seconds of the turn, and those in which the light goes once along all strokes.
 const TURN: f64 = 2.565;
 const ROUND: f64 = 3.6;
-/// How far the light falls, in halves of a cell: each pass spreads the one before, so it is strong at a stroke, and round and soft at its end.
+/// How far the light falls, in halves of a cell: each pass spreads the one before, so it is strong at a stroke, round and soft at its end.
 const FALLS: [(usize, f64); 3] = [(3, 0.1), (4, 0.3), (4, 0.2)];
 const EDGE: usize = 12;
 
@@ -36,7 +36,7 @@ type Dot = (f64, usize, f64, f64);
 
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a screen has few dots")]
 impl Solid {
-  /// The mark of `["s", {rows, ratio}, strokes, parts, since]`, with the balls of its form. A stroke: its part, half its width, where on the
+  /// Mark of `["s", {rows, ratio}, strokes, parts, since]`, with the balls of its form. A stroke: its part, half its width, where on the
   /// way of the light it begins and ends, and its places between -1 and 1.
   pub(super) fn shown(had: Option<Self>, node: Tree<'_>, color: impl Fn(&str) -> u32) -> Self {
     let form = format!("{:?}", node.list().get(1..3));
@@ -105,7 +105,7 @@ impl Solid {
       let Some([dark, bright, hot]) = self.parts.get(part).filter(|_| signs > 0) else { return (GAP, 0) };
       let far = ((way - (at - TURN) / ROUND + 0.62).rem_euclid(1.0) - 0.5) * if part == 0 { 1.9 } else { 1.0 }; // the ring is longer than the letter
       let near = comes * if far > 0.0 { (-0.5 * (far / 0.07).powi(2)).exp() } else { 1.0 / (far * 12.0).cosh() };
-      let (rest, more) = if part == 0 { (0.05, 0.7) } else { (0.35, 0.5) }; // the letter shines by itself, and the ring under the light alone
+      let (rest, more) = if part == 0 { (0.05, 0.7) } else { (0.35, 0.5) }; // the letter shines by itself, the ring under the light alone
       let rests = mix(*dark, *bright, light * (0.2 + 1.28 * turns).min(1.0), 24.0);
       for (low, half) in [0x1B, 0xE4].into_iter().enumerate() {
         if let Some(spot) = falls.get_mut((nth / self.wide * 2 + low + EDGE) * across + nth % self.wide + EDGE) {

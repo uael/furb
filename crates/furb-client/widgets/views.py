@@ -153,6 +153,13 @@ class History(Sheet):
     if made or all_ is None or not words_ or self.sought != self.began: return made
     self.sought = ""
     return self.found()
+class Turns(Sheet):
+  title, empty, over, hint = "What you wrote here", "You haven't written here yet", True, "Find in this session"
+  def rows(self): return [item(str(p["row"]), (said := " ".join(p["text"].split()))[:300], (clock(p["at"]), "dim"), [("enter", "go there", lambda row=p["row"]: jumps(row))], said=said) for p in given("sent", 20, most=500) or [] if p["in"] == view.id and p.get("row")]
+  def type(self, *said): seeks(); one("Search").type(*said)
+def opens_sent(name, **more):
+  seen.pop(json.dumps(["sent", view.id, {"most": 500}]), None)  # lacks what he sent since
+  show_view(name, **more)
 def brings(said):
   """Put what he sent into the input. esc brings his draft back."""
   keys.on = ""
@@ -163,13 +170,12 @@ def brings(said):
 @command
 def history_(words_=""):
   """Search what you sent in this project, and use it again."""
-  show_view("History", sought=words_)
+  opens_sent("History", sought=words_)
 @key("ctrl+r")
 def _():
   """It begins with what he wrote, when something that he sent holds that."""
   said = " ".join((draft.held if draft.back else draft.text).split())
-  seen.pop(json.dumps(["sent", view.id, {"most": 500}]), None)  # the list of before lacks what he sent since
-  show_view("History", sought=said, began=said)
+  opens_sent("History", sought=said, began=said)
 
 
 def model_now(named=None):

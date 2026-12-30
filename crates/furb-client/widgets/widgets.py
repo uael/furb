@@ -107,7 +107,7 @@ def strokes():
   go = lambda angle: complex(math.cos(angle), math.sin(angle))
   half = [stem * n / 8 for n in range(1, 8)] + [wave + (stem - wave) * go(n * -2.31 / 32) for n in range(33)]
   ring = [(0, 15, 0.46, 1, [wave / 0.54 * go(n * way * math.pi / 80) for n in range(81)]) for way in (1, -1)]
-  both = *ring, (1, 15, 0, 0.46, [*[-one for one in half[::-1]], 0, *half]), (1, 17, 0.23, 0.33, [(49.6j - 28.7) * n / 16 for n in range(17)])
+  both = *ring, (1, 15, 0, 0.46, [*[-n for n in half[::-1]], 0, *half]), (1, 17, 0.23, 0.33, [(49.6j - 28.7) * n / 16 for n in range(17)])
   return [[part, wide / 113, begins, ends, [[round(one.real / 113, 4), round(one.imag / 113, 4)] for one in spots]] for part, wide, begins, ends, spots in both]
 STROKES = strokes()
 def vivid(color):
