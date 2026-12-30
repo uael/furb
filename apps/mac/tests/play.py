@@ -9,7 +9,7 @@ APP, FURB, NAMES = pathlib.Path(words[0], "furb.app/Contents/MacOS/furb-macos").
 KEPT = tempfile.TemporaryDirectory()
 HOME = f"""mkdir $HOME/h $HOME/shop; cd $HOME/shop
 printf 'model = "scripted/echo"\nkits.scripted.from = "{ROOT}/check/scripted"\n' > $HOME/h/furb.toml
-printf '#!/bin/sh\nexport FURB_ROOT={ROOT} FURB_HOME=%s/h FURB_INTERPRETER=%s/.cache/furb/interpreter; exec {FURB} "$@"\n' $HOME $HOME > $HOME/furb; chmod +x $HOME/furb
+echo > $HOME/open; printf '#!/bin/sh\nexport PATH=%s:$PATH FURB_ROOT={ROOT} FURB_HOME=%s/h FURB_INTERPRETER=%s/.cache/furb/interpreter; exec {FURB} "$@"\n' $HOME $HOME $HOME > $HOME/furb; chmod +x $HOME/furb $HOME/open  # no try opens a program of this Mac
 (for one in one two empty long wide tall; do $HOME/furb begin $one; done; for one in long wide tall; do $HOME/furb run $one "for n in range(1, 91): say(f'row {{n}} ' + 'of a long talk ' * 20)" & done; wait) > /dev/null && echo $HOME && cat"""
 
 red, lines = [], {}
@@ -66,18 +66,18 @@ later("with no furb it says which one is not there", "one", "until /nowhere/furb
 late = pathlib.Path(KEPT.name, "late"); late.write_text(f"""#!/bin/sh
 {home}/furb "$@" | awk '{{ print }} /^."form/ && n++ {{ print "{{\\"act\\":{{\\"parts\\":{{\\"head\\":{{\\"away\\":1}},\\"talk\\":{{}}}}}}}}"; fflush(); system("sleep 3") }} {{ fflush() }}'"""); late.chmod(0o755)
 later("a newer furb keeps what he reads and what he writes", "long", "type half a word", "wheel 2500", "until To the end", "wait 1", "press key f7", "watch", "until half a word", "press orders /config", "until Motion", "press key esc", wants=["half a word"], holds=lambda told: None if re.search("moved [0-2] points", told) else re.findall("moved.*", told), furb=late)
-for bars, at in ("WhenScrolling", "long"), ("Always", "tall"): later(f"a new size keeps the line that he reads, with bars {bars}", at, "wheel 3000", "until To the end", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
+for bars, at in ("WhenScrolling", "long"), ("Always", "tall"): later(f"a new size keeps the line that he reads, with bars {bars}", at, "wheel 3000", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
 later("he comes back to where he read, and it stands still", "wide", "size 1100 640", "press key ctrl+end", "wait 0.5", "wheel 2000", "wait 0.5", "tells", "click empty", "until What should we", "size 1100 800", "press back", "until row 74", "tells", "wait 1", holds=keeps)
 later("his lines are as wide as they are read best", "wide", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
-later("he goes up a line while words come, and stays", "tall", "press key ctrl+y", "key cmd+a", 'type say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")', "key enter", "until more 2", "wait 1", "wheel 60", "wait 0.2", "tells", "until more 6", "tells", "press key ctrl+y", holds=keeps)
-later("he turns a page up, and a press leads back", "tall", "press key ctrl+y", "key cmd+a", 'type for n in range(60): await bash("sleep 1"); say(f"word{n}")', "key enter", "until word3", "key pageup", "until New below", "click New below", "gone New below", lacks=["To the end"])
+later("he goes up a line while words come, and a press leads to what is new", "tall", "type ```", "key shift+enter", 'type say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")', "key shift+enter", "type ```", "key enter", 'until more 2" @', "wait 1", "wheel 300", "wait 0.2", "tells", "until New below", "tells", "click New below", "gone New below", "key pageup", "until To the end", holds=lambda told: keeps(told.rpartition("does tells")[0]))
+later("a long answer rests at its first line, and a press leads to what it asks", "tall", "key cmd+a", "puts " + "word. " * 900 + "Ship it?", "key enter", "until more lines, Ship it?", "tells", "press key ctrl+end", "gone more lines", holds=lambda told: not 90 < stands(told, "word", 1)[0][1] < 180)
 with concurrent.futures.ThreadPoolExecutor() as pool: [*pool.map(lambda line: [one() for one in line], lines.values())]
 # A question stands in the window of each session, so it comes last.
 plays("a long question scrolls beside its answers, and the answer that a key marks comes into sight", "empty", "size 1100 640", "until What should we", "press key ctrl+y", 'type await choose("Which way? " + "word " * 900, {n: [w, "why " * 90, "row" + chr(10) * 60] for n, w in (("old", 60), ("new", 50), ("both", 40), ("none", 30))})', "key enter", "until Which way? word", "press key ctrl+y", "wait 1", "tells", "turn -9000 Which way? word", "wait 0.5", "tells", *["key down"] * 3, "wait 0.5", holds=reads_card)
 (kit := pathlib.Path(home, "kit")).mkdir(); (kit / "kit.toml").write_text('title = "Kit"')
 (kit / "window.py").write_text('@draws("frame")\ndef _(below): return {"page": ["bar", "input"], "beside": ["context"], "bar": ["used", "", "model"], "goes": ["model"]}')
 with open(f"{home}/h/furb.toml", "a") as f: f.write(f'kits.kit.from = "{kit}"')
-plays("one kit moves what stands where, and says what goes first", "one", 'until "scripted/echo" @6', "key cmd+a", "type /model scripted/" + "long" * 30, "key enter", 'gone "scripted/echo"', "wait 1", wants=['"3%"'], lacks=['AXButton "scripted/'], holds=lambda told: stands(told, "3%")[0][0] > 400)
+plays("one kit moves what stands where, and says what goes first", "one", "size 660 640", 'until "scripted/echo" @4', "key cmd+a", "type /model scripted/" + "long" * 30, "key enter", 'gone "scripted/echo"', "wait 1", wants=['"3%"'], lacks=['AXButton "scripted/'], holds=lambda told: stands(told, "3%")[0][0] > 400)
 door.stdin.close(); door.wait()
 print(*red, sep="\n")
 sys.exit(bool(red))

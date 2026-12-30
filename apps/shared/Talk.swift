@@ -20,12 +20,11 @@ private struct BlockOf: View {
     VStack(alignment: .leading, spacing: letters.words * 1.1) {
       ForEach(keys, id: \.self) { key in
         if let box = page.rows[key] {
-          RowOf(box: box).environment(\.letters, seeks(key)).background { Ground(key: key) }.overlay(alignment: .top) { if key == page.talk.new { Parting(line: Line(how: How(), pieces: [Piece("New", "bold accent")])).frame(height: 0).offset(y: letters.words * -0.55) } }.id(key)
+          RowOf(box: box).background { Ground(key: key) }.overlay(alignment: .top) { if key == page.talk.new { Parting(line: Line(how: How(), pieces: [Piece("New", "bold accent")])).frame(height: 0).offset(y: letters.words * -0.55) } }.id(key)
         }
       }
     }
   }
-  private func seeks(_ key: String) -> Letters { var one = letters; one.seeks = page.talk.seeks; one.hit = page.talk.hit == key ? page.talk.nth : nil; return one }
 }
 private struct RowOf: View {
   let box: Box<Node?>
@@ -76,25 +75,25 @@ struct Ask: View {
       VStack(alignment: .leading, spacing: 14) {
         if let asks = card.asks { Long(least: high / 3) { Tree(node: asks).environment(\.letters, Letters(words: letters.words + 1.5, code: letters.code)) } }
         if !card.final.isEmpty { Label(card.final, systemImage: "exclamationmark.triangle").foregroundStyle(Color(Ink.warn)).font(.system(size: letters.words - 1)) }
-        if !card.answers.isEmpty { let rows = VStack(spacing: 8) { each(card.answers) { row($0, $1) } }; ViewThatFits(in: .vertical) { rows; ScrollViewReader { to in Long { rows }.onChange(of: card.lit) { to.scrollTo($1) } } }.layoutPriority(1) }
+        if !card.answers.isEmpty { let rows = { most in VStack(spacing: 8) { each(card.answers) { row($0, $1, most) } } }; ViewThatFits(in: .vertical) { rows(nil); rows(2); ScrollViewReader { to in Long { rows(2) }.onChange(of: card.lit, initial: true) { _, at in Task { to.scrollTo(at) } } } }.layoutPriority(1) }
       }
     }
   }
-  private func row(_ n: Int, _ answer: Card.Answer) -> some View {
+  private func row(_ n: Int, _ answer: Card.Answer, _ most: Int?) -> some View {
     // A finger that scrolls or reads could answer: a phone marks a weighed one first, and a button below sends it. With no weights the answer is the button.
     let on = card.many ? card.marked.contains(n) : card.lit == n && (card.gave || !phone || card.submits), plain = phone && !card.submits && !on, form = card.many ? "square" : "circle", sign = on ? "checkmark.\(form).fill" : form
     return Button { if !phone || card.many || !on { page.answers(n) } } label: {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
         if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).font(.system(size: letters.words + 2)) }
         VStack(alignment: .leading, spacing: 5) {
-          HStack(alignment: .firstTextBaseline) { Text(["yes", "no"].contains(answer.name) ? answer.name.capital : answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.accent : .primary); Spacer(); Text(answer.weighs).foregroundStyle(.tertiary).monospacedDigit().help("Its weight, of 100") }
+          HStack(alignment: .firstTextBaseline) { Text(answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.accent : .primary); Spacer(); Text(answer.weighs).foregroundStyle(.secondary).monospacedDigit() }
           if on, let whole = answer.whole { Tree(node: whole).environment(\.letters, Letters(words: letters.words - 1, code: letters.code)).allowsHitTesting(!card.many) }
-          else if !answer.says.blank { Text(letters.text(answer.says.close, size: letters.words - 1, ink: .dim)).lineLimit(on ? nil : 2).fixedSize(horizontal: false, vertical: true) }
+          else if !answer.says.blank { Text(letters.text(answer.says.close, size: letters.words - 1, ink: .dim)).lineLimit(on ? nil : most).fixedSize(horizontal: false, vertical: true) }
           if on, let shows = answer.shows { Long(least: high / 3) { Tree(node: shows) } }
         }.font(.system(size: letters.words)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
       }.padding(12).contentShape(.rect)
     }.buttonStyle(.plain).accessibilityValue(on ? "chosen \(answer.says.text)" : "")
-      .background(on ? Color.accent.opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
+      .background(on ? Color.accent.opacity(0.1) : .wash, in: .rect(cornerRadius: 12)).modifier(Lights(round: 12))
       .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.accent : .clear, lineWidth: 1.5) }
   }
 }
@@ -110,7 +109,7 @@ struct Ask: View {
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
   /// What furb heard last, for how many rows it was asked for older ones, and in each session where each row ended that was the last in his sight: the page can get lower while he leaves it, and furb leads back to the row that it heard before that.
   private var said = "", asked = 0, stood: [String: CGFloat] = [:]
-  private var newest: [String: [String]] = [:]  // the rows as he read the end, in each session
+  private var past: Set<String> = []  // words over which he went on
   private unowned let page: Page
   init(_ page: Page) { self.page = page }
   private var view: Scrolls? { ground?.enclosingScrollView }
@@ -145,12 +144,21 @@ struct Ask: View {
   }
   @discardableResult private func places(_ view: Scrolls) -> Bool {
     own = true; defer { own = false }
+    if follows { stops(view) }
     if follows { view.moves(0, short(view)) } else if let led {
       if led.how == "hit", let shows = page.shows { return shows() }
       guard let at = row(led.key) else { return false }
-      view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - 24)
+      view.moves(0, led.how == "end" ? at.maxY - (stood["\(page.head.id) \(led.key)"].map { view.sight.minY + $0 } ?? view.sight.maxY) : at.minY - view.sight.minY - (led.how == "said" ? 60 : 24))
     } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
     return true
+  }
+  /// New words that do not fit stop at their first line, under what he asked where that stands close above them.
+  private func stops(_ view: Scrolls) {
+    for says in page.talk.says where !past.contains(says) {
+      guard let at = row(says) else { continue }
+      let asked = page.talk.asked.last { row($0[0]).map { (0..<view.sight.height / 4).contains(at.minY - $0.minY) } == true }?[0]
+      if at.maxY - (asked.flatMap(row)?.minY ?? at.minY - 36) + 24 > view.sight.height { follows = false; led = Goes(key: asked ?? says, how: asked == nil ? "said" : "top"); return }
+    }
   }
   /// In a new size the system moves the page too, and when that is a new height of the talk up to one of its ends. Who goes down to the last lines wants to stay there, and who goes up a little to leave them.
   @objc private func moved() {
@@ -158,6 +166,7 @@ struct Ask: View {
     let down = y > was, short = short(view), now = sizes(view)
     if now[0] == sized[0] ? now[1] != sized.last : short < 1 || y < 1 { return leads() }
     led = nil; follows = short < (down ? 40 : 1)
+    if down, follows { past = Set(page.talk.says) }
     stands(view); rests(8)
   }
   private func row(_ key: String) -> CGRect? { rows.object(forKey: key as NSString).flatMap { $0.enclosingScrollView === view ? $0.convert($0.bounds, to: view?.inner) : nil } }
@@ -175,14 +184,12 @@ struct Ask: View {
       if lines.isEmpty || lines.contains(where: { $0.paper?.window == nil }) { stands(view) }
       // The last row in his sight. At its end furb hears each one that comes.
       guard ground?.of == page.head.id, let last = page.talk.rows.last(where: { row($0).map { $0.minY < view.sight.maxY - 8 } == true }) else { return }
-      // A new row can stand above the last one, as what a program says that goes on. Older ones come before all that he saw.
       let id = page.head.id, rows = page.talk.rows
-      if follows || short(view) < 1 { newest[id] = rows; page.below = nil } else {
-        let had = Set(newest[id] ?? rows)
-        page.below = rows.drop { !had.contains($0) }.contains { !had.contains($0) }
-      }
+      page.below = follows || short(view) < 1 ? nil : rows.drop { $0 != last }.dropFirst().contains(where: page.talk.says.contains)
+      page.left = last == rows.last ? short(view) : 0
+      page.above = page.talk.asked.last { row($0[0]).map { $0.minY < view.sight.maxY } == true }.flatMap { row($0[0])!.maxY < view.sight.minY ? $0 : nil }
       stood["\(id) \(last)"] = row(last)!.maxY - view.sight.minY
-      if said != "\(follows) \(last)" { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last) }
+      if said != "\(follows) \(last)" || page.talk.unread { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last, last) }
     }
   }
   private func sizes(_ view: Scrolls) -> [CGSize] { [view.whole, view.sight.size] }

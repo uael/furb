@@ -18,7 +18,7 @@ struct Opened: View {
   @State private var page = Page()
   @State private var furb: Furb?
   var body: some View {
-    SessionWindow().environment(page).background { Fronts(page: page) }.environment(\.openURL, OpenURLAction { to in if let name = to.press { page.says("click", name); return .handled }; return .systemAction })
+    SessionWindow().environment(page).background { Fronts(page: page) }.environment(\.openURL, OpenURLAction { to in if let name = to.press { page.presses(name); return .handled }; return .systemAction })
       .onAppear { if furb == nil { opens(); returns() } }
       .onDisappear { furb?.ends(); furb = nil; page.calls = []; page.window = nil }
   }
@@ -71,12 +71,12 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   }
   static func takes(_ does: String, _ words: String?, of call: String, in id: String) {
     guard does != UNNotificationDefaultActionIdentifier, let page = Page.all.allObjects.first(where: { $0.calls.contains { $0.id == call } }) else { return shows(id) }
-    page.says("click", words.map { "\(does) \(String(decoding: try! JSONEncoder().encode($0), as: UTF8.self))" } ?? does)
+    page.presses(words.map { "\(does) \(String(decoding: try! JSONEncoder().encode($0), as: UTF8.self))" } ?? does)
   }
   static func shows(_ id: String) {
     NSApp.activate()
     let page = Page.all.allObjects.first { $0.head.id == id } ?? Page.front
-    page?.window?.makeKeyAndOrderFront(nil); if page?.head.id != id { page?.says("click", "near \(id)") }
+    page?.window?.makeKeyAndOrderFront(nil); if page?.head.id != id { page?.presses("near \(id)") }
   }
   /// A newer app stands in this one's place.
   private static let file = number(), took = NSHashTable<Page>.weakObjects()
@@ -94,7 +94,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   private static var held: [NSEvent] = []
   static func leads(_ event: NSEvent) -> NSEvent? {
     guard let page = Page.front, event.window === page.window else { return event }
-    if event.type == .otherMouseUp { guard let way = [3: "back", 4: "ahead"][event.buttonNumber] else { return event }; page.says("click", way); return nil }
+    if event.type == .otherMouseUp { guard let way = [3: "back", 4: "ahead"][event.buttonNumber] else { return event }; page.presses(way); return nil }
     let holds = event.window?.firstResponder, reads = holds is Paper || holds is NSWindow
     // What he types behind a press in the list is for that session.
     if event.type == .leftMouseDown { DispatchQueue.main.async { if event.window?.firstResponder is NSTableView { page.takesKeys?() } }; return event }
@@ -148,7 +148,7 @@ struct Menus: Commands {
     CommandMenu("Session") {
       says("Go to…", "key", "ctrl+p", "k"); says("Back", "click", "back", "["); says("Forward", "click", "ahead", "]"); Divider()
       says("Change Model…", "click", "view model", "m", [.command, .shift]); says("Think More or Less", "key", "f3", "e", [.command, .shift]); Divider()
-      order("Rename…", "/rename"); order("Pause", "/pause"); order("Shorten Its Context", "/compact"); says("Write Python", "key", "ctrl+y"); Divider()
+      does("Rename…", nil) { $0.presses("renames \($0.head.id)") }; order("Pause", "/pause"); order("Shorten Its Context", "/compact"); says("Write Python", "key", "ctrl+y"); Divider()
       order("Stop", "/stop", ".")
     }
   }

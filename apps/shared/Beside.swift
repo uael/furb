@@ -8,7 +8,7 @@ struct Aside: View {
       VStack(alignment: .leading, spacing: 22) {
         ForEach(page.frame["beside"] ?? [], id: \.self) { part in
           if part == "work", let work = page.beside.work { Tree(node: work) }
-          if part == "accounts", !page.accounts.isEmpty { Button { page.says("click", "orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(page.accounts, id: \.self, content: left) }.contentShape(.rect) }.buttonStyle(.plain) }
+          if part == "accounts", !page.accounts.isEmpty { Button { page.presses("orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(page.accounts, id: \.self, content: left) }.contentShape(.rect) }.buttonStyle(.plain) }
           if part == "context", page.beside.used > 0 { context }
         }
       }.environment(\.letters, phone ? letters : Letters(words: 13, code: 11.5)).font(.system(size: phone ? letters.words - 1 : 12)).padding(phone ? 20 : 16).frame(maxWidth: .infinity, alignment: .leading)
@@ -20,7 +20,7 @@ struct Aside: View {
       HStack { Text("Context").fontWeight(.semibold); Spacer(); Text(beside.says).foregroundStyle(.secondary).monospacedDigit() }
       GeometryReader { room in HStack(spacing: 1) { each(beside.kinds) { Rectangle().fill(Color(look: $1.look)).frame(width: max(1, room.size.width * $1.size / of)) }; Rectangle().fill(Color.primary.opacity(0.08)) } }.frame(height: 8).clipShape(.capsule)
       if let rows = beside.rows { Tree(node: rows).environment(\.plated, true) }
-      Button("Read all of it") { page.says("click", "orders /context") }.controlSize(.small)
+      Button("Read all of it") { page.presses("orders /context") }.controlSize(.small)
     }
   }
   private func left(_ account: Account) -> some View {

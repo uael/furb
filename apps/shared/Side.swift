@@ -9,7 +9,7 @@ struct Projects<Row: View>: View {
   var body: some View {
     ForEach(page.projects) { project in
       let those = project.rows.compactMap { at in page.sessions[at.id].flatMap { sought.isEmpty || "\($0.it.name) \($0.it.says)".localizedStandardContains(sought) ? SessionRow(id: at.id, box: $0, deep: at.deep, now: now) : nil } }
-      if !those.isEmpty { Section(isExpanded: Binding(get: { !project.shut || !sought.isEmpty }, set: { _ in page.says("click", "project \(project.id)") })) { ForEach(those) { row($0) } } header: { Text(project.name).help(project.folder) } }
+      if !those.isEmpty { Section(isExpanded: Binding(get: { !project.shut || !sought.isEmpty }, set: { _ in page.presses("project \(project.id)") })) { ForEach(those) { row($0) } } header: { Text(project.name).help(project.folder) } }
     }
   }
 }

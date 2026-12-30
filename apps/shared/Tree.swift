@@ -19,7 +19,7 @@ struct Tree: View {
     case .picture(let sha, let name, let on, let size): Shot(sha: sha, name: name, on: on, size: size)
     }
   }
-  private func all(_ nodes: [Node]) -> some View { each(nodes) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])).padding(.top, $0 > 0 && $1.heads ? letters.words * 0.6 : 0) } }
+  private func all(_ nodes: [Node]) -> some View { each(nodes) { Tree(node: $1).padding(.top, $0 > 0 && $1.heads ? letters.words * 0.6 : 0) } }
 }
 
 struct Row: View {
@@ -32,7 +32,7 @@ struct Row: View {
         if sign.icon == "folded" || sign.icon == "open" { Image(systemName: "chevron.right").font(.system(size: size * 0.75, weight: .semibold)).rotationEffect(.degrees(sign.icon == "open" ? 90 : 0)).foregroundStyle(over ? .secondary : .tertiary).frame(width: size + 2).accessibilityLabel(sign.icon!) }
         else { Sign(piece: sign).font(.system(size: size)).frame(width: size + 2) }
       }
-      Text(letters.text(line.pieces.trimmed, size: size, seeks: true)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
+      Text(letters.text(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? phone ? 2 : 1 : nil).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
       Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
     }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).pad(-6, -3) } }
       .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
@@ -63,9 +63,9 @@ struct Facts: View {
     each(pieces.groups) { _, group in
       let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
       let all = HStack(spacing: 4) { ForEach(group.signs, id: \.self) { Sign(piece: $0) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1)
-      if on == "key esc" { Button("Close", systemImage: "xmark") { page.says("click", on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
+      if on == "key esc" { Button("Close", systemImage: "xmark") { page.presses(on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
       else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
-      else { Button { page.says("click", on) } label: { all.contentShape(.rect) }.small(4, 12) }
+      else { Button { page.presses(on) } label: { all.contentShape(.rect) }.small(4, 12) }
     }
   }
   private func told(_ on: String) -> String { on.hasPrefix("tell when ") ? Double(on.dropFirst(10)).map { Date(timeIntervalSince1970: $0).formatted(date: .complete, time: .shortened) } ?? "" : "" }
@@ -130,24 +130,18 @@ struct Code: View {
   @State private var open: Set<Int> = []
   @State private var wide: CGFloat = 0
   private var most: CGFloat { phone ? 190 : min(340, wide * 0.45) }
-  private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: min(letters.words, 20) - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
+  private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: min(letters.words, 20) - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false).padding(.leading, lines[n].how.right.blank ? 0 : 8) }
   private var copy: Bool { phone && fence }  // no pointer comes over it on a phone, so the button always stands there
-  private var free: some View {
-    VStack(spacing: 0) {
-      each(lines) { n, line in
-        HStack(spacing: 0) {
-          Rectangle()
-          if !line.how.right.blank { LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18); came(n).hidden() }
-        }.frame(height: letters.high)
-      }
-      Rectangle()
-    }
+  /// A long line fades out at the edge, or in front of what came of it.
+  private func free(_ gives: Bool) -> some View {
+    let fades = HStack(spacing: 0) { Rectangle(); LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18) }
+    return VStack(spacing: 0) { each(gives ? lines : []) { n, _ in HStack(spacing: 0) { fades; came(n).hidden() }.frame(height: letters.high) }; fades }
   }
   /// What came of each line, over the end of that line alone.
   private var beside: some View {
     VStack(alignment: .trailing, spacing: 0) {
       each(lines) { n, line in
-        came(n).padding(.leading, line.how.right.blank ? 0 : 8).frame(height: letters.high)
+        came(n).frame(height: letters.high)
           .opacity(over && n == 0 ? 0 : 1).contentShape(.rect).modifier(Pressed(name: line.how.on))
       }
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
@@ -158,19 +152,19 @@ struct Code: View {
       each(lines) { n, line in
         HStack(alignment: .firstTextBaseline, spacing: 0) {
           if let gutter { Text(AttributedString(gutter.rows[n].sign)).frame(width: gutter.wide, alignment: .leading) }
-          Text(letters.text(line.pieces, code: true, seeks: true)).lineLimit(open.contains(n) ? nil : 1).lineSpacing(3).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-          if !line.how.right.blank { came(n).padding(.leading, 8).contentShape(.rect).modifier(Pressed(name: line.how.on)) }
+          Text(letters.text(line.pieces, code: true)).lineLimit(open.contains(n) ? nil : 1).lineSpacing(3).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+          if !line.how.right.blank { came(n).contentShape(.rect).modifier(Pressed(name: line.how.on)) }
         }.frame(minHeight: letters.high).background(Color(Gutter.ground(line.how.fill) ?? .clear)).contentShape(.rect).onTapGesture { open.formSymmetricDifference([n]) }
       }
     }
   }
   var body: some View {
-    let bare = wraps && !fence, whole = wraps || copy || phone && letters.hit != nil, gives = !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: whole, pad: bare ? 6 : 0)
+    let bare = wraps && !fence, whole = wraps || copy || phone && lines.contains { $0.pieces.contains { $0.looks.contains("hit") } }, gives = !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: whole, pad: bare ? 6 : 0)
     if bare { Words(words: words, gutter: gutter) } else {
       Group {
         if whole { Words(words: words, gutter: gutter) } else if phone { rows(gutter) } else {
-          ScrollView(.horizontal) { Words(words: words, hugs: true, gutter: gutter) }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal).contentMargins(.trailing, min(facts, most), for: .scrollContent).frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
-            .mask { if gives { free } else { Rectangle() } }.overlay(alignment: .topTrailing) { if gives { beside } }
+          ScrollView(.horizontal) { Words(words: words, hugs: true, gutter: gutter) }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal).contentMargins(.trailing, min(facts, most) + 18, for: .scrollContent).frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
+            .mask { free(gives) }.overlay(alignment: .topTrailing) { if gives { beside } }
         }
       }.padding(.trailing, copy && gutter == nil ? 24 : 0).padding(.horizontal, plated ? 0 : 14)
         .background(alignment: .top) { if !whole, !phone, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
@@ -262,10 +256,10 @@ struct Turns: View {
   @Environment(Page.self) private var page
   var body: some View {
     Group {
-      if let yes = item.on { Toggle(item.left.text, isOn: Binding(get: { yes }, set: { _ in page.says("click", "sheet \(item.name)") })).toggleStyle(.switch).controlSize(.mini) }
-      if !item.picks.isEmpty { Picker(item.left.text, selection: Binding(get: { item.picked }, set: { to in page.says("click", item.picks.first { $0.text == to }?.on ?? "") })) { ForEach(item.picks, id: \.text) { Text($0.text.capital) } } }
+      if let yes = item.on { Toggle(item.left.text, isOn: Binding(get: { yes }, set: { _ in page.presses("sheet \(item.name)") })).toggleStyle(.switch).controlSize(.mini) }
+      if !item.picks.isEmpty { Picker(item.left.text, selection: Binding(get: { item.picked }, set: { to in page.presses(item.picks.first { $0.text == to }?.on ?? "") })) { ForEach(item.picks, id: \.text) { Text($0.text.capital) } } }
     }.labelsHidden().fixedSize()
-    each(item.ways) { _, way in Button(way.text) { page.says("click", way.on) } }
+    each(item.ways) { _, way in Button(way.text) { page.presses(way.on) } }
   }
 }
 struct Shot: View {
@@ -289,8 +283,7 @@ struct Cells: View {
     Group { if needs > wide ?? .infinity { cards } else { grid } }.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
   }
   private func reads(_ n: Int, _ at: Int, card: Bool = false) -> AttributedString {
-    letters.past { Node.cells([Array(rows[..<n].joined()) + rows[n][..<at]]).count(letters.seeks) }
-      .text(rows[n][at].trimmed, bold: n == 0 || card && at == 0, ink: card && at > 0 ? .dim : .words, seeks: true)
+    letters.text(rows[n][at].trimmed, bold: n == 0 || card && at == 0, ink: card && at > 0 ? .dim : .words)
   }
   private var grid: some View {
     let short = rows[0].indices.allSatisfy { most($0) < 14 }
@@ -325,6 +318,12 @@ extension View {
   func reach(_ sides: CGFloat, _ ends: CGFloat) -> some View { pad(sides, ends).contentShape(.rect).pad(-sides, -ends) }
   /// A finger needs 44 points, so on a phone a sign or a word hears a press around it too.
   @ViewBuilder func small(_ sides: CGFloat, _ ends: CGFloat) -> some View { if phone { buttonStyle(Reaches(sides: sides, ends: ends)) } else { buttonStyle(.borderless) } }
+}
+/// Where he stands, and lighter under the pointer.
+struct Lights: ViewModifier {
+  var on = false, round: CGFloat = 8
+  @State private var over = false
+  func body(content: Content) -> some View { content.background(on ? Color.accent.opacity(0.18) : over ? .wash : .clear, in: .rect(cornerRadius: round)).onHover { over = $0 } }
 }
 struct Reaches: ButtonStyle {
   let sides, ends: CGFloat

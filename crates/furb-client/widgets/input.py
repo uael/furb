@@ -89,7 +89,7 @@ def takes_back(n=0):
 def dropped(said):
   """The paths of files that were dropped on the window or pasted, else none."""
   if "\n" in said.strip() or len(said) > 4000: return []
-  those = [re.sub(r"\\(.)", r"\1", each.strip("'\"").removeprefix("file://")) for each in re.findall(r"'[^']+'|\"[^\"]+\"|(?:\\.|\S)+", said)]
+  those = [re.sub(r"\\(.)", r"\1", one.strip("'\"").removeprefix("file://")) for one in re.findall(r"'[^']+'|\"[^\"]+\"|(?:\\.|\S)+", said)]
   return [each.rstrip("/") for each in those] if those and all(DROPS.match(each) for each in those) else []
 def lacks_it(got, path): return got is not None and path not in [each.rstrip("/") for each in got]
 def pastes(said):
@@ -257,7 +257,7 @@ def found(whole_=False):
   if whole_: return sign != "@" and as_path(low) != low or any(w[0].lower() == low and w[1][:11] != "session of " for w in those)  # of a name that two have he says which
   got = [w for w in {(w[0], w[1]): w for w in those}.values() if low in (w[0] + w[1] * of_rows).lower()]
   file_, at_ = lambda w: w[0].lower().rstrip("/").rpartition("/")[2], {}
-  got.sort(key=lambda w: (not file_(w).startswith(low), not w[0].lower().startswith(low), not re.search(rf"\b{re.escape(low)}", w[0].lower())))
+  got.sort(key=lambda w: (not file_(w).startswith(low), not w[0].lower().startswith(low), not re.search(rf"(?i)\b{re.escape(low)}", w[0])))
   if sign == "@" and low:  # of all with one name the one nearest to the root is the first
     for w in got: at_.setdefault(file_(w), len(at_))
     got.sort(key=lambda w: (at_[file_(w)], w[0].count("/")))
@@ -265,7 +265,7 @@ def found(whole_=False):
   if sign == "/" and not got and len(low) > 1 and not unsure() and not not_here(low): got = [w for w in those if apart(low, w[0].lower())] or [w for name in difflib.get_close_matches(low, [w[0] for w in those], 2) for w in those if w[0] == name]
   if named_so.word != (view.id, sign, at[1]) or named_so.open or me.now - named_so.since < 0.3 or hand.pick < 0 and named_so.seen and is_guess(*named_so.seen[0]): return got  # enter takes no guess, so what comes late and begins with his letters goes before it
   names_ = {tuple(w[:2]) for w in named_so.seen}
-  return [*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]  # what he sees stays under his finger, also when the list was read anew
+  return [*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]  # what he sees stays under his finger when a list is read anew
 def apart(low, name):
   rest_ = iter(name)
   return all(each in rest_ for each in low)

@@ -8,16 +8,18 @@ def _(name):
 press("field", tip="click to choose it")(lambda n: holder().field and holder().takes(int(n)))
 
 
-def asks_at(id, *what, **more): show_view("Sessions", at=id); one("Sessions").asks(*what, **more)
+def asks_at(those, *what, **more):
+  """Ask about these sessions. With no list open yet they stand there alone, and the question ends it."""
+  show_view("Sessions", at=those[0]["id"], alone=[s["id"] for s in those if keys.on != "Sessions"]); one("Sessions").asks(*what, **more)
 def renames(s):
-  asks_at(s["id"], f"A new name for {called(s)}", lambda said: said.strip() and send("name", s["id"], name=said.strip()), text=s.get("name", ""))
+  asks_at([s], f"A new name for {called(s)}", lambda new: new.strip() and send("name", s["id"], name=new.strip()), text=s.get("name", ""))
 def named_all(those): return called(those[0]) if len(those) == 1 else f"these {len(those)}"
 def removes(those):
-  asks_at(those[0]["id"], f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
+  asks_at(those, f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
 def archives(those):
   """Put sessions away. One at work asks once, since its work ends with it."""
   def goes(_=None): [send("end", s["id"]) for s in those]
-  if any(map(busy, those)): asks_at(those[0]["id"], f"Archive {named_all(those)}? Anything still running there stops", goes)
+  if any(map(busy, those)): asks_at(those, f"Archive {named_all(those)}? Anything still running there stops", goes)
   else: goes()
 def pins_(those):
   ids, pins = [s["id"] for s in those], pinned()
@@ -26,7 +28,7 @@ def groups_(those):
   """Put sessions under a name of his own, or with no name back under their projects."""
   had, ids = me.notes.get("groups") or {}, [s["id"] for s in those]
   puts = lambda said: note("groups", {k: v for k, v in {**(me.notes.get("groups") or {}), **dict.fromkeys(ids, said.strip())}.items() if v})
-  asks_at(those[0]["id"], f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), puts, text=had.get(ids[0], ""))
+  asks_at(those, f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), puts, text=had.get(ids[0], ""))
 def pauses(those, held_): [goes_on_with(s) if held_ else run("pause()", s["id"]) for s in those if held_ or does(s) != "paused"]
 def acts_on(s, chosen=()):
   those = [*chosen] or [s]
@@ -57,8 +59,8 @@ class Sessions(Sheet):
   def counts(self): return counted(near(rooted()))
   def rows(self):
     """Who waits for him, this project by day, his groups, other projects, each with the pinned, what works, then the newest."""
-    all_, places, made = [s for s in every_session() if s["id"] != view.id or not fresh()], {}, []
-    own, groups = in_view().get("project"), me.notes.get("groups") or {}
+    all_, places = [s for s in every_session() if (s["id"] in self.alone if self.alone else s["id"] != view.id or not fresh())], {}
+    own, groups, made = in_view().get("project"), me.notes.get("groups") or {}, []
     chosen = [s for s in all_ if s["id"] in self.chosen]
     day_of = lambda s: next((word_ for ago, word_ in enumerate(("Today", "Yesterday")) if clock((s["last"] or s["born"]) + ago * 86400)[2:3] == ":"), "Earlier")
     for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, s["project"]) if s["project"] != own else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
@@ -66,7 +68,7 @@ class Sessions(Sheet):
       top = top_of(some[0])
       made.append(item("", [mark_of(project_name(some[0]), top), *top_words(top, "bold")] if sort == 3 else [(title, "bold" if sort else "bold warn")], ("new session", "accent", f"begins {top}") if sort == 3 else ""))
       made += [self.row(s, sort not in (1, 3), chosen) for s in sorted(some, key=lambda s: (s["id"] not in pinned(), s["does"] not in ("works", "opens", "waits"), -s.get("last", 0)))]
-    return made + self.elsewhere()
+    return made if self.alone else made + self.elsewhere()
   def elsewhere(self):
     """Those of his other machines, which a kit knows. One that sleeps says so."""
     made = []
@@ -208,7 +210,7 @@ class Finds(Sheet):
     if self.sought != was: self.at = ""
 class Model(Finds):
   """The models by who serves them, the one in use first."""
-  title, empty, over, hint, levels, now = "Change the model", "Looking for models", True, "Type to filter", {}, ("", "")
+  title, empty, over, levels, now = "Change the model", "Looking for models", True, {}, ("", "")
   those = ()  # the sessions for which he chooses, or none for the one in view
   def level(self, m):
     name, level = self.now
@@ -461,7 +463,7 @@ class Words(Sheet):
     c, said = self.of, self.sought.strip()
     self.title, w = phrase(c["about"]), c["words"][0]
     those = [g for g in values(w, self.sought) if said.lower() in g[0].lower()][:200]
-    self.hint = "Type to filter" if those or said else "Type a value, then press enter"
+    self.hint = Sheet.hint if those or said else "Type a value, then press enter"
     now_ = (model_now()[1] or "default") if c["name"] == "effort" else None
     self.at = self.at or now_ or ""
     wide = min(max((len(g[0]) for g in those), default=0), me.width // 2) + 2

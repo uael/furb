@@ -3168,7 +3168,6 @@ press › thwo
 send r
 gone A new name for two
 see trhwo
-key esc
 gone new session
 point trhwo
 wait
@@ -6584,9 +6583,9 @@ key down enter
 see scripted/echo
 see ▕ /model
 key enter
-see Type to filter
+see Type to find
 key esc
-gone Type to filter
+gone Type to find
 type /
 name ↓ (\d+) more
 key up
@@ -6795,9 +6794,8 @@ press Rename
 see A new name for scout
 key ctrl+u
 send The far door
-see The far door of main
 gone A new name for
-key esc esc
+see The far door
 see Message main
 see The far door now
 menu    judge
@@ -7861,9 +7859,9 @@ see picks the closest one /model
 key down
 key enter
 see ▕ /model
-gone/0 ype to filter
+gone/0 ype to find
 key enter
-see ype to filter'''
+see ype to find'''
 guest = '''dx window 3 | Two people sit before one session: what the other one answered first says so, what he wrote to it goes nowhere until he says so once more, and a name in front says to whom his words go
 open
 model say("The red door")

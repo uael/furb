@@ -58,12 +58,6 @@ nonisolated extension [Piece] {
     if let one = all.last { all[all.count - 1].text = String(one.text.reversed().drop(while: \.isWhitespace).reversed()) }
     return all
   }
-  /// What stands before the room that a list fills between its two sides, and what stands behind it.
-  var sides: ([Piece], [Piece]) {
-    guard let at = firstIndex(where: { $0.looks.contains("fills") }) else { return (trimmed, []) }
-    let left = self[at].blank ? self[..<at] : self[...at]  // a name can bring the room behind it itself
-    return (Array(left).trimmed, self[left.endIndex...].filter { !$0.blank || !$0.looks.contains("fills") }.trimmed)
-  }
   /// Beside each other what one press does.
   var groups: [[Piece]] {
     reduce(into: [[Piece]]()) { all, one in
@@ -93,6 +87,8 @@ nonisolated indirect enum Node: Hashable, Sendable {
       if how.code {
         // Of what stands before a line of code only its number is none of it.
         line.pieces = how.lead.filter { !$0.looks.contains("aside") } + line.pieces; line.how.lead = how.lead.filter { $0.looks.contains("aside") && !$0.text.contains("└") }
+        // A call beside others has its sign in the column of the numbers, and stands further in.
+        if how.lead.count > 1, how.lead[0].text.contains("└") { line.how.lead.insert(Piece("  "), at: 0); line.pieces.insert(Piece("  "), at: 0) }
         self = .code([line])
       } else if !how.rest.isEmpty && !line.heads { self = .parting(line) }
       else if line.pieces.blank && how.lead.blank && how.right.blank { return nil }
@@ -133,15 +129,4 @@ nonisolated extension Node {
   /// Without its own plate, where what holds it is one already.
   var bare: Node { if case .plate(let how, let inner) = self, how.ink != "you", how.on.isEmpty { inner } else { self } }
   var heads: Bool { if case .words(let lines) = self { lines[0].heads } else { false } }
-  func count(_ sought: String) -> Int {
-    func has(_ text: String) -> Int { text.lowercased().components(separatedBy: sought.lowercased()).count - 1 }
-    return switch self {
-    case .words(let lines), .code(let lines), .fence(let lines): lines.reduce(0) { $0 + has($1.pieces.text) }
-    case .line(let line), .parting(let line): has(line.pieces.text)
-    case .column(let nodes), .row(let nodes): nodes.reduce(0) { $0 + $1.count(sought) }
-    case .plate(_, let node): node.count(sought)
-    case .cells(let rows): rows.joined().reduce(0) { $0 + has($1.text) }
-    case .field, .picture: 0
-    }
-  }
 }

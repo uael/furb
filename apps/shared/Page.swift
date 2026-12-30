@@ -31,18 +31,20 @@ nonisolated struct Account: Hashable, Sendable {
 nonisolated struct Block: Identifiable, Hashable, Sendable { let id: String; var keys: [String] }
 /// Where furb leads him. `n` is another one each time, so the same place can come again.
 nonisolated struct Goes: Hashable, Sendable, Told {
-  var n: Double, key, how: String
+  var n = 0.0, key, how: String
+  init(key: String, how: String) { self.key = key; self.how = how }
   init(_ said: Said) { n = said[0]; key = said[1]; how = said[2] }
 }
 nonisolated struct Talk: Hashable, Sendable {
-  var rows: [String], more: Bool, new: String, goes: Goes, seeks, hit: String, nth: Int
+  /// says: rows of words he has not seen. asked: row, words and time of each message.
+  var rows, says: [String], asked: [[String]], more, unread: Bool, new, asks: String, goes: Goes
   /// A block keeps its first row, so what comes in above moves the others whole.
   private(set) var blocks: [Block] = []
   mutating func parts(after was: Talk) {
     let begins = Set(was.blocks.map(\.id))
     for key in rows { if let last = blocks.indices.last, !begins.contains(key), blocks[last].keys.count < 16 { blocks[last].keys.append(key) } else { blocks.append(Block(id: key, keys: [key])) } }
   }
-  init(_ said: Said = Said(nil)) { rows = said.rows; more = said.more; new = said.new; goes = said.goes; seeks = said.seeks; hit = said["hit"][0]; nth = said["hit"][1] }
+  init(_ said: Said = Said(nil)) { rows = said.rows; says = said.says; asked = said.asked; asks = said.asks; more = said.more; unread = said.unread; new = said.new; goes = said.goes }
 }
 nonisolated struct Card: Hashable, Sendable {
   struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], whole, shows: Node? }
@@ -65,8 +67,7 @@ nonisolated struct Item: Identifiable, Hashable, Sendable {
   var id: String { name.isEmpty ? "\n" + left.text : name }  // by its place alone, a row that a search moved would never change again
   let name, says, about, picked: String, left, right, picks, ways: [Piece], on: Bool?
   init(_ said: Said) {
-    let (near, far) = [Piece](said[1]).sides; left = near
-    name = said[0]; right = (far + [Piece](said[2]).filter { !$0.text.contains(/⌃|\bf\d/) }).trimmed; says = said[3]
+    name = said[0]; left = [Piece](said[1]).trimmed; right = [Piece](said[2]).trimmed; says = said[3]
     let app = said[4]; about = app.about; picks = app.picks; picked = app.picked; ways = app.ways; on = app["on"].stands ? app.on : nil
   }
 }
@@ -76,7 +77,7 @@ nonisolated struct Sect: Hashable, Sendable {
 }
 nonisolated struct Over: Hashable, Sendable {
   struct Key: Hashable, Sendable { let key, does: String }
-  struct Asked: Hashable, Sendable { let says, text: String, those: [String], pick: Int, hidden: Bool }
+  struct Asked: Hashable, Sendable { let says, text: String, those: [String], pick: Int, hidden, writes: Bool }
   struct Choice: Hashable, Sendable { let says: String, can: Bool }
   /// It is a `list` or a `menu`, or stands `beside` the talk, in the `room` of it or `above` the input.
   let place: String, sections: [String], goes: Goes, writes: Bool
@@ -89,7 +90,7 @@ nonisolated struct Over: Hashable, Sendable {
     those = said["those"].stands ? said["those"].all.map { Choice(says: $0[0], can: $0[1]) } : nil
     sought = said.sought; hint = said.hint; empty = said.empty; at = said.at; counts = said.counts; head = [Piece](said["head"]).trimmed; under = said.under; body = said.body
     finds = said["finds"].stands ? said.finds : nil
-    let f = said["field"]; field = f.stands ? Asked(says: f.says, text: f.text, those: f.those, pick: f.pick, hidden: f.hidden) : nil
+    let f = said["field"]; field = f.stands ? Asked(says: f.says, text: f.text, those: f.those, pick: f.pick, hidden: f.hidden, writes: f.writes) : nil
   }
 }
 nonisolated struct Draft: Hashable, Sendable {
@@ -163,7 +164,7 @@ extension Dictionary where Key == String {
   var beside = Beside()
   var accounts: [Account] = []
   /// What stands where, as the widgets say it. Before they do he can write.
-  var frame = ["page": ["input", "bar"]]
+  var frame = ["page": ["input", "bar"], "bar": [""]]
   var notices: [[Piece]] = []
   var newer: [Piece] = []
   var talk = Talk()
@@ -190,6 +191,8 @@ extension Dictionary where Key == String {
   #endif
   @ObservationIgnored private(set) lazy var reads = Reads(self)
   var below: Bool?  // nothing while he reads the end, else whether more came there since
+  var left: CGFloat = 0  // of the last row, below what he sees
+  var above: [String]?  // what was asked further up
   init() { Page.all.add(self) }
   @ObservationIgnored private var anew = false  // a newer furb took the place of the one before it, and tells all anew
   @ObservationIgnored private var late: [Part] = []
@@ -217,7 +220,7 @@ extension Dictionary where Key == String {
   func holds(_ id: String?) { held = id; if let id = id ?? (pane != nil || finds != nil ? "Input" : nil) { says("holds", id) } }
   func brings(_ files: [String]) { holds(nil); says("paste", files.map { $0.replacing(/[\s'"\\]/) { "\\" + $0.output } }.joined(separator: " ")) }
   func strikes(_ key: String, in place: String? = nil) { holds(place); says("key", key) }
-  func presses(_ name: String, in place: String?) { if place != nil { holds(place) }; says("click", name) }
+  func presses(_ name: String, in place: String? = nil) { if place != nil { holds(place) }; says("click", name) }
   /// Shows at once, also over a dead line. One that only marks he still sends.
   func answers(_ n: Int) {
     guard var one = card else { return }
@@ -230,6 +233,9 @@ extension Dictionary where Key == String {
 
   func says(_ words: Any...) { tells(words); if let what = words[0] as? String, what == "click" || what == "spans" { waits() } }
   private func tells(_ words: [Any]) {
+    #if TRY
+    if words.first as? String != "heard" { print("sends", words) }
+    #endif
     // With no furb behind it enter or a press begins one, whoever has the keys.
     if ended != nil { if words.first as? String == "click" || words as? [String] == ["key", "enter"] { again?() }; return }
     if var line = try? JSONSerialization.data(withJSONObject: words) { line.append(10); sends?(line) }
@@ -302,6 +308,7 @@ extension Dictionary where Key == String {
       if let n = one.rows.firstIndex(where: had.contains), let at = old.rows.firstIndex(of: one.rows[n]) { if at > n { one.rows.replaceSubrange(..<n, with: old.rows[..<at]); one.more = true } else { older!.rows = [] } }
     }
     talk = one; talk.parts(after: was)
+    if one.unread { reads.leads() }
   }
   private func comes() {
     let parts = late, again = anew

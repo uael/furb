@@ -1,4 +1,4 @@
-"""images, in the window: what he pastes from the clipboard is a picture in his draft at once, and each picture and film shows where the talk names it."""
+"""images, in the window: what he pastes is a picture in his draft at once, and each picture and film shows where the talk names it."""
 draft = state("draft")
 FILM = re.compile(r"\.(gif|mp4|m4v|mov|webm|mkv|avi)$", re.I)
 ready, since = set(), {}  # the files that a terminal can draw as they are, and when each film began
@@ -54,7 +54,7 @@ def leads(node, was, to): return [leads(x, was, to) for x in node] if isinstance
 
 @draws("picture")
 def drawn(below, path, name="", wide=0):
-  """Each kind of image, by the PNG that look.py makes of it. A film plays twice, and again under the pointer, or it would draw the page all day."""
+  """Each kind of image, by the PNG that look.py makes. A film plays twice, and again under the pointer, or it draws the page all day."""
   if path in ready: return below()
   film, own = FILM.search(path), f"file {path}"
   got = (look("images", "shown", path, every=600) or {}) if me.cell else {"why": ""}

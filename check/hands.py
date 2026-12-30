@@ -1221,7 +1221,7 @@ def cut_values(hand):
   h = settled(hand, setting("small", "Small", "model", "openrouter/google/gemini-3.5-flash-lite"), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), wide=37)
   h.sees(" gemini-3.5-flash-lite\n", " openrouter.ai/", "https://a.b/c")
 
-@law((App, "[icon(sort)", '[("", "")'), (App, "(last", "(name"), (App, 'word()[1].rpartition("/")[2]', '""'))
+@law((App, "[icon(sort)", '[("", "")'), (App, "lettered(last", "lettered(name"), (App, 'word()[1].rpartition("/")[2]', '""'))
 def app_names(hand):
   """A file that he can name in an app has its sign, the letters that match lit, and its folder beside it."""
   h = hand(**APP); h.gives["paths"] = ["src/cart.py"]; h.step(["draft", "@car", 4, 1])

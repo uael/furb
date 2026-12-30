@@ -2,8 +2,8 @@
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
-  status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
+  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={},
+  theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
@@ -197,8 +197,8 @@ def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middl
 def feed(items, skip=0, **o):
   """Named widgets, one under the other, of which the end is seen. skip says how many rows of the end are hidden."""
   return ["f", {**o, "skip": skip}, items]
-ICONS = {n: (glyph, ink) for n, glyph, ink in (one.replace("_", " ").split(":") for one in """failed:✗:bad stopped:■:dim stuck:■:bad warns:!:bold_warn
-  stop:■:faint asks:?:warn paused:‖:dim done:✓:dim todo:□: unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
+ICONS = {n: (glyph, ink) for n, glyph, ink in (one.replace("_", " ").split(":") for one in """failed:✗:bad stopped:■:dim stuck:■:bad
+  warns:!:bold_warn stop:■:faint asks:?:warn paused:‖:dim done:✓:dim todo:□: unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
   unpicked:○:dim folded:▸:faint open:▾:faint rises:▴:accent falls:▾:accent back:←:dim next:→:dim more:↓:faint came:└:faint gave:→:faint
   swaps:↔:faint drop:✕:faint close:×:dim swatch:■: file:≡:faint folder:◧:faint agent:◇:faint person:◉:faint star:✶:faint""".split())}
 def places_of(so, name):
@@ -839,7 +839,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, hint, lines, tells, reads, slash = False, 0, "Type to find", 28, 2, False, False  # reads: a press only opens what is below a row. slash: he can seek a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: those below its field on the lit row
+  over, first, hint, lines, tells, reads, slash, alone = False, 0, "Type to find", 28, 2, False, False, ()  # alone: it stands for its question only. reads: a press only opens what is below a row. slash: he can seek a path. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: those below its field on the lit row
   at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: the heading of each row, and since when if it came as he looked. heads: the rows of head(). opens: the first lit row, -1 for the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
@@ -853,7 +853,8 @@ class Sheet(Page):
     except ValueError as why: self.field = f; return notice(f"not taken: {why}", "bad", 20, "taken")
     is_past("taken")
     if dialogs.pop(f.name, None) is not None: me.dirty = True
-  def leaves(self): self.field = None
+    if self.alone: self.ends()
+  def leaves(self): self.field = None; self.alone and self.ends()
   def drawn_field(self):
     f = self.field
     head = [text((f.said, "warn" if f.text is None and not f.those else "dim"))] * bool(f.said) + [self.writes_in(f.sought, lead=pieces("  "))] * bool(f.sought)

@@ -19,20 +19,7 @@ struct Letters: Equatable {
   var words: CGFloat = phone ? 17 : 14, code: CGFloat = phone ? 13.5 : 12.5
   /// Some 100 letters, as wide for code and tables, so all end at one edge.
   var line: CGFloat { words * 48 }
-  var seeks = "", hit: Int?
   var smaller: Letters { var one = self; one.words -= 1; one.code -= 0.5; return one }
-  func past(_ n: () -> Int) -> Letters { guard let hit else { return self }; var one = self; one.hit = hit - n(); return one }
-  func past(_ nodes: ArraySlice<Node>) -> Letters { past { nodes.reduce(0) { $0 + $1.count(seeks) } } }
-  /// Marks what he seeks, most of all where he looks, and gives how many stood there.
-  @discardableResult func marks(_ row: NSMutableAttributedString, _ before: Int = 0) -> Int {
-    guard !seeks.isEmpty else { return 0 }
-    var n = 0, room = row.whole
-    while case let at = (row.string as NSString).range(of: seeks, options: .caseInsensitive, range: room), at.location != NSNotFound {
-      if hit == before + n { row.addAttributes([.backgroundColor: Ink.systemOrange, .foregroundColor: Ink.black, .hit: true], range: at) } else { row.addAttribute(.backgroundColor, value: Ink.systemYellow.withAlphaComponent(0.4), range: at) }
-      n += 1; room = NSRange(location: NSMaxRange(at), length: row.length - NSMaxRange(at))
-    }
-    return n
-  }
   var high: CGFloat { (code * 1.5).rounded() }
 
   /// With a size it is for `Text`, which draws no round ground.
@@ -44,10 +31,11 @@ struct Letters: Equatable {
       var face = mono ? Face.monospacedSystemFont(ofSize: size, weight: weight) : Face.systemFont(ofSize: size, weight: weight)
       if looks.contains("italic"), let lean = CTFontCreateCopyWithSymbolicTraits(face, 0, nil, .traitItalic, .traitItalic) { face = lean }  // a bold one stays bold
       var how: [NSAttributedString.Key: Any] = [.font: face, .foregroundColor: looks.compactMap { (code ? coded : prose)[$0] }.last ?? ink]
-      func airs() { if chip, all.length > 0 { all.addAttribute(.kern, value: 3, range: NSRange(location: all.length - 1, length: 1)) } }
-      if chip { how[.backgroundColor] = Ink.chip; airs() }
+      func airs(_ by: CGFloat = 3) { if chip, all.length > 0 { all.addAttribute(.kern, value: by, range: NSRange(location: all.length - 1, length: 1)) } }
+      if chip { how[.backgroundColor] = Ink.chip; airs(all.length > 0 && all.attribute(.font, at: all.length - 1, effectiveRange: nil) as? Face == face ? 0 : 3) }  // what he seeks parts one
       if looks.contains("strike") { how[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
       for (look, ink, deep) in [("found", Ink.systemYellow, 0.45), ("plusword", .good, 0.25), ("minusword", .bad, 0.25)] as [(Substring, Ink, CGFloat)] where looks.contains(look) { how[.backgroundColor] = ink.withAlphaComponent(deep) }
+      if looks.contains("hit") { how.merge([.backgroundColor: Ink.systemOrange, .foregroundColor: Ink.black, .hit: true]) { $1 } }
       if let icon = one.icon {
         let sign = NSTextAttachment()
         sign.image = Image.sign(icon, size, how[.foregroundColor] as! Ink)
@@ -58,13 +46,12 @@ struct Letters: Equatable {
       all.append(NSAttributedString(string: one.text, attributes: how)); airs()
     }
   }
-  func text(_ all: [Piece], size: CGFloat? = nil, bold: Bool = false, code: Bool = false, ink: Ink = .words, seeks: Bool = false) -> AttributedString {
-    let row = said(all, size: size ?? words, bold: bold, code: code, ink: ink); if seeks { marks(row) }; return AttributedString(row)
+  func text(_ all: [Piece], size: CGFloat? = nil, bold: Bool = false, code: Bool = false, ink: Ink = .words) -> AttributedString {
+    AttributedString(said(all, size: size ?? words, bold: bold, code: code, ink: ink))
   }
 
   func page(_ lines: [Line]) -> NSAttributedString {
     let all = NSMutableAttributedString()
-    var found = 0
     for (n, line) in lines.enumerated() {
       let how = NSMutableParagraphStyle(), lead = line.how.lead.trimmed, last = n == lines.count - 1
       how.lineSpacing = (words * 0.3).rounded()
@@ -75,7 +62,6 @@ struct Letters: Equatable {
       how.paragraphSpacing = last ? 0 : (words * (item && more ? 0.45 : 0.85)).rounded()
       var row = said(line.pieces.trimmed)
       if line.how.fill == "mark" { row.addAttribute(.backgroundColor, value: Ink.accent.withAlphaComponent(0.2), range: row.whole) }
-      found += marks(row, found)
       if item {
         // Two signs of a terminal are one step of a list.
         let begins = CGFloat(((line.how.lead.first { !$0.text.isEmpty }?.text.prefix { $0 == " " }.count ?? 0) + line.how.left) / 2) * words * 1.4, point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, bold: point, ink: .words)
@@ -92,10 +78,8 @@ struct Letters: Equatable {
   }
   func lines(_ lines: [[Piece]]) -> NSAttributedString {
     let all = NSMutableAttributedString()
-    var found = 0
     for (n, line) in lines.enumerated() {
       let row = said(line, code: true), how = NSMutableParagraphStyle()
-      found += marks(row, found)
       if n < lines.count - 1 { row.append(NSAttributedString(string: "\n", attributes: [.font: Face.monospacedSystemFont(ofSize: code, weight: .regular)])) }
       how.minimumLineHeight = high; how.maximumLineHeight = high
       how.headIndent = CGFloat(min(row.string.prefix { $0 == " " }.count, 12) + 2) * code * 0.618  // where it breaks, further in
@@ -115,11 +99,11 @@ extension URL {
 }
 
 nonisolated let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark.circle", "stopped": "stop.circle", "stuck": "exclamationmark.triangle.fill", "done": "checkmark.circle", "asks": "questionmark.circle.fill", "paused": "pause.circle",
-  "unread": "circle.fill", "pinned": "pin.fill", "new": "sparkle", "notice": "exclamationmark.circle", "ticked": "checkmark.square.fill", "unticked": "square", "todo": "square", "picked": "largecircle.fill.circle", "unpicked": "circle", "rises": "arrow.up", "falls": "arrow.down",
-  "back": "chevron.left", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "swaps": "arrow.left.arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "circlebadge.fill", "file": "doc", "folder": "folder", "agent": "cpu", "person": "person", "star": "star", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
+  "unread": "circle.fill", "pinned": "pin.fill", "new": "sparkle", "notice": "exclamationmark.circle", "ticked": "checkmark.square.fill", "unticked": "square", "todo": "square", "picked": "largecircle.fill.circle", "unpicked": "circle", "rises": "arrow.up",
+  "back": "chevron.left", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "circlebadge.fill", "file": "doc", "agent": "cpu", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
 struct Sign: View {
   let piece: Piece
   var body: some View {
-    if let icon = piece.icon { Image(systemName: signs[icon] ?? "circle.dotted").foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: piece.look) : Color(piece.looks.compactMap { prose[$0] }.last ?? .dim)) }
+    if let icon = piece.icon { Image(systemName: signs[icon] ?? icon).foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: piece.look) : Color(piece.looks.compactMap { prose[$0] }.last ?? .dim)) }
   }
 }

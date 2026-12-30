@@ -15,7 +15,7 @@ extension Ink {
 extension Image {
   static func of(_ bytes: Data) -> Image? { NSImage(data: bytes).map { Image(nsImage: $0) } }
   nonisolated static func sign(_ name: String, _ size: CGFloat, _ ink: Ink) -> NSImage? {
-    NSImage(systemSymbolName: signs[name] ?? "circle.dotted", accessibilityDescription: name)?.withSymbolConfiguration(.init(pointSize: size, weight: .regular).applying(.init(paletteColors: [ink])))
+    NSImage(systemSymbolName: signs[name] ?? name, accessibilityDescription: name)?.withSymbolConfiguration(.init(pointSize: size, weight: .regular).applying(.init(paletteColors: [ink])))
   }
 }
 extension Ground {
@@ -111,7 +111,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
     guard let those = picks, let gutter else { return super.mouseUp(with: event) }
     from = nil; picks = nil
     let first = gutter.rows[those.lowerBound].on, last = gutter.rows[those.upperBound].on
-    if let inside, !last.isEmpty { page?.says("spans", inside, first, last) } else { page?.says("click", first) }
+    if let inside, !last.isEmpty { page?.says("spans", inside, first, last) } else { page?.presses(first) }
   }
   /// Words that he marked have the menu of the system, and a line that has one of its own that.
   override func menu(for event: NSEvent) -> NSMenu? {

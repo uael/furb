@@ -99,7 +99,7 @@ def asked_above():
 press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
   """The question with which the page ends."""
-  said = is_a("talk", it := page()[-1]) and not is_his(it) and re.search(r"[^\n]*\?(?=[*_`]*\s*$)", it.text[-600:])
+  said = page() and is_a("talk", it := page()[-1]) and not is_his(it) and re.search(r"[^\n]*\?(?=[*_`]*\s*$)", it.text[-600:])
   return re.sub(r"\*\*|`|^\s*[-*>] +", "", re.split(r"(?<=[.!:]) +", said[0])[-1]) if said else ""
 press("asked_below", tip="click to go to the end")(lambda _: to_end())
 

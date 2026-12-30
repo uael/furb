@@ -325,7 +325,7 @@ def lets_go_of(*_):
     elif (t.id != view.id or not place.key and sight.seek is None) and (gone := t.lets_go(lets.most, sight.top if t.id == view.id else 1 << 60)):
       for key_ in gone if t.id == view.id else (): me.laid.pop(key_, None)
       sight.drawn.clear(); me.seq += 1  # else the kept page holds them
-  for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda key_: seen[key_].get("used", 0))[:-200]: del seen[key_]
+  for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda k: seen[k].get("used", 0))[:-200]: del seen[key_]
 
 def walks(at, skip, last, high, room):
   """The row at the edge of the screen, `skip` rows on from the one at `at`, and how much of it is past that edge. high: None or a guess for a row that nothing measured."""

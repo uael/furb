@@ -184,7 +184,7 @@ class Kits(Values):
     those, failed, far = {name: {"key": f"kits.{name}.on", "value": kit["on"]} for name, kit in me.kits.items()} | {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken"), show("strangers") or ()
     stands_ = {name: "off" if not those[name]["value"] else "failed" if name in failed else "on" for name in sorted(those, key=lambda name: (name in far, title_of(name).lower()))}
     self.on_, made = [*stands_.values()].count("on"), []
-    wide = min(max(map(len, map(title_of, stands_)), default=0), 12, (within() - 4) // 2 - 2) + 2
+    wide = min(max(map(len, map(title_of, stands_)), default=0), 30 if me.parts else 12, (within() - 4) // 2 - 2) + 2
     for group in ("failed", "on", "off"):
       if group in stands_.values(): made.append(item("", (group.capitalize(), "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():

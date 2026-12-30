@@ -14,13 +14,24 @@ def side_part():
     yield from ((f"session {s['id']}", stands_as(s)) for s, _ in rows)
     all_.append({"key": key_, "name": project_name(heads[0]) if own else key_, "folder": top_of(heads[0]) if own else "", "shut": key_ in shut, "rows": [[s["id"], deep] for s, deep in rows]})
   yield "side", all_
-def words_seen(node):
-  """The words of a row, one text for each line."""
-  if not node or not isinstance(node, list): return
-  if node[0] == "t": yield letters(node[2])
-  elif node[0] == "table": yield from (letters(cell) for row_ in node[2] for cell in row_)
-  else:
-    for each in node[2] if node[0] in ("c", "r") else node[2:3]: yield from words_seen(each)
+def lit_in(those, places):
+  """These pieces with each place of what he seeks as some of its own, which `places` gets too."""
+  cuts, made, at = [n for m in re.finditer(re.escape(sight.seek), letters(those), re.I) for n in m.span()], [], 0
+  places += (lit_ := [[] for _ in cuts[::2]])
+  for said, look_, *on_ in those:
+    for a, b in itertools.pairwise([at, *(n for n in cuts if at < n < at + len(said)), at + len(said)]):
+      n = bisect.bisect(cuts, a)
+      made.append([said[a - at:b - at], look_ + " found" * (n % 2), *on_])
+      if n % 2: lit_[n // 2].append(made[-1])
+    at += len(said)
+  return made
+def sought_in(node, places):
+  if not sight.seek or not isinstance(node, list) or len(node) < 3: return node
+  kind, how, held, *more_ = node
+  if kind == "t": held = lit_in(held, places)
+  elif kind == "table": held = [[lit_in(cell, places) for cell in row_] for row_ in held]
+  else: held = [sought_in(each, places) for each in held] if kind in ("c", "r") else sought_in(held, places)
+  return [kind, how, held, *more_]
 def led_to(those):
   """Where furb brings him: to what he found, to the first that is new as a session opens, else to where he was."""
   if sight.to and sight.hit: sight.to, to = False, [sight.hit[0], "hit"]
@@ -29,21 +40,32 @@ def led_to(those):
   elif (place.key, place.skip) != app.saw: to = [place.key, "end"]
   else: return
   app.saw, app.goes = (place.key, place.skip), [app.goes[0] + 1, *to]
+def two_sides(left, right):
+  """What stands at each side of a row: a list fills the room between them."""
+  left = pieces(left)
+  at = next((n + bool(said.strip()) for n, (said, look_, *_) in enumerate(left) if "fills" in look_.split()), len(left))
+  return left[:at], [*left[at:], *pieces(right)]
 def talk_part():
   rows, keys_ = rows_now()
   t, more_ = view.talk, len(rows) > app.most
   if not more_ and t.first and not t.whole and not hides(): more_ = True; len(rows) < app.most and older()
   if t.come and rows: led_to(new_ones()); news.opens = False
   if app.goes[1] in keys_: app.most = max(app.most, len(rows) - keys_.index(app.goes[1]) + 9)
-  yield from ((f"row {key_}", lit_row(key_, drawn_row(one))) for key_, one in zip(keys_[-app.most:], rows[-app.most:]))
+  hit, n = sight.hit or ("", 0)
+  for key_, one in zip(keys_[-app.most:], rows[-app.most:]):
+    drawn = sought_in(lit_row(key_, drawn_row(one)), places := [])
+    if key_ == hit:
+      me.hits = len(places)
+      for piece in next(iter(places[-1 - n:]), []): piece[1] += " hit"  # he goes back in time
+    yield f"row {key_}", drawn
   if rows and at_work() and not goes_now(): keys_ = [*keys_, "thinks"]; yield "row thinks", column("", box(column(text(*shine("Thinking"), lead="  ")), **BARE))  # where the reply comes
   yield from ((f"image {shot.sha}", shot.bytes) for shot in shots.values() if shot.sha and shot.bytes)
-  key_, n = sight.hit or ("", 0)
-  if key_ in keys_: me.hits = sum(said_.lower().count(sight.seek.lower()) for said_ in words_seen(drawn_row(rows[keys_.index(key_)])))
-  yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, "seeks": sight.seek, "hit": [key_, max(me.hits - 1 - n, 0)]}
+  shown = {*keys_[-app.most:]}
+  said = {"says": [key_of(each) for each in new_ones() if says_it(each) and each.key != news.past and key_of(each) in shown], "asked": [[key_of(each), short(unmarked(each.text)), clock(each.at)] for _, each in people_said() if key_of(each) in shown], "asks": asked_below(), "unread": looks() and not all(map(speaks, new_ones()))} if rows else {}
+  yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, **said}
 def head_part():
   model, level = model_now()
-  yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "away": bool(me.opens or view.id and not view.talk.come), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
+  yield "head", {"model": ended_(model or "", 40), "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "away": bool(me.opens or view.id and not view.talk.come), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
   own = known_now().get("by")
   yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a["limits"]} for a in me.accounts if a.get("limits")]
   yield "frame", show("frame")
@@ -57,7 +79,7 @@ def card_part():
   if q := next(iter(on_card()), None):
     hasty(q)
     yield "card", {"key": q.key, "from": q.talk.id, "who": q.form.get("stops") or name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "ways": [["cancel", "", "key esc"]] if q.takes else show("ways", q), "waits": waited(q)[0].strip(), "asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
-      "answers": [{"name": labelled(o), "says": pieces(unmarked(said := str(o.get("said") or ""))), "whole": markdown(said, 0, "dim"), "weighs": str(o.get("weight", "")), "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
+      "answers": [{"name": {"yes": "Yes", "no": "No"}.get(name_ := labelled(o), name_), "says": pieces(unmarked(said := str(o.get("said") or ""))), "whole": markdown(said, 0, "dim"), "weighs": f"{o['weight']} of 100" if o.get("weight") else "", "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
   if a := faster(): yield "faster", [[a.who[1:], "bold"], [" answered first: ", "dim"], ["" if a.error else told(a.value)]]
 def calls_part():
   """All that calls for him, each under its key: told once, it would stay after he answered elsewhere."""
@@ -76,15 +98,15 @@ def views_part():
   for v in views():
     if v.name in ("Input", "Question") or not v.stands() and v.name != stands_by.away: continue
     does_ = {k: what for k, what, _ in v.keys() if what}
-    said = {"name": getattr(v, "title", "") or v.name, "place": "beside" if v.beside else "room" if v.room else "above", "goes": v.led, "writes": bool(v.field), "keys": [[k, does_[k]] for k in (does_ if v.tools is None or v.field else v.tools) if k in does_]}
+    said = {"name": getattr(v, "title", "") or v.name, "place": "beside" if v.beside else "room" if v.room else "above", "goes": v.led, "writes": bool(v.field), "keys": [[k, does_[k]] for k in (does_ if v.tools is None or v.field else v.tools) if k in does_ and not k.startswith(("up", "down", "left", "right")) and (k != "esc" or v.beside or v.field)]}
     if getattr(v, "finds", False): said["finds"] = [v.sought, ""]
     if v.name == "Search": said["place"], said["finds"] = "", [sight.seek, sight.none]
     elif v.name == "Menu": said["place"], said["those"] = "menu", [[what, bool(f)] for what, f in v.those]
     elif isinstance(v, Sheet) and type(v).draw is Sheet.draw:
       v.seen = those = v.all_()
       each, f = v.here(), v.field
-      said |= {"place": "list", "sought": v.sought, "hint": v.hint, "empty": letters(v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
-      yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else "", i.app] for i in those]
+      said |= {"place": "list", "sought": v.sought, "hint": Sheet.hint * (f.text is None) if f else v.hint or said["name"], "empty": letters(v.none_()[2]), "counts": pieces(not f and v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said or said["name"], "text": f.text, "writes": f.text is not None or bool(f.those), "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
+      yield f"rows {v.name}", [] if v.alone else [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, *two_sides(i.left, i.right), i.said if isinstance(i.said, str) else "", i.app] for i in those]
     elif those := v.sections():
       head_ = v.head()
       said |= {"head": head_[2] if head_ and head_[0] == "t" and type(v).head is not Page.head else [], "sections": [key_ for key_, *_ in those]}
@@ -156,12 +178,12 @@ def _(n=""):
   app.most = max(app.most, int(n)) if n else min(app.most, len(rows_now()[1])) + 60
   app.asked = 0 if view.id else app.most
 @on("sees")
-def _(key_):
-  """The last row that stands on his screen, or none at the end."""
+def _(key_, last=""):
+  """The last row that stands on his screen, or none at the end, and there the last one of the app: an answer can be on its way to it."""
   rows, keys_ = rows_now()
   if key_ != place.key: me.near = me.now  # at the end the app says it with each row that comes, and not his hand
   place.key, place.skip = app.saw = key_, 0
   if not key_: app.most = 60
-  if looks(): sees([each for each in (rows[:keys_.index(key_) + 1] if key_ in keys_ else rows) if isinstance(born(each), int)])  # what he sent has no row before the log has it
+  if looks(): sees([each for each in (rows[:keys_.index(last or key_) + 1] if (last or key_) in keys_ else rows * (not last)) if isinstance(born(each), int)])  # what he sent has no row before the log has it
 @on("view")
 def _(*_): app.most, app.asked, app.saw = max(60, app.asked), 0, None

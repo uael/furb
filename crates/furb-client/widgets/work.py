@@ -643,7 +643,7 @@ def reasons(why):
   return [(said(part_), "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
-  """Why no reply comes: whole where it waits for him. Where furb goes on by itself one row has the cause and the time, and a press opens the rest."""
+  """Why no reply comes: whole where it waits for him. Where furb goes on itself one row has cause and time, and a press opens the rest."""
   until, name, open_ = stuck.get("until"), f"{a.key}|why", folds.get(f"{a.key}|why")
   why_, stops_ = short(stuck["why"], 600), stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
   parts_ = [*reasons(why_), *(show("tries again", stuck) or [])]
