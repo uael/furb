@@ -213,7 +213,7 @@ impl Waits {
       let whole = self.asks || id != first;
       asks.extend(state.asks.iter().filter(|one| ours(&one.name, one.at) && (whole || !own(&one.name))).map(|one| (id.clone(), own(&one.name), one.clone())));
       let halted = (state.stands.does == Does::Halted).then(|| Stuck { why: state.stands.why.clone(), until: None, turn: false });
-      stuck = stuck.or_else(|| state.runs.iter().find_map(|run| run.stuck.clone()).or(halted).filter(|_| whole));
+      stuck = stuck.or_else(|| state.runs.iter().find_map(|run| run.stuck.clone()).filter(|_| whole).or(halted));
       for run in state.runs.iter().filter(|run| run.name.starts_with("ask") && !run.to.is_empty() && !run.to.starts_with('@') && ours(&run.name, run.since)) {
         let key = format!("{id} {}", run.name);
         if self.seen.insert(key.clone()) {

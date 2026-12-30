@@ -161,7 +161,7 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
   if found > 0 {
     told.push(format!("{found} that stood only as a second copy are back in the list"));
   }
-  site.index().forgives()?;
+  site.index().forgives("%")?;
   told.extend(site.faults().iter().map(ToString::to_string));
   Ok(told)
 }
@@ -252,7 +252,7 @@ impl Shell {
         let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
         // The disk refused it. It is back before he hears so, or his next word finds nothing.
         if site.folder(&info.id).exists() {
-          say(Happened::Begun { whom: Whom::Gone(String::new()), key, chosen: String::new(), row: site.row(&info.id), info, project: top });
+          say(Happened::Begun { whom: Whom::Nobody, key, chosen: String::new(), row: site.row(&info.id), info, project: top });
         }
         say(Happened::Answered { whom, told });
       }, |_| ())),

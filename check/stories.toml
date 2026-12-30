@@ -732,7 +732,6 @@ holds/40 [ -e ended ]'''
 down = '''core 7 | After the machine went down the agent of each command that was cut reads so, and he reads once for how long and what
 model await bash("sleep 4337")\nsay("never said")
 say Go
-state sleep 4337
 holds $ASLEEP 4337
 kill all
 $ pkill -9 -f "[s]leep 4337"
@@ -747,7 +746,7 @@ press blue moon
 see ▕ Hi
 sent Over here
 gone First here'''
-kit-torn = '''core 7 | A session opens and goes on with a kit that is torn, broken or gone. One line names it, its fault and how it comes back, and who loads it reads that fault. One that is still being written comes with its last file and no alarm
+kit-torn = '''core 7 | A session opens and goes on with a kit that is torn, broken or gone. One line names it, its fault and the way back, also to who loads it. One still being written comes whole with no alarm
 file .furb/furb.toml [kits.gone]\non = true\nfrom = "./nowhere"\n
 kit bad It is torn
 kit bad/agent.py def bad():\n  return "whole"\n
@@ -1734,7 +1733,7 @@ see/40 heard: Are you there?
 see it runs in
 see .local/bin/furb
 see it ended:'''
-program-away = '''core | While no program of furb is there a command and a reply wait, whoever shows furb hears as data what is wrong and what he can do, and that all is right again, and both go on by themselves
+program-away = '''core | While no program of furb is there a command and a reply wait and go on by themselves, and whoever shows furb hears as data what is wrong, what he can do and that all is right again
 $ $ALONE; mkdir ../lone && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && furb ask one "Ready?" && (((sleep 50) | furb link) > ../heard 2>/dev/null &) && mv ../lone/furb ../lone/away && rm -rf $FURB_HOME/before && furb say one Hello; (furb run one 'print(await bash("echo $((40 + 2))"))' > ../ran 2>&1 &); $WITHIN 20 sh -c 'until grep -q "programs.,.stops.:true.*lone/furb. Install furb again" ../heard; do sleep 0.2; done' && echo he hears it; mv ../lone/away ../lone/furb; furb ask one "Still there?"; furb log one | grep 'heard:'; $WITHIN 20 sh -c 'until [ $(grep -c "faults.:.]}" ../heard) = 2 ]; do sleep 0.2; done' && echo all is right; $WITHIN 20 sh -c 'until grep 42 ../ran; do sleep 0.2; done'
 see heard: Hello
 see heard: Still there?
@@ -1787,7 +1786,7 @@ $SCRIPT
 see heard: Again
 see It is new here
 once """skills: texts'''
-whole-names = '''core 7 | All that an agent made is the same behind a cut of its past, with a newer furb, without a kit that brought a part and behind a kill. One name that cannot come along keeps all where they are, and the agent reads which
+whole-names = '''core 7 | All that an agent made is the same behind a cut of its past, with a newer furb, without a kit of a part and behind a kill. One name that cannot come along keeps all where they are, and the agent reads which
 file made.py import dataclasses, enum\ndef half(n): return n / 2\nclass Shape:\n  made = []\n  def __init_subclass__(cls, /, sides=0): Shape.made.append(sides)\nclass Square(Shape, sides=4):\n  __slots__ = "it",\n@dataclasses.dataclass\nclass Point: x: int = 1\nclass Red(enum.Flag): A = 1; B = 2\ndef counts(n=0):\n  def up(): nonlocal n; n += 1; return n\n  return up, lambda: n\n(up, saw), one, point, red, piece, parts = counts(), Square(), Point(7), Red.A | Red.B, part(4), part\none.it = same = [one]; up()
 file look.py print(Shape.made, one.it is same, same[0] is one, point, point == Point(7), red, red is Red(3), saw(), up.__closure__[0] is saw.__closure__[0], inspect.getsource(counts)[-22:], inspect.signature(counts), piece.n, parts(5).n, inspect.getsource(half))
 file go.sh look() { furb run one "$(cat look.py)" > $1; cmp was $1 && echo "the same $1"; }\nat=$FURB_HOME/kits/held; mkdir -p $at; echo 'default = true' > $at/kit.toml; echo '"""held: it."""\nclass Part:\n  def __init__(self, n): self.n = n\ndef part(n): return Part(n)' > $at/agent.py\nfurb begin one; furb ask one Hello; furb run one "$(cat made.py)"; look was; cat was\nprintf '\ndef newest(): return "the newest furb"\n' >> $FURB_ROOT/crates/furb-agent/text/engine.min.py\nfurb run one 'gen = (n for n in range(9)); next(gen); forget([], "short")'; sleep 2; look held; rm -r $at; sleep 3\nfurb run one 'print("goes on at", next(gen)); del gen; forget([], "short")'; sleep 2; look cut\nfurb run one 'print(vars(sys.modules["furb"])["newest"]())'\nkill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; look kill; furb log one | grep -E "cannot take|Traceback"\n
@@ -1994,13 +1993,14 @@ written = '''core | A write whose end the disk refused is not made again over wh
 run print("is " + "up")
 see is up
 $ log=$(ls ../h/sessions/*/log); sqlite3 $log "create trigger t before insert on log when instr(new.said, 'write') and new.kind = 'done' begin select raise(abort, 'full'); end"; furb run main 'await write("a.txt", "two"); print("well " + "done")' & until grep two a.txt; $WAITS; sleep 1; kill -9 $DAEMON; echo three > a.txt; sqlite3 $log "drop trigger t"; furb sessions
+see furb: rusqlite: full
 see well done
 holds grep three a.txt'''
 slow = '''core 7 | Who was away while much came gets all of it, however slow his line is
 $ furb begin one; furb run one 'for n in range(2200): say("x" * 8000)'; mkfifo in
 $ furb link < in | (read hello; echo '{"key": "a", "in": "one", "do": "open", "after": 1}' >&3; furb run one 'say("the end")'; grep -q "the end" && echo all of it) 3> in
 see all of it'''
-typed = '''core | An agent that asks another one gets the type that it asked for: the other one reads it, and a value of another type is refused to him. One that he ends while it owes an answer asks no model any more
+typed = '''core | An agent that asks another one gets the type that it asked for: the other one reads it, and another value is refused. One that he ends meanwhile asks no model
 begin two
 model got = await ask(bool, "Is the door cheap?", "two"); say(f"it is {got!r}")
 model try: answer("no", [*asks][0])\nexcept Refused as x: print("so not:", x)\nanswer(True, [*asks][0])
@@ -2243,7 +2243,6 @@ model await bash("touch asleep")\nawait asyncio.sleep(8)\nawait bash("echo ran >
 in two: say Go
 holds test -e asleep
 kill daemon
-$ furb sessions
 holds for one in ../h/spares/*; do sqlite3 $one "select kind from log where said like '%echo ran%'"; done | grep .
 holds grep ran ran
 kill link
@@ -2271,7 +2270,7 @@ kill link
 $ rm -r ../h/spares; furb sessions; sqlite3 ../h/index "select 'busy', sum(busy) from session"
 see busy|0
 holds/40 furb sessions | grep two && ls ../h/spares/$(basename $TWO)'''
-away = '''core | By a setting sessions are copied to a second disk while they work. While it is away a damaged log waits for it, and when the first disk is gone each session opens from there with all that it knew
+away = '''core | By a setting sessions are copied to a second disk while they work. While it is away a damaged log waits for it, and when the first disk is gone each session goes on from there
 set spare "$P/../new"
 $PAIR
 holds cat ../new/* | grep -a "heard: Hello"
@@ -2287,7 +2286,7 @@ see heard: And now?
 see heard: Hello
 see You go on from its second copy
 holds cat ../disk/* | grep -a "heard: And now?"
-$ one=../disk/$(basename $TWO); rm -f $one-*; yes | head -c 8192 > $one; furb ask two "And then?"
+$ yes | head -c 40000 | dd of=../disk/$(basename $TWO) seek=9 conv=notrunc; furb ask two "And then?"
 holds cat ../disk/* | grep -a "heard: And then?"
 $ mkdir ../h2 && export FURB_HOME=$(cd ../h2 && pwd) && furb begin new && cp $TOML ../h2 && furb repair; furb ask two "What is it?"; furb log two
 see stood only as a second copy
@@ -3430,7 +3429,7 @@ see holds: remote'''
 calls = '''kits count | A question calls his locked phone within seconds and once, with its answers, also after a restart and with no window open. One press opens it, and one that waits no more goes from the phone
 $ $PHONES calls
 see holds calls'''
-page = '''core 5 | An app shows his session by the parts of its own system: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
+page = '''core 5 | An app shows his session by the parts of its own system: what changes stands there at once, and what he does reaches furb. A cut line and a newer furb cost him not even his draft
 file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Palette"))\none = parts["calls"][0]["answers"][1][1]; says("click", one); until(lambda: len(parts["calls"]) == 1)\nlate = lambda: [one[0] for one in parts["notices"] if "taken" in one[0]]; says("click", one); until(late); print("too late,", *late())\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Palette"))["view Palette"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "key f7")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
 said Hello
 run _both = [ask(bool, one, "@people") for one in ("Red?", "Blue?")]
@@ -3485,7 +3484,7 @@ see Sign in there:
 see It knows him
 see no such code
 see opened https://acme'''
-faults = '''core | After something went wrong he prints only the rows that failed, a call and a program, however far back, and not what was stopped. The last rows say when others stand before them, also behind a search
+faults = '''core | After something went wrong he prints only the rows that failed, however far back, and not what was stopped. The last rows say when others stand before them, also behind a search
 run stop(bash("sleep 31"))
 run await bash("cat not-there")
 see furb.Refused: $ cat not-there, exit 1
@@ -4841,28 +4840,30 @@ log/30 three "began say.*It goes on"
 log four "began say.*It goes on"
 holds $ASLEEP 4344 && ! furb log four | grep "still runs"
 holds test $(cat ../ran | wc -l) = 1'''
-denied = '''core 2 | What the disk refuses is told with its reason: a stop, a command that cannot begin, what goes by itself, and a file that is not there with its folder. A name that no file can bear ends nothing
+denied = '''core 2 | What the disk refuses a stop, a command or a file is told with its reason, but not what a reply left, or its model is asked for ever. A name that no file can bear ends nothing
 said Hello
+$ furb run main 'await bash("true")'; chmod 0 ../h/sessions/*/jobs/*/alive
+log main "bash.*no bound"
+holds/1 sleep 3; ! furb log main | grep "reply.*no bound"
 run a = bash("sleep 3456")
-$ echo $DAEMON > ../pid; furb run main 'pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1; furb sessions
+$ echo $DAEMON > ../pid; furb run main 'pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1
 holds $ASLEEP 3456 && test $DAEMON = $(cat ../pid)
 $ chmod 500 ../h/sessions/*/jobs/bash* ../h/sessions/*/jobs; furb run main 'stop(a.id); await asyncio.sleep(5)'
 see could not be stopped: Permission denied
 run await read("src/clock.js")
 log main "clock.js: no file stands there, in .*/src"
-run try: await bash("true")\nexcept Exception as x: print(x)
+run await bash("true")
 see Permission denied (os error 13)
 $ chmod 700 ../h/sessions/*/jobs ../h/sessions/*/jobs/bash*; furb run main 'stop(a.id)'
 holds/8 ! $ASLEEP 3456
-$ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; mkdir -p $at/writes; touch $at/writes/write1; touch -t 202001010000 $old/old; chmod 500 $at/writes $old
+$ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; touch $at/writes/write1; touch -t 202001010000 $old/old; chmod 500 $at/writes $old
 kill daemon
-$ furb sessions
 holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3
-$ mkdir shut; chmod 400 shut
-run me.cwd = "shut"; await bash("ls")
+run await bash("mkdir shut; chmod 400 shut"); me.cwd = "shut"; await bash("ls")
 see bash: Permission denied
-$ $ALONE; trap '' XFSZ; ulimit -Sn 13; ulimit -f 40000; furb begin one; furb run one pass; furb run one 'say("y" * 45000000)'; furb sessions
-see one halted: rusqlite: disk I/O error'''
+$ $ALONE; trap '' XFSZ; ulimit -Sn 13; ulimit -f 40000; furb begin one; furb run one pass; for n in 1 2 3; do furb run one 'say("y" * 45000000)'; done; furb sessions; kill -9 $(lsof -t $FURB_HOME/lock); furb sessions
+see one halted: rusqlite: disk I/O error
+see one rests'''
 parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, a letter that a command wrote in two parts as one, and each exit of a pipe
 said Hello
 run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))

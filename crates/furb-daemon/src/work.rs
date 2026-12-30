@@ -125,7 +125,10 @@ pub(crate) fn step(on: On<'_>, body: Option<Body>, stand: Stand, came: Vec<Came>
   let heard = caught(|| hears(on, body, &mut gives, queue));
   match heard {
     Ok(body) => (Some(body), Stepped { unheard: Vec::new(), ..gives }),
-    Err(why) => (None, Stepped { halted: Some(why.0), ..gives }),
+    Err(why) => {
+      drop(on.site.index().forgives(&on.info.id));
+      (None, Stepped { halted: Some(why.0), ..gives })
+    }
   }
 }
 

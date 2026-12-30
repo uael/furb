@@ -35,8 +35,8 @@ const STILL: &str = "furb ended, and nobody had asked for it. What was at work i
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Whom {
   Face(u64),
-  /// A person whose link closed before his line was heard. Nobody waits for the answer.
-  Gone(String),
+  /// What came about by itself, such as a session that the disk did not let go.
+  Nobody,
   /// A call `furb` of a session, by the id of that and the name of the call.
   Call(String, String),
 }
@@ -123,7 +123,7 @@ enum Phase {
   /// It has nothing to do, and lets its Python go at this moment.
   Ready { until: f64, body: Option<Box<Body>> },
   Halted { why: String, until: f64 },
-  /// The daemon ended several times in a row as it opened. So it opens again at this moment, whatever comes for it, and all others go on.
+  /// The daemon ended several times in a row as it opened. It opens again at this moment, whatever comes for it.
   Apart { why: String, until: f64 },
 }
 
@@ -862,7 +862,7 @@ impl Core {
   fn tell(&mut self, whom: &Whom, told: Told) {
     match whom {
       Whom::Face(face) => self.acts.push(Act::Tell { face: *face, told }),
-      Whom::Gone(_) => {}
+      Whom::Nobody => {}
       Whom::Call(id, name) => {
         let does = || self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)?.form.get("do")?.as_str());
         let done = match told {
@@ -1173,13 +1173,12 @@ impl Core {
   fn does(&mut self, whom: &Whom, line: Line, now: f64) -> Result<(), String> {
     let face = match whom {
       Whom::Face(face) => self.faces.get(face).map_or_default(|face| face.who.clone()),
-      Whom::Gone(who) => who.clone(),
-      Whom::Call(..) => String::new(),
+      _ => String::new(),
     };
     // An agent has the rights of the person for whom it works, and speaks by its own name. By a link only the owner lets one speak.
     let agent = match whom {
       Whom::Call(id, _) => Some(id.clone()),
-      Whom::Face(_) | Whom::Gone(_) => self.named("", &line.by).filter(|_| face == self.hello.you),
+      _ => self.named("", &line.by).filter(|_| face == self.hello.you),
     };
     // One of another machine says its name and that of the machine, and is an agent here too.
     let afar = Some(line.by.clone()).filter(|by| agent.is_none() && by.find('@').is_some_and(|at| at > 0));
@@ -1419,7 +1418,6 @@ impl Core {
     // The links of one person are read in any order, and a word that he said on the old one can come behind the same word on the new one, which alone still waits.
     let newest = match (self.waits.get(&full).map(|one| &one.whom), whom) {
       (Some(Whom::Face(now)), Whom::Face(old)) => now <= old,
-      (Some(Whom::Face(_)), Whom::Gone(_)) => false,
       _ => true,
     };
     if newest {

@@ -95,7 +95,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
       let file = site.places(info).real(&cwd.to_string_lossy(), path);
       let bytes = fs::metadata(&file).at(&file)?.len();
       if bytes > BYTES {
-        return Err(Fault(format!("{path} has {} MB, and a face takes 4", bytes >> 20)));
+        return Err(Fault(format!("{path} has {} MB, and a face takes 4", bytes.div_ceil(1 << 20))));
       }
       let all = fs::read(&file).at(&file)?;
       let sha = digest(&all);

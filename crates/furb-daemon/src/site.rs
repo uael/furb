@@ -210,11 +210,14 @@ impl Site {
     }
     fs::create_dir_all(&folder).at(&folder)?;
     let spare = folder.join(id);
-    // Only a damaged one goes. One that cannot be read now can be the last whole one tomorrow.
-    if there(fs::metadata(&spare)).at(&spare)?.is_some() && Log::open(&spare).is_err() && furb_log::damage(&spare)?.is_some() {
-      fs::remove_file(&spare).at(&spare)?;
+    if there(fs::metadata(&spare)).at(&spare)?.is_some() {
+      let kept = Log::open(&spare).and_then(|one| one.follow(&log));
+      // Only a damaged one goes. One that cannot be read now can be the last whole one tomorrow.
+      if kept.is_ok() || furb_log::damage(&spare)?.is_none() {
+        return kept;
+      }
     }
-    if spare.exists() { Log::open(&spare)?.follow(&log) } else { own.copy(&spare, None) }
+    own.copy(&spare, None)
   }
   pub(crate) fn faults(&self) -> Vec<Wrong> { held(&self.faults).0.values().cloned().collect() }
   /// Says what is wrong with furb until [`Site::mended`] takes it back by the same name.
@@ -1044,13 +1047,13 @@ impl Index {
     Ok(self.0.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()))?)
   }
 
-  /// Counts that a session is about to open, so a start of the daemon looks into its log, and knows how often in a row one ended there.
+  /// Counts that a session is about to open, so a start looks into its log, and knows how often in a row furb ended there.
   pub(crate) fn opens(&self, id: &str) -> Result<Vec<u32>> { self.asks("update session set busy = busy + 1 where id = ? returning busy", [id], |one| Ok(one.get(0)?)) }
 
-  /// Each session that waits may open at once.
-  pub(crate) fn forgives(&self) -> Result<()> { self.does("update session set busy = 1 where busy > 1", []) }
+  /// A try that furb outlived is no end of it: a session like this opens at once at the next start.
+  pub(crate) fn forgives(&self, id: &str) -> Result<()> { self.does("update session set busy = min(busy, 2) where id like ?", [id]) }
 
-  /// Keeps how a session stands as it opened, for the day its log is gone, and as its Python goes. A start reads the log of a `busy` one.
+  /// Keeps how a session stands as it opened, for the day its log is gone, or its Python goes.
   pub(crate) fn stands(&self, info: &Info, stand: &Stand, busy: bool) -> Result<()> {
     self.does("update session set busy = ?, stand = ? where id = ?", params![busy, serde_json::to_string(stand)?, info.id])
   }

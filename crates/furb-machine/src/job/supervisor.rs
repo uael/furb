@@ -161,7 +161,8 @@ pub(crate) fn guard(folders: &Receiver<PathBuf>, tells: impl Fn(&Path, &str)) {
     // Those that are due soon go along, so a machine at rest wakes once for all of them.
     let soon = Instant::now() + WATCH;
     all.retain(|folder, one| one.load.next > soon || one.runs(folder, &tells).unwrap_or_else(|why| {
-      if folder.exists() { // else nothing of it ran any more, and it went between two looks
+      // What the program of a reply left is of no agent, who would ask his model for it. A folder that is gone went between two looks.
+      if !one.spec.apart && folder.exists() {
         tells(folder, &format!("furb holds it to no bound any more: {why}"));
       }
       false
