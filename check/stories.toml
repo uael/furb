@@ -674,7 +674,7 @@ begin judge
 say Hello
 see Hi there
 go 70x28
-see which waits for sleep
+see which waits for
 press ■ stop
 see stop judge?
 press stop judge?
