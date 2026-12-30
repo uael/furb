@@ -242,7 +242,7 @@ impl Shell {
         let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
         // The disk refused it. It is back before he hears so, or his next word finds nothing.
         if site.folder(&info.id).exists() {
-          say(Happened::Begun { whom: Whom::Gone(String::new()), key, chosen: String::new(), info, project: top, copy: true });
+          say(Happened::Begun { whom: Whom::Gone(String::new()), key, chosen: String::new(), row: site.row(&info.id), info, project: top });
         }
         say(Happened::Answered { whom, told });
       }, |_| ())),
@@ -255,9 +255,9 @@ impl Shell {
       }
       Act::Begin { whom, key, mut info, copy } => {
         self.there(&self.steps, info.clone(), true, move || {
-          let (own, of, made) = (!info.model.is_empty() || copy.is_some(), copy.is_some(), caught(|| site.begin(&mut info, copy)));
+          let (own, made) = (!info.model.is_empty() || copy.is_some(), caught(|| site.begin(&mut info, copy)));
           say(match made {
-            Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, info, project, copy: of },
+            Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, row: site.row(&info.id), info, project },
             Err(why) => {
               // One line can come twice, and the first one made it whole then. A rest that stays costs its room alone.
               if !site.folder(&info.id).join("log").exists() { drop(fs::remove_dir_all(site.folder(&info.id))) }

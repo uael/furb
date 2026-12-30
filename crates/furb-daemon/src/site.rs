@@ -293,6 +293,9 @@ impl Site {
     Ok(folder)
   }
 
+  /// The last row of a session, or 0.
+  pub(crate) fn row(&self, id: &str) -> i64 { Log::reads(&self.folder(id).join("log")).and_then(|log| log.last()).unwrap_or_default() }
+
   /// Each session with how it stood last, and how often in a row the daemon opened it. For one that was at work its log says so: above 0 with no row, it is not to be read.
   pub(crate) fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
     let mut all = self.index().all()?;
@@ -300,7 +303,7 @@ impl Site {
       if *opens > 0 {
         let own = |log: &Log| serde_json::from_str::<(Info, Stand)>(&log.stands().ok()??).ok().filter(|(whose, _)| whose.id == info.id);
         let (own, last) = Log::reads(&self.folder(&info.id).join("log")).map_or((None, 0), |log| (own(&log), log.last().unwrap_or_default()));
-        // The log of a copy that no step opened yet says how its source stood. The last row stays, or a new call gets an old name.
+        // The log of a copy that no step opened yet says how its source stood, but its rows count.
         *stand = own.map_or_else(|| Stand { row: stand.row.max(last), name: info.name.clone(), model: info.model.clone(), chosen: mem::take(&mut stand.chosen), ..Stand::default() }, |(_, own)| own);
       }
     }

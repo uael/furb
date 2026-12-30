@@ -40,6 +40,13 @@ impl Came {
   pub(crate) fn set(code: impl Into<Value>) -> Self { Self::new(Value::Array(vec!["set".into(), code.into()])) }
   pub(crate) fn kind(&self) -> &str { self.text(0) }
   pub(crate) fn text(&self, at: usize) -> &str { word(&self.said, at) }
+  /// Takes its row, which names an ask of a person too: a name guessed before stood in the past of a copy.
+  fn takes(&mut self, row: i64) -> i64 {
+    if self.kind() == "say" && let [_, Value::String(who), _, _] = self.said.as_mut_slice() && who.ends_with('.') {
+      *who = format!("{who}ask{row}");
+    }
+    row
+  }
 }
 
 pub(crate) struct Body {
@@ -168,7 +175,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
       queue.push_front(Came::set(set));
       continue;
     }
-    let row = stand.row + 1;
+    let row = came.takes(stand.row + 1);
     body.now = now.max(body.now);
     if came.kind() == "born" {
       before = Some((steps.len(), [&came].into_iter().chain(&queue).cloned().collect(), stand.clone()));

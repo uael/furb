@@ -59,8 +59,8 @@ pub(crate) enum Happened {
   Newer(String),
   /// The past for a face that opened a session, and what its commands wrote that still run.
   Opened { face: u64, id: String, again: bool, page: Page, commands: Option<Value>, wrote: Vec<Told> },
-  /// A session has its folder, the model that the settings chose for it, if nobody named one, and its past when it is a copy.
-  Begun { whom: Whom, key: String, chosen: String, info: Info, project: PathBuf, copy: bool },
+  /// A session has its folder, the model that the settings chose for it, if nobody named one, and the last row of its past when it is a copy.
+  Begun { whom: Whom, key: String, chosen: String, row: i64, info: Info, project: PathBuf },
   Answered { whom: Whom, told: Told },
   Watched(Box<Watched>),
   Due,
@@ -161,11 +161,7 @@ struct Session {
   faces: BTreeMap<u64, Option<Vec<Told>>>,
   commands: Vec<Command>,
   prints: BTreeMap<String, (Whom, String)>,
-  /// The last number that an ask of a person got.
-  asks: i64,
   leaves: Option<(Whom, String)>,
-  /// The lines that came before anybody read its log, when only its first step can, as for a copy: until then nobody knows how it stands.
-  later: Option<Vec<(Whom, Line)>>,
   /// When its second copy was made last, and up to which row.
   spared: (f64, i64),
   shown: String,
@@ -241,9 +237,6 @@ impl Session {
       (does, why) = (Does::Halted, halted.clone());
     } else if let Phase::Busy(Some(part)) = self.phase {
       (does, why) = (Does::Opens, format!("{part}%"));
-    } else if self.later.is_some() {
-      // It was at work, and its log is being read.
-      does = Does::Works;
     } else if self.info.ended {
       does = Does::Ended;
     } else if does == Does::Waits && let Some((row, one)) = stand.waits() {
@@ -354,7 +347,7 @@ impl Core {
       };
       let top = projects.get(&info.project).cloned().unwrap_or_default();
       let inbox = mem::take(&mut stand.unheard).into_iter().map(|said| Came::new(said.into())).collect();
-      (info.id.clone(), Session { inbox, later: ((1..=TWICE).contains(&opens) && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
+      (info.id.clone(), Session { info, top, stand, phase, inbox, ..Session::default() })
     }).collect();
     let mut core = Self { hello, roots, still: still.clone(), sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
     if let Some(seen) = seen {
@@ -412,18 +405,10 @@ impl Core {
       Happened::Left { face } => {
         let (who, seen) = self.faces.remove(&face).map_or_default(|face| (face.who, face.here > 0.0));
         if seen {
-          self.gone.insert(who.clone(), now);
+          self.gone.insert(who, now);
         }
         for one in self.sessions.values_mut() {
           one.faces.remove(&face);
-          // What he said before he went is heard. Only his look at the session goes with him.
-          one.later.iter_mut().for_each(|later| later.retain_mut(|(whom, line)| {
-            if *whom != Whom::Face(face) {
-              return true;
-            }
-            *whom = Whom::Gone(who.clone());
-            !matches!(line.what, What::Open { .. })
-          }));
         }
         self.waits.retain(|_, one| one.whom != Whom::Face(face));
         // A program that a command line ran ends with it. What a person began in a window goes on without that.
@@ -480,7 +465,7 @@ impl Core {
         }
         self.acts.extend(first.into_iter().chain(wrote).chain(later).map(|told| Act::Tell { face, told }));
       }
-      Happened::Begun { whom, key, chosen, mut info, project, copy } => {
+      Happened::Begun { whom, key, chosen, row, mut info, project } => {
         // Who began it was removed meanwhile, and one of nobody has the rights of the owner.
         if !info.by.starts_with('@') && !self.sessions.contains_key(&info.by) {
           return self.acts.push(Act::Remove { info, top: project, whom, key });
@@ -488,12 +473,11 @@ impl Core {
         let id = info.id.clone();
         self.moves(&info.project, &project);
         info.name = self.free(&info.name, &info.project, &id);
-        let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, since: now, at: now, ..Stand::default() };
+        let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, since: now, at: now, ..Stand::default() };
         if !self.sessions.contains_key(&id) {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
         }
-        // A copy has a past that nobody read yet.
-        let one = self.sessions.entry(id.clone()).or_insert_with(|| Session { later: copy.then(Vec::new), info, stand, top: project, ..Session::default() });
+        let one = self.sessions.entry(id.clone()).or_insert_with(|| Session { info, stand, top: project, ..Session::default() });
         let value = json!(one.stands());
         self.tell(&whom, Told::Given { key, value });
         self.steps(&id, true);
@@ -718,7 +702,7 @@ impl Core {
     self.over(id, taken, "its session went back to before this question");
     let Some(one) = self.sessions.get_mut(id) else { return };
     let looks = one.faces.keys().filter_map(|face| self.faces.get(face)).any(|face| now < face.here + HERE);
-    let (later, until) = (one.later.take(), now + if looks { HERE } else { STAYS });
+    let until = now + if looks { HERE } else { STAYS };
     let heard: BTreeSet<String> = one.stand.words.symmetric_difference(&stand.words).map(|(from, _)| from.clone()).collect();
     let goes_on = self.still.contains(id) && (!stand.paused() || one.info.ended);
     if mem::replace(&mut one.stand, stand).row == 0 {
@@ -785,9 +769,6 @@ impl Core {
     self.show(id);
     for from in heard {
       self.show(&from);
-    }
-    for (whom, line) in later.into_iter().flatten() {
-      self.line(&whom, line, now);
     }
     self.leaves(id);
     let ready: Vec<_> = self.sessions.iter().filter_map(|(id, one)| if let Phase::Ready { until, .. } = one.phase { Some((until, id.clone())) } else { None }).collect();
@@ -1227,10 +1208,6 @@ impl Core {
     if self.limits.full && matches!(line.what, What::Begin { .. } | What::Say { .. } | What::Ask { .. }) {
       return Err(FULL.to_owned());
     }
-    if let Some(later) = session.as_ref().and_then(|id| self.sessions.get_mut(id)).and_then(|one| one.later.as_mut()) {
-      later.push((whom.clone(), line));
-      return Ok(());
-    }
     let key = line.key.clone();
     // A name can go to another session, and an id never does. The words of an agent bear their row there, and its calls their name. A
     // script beside it that takes such a key gets a space before it, or the word of the agent would count as said.
@@ -1270,13 +1247,7 @@ impl Core {
         let who = if about.is_empty() { who } else { format!("{who} about {about}") };
         self.speaks(&named.map_or_else(own, Ok)?, (whom, key, full), json!(["say", who, text]), false, false);
       }
-      What::Ask { text, kind } => {
-        let id = own()?;
-        let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
-        one.asks = one.asks.max(one.stand.row) + 1;
-        let name = format!("{who}.ask{}", one.asks);
-        self.speaks(&id, (whom, key, full), json!(["say", name, format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false);
-      }
+      What::Ask { text, kind } => self.speaks(&own()?, (whom, key, full), json!(["say", format!("{who}."), format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false),
       What::Run { code, did, stays } => self.speaks(&own()?, (whom, key, full), json!(["run", code, who, did]), false, !stays),
       What::Answer { name, value, refused } => {
         let id = own()?;

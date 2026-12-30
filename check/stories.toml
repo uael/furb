@@ -2565,15 +2565,16 @@ holds furb -c --version && furb --continue --version && furb resume 2>&1 | grep 
 $ printf '#!/bin/sh\nexec %s --resume\n' $WRAPS
 open
 see Paint the door blue'''
-rest = '''core | At rest furb takes almost no processor and little memory, however many sessions stand, and holds no log open, nor of one that he left, and his next word finds all
+rest = '''core | At rest furb takes almost no processor and little memory, however many sessions and commands wait, holds no log open, and his next word finds all
 model bash("sleep 66.6")\nx = 41 + 0 * len("a" * 700_000_000)\nsay("one")
 say Hi
 see one
 begin two
-$ (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 30) | furb link) $MUTE &)
-wait 20
+$ furb run two 'for n in range(100): bash(f"sleep 30{n}.5")'; until test $($KEEPS | wc -l) -gt 100; $WAITS; kill -9 $($KEEPS | head -3); (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 40) | furb link) $MUTE &)
+wait 22
 holds ! lsof $TWO/log
-holds p=$DAEMON; s() { ps -o cputime= -p $p | awk -F'[:.]' '{ print $1 * 6000 + $2 * 100 + $3 }'; }; a=$(s); sleep 5; test $(($(s) - a)) -le 5 && test $(ps -o rss= -p $p) -lt 200000
+$ s() { for p; do awk '{ print $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p | tr -d :.; done | awk '{ t += $1 } END { print t }'; }; k=$($KEEPS); a=$(s $DAEMON); b=$(s $k); sleep 10; echo "over $((($(s $DAEMON) - a) / 16)) $(echo $k | wc -w) $((($(s $k) - b) / 333)) $(($(ps -o rss= -p $DAEMON) / 200000))"
+see over 0 101 0 0
 model say(f"it is {x + 1}")
 say Go
 see it is 42'''
@@ -2644,13 +2645,6 @@ see turn 0
 send Which?
 see To ask, turn 0
 holds/1 sh turn.sh $DAEMON && sh turn.sh $(lsof -t -a -c furb -d cwd "$P" | head -1)'''
-waits = '''core | A hundred commands that only wait take less than a third of one core together
-run for n in range(100): bash(f"sleep 30{n}.5")
-holds/60 test $(pgrep -f "^sleep 30[0-9]*.5" | wc -l) -ge 100
-$ kill -9 $($KEEPS | head -3)
-wait 22
-$ k=$($KEEPS); s() { for p in $k; do awk '{ print $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p | tr -d :.; done | awk '{ t += $1 } END { print t }'; }; a=$(s); sleep 10; t=$(($(s) - a)); echo "$(echo $k | wc -w) take $((t / 333)) thirds: $t"
-see 100 take 0 thirds'''
 together = '''core | All commands of all sessions, and what they left running, share one bound of memory: the heaviest end first and their agents read why, and what has room goes on
 file eat.py import os, time\nheld = b"1" * int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * 0.0075)\nwhile not os.path.exists("go"): time.sleep(0.1)\nprint("whole")\n
 set memory 3
@@ -4962,10 +4956,11 @@ log/9 twin "began say.*heard: Hi"
 holds test $(furb log twin | grep -c '"""skills: ') = 1
 $ furb run twin 'print("of", me.of)'
 see of main
-$ $ALONE; furb begin one; furb run one 'b = bash("echo ran >> f; sleep 9")'; furb pause one; sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "create trigger t before insert on log when instr(new.said, 'me.of') begin select raise(abort, 'full'); end"; furb run one '$DOES "begin", "name": "two", "folder": ".", "copy": ["one", None]})'; sleep 2; kill -9 $DAEMON; ls ../h2/sessions/*/log | xargs -I@ sqlite3 @ "drop trigger t"; furb sessions; furb ask two After
+$ $ALONE; furb begin one; furb run one 'b = bash("echo ran >> f; sleep 9")'; furb pause one; sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "create trigger t before insert on log when instr(new.said, 'me.of') begin select raise(abort, 'full'); end"; furb run one 'for one in "two", "three": $DOES "begin", "name": one, "folder": ".", "copy": ["one", None]})'; sleep 2; ls ../h2/sessions/*/log | xargs -I@ sqlite3 -cmd ".timeout 9000" @ "drop trigger t"; furb ask three Now; kill -9 $DAEMON; furb sessions; furb ask two After
 see heard: After
 gone two waits
-holds test $(wc -l < f) = 1'''
+holds test $(wc -l < f) = 1
+holds test $(ls ../h2/sessions/*/log | xargs -I@ sqlite3 @ "select 1 from log where said like '%.ask' || row || '\"%'" | wc -l) = 2'''
 
 [any-model]
 changes = '''client window 2 | He changes model and effort of any agent by a press or /model, its next reply takes it, and new sessions the first one
@@ -6168,11 +6163,11 @@ $ furb run two "stop()"
 holds ! $ASLEEP 4327'''
 removed = '''core | Who asks a session that is removed while it computes reads that it is gone, a person and an agent
 begin two
-$ (furb run two "sum(1 for _ in range(6 * 10 ** 7))" > ../ran 2>&1 &); sleep 1; (furb ask two "Hello there" > ../said 2>&1 &)
+$ a() { sleep 1; (furb $1 two "$2" > ../$3 2>&1 &); }; a run "await bash('sleep 99')" ran; a run "sum(1 for _ in range(6 * 10 ** 7))" cut; a ask Hi said
 run print("so", await ask(str, "Anybody?", "two"))
 see two str Anybody?
 do {"do": "remove", "in": "two"}
-holds/30 grep "its session was removed" ../said
+holds/30 test $(grep -l "session was removed" ../said ../ran | wc -l) = 2
 see furb.Refused: its session was removed'''
 judged = '''core | Two agents of one name in two projects ask the same one, and each has its own answer
 begin judge

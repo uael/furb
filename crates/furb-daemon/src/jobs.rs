@@ -5,7 +5,7 @@ use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, aside, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
 use furb_protocol::{Stuck, Told};
 use serde_json::{Value, json};
-use std::{fs, io, mem, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{fs, io, mem, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::{Duration, Instant}};
 
 pub(crate) struct Job {
   pub(crate) site: Arc<Site>,
@@ -94,15 +94,17 @@ impl Job {
     self.say(["done".into(), name.as_str().into()].into_iter().chain(ends).collect());
   }
 
+  /// Nobody holds it longer than he reads: a command can wait for days, and a hundred at once.
+  fn log(&self) -> Result<Log> { Log::reads(&self.site.folder(&self.info.id).join("log")) }
+
   /// What stands behind its name in its end.
   fn does(&self) -> Result<Vec<Value>> {
-    let log = Log::reads(&self.site.folder(&self.info.id).join("log"))?;
-    let call = row_of(&self.name).map(|row| log.entry(row)).transpose()?.flatten().ok_or_else(|| Fault(format!("its log holds no {}", self.name)))?;
+    let call = row_of(&self.name).map(|row| self.log()?.entry(row)).transpose()?.flatten().ok_or_else(|| Fault(format!("its log holds no {}", self.name)))?;
     match call.kind() {
       "bash" => self.bash(&call),
       "read" => Ok(ended(self.read(&call)?, "", false)),
       "write" => Ok(ended(self.write(&call)?, "", false)),
-      "reply" => self.reply(&call, &log),
+      "reply" => self.reply(&call),
       kind => Err(Fault(format!("nothing here knows the call {kind}"))),
     }
   }
@@ -134,9 +136,10 @@ impl Job {
       aside("waits", move || drop((says.send(job::run(&place, &|| site.program())), left.send(place))), |why| self.lacks(why));
       ends
     };
-    let (path, mut tail, mut ends) = (folder.join("out"), None, runs());
+    let (path, mut tail, mut ends, mut seen, mut since) = (folder.join("out"), None, runs(), 0, Instant::now());
     loop {
-      let end = ends.recv_timeout(every);
+      // The longer nothing came the less often it looks, so what comes is late by a fiftieth of that silence.
+      let end = ends.recv_timeout((since.elapsed() / 50).clamp(every, Duration::from_secs(1)));
       if tail.is_none() && let Some(new) = Tail::open(&path) {
         self.site.mended("programs");
         // Why a reply waits stands until its program writes, or each try would hide it.
@@ -147,6 +150,9 @@ impl Job {
       }
       let more = tail.as_mut().is_none_or(|tail| {
         tail.look();
+        if mem::replace(&mut seen, tail.last(0)) < tail.last(0) {
+          since = Instant::now();
+        }
         hears(tail)
       });
       match end {
@@ -182,13 +188,14 @@ impl Job {
 
   /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it
   /// says for what the reply waits, and looks again: what changes while it looks, nobody could tell it.
-  fn asks(&self, call: &Entry, log: &Log, folder: &Path, model: &str) -> Result<()> {
+  fn asks(&self, call: &Entry, folder: &Path, model: &str) -> Result<()> {
     let mut told = String::new();
     while !folder.exists() {
       let why = if model.is_empty() {
         let Offers { models, accounts, .. } = self.site.offers();
         if models.iter().any(|one| !one.by.is_empty()) { "/model. No model is chosen yet" } else if accounts.is_empty() { "/kits. No kit that is on asks a model" } else { "/login. No account is signed in yet" }.to_owned()
       } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
+        let log = self.log()?;
         let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
         let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")}).to_string();
         let program = ["python3", "-BS", &program.display().to_string()].map(str::to_owned).to_vec();
@@ -208,18 +215,18 @@ impl Job {
 
   /// Asks a model by the program of a kit, which writes one JSON object to a line. `kits/PROVIDER.md` says what they hold. It gives what
   /// that used, and why the reply broke off, or null.
-  fn reply(&self, call: &Entry, log: &Log) -> Result<Vec<Value>> {
+  fn reply(&self, call: &Entry) -> Result<Vec<Value>> {
     let (name, mut model, mut tries) = (call.name(), self.model.clone(), 0);
     let folder = place(&self.site, &self.info.id, &name);
     // After a start of the daemon the program may have written more than its agent heard.
-    let heard = log.wrote(&name)?.len();
+    let heard = self.log()?.wrote(&name)?.len();
     // Nobody saw what changed while no daemon lived, so one that waits since then begins anew, with the kit and the settings of now.
     let last: Value = fs::read_to_string(folder.join("out")).ok().and_then(|out| serde_json::from_str(out.lines().last()?).ok()).unwrap_or_default();
     if heard == 0 && last.get("turn").is_none() && last.get("waits").is_some_and(|why| why != "") {
       stop(&self.site, &self.info.id, &name, Some(&model))?;
     }
     loop {
-      self.asks(call, log, &folder, &model)?;
+      self.asks(call, &folder, &model)?;
       let (Writes { at, used, done, begun }, end) = self.writes(&name, &folder, &model, heard)?;
       if let Some(why) = done {
         let version = |key: &str| used.get(key)?.as_str();
