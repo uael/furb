@@ -2625,7 +2625,7 @@ holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
 log two "for 7 days: old. Delete"'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; $WITHIN 20 sh -c 'until df ../h2 | grep -q h2; $WAITS' || exit; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; yes > ../h2/fill; until n=$(furb sessions 2>&1 | grep -c "than 64 MiB"); $WAITS; echo C $n; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rls Afterwards ../h2/.Tr*; $WAITS'
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; $WITHIN 20 sh -c 'until df ../h2 | grep -q h2; $WAITS' || exit; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; perl $T/check/fills.pl ../h2/fill; until n=$(furb sessions 2>&1 | grep -c "than 64 MiB"); $WAITS; echo C $n; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rls Afterwards ../h2/.Tr*; $WAITS'
 see heard: Before
 see has less than 1 GiB left
 see C 1
@@ -2634,7 +2634,7 @@ see heard: Afterwards
 see code 0
 see .gone/log
 gone before/furb
-$ $ALONE; kill -9 $DAEMON; rm ../h2/socket; mkdir ../h2/socket; touch -t 202001010000 ../h2/lock ../old; $SQL ../h2/index "begin exclusive" ".shell yes > ../h2/fill; touch ../full; until test ../h2/lock -nt ../old; $WAITS; rm ../h2/fill" & until test -e ../full; $WAITS; furb sessions; echo tried $(grep -c 'h2/socket: ' ../h2/faults)
+$ $ALONE; kill -9 $DAEMON; rm ../h2/socket; mkdir ../h2/socket; touch -t 202001010000 ../h2/lock ../old; $SQL ../h2/index "begin exclusive" ".shell perl $T/check/fills.pl ../h2/fill; touch ../full; until test ../h2/lock -nt ../old; $WAITS; rm ../h2/fill" & until test -e ../full; $WAITS; furb sessions; echo tried $(grep -c 'h2/socket: ' ../h2/faults)
 see tried 2'''
 draws-little = '''client window | A window draws nothing while nothing on it changes, and once a second beside an agent that runs five commands in that time
 kit tried
