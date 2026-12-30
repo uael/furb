@@ -1,18 +1,20 @@
-"""The door: each play, check and try of furb and of its kits runs behind it, so none can harm who runs it.
+"""The door: each play, check and try of furb and its kits runs behind it, so none can harm who runs it.
 
-python3 -B check/door.py COMMAND ..    a script of your own, whatever it does. What imports play, kit or trial goes behind the door by itself
-python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'    a shell with a furb of its own, in whose session `one` a model says back what it heard. `run` and `say` answer, `ask` never does
+python3 -B check/door.py COMMAND ..    a script of your own. What imports play, kit or trial goes behind it by itself
+python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'    a shell with a furb of its own, whose session `one` says back what it heard. Its `ask` never answers
 
-A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. Of the home of the person it reads LENT there, and of his environment it has TAKES. On a Mac the system refuses all else: a write or a delete outside of that folder and of WRITES, a socket of another program, as that of his furb or his Rex, a signal to one, his clipboard and his screen, and to read a login, so nothing in there asks a real model. `target/` stands open to `cargo` and to what imports play, kit or trial. `LENDS=PATH:PATH` in front of the command names what this one run may change too.
+A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. It reads LENT of his home and TAKES of his environment. On a Mac the system refuses all else: to write or delete outside of it and of WRITES, a socket or a signal to another program, as his furb or his Rex, his clipboard, his screen, and a login, so nothing in there asks a real model. `target/` stands open to `cargo` and what imports play, kit or trial. `LENDS=PATH:PATH` in front names what this run may change too.
 What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`. `WALLS=1` lets `sandbox-exec` out, for what plays a wall.
-Once the command has ended, by a KILL too, all that it began ends, in whatever session it runs, and the folder goes."""
+Once the command has ended, by a KILL too, all that it began ends, and the folder goes."""
 import contextlib, ctypes, os, pathlib, pwd, random, re, shutil, subprocess, sys, tempfile, time
 
 ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home(), sys.platform == "darwin"
 TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED"
 LOGINS = r"[.](claude[^/]*(/[.]c|[.]json)|codex/auth|pi/agent/auth|config/(furb|opencode)|local/share/opencode/auth|furb/home/providers/keys)|Library/Keychains"  # where programs keep a login: no test asks a real model, since that costs
 TRY = '''export FURB_HOME=$HOME/h; mkdir $FURB_HOME; printf 'model = "scripted/echo"\nkits.scripted.from = "%s"\n' "$FURB_ROOT/check/scripted" > $FURB_HOME/furb.toml
-at=${FURB_PLAYED:-$FURB_ROOT/target/debug/furb}; [ -x "$at" ] || { echo "$at is not built"; exit 1; }; PATH=$(dirname "$at"):$PATH; furb begin one > /dev/null; '''
+at=${FURB_PLAYED:-$FURB_ROOT/target/debug/furb}; [ -x "$at" ] || { echo "$at is not built"; exit 1; }; n=$(git -C "$FURB_ROOT" rev-list --count --since=$(date -r "$at" +%s) HEAD -- '*.rs')
+[ "$FURB_PLAYED" ] || [ "${n:-0}" = 0 ] || trap "echo '$n commits of Rust came after this build: cargo build, or FURB_PLAYED=\\$(realpath ~/.local/bin/furb)' >&2" EXIT
+PATH=$(dirname "$at"):$PATH; furb begin one > /dev/null; '''
 KIND = "fd"
 WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/kits-1", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
 LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", *WRITES
@@ -71,7 +73,7 @@ def apart(at):
 def inside(): return "DOOR" in os.environ and (not MAC or ctypes.CDLL(None).sandbox_check(os.getpid(), None, 0) == 1)
 
 def folder(begins):
-  """A new folder, with a name as short as those of a person: a long one broke the rows in which a play looks for a word."""
+  """Its name is as short as those of a person: a long one broke the rows in which a play looks for a word."""
   while True:
     with contextlib.suppress(FileExistsError): os.mkdir(at := f"{begins}{random.randrange(256):02x}", 0o700); return at
 
@@ -86,7 +88,7 @@ def enters(*command):
   env = {"CARGO_HOME": str(HOME / ".cargo"), "RUSTUP_HOME": str(HOME / ".rustup")}  # by another path all that is compiled would be old
   env.update({name: os.path.expanduser(value) for name, value in os.environ.items() if re.fullmatch(TAKES, name)})
   env["PATH"] = ":".join(one for one in env.get("PATH", os.defpath).split(":") if not os.path.exists(one + "/../kit.toml"))  # else a check meets the programs of the installed kits
-  builds = [ROOT / "target"] * (__name__ != "__main__" or command[0] == "cargo")  # a script had deleted it there
+  builds = [ROOT / "target"] * (__name__ != "__main__" or command[0] == "cargo")
   words = behind(at, *command, lends=builds + [os.path.expanduser(one) for one in os.environ.get("LENDS", "").split(":") if one])
   os.execvpe(words[0], words, {**env, "DOOR": at, "HOME": at, "TMPDIR": at, "XDG_RUNTIME_DIR": at, "FURB_ROOT": os.environ.get("STILL", str(ROOT)), "GIT_OPTIONAL_LOCKS": "0"})
 
