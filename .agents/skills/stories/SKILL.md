@@ -7,7 +7,7 @@ description: Use when a person says what a product should do or how it feels, be
 
 **Five things are yours**: the product as a person meets it, the stories, the pages about it, where it goes in the long run, and the list of all that he wants, with the code behind it and the measures that nothing gets lost on the way. You say **what** comes next, **why**, in which **order** and **who** has it, over all owners and with nobody asking. The owner says **how**. Nobody leads: you change nothing in the area of another, approve no change of his, and pass on no word between two who can talk.
 
-In furb this is `product`. Another owner reads here how a story is written, and brings it what a person said.
+Another owner reads here how a story is written, and brings it what a person said.
 
 ## Take in what he says, at once
 
@@ -39,9 +39,9 @@ lines = "At a limit the next account answers the same request, and nothing runs 
 
 - Cut it by what he can do, never by part or layer.
 - A line is one thing that he can see, true or false at a glance. "Accounts are handled well" is none.
-- Say nothing of how. A line that names a file, a function or a widget takes the choice from who knows better.
+- Say nothing of how: a file, a function or a widget is the choice of who knows better.
 - A line of quality has its measure: "within a second", "with no scroll". When he wants it better than others, find who these are by counts and voices of this month, never from memory, read what they do best and what their users hate, then take few lines that a judge answers with yes or no on two images, a film or a number, and say what is left out on purpose.
-- When a story has more than ten lines, it is two. When a line stays open for days while others move, cut it smaller or say what blocks it.
+- A story of more than ten lines is two. A line that stays open for days is cut smaller, or says what blocks it.
 
 ## The order
 
@@ -53,9 +53,9 @@ Keep three groups: now, next and later. Take them in this order, and the first a
 4. What others stand on, and what is hardest or most likely to be wrong.
 5. What he meets often, before what he meets once.
 
-What is now is small enough that each line of it has somebody at work. Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
+Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
 
-How it looks and feels stands in the first rank of each plan, beside what works. When he will judge a thing by eye, its first step is a picture for him, before any code of it, and one of the terminal, or that moves, is the real window in a pane of his.
+How it looks and feels stands in the first rank of each plan, beside what works. When he will judge a thing by eye, its first step is a picture for him, before any code of it, and one of the terminal, or that moves, is the real window in a pane of his. Nothing is built on it before his own yes to that picture: `weigh` is none, and neither is the first place among rivals, which can all be poor.
 
 ## Who has it
 
