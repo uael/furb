@@ -4,8 +4,9 @@ uv run -q --no-project -p 3.14 --with pyte python -B check/wall.py OWNER or STOR
 
 It builds furb, and plays the check.py of each kit outside too. What was not red like that at the last wall goes once more with less beside it. target/wall.json keeps why each red is red.
 --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, --part=2/8 is the share of the second of eight machines, and --laws asks alone who holds each law, as the hook does of a commit."""
-import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
+import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, packages, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
+packages.needs("pyte")
 import door, needs, play
 
 EXPERTS = "product", "engine", "core", "client", "kits", "dx"

@@ -4,10 +4,10 @@ python3 -B check/quick.py [PATH ..]     the open files or folders of one change.
 
 They lie on the last commit in a copy, so no other open edit breaks it. What the change wrote itself comes first, each story and each law, then the laws that guard its files, without their planted faults, and the stories whose words are nearest to it.
 What did not end in time is named at the end, with all that only GitHub plays."""
-import collections, concurrent.futures, contextlib, importlib.util, inspect, math, os, pathlib, re, signal, subprocess, sys, tempfile, time
+import collections, concurrent.futures, contextlib, inspect, math, os, packages, pathlib, re, signal, subprocess, sys, tempfile, time
 
 ROOT, SECONDS = pathlib.Path(__file__).resolve().parents[1], 28
-if not importlib.util.find_spec("pyte"): os.execvp("uv", ["uv", "run", "-q", "--no-project", "-p", "3.14", "--with", "pyte", "--with", "python-minifier==3.4.0", "python", "-B", __file__, *sys.argv[1:]])  # the python3 of a Mac is 3.9
+packages.needs("pyte", "python_minifier")
 sys.path[:0] = [str(ROOT / "check"), str(ROOT / ".agents/skills/testing")]
 import needs, trial
 

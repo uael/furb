@@ -1,7 +1,7 @@
 """The bounds see each way around them that was gone before.
-uv run -q --no-project -p 3.14 python -B check/test_bounds.py"""
-import contextlib, importlib.util, os, pathlib, re, shutil, subprocess, sys, tempfile
-if not importlib.util.find_spec("tiktoken"): os.execvp("uv", [*"uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B".split(), __file__])
+python3 -B check/test_bounds.py"""
+import contextlib, os, packages, pathlib, re, shutil, subprocess, sys, tempfile
+packages.needs("tiktoken", "python_minifier")
 import door, kept, public
 
 here = pathlib.Path(__file__).resolve().parent
