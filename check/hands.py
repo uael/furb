@@ -946,7 +946,7 @@ def settled(hand, *those, **how):
   h = hand(**how); h.settings = [*those]; h.sends("/config"); h.rest()
   return h
 
-@law((Window, "(1 + self.tells - tall(field, room_) - tall(said_, room_))", "0"), (Settings, "None if self.field or not self.deep else ", ""))
+@law((Window, "(1 + self.tells - tall(field, room_) - tall(low_, room_))", "0"), (Settings, "None if self.field or not self.deep else ", ""))
 def still_rows(hand):
   """No row of the settings moves as he goes down or changes one, whatever there is to say of the lit one, which stays in sight."""
   h = settled(hand, *[setting(f"n{n}", f"Number {n}.", "red or blue or green" if n == 9 else "number", "red" if n == 9 else 7, about="Long words. " * (n % 3 * 9)) for n in range(40)])
@@ -982,7 +982,7 @@ def led_through(hand):
   guide = """@draws("leads")
 def _(below, v, those):
   if v.name not in ("Config", "Long"): return below()
-  v.was, v.title, v.says, v.step = "Kits", "Look here", "Which one? " * 40, "2 of 3"
+  v.was, v.title, v.says, v.step = "Kits", "Look here", "Which one? " * 30, "2 of 3"
   return those if v.sought else [item("go", "Keep it"), *sorted(those, key=lambda i: i.name != "n7")]
 class Long(Sheet):
   def rows(self): return [item(f"n{n}", f"Number {n}.") for n in range(90)]

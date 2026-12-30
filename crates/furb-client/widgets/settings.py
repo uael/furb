@@ -74,14 +74,14 @@ class Values(Sheet):
     self.asks(said, lambda typed: then(read_as(sort, {w: v for v, w in k.get("words", {}).items()}.get(typed, typed))), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
 USUAL = "model", "sidebar", "motion", "edge", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead"  # changed most
 class Config(Values):
-  title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", 4, False
+  title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", property(lambda self: 3 + (self.deep or me.width < 90)), False
   def rows(self):
     group_ = lambda k: "General" if k["key"] in USUAL else k["key"].split(".")[1] if k["key"][:5] == "kits." else "Advanced"
     those = [k for k in settings_() if k["key"][-6:] != ".shown" or self.sought or k.get("file")]  # what each kit has comes with a search
     those.sort(key=lambda k: (k["key"] not in USUAL, group_(k) == "Advanced", title_of(group_(k)).lower(), nth(USUAL, k["key"], 0)))
     names, made, of = [k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize() for k in those], [], None
     room_ = within() - 6 - (wide := room_of(names))
-    if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(f"{homed(file)}:{line}", ""), (f"  {why}", "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))]) for file, line, why in me.wrong]]
+    if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(tailed(f"{homed(file)}:{line}", within() // 2), ""), ("  ", ""), (why, "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))], said=why) for file, line, why in me.wrong]]
     for k, name in zip(those, names):
       value, waits_ = drafted(k), k["key"] in form.drafts
       if group_(k) != of: of = group_(k); made.append(item("", [cell(title_of(of), wide + 2, "bold fills"), ("off" * (not (me.kits.get(of) or {}).get("on", True)), "faint")]))
@@ -90,11 +90,11 @@ class Config(Values):
       ways_ = k["type"].split(" or ")
       app_ = {} if not me.parts else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)} if ways_[1:] else {"ways": [[ended_(said, room_), "", f"sheet {k['key']}"]]}
       says_ = f"{k['about']}\n{facts_in(k)}" if self.deep else k["about"].partition(". ")[0]
-      made.append(item(k["key"], [cell(short(name, wide - 1), wide, "fills"), (ended_(said, room_) * (not app_), "warn" if waits_ else "accent" if k.get("file") else "")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
+      made.append(item(k["key"], [cell(short(name, wide - 1), wide, "fills"), (ended_(said, room_) * (not app_), "warn" if waits_ else "accent" if k.get("file") else "dim")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
     return made
   def told(self, k):
-    file, wide = k.get("file"), within() - 6
-    return column(text((k["about"] if self.deep else short(k["about"], 4 * wide - 16), "dim"), left=2), None if self.field or not self.deep else text((facts_in(k), "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
+    file = k.get("file")
+    return column(text(k["about"] if self.deep else short(k["about"], self.tells * (within() - 10)), left=2), None if self.field or not self.deep else text((facts_in(k), "faint"), *[(f"   {homed(file[0])}:{file[1]}", "faint", f"file {file[0]}:{file[1]}")] if file else [], left=2, cut=True))
   def does(self, k, name):
     those = k["type"].split(" or ")
     turns = lambda by: sets(k, those[(those.index(k["value"]) + by) % len(those)])
@@ -178,7 +178,7 @@ def _(t, r):
 def _(below):
   return {name: why for name, why in [*((name, "It took too long, so it's off in this window. /update turns it on again") for name in me.off), *((name, why) for name, (_, why) in loads.last.items()), *me.broken.items()] if why and (me.kits.get(name) or {}).get("on")}
 class Kits(Values):
-  hint, on_, more_ = "Search kits by name or by what they do", 0, 0
+  hint, tells, on_, more_ = "Search kits by name or by what they do", 3, 0, 0
   def counts(self): return [(f"{self.on_} on", "dim"), (f"   {self.more_} to install" * bool(self.more_), "faint")]
   def rows(self):
     those, failed, far = {name: {"key": f"kits.{name}.on", "value": kit["on"]} for name, kit in me.kits.items()} | {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken"), show("strangers") or ()

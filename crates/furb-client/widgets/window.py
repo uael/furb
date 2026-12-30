@@ -835,13 +835,13 @@ def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
   return (f"{name:<{wide}}", look)
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
-  """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. below: nodes under it, lit. said: what a list over the talk says below its field. app: for an app, `about` below its name, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
+  """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. below: nodes under it, lit. said: what a list over the talk says of it, lit. app: for an app, `about` below its name, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, hint, lines, tells, reads, slash, alone = False, 0, "Type to find", 28, 2, False, False, ()  # alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
-  at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: of a kit that leads. places: each row's heading, and since when if it came as he looked. heads: rows of head(). opens: first lit row, -1 for the last. seen: its rows until a key
+  at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: a kit leads. places: each row's heading, and since when. heads: rows of head(). opens: first lit row, -1 the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -932,10 +932,10 @@ class Sheet(Page):
     room_ = within() - 6
     told_ = each and (each.said() if callable(each.said) else each.said) or ""
     seen_whole = each and measured(each.left) + measured(each.right) + 4 <= room_ and each.left and each.left[-1][0] == told_
-    said_ = told_ if isinstance(told_, list) else text((short(told_, self.tells * room_ - 8) if not seen_whole else "", "dim"), left=2)
+    said_ = told_ if isinstance(told_, list) else text("" if seen_whole else short(told_, self.tells * room_ - 8), left=2)
     field = self.drawn_field() if self.field else self.writes_in(self.sought, hint=self.hint, lead=pieces(("› ", "accent")))
-    under = self.under(each)
-    foot = [*[box(column(*under, most=max(4, me.height // 3)), edge="none", left=2)] * bool(under), parted(), field, said_, *[""] * (1 + self.tells - tall(field, room_) - tall(said_, room_))]  # it keeps its height, so no row moves
+    low_ = column(box(column(*self.under(each), most=max(4, me.height // 3)), edge="none", left=2), said_)
+    foot = ["", low_, *[""] * (1 + self.tells - tall(field, room_) - tall(low_, room_)), parted(), field]  # always as high
     at, high = next((n for n, i in enumerate(lines) if i is each), 0), max(3, min(self.lines, me.height - 12 - tall(column(says_, *foot), room_)))
     if at <= self.first: self.first = at - (at > 0 and bool(lines[at - 1]) and not lines[at - 1].name)  # its heading too
     self.first = max(0, min(max(self.first, at - high + 1), len(lines) - high))

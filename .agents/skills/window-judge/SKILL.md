@@ -166,4 +166,4 @@ Put the same moment of another program beside yours: the first screen, a long an
 - Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves. The whole screen comes only when the part alone does not show it.
 - A window that froze before a person is kept open, and a `sample` of it is read before anybody ends it.
 - What a script cannot show, such as the feel of a real mouse and the font of a real terminal, you tried once in one, or you say that nobody did.
-- Only the owner accepts how it looks, on images of a real session. It comes into his furb once its commit is green at GitHub: look at that very window then, on his own session, before you call him.
+- Only the owner accepts how it looks, on images of a real session. It comes into his furb with the build of the next morning, and what blocks him the same day: look at that very window then, on his own session, before you call him.
