@@ -497,8 +497,8 @@ def talk(below, s):
 def shrunk(below, s):
   """A line across the page where a past was cut. A press opens what the agent kept."""
   was, now_ = read_around(s.row)
-  said_ = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
-  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), ("The agent starts fresh" if s.sign == "anew" else "The agent goes on from this summary") + ". You can still read everything above")
+  said = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
+  return more_of(s, text((f"{said} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), ("The agent starts fresh" if s.sign == "anew" else "The agent goes on from this summary") + ". You can still read everything above")
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_, about_="", what="more"): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, what))), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
 @draws("note")

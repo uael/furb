@@ -66,7 +66,7 @@ def gave(b, wide):
       return [(says[:end_], red(b)), (says[end_:], "faint" if b.exit and not end_ else "dim")]
     case "read": return many(b.lines, "line"), "dim"
     case "write": return [(f"+{b.lines}", "good"), (f" −{b.gone}" * bool(b.gone), "bad")]
-    case "ask": return short(unmarked(told(b.value)), wide), "dim"
+    case "ask": return short(re.sub(rf"\A{re.escape(name_of(helper(b)))}\W+", "", unmarked(told(b.value))), wide), "dim"
   return "", "dim"
 
 @functools.lru_cache(100)
@@ -288,12 +288,7 @@ def purpose(those, most=60):
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
   made_ = short(said.pop(), most) if said else ""
   while said and len(said[-1]) + len(made_) + 7 <= most: made_ = f"{said.pop()}, then {made_[:1].lower() if made_[1:2].islower() else made_[:1]}{made_[1:]}"
-  return made_ or (begun_by(those[0], most) if those else "")
-def begun_by(a, most):
-  """The words that began some work, where it does not stand right below them."""
-  rows = page(); at = next((n for n, x in enumerate(rows) if a in in_row(x)), 0)
-  s = next((s for s in reversed(rows[:at]) if is_a("talk", s) and not s.own), None)
-  return f"“{short(unmarked(s.text), most - 2)}”" if s and rows[at - 1] is not s else ""
+  return made_
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
   """What the work was for, and in grey the words of its row, whose first name stays whole."""
@@ -321,11 +316,11 @@ def outcome(those):
   return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else [("all ok", "dim")] * (len(runs_) > 1 and all(b.exit == 0 for b in runs_))
 def shows_too(those):
   """What stands below a closed row: how far a stopped command came, what each of several agents found, or the lines of one small change."""
-  asked_, wrote_ = [*{agent_of(b): b for b in those if agent_of(b)}.values()], [b for b in those if b.kind == "write"]
+  asked_, (one_, *more_) = [*{agent_of(b): b for b in those if agent_of(b)}.values()], [b for b in those if b.kind == "write"] or [None]
   if those and stopped(those[-1]): return [text((last_line(those[-1]), "dim"), lead="  ", cut=True)] if last_line(those[-1]) else []
-  if asked_[1:]: return [row_of(b.talk.acts[b.by], b, within() - 4, "") for b in asked_[:ROLLS]]
-  small_ = changed_by(wrote_[0]) if len(wrote_) == 1 and not wrote_[0].error and 0 < (wrote_[0].lines or 0) + (wrote_[0].gone or 0) <= SMALL else []
-  return [box(column(*small_), edge="none", left=2)] if small_ and not wrote_[0].cut and len(small_) <= 2 * SMALL else []  # one that is not here whole yet would show another change
+  if asked_[1:] or going(asked_): return [row_of(b.talk.acts[b.by], b, within() - 4, "") for b in asked_[:ROLLS]]
+  small_ = changed_by(one_) if one_ and not more_ and not one_.error and 0 < (one_.lines or 0) + (one_.gone or 0) <= SMALL else []
+  return [box(column(*small_), edge="none", left=2)] if small_ and not one_.cut and len(small_) <= 2 * SMALL else []  # one that is not here whole yet would show another change
 def mended(a):
   """The program that went on after this one failed, with a word for it. After a failed command only one that runs a command does."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or b.exit and checks(b))  # also a check that is green by now
@@ -429,7 +424,7 @@ def program(below, a):
   if a.end is None and a.wrote is None: return show("writes", a)
   those, bad, runs_ = telling(a.shown), fault_in(a), going(a.shown)
   if not a.code or not those and not bad and said_lines(a.code)[1]: return None
-  asks_ = bool(runs_) and {f"{a.talk.id} {b.name}" for b in runs_} <= {q.key for q in questions()}  # all it waits for stands on the card
+  asks_ = bool(runs_) and all(asks_me(b) or agent_of(b) for b in runs_)  # each has the card or a row, and its code only frames them
   open_ = folds.get(f"{a.key}|", bool(runs_) and not asks_)
   took = max([a.end or me.now, *[b.end or me.now for b in those]]) - min([a.wrote or a.at, *[b.at for b in a.shown]]) - max([b.stood for b in those], default=0)
   odd = [b for b in those if failing(b)]
@@ -648,15 +643,15 @@ def reasons(why):
   return [(said(part_), "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
-  """Why no reply comes: in one row where it goes on by itself, which a press opens, and whole where it waits for him."""
-  until = stuck.get("until"); parts_, name = [*reasons(short(stuck["why"].replace(f" until {clock(until or 0)}", ""), 600)), *(show("tries again", stuck) or [])], f"{a.key}|why"
-  orders_, stops_ = [each for each in parts_ if each[2:]], stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
+  """Why no reply comes: whole where it waits for him. Where furb goes on by itself one row has the cause and the time, and a press opens the rest."""
+  until, name, open_ = stuck.get("until"), f"{a.key}|why", folds.get(f"{a.key}|why")
+  why_, stops_ = short(stuck["why"], 600), stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
+  parts_ = [*reasons(why_), *(show("tries again", stuck) or [])]
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
-  says_, open_, behind_ = f"furb tries again {at_or_in(until)}", bool(folds.get(name)), [x for each in orders_ for x in (("  ", ""), each)]
-  first, fits_ = (says_ + ", and nothing is lost" * (not me.parts), "warn"), lambda them: measured([first, *them, *stops_]) + 6 <= within()
-  if fits_(parts_): return text(first, ("  ", ""), *parts_, lead="  ", right=stops_)
-  head = text(first if fits_(behind_) else (says_, "warn"), *behind_, lead=icon("open" if open_ else "folded"), right=stops_, cut=True, on=f"open {name}")
-  return column(head, *[text(*parts_, lead="  ", most=6)] * open_)
+  cause_, says_, does_ = re.split(r" until |[.;] | \(", why_)[0], f", next try {at_or_in(until).removeprefix('at ')}", [x for each in parts_ if each[2:] for x in (("  ", ""), each)]
+  room_ = within() - 6 - measured([(says_, ""), *does_, *stops_])
+  head = text((short(cause_, max(9, room_)) + says_, "warn"), *does_, lead=icon("open" if open_ else "folded"), right=stops_, cut=True, on=f"open {name}")
+  return column(head, *[text(("Nothing is lost. ", "dim"), *parts_, lead="  ", most=6)] * bool(open_))
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
   at = a.at

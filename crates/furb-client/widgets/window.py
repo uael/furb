@@ -185,9 +185,12 @@ def could_answer(q):
   """Whether his draft can answer this question of another session."""
   draft = state("draft")
   return bool(draft.text.strip()) and draft.text[0] != "/" and not draft.python and not has_keys(q) and bool(q.form.get("free") or not picks(q))
-def own_words(q, n, on_=False):
-  said, look_ = ("Your own answer", "bold") if on_ else ("Answer with your draft", "accent") if could_answer(q) else ("Type your own answer", "faint")
-  return text((said, look_), lead=numbered(n, on_), fill="mark" if on_ else "fill", on=f"ownwords {q.key}") if q.form.get("free") else None
+def writes_own(q):
+  """Whether the input itself is the row for his own answer, below those of the card."""
+  return bool(q.form.get("free") and picks(q)) and has_keys(q) and (takes_words(q) or his_own(q)) and gives(q) in ("answer", "words")
+def own_words(q, n):
+  said = ("Answer with your draft", "accent") if could_answer(q) else ("Type your own answer", "faint")
+  return text(said, lead=numbered(n, False), fill="fill", on=f"ownwords {q.key}") if q.form.get("free") and not writes_own(q) else None
 def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why for good
 def for_itself(a): return a.kind == "run" and not a.did and bool(re.fullmatch(r"await kits\[.*\]\(.*\)", a.code.strip()))  # what a kit runs for itself, by a verb that only its own files name
 def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middle(), grow=True, **o) if x else column(grow=True)

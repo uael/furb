@@ -66,7 +66,7 @@ def long_(name, node, high, first=0, **o):
 
 def beside_it():
   """The rows that neither the question nor its answers have. The talk keeps some of them, but not on a phone with its keyboard open."""
-  return (19 if me.height >= 30 else 14) + min(max(3, me.height // 3), rows_of(state("draft").text, me.width - 2 * edge() - 4))
+  return (16 if me.height >= 30 else 12) + min(max(3, me.height // 3), rows_of(state("draft").text, me.width - 2 * edge() - 4))
 def asked_high(q): return max(2, min(max(4, me.height // 3), me.height - beside_it() - 5 - len(q.form.get("options") or [])))  # the answers stay in sight below it, with what speaks for one
 @draws("asked")
 def _(below, q):
@@ -108,7 +108,7 @@ def _(below, q):
   longer = sum(rows_of(way_name(o), broad - 24) - 1 for o in one_)  # its name stands whole
   few = left(those) < least
   low = few and left(one_) < least
-  free = low and room_ - len(those) > 2  # a row for his own words
+  free = low and room_ - len(those) > 2 and not writes_own(q)  # a row for his own words
   own = room_ - len(those) - free if low else 99  # the rows that the answer has on which he stands, beside those of the names
   cut_ = low and bool(shown_ or one_ and rows_of(closed(one_[0].get("said") or ""), wide - 5 - 4 * several) > own - longer)
   hidden[:] = [way_name(one_[0]), "\n\n".join(filter(None, [f"**{way_name(one_[0])}**" * (longer > 0), one_[0].get("said"), shown_])), ("preview" if shown_ else "more") * cut_] if one_ else []
@@ -119,7 +119,8 @@ def _(below, q):
     body_ = markdown(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", said) if n == at else said, broad - 5, "dim")
     return column(head, box(long_(f"said {q.key} {n}", body_, own - longer) if low else body_, edge="none", **{"fill": "mark" if n == on_ else "", "on": "preview"} if low else {}, left=5 + 4 * several) if said and (n == at and own - longer > 1 or not few) else None, fill="mark" if n == on_ else "", on=f"answer {q.key} {n + 1}")
   parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(x.get("said") for x in those)) + [way(n, o)])]
-  rows = [no_way_back(q), text("", right=("score out of 100", "faint")) if not low else None, *parts_, *[""] * (len(parts_) > len(those)), own_words(q, len(those), gives(q) == "words") if not low or free else None]
+  own_ = own_words(q, len(those)) if not low or free else None
+  rows = [no_way_back(q), text("", right=(f"{short(q.talk.name or 'furb', 24)}'s score of 100".replace("s's", "s'"), "faint")) if not low else None, *parts_, *[""] * bool(own_ and len(parts_) > len(those)), own_]
   if low and own < 0: return column(rows[0], long_(f"names {q.key} {at}", column(*parts_), max(3, room_), at - room_ // 2, on="reads"))  # not even all the names fit
   if low: return column(*rows)
   top_, alike.high = max(4, me.height // 3 - 2), 0

@@ -25,9 +25,6 @@ def reaches(most=1 << 60, then=lambda: None):
 def under():
   at, tall, _ = heights()
   return place.skip + tall[-2 - at[place.key]] if place.key in at else 0
-def hidden_lines():
-  """How many of them say something: a row that is whole below the screen has a line of air."""
-  return (n := under()) - bisect.bisect(heights()[1], n) + 1
 def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: he missed no work that ended above them
 def ahead():
   """What he has not seen, if it begins 1 below what he sees or -1 above, its rows without the air on top, and how many nothing measured."""
@@ -110,7 +107,7 @@ press("asked_below", tip="click to go to the end")(lambda _: to_end())
 def new_rows(below):
   """In the free row over the input: how much came that he has not seen, where, and what is asked at its end."""
   those, way_, many_, new_ = ahead()
-  word_, n = "new line" if way_ else "more line", many_ if way_ else hidden_lines() * bool(those)
+  word_, n = "new line" if way_ else "more line", many_ if way_ else (under() - bisect.bisect(heights()[1], under()) + 1) * bool(those)  # each row below has a line of air
   sure_ = new_ < 3  # else the next frames measure the rest
   asked_ = asked_below() if n else ""
   if n: return row(middle(), text((f" {'↑' if way_ < 0 else '↓'} {'over ' * (sure_ and way_ < 0 and lacks())}{many(n, word_) if sure_ else word_ + 's'} ", "accent tab"), *[(f" {short(asked_, max(12, me.width - 32))} ", "tab", "asked_below")] * bool(asked_), on="new"), middle())

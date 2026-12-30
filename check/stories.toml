@@ -451,7 +451,7 @@ send $tone $look Go
 see It is two
 see Read the skills tone and look
 gone You rest
-press ran echo here
+press Ran echo here
 see began after the kit agents told it something
 model say("It is three")
 run tell("pay", "The bill is " + "open", "reply")
@@ -793,11 +793,12 @@ said Hi
 $ furb run main 'print(await kit("bad"))'; true
 see the kit bad is off: File "bad", line 1, in <module>: ZeroDivisionError: division by zero
 gone bad is on'''
-held-up = '''engine window | While no reply comes he reads first that furb goes on by itself and when, and the reason of each account behind it
+held-up = '''engine window | While no reply comes he reads first why and when furb goes on by itself, and the reason of each account behind it
 try home "private=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 go 140x42
-see/40 furb tries again at
-press and nothing is lost
+see/40 next try
+press next try
+see Nothing is lost
 see private is at its
 see b is at its
 name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
@@ -811,14 +812,14 @@ in payments: say Hello
 window 1
 name payments\s+(\w{3} \d\d:\d\d)\s
 size 70x42
-see furb tries again at
+see next try
 see b is at its'''
 asks-now-half = '''client window | A model that falls silent in the middle of its program says so where the program stands, with the same press
 try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it goes on")\n'
 set kits.providers.quiet 6
 go
 see/30 print("two")
-see/30 tries again
+see/30 next try
 gone Writing code
 press try again now
 see/4 it goes on'''
@@ -829,10 +830,9 @@ go
 see Thinking
 wait 4
 see Thinking
-gone tries again
+gone next try
 gone word from a
-see/30 furb tries again at
-press furb tries again
+see/30 next try
 see word from a
 see for 2 seconds'''
 held-together = '''client window | What stops several agents stands once over his input, with whom, since when and why, and one press leads all of them to another model, with which they go on at once
@@ -860,7 +860,7 @@ try home "a=$(yes 'status 503 busy' | head -12)"
 go
 begin two
 in two: say Also
-press furb tries again in
+press next try
 see quill is not answering (since
 see a no reply
 gone not asked yet
@@ -1317,7 +1317,7 @@ window 1
 see main paused: Which'''
 low = '''questions window | A long question with many answers leaves these in sight on a phone, and a tap leads to each of them and to all that is asked
 model q = "Which way shall the discount go?" + chr(10) + chr(10).join(f"The fact {n} says that somebody pays for each of these ways, and that it is not the same one." for n in range(1, 8)) + " THE END OF IT."\nv = await choose(q, {f"way {n}, which bears a name that is longer than one row of a phone can ever be, NAME {n}": [80 - n, "Nobody has tried it yet. " * 5 + f"GOOD {n}."] for n in range(9)})\nsay("so " + v[:5])
-go 70x24
+go 70x22
 see 1 way 0
 see Submit
 see … 14 more rows
@@ -1422,7 +1422,7 @@ gone failed'''
 equal = '''questions window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
 model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [60, "It is calm"]})\n$SO
 go
-see score out of 100
+see main's score of 100
 gone recommended
 wait
 key enter
@@ -2694,8 +2694,8 @@ look = '''client eye 1 | He accepts how it looks, on images of a real session'''
 lights = '''client window 2 | Each part that takes a press lights under the pointer, says what it does, and answers to a key and a command too
 model bash("echo one")\nsay("Hi")
 go 100x30
-see ran echo one
-point ran echo one
+see Ran echo one
+point Ran echo one
 see click to open it
 point Python
 see click to write Python
@@ -5031,14 +5031,13 @@ network = '''engine window | While the network is gone he reads since when, and 
 try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\npause 60\ntext say("now it answers")\n'
 set kits.providers.quiet 6
 go
-see furb tries again
-press furb tries again
+see next try
 see doesn't answer
 see/30 and on it goes
 send More
-see/30 furb tries again
-press furb tries again
+see/30 next try
 see for 6 seconds
+press next try
 press try again now
 see now it answers'''
 safety = '''engine window | What a safety check stops twice another model gives once, for him and for an agent that asked. He reads which one and why, and then his own goes on. With no other model both read why and what they can do, also when that reply had begun
@@ -5553,9 +5552,9 @@ send hi there
 see hi took these words
 send Go
 see hi has drawn red
-press ran echo one
+press Ran echo one
 see hi has drawn this command
-menu ran echo one
+menu Ran echo one
 see Greet it
 press Greet it
 see greeted from the menu
@@ -6497,7 +6496,7 @@ send Once more
 see Which one now?
 wait
 type 2 of the tests fail
-see › 3 Your own answer
+see › 3 2 of the tests fail
 key ctrl+u
 type /help
 see runs /help the question stays open
@@ -7043,7 +7042,7 @@ see Dry: True
 model v = await choose("Which one?", {"Postgres": [60, "It **holds** all"], "SQLite": [55, "It is a file"], "None": [10, "Nothing changes"]}, many=True)\nsay(f"Take {v}")
 send Choose
 see Which one?
-see score out of 100
+see main's score of 100
 see › 1 [ ] Postgres recommended
 see 2 [ ] SQLite 55
 see Submit choose an answer first
@@ -7069,15 +7068,15 @@ see Which way?
 see The road is closed for good
 wait
 type as you like
-see › 3 Your own answer
+see › 3 as you like
 key up
 see › 2 right
-see ▕ as you like
+see 3 as you like
 see with “right”, your message stays here
 key up
 see › 1 left
 key ctrl+u
-gone Your own answer
+gone as you like
 key enter
 see We go left
 # He puts one off, and it comes back
@@ -7233,9 +7232,8 @@ see 100%
 send More
 see still b
 send And more
-see furb tries again at
-see and nothing is lost
-see at its limit until
+see next try
+see at its limit
 key f2
 see Change the model
 see not ready: at its limit until
@@ -7247,7 +7245,7 @@ send Are you there?
 see a again
 # What waited since both were at their limits is answered too
 see a once more
-gone furb tries again at
+gone next try
 send /usage
 see used in this order
 see b quill at its limit until
@@ -7255,8 +7253,7 @@ gone a quill at its limit until
 key esc
 gone used in this order
 send And now?
-see furb tries again at
-press furb tries again at
+see next try
 see a is not signed in, or its key is wrong
 # An account whose sign-in is over is one row at the side, whatever its limits were
 see a not signed in /login'''
