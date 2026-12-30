@@ -1,9 +1,28 @@
 import AppKit
 import SwiftUI
 
+typealias Ink = NSColor
+typealias Face = NSFont
+typealias Outline = NSBezierPath
 typealias Seen = NSView
 typealias Scrolls = NSScrollView
 typealias Drawn = NSViewRepresentable
+nonisolated let phone = false
+extension Ink {
+  nonisolated static let words = labelColor, dim = secondaryLabelColor
+  nonisolated static func each(_ light: UInt32, _ dark: UInt32, _ deep: CGFloat = 1) -> Ink { Ink(name: nil) { Ink($0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light).withAlphaComponent(deep) } }
+}
+extension Image {
+  static func of(_ bytes: Data) -> Image? { NSImage(data: bytes).map { Image(nsImage: $0) } }
+  nonisolated static func sign(_ name: String, _ size: CGFloat, _ ink: Ink) -> NSImage? {
+    NSImage(systemSymbolName: signs[name] ?? "circle.dotted", accessibilityDescription: name)?.withSymbolConfiguration(.init(pointSize: size, weight: .regular).applying(.init(paletteColors: [ink])))
+  }
+}
+extension Ground {
+  func makeNSView(context: Context) -> Plain { plain() }
+  func updateNSView(_: Plain, context: Context) {}
+}
+func copies(_ words: String) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(words, forType: .string) }
 extension NSView { func settles() { layoutSubtreeIfNeeded() } }
 extension NSScrollView {
   var inner: NSView { documentView! }

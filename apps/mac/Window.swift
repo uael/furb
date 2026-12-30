@@ -67,35 +67,10 @@ struct Side: View {
   var body: some View {
     TimelineView(.everyMinute) { now in
       List(selection: Binding<String?>(get: { page.head.id }, set: { if let to = $0, to != page.head.id { page.says("click", "near \(to)") } })) {
-        ForEach(page.projects) { project in
-          Section(isExpanded: Binding(get: { !project.shut }, set: { _ in page.says("click", "project \(project.id)") })) {
-            ForEach(project.rows) { place in if let box = page.sessions[place.id] { SessionRow(box: box, id: place.id, deep: place.deep, now: now.date).tag(place.id) } }
-          } header: { Text(project.name).help(project.folder) }
-        }
+        Projects(now: now.date) { one in one.tag(one.id).overlay { RightPress { page.says("menu", "near \(one.id)", 0, 0) } } }
       }.listStyle(.sidebar)
         .safeAreaBar(edge: .bottom) { if let press = page.newer.last { HStack { Text(page.newer[0].text.capital).foregroundStyle(.secondary).lineLimit(1); Spacer(); Button(press.text.capital) { page.says("click", press.on) } }.controlSize(.small).pad(14, 10) } }
     }
-  }
-}
-private struct SessionRow: View {
-  let box: Box<Session>, id: String, deep: Int, now: Date
-  @Environment(Page.self) private var page
-  var body: some View {
-    let one = box.it, quiet = one.how == "paused" || one.how == "ended"
-    HStack(alignment: .top, spacing: 7) {
-      Stands(how: one.how, unread: one.unread).frame(width: 16, height: 16)
-      VStack(alignment: .leading, spacing: 1) {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-          Text(one.name).lineLimit(1).fontWeight(one.how == "asks" || one.unread && !quiet ? .semibold : .regular)
-          if one.pinned { Image(systemName: "pin.fill").font(.system(size: 8)).foregroundStyle(.tertiary) }
-          Spacer(minLength: 4)
-          if one.at > 0 { Text(ago(one.at, now)).font(.system(size: 11)).monospacedDigit().foregroundStyle(.tertiary) }
-        }
-        if !one.says.isEmpty, one.says != one.how { Text(one.says.replacing("`", with: "")).aside(11).lineLimit(one.how == "asks" ? 2 : 1) }
-        if !one.more.blank { HStack(spacing: 6) { Facts(pieces: one.more, size: 12) } }
-      }
-    }.padding(.leading, CGFloat(deep) * 14).padding(.vertical, 2).foregroundStyle(quiet ? .secondary : .primary).help(one.says)
-      .overlay { RightPress { page.says("menu", "near \(id)", 0, 0) } }
   }
 }
 struct Detail: View {

@@ -216,12 +216,5 @@ struct Ground: Drawn {
     override func layoutSubviews() { super.layoutSubviews(); laid() }
     #endif
   }
-  private func plain() -> Plain { let one = Plain(); one.key = key; one.of = page.head.id; one.reads = page.reads; return one }
-  #if os(macOS)
-  func makeNSView(context: Context) -> Plain { plain() }
-  func updateNSView(_: Plain, context: Context) {}
-  #else
-  func makeUIView(context: Context) -> Plain { let one = plain(); one.isUserInteractionEnabled = false; return one }
-  func updateUIView(_: Plain, context: Context) {}
-  #endif
+  func plain() -> Plain { let one = Plain(); one.key = key; one.of = page.head.id; one.reads = page.reads; return one }
 }

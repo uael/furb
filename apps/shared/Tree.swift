@@ -330,14 +330,6 @@ struct Reaches: ButtonStyle {
   let sides, ends: CGFloat
   func makeBody(configuration one: Configuration) -> some View { one.label.reach(sides, ends).opacity(one.isPressed ? 0.5 : 1) }
 }
-func copies(_ words: String) {
-  #if os(macOS)
-  NSPasteboard.general.clearContents(); NSPasteboard.general.setString(words, forType: .string)
-  #else
-  UIPasteboard.general.string = words
-  #endif
-}
-
 extension Seen { func inside<One: Seen>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
 extension NSLayoutManager { func row(_ sign: Int) -> CGRect { lineFragmentRect(forGlyphAt: glyphIndexForCharacter(at: sign), effectiveRange: nil) } }
 /// The ground of code between words has round ends, and ends with the words of each row.

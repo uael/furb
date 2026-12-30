@@ -1,29 +1,7 @@
 import SwiftUI
-#if os(macOS)
-import AppKit
-typealias Ink = NSColor
-typealias Face = NSFont
-typealias Outline = NSBezierPath
-nonisolated let phone = false
-extension Ink { nonisolated static let words = labelColor, dim = secondaryLabelColor }
-#else
-import UIKit
-typealias Ink = UIColor
-typealias Face = UIFont
-typealias Outline = UIBezierPath
-nonisolated let phone = true
-extension Ink { nonisolated static let words = label, dim = secondaryLabel }
-#endif
 
 extension Ink {
   convenience init(_ rgb: UInt32) { self.init(red: CGFloat(rgb >> 16 & 255) / 255, green: CGFloat(rgb >> 8 & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1) }
-  nonisolated static func each(_ light: UInt32, _ dark: UInt32, _ deep: CGFloat = 1) -> Ink {
-    #if os(macOS)
-    Ink(name: nil) { Ink($0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light).withAlphaComponent(deep) }
-    #else
-    Ink { Ink($0.userInterfaceStyle == .dark ? dark : light).withAlphaComponent(deep) }
-    #endif
-  }
   static let faint = Ink(0x8E8E93)
   nonisolated static let chip = each(0, 0xFFFFFF, 0.06)
   static let accent = each(0x6D3FDC, 0xA78BFA), filled = each(0x6D3FDC, 0x7C5CE0), good = each(0x1F8A4C, 0x5CCB86), bad = each(0xC4362F, 0xFF7B72), warn = each(0x9A6500, 0xF2C14E)
@@ -136,19 +114,6 @@ extension URL {
   var press: String? { scheme == "furb" ? URLComponents(url: self, resolvingAgainstBaseURL: false)?.path : nil }
 }
 
-extension Image {
-  #if os(macOS)
-  static func of(_ bytes: Data) -> Image? { NSImage(data: bytes).map { Image(nsImage: $0) } }
-  nonisolated static func sign(_ name: String, _ size: CGFloat, _ ink: Ink) -> NSImage? {
-    NSImage(systemSymbolName: signs[name] ?? "circle.dotted", accessibilityDescription: name)?.withSymbolConfiguration(.init(pointSize: size, weight: .regular).applying(.init(paletteColors: [ink])))
-  }
-  #else
-  static func of(_ bytes: Data) -> Image? { UIImage(data: bytes).map { Image(uiImage: $0) } }
-  nonisolated static func sign(_ name: String, _ size: CGFloat, _ ink: Ink) -> UIImage? {
-    UIImage(systemName: signs[name] ?? "circle.dotted")?.applyingSymbolConfiguration(.init(pointSize: size))?.withTintColor(ink, renderingMode: .alwaysOriginal)
-  }
-  #endif
-}
 nonisolated let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark.circle", "stopped": "stop.circle", "stuck": "exclamationmark.triangle.fill", "done": "checkmark.circle", "asks": "questionmark.circle.fill", "paused": "pause.circle",
   "unread": "circle.fill", "pinned": "pin.fill", "new": "sparkle", "notice": "exclamationmark.circle", "ticked": "checkmark.square.fill", "unticked": "square", "todo": "square", "picked": "largecircle.fill.circle", "unpicked": "circle", "rises": "arrow.up", "falls": "arrow.down",
   "back": "chevron.left", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "swaps": "arrow.left.arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "square.fill", "file": "doc", "folder": "folder", "agent": "cpu", "person": "person", "star": "star", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
