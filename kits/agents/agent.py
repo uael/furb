@@ -1,7 +1,7 @@
 """agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person wants it: rename(name), await recap("2h"), and await pause_others() until pause_others(False)."""
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 FIRST = {"machine": lambda: _machine(), "known_models": lambda: models()}
-vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": []} | vars(me))
+vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": []} | vars(me))
 
 def _furb(do, who="", **words):
   a = call("furb", {"do": do, "in": who, **words})
@@ -78,7 +78,7 @@ async def recap(since: "since"=""):
   parts = {"Paused": [one["name"] for one in rows if one["does"] == "paused"], "Still runs": runs, "Not committed or pushed": left}
   return "\n".join([f"The last wish: {me.wish}", _told(sorted((one for one in rows if one["does"] != "paused"), key=lambda one: (one["name"] != me.name, one["does"] not in "asks halted"))), *(f"{what}: {', '.join(those)}" for what, those in parts.items() if those)] + ["This session can be closed"] * (not runs and not left))
 
-async def pause_others(on=True):  # in each project. It wakes only those that it held
+async def pause_others(on=True):
   own = (await bash("echo $FURB_SESSION")).strip()
   rows = [one for one in await _furb("sessions") if one["id"] != own and (one["does"] == "paused") != on]
   those = {one["id"]: f"{one['name']}@{one['top'].rpartition('/')[2]}" for one in rows if on or one["id"] in me.paused}
@@ -101,7 +101,7 @@ def _held(who, text, *wants):
 
 _said = set()
 
-def _waits(who):  # who asked reads it once, and it costs him no reply
+def _waits(who):  # who asked reads it once
   why = "is paused, so your question waits until somebody resumes it" if "" in held else "was stopped by a person, so your question waits until one speaks there" if "@" in held else ""
   if why and "." in who and (who, why) not in _said:
     _said.add((who, why))
@@ -116,13 +116,13 @@ def _with(kind, name="", *_):
 
 async def _late():
   """A command that runs long is told once, and an agent that nobody needs any more ends."""
-  told, sent, quiet, step = [], me.sent, 0, max(5, min(900, settings["rest"] or 900))
+  sent, quiet, step = me.sent, 0, max(5, min(900, settings["rest"] or 900))
   while await _more.wait():
     await asyncio.sleep(step)
     runs = [a for a in calls.values() if a.program and a.id[:4] == "bash" and not a.done()]
     quiet, sent = quiet + step if me.sent == sent else 0, me.sent
-    if quiet >= 900 and (new := [a.id for a in runs if a.id not in told and a.at <= loop.time() - 900]):
-      told += new
+    if quiet >= 900 and (new := [a.id for a in runs if a.id not in me.long and a.at <= loop.time() - 900]):
+      me.long += new
       tell("agents", f"{', '.join(new)} has run for 15 minutes. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
     if over := me.by and 0 < settings["rest"] <= quiet and not runs and not asks and not any(job["due"] for job in getattr(me, "jobs", {}).values()): _furb("end")
     if over or not me.by and not runs: _more.clear()

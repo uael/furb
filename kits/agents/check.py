@@ -41,9 +41,7 @@ def bounds(w):
 
 def pauses(w):
   """A pause of an agent holds those that it began, and its end lets them go on"""
-  w.go("await start_agent('judge')")
-  w.go("/pause()")
-  w.go("/resume()")
+  for one in "await start_agent('judge')", "/pause()", "/resume()": w.go(one)
   assert [line["code"] for line in w.furb.did("run")][1:] == ["pause()\n", "resume()\n"]
 
 def others(w):
@@ -70,7 +68,7 @@ def gives(w):
   assert w.furb.did("run")[0]["code"] == "def twice(x): return x * 2\n\ncases = [1, 2]\n"
 
 def late(w):
-  """A command that runs long is told once, with the place of what it wrote, and no short one beside it"""
+  """A command that runs long is told once, also when the session goes over to a newer furb, with the place of what it wrote, and no short one beside it"""
   w.do_bash = lambda *_: None
   w.go("a = bash('sleep 9999')\nloop.call_later(1790, bash, 'date')")
   got = w.go("+1900")
@@ -78,6 +76,10 @@ def late(w):
   w.end(w.last("bash"), ["$ date", "", 0])
   w.go("print('I wait', 'for it')")
   assert "jobs/bash" not in w.go("+4000")
+  del w.do_bash
+  for one in "say('Yes')", "me.anew = 1", "@Go on": w.go(one)
+  w.go("+4000")
+  assert w.log.count(None) == 2 and w.past("agents").count("jobs/bash") == 1
 
 def rests(w):
   """One that an agent began ends after an hour with nothing to do, but with a job or no such hour set it stays, as one of a person does"""
@@ -87,10 +89,7 @@ def rests(w):
   w.end(w.last("bash"), ["$ sleep 9000", "", 0])
   w.go("+9000")
   assert not w.furb.did("end")
-  w.go("/resume()")
-  w.go("me.by = 'main'")
-  w.go("@Go on")
-  w.go("+3000")
+  for one in "/resume()", "me.by = 'main'", "@Go on", "+3000": w.go(one)
   assert not w.furb.did("end")
   for step in "me.jobs = {1: {'due': 1}}", "me.jobs, kits['agents']['settings']['rest'] = {}, 0":
     w.go(step)
@@ -144,6 +143,6 @@ prove("kits/agents", {
   seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
-  late: [("told += new", "pass"), (" and a.at <= loop.time() - 900", "")],
+  late: [("me.long += new", "pass"), ("me.long", "hooks['long']"), (" and a.at <= loop.time() - 900", "")],
   rests: [("over := me.by and 0 <", "over := 0 <"), (' and not any(job["due"]', ' and not any(0 and job["due"]'), ('0 < settings["rest"] <= quiet', 'settings["rest"] <= quiet')],
 }, furb=Furb)

@@ -63,7 +63,7 @@ def changes(w):
   for _ in "123456": w.now += 1; w.say("Go on")
   w.now += 1
   w.settle()
-  assert len(looks) < 3  # and not one for each word
+  assert len(looks) < 3
 
 def few(w):
   """What a turn shows of changes has 4,000 letters, the smallest first, and names the rest, and none of a file that a cut took away"""

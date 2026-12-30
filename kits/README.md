@@ -1,6 +1,6 @@
 # Write a kit
 
-A kit is a folder with a little Python that adds one thing to furb: something the agent can do, a command, a page in the window, or a job that goes on by itself. Your agent can write one.
+A kit is a folder with a little Python that adds one thing to furb: something the agent can do, a command, a page in the window, or a job that goes on by itself.
 
 | File | What goes in it |
 |---|---|
@@ -92,7 +92,7 @@ Say what a verb returns and what its name doesn't tell, in about 100 tokens for 
 |---|---|
 | a def | becomes a verb for the agent and for every other kit |
 | `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py` |
-| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long |
+| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote |
 | `HERE = "watched_now"` | a pattern for the lines of `FIRST` that differ between sessions on this machine. They go last, so that the rest stays in the cache |
 | `BEFORE` | a def without arguments, whose text the Compact kit adds to its question of what to keep |
 | a def named like one in `engine.py`, such as `write` | replaces it for programs. `return below["write"](path, text)` calls the one before it, and `raise Refused(why)` forbids the call. A def `call(kind, *words, **k)` gets everything before it begins, including `bash()` and replies. The name of another kit's verb is refused |
@@ -220,7 +220,7 @@ key("f6")(lambda: show_view("Branches"))
 | Code | What you write below it |
 |---|---|
 | `@draws("top")` | `f(below, *x)` returns what to show in that part, and `below()` is what would be there without you |
-| `class Mine(Sheet)` | a list in place of the conversation. `rows()` returns its `item()`s, and `show_view("Mine")` opens it. Arrow keys, esc and search work by themselves. In `item(name, left, right, does, below=.., find=..)`, `below` has rows for the selected item, and `find` more words for the search. A click does what enter does, or with `reads = True` only opens `below`: for a list whose first action changes something. `over = True` lays the list over the conversation, and `hint` is the text in the empty search field. `self.asks("New name?", then, text=name)` asks for a text there, `those=[(value, words)]` for one of some, and `hidden=True` for a key |
+| `class Mine(Sheet)` | a list in place of the conversation, of the `item()`s of `rows()`. `show_view("Mine")` opens it. Arrow keys, esc and search work by themselves. In `item(name, left, right, does, below=.., find=..)`, `below` has rows for the selected item, and `find` more words for the search. A click does what enter does, or with `reads = True` only opens `below`: for a list whose first action changes something. `over = True` lays the list over the conversation, and `hint` is the text in the empty search field. `self.asks("New name?", then, text=name)` asks for a text there, `those=[(value, words)]` for one of some, and `hidden=True` for a key |
 | `class Mine(Page)` | one long page that scrolls. `body()` returns its widgets |
 | `class Mine(View)` | rows above the input that stay as long as `stands()` is true. `draw()` returns them, and `keys()` its keys, which it has after `keys.on = "Mine"` |
 | `@command` | `def name(words)` is `/name`, with its docstring in the list of commands. A type in quotes completes an argument |
@@ -230,7 +230,7 @@ key("f6")(lambda: show_view("Branches"))
 | `@key("f6")` | runs on a key that nothing else uses at that moment. `/help` shows its docstring |
 | `@on("row")` | `f(talk, row)` gets each row of a session. It holds 8 KB of a value: later texts come empty, and `row["left"]` counts the missing bytes. So put short fields such as an id first. `"view"` is a switch to another session, `"says"` the user's message, and `"strikes"` a key as `f(name, said)`, where `said` can hold several letters typed fast. Each kind of `Told` in the protocol works too, such as `"state"`. Return True to keep a message from the agent or a key from the view |
 
-If your function raises, one line shows the error and its place in your file, and the window draws what was there without you.
+If your function raises, one line shows the error and its place, and the window draws what was there without you.
 
 ## The parts that you can draw
 
@@ -310,4 +310,4 @@ holds grep heads/red .git/HEAD""", ("goes(name))", "copy(name))"))})
 
 Run it as above, with `--with pyte` before `python`.
 
-`ctrl+g` in `/kits` puts your kit on GitHub.
+`ctrl+g` in `/kits` puts a kit of `$FURB_HOME/kits` on GitHub.
