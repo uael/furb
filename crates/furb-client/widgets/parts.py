@@ -79,7 +79,7 @@ def card_part():
   if q := next(iter(on_card()), None):
     hasty(q)
     yield "card", {"key": q.key, "from": q.talk.id, "who": q.form.get("stops") or name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "ways": [["cancel", "", "key esc"]] if q.takes else show("ways", q), "waits": waited(q)[0].strip(), "asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
-      "answers": [{"name": {"yes": "Yes", "no": "No"}.get(name_ := labelled(o), name_), "says": pieces(unmarked(said := str(o.get("said") or ""))), "whole": markdown(said, 0, "dim"), "weighs": f"{o['weight']} of 100" if o.get("weight") else "", "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
+      "answers": [{"name": {"yes": "Yes", "no": "No"}.get(name_ := labelled(o), name_), "says": pieces(unmarked(said := str(o.get("said") or ""))), "whole": markdown(said, 0, "dim"), "weighs": f"fits {o['weight']} of 100" if o.get("weight") else "", "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
   if a := faster(): yield "faster", [[a.who[1:], "bold"], [" answered first: ", "dim"], ["" if a.error else told(a.value)]]
 def calls_part():
   """All that calls for him, each under its key: told once, it would stay after he answered elsewhere."""

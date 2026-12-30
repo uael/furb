@@ -651,7 +651,7 @@ def held_up(a, stuck):
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
   cause_, does_ = short(re.split(r" until |[.;] | \(", why_)[0], 120), [x for each in parts_ if each[2:] for x in (("  ", ""), each)]
   if does_ and measured([(cause_, ""), *does_, *stops_]) > within() - 23: does_[0] = "\n", ""  # 23: the next try at its longest, so no second moves a row
-  return text((f"{cause_}, next try {at_or_in(until).removeprefix('at ')}", "warn"), *does_, *[("\nNothing is lost. ", "dim"), *parts_] * bool(open_), lead=icon("open" if open_ else "folded"), right=stops_, most=10, on=f"open {name}")
+  return text((f"{cause_}, next try {at_or_in(until).removeprefix('at ')}", "warn"), *does_, ("\nThe answer above broke off. The next try writes it again." * bool(a.talk.half), "dim"), *[("\nNothing is lost. ", "dim"), *parts_] * bool(open_), lead=icon("open" if open_ else "folded"), right=stops_, most=10, on=f"open {name}")
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
   at = a.at

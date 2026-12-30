@@ -479,7 +479,7 @@ def went_on(hand):
   for old, touched in (60, 0), (0, 0), (60, 1.8e9):
     h = hand(opens={"touched": touched}, does="waits"); one = h.bash("make", h.replies("await bash('make')")); h.own["view"].talk.acts[one].at -= old; h.rest(3); assert ("nothing is lost" in h.page) == (old > touched)
 
-@law((Window, ' getattr(x, "held", "") == r["name"]', " 0"), (Window, 'me.now - r["since"] >= 2', "1"), (Window, "[\\w -]+", ".*?"), (Parts, 'a.runs.get("stuck")', "0"), (Parts, " or not dry_in(s.talk)", " or 1"), (Work, ', "unnamed", "rename"', ""), (Window, "a.code[:at] + more\n", "a.code[:at] + more; self.again(a)\n"))
+@law((Window, ' getattr(x, "held", "") == r["name"]', " 0"), (Window, 'me.now - r["since"] >= 2', "1"), (Window, "[\\w -]+", ".*?"), (Parts, 'a.runs.get("stuck")', "0"), (Parts, " or not dry_in(s.talk)", " or 1"), (Work, ', "unnamed", "rename"', ""), (Work, 'again." * bool(a.talk.half)', 'again." * 0'), (Window, "a.code[:at] + more\n", "a.code[:at] + more; self.again(a)\n"))
 def held_once(hand):
   """What had held a reply up is one row with its reason behind a press, only where he waited for it, and gone while it is held up again."""
   h = hand(); one = h.begin("reply")
@@ -487,7 +487,7 @@ def held_once(hand):
   held(); h.grows(one, "x = 1"); h.sees(no=["It went on"])
   held(); held(); h.press("It went on after"); assert h.page.count("/login signs in") == 1
   h.stuck("No network"); h.sees(no=["It went on"])
-  h = hand(); one = h.begin("reply"); h.grows(one, "say('''Half of it. "); h.done(one, error="cut: it broke off"); two = h.begin("reply"); h.stuck("No network"); h.sees("Half", no=["It broke off"])
+  h = hand(); one = h.begin("reply"); h.grows(one, "say('''Half of it. "); h.done(one, error="cut: it broke off"); two = h.begin("reply"); h.stuck("No network", until=h.now + 40); h.sees("Half", "above broke off", no=["It broke off"])
   asked = []; h.furb.view.talk.again = lambda *a: asked.append(a); [h.makes("wrote", name=two, text="x\n") for _ in "abc"]; h.tells(last=3); assert len(asked) == 1
   h = hand(); h.done(h.replies("if unnamed(): rename('A')")); h.sees(no=["Computed"])
 

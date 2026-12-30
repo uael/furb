@@ -1401,7 +1401,7 @@ gone failed'''
 equal = '''questions window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
 model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [60, "It is calm"]})\n$SO
 go
-see main's score of 100
+see how well each fits, of 100
 gone recommended
 wait
 key enter
@@ -6997,7 +6997,7 @@ see Dry: True
 model v = await choose("Which one?", {"Postgres": [60, "It **holds** all"], "SQLite": [55, "It is a file"], "None": [10, "Nothing changes"]}, many=True)\nsay(f"Take {v}")
 send Choose
 see Which one?
-see main's score of 100
+see how well each fits, of 100
 see › 1 [ ] Postgres recommended
 see 2 [ ] SQLite 55
 see Submit choose an answer first
