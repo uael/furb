@@ -35,7 +35,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
     self.page = page
     room.lineFragmentPadding = 0
     drawsBackground = false; allowsUndo = true; isRichText = false; importsGraphics = false; delegate = self; typingAttributes = how
-    enabledTextCheckingTypes = NSTextCheckingResult.CheckingType.spelling.rawValue  // it marks a word and changes none
+    enabledTextCheckingTypes = NSTextCheckingResult.CheckingType.spelling.rawValue
   }
   override func accessibilityPlaceholderValue() -> String? { draft.hint }
   override func accessibilityLabel() -> String? {

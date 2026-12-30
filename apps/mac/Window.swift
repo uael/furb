@@ -5,29 +5,32 @@ struct SessionWindow: View {
   @Environment(Page.self) private var page
   @AppStorage("beside") private var beside = true
   @AppStorage("pane") private var pane = 560.0
+  /// Where the talk gets narrow, what stands beside it goes. Opened there it lies over the talk, so nothing else moves.
+  @State private var narrow = false
+  @State private var peeks = false
+  @State private var columns = NavigationSplitViewVisibility.all
+  private var opens: Bool { get { narrow ? peeks : beside } nonmutating set { if narrow { peeks = newValue } else { beside = newValue } } }
   private var list: Over? { page.over.last { $0.list } }
   var instead: Over? { page.over.last { !$0.list && $0.those == nil && $0.room && !$0.beside && ($0.body != nil || !$0.sections.isEmpty) } }
   private var tells: Bool { page.beside.work != nil || page.beside.used > 0 || page.accounts.contains { !$0.limits.isEmpty } }
   var body: some View {
-    NavigationSplitView {
+    NavigationSplitView(columnVisibility: $columns) {
       Side().navigationSplitViewColumnWidth(min: 200, ideal: 262, max: 420)
         .toolbar { ToolbarItem { Button("New session", systemImage: "square.and.pencil") { page.says("click", "orders /new") }.help("New session  ⌘N") } }
     } detail: {
       GeometryReader { room in
-        // Where both do not fit, the talk waits until he closes the other. An inspector would keep its old width for it.
-        let alone = room.size.width < 740, wide = min(max(pane, 340), max(room.size.width - 400, 340))
+        // Where both do not fit, the talk waits until he closes the other. An inspector of the system keeps its old width, and ends the app where it and the list want the same room.
+        let all = room.size.width, alone = all < 740, wide = alone ? all : min(max(pane, 340), all - 400), aside = page.pane == nil && opens && tells
         HStack(spacing: 0) {
           if page.pane == nil || !alone { Group { if let instead { Instead(over: instead) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).id(finds.id).padding(.horizontal, 20).padding(.top, 10) } } }
           if let one = page.pane {
             if !alone { Edge(wide: $pane, now: wide) }
-            Pane(over: one).id(one.id).frame(width: alone ? room.size.width : wide)
+            Pane(over: one).id(one.id).frame(width: wide)
           }
-        }.modifier(Drops())
+        }.padding(.trailing, aside && !narrow ? 260 : 0)
+          .overlay(alignment: .trailing) { if aside { HStack(spacing: 0) { Divider().ignoresSafeArea(); Aside() }.frame(width: 260).background(.windowBackground.shadow(.drop(radius: narrow ? 12 : 0))) } }
+          .modifier(Drops()).onChange(of: all < 660, initial: true) { narrow = all < 660; peeks = false }
       }.navigationTitle(instead?.name ?? (page.head.name.isEmpty ? "New session" : page.head.name)).navigationSubtitle(instead?.head.text ?? page.head.folder)
-    }
-    .inspector(isPresented: Binding(get: { page.pane == nil && beside && tells }, set: { if page.pane == nil { beside = $0 } })) {
-      Aside().inspectorColumnWidth(min: 220, ideal: 260, max: 420)
-        .toolbar { ToolbarItem { Button("What stands beside it", systemImage: "sidebar.trailing") { if let pane = page.pane { page.says("leaves", pane.id) } else { beside.toggle() } }.disabled(page.pane == nil && !tells).keyboardShortcut("i", modifiers: [.command, .control]).help("\(beside ? "Hide" : "Show") what stands beside the talk  ⌃⌘I") } }
     }
     .toolbar {
       ToolbarItemGroup(placement: .navigation) {
@@ -35,7 +38,9 @@ struct SessionWindow: View {
         Button("Forward", systemImage: "chevron.right") { page.says("click", "ahead") }.disabled(!page.head.ahead).help("Forward  ⌘]")
       }
       ToolbarItem(placement: .primaryAction) { Button("Go to", systemImage: "magnifyingglass") { page.says("key", "ctrl+p") }.help("Go to a session or a command  ⌘K") }
+      ToolbarItem(placement: .primaryAction) { Button("What stands beside it", systemImage: "sidebar.trailing") { if let pane = page.pane { page.says("leaves", pane.id) } else { opens.toggle() } }.disabled(page.pane == nil && !tells).keyboardShortcut("i", modifiers: [.command, .control]).help("What stands beside the talk  ⌃⌘I") }
     }
+    .frame(minWidth: columns == .detailOnly ? 420 : 660, minHeight: 360)
     .overlay { if let list { Panel(over: list).id(list.id) } }
     .overlay { if let why = page.ended { lost(why) } }
     .background { MenuAt(over: page.over.last { $0.those != nil }) }
@@ -86,7 +91,7 @@ private struct SessionRow: View {
           Spacer(minLength: 4)
           if one.at > 0 { Text(ago(one.at, now)).font(.system(size: 11)).monospacedDigit().foregroundStyle(.tertiary) }
         }
-        if !one.says.isEmpty, one.says != one.how { Text(one.says.replacing("`", with: "")).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(one.how == "asks" ? 2 : 1) }
+        if !one.says.isEmpty, one.says != one.how { Text(one.says.replacing("`", with: "")).aside(11).lineLimit(one.how == "asks" ? 2 : 1) }
         if !one.more.blank { HStack(spacing: 6) { Facts(pieces: one.more, size: 12) } }
       }
     }.padding(.leading, CGFloat(deep) * 14).padding(.vertical, 2).foregroundStyle(quiet ? .secondary : .primary).help(one.says)
@@ -126,12 +131,12 @@ private struct Finds: View {
       TextField("Find in this session", text: $sought).textFieldStyle(.plain).focused($writes).frame(width: 200)
         .onKeyPress(keys: [.return]) { page.seeks(older: !$0.modifiers.contains(.shift)); return .handled }
         .onExitCommand { ends() }
-      if !finds[1].isEmpty { Text(finds[1]).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit().lineLimit(1) }
+      if !finds[1].isEmpty { Text(finds[1]).aside().monospacedDigit().lineLimit(1) }
       Button("Older", systemImage: "chevron.up") { page.seeks(older: true) }.help("Older  ↩"); Button("Newer", systemImage: "chevron.down") { page.seeks(older: false) }.help("Newer  ⇧↩")
       Button("Done", systemImage: "xmark") { ends() }.help("Done  esc")
     }.labelStyle(.iconOnly).buttonStyle(.borderless).padding(.horizontal, 14).frame(height: 38).glassEffect(.regular, in: .capsule)
-      .onAppear { sought = finds[0]; writes = true; page.takesFind = { page.holds(over.id); writes = true } }
-      .onChange(of: sought) { if $1 != finds[0] { page.holds(over.id); page.says("seeks", $1) } }
+      .onAppear { sought = finds[0]; writes = true; page.takesFind = { writes = true } }
+      .onChange(of: sought) { if $1 != finds[0] { page.says("seeks", $1) } }
       .onChange(of: writes) { if $1 { page.holds(over.id) } }
       .onDisappear { page.takesFind = nil; page.takesKeys?() }
   }
@@ -167,6 +172,7 @@ struct Pane: View {
 private extension View {
   /// A paper over the talk, since glass turns dark over a grey message, also in a light window.
   func paper(_ shape: some InsettableShape = .rect(cornerRadius: 14)) -> some View { background(.background, in: shape).overlay { shape.strokeBorder(Color.line) } }
+  func aside(_ size: CGFloat = 12) -> some View { font(.system(size: size)).foregroundStyle(.secondary) }
 }
 /// Where he writes. A question stands right above his words, since these can be its answer.
 struct Foot: View {
@@ -261,7 +267,7 @@ struct Panel: View {
         HStack(spacing: 10) {
           Image(systemName: over.field == nil ? "magnifyingglass" : "pencil").foregroundStyle(.secondary)
           Group { if let field = over.field, field.hidden { SecureField(field.says, text: $sought) } else { TextField(over.field?.says ?? (over.hint.isEmpty ? over.name : over.hint), text: $sought) } }.focused($writes)
-          if !over.counts.isEmpty { Text(over.counts.trimmed.text).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit() }
+          if !over.counts.isEmpty { Text(over.counts.trimmed.text).aside().monospacedDigit() }
         }.textFieldStyle(.plain).font(.system(size: 17)).padding(.horizontal, 16).frame(height: 50)
           .onSubmit { page.says("key", "enter") }.onExitCommand { page.says("key", "esc") }
           .onKeyPress(keys: [.upArrow, .downArrow, .tab]) { page.says("key", $0.key == .tab ? "tab" : $0.key == .upArrow ? "up" : "down"); return .handled }
@@ -271,7 +277,7 @@ struct Panel: View {
         Group { if all.isEmpty { Text(over.empty.capital).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity) } else { rows(all) } }
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
         Keys(over: over).pad(14, 9)
-      }.frame(width: 620).paper(.rect(cornerRadius: 20)).shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
+      }.frame(maxWidth: 620).paper(.rect(cornerRadius: 20)).shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.horizontal, 20).padding(.top, 70)
     }.onChange(of: writes) { if $1 { page.lets() } }
       .task { while !Task.isCancelled, !writes { writes = true; try? await Task.sleep(for: .milliseconds(50)) } }  // a side undoes the first
       .onChange(of: sought) { if $1 != stood { page.says(over.field == nil ? "seeks" : "fills", $1) } }
@@ -311,7 +317,7 @@ private struct ItemRow: View {
         ForEach(item.left.signs, id: \.self) { Sign(piece: $0) }
         VStack(alignment: .leading, spacing: 1) {
           Text(letters.text(item.left.words.close, size: 13)).lineLimit(1)
-          if !item.about.isEmpty { Text(item.about).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(item.about.contains("\n") ? nil : 2) }
+          if !item.about.isEmpty { Text(item.about).aside(11).lineLimit(item.about.contains("\n") ? nil : 2) }
         }
         Spacer(minLength: 8)
         HStack(spacing: 10) { Facts(pieces: item.right, size: 13, ink: .dim) }
@@ -328,7 +334,7 @@ private struct Keys: View {
   var body: some View {
     let main = over.beside && over.keys.count > 1 ? over.keys[0].key : "enter"
     HStack(spacing: 8) {
-      if over.list { Text(over.name).font(.system(size: 12)).foregroundStyle(.secondary); Spacer() }
+      if over.list { Text(over.name).aside(); Spacer() }
       let those = ForEach(over.keys.reversed().filter { ($0.key != "esc" || over.beside) && $0.key != main && !$0.key.contains(/^(up|down|left|right)/) }, id: \.self) { press($0) }
       ViewThatFits(in: .horizontal) { HStack(spacing: 8) { those }.fixedSize(); Menu("More") { those }.fixedSize() }.buttonStyle(.bordered).tint(.primary)
       if let one = over.keys.first(where: { $0.key == main }) { press(one).buttonStyle(.borderedProminent).tint(.filled) }

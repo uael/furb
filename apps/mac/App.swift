@@ -125,8 +125,7 @@ private struct Fronts: NSViewRepresentable {
     override func viewDidMoveToWindow() {
       guard let window else { return }
       Page.front = page; page?.window = window
-      NotificationCenter.default.addObserver(self, selector: #selector(fronts), name: NSWindow.didBecomeKeyNotification, object: window)
-      NotificationCenter.default.addObserver(self, selector: #selector(leaves), name: NSWindow.didResignKeyNotification, object: window)
+      for (what, of) in [(#selector(fronts), NSWindow.didBecomeKeyNotification), (#selector(leaves), NSWindow.didResignKeyNotification)] { NotificationCenter.default.addObserver(self, selector: what, name: of, object: window) }
       if window.isKeyWindow { fronts() }
     }
     @objc func fronts() { Page.front = page; page?.says("focused", "1") }

@@ -33,7 +33,7 @@ import UniformTypeIdentifiers
   static func does(_ lines: String) async {
     while window == nil { await rests() }
     window!.orderBack(nil)
-    NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp); NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window); NotificationCenter.default.post(name: NSWindow.didBecomeMainNotification, object: window)
+    for (what, of) in [(NSApplication.didBecomeActiveNotification, NSApp), (NSWindow.didBecomeKeyNotification, window), (NSWindow.didBecomeMainNotification, window)] { NotificationCenter.default.post(name: what, object: of) }
     for line in lines.split(separator: "\n") {
       let word = line.prefix { $0 != " " }, rest = String(line.dropFirst(word.count + 1)), window = window!; var those = rest.split(separator: " ").compactMap { Double($0) }
       // Right inside the upper corner of what such a row of `told` says.
@@ -43,24 +43,21 @@ import UniformTypeIdentifiers
       func wheel(_ by: some StringProtocol) -> NSEvent { NSEvent(cgEvent: CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(by)!, wheel2: 0, wheel3: 0)!)! }
       print("does", line)
       switch word {
-      case "wait": try? await Task.sleep(for: .seconds(Double(rest) ?? 0))
+      case "wait": await rests(Int(those[0] * 1000))
       case "size": window.setContentSize(NSSize(width: those[0], height: those[1]))
-      case "shot":
-        let shot = Process(); shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); shot.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", rest]
-        try? shot.run(); shot.waitUntilExit()
       case "draws": draws(Page.front!, window.contentView!)
       case "type": for one in rest { press(String(one), 0, [], window) }
       case "key":
-        let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "tab": (48, "\t"), "up": (126, "\u{f700}"), "down": (125, "\u{f701}"), "left": (123, "\u{f702}"), "right": (124, "\u{f703}"), "delete": (51, "\u{7f}"), "pageup": (116, "\u{f72c}")]
+        let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "down": (125, "\u{f701}"), "pageup": (116, "\u{f72c}")]
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = parts.last!.count > 1 ? codes[parts.last!]! : nil
         if with.contains(.command) { await rests(300) }  // it acts at once, and what he typed before it is still on its way
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
       case "click":
         firsts(place(0), window)
-        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: kind, location: place(0), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: kind, location: place(0), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
       case "press": Page.front!.presses(rest, in: nil)
       case "wheel":
-        for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY { page.scrollWheel(with: wheel(rest)); await rests(100); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
+        for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY { page.scrollWheel(with: wheel(rest)); await rests(100); if (was - page.contentView.bounds.minY) * those[0] > 0 { break } } }
       case "turn":
         // A turn of the wheel over what bears a name last: `turn -300 by hundred`.
         let by = rest.prefix { $0 != " " }; those = corner(told().last { $0.contains("\"" + rest.dropFirst(by.count + 1)) })
@@ -86,7 +83,7 @@ import UniformTypeIdentifiers
           let kinds = (Board.dragged.types ?? []).map(\.rawValue)
           return view.registeredDraggedTypes.contains { mine in kinds.contains { kind in kind == mine.rawValue || UTType(kind).flatMap { one in UTType(mine.rawValue).map { one.conforms(to: $0) } } == true } } ? view : nil
         }
-        var under = takes(window.contentView!.superview!)
+        var under: NSView?
         for _ in 0..<99 where under == nil { await rests(); under = takes(window.contentView!.superview!) }
         let yes = under?.draggingEntered(info) ?? []; _ = under?.draggingUpdated(info)
         print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)
@@ -105,7 +102,7 @@ import UniformTypeIdentifiers
   }
   /// What VoiceOver finds, with role and place. It asks first, since SwiftUI says nothing before.
   static func told() -> [String] {
-    for one in NSApp.windows { one.layoutIfNeeded() }  // as the next frame does
+    for one in NSApp.windows { one.layoutIfNeeded() }
     (NSApp as NSObject).accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
     func get(_ one: AXUIElement, _ what: String) -> Any? { var got: CFTypeRef?; return AXUIElementCopyAttributeValue(one, what as CFString, &got) == .success ? got : nil }
     func place(_ one: AXUIElement) -> CGRect { var at = CGRect.zero; if let got = get(one, "AXFrame") { AXValueGetValue(got as! AXValue, .cgRect, &at) }; return at }
@@ -117,7 +114,8 @@ import UniformTypeIdentifiers
     return (get(AXUIElementCreateApplication(getpid()), "AXWindows") as? [AXUIElement] ?? []).flatMap { walk($0, place($0).origin) }
   }
   static func press(_ said: String, _ code: UInt16, _ with: NSEvent.ModifierFlags, _ window: NSWindow) {
-    for kind in [NSEvent.EventType.keyDown, .keyUp] { if let one = NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: with, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: with.contains(.control) ? String(UnicodeScalar(said.utf8.first! & 31)) : said, charactersIgnoringModifiers: said, isARepeat: false, keyCode: code) { if with.contains(.command) { if kind == .keyDown { print("key", said, window.performKeyEquivalent(with: one) || NSApp.mainMenu!.performKeyEquivalent(with: one)) } } else { NSApp.postEvent(one, atStart: false) } } }
+    let two = [NSEvent.EventType.keyDown, .keyUp].map { NSEvent.keyEvent(with: $0, location: .zero, modifierFlags: with, timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: with.contains(.control) ? String(UnicodeScalar(said.utf8.first! & 31)) : said, charactersIgnoringModifiers: said, isARepeat: false, keyCode: code)! }
+    if with.contains(.command) { print("key", said, window.performKeyEquivalent(with: two[0]) || NSApp.mainMenu!.performKeyEquivalent(with: two[0])) } else { two.forEach { NSApp.postEvent($0, atStart: false) } }
   }
 }
 #endif

@@ -15,7 +15,6 @@ extension NSTextView {
   var lays: NSLayoutManager { layoutManager! }
   var room: NSTextContainer { textContainer! }
   var signs: NSTextStorage { textStorage! }
-  /// How high its words are in this width.
   func high(_ wide: CGFloat) -> CGFloat {
     if room.size.width != wide { room.size = NSSize(width: wide, height: .greatestFiniteMagnitude) }
     lays.ensureLayout(for: room)
