@@ -475,7 +475,7 @@ def talk(below, s):
   if own and s.to and s.to[:1] != "@" and s.to != "itself": right = [("not read yet  " if s.row in s.talk.state.get("unread", ()) else "read  ", "dim"), *right]
   said_ = whole_of(s)
   to = [(" to everyone" if s.to == "@people" else f" to {s.to}", "dim")] if s.to not in ("", me.who) else []
-  about = [(f" about {short(s.about, 40)}", "dim")] if s.about else []
+  about = [(f" about {short(s.about, 60)}", "dim")] if s.about else []
   if s.who[:1] == "@":
     (said, things), edge = parted_in(said_), edged("you" if mine else "dim")
     if mine and me.parts: edge["right"], right = pieces(right), None  # beside his words
@@ -514,13 +514,13 @@ def noted(below, s):
 def controlled(below, s):
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of, did = s.talk.acts.get(s.by), s.talk.acts.get(s.text), CONTROLS[s.sort].lower()
-  if not of and s.text[:4] == "bash" or of and not of.by and of.kind not in PROGRAMS: return None  # of before this page, or of furb
+  if not of and re.fullmatch(r"\w+\d", s.text) and not session_of(s.text) or of and not of.by and of.kind not in PROGRAMS: return None
   way_ = hasattr(s, "got")  # it is on its way
   his = by and by.kind == "run" and not for_itself(by) or way_
-  if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
   if s.sort == "pause" and [on_ for row, (_, on_) in sorted(s.talk.holds.get(s.text, {}).items()) if way_ or row < s.row][-1:] == [True]: return None  # it was paused already
   who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # a reply bears its account
   of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or b.end is None or stopped(b))]
+  if (of or of_) and s.sort != "stop" and not his: return None  # a kit holds them until its rules came
   if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
   what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("everything" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  Waiting for you" if s.sort == "stop" else "  What's running may finish, and nothing new starts"

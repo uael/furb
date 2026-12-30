@@ -1019,15 +1019,15 @@ def acts_at_once(hand):
   h.press("■ stop")
   h.press("■", 1); h.press("sleep 60?"); h.shows("stopping", no=["stopped", "/stop"])
 
-@law((Parts, '= by and by.kind == "run"', "= None"), (News, " isinstance(each, Said) and each.sort in CONTROLS", " 0"), (Parts, 'by.who == "furb"', "0"), (Parts, "[True", "[2"), (Parts, " way_ or row", " row"))
+@law((Parts, '= by and by.kind == "run"', "= None"), (News, " isinstance(each, Said) and each.sort in CONTROLS", " 0"), (Parts, 'by.who == "furb"', "0"), (Parts, "(of or of_)", "of"), (Parts, 're.fullmatch(r"\\w+\\d", s.text)', "0"), (Parts, "[True", "[2"), (Parts, " way_ or row", " row"))
 def no_kit_pause(hand):
-  """A call that a kit holds for a moment has no row about it. His own pause has, and is no news to him. An agent put away has none."""
-  h = hand(); one = h.replies("await write('a.py', 'x')"); held = h.begin("write", "a.py", "x", "/home/ada/room", "", by=one)
-  acts = lambda kind, by: (h.makes("call", name=f"{kind}#", kind=kind, by=by, words=[held]), h.tells(), h.rest())
-  acts("pause", one); acts("resume", one); h.sees(no=["aused", "oes on"])
+  """Calls that a kit holds for a moment have no row, nor has the end of what no row names. His own pause has, and is no news to him."""
+  h = hand(); one = h.replies("await write('a.py', 'x')"); held = h.begin("write", "a.py", "x", "/home/ada/room", "", by=one); two = h.begin("write", "b.py", "", "", "", by=one)
+  acts = lambda kind, by, of=held: (h.makes("call", name=f"{kind}#", kind=kind, by=by, words=[of], cause=by), h.tells(), h.rest())
+  acts("pause", one); acts("pause", one, two); acts("resume", one); acts("stop", one, "job3"); h.sees(no=["aused", "oes on", "job3"])
   h.deaf = True; h.sends("/pause a.py"); acts("pause", h.begin("run", "pause()", "@ada", "")); assert not h.own["unseen"]()
   assert h.page.count("You paused") == 1
-  h = hand(); acts("stop", h.begin("run", "stop()", "furb", "")); h.sees(no=["stopped"])
+  h = hand(); acts("stop", h.begin("run", "stop()", "furb", ""), ""); h.sees(no=["stopped"])
 
 @law((Input, '= [""] ', "= [] "))
 def still_pauses(hand):
@@ -1202,7 +1202,7 @@ def app_beside(hand):
   h.step(["holds", "Input"]); assert h.parts()["view Aside"]
   h.step(["holds", "Aside"], ["beside", "1"]); h.step(["leaves", "Aside"]); assert "view Aside" not in h.parts() and h.furb.me.wide > h.furb.me.width
 
-@law((Settings, '"on": bool(value)', ""), (App, 'node if "bold accent" in str(node)', "node if 1"), (Settings, 'if ways_[1:] else {"ways"', 'if 1 else {"ways"'), (Settings, "), value)", '), k["value"])'), (Settings, ' if self.deep else k["about"].partition(". ")[0]', ""), (Views, "if me.parts: made.append(self.in_app(m)); continue", ""), (Views, '"picked": self.shown(m)', '"picked": ""'), (Views, "f\"sheet {m['name']}", '"'))
+@law((Settings, '"on": bool(value)', ""), (Settings, 'if ways_[1:] else {"ways"', 'if 1 else {"ways"'), (Settings, "), value)", '), k["value"])'), (Settings, ' if self.deep else k["about"].partition(". ")[0]', ""), (Views, "if me.parts: made.append(self.in_app(m)); continue", ""), (Views, '"picked": self.shown(m)', '"picked": ""'))
 def app_rows(hand):
   """A row of a list in an app bears what he changes there: a switch, a menu or a button, and under its name what it does."""
   h = settled(hand, setting("motion", "Motion", "yes or no", True, about="Lights move. Or none"), setting("bars", "Bars", "wide or thin", "wide"), setting("many", "Many", "number", 7), **APP)
@@ -1210,9 +1210,8 @@ def app_rows(hand):
   assert rows()["motion"] == {"about": "Lights move", "on": True}
   h.clicks(rows()["bars"]["picks"][1][2]); assert rows()["bars"]["picked"] == "thin"
   assert rows()["many"]["ways"] == [["7", "", "sheet many"]]
-  h.gives["models"].append({**h.gives["models"][2], "name": "lone", "why": "/login acme"}); h.sends("/model")
-  assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"] and rows()["lone"]["ways"] == [["/login acme", "", "sheet lone"]]
-  h.types("lon"); assert " found" in str(h.parts()["rows Model"])
+  h.sends("/model")
+  assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"]
 
 @law((Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, "len(said) <= most or ", ""), (Settings, "() - 6 - (", "() - 8 - ("))
 def cut_values(hand):

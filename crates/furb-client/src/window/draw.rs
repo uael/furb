@@ -822,7 +822,7 @@ impl<'a> Frame<'_, 'a> {
       lines.truncate(most);
     } else {
       let hidden = hidden(most - 1);
-      let mut told = self.all(lines.iter().next().into_iter().flatten().copied().take_while(blank).map(|cell| Cell { style: Style::default(), on: 0, ..cell }));
+      let mut told = self.all(lines.iter().find(|row| !row.iter().all(blank)).into_iter().flatten().copied().take_while(blank).map(|cell| Cell { style: Style::default(), on: 0, ..cell }));
       let (sign, many) = if hidden == 0 { ('↑', above) } else { ('…', hidden) };
       let both = if many == above || above == 0 { "" } else { text!(self.arena, "   ↑ {above}") };
       told.extend(self.said(text!(self.arena, "{sign} {many} more row{}{both}", if many == 1 { "" } else { "s" }), "faint"));

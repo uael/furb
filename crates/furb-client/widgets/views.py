@@ -56,7 +56,7 @@ def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
 def top_words(top, look_): return [(basename(top) or "/", look_), (f"  {homed(top)}", "faint")]
 class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
-  def counts(self): return counted(near(rooted()))
+  def counts(self): return counted(alive())
   def rows(self):
     """Who waits for him, this project by day, his groups, other projects, each with the pinned, what works, then the newest."""
     all_, places = [s for s in every_session() if (s["id"] in self.alone if self.alone else s["id"] != view.id or not fresh())], {}
