@@ -196,7 +196,6 @@ see a in use
 gone not signed in
 $ printf 'model = "haiku"\n' > $TOML
 window 1
-size 140x42
 see none yet /login
 gone not signed in
 press none yet
