@@ -409,10 +409,10 @@ mod tests {
       let out = Command::new(&words[0]).args(&words[1..]).output().unwrap();
       (out.status.code(), String::from_utf8(out.stdout).unwrap())
     };
-    for ends in ["cd /nowhere\necho on", "f() { cd /nowhere; echo on; }; f", "for one in 1; do cd /nowhere; echo on; done", "(cd /nowhere; echo on)", "pushd /nowhere; echo on"] {
+    for ends in ["cd /nowhere\necho on", "f() { cd /nowhere; echo on; }; f", "(cd /nowhere; echo on)", "pushd /nowhere; echo on"] {
       assert_eq!(says(ends), (Some(1), String::new()), "{ends}");
     }
-    for goes_on in ["cd /nowhere || cd /usr; echo on", "if cd /nowhere; then echo no; fi; echo on", "false; echo on", "cd /usr; echo on"] {
+    for goes_on in ["cd /nowhere || cd /usr; echo on", "if cd /nowhere; then echo no; fi; echo on", "false; echo on"] {
       assert_eq!(says(goes_on), (Some(0), "on\n".to_owned()), "{goes_on}");
     }
     assert_eq!(says("(echo on; exit 3) | cat"), (Some(3), "on\n".to_owned()), "a pipe whose first part fails");

@@ -494,11 +494,12 @@ wait 3
 holds test "$(cat ran)" = a
 run resume("$1")
 see through'''
-moment = '''core 3 | A command that is paused and resumed within a moment goes on, one that is paused as it begins stands still, and its time limit too. What an agent holds is no pause
-run b = bash("for n in $(seq 10); do echo x >> ticks; sleep 0.5; done", timeout=9); await asyncio.sleep(0.5); pause(b); await asyncio.sleep(0.1); resume(b)
+moment = '''core 3 | A command that is paused and resumed within a moment goes on, one that is paused stands still with all that it began, or as it begins, and its time limit too. What an agent holds is no pause
+run b = bash("(for n in $(seq 10); do echo x >> ticks; sleep 0.5; done) & wait", timeout=9); await asyncio.sleep(0.5); pause(b); await asyncio.sleep(0.1); resume(b)
 holds/30 [ $(wc -l < ticks) -gt 3 ]
 run pause(b)
-wait 9
+$ sleep 1; cp ticks was; sleep 8; cmp ticks was && echo it stood
+see it stood
 run resume(b); print("so", (await b).code)
 see so 0
 run c = bash("sleep 0.3; touch made"); pause(c)
@@ -712,7 +713,9 @@ $ furb run one 'go = asyncio.Event()'; (furb run one 'await go.wait(); any(iter(
 log one wait.*any
 log one wait.*went
 $ furb run one 'await asyncio.sleep(1); go.set()'
-holds/9 grep long ../why && grep went ../on'''
+holds/9 grep long ../why && grep went ../on
+run bytes(1100 << 20)
+see MemoryError'''
 kit-waits = '''core 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
 kit k It waits
 kit k/agent.py @on("done")\ndef hears(name, value, error, *_):\n  while name == vars(me).get("hot") and not error: pass\n@on("say")\nasync def begins(*_):\n  if "hot" in vars(me): return\n  one = bash("true")\n  me.hot = one.id\n  try: await one\n  except Refused: await bash("touch ended")\n
@@ -2211,8 +2214,8 @@ killed-at-birth = '''core 6 | A furb that something kills in its first moments b
 $ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && furb sessions | grep -q ^one && echo it began
 see it began'''
 starter = '''core 7 | A new build that does not serve gives way by itself to the one before. The clock of an agent is that of his person
-$ $ALONE && mkdir ../h2/before && touch -t 202001010000 ../h2/before && export TZ=AAA-5 && furb begin one && furb run one 'print(time.strftime("%z"), time.localtime(0)[3], time.mktime(time.gmtime(0)))' && furb say one Hello && $MARKED; furb restart; export FURB_INTERPRETER=/nowhere; $WHAT; furb log one
-see +0500 5 -18000.0
+$ $ALONE && mkdir ../h2/before && touch -t 202001010000 ../h2/before && export TZ=AAA-5 && furb begin one && furb run one 'import os; print(time.time() > 9**9, len({*map(os.urandom, [9] * 9)}), time.strftime("%z"), time.localtime(0)[3], time.mktime(time.gmtime(0)))' && furb say one Hello && $MARKED; furb restart; export FURB_INTERPRETER=/nowhere; $WHAT; furb log one
+see True 9 +0500 5 -18000.0
 see heard: What is it?
 see heard: Hello
 see The furb of now does not start
@@ -2631,12 +2634,12 @@ holds/30 test $({ cat ../h/sessions/*/jobs/bash*/out; furb log two; } | grep -c 
 $ touch go
 holds test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
 away = '''core | What an agent starts has a bound of memory that furb holds, what leaves its command too
-file away.py import os, subprocess, sys\nsubprocess.Popen([sys.executable, "-c", "import os, sys, time; any(time.sleep(0.1) for _ in iter(lambda: os.getppid() == int(sys.argv[1]), False)); time.sleep(12); x = b'1' * (1200 << 20); time.sleep(4344)", str(os.getpid())], start_new_session=True)
+file away.py import subprocess, sys\nsubprocess.Popen(["sh", "-c", 'sleep 3; exec "$0" -c "import time; time.sleep(12); x = b\\"1\\" * (1200 << 20); time.sleep(4344)"', sys.executable], start_new_session=True)
 set memory 1
 run await bash("$HEAVY20)'")
 see furb ended this command
 run print(await bash("python3 away.py $MUTE"))
-see still runs after its end
+see (pid
 see GB of memory
 holds ! pgrep -f "[s]leep.4344"'''
 left = '''core | What a command leaves running is told by its name, keeps the bound of memory past a restart too, with no process beside it, and its end is told once, also when a kill meets it halfway
@@ -3210,12 +3213,14 @@ see please remove it all
 key enter
 see heard: please remove it all
 holds ! furb log main | grep 'please remove''''
-trash = '''core 5 | A session that he removes goes with all its files to the trash of his system, and no empty row stays
+trash = '''core 5 | A session that he removes ends what runs there, goes with all its files to the trash of his system, and no empty row stays
 said Hello
-$ (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/sessions)\", \"value\": \"heard: Hello\"}"; sleep 1) | furb link > /dev/null
+$ (furb run main 'await bash("sleep 4348")' $MUTE &); (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/sessions)\", \"value\": \"heard: Hello\"}"; sleep 1) | furb link > /dev/null
+holds $ASLEEP 4348
 kill daemon
-$ chmod 500 ../h/sessions; (echo '{"key": "1", "do": "remove", "in": "main"}'; sleep 1) | furb link > /dev/null; chmod 700 ../h/sessions; furb log main
+$ chmod 500 ../h/sessions; (echo '{"key": "1", "do": "remove", "in": "main"}'; until grep -q denied ../no; do sleep 0.1; done) | furb link > ../no; chmod 700 ../h/sessions; furb log main
 see heard: Hello
+holds ! $ASLEEP 4348
 do {"do": "remove"}
 do {"do": "remove"}
 do {"do": "sessions", "in": "", "ended": true}
@@ -4516,6 +4521,18 @@ see 1 of 1'''
 
 [goes-back]
 knows-before = '''engine model | After /clear he can still ask for what he said before, and the first answer has it'''
+before = '''core | He takes an agent back to before one of his messages, and forth again, also behind a kill: it knows what it knew then, what began since is ended, and who waits for that hears so
+model kept = 1; far = bash("sleep 3; echo far"); say("One stands")
+say First
+log main "say.*One stands"
+model kept = 2; await bash("sleep 4345")
+file go.sh back() { row=$(sqlite3 -cmd ".timeout 9000" ../h/sessions/*/log "select max(row) from log where by is null and said like '$1'"); (echo '{"key": "'$row'", "in": "main", "do": "back", "row": '$row'}'; sleep 1) | furb link $MUTE; furb run main 'print("kept", kept, await far)'; }\nback '%Second%'; kill -9 $DAEMON; furb run main 'print("still", kept)'; back '["back"%'
+$ furb ask main Second 2> ../why & until $ASLEEP 4345; $WAITS; sleep 3; sh go.sh; cat ../why
+see kept 1 far
+see still 1
+see kept 2 far
+see went back to before
+holds ! $ASLEEP 4345'''
 anew = '''client window 3 | /clear leaves the talk empty at once in each window, but for what runs on and what that says, and one press leads to what stood there
 model say("Blue it is")
 model r = await bash("until test -e go; do sleep 0.2; done; echo ready")\nsay("the slow one is " + r.strip() + ". Which one next?")
@@ -4836,7 +4853,7 @@ holds/8 ! $ASLEEP 3456
 $ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; mkdir -p $at/writes; touch $at/writes/write1; touch -t 202001010000 $old/old; chmod 500 $at/writes $old
 kill daemon
 $ furb sessions
-holds/40 test $(grep -cE '(write1|made/.*): Perm' ../h/faults) = 2'''
+holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3'''
 parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, a letter that a command wrote in two parts as one, and each exit of a pipe
 said Hello
 run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))

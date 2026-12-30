@@ -166,8 +166,8 @@ impl Kin {
     kin.look(leader).then(|| kin.names())
   }
 
-  /// How many got the signal. One that is gone, or that belongs to another user, is no reason to spare the others.
-  fn signal(&self, signal: Signal) -> usize { self.all.iter().filter(|one| kill_process(one.id, signal).is_ok()).count() }
+  /// One that is gone, or that belongs to another user, is no reason to spare the others.
+  fn signal(&self, signal: Signal) { self.all.iter().for_each(|one| kill_process(one.id, signal).unwrap_or_default()); }
 
   /// Halts all of it. What copies itself halts only behind that call, so on a busy machine a child comes late, and so many looks in a row
   /// must find nobody new.

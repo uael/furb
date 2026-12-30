@@ -105,6 +105,7 @@ impl Load {
 
 struct Left {
   ended: SystemTime,
+  end: End,
   claim: File,
   spec: Spec,
   load: Load,
@@ -112,10 +113,10 @@ struct Left {
 
 impl Left {
   fn of(folder: &Path) -> Option<Self> {
-    let (end, claim) = (folder.join("end"), File::open(folder.join("claim")).ok()?);
-    let ended = fs::metadata(&end).and_then(|one| one.modified()).ok()?;
-    (young(ended) || puns::from_bytes::<End>(&fs::read(end).ok()?).ok()?.left).then_some(())?;
-    Some(Self { ended, load: Load::of(folder, Leader::read(&claim, GROUP)?), claim, spec: serde_json::from_slice(&fs::read(folder.join("job.json")).ok()?).ok()? })
+    let (path, claim) = (folder.join("end"), File::open(folder.join("claim")).ok()?);
+    let (ended, end) = (fs::metadata(&path).and_then(|one| one.modified()).ok()?, *puns::from_bytes::<End>(&fs::read(path).ok()?).ok()?);
+    (end.left || young(ended)).then_some(())?;
+    Some(Self { ended, end, load: Load::of(folder, Leader::read(&claim, GROUP)?), claim, spec: serde_json::from_slice(&fs::read(folder.join("job.json")).ok()?).ok()? })
   }
 
   /// Whether some of it still runs. `tells` hears why it was ended.
@@ -128,6 +129,12 @@ impl Left {
     if (runs || ended.is_some()) && full(folder)? {
       ended.get_or_insert_with(|| self.load.end(folder, "it wrote more than 1 GB or left the disk with no room"));
       cut(folder)?;
+    }
+    if runs && !self.end.left && !young(self.ended) {
+      self.end.left = true;
+      // By this the next furb guards it, once the disk had room.
+      drop(replace(&folder.join("end"), puns::as_bytes(&self.end)));
+      ended = ended.or(left(folder)?);
     }
     if let Some(why) = ended.filter(|_| !self.spec.apart) {
       tells(folder, &why);
