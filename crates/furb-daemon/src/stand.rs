@@ -150,7 +150,8 @@ impl Stand {
     let was = self.does();
     let event = &step.event;
     self.at = event.at;
-    if matches!(event.kind(), "say" | "done" | "run") || self.last == 0.0 {
+    let born = |row| self.open.get(&row).is_some_and(|open| open.by.starts_with("first")); // asked at a start, as of an update: no work
+    if matches!(event.kind(), "say" | "run") || self.last == 0.0 || event.kind() == "done" && !self.named(event.text(1)).is_some_and(born) {
       self.last = event.at;
     }
     self.row = step.calls.last().unwrap_or(event).row;

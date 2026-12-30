@@ -408,7 +408,7 @@ dependencies = [
 
 [[package]]
 name = "furb-agent"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "foldhash",
  "furb-machine",
@@ -421,7 +421,7 @@ dependencies = [
 
 [[package]]
 name = "furb-client"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "bumpalo",
  "furb-agent",
@@ -438,7 +438,7 @@ dependencies = [
 
 [[package]]
 name = "furb-daemon"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "furb-agent",
  "furb-log",
@@ -453,7 +453,7 @@ dependencies = [
 
 [[package]]
 name = "furb-log"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "furb-machine",
  "rusqlite",
@@ -462,7 +462,7 @@ dependencies = [
 
 [[package]]
 name = "furb-machine"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "libc",
  "memmap2",
@@ -476,7 +476,7 @@ dependencies = [
 
 [[package]]
 name = "furb-protocol"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "furb-machine",
  "serde",
@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "furb-tui"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "bumpalo",
  "furb-client",
