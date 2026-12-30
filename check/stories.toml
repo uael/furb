@@ -7987,12 +7987,12 @@ see ▸ Ran grep -n zebra a.py nothing found
 gone/0 ✗
 model await bash("sh check.sh", ok=None)\nsay("It is red")
 send Six
-see ✗ Ran check.sh FAILED (failures=1)
+see ✗ Ran check.sh 1 failed
 $ echo 3 >> a.py
 model await bash("sh check.sh", ok=None)\nawait bash("ls nowhere", ok=None)\nsay("It holds")
 send Seven
 see ▸ Ran check.sh
-see ▸ Ran check.sh exit 1: FAILED (failures=1) retried
+see ▸ Ran check.sh exit 1: 1 failed retried
 gone/0 ✗
 model await write("a.py", "z = 1")
 model say("It stands there")

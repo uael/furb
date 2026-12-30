@@ -20,7 +20,7 @@ def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # no col
 def reason_in(said, command):
   """The last line like a fault, or said by a program of the command in its name, or the only one."""
   rows = [r.strip() for r in unlit(said[-8000:]).split("\n") if re.search(r"\w", r)]
-  return next((r for r in reversed(rows) if NAMES_IT.search(r) or re.search(rf"(?:^|[|;&(/\n])\s*{re.escape(r.partition(': ')[0])}\s", command)), rows[0] if len(rows) == 1 else "")
+  return re.sub(r"\AFAILED \(\w+=(\d+)\)\Z", r"\1 failed", next((r for r in reversed(rows) if NAMES_IT.search(r) or re.search(rf"(?:^|[|;&(/\n])\s*{re.escape(r.partition(': ')[0])}\s", command)), rows[0] if len(rows) == 1 else ""))
 def because_of(b):
   """Why a call failed: of a command the line that names its fault, of all else the last line of its error."""
   said = str(b.value or "")

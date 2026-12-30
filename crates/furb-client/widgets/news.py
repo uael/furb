@@ -86,7 +86,7 @@ def _(*_):
   looked()
 
 @still
-def people_said(): return [(n, each) for n, each in enumerate(settled()[0]) if is_a("talk", each) and each.who[:1] == "@"]
+def people_said(): return [(n, each) for n, each in enumerate(page()) if is_a("talk", each) and each.who[:1] == "@"]
 topped = types.SimpleNamespace(said=None)
 def asked_above():
   """What a person asked, once it stands above the screen and no other message of his is on it."""

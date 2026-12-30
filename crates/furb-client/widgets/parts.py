@@ -51,8 +51,9 @@ def talk_part():
   if not more_ and t.first and not t.whole and not hides(): more_ = True; len(rows) < app.most and older()
   if t.come and rows: led_to(new_ones()); news.opens = False
   if app.goes[1] in keys_: app.most = max(app.most, len(rows) - keys_.index(app.goes[1]) + 9)
+  rows, keys_ = rows[-app.most:], keys_[-app.most:]
   hit, n = sight.hit or ("", 0)
-  for key_, one in zip(keys_[-app.most:], rows[-app.most:]):
+  for key_, one in zip(keys_, rows):
     drawn = sought_in(lit_row(key_, drawn_row(one)), places := [])
     if key_ == hit:
       me.hits = len(places)
@@ -61,9 +62,7 @@ def talk_part():
   if rows and at_work() and not goes_now(): keys_ = [*keys_, "thinks"]; yield "row thinks", column("", box(column(text(*shine("Thinking"), lead="  ")), **BARE))  # where the reply comes
   yield from ((f"image {shot.sha}", shot.bytes) for shot in shots.values() if shot.sha and shot.bytes)
   if sight.hold: app.goes, sight.hold = [app.goes[0] + 1, sight.hold, sight.how], ""  # also once the rest of it came
-  shown = {*keys_[-app.most:]}
-  said = {"says": [key_of(each) for each in new_ones() if says_it(each) and each.key != news.past and key_of(each) in shown], "asked": [[key_of(each), short(unmarked(each.text)), clock(each.at)] for _, each in people_said() if key_of(each) in shown], "asks": asked_below(), "unread": looks() and not all(map(speaks, new_ones()))} if rows else {}
-  yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, **said}
+  yield "talk", {"rows": keys_, "more": more_, "new": news.line, "goes": app.goes, "says": [key_of(each) for each in new_ones() if says_it(each) and each.key != news.past and key_of(each) in keys_], "asked": [[key_of(each), short(unmarked(each.text)), clock(each.at)] for _, each in people_said() if key_of(each) in keys_], "asks": asked_below(), "unread": looks() and not all(map(speaks, new_ones()))}
 def head_part():
   model, level = model_now()
   yield "head", {"model": ended_(model or "", 40), "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "away": bool(me.opens or view.id and not view.talk.come), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
