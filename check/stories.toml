@@ -750,11 +750,27 @@ log one wait.*went
 $ furb run one 'await asyncio.sleep(1); go.set()'
 holds/60 grep long ../why && grep went ../on
 holds/60 furb run one 'while 1: await asyncio.sleep(0)' 2>&1 | grep long'''
-kit-waits = '''core 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
-kit k It waits
-kit k/agent.py @on("done")\ndef hears(name, value, error, *_):\n  while name == vars(me).get("hot") and not error: pass\n@on("say")\nasync def begins(*_):\n  if "hot" in vars(me): return\n  one = bash("true")\n  me.hot = one.id\n  try: await one\n  except Refused: await bash("touch ended")\n
-say Go
-holds/40 [ -e ended ]'''
+kit-waits = '''core 9 | What computes too long as a session begins or a command ends goes off, a kit or what the agent began by on(), or that end comes as a fault, and he is heard on
+kit bee/agent.py async def job():\n  while 1: pass\nstart(job)\n
+kit bee It begins
+kit slow/kit.toml title = "Slow"\nabout = "It computes"\n[settings.most]\ntitle = "Most"\ntype = "number"\ndefault = 0\nabout = "How many"\n
+kit slow/agent.py @on("done")\ndef _(id, *_):\n  while "hot" in vars(me) and id[:4] == "bash": pass\ndef most(): return settings["most"]\n
+run me.hot = await bash("true"); x = await bash("true"); print("It went " + "on")
+see/60 It went on
+see the kit slow is off
+see the kit bee is off
+run del me.hot; job = lambda: any(iter(int, 1)); job.__module__ = "job7"; loop.call_later(1, start, job); await asyncio.sleep(3); print("It went " + "far", "most" in kits["slow"])
+see/60 It went far False
+see job7 is off
+set kits.slow.most 41
+holds furb run main 'print("most", most())' | grep 'most 41'
+run on("done")(lambda id, *_: id[:4] == "bash" and any(iter(int, 1))); x = await bash("true"); job = lambda: print("It went " + "further"); job.__module__ = "job7"; start(job)
+see/60 It went further
+see what you began by on() or start() is off
+run await bash("true", show=lambda rows: sum(iter(int, 1)))
+see/60 bash("true", show=
+see/60 it computed for too long
+holds ! furb log main --last 9999 | grep 'was stopped\|broke a module\|new memory''''
 down = '''core 7 | After the machine went down the agent of each command that was cut reads so, and he reads once for how long and what
 model await bash("sleep 4337")\nsay("never said")
 say Go
@@ -1605,7 +1621,7 @@ $ touch go
 sent After
 see heard: Hello'''
 stuck = '''core | A cut of the past that computes too long says so. He is heard on, and the next one goes through
-model Slow = type("Slow", (), {"__reduce__": lambda one: sum(iter(int, 1))}); slow = Slow()\nforget((), "short")\nx = await bash("true")
+model Slow = type("Slow", (), {"__reduce__": lambda one: sum(iter(int, 1))}); slow = Slow()\nforget((), "short")\nx = await asyncio.gather(bash("true"), bash("sleep 1"))
 say Go
 log/60 main 'You go on in the memory of before'
 say Again
@@ -1614,7 +1630,8 @@ holds furb sessions | grep 'main *rests'
 run del slow
 model answer("Kept " + "two", [*asks][0])
 run compact()
-holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True'''
+holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True
+holds ! furb log main --last 9999 | grep 'was stopped\|broke a module''''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
 open
 sent Hello

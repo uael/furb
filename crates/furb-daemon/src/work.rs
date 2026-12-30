@@ -144,7 +144,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
   let (On { site, info, now, .. }, anew, mut queue) = (on, body.is_none(), VecDeque::from(gives.unheard.clone()));
   let mut body = body.map_or_else(|| open(on, gives, &mut queue, damage), Ok)?;
   let (mut steps, mut stand) = (Vec::<Step>::new(), gives.stand.clone());
-  let (mut told, mut before) = (String::new(), None);
+  let (mut told, mut before, mut off) = (String::new(), None, BTreeSet::new());
   // One that is born now hears it at its next step, since nothing can come before `born`.
   if (body.version != site.version() || stand.zone != zone(now)) && body.log.last()? > 0 {
     body.version = site.version();
@@ -197,10 +197,11 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
     let said = match heard {
       Ok(said) => said,
       Err(why) => {
-        let (blamed, begins) = (came.key.as_deref() == Some("blamed"), came.kind() == "begin" && came.said.len() > 1);
-        // One that catches its stop falls with the engine.
-        let runs = Some(body.sandbox.runs().to_owned()).filter(|runs| matches!(why, Stopped::Cut(_)) && !blamed && runs != "first" && stand.running.contains_key(runs));
-        let (why, stays, crosses) = (why.to_string(), before.is_some() && begins, begins || came.text(1).starts_with(CROSSES));
+        let (blamed, begins, who) = (came.key.as_deref() == Some("blamed"), came.kind() == "begin" && came.said.len() > 1, body.sandbox.runs().to_owned());
+        let (stays, crosses) = (before.is_some() && begins, begins || came.text(1).starts_with(CROSSES));
+        // One that catches its stop falls with the engine, and so does a hook.
+        let runs = matches!(why, Stopped::Cut(_)).then_some(&who).filter(|who| if let Some(kit) = who.strip_prefix('@') { !stays && !came.text(1).starts_with(&format!("load(\"{kit}\"")) && off.insert(kit.to_owned()) } else { !blamed && !who.starts_with("first") && stand.running.contains_key(*who) });
+        let why = who.strip_prefix('@').filter(|_| stays).map_or_else(|| why.to_string(), |kit| format!("{}: {why}", whose(kit, &stand)));
         // An engine that cannot take what the agent had leaves him in the memory of before, where his past is cut already.
         if let Some((many, birth, was)) = before.take().filter(|_| stays || came.kind() == "set") {
           steps.truncate(many);
@@ -209,7 +210,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
           if !stays {
             queue = birth;
             queue.retain(|one| *one != came);
-            blame(came, None, &why, &mut queue, gives);
+            blame(came, None, &why, &mut queue, gives, &mut stand);
             continue;
           }
           stand.loaded.clone_from(&gives.stand.loaded);
@@ -222,12 +223,10 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
           continue;
         }
         body = Body { room: usize::MAX, ..opened(on, body.log)? };
-        // It could not begin anew, as when that takes more than a step may. So it stays where it is, and what else came now comes again.
         if runs.is_none() && (stand.closes() || crosses) {
-          let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
-          ahead(&mut queue, if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() });
+          ahead(&mut queue, stays_there(came, stays, crosses, &why));
         } else {
-          blame(came, runs.as_deref(), &why, &mut queue, gives);
+          blame(came, runs.map(String::as_str), &why, &mut queue, gives, &mut stand);
         }
         continue;
       }
@@ -257,6 +256,8 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
 /// What each agent keeps of its modules from the start, and what puts it back.
 const KEEPS: &str = "__import__('sys').was = {n: {k: v for k, v in vars(m).items() if callable(v)} for n, m in __import__('sys').modules.items() if n != '__main__'}";
 const MENDS: &str = "[vars(__import__('sys').modules[n]).update(had) for n, had in getattr(__import__('sys'), 'was', {}).items()]; share()";
+/// Before the digest of the settings of a kit that is off.
+const OFF: &str = "off ";
 
 /// Puts the modules back, or begins a new memory where that is no help.
 fn mends(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, why: &str, queue: &mut VecDeque<Came>) -> Result<Body> {
@@ -350,7 +351,7 @@ fn turns_on(site: &Site, info: &Info, body: &Body, stand: &mut Stand, came: &Cam
     }
     looks::set(site, info, &format!("kits.{kit}.shown"), &true.into(), Scope::Session)?; // the session shows them from now on
     let old = body.old(site)?;
-    stand.loaded.retain(|one, _| old || one != kit); // whole, so one that failed says why again
+    stand.loaded.get_mut(kit).into_iter().for_each(|known| OFF.clone_into(&mut known[1])); // whole, so one that failed says why again
     all = loads(site, info, stand, body.now, old)?;
     Ok(format!("{kit} is on"))
   });
@@ -425,7 +426,12 @@ fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Re
     let line = match stand.loaded.get(&one.name).and_then(|[mark, given]| Some((mark, given, site.copy(mark, &one.name)?))) {
       Some((mark, given, copy)) if *mark == one.mark[0] || old && one.ours => {
         (one.mark[0], one.folder) = (mark.clone(), copy);
-        (*given != one.mark[1]).then(|| one.given())
+        match given.strip_prefix(OFF) {
+          // One that went off stays so until it or a setting of it changes.
+          Some(given) if *given == one.mark[1] => continue,
+          Some(_) => { one.code = fs::read_to_string(one.folder.join("agent.py")).at(&one.folder)?; Some(one.whole()) }
+          None => (*given != one.mark[1]).then(|| one.given()),
+        }
       }
       _ => Some(one.whole()),
     };
@@ -445,19 +451,34 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   stand.furb = Some(FURB.to_owned());
   let (mut kits, sets): (Vec<Came>, Vec<Came>) = loads(site, info, stand, now, false)?.into_iter().partition(|came| came.text(1).starts_with("load("));
   let mut held = kits.iter().map(|kit| log.keep(kit.text(1))).collect::<Result<Vec<_>>>()?;
-  // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there comes alone, so its fault is told.
-  if fresh(site, log, &born(&held)).is_ok() { kits.clear() } else { held.clear() }
-  let mut all = vec![Came::new(Value::Array(born(&held))), Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone))];
+  let first = Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone));
+  // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there, or whose first turn has no end, comes alone, so its fault is told.
+  if fresh(site, log, &born(&held)).is_ok_and(|mut tried| tried.step(now, 2, &first.said, false).is_ok()) { kits.clear() } else { held.clear() }
+  let mut all = vec![Came::new(Value::Array(born(&held))), first];
   all.extend(sets.into_iter().chain(kits).chain(begin));
   Ok(all)
 }
 
-/// An event that no step could hear is told. The program that computed at it is stopped, and it comes again. With none named it is a fault.
-fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, gives: &mut Stepped) {
+/// What an agent hears who could not begin anew, as when that takes more than a step may. He stays where he is, and what else came now comes again.
+fn stays_there(came: Came, stays: bool, crosses: bool, why: &str) -> Vec<Came> {
+  let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
+  if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() }
+}
+
+/// Whose hook or job it is, as the kernel names it.
+fn whose(name: &str, stand: &Stand) -> String {
+  format!("{}{name}", if stand.loaded.contains_key(name) { "the kit " } else { "" }).replace("__main__", "what you began by on() or start()")
+}
+
+/// An event that no step could hear is told. Its program is stopped, or the kit of its hook goes off, and it comes again. Else it is a fault.
+fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, gives: &mut Stepped, stand: &mut Stand) {
   let stops = runs.or_else(|| (came.kind() == "wrote").then(|| came.text(1)));
+  let off = runs.map_or_else(|| came.text(1).strip_prefix("load(\"").filter(|_| came.kind() == "set").and_then(|kit| kit.split_once('"')).map(|(kit, _)| kit), |who| who.strip_prefix('@'));
+  off.and_then(|kit| stand.loaded.get_mut(kit)).into_iter().for_each(|known| known[1].insert_str(0, OFF));
   let what = match (stops, came.kind()) {
+    _ if let Some(kit) = off => format!("{} is off", whose(kit, stand)),
     (Some(name), _) => format!("{name} was stopped"),
-    (_, "set") => came.text(1).strip_prefix("load(\"").and_then(|kit| kit.split_once('"')).map_or_else(|| "furb could not put something in place".to_owned(), |(kit, _)| format!("the kit {kit} is off")),
+    (_, "set") => "furb could not put something in place".to_owned(),
     _ => format!("the end of {} could not be heard", came.text(1)),
   };
   let why = format!("{what}: {why}");
@@ -467,18 +488,18 @@ fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, 
     return;
   }
   // By no program: that would wait for the end of a start, which can hang on this very one.
-  let next = stops.map(|name| Came::set(format!("program.set('furb'); stop({}); program.set('')", json!(name)))).or_else(|| (came.kind() == "done").then(|| Came::fails(came.text(1), why.as_str())));
+  let next = stops.map(|name| name.strip_prefix('@').map_or(("stop", name), |kit| ("load", kit))).map(|(ends, name)| Came::set(format!("program.set('furb'); {ends}({}); program.set('')", json!(name)))).or_else(|| (came.kind() == "done").then(|| Came::fails(came.text(1), why.as_str())));
   if runs.is_some() {
-    queue.push_front(came);
+    // Only a kit stays off. What the agent begins by that name later runs.
+    let later = off.filter(|name| !stand.loaded.contains_key(*name)).map(|name| Came::set(format!("kits.pop({}, 0)", json!(name))));
+    ahead(queue, [came].into_iter().chain(later).collect());
   } else {
     gives.refused.extend(came.key.map(|key| (key, why.clone())));
   }
   // A start begins the past anew, so what is said before it would be gone.
   let at = queue.iter().position(|next| next.kind() == "begin").map_or(0, |at| at + 1);
   queue.insert(at, Came::keyed("blamed".to_owned(), json!(["say", "furb", why])));
-  if let Some(next) = next {
-    queue.push_front(Came { key: Some("blamed".to_owned()), ..next });
-  }
+  ahead(queue, next.map(|next| Came { key: Some("blamed".to_owned()), ..next }).into_iter().collect());
 }
 
 /// Opens a session. A log that is gone or damaged comes back from its spare first, and the agent hears so.

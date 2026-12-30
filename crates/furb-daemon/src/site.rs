@@ -898,7 +898,7 @@ type Marks = BTreeMap<PathBuf, (u64, String, Vec<PathBuf>)>;
 
 pub(crate) struct Load {
   pub(crate) name: String,
-  code: String,
+  pub(crate) code: String,
   /// The digests of all its files and of its settings, by which an agent knows that it has them.
   pub(crate) mark: [String; 2],
   settings: String,

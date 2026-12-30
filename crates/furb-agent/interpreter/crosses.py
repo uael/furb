@@ -2,7 +2,7 @@
 
 The host runs it in both, so it takes only what each kernel since 0.5.0 has."""
 import abc, ast, asyncio, base64, copyreg, enum, functools, gc, importlib, inspect, io, itertools, linecache, marshal, pickle, re, sys, types, typing, weakref
-import furb
+import _furb, furb
 from kernel import literal, names, python, share, source
 
 MARK = sys._getframe().f_code.co_filename
@@ -28,7 +28,7 @@ def coded(data, file, first, text):
     source(file, "".join(rows[:at] + new + rows[at + len(new):]))
   return marshal.loads(data)
 
-def function(code, space, name, closure): return types.FunctionType(code, place(space) if isinstance(space, str) else space, name, None, closure)
+def function(code, space, name, cells): return types.FunctionType(code, place(space) if type(space) is str else space, name, None, cells)
 
 def cached(f, most, typed): return functools.lru_cache(most, typed)(f)
 
@@ -127,9 +127,9 @@ def of_class(x):
 
 def of_view(x): return getattr(dict, type(x).__name__[5:]), (gc.get_referents(x)[0],)
 
-HOW = {
+HOW = {  # a coroutine and a generator once they ended
   types.ModuleType: of_module, types.FunctionType: of_def, types.CodeType: of_code, types.CellType: of_cell,
-  types.CoroutineType: lambda x: 1 / 0 if x.cr_frame else (iter, ((),)), types.GeneratorType: lambda x: 1 / 0 if x.gi_frame else (iter, ((),)),  # one that ended
+  types.CoroutineType: lambda x: 1 / 0 if x.cr_frame else (iter, ((),)), types.GeneratorType: lambda x: 1 / 0 if x.gi_frame else (iter, ((),)),
   types.MethodType: lambda x: (types.MethodType, (x.__func__, x.__self__)),
   property: lambda x: (property, (x.fget, x.fset, x.fdel, x.__doc__)), typing.TypeVar: lambda x: (variable, (type(x), x.__name__)),
   types.MappingProxyType: lambda x: (types.MappingProxyType, (gc.get_referents(x)[0],)),
@@ -206,6 +206,7 @@ def tells(k, v):
 
 def pack():
   """All names as one graph: its head, and the part of each, all empty when one cannot cross."""
+  _furb.library(" ")  # no program is at fault here
   own = {k: v for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())] if k[:2] != "__" and k != "_" and not (isinstance(v, furb.Call) and v.done() and k == v.id)}
   p = Pickler(f := io.BytesIO())
   p.dump((importlib.util.MAGIC_NUMBER, [type(all := vars(furb)[k])(all) for k in PLACES[-4:]]))
@@ -214,8 +215,8 @@ def pack():
     try: p.dump(v)
     except Exception as why: p.lost[p.name] = repr(why)
     ends.append(f.tell())
-  if p.lost: furb.tell("furb", f"You go on in the memory of before, since a new one cannot take these: {p.lost}. Once you `del` them, the next cut brings the newest furb")
-  told = [k for k, v in own.items() if k[:3] != "me." and not (furb.me.sent or isinstance(v, furb.Call))]  # a past that was not cut holds them
+  if p.lost: furb.tell("furb", f"You go on in the memory of before, since a new one cannot take these: {p.lost}. `del` them first")
+  told = [k for k, v in own.items() if k[:3] != "me." and not (furb.me.sent or isinstance(v, furb.Call))]  # a past not cut holds them
   read = {getattr(n, "id", getattr(n, "name", 0)) for n in ast.walk(ast.parse("\n".join([python(source(id)) for id in linecache.cache if id[:5] == "reply"][-20:])))}  # dump() raises at a long sum
   lines = [tells(k, own[k]) for k in told if k in read]
   if n := len(told) - len(lines): lines[:0] = [f"# {n} more names are in globals()"]

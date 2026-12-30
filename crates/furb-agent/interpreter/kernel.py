@@ -1,9 +1,9 @@
 """kernel: the Python under furb, which no model reads.
 
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
-import _furb, ast, asyncio, builtins, collections, gc, inspect, itertools, json, linecache, re, sys, traceback, types, typing
+import _furb, ast, asyncio, builtins, collections, contextvars, gc, inspect, itertools, json, linecache, re, sys, traceback, types, typing
 
-out, verbs, turns = [], {}, itertools.count()
+out, verbs, turns, kit = [], {}, itertools.count(), contextvars.ContextVar("kit")
 main = sys.modules["__main__"] = types.ModuleType("__main__")
 names = vars(main)  # the module in which the programs run
 names["__builtins__"] = verbs
@@ -131,7 +131,7 @@ def turn(self):
 
 class Future(asyncio.futures._PyFuture): __hash__ = turn
 class Task(asyncio.Task): __hash__ = turn
-class Ready(collections.deque): popleft = lambda self: _furb.library(f" {self[0]._context.get(furb.program)}") or super().popleft()
+class Ready(collections.deque): popleft = lambda self: _furb.library(f" {(one := self[0]._context).get(kit) or one.get(furb.program)}") or super().popleft()
 asyncio.tasks._GatheringFuture.__hash__ = turn
 
 def paused(name):
@@ -145,6 +145,9 @@ class Loop(asyncio.BaseEventLoop):
   select = _process_events = lambda *_: ()
   def create_task(self, coro, **k):  # one that failed says so, though a name holds it, once who awaits it had his turn
     (t := Task(coro, **k)).add_done_callback(lambda _: self.call_soon(t.__del__), context=t.get_context())
+    if name := k.get("name"):  # a hook or a job, with all that it begins
+      t.get_context().run(kit.set, f"@{name}")
+      if name in furb.kits and not source(name) and name[0] != "_": t.cancel()  # it is off
     return t
   def call_exception_handler(self, context):
     row = [furb.program.get() or "fault", fault(context["exception"]) if "exception" in context else context["message"]]
