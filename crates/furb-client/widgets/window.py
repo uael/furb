@@ -1016,7 +1016,7 @@ def presses(name, *how):
 
 class Act:
   """A program (its kind is reply or run) or a call that one made. end is None while it runs."""
-  end = wrote = value = fault = exit = left = ways = None
+  end = wrote = value = fault = exit = left = ways = asked = None
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times, folded = 1, ()  # so many replies that failed before a word, as one row, and the keys of its texts that wait
