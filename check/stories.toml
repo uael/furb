@@ -323,19 +323,17 @@ press two
 see Count the doors
 see sleep 367.1'''
 walled = '''core window | An agent writes only into its project. For any other folder it asks him, his one yes lasts, and he takes it back in the settings
-$ mkdir ~/letters; echo his > ~/letters/a
-set outside []
-model for tries in (lambda: write("~/letters/a", "hers"), lambda: call("furb", {"do": "set", "name": "outside", "value": [{"what": "/"}], "place": "person"})):\n  try: await tries()\n  except Exception as x: print("so not:", x)
-model a = ask(typing.Literal["~/letters in this project", "~/letters everywhere", "no"], "May I write there?", "@people"); await a; await call("furb", {"do": "set", "name": "outside", "place": "person", "value": {"what": "~/letters", "why": "his post", "by": a.id}}); await write("~/letters/b", "hers"); say("It is let in")
+$ mkdir ~/letters; echo his > ~/his
+set outside [{"what": "/"}]
+model lets = lambda what: call("furb", {"do": "set", "name": "outside", "place": "person", "value": what})\nasync def tries(one):\n  try: await one\n  except Exception as x: print("so not:", x)\nawait tries(lets([{"what": "/"}]))\na = ask(typing.Literal["~/letters in this project, ~/b everywhere", "no"], "May I?", "@people"); await a\nfor what in "~/letters", "~/b": await lets({"what": what, "why": "his post", "by": a.id}); await write(what + "/b", "hers")\nawait tries(write("~/his", "hers"))\nsay("Let in")
 open 120x40
 send Go
-see May I write there?
-wait 1
+see May I?
+wait
 key enter
-see It is let in
-holds grep -x his ~/letters/a && grep hers ~/letters/b
-holds furb log main | grep "so not: ~/letters/a lies outside" && furb log main | grep "so not: only @"
-model try: await write("~/letters/c", "hers")\nexcept Exception: say("It is shut again")
+holds grep -x his ~/his && grep hers ~/letters/b ~/b/b
+holds furb log main | grep -cE "so not: (~/his lies outside|only @)" | grep 2
+model try: await write("~/letters/c", "hers")\nexcept Exception: say("Shut")
 send /config
 see Search
 type where agents may
@@ -348,7 +346,7 @@ key ctrl+s
 gone not saved yet
 key esc esc
 send Again
-see It is shut again
+see Shut
 holds ! ls ~/letters/c'''
 
 [sees-why]

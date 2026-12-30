@@ -31,7 +31,7 @@ impl Site {
     let finds = |name: &str| path.split(':').map(|one| Path::new(one).join(name)).find(|one| one.exists());
     let holds = |place: &str| {
       let place = real(&at.real(".", place));
-      // A program writes a file by another one beside it, whose name begins with that of the first.
+      // A program writes a file by one beside it, whose name begins so too.
       format!("{}{}", place.display(), if place.is_file() { "*" } else { "" })
     };
     let mut all: Vec<String> = [own.join("tmp"), own.join("kits"), private.clone(), project.join(".git")].iter().map(|one| real(one).display().to_string()).collect();
@@ -63,14 +63,14 @@ impl Site {
     Vec::new()
   }
 
-  /// The setting `outside` with one thing more, which an agent sets by itself: its owner has to have said yes to that very thing, in the
-  /// answer to the question that the agent names.
+  /// The setting `outside` with what an agent adds in place of `/`: its owner said yes to it, or to several, in the answer it names.
   pub(crate) fn lent(&self, info: &Info, new: &Value) -> Result<Value> {
     let [what, why, by] = ["what", "why", "by"].map(|key| text(new, key));
     let answer = Log::reads(&self.folder(&info.id).join("log"))?.end(&by)?.filter(|one| one.key.as_ref().is_some_and(|key| key.starts_with(&format!("{} ", self.owner))));
-    let said = answer.map_or_default(|one| one.text(2).to_owned());
-    let here = said == format!("{what} in this project");
-    if what.is_empty() || !here && said != format!("{what} everywhere") {
+    let said = answer.map_or_default(|one| json!(one.said).to_string());
+    let has = |of| said.split(['"', ',']).any(|one| one.trim() == format!("{what} {of}"));
+    let here = has("in this project");
+    if !here && !has("everywhere") {
       return Err(Fault(format!("only {} lets something in. {}", self.owner, asks(if what.is_empty() { "~/notes" } else { &what }))));
     }
     let at = self.roots();
@@ -78,6 +78,7 @@ impl Site {
       return Err(Fault(format!("{what} holds his whole home: name the folder in it that you need")));
     }
     let mut all = self.outside(info);
+    all.retain(|one| one["what"] != "/");
     all.push(json!({"what": what, "why": format!("{why}, by {}", info.name), "project": here.then(|| at.short(&shared(&info.folder)))}));
     Ok(all.into())
   }
@@ -101,7 +102,7 @@ pub(crate) fn brought(command: &str, kits: &Path) -> bool {
   quote == ' ' && ["exec\npython3\n-B", "exec\nuv\nrun\n-q\n--script"].contains(&begin) && !rest.lines().take(1).any(|path| path.contains(".."))
 }
 
-/// How an agent gets a yes for one place or program.
+/// How an agent gets a yes.
 fn asks(what: &str) -> String {
   format!("Go on in $TMPDIR or without it. If you need it, ask him once, with the smallest folder or the program that serves: a = ask(typing.Literal[\"{what} in this project\", \"{what} everywhere\", \"no\"], \"why you need it\", \"@people\"), and after his yes: await call(\"furb\", {{\"do\": \"set\", \"name\": \"outside\", \"place\": \"person\", \"value\": {{\"what\": \"{what}\", \"why\": \"..\", \"by\": a.id}}}})")
 }
@@ -115,7 +116,7 @@ impl Lets {
     (!takes).then(|| format!("{name} lies outside of your project, so nothing is written. {}", asks(&real.parent().filter(|one| !self.home.starts_with(one)).unwrap_or(&real).display().to_string().replacen(&*self.home.to_string_lossy(), "~", 1))))
   }
 
-  /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what walks down to delete stops before the first file.
+  /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what deletes all stops at once.
   /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
   /// Out of it goes what has a wall of its own, what is let in, and what only looks but is root, and `ls` for the home.
   fn wall(&self, mark: &str) -> Vec<String> {
@@ -148,7 +149,7 @@ impl Lets {
     }
     let look = format!("/usr/bin/log show --last {:.0} --style ndjson --predicate 'processID == 0 AND sender == \"Sandbox\" AND eventMessage CONTAINS \"{mark}\"' | head -c 200000", (now() - since + 2.0).min(180.0));
     let look = || runs(Command::new("sh").args(["-c", &look]), "", Duration::from_secs(20)).unwrap_or_default();
-    // Once in some hundred it comes late.
+    // Seldom it comes late.
     let said = Some(look()).filter(|said| !seems || said.contains(" deny(1) ")).unwrap_or_else(look);
     let mut seen = BTreeSet::new();
     let held: Vec<String> = said.lines().filter_map(|line| {
@@ -214,7 +215,7 @@ mod tests {
     for (more, program) in [("letters", ""), ("lett*", ""), ("src/shop", "/bin/chmod")] {
       assert!(plays(&home, &lets(false, more, program).wall("a test"), "chmod 600 ~/letters/one").0, "{more}{program}");
     }
-    // The log of macOS names what was held back, by the mark of this command alone.
+    // The log of macOS names it by the mark of this command.
     let tells = |command: &str| {
       let (lets, since, mark) = (lets(false, "src/shop", ""), now(), format!("{} letters in {}", command.len(), process::id()));
       let ended = plays(&home, &lets.wall(&mark), command).0;
