@@ -1237,11 +1237,11 @@ def app_once(hand):
   h.bash("make", one); h.ends(one); h.rest(3); assert "  3s" in (said := h.in_rows()) and "door" not in said
   h = hand(**APP); h.says("Go"); h.done(h.replies("x"), stopped="@ada"); h.clicks(h.parts()["head"]["stands"][0][2]); assert h.of("say")
 
-@law((News, "e(page())", "e(settled()[0])"), (Parts, "if mine and me.parts", "if 0"), (Window, " or me.parts", ""), (Window, "(first > 1 or not me.parts) and ", ""), (Window, "' large less' if me.parts else ", ""), (Window, 'lead=re.match(" *", line)[0], ', ""))
+@law((News, "e(page())", "e(settled()[0])"), (Parts, "if mine and me.parts", "if 0"), (Window, " or me.parts", ""), (Window, "(first > 1 or not me.parts) and ", ""), (Window, 'LINKS.sub("", said) else', 'said else'), (Window, 'lead=re.match(" *", line)[0], ', ""))
 def app_reads(hand):
-  """In an app his hour stands beside his words, a small heading is large too, a quote is as dark as other words, and no number stands beside code."""
-  h = hand(**APP); h.says("### Head\n\n> Told\n\n- a\n  b\n\n```python\na = 1\nb = 2\n```", "@ada"); said = h.in_rows(); h.begin("reply"); assert h.parts()["talk"]["asked"]
-  assert re.search(r"'right': \[\[.*?'ink': 'you'", said) and "bold large less" in said and "['Told', '']" in said and "  ', '']]}, [['b'" in said and "'lead': [['', '']]}, [['b = '" in said
+  """In an app his hour stands beside his words, a quote is not paler, no number stands beside code, and a plus there marks no list."""
+  h = hand(**APP); h.says("### Head\n\n> Told\n\n- a\n  b\n\n```python\na = 1\nb = 2\n+ c\n```", "@ada"); said = h.in_rows(); h.begin("reply"); assert h.parts()["talk"]["asked"]
+  assert re.search(r"'right': \[\[.*?'ink': 'you'", said) and "•" in said and "['Told', '']" in said and "  ', '']]}, [['b'" in said and "'lead': [['', '']]}, [['b = '" in said
 
 @law((Context, "(self.part is None", "(0"), (App, "if used or view.talk.log", "if 1"), (App, " if share for y", " for y"))
 def app_full(hand):

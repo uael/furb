@@ -430,12 +430,12 @@ def quoted(head, hue, body, wide=0, deep=0):  # each level has a bar of its own
   return ["b", {"before": [["▎ ", (hue or ("dim" if head else "faint")) + " aside"]]}, inside]
 REFERS = re.compile(r"^ {0,3}\[([^\]^\n]+)\]:[ \t]+<?(\S+?)>?(?:[ \t]+[\"'(].*)?(?:\n|\Z)", re.M)
 LINKS = re.compile(r"(^[ >]*(```+|~~~+)[\s\S]*?(?:^[ >]*\2|\Z)|`[^`\n]+`)|(?:^ {0,3}\[[^\]^\n]+\]:[ \t]+\S+(?:[ \t]+[\"'(].*)?(?:\n|\Z))+\n*|\[([^\[\]\n]+)\](?:\[([^\[\]\n]*)\])?(?![\[(:])", re.M)  # code stays as it is
-@keeping(200_000)  # each frame shows each text again, and nearly all of them stand as they stood
+@keeping(200_000)  # each frame shows each text again, and nearly all stand as they stood
 def marked(said, base=""):
-  if refs := dict(REFERS.findall(said)):  # a link whose address stands in a line of its own
+  if refs := dict(REFERS.findall(said)):  # a link whose address stands in its own line
     said = LINKS.sub(lambda m: m[0] if m[1] else "\n" * (m.string[max(m.start() - 2, 0):m.start()] not in ("", "\n\n")) if not m[3] else f"[{m[3]}]({refs[m[4] or m[3]]})" if (m[4] or m[3]) in refs else m[0], said)
   made, lines = [], said.rstrip().expandtabs(4).split("\n")
-  sign = {"+": ("+ ", "good"), "-": ("- ", "bad")} if re.search(r"(?m)^\+ ", said) else dict.fromkeys("-*+", ("• ", "dim"))  # pros and cons
+  sign = {"+": ("+ ", "good"), "-": ("- ", "bad")} if "\n+ " in "\n" + LINKS.sub("", said) else dict.fromkeys("-*+", ("• ", "dim"))  # pros
   def those_like(form):
     got = []
     while lines and re.match(form, lines[0]): got.append(lines.pop(0))
