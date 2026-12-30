@@ -66,7 +66,7 @@ def awaited(t):
   return min((b for b in running(t) if shown(b) and b.kind not in ("reply", "run")), key=lambda b: (bool(held_ & {b.name, b.by}), b.row), default=None) if t else None
 def dry_in(t): return next((a for a in running(t) if a.kind == "reply" and a.wrote is None and a.runs.get("stuck")), None)
 TURN = "as many agents work as the settings allow"  # they wait for one another, and each goes on by itself
-def held_since(s): return next((r["since"] for r in s.get("runs", ()) if r.get("stuck")), s.get("last", 0))  # an end beside it moves `last`
+def held_since(s): return next((r["since"] for r in s.get("runs", ()) if r.get("stuck")), s.get("last", 0))  # an end moves `last`
 def held_back(s):
   """Whether furb itself failed at it, or no reply comes for a reason that stood longer than a moment."""
   if s.get("does") != "works" or s.get("why") in (None, "", TURN): return s.get("does") == "halted"
@@ -77,10 +77,10 @@ def cannot(s): return held_back(s) and not s.get("until")  # what goes on by its
 def asks_now(s): return bool(asks_him(s)) and not cannot(s)  # also while it works on or is paused
 def needs(s): return asks_now(s) or cannot(s)
 def waits_on(s):
-  """The session for whose answer it waits, from `on`: one of its own project first."""
-  name, _, place = (s.get("on", "") if s.get("does") == "waits" else "").partition("@")
+  """The session for whose answer it waits, one of its own project first."""
+  name, _, place = s.get("on", "").partition("@")
   those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and place in ("", project_name(each))]
-  return name_of(min(those, key=lambda each: each.get("project") != s.get("project"))["id"]) if those else s.get("on", "") * bool(name)
+  return name_of(min(those, key=lambda each: each.get("project") != s.get("project"))["id"]) if those else s.get("on", "")
 def busy(s): return does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only that of the one in view turns: nobody reads beside ten that turn."""
@@ -112,13 +112,13 @@ def aged(s):
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
 def others(those): return [s for s in those if s["id"] != view.id]  # what the one in view does stands at the foot
 def counted(those, wide=999):
-  """How many ask him, work and are held, as much as fits. One that waits for its own command works."""
+  """How many ask him, work and are held, as much as fits. One that waits works too."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
   new = sum(map(unread, those))
   some = lambda *of: sum(does(s) in of for s in those)
   stuck_, held_ = some("halted"), some("paused")
   late_ = sum(map(held_back, those)) - stuck_
-  work_ = some("works", "opens", "waits") - late_
+  work_ = sum(map(busy, those)) - late_
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
   all_ = [each for each in (told_(asks_, f"ask{'s' * (asks_ == 1)} you", "warn"), told_(stuck_, "stuck", "warn"), told_(new, "unread", "accent"), [("  ", ""), *shine(f"{work_} working")] if work_ else [], told_(late_, "waiting", "dim"), told_(held_, "paused", "warn")) if each]
   less_ = [[(word.replace(" you", ""), *look_) for word, *look_ in each] for each in all_]

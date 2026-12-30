@@ -5,7 +5,7 @@ stands_by = state("stands_by", away="")  # the view that stands beside the talk,
 
 def stands_as(s):
   how, at = now_of(s)
-  return {"name": called(s), "how": "asks" if asks_now(s) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
+  return {"name": called(s), "how": "asks" if asks_now(s) else "works" if how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
 def side_part():
   shut, all_ = me.notes.get("shut") or [], []
   for key_, heads in places().items():

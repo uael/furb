@@ -48,7 +48,7 @@ import UniformTypeIdentifiers
       case "draws": draws(Page.front!, window.contentView!)
       case "type": for one in rest { press(String(one), 0, [], window) }
       case "key":
-        let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "down": (125, "\u{f701}"), "pageup": (116, "\u{f72c}")]
+        let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "down": (125, "\u{f701}"), "pageup": (116, "\u{f72c}")]
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = parts.last!.count > 1 ? codes[parts.last!]! : nil
         if with.contains(.command) { await rests(300) }  // it acts at once, before what he typed
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)

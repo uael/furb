@@ -85,7 +85,6 @@ final class Writes: NSTextView, NSTextViewDelegate {
     let here = lays.row(min(selectedRange().location, signs.length - 1))
     return first ? here.minY <= 0 : here.maxY >= lays.usedRect(for: room).maxY - 1
   }
-  // A field of plain words refuses a picture before anybody asks it.
   override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool { item.action == #selector(paste) || super.validateUserInterfaceItem(item) }
   override var acceptableDragTypes: [NSPasteboard.PasteboardType] { super.acceptableDragTypes + [.fileURL, .png, .tiff] }
   override func draggingEntered(_ from: any NSDraggingInfo) -> NSDragOperation { page.drops = Board.holds(from.draggingPasteboard); return page.drops ? .copy : super.draggingEntered(from) }

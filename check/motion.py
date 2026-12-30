@@ -77,7 +77,7 @@ def flashes(frames, keys):
     if a.size != b.size: was.clear(); continue
     # Rows that scroll pass others, which is no flash. A short one, or one that grows or gets its time, begins as it did.
     far = [0, *moves(a, b, 4)]  # what grows between two rows moves the one above it further than the one below. One short row alone can be all that is left of a page
-    if moved := [y for down in range(min(far), max(far) + 1) if down for y, text in enumerate(a.texts) if re.search(r"\w", text) and 0 <= y + down < len(b.texts) and b.texts[y + down].startswith(text.rstrip()) for y in (y, y + down)]:
+    if moved := [y for down in range(min(far), max(far) + 1) if down for y, text in enumerate(a.texts) if re.search(r"[\w▀]", text) and 0 <= y + down < len(b.texts) and b.texts[y + down].startswith(text.rstrip()) for y in (y, y + down)]:
       was = {at: had for at, had in was.items() if at[0] > max(moved) + NEAR}
     back = collections.Counter()
     for y, (old, new) in enumerate(zip(a.buffer, b.buffer)):

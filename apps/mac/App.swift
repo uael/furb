@@ -42,10 +42,10 @@ struct Opened: View {
   }
 }
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
-  private static var told: Set<String> = []
+  private static var told: Set<String> = [], center = UNUserNotificationCenter.current()
   /// Each call that he does not see has a notice until it is over.
   static func calls() {
-    let all = Page.all.allObjects.flatMap(\.calls), asks = Set(all.map(\.id).filter { !$0.hasPrefix("over ") }).count, center = UNUserNotificationCenter.current()
+    let all = Page.all.allObjects.flatMap(\.calls), asks = Set(all.map(\.id).filter { !$0.hasPrefix("over ") }).count
     NSApp.dockTile.badgeLabel = asks > 0 ? "\(asks)" : nil
     let over = told.subtracting(all.map(\.id)); told.subtract(over); center.removeDeliveredNotifications(withIdentifiers: Array(over))
     center.setNotificationCategories(Set(all.map { one in UNNotificationCategory(identifier: one.id, actions: one.answers.map { UNNotificationAction(identifier: $0[1], title: $0[0].capital) } + (one.free ? [UNTextInputNotificationAction(identifier: "gives \(one.id)", title: "Answer…")] : []), intentIdentifiers: []) }))
@@ -98,20 +98,20 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     let holds = event.window?.firstResponder, reads = holds is Paper || holds is NSWindow
     // What he types behind a press in the list is for that session.
     if event.type == .leftMouseDown { DispatchQueue.main.async { if event.window?.firstResponder is NSTableView { page.takesKeys?() } }; return event }
-    if page.holdsKeys, event.modifierFlags.isDisjoint(with: .command) { held.append(event); page.letsKeys = { let those = held; held = []; for one in those.reversed() { NSApp.postEvent(one, atStart: true) } }; return nil }
+    if page.holdsKeys, event.modifierFlags.isDisjoint(with: .command) { held.append(event); page.letsKeys = { held.reversed().forEach { NSApp.postEvent($0, atStart: true) }; held = [] }; return nil }
     if event.keyCode == 53, let pane = page.pane, reads { page.says("leaves", pane.id); return nil }
     if reads || holds is NSTableView, event.modifierFlags.isDisjoint(with: [.command, .control, .function]), let sign = event.characters?.unicodeScalars.first?.value, sign > 31, sign != 127, !(0xF700...0xF8FF).contains(sign) { page.takesKeys?() }
     return event
   }
   func applicationDidFinishLaunching(_ note: Notification) {
     signal(SIGPIPE, SIG_IGN)
-    UNUserNotificationCenter.current().delegate = self; Page.called = Stays.calls
+    Stays.center.delegate = self; Page.called = Stays.calls
     NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .otherMouseUp, .leftMouseDown]) { Stays.leads($0) }
     #if TRY
     Posed.begins()
     #endif
   }
-  func applicationWillTerminate(_ note: Notification) { UNUserNotificationCenter.current().removeAllDeliveredNotifications(); _ = Furb.last.wait(timeout: .now() + 2) }
+  func applicationWillTerminate(_ note: Notification) { Stays.center.removeAllDeliveredNotifications(); _ = Furb.last.wait(timeout: .now() + 2) }
 }
 private struct Fronts: NSViewRepresentable {
   let page: Page

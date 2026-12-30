@@ -640,7 +640,7 @@ def spread(below, a):
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
 def reasons(why):
   """Why no reply comes, as pieces, in which each command that he can give is a press."""
-  said = lambda to: to if not me.parts else "another model" if to == "/model" else (show("way", f"orders {to}") or [to])[0]
+  said = lambda to: "another model" if to == "/model" else to if not me.parts else (show("way", f"orders {to}") or [to])[0]
   return [(said(part_), "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
@@ -651,8 +651,7 @@ def held_up(a, stuck):
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
   cause_, does_ = short(re.split(r" until |[.;] | \(", why_)[0], 120), [x for each in parts_ if each[2:] for x in (("  ", ""), each)]
   if does_ and measured([(cause_, ""), *does_, *stops_]) > within() - 23: does_[0] = "\n", ""  # 23: the next try at its longest, so no second moves a row
-  head = text((f"{cause_}, next try {at_or_in(until).removeprefix('at ')}", "warn"), *does_, lead=icon("open" if open_ else "folded"), right=stops_, most=4, on=f"open {name}")
-  return column(head, *[text(("Nothing is lost. ", "dim"), *parts_, lead="  ", most=6)] * bool(open_))
+  return text((f"{cause_}, next try {at_or_in(until).removeprefix('at ')}", "warn"), *does_, *[("\nNothing is lost. ", "dim"), *parts_] * bool(open_), lead=icon("open" if open_ else "folded"), right=stops_, most=10, on=f"open {name}")
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
   at = a.at

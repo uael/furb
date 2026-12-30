@@ -44,18 +44,17 @@ nonisolated extension [Piece] {
     var all: [Piece] = [], open = false
     for one in trimmed {
       var next = one
-      if open { next.text = String(one.text.drop(while: \.isWhitespace)); if next.text.isEmpty { continue } }
+      if open { next.text.trimPrefix(while: \.isWhitespace); if next.text.isEmpty { continue } }
       open = next.text.hasSuffix("  "); next.text.replace(/\s{2,}/, with: "   "); all.append(next)
     }
     return all
   }
   /// Without the room at both ends, which only rows of letters need.
   var trimmed: [Piece] {
-    var all = self
-    while all.first?.blank == true { all.removeFirst() }
-    while all.last?.blank == true { all.removeLast() }
-    if let one = all.first { all[0].text = String(one.text.drop(while: \.isWhitespace)) }
-    if let one = all.last { all[all.count - 1].text = String(one.text.reversed().drop(while: \.isWhitespace).reversed()) }
+    var all = Array(drop(while: \.blank).reversed().drop(while: \.blank).reversed())
+    guard let last = all.last else { return [] }
+    all[all.count - 1].text = String(last.text.reversed().drop(while: \.isWhitespace).reversed())
+    all[0].text.trimPrefix(while: \.isWhitespace)
     return all
   }
   /// Beside each other what one press does.

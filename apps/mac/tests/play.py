@@ -1,6 +1,5 @@
 """What a person does in the real app, behind all windows: python3 -B apps/mac/tests/play.py APP [FURB [NAME ..]], with the APP of `release/make.py app APP -Onone -D TRY`
 
-The steps stand in Try.swift.
 Only its furb stands behind check/door.py, which shuts windows."""
 import concurrent.futures, os, pathlib, re, subprocess, sys, tempfile
 
@@ -30,7 +29,7 @@ def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kill
   end = told.rpartition("does tells")[2]
   wrong = [f"no {one}" for one in wants if one not in end] + [f"still {one}" for one in lacks if one in end] + [f"its end was {app.returncode}"] * (app.returncode != 0)
   if holds and not wrong and (why := holds(told)): wrong.append(f"wrong is {why}")
-  if wrong: red.append(f"1 client app.{what}: {wrong}")  # so check/reds.py knows whose it is
+  if wrong: red.append(f"1 client app.{what}: {wrong}")  # as check/reds.py reads it
   print("RED:" if wrong else "holds:", what, *[f"\n{wrong}, and there stood\n{told}"] * bool(wrong), flush=True)
 
 def stands(told, words, nth=0):
@@ -53,8 +52,8 @@ def reads_card(told):
 sizes = [step for wide in (640, 1400, 2200) for step in (f"size {wide} 800", "wait 1", "tells")]
 door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 home = door.stdout.readline().strip() or sys.exit("no furb began behind the door")
-plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "type Paint the café", "key enter", 'until "Paint the café" @2', 'until AXTextArea "Message one')
-later("ctrl+cmd+i or a narrow window takes the side away and back, cmd+f keeps each letter, and a row that a search moved can change", "one", 'until "Context"', "key cmd+f", "until What you wrote", "type c", "wait 0.4", "type a", 'until "ca"', "click Done", "key ctrl+cmd+i", 'gone "Context"', "key ctrl+cmd+i", 'until "Context"', "size 700 640", 'gone "Context"', "key ctrl+cmd+i", 'until "Context"', "key ctrl+cmd+s", 'gone "empty"', "key ctrl+cmd+s", 'until "empty"', "size 1100 800", 'until "Context"', "press orders /config", "until Motion", "type agent", "wait 1", "press key tab", "until kits.agents.deep", "until kits.compact.shown", "press key esc", "press key esc")
+plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "type Paint the café", "key enter", 'until "Paint the café" @2', 'until AXTextArea "Message one', 'until "Context"', holds=lambda told: stands(told, "Paint the café")[0][1] < 200)
+later("ctrl+cmd+i or a narrow window takes the side away and back, a row that a search moved can change, and esc says no", "one", 'until "Context"', "key ctrl+cmd+i", 'gone "Context"', "key ctrl+cmd+i", 'until "Context"', "size 700 640", 'gone "Context"', "key ctrl+cmd+i", 'until "Context"', "key ctrl+cmd+s", 'gone "empty"', "key ctrl+cmd+s", 'until "empty"', "size 1100 800", 'until "Context"', "press orders /config", "until Motion", "type agent", "wait 1", "press key tab", "until kits.agents.deep", "until kits.compact.shown", "press key esc", "press key esc", "press view sessions", "key ctrl+x", "until Remove ", "key esc", "gone Remove ", "press key esc")
 later("a session that is gone gives his last one", "gone", "until lost furb", "key enter", "until Paint the café", lacks=["lost furb"])
 later("what an input method composes is his once it is whole, and cmd+q keeps it", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", "tells", "draws", "type  and more", "until and more", "key cmd+q", wants=['"日本"'], lacks=["にほ"])
 later("the next start shows it, and cmd+z brings back what he wrote over, in its session alone", "one", "until and more", "key cmd+a", "type Else", 'until "Else', "key cmd+z", "until and more", "key cmd+z", "wait 0.5", "until 日本 and more", "type , too", "click empty", "until What should we", "key cmd+z", "wait 0.5", lacks=["and more"])
@@ -70,7 +69,7 @@ for bars, at in ("WhenScrolling", "long"), ("Always", "tall"): later(f"a new siz
 later("he comes back to where he read, and it stands still", "wide", "size 1100 640", "press key ctrl+end", "wait 0.5", "wheel 2000", "wait 0.5", "tells", "click empty", "until What should we", "size 1100 800", "press back", "until row 74", "tells", "wait 1", holds=keeps)
 later("his lines are as wide as they are read best", "wide", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
 later("he goes up a line while words come, and a press leads to what is new", "tall", "type ```", "key shift+enter", 'type say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")', "key shift+enter", "type ```", "key enter", 'until more 2" @', "wait 1", "wheel 300", "wait 0.2", "tells", "until New below", "tells", "click New below", "gone New below", "key pageup", "until To the end", holds=lambda told: keeps(told.rpartition("does tells")[0]))
-later("a long answer rests at its first line, and a press leads to what it asks", "tall", "key cmd+a", "puts " + "word. " * 900 + "Ship it?", "key enter", "until more lines, Ship it?", "tells", "press key ctrl+end", "gone more lines", holds=lambda told: not 90 < stands(told, "word", 1)[0][1] < 180)
+later("a long answer rests at its first line, a press leads to what it asks, and cmd+f keeps each letter", "tall", "key cmd+a", "puts " + "word. " * 900 + "Ship it?", "key enter", "until more lines, Ship it?", "tells", "press key ctrl+end", "gone more lines", "key cmd+f", "until What you wrote", "type row", "wait 0.4", "type s", 'until AXTextField "rows"', "click Done", holds=lambda told: not 90 < stands(told, "word", 1)[0][1] < 180)
 with concurrent.futures.ThreadPoolExecutor() as pool: [*pool.map(lambda line: [one() for one in line], lines.values())]
 # A question stands in the window of each session, so it comes last.
 plays("a long question scrolls beside its answers, and the answer that a key marks comes into sight", "empty", "size 1100 640", "until What should we", "press key ctrl+y", 'type await choose("Which way? " + "word " * 900, {n: [w, "why " * 90, "row" + chr(10) * 60] for n, w in (("old", 60), ("new", 50), ("both", 40), ("none", 30))})', "key enter", "until Which way? word", "press key ctrl+y", "wait 1", "tells", "turn -9000 Which way? word", "wait 0.5", "tells", *["key down"] * 3, "wait 0.5", holds=reads_card)

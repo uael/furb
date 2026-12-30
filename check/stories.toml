@@ -4152,10 +4152,13 @@ model say("Look at this", "two")\nsay("told")
 open
 see kits ▾
 begin two
+$ furb pause two
 window 1
 send Go
 see told
-gone not read yet
+see Look at this not read yet
+$ furb resume two
+window 1
 see Look at this read'''
 where = '''engine | He asks in any session where a piece of work is done, and is told which one has it and since when
 begin two

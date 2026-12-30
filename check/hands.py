@@ -1277,7 +1277,7 @@ def app_card(hand):
   h.says("![A](a)"); h.asks("b"); h.asks("c"); h.step(["click", "view projects"]); h.stands("b"); h.knows(1); assert "2 sessions" in str(h.parts()); h.deaf = True; h.step(["seeks", "besi"]); said = str(h.parts()); assert all(one in said for one in ("['i', ", "turns main ask3", "key ctrl+l", "looking for besi"))
   h.goes("two"); assert "near main" in str(h.parts()["card"])
 
-@law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"', ""), (App, " questions()", " questions()[:1]"), (App, " and rested.at", ""), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"))
+@law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"', ""), (App, " questions()", " questions()[:1]"), (App, " and rested.at", ""), (App, ' and not (s.get("on") or s.get("until"))', ""), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"))
 def app_calls(hand):
   """What calls for him stands in an app until it is answered or more begins, under its session, with no answer where nobody can undo it."""
   h = hand(**APP); h.goes("two"); h.step(["focused", ""]); calls = lambda: {one["says"][:12]: one.get("answers") for one in h.parts()["calls"]}
@@ -1285,6 +1285,7 @@ def app_calls(hand):
   h.step(["click", calls()["Ship it?"][0][1]])
   [h.state(id, said={"text": id, "at": h.now - ago}) for id, ago in (("main", 0), ("two", 9))]; h.ends(last, value=True); h.ends(one); h.rest(20); assert [*calls()] == ["furb is done"] and h.parts()["calls"][0]["from"] == "main"
   h.begin("reply", "opus/high"); h.rest(); assert not calls()
+  for more, how in ({}, "works"), ({"on": "two"}, "waits"), ({"until": h.now + 60}, "waits"): h.state("main", does="waits", **more); assert h.parts()["session main"]["how"] == how; h.state("main", on="", until=None)
 
 @law((Window, 'sorted(t.loose.pop(name), key=lambda r: r["row"])', "t.loose.pop(name)"), (Window, ") and emit", "); emit"))
 def older_half(hand):

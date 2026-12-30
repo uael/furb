@@ -47,7 +47,8 @@ struct Pressed: ViewModifier {
   @Environment(\.inside) private var inside
   func body(content: Content) -> some View {
     if name.isEmpty { content } else {
-      content.onTapGesture { page.presses(name, in: inside?.id) }.accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction { page.presses(name, in: inside?.id) }
+      let press = { page.presses(name, in: inside?.id) }
+      content.onTapGesture(perform: press).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction(.default, press)
         #if os(macOS)
         .overlay { RightPress { page.holds(inside?.id); page.says("menu", name, 0, 0) } }
         #endif

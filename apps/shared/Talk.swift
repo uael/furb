@@ -37,9 +37,9 @@ struct Stands: View {
   var body: some View {
     switch how {
     case "asks": Image(systemName: "questionmark.circle.fill").foregroundStyle(.white, Color.filled).accessibilityLabel("asks you")
-    case "works", "opens", "waits": ProgressView().controlSize(.small).scaleEffect(phone ? 0.9 : 0.75).accessibilityLabel("works")
+    case "works", "opens": ProgressView().controlSize(.small).scaleEffect(phone ? 0.9 : 0.75).accessibilityLabel("works")
     case "halted": Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).accessibilityLabel("cannot go on")
-    case "paused": Image(systemName: "pause.circle").foregroundStyle(.tertiary).accessibilityLabel("paused")
+    case "paused", "waits": Sign(piece: Piece("", "faint icon-\(how)"))
     default: if unread { Circle().fill(.blue).frame(width: 8, height: 8).accessibilityLabel("ended, not read yet").accessibilityAddTraits(.isImage) } else { Color.clear }
     }
   }
@@ -117,7 +117,7 @@ struct Edges: View {
     }.buttonStyle(.plain)
   }
 }
-/// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand.
+/// Where he stands in the talk. Nothing else moves the page.
 @MainActor final class Reads: NSObject {
   private var follows = true
   /// Where furb brings him, until the page rests there. Then the first line at its upper edge keeps its place, whatever changes above it, and at another width: a row can be taller than the window.

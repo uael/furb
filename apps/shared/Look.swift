@@ -47,7 +47,7 @@ struct Letters: Equatable {
     }
   }
   func text(_ all: [Piece], size: CGFloat? = nil, bold: Bool = false, code: Bool = false, ink: Ink = .words) -> AttributedString {
-    AttributedString(said(all, size: size ?? words, bold: bold, code: code, ink: ink))
+    AttributedString(said(all.words, size: size ?? words, bold: bold, code: code, ink: ink))
   }
 
   func page(_ lines: [Line]) -> NSAttributedString {
@@ -64,7 +64,7 @@ struct Letters: Equatable {
       if line.how.fill == "mark" { row.addAttribute(.backgroundColor, value: Ink.accent.withAlphaComponent(0.2), range: row.whole) }
       if item {
         // Two signs of a terminal are one step of a list.
-        let begins = CGFloat(((line.how.lead.first { !$0.text.isEmpty }?.text.prefix { $0 == " " }.count ?? 0) + line.how.left) / 2) * words * 1.4, point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, bold: point, ink: .words)
+        let begins = CGFloat(((line.how.lead.first { !$0.text.isEmpty }?.text.prefix { $0 == " " }.count ?? 0) + line.how.left) / 2) * words * 1.4, point = lead.text.first == "•", sign = said(lead.map { Piece($0.text, $0.look == "dim" ? "" : $0.look) }, bold: point)
         let ends = begins + max(words * 1.4, sign.size().width + words * 0.5)
         how.firstLineHeadIndent = begins + (point ? words * 0.4 : 0); how.headIndent = ends; how.tabStops = [NSTextTab(textAlignment: .left, location: ends)]
         if point { sign.addAttribute(.strokeWidth, value: -10, range: NSRange(0..<1)) }  // a larger letter moves its row
@@ -98,12 +98,12 @@ extension URL {
   var press: String? { scheme == "furb" ? URLComponents(url: self, resolvingAgainstBaseURL: false)?.path : nil }
 }
 
-nonisolated let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark.circle", "stopped": "stop.circle", "stuck": "exclamationmark.triangle.fill", "done": "checkmark.circle", "asks": "questionmark.circle.fill", "paused": "pause.circle",
-  "unread": "circle.fill", "pinned": "pin.fill", "new": "sparkle", "notice": "exclamationmark.circle", "ticked": "checkmark.square.fill", "unticked": "square", "todo": "square", "picked": "largecircle.fill.circle", "unpicked": "circle", "rises": "arrow.up",
+nonisolated let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark.circle", "stopped": "stop.circle", "stuck": "exclamationmark.triangle.fill", "done": "checkmark.circle", "asks": "questionmark.circle.fill", "paused": "pause.circle", "waits": "clock",
+  "unread": "circlebadge.fill", "pinned": "pin.fill", "new": "sparkle", "notice": "exclamationmark.circle", "ticked": "checkmark.square.fill", "unticked": "square", "todo": "square", "picked": "largecircle.fill.circle", "unpicked": "circle", "rises": "arrow.up",
   "back": "chevron.left", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "circlebadge.fill", "file": "doc", "agent": "cpu", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
 struct Sign: View {
   let piece: Piece
   var body: some View {
-    if let icon = piece.icon { Image(systemName: signs[icon] ?? icon).foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: piece.look) : Color(piece.looks.compactMap { prose[$0] }.last ?? .dim)) }
+    if let icon = piece.icon { Image(systemName: signs[icon] ?? icon).foregroundStyle(icon == "unread" ? .blue : icon == "swatch" ? Color(look: piece.look) : Color(piece.looks.compactMap { prose[$0] }.last ?? .dim)).accessibilityLabel(icon).accessibilityHidden(icon == "swatch") }
   }
 }

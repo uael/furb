@@ -83,7 +83,6 @@ nonisolated struct Over: Hashable, Sendable {
   let place: String, sections: [String], goes: Goes, writes: Bool
   let id, name: String, keys: [Key], those: [Choice]?, sought, hint, empty, at: String, counts, head: [Piece], under, body: Node?, field: Asked?, finds: [String]?
   var list: Bool { place == "list" }
-  var beside: Bool { place == "beside" }
   init(_ id: String, _ said: Said) {
     sections = said.sections; goes = said.goes; place = said.place; writes = said.writes
     self.id = id; name = said.name; keys = said["keys"].all.map { Key(key: $0[0], does: $0[1]) }
@@ -211,6 +210,7 @@ extension Dictionary where Key == String {
   @ObservationIgnored var shows: (() -> Bool)?
   @ObservationIgnored var lit: (() -> Bool?)?  // the same of a line that a view marks
   @ObservationIgnored var takesFind: (() -> Void)?
+  @ObservationIgnored var sought = ""
   var finds: Over? { over.last { $0.finds != nil } }
   var pane: Over? { at("beside") }
   func at(_ place: String) -> Over? { over.last { $0.place == place } }

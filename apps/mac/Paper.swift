@@ -115,7 +115,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
   }
   /// Words that he marked have the menu of the system, and a line that has one of its own that.
   override func menu(for event: NSEvent) -> NSMenu? {
-    guard selectedRange().length == 0, let gutter, case let n = line(convert(event.locationInWindow, from: nil).y), gutter.rows.indices.contains(n), !gutter.rows[n].on.isEmpty else { return super.menu(for: event) }
+    guard selectedRange().length == 0, let gutter, let n = number(CGPoint(x: 0, y: convert(event.locationInWindow, from: nil).y)) else { return super.menu(for: event) }
     page?.holds(inside); page?.says("menu", gutter.rows[n].on, 0, 0)
     return nil
   }
