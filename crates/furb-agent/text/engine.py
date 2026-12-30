@@ -20,7 +20,7 @@ class Me(types.SimpleNamespace):
 
 me = Me(sent=0, anew=0, reply="", about="it")  # about: the last words, until a kit names the work
 transcript, history, seen = [], [], set()  # transcript: each line that ran, as [name, line], of which the model has the first me.sent. history: what these lines put there. seen: each text that ever came
-calls, asks, running, kits, more_kits, texts = {}, {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
+calls, asks, running, kits, more_kits, texts = {}, {}, {}, {}, {}, {}  # by name: what is open outside, the type of an answer owed, programs
 news, held, hooks = set(), set(), collections.defaultdict(list)  # the names in history that wake you, as @reply12 when a person awaits its word, and of what is paused, with "" for you and "@" until a person speaks
 program, hand = contextvars.ContextVar("program", default=""), contextvars.ContextVar("hand", default="")  # which program runs, and whose it is: "@ada", another session or "furb", and "" for your own
 
@@ -176,7 +176,7 @@ async def begin(own):  # what all agents of this machine read alike, those of a 
   for _, one in transcript: one[:15] == "history.append(" and ran(one)
   share()  # what these lines bound
 
-def reads(name, words=True):  # what a model reads of a kit: nothing where it has no verb, all of it, or an entry of more_kits. With no words only what it can call
+def reads(name, words=True):  # what a model reads of a kit: nothing with no verb, all, or an entry of more_kits. No words: what it can call
   if not (all := face(name, False)): return ""
   if kits[name]["settings"]["shown"]: return face(name) if words else all
   return ran(f"more_kits[{name!r}] = {kits[name].get('__doc__', '').partition(': ')[2]!r}") if words else name
@@ -283,7 +283,7 @@ def ask_model():
   if me.anew and not running: return send("begin", *pack())
   new = {who for who in news if who.strip("@") not in running}
   outside = {a.id: a for a in calls.values() if a.program and not (a.done() or a.id in asks)}
-  thinks = [id for id, a in outside.items() if id[:5] == "reply" and not source(id) + a.rest and loop.time() < a.at + 10]  # a longer thought goes on
+  thinks = [id for id, a in outside.items() if id[:5] == "reply" and not source(id) + a.rest and loop.time() < a.at + 10]  # long ones go on
   person, own = "'@" in str(new), asks.keys() & calls
   if "" in held or "@" in held and not own or "first" in "".join(running) or "".join(outside).count("reply") > (person * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
   if me.reply in running and not (person or own or held & calls.keys()) and loop.time() < (at := calls[me.reply].since + 20): return loop.call_at(at, int)  # one then reads both

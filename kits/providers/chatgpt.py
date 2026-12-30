@@ -52,7 +52,7 @@ def credential(account, refused=None):
 
 
 def trades(path, client=None, nonce="", **fields):
-  """Put what OpenAI gives for a code, or for what renews a sign-in, into its file. That serves once, so it has its room on the disk before OpenAI is asked."""
+  """Put what OpenAI gives for a code or a renewal into its file. Each serves once, so the disk has room for it before OpenAI is asked."""
   path = os.path.realpath(os.path.expanduser(path))
   part = "%s.%d" % (path, os.getpid())
   url, more = ("/api/accounts/oauth/token", {"client_id": client, "resource": OPEN}) if client else ("/oauth/token", {"client_id": CLIENT})
@@ -127,7 +127,7 @@ def hear(t, event):
 def refuses(t, status, body, headers):
   limits(t.account, headers)
   if status == 401 and not hasattr(t.way, "refused"): t.way.refused = t.held["access"]  # another process renewed it, or this one does
-  elif status == 400 and "thought" not in t.without and re.search("encrypted|reasoning", body): t.without.add("thought")  # what another account thought is no use here
+  elif status == 400 and "thought" not in t.without and re.search("encrypted|reasoning", body): t.without.add("thought")  # another account
   elif status == 401: return Fault("person", "OpenAI refuses the sign-in")
   else: return refusal(status, body, headers)
 

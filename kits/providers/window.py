@@ -53,7 +53,7 @@ class Accounts(Sheet):
     if self.doing is not d: return
     self.doing = self.field = None
     seen.clear()
-    self.at = "" if not d else "at " + d.at.split()[0] if why else d.at if " " in d.at else f"{d.at} {d.at}"  # enter tries it again, or chooses its model
+    self.at = "" if not d else "at " + d.at.split()[0] if why else d.at if " " in d.at else f"{d.at} {d.at}"  # enter retries, or chooses it
     notice(value or f"not signed in: {why}", "good" if value else "bad", 30)
   def types(self, said):
     if not said.strip(): raise ValueError("nothing is typed, and esc gives the sign-in up")

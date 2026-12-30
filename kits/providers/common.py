@@ -13,7 +13,7 @@ CLASSES = (
   ("no network", "connect|network|socket|fetch failed|ENOTFOUND|ECONN"),
   ("busy", "timed? ?out|overload|server.error|unavailable|rate.?limit|capacity"))
 CLOCK = lambda at: time.strftime("%H:%M" if at < time.time() + 43200 else "%a %H:%M", time.localtime(at))
-PLAIN = {"limit": "at its limit", "busy": "not answering", 401: "not signed in, or its key is wrong"}  # in place of what a service says, which stands at the account
+PLAIN = {"limit": "at its limit", "busy": "not answering", 401: "not signed in, or its key is wrong"}  # its own words stand at the account
 STATUS = {**dict.fromkeys((401, 402, 403, 404), "person"), 413: "too long", **dict.fromkeys((408, 409, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529), "busy")}
 
 
@@ -223,7 +223,7 @@ class Account:
   def free(self): return [end for end in self.known().get("free") or () if end > time.time()]
 
   def lost(self):
-    """When what it still holds is lost: its week ends, or a free reset once it is used up. One with a limit of hours comes first, and a key, which is billed, last."""
+    """When what is left ends: its week ends, or a free reset once used up. A limit of hours comes first, a key, which is billed, last."""
     limits = self.known().get("limits")
     weekly = limits and not self.free() and not any(name.endswith(" h") for name in limits)
     return "key" in self.given, bool(weekly), min([self.known().get("resets") or 0, *self.free()])

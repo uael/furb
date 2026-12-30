@@ -21,7 +21,7 @@ def whole(path, seen):
 def up(folder): return [folder, *(up(above) if (above := os.path.dirname(folder)) != folder else [])]
 
 def now(cwd, wrote, names, rules, files):
-  """What is new to an agent with these digests: {path: [text, whether it knows what is new there, digests of its files]} of the rules here, nearest to each folder in wrote and of before, {path: text} of its files, {folder: its nearest rules}, and home and the folder of the session."""
+  """What is new to an agent with these digests: {path: [text, whether it knows what is new, digests of its files]} of the rules here, nearest to each folder in wrote and of before, {path: text} of its files, {folder: its nearest rules}, and home and the folder of the session."""
   full, place = lambda path: os.path.abspath(os.path.expanduser(path)), lambda path: os.path.realpath(os.path.expanduser(path))
   there = lambda folder: [path for name in names for path in sorted(glob.glob(os.path.join(glob.escape(folder), name), recursive=True))]
   if any(not read(path) for path, had in {**files, **rules}.items() if had not in ([], digest("")) and (path in rules or os.path.isfile(full(path)))): time.sleep(0.3)  # one that is written anew is empty for a moment
