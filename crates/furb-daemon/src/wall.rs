@@ -143,7 +143,7 @@ impl Lets {
   pub(crate) fn tells(&self, command: &str, out: &str, failed: bool, mark: &str, since: f64) -> Option<String> {
     let home = self.home.display().to_string();
     // A pattern that nobody could follow says nothing by itself, and its command can end well.
-    let lists = command.replace('"', "").replace("$HOME", "~").replace(&home, "~").split([' ', '\n', ';', '|', '&', '(', ')', '\'']).any(|word| word.strip_prefix("~/").is_some_and(|rest| rest.split('/').next().unwrap_or_default().contains('*')));
+    let lists = command.replace('"', "").replace("$HOME", "~").replace(&home, "~").split([' ', '\n', ';', '|', '&', '(', ')', '\'']).any(|word| word.strip_prefix("~/").is_some_and(|rest| rest.split('/').next().unwrap_or_default().contains(['*', '?', '['])));
     let seems = out.contains("ermitted") || lists;
     if !seems && (self.all || !failed) {
       return None;
@@ -185,7 +185,7 @@ mod tests {
     fs::create_dir_all(home.join("letters")).unwrap();
     fs::write(home.join("letters/one"), "his").unwrap();
     let words = [wall, &shell(&format!("cd ~/src/shop; {command}"))].concat();
-    let end = Command::new(&words[0]).args(&words[1..]).env("HOME", home).stderr(fs::File::create(home.join("src/said")).unwrap()).output().unwrap();
+    let end = Command::new(&words[0]).args(&words[1..]).envs([("HOME", home), ("FURB_USER_HOME", home)]).stderr(fs::File::create(home.join("src/said")).unwrap()).output().unwrap();
     (end.status.success(), fs::read_to_string(home.join("letters/one")).is_ok_and(|text| text == "his"))
   }
 
@@ -213,6 +213,11 @@ mod tests {
     }
     for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "ps -p $$", "cp /usr/bin/env xcodebuild; codesign -fs - xcodebuild; ./xcodebuild sandbox-exec -p '(version 1)(allow default)' true"] {
       assert_eq!((plays(&home, &homes, goes), plays(&home, &places, goes)), ((true, true), (true, true)), "{goes}");
+    }
+    // Where no shell lists the home, the `rm` of furb counts what stands there all the same, and knows each pattern.
+    let rm = concat!(env!("CARGO_MANIFEST_DIR"), "/bin/rm");
+    for (takes, ends) in [("~/a ~/b", true), ("-f ~/?", false), ("-f ~/[ab]", false), ("-rf ~/*/one", false)] {
+      assert_eq!(plays(&home, &homes, &format!("touch ~/a ~/b; PATH=/bin:/usr/bin {rm} {takes}")).0, ends, "{takes}");
     }
     for (more, program) in [("letters", ""), ("lett*", ""), ("src/shop", "/bin/chmod")] {
       assert!(plays(&home, &lets(false, more, program).wall("a test"), "chmod 600 ~/letters/one").0, "{more}{program}");

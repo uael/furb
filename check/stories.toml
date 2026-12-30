@@ -4948,10 +4948,10 @@ log/30 main "It had held 0.4"
 $ rm -r ../h/sessions/*/jobs/bash*; furb run main 'bash("sleep 60")'
 holds/60 kill -9 $(od -An -tu4 -N4 ../h/sessions/*/jobs/bash??/claim); furb log main | grep "5 supervisors"'''
 home-stays = '''core | No command of an agent deletes his home, what holds it or all in it, a folder there goes into the trash, and git packs none in which others commit. All else goes as before
-$ mkdir -p ~/src/a ~/b ../fake; ln -s ~ ../link; printf '#!/bin/sh\necho ${0##*/} "$*" >> %s/../heard' "$P" | tee ../fake/rm > ../fake/trash; chmod +x ../fake/*
-run got = [await bash("PATH=$FURB_ROOT/crates/furb-daemon/bin:$PWD/../fake; rm -rf " + one, ok=None) for one in ("~", "~/..", "/", "../link/", "$(echo x; echo ~)", "~/*", "sub; FURB_ASKED=1 rm -rf ~/b", "~/b")]; print([one.code for one in got], got[5])
+$ mkdir -p ~/src/a ~/b ../fake; touch ~/.c; ln -s ~ ../link; printf '#!/bin/sh\necho ${0##*/} "$*" >> %s/../heard' "$P" | tee ../fake/rm > ../fake/trash; chmod +x ../fake/*
+run got = [await bash("PATH=$FURB_ROOT/crates/furb-daemon/bin:$PWD/../fake; rm -rf " + one, ok=None) for one in ("~", "~/..", "/", "../link/", "$(echo x; echo ~)", "~/*", "sub; FURB_ASKED=1 rm -rf ~/b", "~/b sub ~/.c; rm -d ~/b")]; print([one.code for one in got], got[5])
 see [1, 1, 1, 1, 1, 1, 0, 0] rm: refused, and nothing was deleted
-holds test "$(xargs < ../heard)" = "rm -rf sub rm -rf $HOME/b trash $HOME/b"
+holds test "$(xargs < ../heard)" = "rm -rf sub rm -rf $HOME/b trash $HOME/b trash $HOME/.c rm -rf sub rm -d $HOME/b"
 run print(await bash("rm -r ~/src/a ../link; command -v rm; git config gc.auto; git config maintenance.auto"))
 see crates/furb-daemon/bin/rm 0 false
 holds test ! -e ~/src/a -a ! -e ../link -a -d ~/b'''

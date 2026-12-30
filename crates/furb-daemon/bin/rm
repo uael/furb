@@ -1,11 +1,13 @@
 #!/bin/sh
 # The rm that a command of an agent finds first. It takes away no home of a person, nothing that holds one and not all that stands in one: the
 # rm behind this folder never hears of that. A whole folder right in a home goes into the trash, or for good once a kit that asks a person set FURB_ASKED. It begins no other program else, since a build calls rm a thousand times.
-home=${FURB_USER_HOME:-$HOME} all=:$PATH: own=${0%/*} last='' whole='' seen=0 dots=0
+home=${FURB_USER_HOME:-$HOME} all=:$PATH: own=${0%/*} deep='' whole='' left='' seen=0 dots=0
 no() { echo "rm: refused, and nothing was deleted: $1 the home folder of a person. Check the path, then name the one thing in it that shall go" >&2; exit 1; }
-names() { [ $# -le $(($1 + 1)) ]; }
+right() { bare=${1%/}; case $bare in */*) [ "${bare%/*}/" -ef "$home" ] ;; *) [ . -ef "$home" ] ;; esac; }
+# Behind the wall of a Mac no shell lists the home, so a pattern comes here as it was written. This ls does.
+names() { (PATH=/bin:/usr/bin:$PATH; ls -A "$home" | grep -c "$1"); }
 for one; do
-  case $one in '' | -*) continue ;; esac
+  case $one in --r* | -[rR]* | -[!-]*[rR]*) deep=1; continue ;; '' | -*) continue ;; esac
   if [ -L "$one" ]; then :; elif [ -d "$one" ]; then
     up=$home rest=
     while :; do
@@ -13,20 +15,26 @@ for one; do
       [ "$up" ] || break
       rest=/${up##*/}$rest up=${up%/*}
     done
-  # Behind the wall of a Mac no shell lists the home, so a pattern comes here as it was written.
-  elif [ ! -e "$one" ]; then case $one in *\**) [ ! -e "$home"/* ] 2>/dev/null || continue ;; *) continue ;; esac; fi
-  bare=${one%/}
-  case $bare in */*) in=${bare%/*}/ ;; *) in=. ;; esac
-  if [ "$in" = "$last" ] || [ "$in" -ef "$home" ]; then
-    last=$in; if [ -d "$one" ] && [ ! -L "$one" ]; then whole=$one; fi
-    case ${bare##*/} in *\**) no "a pattern names what stands in" ;; .*) dots=$((dots + 1)) ;; *) seen=$((seen + 1)) ;; esac
+  elif [ ! -e "$one" ]; then
+    up=${one%%[*?[]*}; case $up in "$one") continue ;; */*) up=${up%/*}/ ;; *) up=. ;; esac
+    if [ "$up" -ef "$home" ] && [ ! -e "$home"/* ] 2>/dev/null; then no "a pattern names what stands in"; else continue; fi
   fi
+  right "$one" || continue
+  if [ -d "$one" ] && [ ! -L "$one" ]; then whole=1; fi
+  case ${bare##*/} in .*) dots=$((dots + 1)) ;; *) seen=$((seen + 1)) ;; esac
 done
-if { [ $seen -gt 1 ] && names $seen "$home"/*; } || { [ $dots -gt 1 ] && names $dots "$home"/.[!.]*; }; then no "this names all that stands in"; fi
-if [ "$whole" ] && [ -z "$FURB_ASKED" ]; then
-  for one; do shift; case $one in -*) ;; *) if [ -e "$one" ] || [ -L "$one" ]; then set -- "$@" "$one"; fi ;; esac; done
-  if trash "$@" 2>/dev/null || gio trash "$@" 2>/dev/null; then echo "rm: this went into the trash, since $whole stands right in the home folder of a person. Its room is free once he empties the trash" >&2; exit 0; fi
-  echo "rm: refused, since $whole stands right in the home folder of a person and no trash took it. Let him delete it" >&2; exit 1
+if { [ $seen -gt 1 ] && [ $seen -ge "$(names '^[^.]')" ]; } || { [ $dots -gt 1 ] && [ $dots -ge "$(names '^[.]')" ]; }; then no "this names all that stands in"; fi
+if [ "$whole" ] && [ "$deep" ] && [ -z "$FURB_ASKED" ]; then
+  for one; do
+    shift
+    if right "$one" && { [ -e "$one" ] || [ -L "$one" ]; }; then
+      if trash "$one" 2>/dev/null || gio trash "$one" 2>/dev/null; then echo "rm: $one went into the trash, since it stands right in the home folder of a person. Its room is free once he empties the trash" >&2; continue; fi
+      echo "rm: refused, since $one stands right in the home folder of a person and no trash took it. Let him delete it" >&2; exit 1
+    fi
+    case $one in -*) ;; *) left=1 ;; esac
+    set -- "$@" "$one"
+  done
+  [ "$left" ] || exit 0
 fi
 IFS=:; set -f
 for at in ${all#*":$own:"}; do [ -x "$at/rm" ] && exec "$at/rm" "$@"; done
