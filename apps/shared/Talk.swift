@@ -159,7 +159,7 @@ struct Below: View {
         clip.postsFrameChangedNotifications = true; tells.addObserver(self, selector: #selector(leads), name: NSView.frameDidChangeNotification, object: clip)
         hears = [view.observe(\.contentInsets) { [weak self] _, _ in MainActor.assumeIsolated { self?.leads() } }]
         #else
-        hears = [view.observe(\.contentOffset) { [weak self] _, _ in MainActor.assumeIsolated { self?.moved() } }, view.observe(\.contentSize) { [weak self] view, _ in MainActor.assumeIsolated { if let self { self.sized = self.sizes(view); self.leads() } } }]
+        hears = [view.observe(\.contentOffset) { [weak self] _, _ in MainActor.assumeIsolated { self?.moved() } }, view.observe(\.contentSize) { [weak self] _, _ in MainActor.assumeIsolated { if let one = self?.ground { self?.laid(one) } } }]
         #endif
       }
     }
@@ -185,13 +185,13 @@ struct Below: View {
   private func stops(_ view: Scrolls) {
     for says in page.talk.says where !past.contains(says) {
       let at = row(says); if at.isNull { continue }
-      let asked = page.talk.asked.last { (0..<view.sight.height / 4).contains(at.minY - row($0[0]).minY) }?[0]
+      let asked = page.talk.asked.last { (0..<view.sight.height / 3).contains(at.minY - row($0[0]).minY) }?[0]
       if at.maxY - (asked.map(row)?.minY ?? at.minY - 36) + 24 > view.sight.height { follows = false; led = Goes(key: asked ?? says, how: asked == nil ? "said" : "top"); return }
     }
   }
   /// A new size moves the page too, and one of the talk alone up to its ends. Who goes down to the last lines wants to stay there, and who goes up a little to leave them.
   @objc private func moved() {
-    guard let view, !own, case let y = view.sight.minY, y != was else { return }
+    guard let view, !own, case let y = view.sight.minY, abs(y - was) > 0.5 else { return }  // a phone rounds it
     let down = y > was, short = short(view), now = sizes(view)
     if now[0] == sized[0] ? now[1] != sized.last : short < 1 || y < 1 { return leads() }
     led = nil; follows = short < (down ? 40 : 1)
@@ -219,19 +219,19 @@ struct Below: View {
       page.left = last == rows.last ? short(view) : 0
       page.above = page.talk.asked.last { row($0[0]).minY < view.sight.maxY }.flatMap { row($0[0]).maxY < view.sight.minY ? $0 : nil }
       stood["\(id) \(last)"] = row(last).maxY - view.sight.minY
-      if said != "\(follows) \(last)" || page.talk.unread { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last, last) }
+      let now = "\(follows) \(last)"
+      if now != said || page.talk.unread { said = now; page.says("sees", follows ? "" : last, last) }
     }
   }
   private func sizes(_ view: Scrolls) -> [CGSize] { [view.whole, view.sight.size] }
-  private func short(_ view: Scrolls) -> CGFloat { view.whole.height - view.sight.maxY }
+  private func short(_ view: Scrolls) -> CGFloat { page.talk.rows.isEmpty ? 0 : view.whole.height - view.sight.maxY }
   private func stands(_ view: Scrolls) {
-    let edge = view.sight.minY, all = view.inner
-    was = edge; lines = []
+    was = view.sight.minY; lines = []
     if follows { return }
-    let those = all.inside(Paper.self).map { ($0, edge - $0.convert(CGPoint.zero, to: all).y) }
+    let those = view.inner.inside(Paper.self).map { ($0, was - $0.convert(CGPoint.zero, to: view.inner).y) }
     lines = those.filter { $1 + 4 < $0.bounds.height && $0.signs.length > 0 }.sorted { $0.1 > $1.1 }.prefix(6).map { paper, above in
       let at = paper.lays.characterIndexForGlyph(at: paper.lays.glyphIndex(for: CGPoint(x: 1, y: max(above, 0) + 4), in: paper.room))
-      return Line(paper: paper, at: at, off: high(paper, at) - edge)
+      return Line(paper: paper, at: at, off: high(paper, at) - was)
     }
   }
   private func high(_ paper: Paper, _ at: Int) -> CGFloat {
