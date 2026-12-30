@@ -51,6 +51,7 @@ class Desk(World):
     toml.write_text(toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes the port of the person
     self.context = browser.new_context(**phone | {"device_scale_factor": 1})  # with no graphics card nine times the points took most of the time
     self.page = self.context.new_page()
+    self.page.set_default_navigation_timeout(240_000)  # a slow Mac takes over 30 s to load it, and only `until` knows how slow it is
   def opens(self):
     """Not as it is made: a play that falls here has to end what it began."""
     self.steps("open 120x50", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 .ts.net:")
