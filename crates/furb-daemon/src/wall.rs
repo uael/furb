@@ -83,25 +83,6 @@ impl Site {
   }
 }
 
-/// Whether a command, behind `#` lines, only begins a program of a kit, with words that are plain or in quotes and a text for fd 3.
-/// It has no wall and finds that as `FURB_WALL`, since none begins in another: a kit that holds more puts up one with both.
-pub(crate) fn brought(command: &str, kits: &Path) -> bool {
-  let (mut words, mut quote) = (String::new(), ' ');
-  for one in command.split_inclusive('\n').skip_while(|line| line.starts_with('#')).collect::<String>().replace(" 3<<'", " '").chars() {
-    match (quote, one) {
-      (' ', '\n') => break,
-      (' ', ' ') => words.push('\0'),
-      (' ', '\'' | '"') => quote = one,
-      _ if one == quote => quote = ' ',
-      ('"', '$' | '`' | '\\') => return false,
-      (' ', _) if !one.is_alphanumeric() && !"_-./:=@%+,".contains(one) => return false,
-      _ => words.push(one),
-    }
-  }
-  let (begin, rest) = words.split_once(&format!("\0{}/", kits.display())).unwrap_or_default();
-  quote == ' ' && ["exec\0python3\0-B", "exec\0uv\0run\0-q\0--script"].contains(&begin) && !rest.split('\0').take(1).any(|path| path.contains(".."))
-}
-
 /// How an agent gets a yes.
 fn asks(what: &str) -> String {
   format!("Go on in $TMPDIR or without it. If you need it, ask him once, with the smallest folder or the program that serves: a = ask(typing.Literal[\"{what} in this project\", \"{what} everywhere\", \"no\"], \"why you need it\", \"@people\"), and after his yes: await call(\"furb\", {{\"do\": \"set\", \"name\": \"outside\", \"place\": \"person\", \"value\": {{\"what\": \"{what}\", \"why\": \"..\", \"by\": a.id}}}})")
@@ -171,7 +152,7 @@ impl Lets {
 #[cfg(target_os = "macos")]
 #[expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a test ends at the first thing that is not so")]
 mod tests {
-  use super::{Lets, brought};
+  use super::Lets;
   use crate::{jobs::shell, now};
   use std::{env, fs, os::unix::{fs::symlink, net::UnixListener}, path::{Path, PathBuf}, process::{self, Command}};
 
@@ -198,11 +179,6 @@ mod tests {
     }
     for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
       assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
-    }
-    let begins = |one: &str| brought(one, Path::new("/k k"));
-    assert!(begins("exec uv run -q --script \"/k k/b.py\"") && begins("# a\nexec python3 -B '/k k/b.py' '[\"$(c)\"]\n' 3<<'E'\nc\nE") && !begins("exec rm '/k k/b'") && !begins("'exec\npython3\n-B' '/k k/b.py'\nrm x"));
-    for more in ["../b.py'", "b.py' \"$(c)\"", "b.py' 3<<E", "b.py"] {
-      assert!(!begins(&format!("exec python3 -B '/k k/{more}")), "{more}");
     }
     assert_eq!([&[], &homes[..]].map(|wall| plays(&home, wall, "git init -q ~; git -C ~ clean -ffdxq").1), [false, true]);
     let _heard = UnixListener::bind(home.with_extension("s")).unwrap();

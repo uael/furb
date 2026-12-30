@@ -6,7 +6,7 @@ A kit is a folder with a little Python that adds one thing to furb: something th
 |---|---|
 | `kit.toml` | a `title` of up to 10 letters, `about`, one line on what the kit does, and its settings. The only file that a kit needs. With a new `name`, `was = ["old"]` keeps what users set under the older one |
 | `agent.py` | code inside each agent, next to its own programs |
-| `look.py` | functions on the machine, such as one that asks git |
+| `look.py` | functions on the machine |
 | `window.py` | code in each open window |
 | `bin/` | programs that come first in the `PATH` of each command. They get the name of the call in `FURB_CALL` and the folder of the project in `FURB_TOP` |
 
@@ -92,7 +92,7 @@ Say what a verb returns and what its name doesn't tell, in about 100 tokens for 
 |---|---|
 | a def | becomes a verb for the agent and for every other kit |
 | `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py` |
-| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. They run before the model is asked |
+| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long |
 | `HERE = "watched_now"` | a pattern for the lines of `FIRST` that differ between sessions on this machine. They go last, so that the rest stays in the cache |
 | `BEFORE` | a def without arguments, whose text the Compact kit adds to its question of what to keep |
 | a def named like one in `engine.py`, such as `write` | replaces it for programs. `return below["write"](path, text)` calls the one before it, and `raise Refused(why)` forbids the call. A def `call(kind, *words, **k)` gets everything before it begins, including `bash()` and replies. The name of another kit's verb is refused |
@@ -107,7 +107,7 @@ Your code also has `settings`, the current values, and `folder`, a copy of your 
 
 | Code | What it's for |
 |---|---|
-| `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it. Only `exec python3 -B '{folder}/x.py'` or `exec uv run -q --script ..` may write anywhere, with the wall of the agent in `FURB_WALL` |
+| `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it. `call("bash", command, "", 60, me.cwd, (0,), [folder + "/x.py"], made=Out)` runs your `x.py command` by its `#!` line. It may write anywhere and finds the wall of the agent in `FURB_WALL` |
 | `await call("look", "watch", "sizes", ["src"])` | gets the JSON that `sizes("src")` in your `look.py` returns within 10 seconds. It runs on the user's `python3`, 3.9 or newer, with only the standard library. There and in each `bash()`, `$FURB_PROJECT` is the folder for what your kit keeps about a project outside git: make it with `mkdir -p` |
 | `await call("furb", {"do": "begin", "name": "judge", "folder": "."})` | asks furb for what a window can. `What` in [`furb-protocol`](../crates/furb-protocol/src/lib.rs) lists every message, and `in` names another session |
 | `await call("ask", "@people", "str", "Go?", {"options": [{"value": "yes"}]})` | asks the user with a card of your own. Your `window.py` finds that dict in `q.form` |

@@ -5997,6 +5997,20 @@ offers = '''engine | The skills, commands, prompts, plugins and rules that he ha
 file ../u/.claude/skills/tone/SKILL.md $TONE softly.\n
 say $tone Hello
 read Say it softly.'''
+program = '''core | A kit gives a command to a program of its own, which gets it whole as its last word, and no other program takes one
+kit tried default = true
+kit tried/goes.sh #!/bin/sh\necho "it got $2, and $1"\n
+kit tried/bare.py touch ran\n
+kit tried/agent.py def goes(command, by="/goes.sh"): return call("bash", command, "", 60, me.cwd, (0,), [folder + by, "its own"], made=Out)\n
+run print(await goes("ls 'x'; echo y"))
+see it got ls 'x'; echo y, and its own
+run await goes("x", "/bare.py")
+see is no program of a kit
+run await call("bash", "touch ran", "", 60, me.cwd, (0,), ["/bin/sh", "-c"], made=Out)
+see/2 is no program of a kit
+run await call("bash", "touch ran", "", 60, me.cwd, (0,), "x.sh", made=Out)
+see expected a sequence
+holds ! [ -e ran ]'''
 
 [while-away]
 night = '''dx | Eight hours go by with nobody there, through limits, a lost network, hung replies and kills, and each item ends or names who must act

@@ -38,8 +38,11 @@ class Kit(engine.World):
       if not (got := do(id, *words)): return self.waits.add(id)
       value, error = got
     if id in self.open: super().end(id, value, error)
-  def do_bash(self, id, command, stdin, timeout, cwd, ok):
-    one = subprocess.Popen(["bash", "-o", "pipefail", "-c", command], cwd=self.folder / cwd, stdin=-1, stdout=-1, stderr=-2, text=True, start_new_session=True, env=self.env)
+  def do_bash(self, id, command, stdin, timeout, cwd, ok, program=()):
+    if program:  # as furb does
+      if not any(program[0].startswith(f"{one}/") for one in self.kits.values()) or open(program[0], "rb").read(2) != b"#!": return None, f"{program[0]} is no program of a kit that begins with `#!`, so no command goes to it"
+      os.chmod(program[0], 0o755)
+    one = subprocess.Popen([*(program or ("bash", "-o", "pipefail", "-c")), command], cwd=self.folder / cwd, stdin=-1, stdout=-1, stderr=-2, text=True, start_new_session=True, env=self.env)
     try: text, _ = one.communicate(stdin, timeout=self.most)
     except subprocess.TimeoutExpired:
       try: return os.killpg(one.pid, signal.SIGKILL)

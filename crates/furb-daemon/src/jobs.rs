@@ -1,6 +1,6 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{now, pool::{caught, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, wall::brought, work::Came};
+use crate::{now, pool::{caught, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, aside, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
 use furb_protocol::{Stuck, Told};
@@ -119,10 +119,19 @@ impl Job {
     let mut wall = self.site.wall(&self.info, &lets, &mark);
     let held = !wall.is_empty();
     env.push(("FURB_CALL".to_owned(), call.name()));
-    if brought(call.text(1), &self.site.used) {
+    let mut program: Vec<String> = call.said.get(6).map_or_else(|| Ok(Vec::new()), |by| serde_json::from_value(by.clone()))?;
+    if let Some(path) = program.first() {
+      // The system gives a text with no `#!` to a shell, line by line.
+      if !Path::new(path).starts_with(&self.site.used) || path.contains("..") || fs::read_to_string(path).is_ok_and(|text| !text.starts_with("#!")) {
+        return Err(Fault(format!("{path} is no program of a kit that begins with `#!`, so no command goes to it")));
+      }
+      // It gets the wall as a text, since none begins in another: a kit that holds more puts up one with both.
       env.extend(mem::take(&mut wall).pop().map(|text| ("FURB_WALL".to_owned(), text)));
+      program.push(call.text(1).to_owned());
+    } else {
+      program = shell(call.text(1));
     }
-    let spec = Spec { program: [wall, shell(call.text(1))].concat(), cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
+    let spec = Spec { program: [wall, program].concat(), cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
     job::roomy(|| job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())])).at(&folder)?;
     let mut from = 0;
     let end = self.watch(&folder, Duration::from_millis(200), |tail| {
