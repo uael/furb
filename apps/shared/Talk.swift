@@ -45,8 +45,8 @@ struct Stands: View {
   }
 }
 func ago(_ at: Double, _ now: Date) -> String {
-  let past = max(0, now.timeIntervalSince1970 - at)
-  return past < 60 ? "now" : past < 3600 ? "\(Int(past / 60))m" : past < 86400 ? "\(Int(past / 3600))h" : "\(Int(past / 86400))d"
+  let past = Int(now.timeIntervalSince1970 - at)
+  return past < 60 ? "now" : past < 3600 ? "\(past / 60)m" : past < 86400 ? "\(past / 3600)h" : "\(past / 86400)d"
 }
 
 /// As high as what it holds, and less where there is less room: then it scrolls, and a bar says how much is left.
@@ -202,9 +202,10 @@ struct Edges: View {
       if short(view) < (led == nil ? 1 - view.sight.minY : 40) { follows = true }
       led = nil
       if lines.isEmpty || lines.contains(where: { $0.paper?.window == nil }) { stands(view) }
-      // The last row in his sight. At its end furb hears each one that comes.
-      guard ground?.of == page.head.id, let last = page.talk.rows.last(where: { row($0).minY < view.sight.maxY - 8 }) else { return }
       let id = page.head.id, rows = page.talk.rows
+      if rows.isEmpty { page.below = nil; page.above = nil }
+      // The last row in his sight. At its end furb hears each one that comes.
+      guard ground?.of == id, let last = rows.last(where: { row($0).minY < view.sight.maxY - 8 }) else { return }
       page.below = follows || short(view) < 1 ? nil : rows.drop { $0 != last }.dropFirst().contains(where: page.talk.says.contains)
       page.left = last == rows.last ? short(view) : 0
       page.above = page.talk.asked.last { row($0[0]).minY < view.sight.maxY }.flatMap { row($0[0]).maxY < view.sight.minY ? $0 : nil }

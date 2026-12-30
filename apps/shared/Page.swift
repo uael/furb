@@ -142,7 +142,7 @@ nonisolated enum Act: Sendable {
     let said = Said(try? JSONSerialization.jsonObject(with: line)), act = said["act"]
     if said["form"].stands { self = .form(said.form) }
     else if let parts = act["parts"].it as? [String: Any] { self = .parts(parts.compactMap { Part($0, Said($1)) }) }
-    else if act["copy"].stands { self = .copy(Data(base64Encoded: act.copy).map { String(decoding: $0, as: UTF8.self) } ?? "") }
+    else if act["copy"].stands { self = .copy(String(decoding: Data(base64Encoded: act.copy) ?? Data(), as: UTF8.self)) }
     else if act["opens"].stands { self = .opens(act.opens) }
     else if said["opens"].stands { self = .leads(said.opens) }
     else if act["leaves"].stands { self = .leaves(act.leaves) }

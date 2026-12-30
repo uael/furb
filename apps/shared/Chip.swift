@@ -38,7 +38,7 @@ extension NSTextStorage {
   var names: [String] { var all: [String] = []; enumerateAttribute(.attachment, in: whole) { chip, _, _ in if let chip = chip as? Chip { all.append(chip.name) } }; return all }
   func signed(_ range: NSRange) -> String {
     var all = ""
-    enumerateAttribute(.attachment, in: range) { chip, part, _ in all += (chip as? Chip).map { String($0.sign) } ?? (string as NSString).substring(with: part) }
+    enumerateAttribute(.attachment, in: range) { chip, part, _ in all += (chip as? Chip).map { String($0.sign) } ?? attributedSubstring(from: part).string }
     return all
   }
 }

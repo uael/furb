@@ -16,17 +16,17 @@ struct Projects<Row: View>: View {
 struct SessionRow: View, Identifiable {
   let id: String, box: Box<Session>, deep: Int, now: Date
   var body: some View {
-    let one = box.it, quiet = ["paused", "ended"].contains(one.how), asks = one.how == "asks", wide: CGFloat = 18
+    let one = box.it, quiet = ["paused", "ended"].contains(one.how), asks = one.how == "asks"
     VStack(alignment: .leading, spacing: phone ? 3 : 1) {
       HStack(alignment: .firstTextBaseline, spacing: 4) {
         Text(one.name).lineLimit(1).fontWeight(asks || one.unread && !quiet ? .semibold : .regular)
-          .overlay(alignment: .leading) { Stands(how: one.how, unread: one.unread).font(.system(size: phone ? 17 : 13)).frame(width: wide).offset(x: -wide - 7) }
+          .overlay(alignment: .leading) { Stands(how: one.how, unread: one.unread).font(.system(size: phone ? 17 : 13)).frame(width: 18).offset(x: -25) }
         if one.pinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.tertiary) }
         Spacer(minLength: 4)
         if one.at > 0 { Text(ago(one.at, now)).font(.subheadline).monospacedDigit().fixedSize().foregroundStyle(.secondary) }
       }
       if !one.says.isEmpty, one.says != one.how { Text(one.says.replacing("`", with: "")).font(.subheadline).foregroundStyle(.secondary).lineLimit(asks ? phone ? 4 : 2 : 1) }
       if !one.more.blank { HStack(spacing: 6) { Facts(pieces: one.more, size: phone ? 15 : 12) } }
-    }.padding(.leading, wide + 7 + CGFloat(deep) * 14).padding(.vertical, 2).foregroundStyle(quiet ? .secondary : .primary).help(one.says)
+    }.padding(.leading, 25 + CGFloat(deep) * 14).padding(.vertical, 2).foregroundStyle(quiet ? .secondary : .primary).help(one.says)
   }
 }

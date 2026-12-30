@@ -65,7 +65,7 @@ struct Facts: View {
   var body: some View {
     each(pieces.groups) { _, group in
       let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
-      let all = HStack(spacing: 4) { each(group.signs) { Sign(piece: $1) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).font(.system(size: size))
+      let all = HStack(spacing: 4) { each(group.signs) { Sign(piece: $1).accessibilityHidden($1.icon == words.text) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).font(.system(size: size))
       if on == "key esc" { Button("Close", systemImage: "xmark") { page.presses(on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
       else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
       else { Button { page.presses(on) } label: { all.contentShape(.rect) }.small(4, 12) }
@@ -156,7 +156,7 @@ struct Code: View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
           if let gutter { Text(AttributedString(gutter.rows[n].sign)).frame(width: gutter.wide, alignment: .leading) }
           Text(letters.text(line.pieces, code: true)).lineLimit(open.contains(n) ? nil : 1).lineSpacing(3).textSelection(.enabled).wide()
-          if !line.how.right.blank { came(n).contentShape(.rect).modifier(Pressed(name: line.how.on)) }
+          if !line.how.right.blank { came(n).frame(minHeight: line.how.right.contains { $0.on.hasPrefix("stop ") } ? 36 : 0).contentShape(.rect).modifier(Pressed(name: line.how.on)) }  // room for a finger
         }.frame(minHeight: letters.high).background(Color(Gutter.ground(line.how.fill) ?? .clear)).contentShape(.rect).onTapGesture { open.formSymmetricDifference([n]) }
       }
     }
@@ -170,7 +170,7 @@ struct Code: View {
             .mask { free(gives) }.overlay(alignment: .topTrailing) { if gives { beside } }
         }
       }.padding(.trailing, copy && gutter == nil ? 24 : 0).padding(.horizontal, plated ? 0 : 14)
-        .background(alignment: .top) { if !whole, !phone, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
+        .background(alignment: .top) { if !whole, !phone, let gutter { VStack(spacing: 0) { each(gutter.rows) { Color(Gutter.ground($1.fill) ?? .clear).frame(height: letters.high) } } } }
         .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : fence ? Color.primary.opacity(0.025) : .wash, in: .rect(cornerRadius: 10)).overlay { if fence, !plated { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) } }
         .overlay(alignment: .topTrailing) { Group { if over || copy { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).small(11, 12).help("Copy") } else if fence, CGFloat(lines[0].pieces.text.count + 10) * letters.code * 0.62 < wide { Text(lines[0].how.right.trimmed.text).font(.system(size: letters.words - 3)) } }.foregroundStyle(.secondary).padding(plated ? 0 : 11) }
         .onHover { over = $0 }
@@ -371,7 +371,7 @@ extension Paper {
     return max((begins.firstIndex { $0 > sign } ?? begins.count) - 1, 0)
   }
   func number(_ at: CGPoint) -> Int? {
-    guard let gutter, at.x >= 0, at.x < gutter.wide, bounds.contains(at), case let n = line(at.y), gutter.rows.indices.contains(n), !gutter.rows[n].on.isEmpty else { return nil }
+    guard let gutter, at.x < gutter.wide, bounds.contains(at), case let n = line(at.y), gutter.rows.indices.contains(n), !gutter.rows[n].on.isEmpty else { return nil }
     return n
   }
   /// Draws what is not of the words, and gives where each of these lines stands.
