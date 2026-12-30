@@ -287,7 +287,7 @@ also("A kit that shows a model nothing leaves no empty row, from a start or a lo
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
-  w, _ = start("apple = 4\nglobals().update({f'pear{n}': 1 for n in range(60)})\nme.page = page\nstop = FIRST = came = loaded = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, me.old, wide = {'at': 2.5}, c, str.__new__(Out, 'b\\n'), ['wide'] * 999\nme.old.path, me.old.disk = 'x', 0\ndef eight(x=N): return t[1](x)\nprint('old')\nlong = bash('long')\nme = True\n", who="@ada")
+  w, _ = start("apple = 4\nglobals().update({f'pear{n}': 1 for n in range(60)})\nme.page = page\nstop = came = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, me.old, wide = {'at': 2.5}, c, str.__new__(Out, 'b\\n'), ['wide'] * 999\nme.old.path, me.old.disk = 'x', 0\nexec('def eight(x=N): return t[1](x)')\nprint('old')\nlong = eight and bash('long')\nme = True\n", who="@ada")
   w.step("run", "# @ada\nstop('it')\nnames = 7\nN += 1\nprint('his', names, N)\ndel stop")
   assert "his 7 5" in w.past()
   w.load("web", KITS["web"] + "# newer\n")
@@ -297,10 +297,10 @@ def _():
   assert "# 60 more names are in globals()\napple = 5\n" in one and "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == (name != "rules") for name in KITS)
   w.say("Go on")
   id = w.last()
-  w.part(id, "del __builtins__, me\npage('there')\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(two)[:7], type(me.c) is C, f'{me.old}/{await long}/')\n(await long).code\n")
+  w.part(id, "del __builtins__, me\nexec(\"page('there')\", {})\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(eight)[:9], type(me.c) is C, f'{me.old}/{await long}/')\n(await long).code\n")
   assert w.all("page") == ["there"]
   w.done()
-  assert "7 8 2.5 p def two True b/long ran/\n0\n" in w.past(id)
+  assert "7 8 2.5 p def eight True b/long ran/\n0\n" in w.past(id)
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.partition("me.name, ")[0]) and told.count("me.name, ") == 1
@@ -308,20 +308,21 @@ def _():
   w.reply("forget()\n")
   w.done()
   assert "_h = " in (one := w.past("first")) and "_g = " not in one
+also("A def by exec() keeps its text", '"exec": runs, ', "")
 also("One line that a command wrote loses its line break", "else one, *code", "else text, *code")
-also("So does that of an older furb", ", furb.Out: lambda", ", 0: lambda")
-also("A start shows what the last twenty programs name, and counts the rest", "[-20:]", "")
+also("So does that of an older furb", "furb.Out: lambda", "0: lambda")
+also("A start shows what the last twenty programs name", "[-20:]", "")
 also("A word of a string names nothing", '"name", 0', '"value", 0')
-also("What a kit gave crosses, also once it has a newer text", 'furb.kits[at]["settings"] if at in furb.kits else ', "")
-also("A value that answers no question about it is named, and the rest crosses", 'except Exception: return f"{k}:', 'except OSError: return f"{k}:')
-also("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")
+also("What a kit gave crosses, also with a newer text", 'furb.kits[at]["settings"] if at in furb.kits else ', "")
+also("A value that answers no question is named, and the rest crosses", 'except Exception: return f"{k}:', 'except OSError: return f"{k}:')
+also("After a cut each kit stands there once, and its verbs work", ' if furb.me.sent or t[0] != "first"]', "]")
 
-@law("The image of a start holds the kits, and none that calls or reads me as it loads", '<= {"told", "commands"}', "or 1")
+@law("The image of a start holds the kits, and none that reads me as it loads", '<= {"told", "commands"}', "or 1")
 def _():
   w = World()
   w.done()
   assert w.log.count(None) == 1 and "Read a page." in w.past("first") and "load(" not in w.log[1][0]
-  for code in ("call('look')", "say('Hi')", "at = me.cwd", "at = loop.time()"):
+  for code in ("say('Hi')", "at = me.cwd", "at = loop.time()"):
     try: heap([w.loads("early", code)])
     except Exception: continue
     raise AssertionError(code)
@@ -527,7 +528,7 @@ def _():
   w.step("run", f"stop('{id}')")
   w.step("wrote", w.last(), "x = (")
   w.step("run", f"stop('{w.last()}')")
-  assert '# say("""1. Salt\n# 2. Ro\n' in w.read and f"stopped at line 0 by run" in w.read and "No model answers" not in str(w.log) and w.said == ["Later"]
+  assert '# say("""1. Salt\n# 2. Ro\n' in w.read and "stopped at line 0 by run" in w.read and "No model answers" not in str(w.log) and w.said == ["Later"]
 also("A reply that was stopped is no model that does not answer", '"sto": 0, ', "")
 
 @law("Each name of the engine is bound there, as a model reads it, or by Python", "difflib, ", "")

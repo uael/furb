@@ -1,6 +1,6 @@
 """The laws of the kit agents, each with its planted fault"""
 import os
-from kit import Kit, prove
+from kit import prove
 
 class Furb:
   def __init__(self): self.lines, self.stand, self.held = [], [], {"3"}
@@ -61,7 +61,7 @@ def seeks(w):
 def aside(w):
   """A question aside goes to a copy, and its answer to the people alone"""
   w.go("/btw('What is red?')")
-  got = w.go('="A color"')
+  w.go('="A color"')
   assert w.said == ["A color"] and "A color" not in w.past() and "What is red?" not in w.past()
 
 def gives(w):

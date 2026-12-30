@@ -24,6 +24,13 @@ def source(name, code=None):
 
 def define(name, code, space): exec(compile(source(name, code), name, "exec"), space)
 
+def runs(code, globals=None, locals=None, **more):  # exec(), whose defs keep their text for inspect and a traceback
+  at = sys._getframe(1)
+  if globals is None: globals, locals = at.f_globals, at.f_locals if locals is None else locals
+  globals.setdefault("__builtins__", at.f_builtins)  # or it gets those of the kernel, with no verb
+  if isinstance(code, str): code = compile(source(at := f"exec{loop.row}.{len(linecache.cache)}", code), at, "exec")
+  exec(code, globals, locals, **more)
+
 class Sure(set):
   """The names of a program by hand: what it bound, the verbs, then those of the agent."""
   def __getitem__(self, k): return (names if k in self or k not in verbs else verbs)[k]
@@ -71,7 +78,7 @@ def shown(node):
 def share():
   """Where Python looks for a name that nobody binds."""
   verbs.clear()
-  verbs.update(vars(builtins) | vars(furb) | {"call": own, "shows ": shows})  # with a space no program can bind it
+  verbs.update(vars(builtins) | vars(furb) | {"call": own, "exec": runs, "shows ": shows})  # with a space no program can bind it
   for kit in furb.kits.values():
     kit["below"] = {**verbs}
     verbs.update(kit)

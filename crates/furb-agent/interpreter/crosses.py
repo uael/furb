@@ -34,7 +34,7 @@ def cached(f, most, typed): return functools.lru_cache(most, typed)(f)
 
 def matched(how, text, lo, hi, regs): return next(m for f, at in ((how.search, lo), (how.match, lo), (how.fullmatch, lo), (how.match, regs[0][0])) if (m := f(text, at, hi)) and m.regs == regs)
 
-def variable(kind, name, limits=(), more={}): return eval("kind(name, *limits, **more)", names, locals())  # it takes the module that calls it
+def variable(kind, name): return eval("kind(name)", names, locals())  # it takes the module that calls it
 
 def ends(one, value, fault):
   if isinstance(fault, asyncio.CancelledError): furb.Future.cancel(one)
@@ -48,13 +48,6 @@ def again(id, by, at, made, show, *end):
   a = furb.Call(id, made, show)
   a.program, a.at, a.heard = by, at, not by  # who waited in a kit is gone
   return ends(a, *end) if end else a
-
-def over(waits, name):
-  async def coroutine(): pass
-  one = coroutine() if waits else (0 for _ in ())
-  one.close()
-  one.__name__ = name
-  return one
 
 def klass(meta, name, bases, space):
   held = [(b, vars(b)["__init_subclass__"]) for b in {b: 0 for base in bases for b in base.__mro__} if "__init_subclass__" in vars(b) and not stands(b)]
@@ -133,19 +126,18 @@ def of_class(x):
   return klass, (type(x), x.__name__, x.__bases__, space), own, None, None, fills
 
 def of_view(x): return getattr(dict, type(x).__name__[5:]), (gc.get_referents(x)[0],)
-def of_mark(x): return variable, (type(x), x.__name__, getattr(x, "__constraints__", ()), {k: v for k in ("bound", "covariant", "contravariant", "infer_variance", "default") if (v := getattr(x, f"__{k}__", None))})
 
 HOW = {
   types.ModuleType: of_module, types.FunctionType: of_def, types.CodeType: of_code, types.CellType: of_cell,
-  types.CoroutineType: lambda x: (over, (1, x.__name__)) if not x.cr_frame else 1 / 0, types.GeneratorType: lambda x: (over, (0, x.__name__)) if not x.gi_frame else 1 / 0,
+  types.CoroutineType: lambda x: 1 / 0 if x.cr_frame else (iter, ((),)), types.GeneratorType: lambda x: 1 / 0 if x.gi_frame else (iter, ((),)),  # one that ended
   types.MethodType: lambda x: (types.MethodType, (x.__func__, x.__self__)),
-  property: lambda x: (property, (x.fget, x.fset, x.fdel, x.__doc__)),
+  property: lambda x: (property, (x.fget, x.fset, x.fdel, x.__doc__)), typing.TypeVar: lambda x: (variable, (type(x), x.__name__)),
   types.MappingProxyType: lambda x: (types.MappingProxyType, (gc.get_referents(x)[0],)),
   functools._lru_cache_wrapper: lambda x: (cached, (x.__wrapped__, *x.cache_parameters().values())),
   weakref.ref: lambda x: (weakref.ref, (set() if x() is None else x(), x.__callback__)),
   re.Match: lambda x: (matched, (x.re, x.string, x.pos, x.endpos, x.regs)),
   itertools.count: lambda x: (itertools.count, at if isinstance(at := ast.literal_eval(repr(x)[5:]), tuple) else (at,)),
-  typing.TypeVar: of_mark, furb.Out: lambda x: (furb.Out, (x.path, x[:], x.disk)),  # so one of an older furb loses its line break too
+  furb.Out: lambda x: (furb.Out, (x.path, x[:], x.disk)),  # one of an older furb loses its line break
 } | dict.fromkeys((classmethod, staticmethod), lambda x: (type(x), (x.__func__,))) | dict.fromkeys(map(type, ({}.keys(), {}.values(), {}.items())), of_view)
 
 class Pickler(pickle.Pickler):
