@@ -35,7 +35,7 @@ What the model must see of this, beside the code itself:
 
 Each of these rules stands in the code. `check/engine.py` says which ones a law or a random order of events holds.
 
-**The code of what an agent calls: `inspect.getsource` (92).** A model types it unasked, it needs no path, and it gives what runs now. What `exec()` makes has no source here, so `await write((await read(f)).replace("a", "b"))` changes a function by its words (88). A verb of its own for that has 40, and `read("furb://kits/x/agent.py", defined("f"))` 60: it reads the file and not what runs. A traceback has the lines of its own programs and of kits, and none of furb (85).
+**The code of what an agent calls: `inspect.getsource` (92).** A model types it unasked, it needs no path, and it gives what runs now. What `exec()` makes keeps its text too (84), and `await write((await read(f)).replace("a", "b"))` changes a function by its words (88). A verb of its own for that has 40, and `read("furb://kits/x/agent.py", defined("f"))` 60: it reads the file and not what runs. A traceback has the lines of its own programs and of kits, and none of furb (85).
 
 **What Python cannot do here should be refused with the form that works (88).** Each `[Errno ..` names the verbs that reach files. But `os.path.exists(path)` gives False for a file that stands, and nobody tells that.
 
