@@ -27,6 +27,8 @@ LONG = {  # what several stories say in the same words
   "$PAIR": 'begin two\nin two: say Hello',
   "$WHAT": 'furb ask one "What is it?"',
   "$TONED": 'file .agents/skills/tone/SKILL.md $TONE softly.\\n',
+  "$SCRIPT": "$ $ALONE; $COPY; sh go.sh 2>&1",
+  "$HEAVY": r'''python3 -c 'import time; x = b\"1\" * (1200 << 20); time.sleep(''',
   "$WAITS": 'do sleep 0.1; done',
   "$FOOT": 'draws("foot")\\ndef _(below): return column(below(), text("',
   "$ROWS": "seq -f 'row %g of the",

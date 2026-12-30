@@ -125,7 +125,7 @@ impl Left {
     }
     let mut ended = self.load.look(folder, &self.spec)?.err();
     let runs = !self.load.kin.names().is_empty() || runs(folder, Some(self.load.leader))?;
-    if runs && full(folder)? {
+    if (runs || ended.is_some()) && full(folder)? {
       ended.get_or_insert_with(|| self.load.end(folder, "it wrote more than 1 GB or left the disk with no room"));
       cut(folder)?;
     }

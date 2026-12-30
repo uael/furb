@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, fmt::Display, mem, path::PathBuf};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub(crate) struct Stand {
   pub(crate) row: i64,
   pub(crate) at: f64,
@@ -23,7 +24,6 @@ pub(crate) struct Stand {
   pub(crate) chosen: String,
   pub(crate) cwd: String,
   /// The folder of its project as its agent knows it.
-  #[serde(default)]
   pub(crate) top: PathBuf,
   pub(crate) running: BTreeMap<String, f64>,
   pub(crate) owes: Vec<String>,
@@ -37,7 +37,6 @@ pub(crate) struct Stand {
   /// Who spoke to it last, a person or the id of a session, and in which row.
   pub(crate) spoke: (String, i64),
   /// For whom alone it works: who spoke while it had nothing else to do, and nobody once it works for a second one too.
-  #[serde(default)]
   pub(crate) alone: String,
   /// Who gave each program that a line brought, a person or a session, while it runs.
   pub(crate) hands: BTreeMap<String, String>,
@@ -58,10 +57,8 @@ pub(crate) struct Stand {
   pub(crate) lasts: f64,
   pub(crate) window: u64,
   pub(crate) cost: f64,
-  #[serde(default)]
   pub(crate) tokens: u64,
   pub(crate) since: f64,
-  #[serde(default)]
   pub(crate) began: f64,
   /// The seconds by which the clock of the person is ahead of UTC, as its agent knows them.
   pub(crate) zone: i32,
@@ -75,6 +72,8 @@ pub(crate) struct Stand {
   pub(crate) words: BTreeSet<(String, i64)>,
   /// How many seconds its last long commands took, by their words.
   pub(crate) took: Vec<(String, Vec<f64>)>,
+  /// What it has to hear yet and nobody says again: the step before it failed.
+  pub(crate) unheard: Vec<Vec<Value>>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

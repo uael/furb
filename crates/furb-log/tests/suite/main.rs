@@ -93,19 +93,6 @@ fn a_word_is_found_as_it_was_said_whatever_signs_it_holds() {
   fs::remove_dir_all(folder).unwrap();
 }
 
-#[test]
-fn a_log_that_went_gives_no_second_copy_and_none_comes_in_its_place() {
-  let folder = place("went");
-  let (path, spare) = (folder.join("log"), folder.join("spare"));
-  let mut log = Log::open(&path).unwrap();
-  keeps(&mut log, &[step(1, &json!(["say", "@ada", "Hi"]), &[])]);
-  Log::open(&spare).unwrap().follow(&path).unwrap();
-  drop(log);
-  fs::remove_file(&path).unwrap();
-  assert!(Log::open(&spare).unwrap().follow(&path).is_err() && !path.exists());
-  assert_eq!(Log::reads(&spare).unwrap().last().unwrap(), 1);
-}
-
 /// A second copy took the right to write in the log as long as it read there, so a session with a long past could not hear the first question to it.
 #[test]
 fn who_copies_a_log_gets_it_whole_and_lets_its_session_write() {
@@ -123,5 +110,7 @@ fn who_copies_a_log_gets_it_whole_and_lets_its_session_write() {
   log.copy(&fork, Some(1)).unwrap();
   let holds = |path: &PathBuf| { let log = Log::open(path).unwrap(); (log.last().unwrap(), log.holds("k").unwrap().is_some(), log.stands().unwrap().is_some()) };
   assert_eq!([&spare, &twin, &fork].map(holds), [(2, true, true), (2, true, true), (1, false, false)]);
+  fs::remove_file(&path).unwrap();
+  assert!(Log::open(&spare).unwrap().follow(&path).is_err() && !path.exists(), "a log that went gives no second copy, and none comes in its place");
   fs::remove_dir_all(folder).unwrap();
 }

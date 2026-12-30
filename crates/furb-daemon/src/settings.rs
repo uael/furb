@@ -171,7 +171,7 @@ fn plain(item: &Item) -> Value {
 pub(crate) fn table(text: &str) -> Value { Document::parse(text).map_or_else(|_| Value::Object(Map::new()), |file| plain(file.as_item())) }
 
 impl Joined {
-  pub(crate) fn get(&self, key: &str) -> &Value { self.keys.get(key).and_then(|said| said.last()).map_or(&Value::Null, |(value, ..)| value) }
+  pub(crate) fn get(&self, key: &str) -> &Value { self.keys.get(key).and_then(|said| said.last()).map_or(&Value::Null, |one| &one.0) }
 
   /// What a file says of a kit by a name that it had before counts for the one that it has now, whose own line wins in the same file.
   pub(crate) fn renames(&mut self, was: &BTreeMap<String, String>, files: &[PathBuf]) {

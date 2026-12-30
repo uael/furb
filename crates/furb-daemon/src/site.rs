@@ -816,7 +816,7 @@ impl Counts {
   /// once. Those of furb go before those of a person, and then the name decides. A verb of the engine is free, since each kit around it
   /// goes on to the one below.
   fn clashes(&self, root: &Path) -> BTreeMap<String, (&'static str, usize, String)> {
-    let mut on: Vec<(bool, &String, &PathBuf)> = self.lives().map(|(name, (folder, _))| (!folder.starts_with(root), name, folder)).collect();
+    let mut on: Vec<(bool, _, _)> = self.lives().map(|(name, (folder, _))| (!folder.starts_with(root), name, folder)).collect();
     on.sort();
     let engine = fs::read_to_string(root.join(ENGINE)).unwrap_or_default();
     let free: BTreeSet<&str> = engine.lines().filter_map(verb).collect();

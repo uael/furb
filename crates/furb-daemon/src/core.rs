@@ -344,7 +344,7 @@ impl Core {
     // One of those that were opening ended furb, and nobody knows which. So they open one by one, and each try is twice as far apart.
     sessions.sort_by_key(|(.., opens)| *opens);
     let mut place = 0.0;
-    let sessions = sessions.into_iter().map(|(info, stand, opens)| {
+    let sessions = sessions.into_iter().map(|(info, mut stand, opens)| {
       let phase = if opens > TWICE {
         place += 1.0;
         let waits = place * f64::from(1_u32 << (opens - TWICE - 1).min(11));
@@ -353,7 +353,8 @@ impl Core {
         Phase::Away
       };
       let top = projects.get(&info.project).cloned().unwrap_or_default();
-      (info.id.clone(), Session { later: ((1..=TWICE).contains(&opens) && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
+      let inbox = mem::take(&mut stand.unheard).into_iter().map(|said| Came::new(said.into())).collect();
+      (info.id.clone(), Session { inbox, later: ((1..=TWICE).contains(&opens) && stand.at == 0.0).then(Vec::new), phase, info, stand, top, ..Session::default() })
     }).collect();
     let mut core = Self { hello, roots, still: still.clone(), sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
     if let Some(seen) = seen {
@@ -1245,7 +1246,7 @@ impl Core {
       }
       What::Open { after, most } => {
         let id = own()?;
-        let (Some(one), Whom::Face(face)) = (self.sessions.get_mut(&id), whom) else { return Err("an agent follows no session".to_owned()) };
+        let (Some(one), Whom::Face(face)) = (self.sessions.get_mut(&id), whom) else { return Err("an agent follows none".to_owned()) };
         one.faces.insert(*face, Some(Vec::new()));
         let row = one.stand.row;
         let runs = one.stand.open.iter().filter(|(_, open)| open.kind == "bash").map(|(row, _)| format!("bash{row}")).collect();

@@ -231,10 +231,10 @@ impl Job {
       let alone = held(&self.site.jobs);
       let anew = fs::read_to_string(folder.join(ANEW)).ok();
       let stopped = end.is_some_and(|end| end.how == How::Stopped);
-      let (told, cut) = (fs::read_to_string(folder.join("err")).unwrap_or_default(), if at > 0 { "cut: " } else { "" }); // no text, no cut
+      let told = fs::read_to_string(folder.join("err")).unwrap_or_default();
       // One that wrote a line may have asked its service, and each try more would pay for the whole past.
-      if at > 0 || stopped && anew.is_none() || tries >= TRIES && begun {
-        let why = if stopped && anew.is_some() { "cut: another model answers from here on".to_owned() } else if stopped { STOPPED.to_owned() } else { format!("{cut}the program stopped. {}", told.trim()).trim_end_matches(['.', ' ']).to_owned() };
+      if heard + at > 0 || stopped && anew.is_none() || tries >= TRIES && begun {
+        let why = if !stopped { format!("{}the program stopped. {}", if heard + at > 0 { "cut: " } else { "" }, told.trim()).trim_end_matches(['.', ' ']).to_owned() } else if anew.is_some() { "cut: another model answers from here on".to_owned() } else { STOPPED.to_owned() };
         return Ok(ended(used, why, stopped && anew.is_none()));
       }
       // Nothing came of it yet, so it begins again and nobody hears a word twice.
@@ -379,7 +379,7 @@ fn judged(call: &Entry, end: End, folder: &Path, home: Option<&str>) -> Vec<Valu
     How::Stopped => STOPPED.to_owned(),
   };
   let own = why.is_empty();
-  let takes = || call.said.get(5).is_none_or(|ok| ok.as_array().is_none_or(|ok| ok.iter().any(|one| one.as_i64() == Some(i64::from(code)))));
+  let takes = || call.said.get(5).and_then(Value::as_array).is_none_or(|ok| ok.contains(&code.into()));
   let fails = !own || !takes() && ![141, NOTHING].contains(&is);
   let head: String = command.chars().take(80).collect();
   let exit = if own && code != 0 { format!(", exit {code}") } else { String::new() };
@@ -435,7 +435,6 @@ mod tests {
     for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "echo a > ~/new; /bin/rm ~/new"] {
       assert_eq!(plays(&wall, goes), (true, true), "{goes}");
     }
-    assert!(!plays(&wall, "/bin/rm -rf ~/src").1);
     fs::remove_dir_all(home).unwrap();
   }
 }

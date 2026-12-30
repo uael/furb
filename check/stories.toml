@@ -1794,7 +1794,7 @@ see /newer
 '''
 newer = '''core | When furb or a kit changes below an open session, all files of each kit in it stay of one version, also after a restart. What furb brings is new once its past is cut, or once nothing runs in a session of an older release, which keeps its names
 file go.sh kits() { for one in own:$FURB_ROOT other:$FURB_HOME; do name=${one%%:*}; at=${one#*:}/kits/$name; mkdir -p $at; echo 'about = "It"' > $at/kit.toml; echo $1 > $at/side; echo "def now(): import time; time.sleep($1 == 2); return $1" > $at/look.py; cat > $at/agent.py <<E\n"""$name: it."""\nasync def $name():\n  return $([ $name = own ] && echo $2)($1), await call("look", "$name", "now", []), int(await bash(f"cat '{folder}/side'"))\nE\ndone; }\nkits 1\nfurb begin one; furb begin two; furb ask two Hello; furb run one 'print("first", await own(), await other())'\nprintf '\ndef newer(n): return n\n' >> $FURB_ROOT/crates/furb-agent/text/engine.min.py\nprintf '[kits.compact]\nlimit = 77000\n' >> $FURB_HOME/furb.toml\nkits 2 newer; sleep 3\nfurb run one 'await kit("own"); print("changed", await own(), await other(), kits["compact"]["settings"]["limit"])'\nfurb run one 'late = asyncio.ensure_future(other())'; kits 3 newer; furb restart; furb run one 'print("late", await late)'; furb run two 'kept = 41; print("slept", await own(), await other())'\nfurb run one 'forget([], "all of it")'; sleep 3\nfurb run one 'print("anew", await own(), await other())'\nkill -9 $DAEMON; for one in $FURB_HOME/sessions/*/log; do sqlite3 $one "update stands set said = json_remove(said, '\$[1].furb')"; done; furb run two 'print("released", await own(), kept, "Hello" in str(transcript))'\n
-$ $ALONE; $COPY; sh go.sh 2>&1
+$SCRIPT
 see first (1, 1, 1) (1, 1, 1)
 see changed (1, 1, 1) (2, 2, 2) 77000
 see late (2, 2, 2)
@@ -1812,13 +1812,13 @@ in two: say Hello
 log two "heard: Hello"'''
 update = '''core 8 | A newer furb tells an agent only of the kits that it changed, also when it cannot read how the one before left him
 file go.sh furb begin one; furb ask one Hello; sleep 2\nkill $DAEMON; while lsof -t "$FURB_HOME/socket"; $WAITS\nfor one in $FURB_HOME/sessions/*/log; do sqlite3 $one "update stands set said = 'of another build'"; done\nprintf '\ndef newest():\n  """It is new here."""\n' >> $FURB_ROOT/kits/rules/agent.py\nfurb ask one Again; sleep 1; furb log one\n
-$ $ALONE; $COPY; sh go.sh 2>&1
+$SCRIPT
 see heard: Again
 see It is new here
 once """skills: texts'''
 newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, the session goes on by the one before with all that it had, and says so
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb say one Hello; sleep 2\nfurb run one 'kept = 41'\n$TORN\n
-$ $ALONE; $COPY; sh go.sh 2>&1
+$SCRIPT
 see kept is 42
 see heard: Still there?
 see torn state'''
@@ -1837,7 +1837,7 @@ see cannot take these: gen (generator)
 gone Traceback'''
 newer-torn-kit = '''core 3 | Neither a text of furb that nobody can read for a moment, nor a kit that fails in the birth in which a newer engine cannot take the state, costs a session a name
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' $MUTE &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n
-$ $ALONE; $COPY; sh go.sh 2>&1
+$SCRIPT
 see kept is 42
 see the kit bad is off'''
 whole = '''dx | A file that an agent writes is the old one or the new one at each moment, also when furb is killed
@@ -2095,7 +2095,7 @@ script = '''core 7 | A script that asks again after a cut gets the answer of its
 model await bash("sleep 3")\nfor one in sorted(asks, reverse=True): answer(Refused("no" + " way") if one[0] == "@" else "done", one)
 $ furb begin one; furb begin two; $WHAT > ../said 2>&1 & until furb log one 2>&1 | grep -q 'began.*sleep 3'; $WAITS; furb run two 'ask(str, "And?", "one")'; kill -STOP $!; kill -9 $DAEMON; until furb log one 2>&1 | grep -q 'no way'; $WAITS; kill -CONT $!; wait; cat ../said
 see no way
-$ (while test -e ../h && ! furb log one 2>/dev/null | grep -q 'began.*sleep 4'; $WAITS; kill -9 $DAEMON) & furb run one "print('fir' + 'st'); await bash('sleep 4'); print('la' + 'st')"
+$ (while test -e ../h && ! furb log one 2>/dev/null | grep -q 'began.*sleep 4'; $WAITS; kill -9 $DAEMON) & furb run one "print('first'); await bash('sleep 4'); print('last')"
 see first
 see last'''
 nobody = '''core | A script whose agent asks a person while nobody is there goes on: the agent reads so, also behind a cut, and decides by itself
@@ -2664,7 +2664,7 @@ holds test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
 away = '''core | What an agent starts has a bound of memory that furb holds, what leaves its command too
 file away.py import os, subprocess, sys\nsubprocess.Popen([sys.executable, "-c", "import os, sys, time; any(time.sleep(0.1) for _ in iter(lambda: os.getppid() == int(sys.argv[1]), False)); time.sleep(12); x = b'1' * (1200 << 20); time.sleep(4344)", str(os.getpid())], start_new_session=True)
 set memory 1
-run await bash("python3 -c 'import time; x = b\"1\" * (1200 << 20); time.sleep(20)'")
+run await bash("$HEAVY20)'")
 see furb ended this command
 run print(await bash("python3 away.py $MUTE"))
 see still runs after its end
@@ -2672,20 +2672,21 @@ see GB of memory
 holds ! pgrep -f "[s]leep.4344"'''
 left = '''core | What a command leaves running is told by its name, keeps the bound of memory past a restart too, with no process beside it, and its end is told once, also when a kill meets it halfway
 set memory 1
-run print(await bash("($GO; for j in $TMPDIR/../jobs/bash*; do mkfifo $j/ending; done; python3 -c 'import time; x = b\"1\" * (1200 << 20); time.sleep(77.4)' $P; echo over) $MUTE & echo begun"))
+run print(await bash("($GO; for j in $TMPDIR/../jobs/bash*; do mkfifo $j/ending; done; $HEAVY77.4)' $P; echo over) $MUTE & echo begun"))
 see bash (pid
 holds ! $KEEPS
 $ sleep 1; touch go
 # It dies before it wrote why
 $ until ps -axo stat=,command= | grep -q "^T.*[s]leep.77.4.* $P"; do sleep 0.1; done; kill -9 $DAEMON; rm ../h/sessions/*/jobs/bash*/ending; furb sessions
 holds ! pgrep -f "[s]leep.77.4.* $P"
-run print(await bash("(sleep 1; python3 -c 'import time; x = b\"1\" * (1200 << 20); time.sleep(77.4)' $P; echo over) $MUTE & echo on"))
+run print(await bash("(sleep 1; $HEAVY77.4)' $P; echo over) $MUTE & echo on"))
 $ rm ../h/sessions/*/jobs/bash*/ending; until test -e ../h/sessions/*/jobs/bash*/ending; do :; done; kill -9 $DAEMON; furb sessions
 holds ! pgrep -f "[s]leep.77.4.* $P"
 holds furb log main | grep -c "left running: furb ended" | grep 2'''
 floods = '''core | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
 see/60 wrote more than 1 GB
+$ kill -9 $DAEMON; truncate -s 2G $(dirname ../h/sessions/*/jobs/*/ending)/out; furb sessions
 holds test $(cat ../h/sessions/*/jobs/bash*/out | wc -c) -lt 20000000'''
 [feels-finished]
 look = '''client eye 1 | He accepts how it looks, on images of a real session'''
@@ -3545,14 +3546,14 @@ see ValueError: boom
 gone yyyy
 gone stopped, with no output
 holds test "$(furb log main --faults --last 1 --json)" = "$(furb log main --faults --json | tail -n 1)"'''
-run-fails = '''core | A script reads by the exit code of furb run that its program raised, was stopped or computed too long, and why, beside what it had printed. A search that finds nothing is no fault, and what failed before it is told
-$ furb begin one; furb run one 'print("so f" + "ar"); raise ValueError("bo" + "om")' > ../out 2> ../why; echo "ended $? after $(cat ../out): $(tail -n 1 ../why)"
+run-fails = '''core | A script reads by the exit code of furb run that its program raised, was stopped or computed too long, and why. A search that finds nothing is no fault, and what failed before it is told
+$ furb begin one; furb run one 'print("so far"); raise ValueError("boom")' > ../out 2> ../why; echo "ended $? after $(cat ../out): $(tail -n 1 ../why)"
 see ended 1 after so far: ValueError: boom
-$ (furb run one 'print("be" + "gun"); await bash("sleep 37")' > ../out 2> ../why; echo "ended $? after $(cat ../out): $(cat ../why)" > ../end) $MUTE &
+$ (furb run one 'print("begun"); await bash("sleep 37")' > ../out 2> ../why; echo "ended $? after $(cat ../out): $(cat ../why)" > ../end) $MUTE &
 log one -q "began.*sleep 37"
 $ furb run one 'stop()'
 holds grep "ended 1 after begun: furb: stopped at line 1" ../end
-$ furb run one 'a = bash("sleep 4341")'; furb run one 'for n in range(10 ** 9): pass' 2> ../why; echo "too long, so $?"; cat ../why
+$ furb run one 'a = bash("sleep 4341")'; (until furb log one | grep "for n"; do :; done; kill -9 $DAEMON) $MUTE & furb run one 'for n in range(10 ** 9): pass' 2> ../why; echo "too long, so $?"; cat ../why
 see/60 too long, so 1
 see it computed for too long with no `await`: give heavy work to python3 by bash()
 wait
@@ -4957,7 +4958,7 @@ log/9 twin "began say.*heard: Hi"
 holds test $(furb log twin | grep -c '"""skills: ') = 1
 $ furb run twin 'print("of", me.of)'
 see of main
-$ $ALONE; furb begin one; furb run one 'x = sum(range(10 ** 7)); b = bash("echo ran >> f; sleep 9")'; (for n in $(seq 999); do test $(ls ../h2/sessions/*/log | wc -l) = 2 && break; done; sleep 0.1; kill -9 $DAEMON) & (echo '{"key": "k", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link > /dev/null; furb sessions; furb ask two After
+$ $ALONE; furb begin one; furb run one 'x = sum(range(10 ** 7)); b = bash("echo ran >> f; sleep 9")'; furb pause one; (for n in $(seq 999); do test $(ls ../h2/sessions/*/log | wc -l) = 2 && break; done; sleep 0.1; kill -9 $DAEMON) & (echo '{"key": "k", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link > /dev/null; furb sessions; furb ask two After
 see heard: After
 gone two waits
 holds test $(wc -l < f) = 1'''
@@ -5067,6 +5068,7 @@ log main "reply.* wrote"
 $ echo 'on = false' >> $TOML; kill -9 $DAEMON
 wait 8
 holds furb sessions | grep 'waits.*No account'
+log main "failed: cut"
 holds test ! -e ran
 $ sed -i.b '/^model/d' $TOML; furb begin two; furb say two Hi; sleep 2
 holds furb sessions | grep 'No account is signed''''

@@ -309,14 +309,17 @@ fn commit(info: &Info, body: &mut Body, gives: &mut Stepped, steps: &mut Vec<Ste
   }
   // What reaches out must not be forgotten by a machine that goes down: its row would name something else then.
   let out = steps.iter().flat_map(|step| &step.calls).any(|call| stand.open.contains_key(&call.row) || stand.outbox.contains(&call.row));
-  body.log.record(steps, &serde_json::to_string(&(info, stand))?, out || steps.iter().any(|step| step.event.key.is_some()))?;
-  gives.unheard = came.into_iter().chain(queue).cloned().collect();
-  gives.stand = stand.clone();
+  let next: Vec<Came> = came.into_iter().chain(queue).cloned().collect();
+  // Behind a kill who brought a word says it again, a reply its text, and an engine its `begin`.
+  let alone = next.iter().filter(|one| one.key.is_none() && one.kind() != "begin" && !one.text(1).starts_with("reply"));
+  let stand = Stand { unheard: alone.map(|one| one.said.clone()).collect(), ..stand.clone() };
+  body.log.record(steps, &serde_json::to_string(&(info, &stand))?, out || steps.iter().any(|step| step.event.key.is_some()))?;
+  (gives.unheard, gives.stand) = (next, stand);
   for step in mem::take(steps) {
     gives.kept.extend(step.event.key.clone().map(|key| (key, step.event.row, false)));
     gives.rows.extend([&step.event].into_iter().chain(&step.calls).filter_map(|one| view::row(one, false, &body.log)));
     gives.commands = step.calls.iter().rfind(|call| call.kind() == "commands").and_then(|call| call.said.get(1).cloned()).or(gives.commands.take());
-    gives.todo.extend(step.calls.into_iter().filter(|call| stand.outbox.contains(&call.row)));
+    gives.todo.extend(step.calls.into_iter().filter(|call| gives.stand.outbox.contains(&call.row)));
   }
   Ok(())
 }
@@ -595,7 +598,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     for (row, open) in stand.open.iter().rev() {
       queue.push_front(Came::fails(&open.name(row), format!("it runs in {} alone, of which you are a copy", stand.name)));
     }
-    let quiet = format!("asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; {ENDS}");
+    let quiet = format!("asks.clear(); held.difference_update({{'', '@', *calls}}); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; {ENDS}");
     queue.push_front(Came::set(format!("me.name, me.model, me.of = {}, {}, {}; {quiet}", json!(info.name), json!(if info.model.is_empty() { &stand.model } else { &info.model }), json!(stand.name))));
     // What others asked or told its source is for that one alone, and what the kits there have under way is no work of the copy.
     gives.stand = Stand { name: info.name.clone(), top: PathBuf::new(), was: Vec::new(), chosen: String::new(), outbox: BTreeSet::new(), loaded: BTreeMap::new(), first: String::new(), said: None, spoke: Default::default(), alone: String::new(), asked: BTreeMap::new(), words: BTreeSet::new(), ..stand };
