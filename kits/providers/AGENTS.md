@@ -70,7 +70,7 @@ One maker serves each service that speaks the form of OpenAI, OpenRouter too (85
 
 OpenRouter signs a person in by [PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth). A `callback_url` on `http://localhost:<any port>` works, and without one the page shows a code to copy.
 
-- Its page comes back to a port of the machine of furb. From a browser elsewhere, as on a phone, he pastes the address of the page that found nobody, which holds the code too (88).
+- Its page comes back to a port of the machine of furb, named in the address that furb opens, since an app on a phone can listen on that port itself. From a browser elsewhere he pastes the address of the page that found nobody, which holds the code too (88).
 - **The code for furb is a UUID**: any other form is refused with 400. Six digits are what OpenRouter mails to log a person in, so what holds no code is told to him at once, with what is wanted (`by_page`), and the page stays open (90).
 - One sign-in runs at a time (90): each new page ends the one before, so the window leaves that one.
 
