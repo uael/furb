@@ -447,7 +447,7 @@ def _():
     assert not w.replies()
     w.say("Good?", f"{who}.ask7", "bool")
     assert "Lunch?" in w.read
-    w.reply(f"print(1)\nanswer(True, '{who.strip('@')}.ask7')\n")
+    w.reply("print(1)\nanswer(True, 'ask7')\n")
     assert not w.replies() and "a person a say()" not in w.past("turn").splitlines()[-1]
     w.say("And this?")
     w.say("Good?", f"{who}.ask8", "bool")
@@ -455,7 +455,7 @@ def _():
     assert w.replies() and "a person a say()" in w.past("turn").splitlines()[-1]
 also("What a person says to another one is read later, and wakes nobody", '" to @" in who', '" to @@" in who')
 also("A word of a person that no reply began on stays owed when he asks something beside it", ".keys() - thinks}", "}")
-also("The id of an ask of a person holds without its @", '("@" + id in asks)', "0")
+also("The id of an ask holds without whose it is", "owed.endswith(id)", "owed == id")
 also("An answer to an agent takes no debt to a person", "news.discard(program.get())", "settled()")
 
 @law("A stop of a person ends what furb itself asks too, and nothing begins before he speaks, also when he stops one reply by its name", 'name[:5] in "reply"', "not name")

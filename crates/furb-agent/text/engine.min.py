@@ -59,9 +59,10 @@ def read(path,show=None):
 def write(path,text=None):'write(text) puts a changed Text in place, a def too, and write(path, text) any str.';text=path if text is None else Text(path,text);old,code={*text.disk.split('\n')},source(program.get());return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
 def ask(answer_type,message,to=''):'Ask yourself, a person by to="@people" or an agent by to="judge", for an answer_type: str, typing.Literal["a", "b"], {"ok": bool, "why": str}.';return call('ask',to or me.name,typed(answer_type),message)
 def answer(value,id):
-	id='@'*('@'+id in asks)+id
-	if id not in asks or not fits(value,asks[id]):raise Refused(f"You owe {asks}: {value!r:.200} is no answer to {id}")
-	del asks[id];news.discard(program.get());send('answer',id,value)
+	for owed in asks:
+		if owed.endswith(id)and fits(value,asks[owed]):break
+	else:raise Refused(f"You owe {asks}: {value!r:.200} is no answer to {id}")
+	del asks[owed];news.discard(program.get());send('answer',owed,value)
 def say(text,to='',about=''):'To your project or one, about a call or "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again.';settled();send('say',to,about,str(text))
 def settled():news.difference_update({(who:=program.get()),'@'+who})
 def stop(name=''):

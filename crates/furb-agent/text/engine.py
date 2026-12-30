@@ -118,11 +118,12 @@ def ask(answer_type, message, to=""):
   return call("ask", to or me.name, typed(answer_type), message)
 
 def answer(value, id):
-  id = "@" * ("@" + id in asks) + id  # that of a person, as some models write it back
-  if id not in asks or not fits(value, asks[id]): raise Refused(f"You owe {asks}: {value!r:.200} is no answer to {id}")
-  del asks[id]
+  for owed in asks:
+    if owed.endswith(id) and fits(value, asks[owed]): break  # some models write ask8 for @ada.ask8
+  else: raise Refused(f"You owe {asks}: {value!r:.200} is no answer to {id}")
+  del asks[owed]
   news.discard(program.get())
-  send("answer", id, value)
+  send("answer", owed, value)
 
 def say(text, to="", about=""):
   """To your project or one, about a call or "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again."""
