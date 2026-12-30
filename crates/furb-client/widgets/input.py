@@ -729,7 +729,7 @@ def hinted(q, to):
 @draws("input")
 def typed(below):
   shown_, inks_, at, here_ = laid_out()
-  q, name, (does_, to) = None if stops_here() else asked_here(), view.talk.state.get("name") or "furb", aimed()[1:]  # then he writes as ever
+  q, name, (does_, to) = None if stops_here() else asked_here(), view.talk.state.get("name") or "furb", aimed()[1:]  # he writes as ever
   first, _, more_ = rest().partition("\n")
   if held_ := draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(held_), shown_, re.I)]
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]

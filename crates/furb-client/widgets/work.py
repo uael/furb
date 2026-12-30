@@ -280,11 +280,12 @@ def remarks(code_):
     while end_ < len(rows) and (end_ + 1 in held_ or rows[end_].strip() and rows[end_].lstrip()[:1] != "#"): end_ += 1
     made_.append((n, end_, re.split(r"(?<=[.;?!])\s|(?<=.{24}:)\s", unmarked(" ".join(r.strip().strip("#").strip() for r in rows[k:n - 1])))[0].rstrip(".:; ")))
   return made_
-TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)[ =]?(?:"([^"$\n]+)|'([^'\n]+))""")
+TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)[ =]?(?:(")|')(?:[a-z]+(?:\([^)]*\))?!?: )?((?(1)[^"$\n]|[^'\n])+)""")
 def purpose(those, most=60):
   """What programs were for: the title of a commit, else the words over lines that did something."""
   for b in reversed([b for a in those for b in a.shown if b.kind == "bash"]):
-    if b.end is not None and not b.error and not b.exit and "commit" in b.what and (m := TITLED.search(b.what)): return short((title := re.sub(r"\A[a-z]+(?:\([^)]*\))?!?: ", "", m[1] or m[2]))[:1].upper() + title[1:], most)
+    for m in TITLED.finditer(b.what) if b.end is not None and not b.error and not b.exit and "commit" in b.what else ():
+      if " " in m[2].strip() or not m[2].isascii(): return short(m[2][:1].upper() + m[2][1:], most)  # one word says nothing
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
   made_ = short(said.pop(), most) if said else ""
   while said and len(said[-1]) + len(made_) + 7 <= most: made_ = f"{said.pop()}, then {made_[:1].lower() if made_[1:2].islower() else made_[:1]}{made_[1:]}"
@@ -317,7 +318,9 @@ def shows_too(those):
   """What stands below a closed row: how far a stopped command came, what each of several agents found, or the lines of one small change."""
   asked_, (one_, *more_) = [*{agent_of(b): b for b in those if agent_of(b)}.values()], [b for b in those if b.kind == "write"] or [None]
   if those and stopped(those[-1]): return [text((last_line(those[-1]), "dim"), lead="  ", cut=True)] if last_line(those[-1]) else []
-  if asked_[1:] or going(asked_): return [row_of(b.talk.acts[b.by], b, within() - 4, "") for b in asked_[:ROLLS]]
+  if asked_[1:] or going(asked_):
+    most = ROLLS + (len(asked_) == ROLLS + 1)  # no row says that one more is there
+    return [*[row_of(b.talk.acts[b.by], b, within() - 4, "") for b in asked_[:most]], *[text(icon("more"), (f"{len(asked_[most:])} more", "faint"))] * bool(asked_[most:])]
   small_ = changed_by(one_) if one_ and not more_ and not one_.error and 0 < (one_.lines or 0) + (one_.gone or 0) <= SMALL else []
   return [box(all_, edge="none", left=2)] if small_ and not one_.cut and tall(all_ := column(*small_), within()) <= SMALL + 4 else []  # one not here whole yet shows another change
 def mended(a):
@@ -532,8 +535,8 @@ def row_of(a, b, wide, lead="  └ "):
   sign, ink = going_of([b]) if b.end is None else (icon("failed" if wrong(b) else "stopped" if stopped(b) else "done")[0][0], red(b) if wrong(b) else "dim") if who else (" ", "")
   lead_, time_, how = [(lead, "faint aside"), (f"{sign} ", f"{ink} aside")], lasting(a, [b]), {"cut": True, "on": f"open {name}"}
   if who:
-    most = min(max(len(name_of(agent_of(each))) for each in a.shown if agent_of(each)), wide // 3)
-    head = row(text((name_of(who), "keyword", f"goes {who}"), lead=lead_, cut=True, w=len(lead) + 4 + most), text((stands_so(who, asks="asks", halted="is stuck:", paused="is") or b.question(wide), "dim") if b.end is None else gave(b, wide), right=time_, grow=True, **how), **how)
+    most = min(max(len(name_of(agent_of(each))) for each in a.shown if agent_of(each)), wide * 2 // 5)
+    head = row(text((short(name_of(who), most), "keyword", f"goes {who}"), lead=lead_, cut=True, w=len(lead) + 4 + most), text((stands_so(who, asks="asks", halted="is stuck:", paused="is") or b.question(wide), "dim") if b.end is None else gave(b, wide), right=time_, grow=True, **how), **how)
   else: head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=[("  ", ""), (f"  {sign}  ", f"{ink} aside")] if me.parts else lead_, right=spaced(gave(b, wide // 3), *time_), role="code", **how)
   return column(head, came_of(detail(b), "", len(lead) + 3)) if folds.get(name) else head
 def usual(b):

@@ -264,9 +264,11 @@ def phrase(about):
   """What a command or a skill is for, in its first few words: of a skill without those with which each begins."""
   if m := re.match(r"Use (?:when|before)(?: you)? (.)(.*)", about.replace("**", ""), re.S): return m[1].upper() + m[2]
   return re.split(r"[,:.;] ", about)[0]
+@functools.lru_cache(200)
 def unmarked(said):
   """A part of a text for one row, with no signs of its Markdown."""
-  return re.sub(r"(?m)^\s*(?:#{1,6}\s+|(?:```|~~~).*$|>\s?)+|!?\[([^\]\n]*)\]\([^)\n]*\)|[`*]+", lambda m: m[1] or "", said)
+  marks_ = r"(?m)^\s*(?:#{1,6}\s+|>\s?)+|!?\[([^\]\n]*)\]\([^)\n]*\)"  # between two fences stands code
+  return "".join(part if n % 2 else letters(inline(re.sub(marks_, lambda m: m[1] or "", part))) for n, part in enumerate(re.split(r"(?m)^(?:[ \t>]|[-*] |\d+[.)] )*(?:```|~~~).*$", said)))
 def plain(value):  # nothing that steers a terminal stays, and of a line written over, as a progress bar, its last state
   if "\x1b" in value: value = re.sub(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|.)", "", value)
   return re.sub(r"(?m)^[^\n]*\r(?=[^\r\n])|\r+$", "", value.replace("\r\n", "\n")) if "\r" in value else value
@@ -274,7 +276,7 @@ def plain(value):  # nothing that steers a terminal stays, and of a line written
 # Words, code and images.
 
 INLINE = re.compile(r"\\(?P<sign>[!-/:-@\[-`{-~])|(?P<ticks>`+)(?!`)(?P<code>[^\n]+?)(?<!`)(?P=ticks)(?!`)"
-  r"|(?P<two>\*\*|(?P<low>(?<![\w/.])__))(?=\*?[^\s*])(?P<bold>(?:`[^`\n]+`|(?(low)(?!__))[^`\n])+?)(?<=\S)(?P=two)(?!\*)(?:(?<=\*)|(?!\w|\.\w|\())"
+  r"|(?P<two>\*\*|(?P<low>(?<![\w/.])__(?!\w+__)))(?=\*?[^\s*])(?P<bold>(?:`[^`\n]+`|(?(low)(?!__))[^`\n])+?)(?<=\S)(?P=two)(?!\*)(?:(?<=\*)|(?!\w|\.\w|\())"
   r"|(?P<one>(?<![\w*])\*|(?<![\w/.])_)(?=[^\s*_])(?P<italic>(?:`[^`\n]+`|(?!(?P=one))[^`\n])+)(?<=\S)(?P=one)(?!\w)"
   r"|~~(?=\S)(?P<strike>.+?)~~|\[\^(?P<note>\w+)\]|!?\[(?P<label>(?:`[^`\n]+`|\\.|\[[^\[\]\n]*\]|[^\[\]\\`\n])+)\]"
   r"\(<?(?P<link>(?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+[\"'][^\n)]*)?\)|<?(?P<bare>https?://[^\s<>\]|`]+?)(?:>|(?=[.,;:!?*_'\"…)]*(?:[\s<>\]|`]|$)))")

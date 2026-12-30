@@ -399,7 +399,7 @@ def usable(below, name):
   """Whether a command would do something now, None for one that this window lacks, which no list then names."""
   return at_work() if name == "stop" else bool(held_now()) if name == "resume" else name != "pause" or not is_held("")
 def deed(name, does, slash="", about="", key="", group="Here", now_="", says="run", sign=None, edits=None):
-  """A row of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
+  """A row of ctrl+p."""
   return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key="" if me.parts else key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
 def fits_word(word_, each):
   """How well his word fits a thing, 0 for best, and where in its name, or None."""
@@ -420,7 +420,7 @@ class Palette(Finds):
     if not said:
       last = [each for name in used.used[:4] for each in every if each.slash == f"/{name}"]
       for each in last: each.group = "Recent"
-      return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", each not in last, nth(last, each))))
+      return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", nth(last, each, 9), each.group != "Here")))
     words_, got = said.lower().split(), []
     every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=ended_(in_words(k, k["value"]), 24)) for k in settings_()]
     for each in every:

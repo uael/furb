@@ -65,7 +65,7 @@ def unmended():
     return trouble(what, why, "warn", acts=[("open", on), ("hide", f"hides {json.dumps(those)}")])
   return [trouble("No agent can go on", w["says"], "stuck", acts=[("open", "recalls")]) if w["stops"] and w["why"] else told_of(w["says"], "stuck" if w["stops"] else "warn", -1 - n, raw=w["why"]) for n, w in enumerate(me.faults) if w["of"] != "setting"] + [*map(row_, causes.values())]
 press("recalls", tip="click to see what you can do")(lambda _: setattr(kept_back, "later", ""))
-press("hides", tip="click to put it away")(lambda those_: note("hides", [*(me.notes.get("hides") or []), *map(json.dumps, json.loads(those_))][-50:]))
+press("hides", tip="click to put it away")(lambda x: note("hides", [*(me.notes.get("hides") or []), *map(json.dumps, json.loads(x))][-50:]))
 @press("notice", tip="click to fold or open it")
 def _(end): folded.symmetric_difference_update({float(end)})
 
@@ -516,7 +516,7 @@ def controlled(below, s):
   of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or b.end is None or stopped(b))]
   if (of or of_) and s.sort != "stop" and not his: return None  # a kit holds them until its rules came
   if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
-  what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("everything" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))
+  what = some_of([thing_of(b, max(9, me.width // len(of_[:3]) - 18)) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("everything" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  Waiting for you" if s.sort == "stop" else "  What's running may finish, and nothing new starts"
   agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")
   if agent: then = f"  Open {name_of(agent)} to go on from there"
