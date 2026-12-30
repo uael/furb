@@ -930,7 +930,7 @@ fn verb(line: &str) -> Option<&str> {
   rest.split(|c: char| !c.is_alphanumeric() && c != '_').next().filter(|name| name.contains(char::is_lowercase) && !name.starts_with('_'))
 }
 
-/// Where second copies stand: in the folder that the setting names while that is there, and else beside the sessions. The named one comes behind.
+/// Where second copies stand: in the folder of the setting while that is there, and else beside the sessions. The named one comes behind.
 fn spares(home: &Path) -> (PathBuf, Option<PathBuf>) {
   let file = home.join("furb.toml");
   let named = settings::joined(fs::read_to_string(&file).ok().map(|text| (file, text))).get("spare").as_str().filter(|one| !one.is_empty()).map(his);

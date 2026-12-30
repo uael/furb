@@ -357,7 +357,7 @@ pub struct Stands {
   pub until: Option<f64>,
   /// Since when it does that, in seconds since 1970, as each time here. Of a wait it is when the call or question began for which it waits.
   pub since: f64,
-  /// When its work began, or at rest its last one, which lasted until [`Self::since`], without the time in which it was paused or waited for a person.
+  /// When its work began, or at rest its last one, which lasted until [`Self::since`], less the time it was paused or waited for a person.
   #[serde(default)]
   pub began: f64,
   pub born: f64,
@@ -587,7 +587,7 @@ pub enum Did {
     /// Who stopped it: a person, a session, or the program that did, as `reply12`.
     #[serde(default)]
     stopped: String,
-    /// What it gave: of a command its output, also of one that failed or was stopped, of a read the text in [`What::Whole`] alone, of an ask the answer.
+    /// What it gave: a command its output, also when it failed or was stopped, a read the text in [`What::Whole`] alone, an ask the answer.
     value: Value,
     /// The exit code of a command, unless somebody or furb ended it.
     code: Option<i32>,
@@ -928,8 +928,8 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       for own in own.into_iter().chain(scratch) {
         serve.env_remove(own);
       }
-      // A kit runs in a Python of its own, which would be that of each command, and be missing there once it goes. The `bin` of each kit and of
-      // furb comes anew for each command, so those of the one that begins it would pile up behind them, one more with each furb.
+      // A kit runs in a Python of its own, which would be that of each command, and be missing there once it goes. The `bin` of each kit
+      // and of furb comes anew for each command, so those of the one that begins it would pile up behind them, one more with each furb.
       let path = env::var_os("PATH").unwrap_or_default();
       serve.env("PATH", env::join_paths(env::split_paths(&path).filter(|one| !one.ends_with("crates/furb-daemon/bin") && ["pyvenv.cfg", "kit.toml"].iter().all(|sign| !one.with_file_name(sign).exists()))).unwrap_or(path));
       if installed.is_some() || serves != program {

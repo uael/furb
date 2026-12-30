@@ -310,8 +310,8 @@ mod system {
     (got == 0).then_some(one)
   }
 
-  /// The words of a process, and the variables of its beginning. A program of macOS shows none of these, nor does any in the moment in which
-  /// it becomes another one, as `/usr/bin/python3` becomes the Python of Xcode.
+  /// The words of a process, and the variables of its beginning. A program of macOS shows none of these, nor does any in the moment in
+  /// which it becomes another one, as `/usr/bin/python3` becomes the Python of Xcode.
   pub(super) fn words(id: Pid) -> Option<Vec<u8>> {
     // As much as all words and variables of a process may take.
     let (mut name, mut words) = ([libc::CTL_KERN, libc::KERN_PROCARGS2, id.as_raw_pid()], vec![0_u8; 1 << 20]);

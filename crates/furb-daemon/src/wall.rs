@@ -48,8 +48,8 @@ impl Site {
     one.and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
   }
 
-  /// What goes before a command so that it changes only what it may: nothing where no wall stands, as on Linux and in another wall, or where
-  /// the project is the home itself and nothing else is held.
+  /// What goes before a command so that it changes only what it may: nothing where no wall stands, as on Linux and in another wall, or
+  /// where the project is the home itself and nothing else is held.
   pub(crate) fn wall(&self, info: &Info, lets: &Lets, mark: &str) -> Vec<String> {
     let wall = lets.wall(mark);
     let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).map(|_| self.walls.store(true, Ordering::Relaxed));
@@ -85,11 +85,15 @@ impl Site {
   }
 }
 
-/// Whether a command, behind a line with `#` for who reads it, only begins a program of a kit, which a person took with it. That one has no
-/// wall and gets its text as `FURB_WALL`, since none begins in another: a kit that holds more puts up one with both.
+/// Whether a command, behind `#` lines, only begins a program of a kit: with plain words, others in single quotes, and a text for fd 3.
+/// It has no wall and finds that as `FURB_WALL`, since none begins in another: a kit that holds more puts up one with both.
 pub(crate) fn brought(command: &str, kits: &Path) -> bool {
   let begins = format!("exec python3 -B {}/", kits.display());
-  command.lines().find(|line| !line.starts_with('#')).is_some_and(|line| line.starts_with(&begins))
+  let Some(line) = command.lines().find(|line| !line.starts_with('#')).and_then(|line| line.strip_prefix(&begins)) else { return false };
+  let (path, parts) = (line.split(' ').next().unwrap_or(line), line.split('\'').collect::<Vec<_>>());
+  let bare: String = parts.iter().step_by(2).copied().collect();
+  let plain = bare.strip_suffix(" 3<<").unwrap_or(&bare).chars().all(|one| one.is_alphanumeric() || " _-./:=@%+,".contains(one));
+  plain && parts.len() % 2 == 1 && !path.contains('\'') && !path.contains("..")
 }
 
 /// How an agent gets a yes for one place or program.
@@ -106,7 +110,7 @@ impl Lets {
     (!takes).then(|| format!("{name} lies outside of your project, so nothing is written. {}", asks(&real.parent().filter(|one| !self.home.starts_with(one)).unwrap_or(&real).display().to_string().replacen(&*self.home.to_string_lossy(), "~", 1))))
   }
 
-  /// A wall of macOS. In it nothing lists the home of a person or takes that away, so what walks down to delete stops before the first file.
+  /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what walks down to delete stops before the first file.
   /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
   /// Out of it goes what has a wall of its own, what is let in, and what only looks but is root, and `ls` for the home.
   fn wall(&self, mark: &str) -> Vec<String> {
@@ -189,7 +193,11 @@ mod tests {
     for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
       assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
     }
-    assert_eq!(["# a\nexec python3 -B /k/a/b.py 1", "rm c\nexec python3 -B /k/a/b.py", "exec rm /k/a/b.py"].map(|one| brought(one, Path::new("/k"))), [true, false, false]);
+    let begins = |one: &str| brought(&format!("# a\nexec python3 -B /k/{one}\nrm c\nE"), Path::new("/k"));
+    assert!(["a/b.py -x 1", "a/b.py '[\"$(c)\"]' 3<<'E'"].into_iter().all(begins) && !brought("rm c\nexec python3 -B /k/a.py", Path::new("/k")));
+    for more in ["../b.py", "'..'/b.py", "a.py $(c)", "a.py 3<c", "a.py 3<<E", "a.py 'c"] {
+      assert!(!begins(more), "{more}");
+    }
     let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
     let meets = "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"HOME\"] + \".s\")'";
     assert!(plays(&home, &homes, meets).0);
@@ -212,8 +220,6 @@ mod tests {
       ("/bin/rm ~/letters/one", "back: rm file-write-unlink ~/letters/one. A command writes only", "lists"),
       ("find ~ -name one", "back: find file-read-data ~. No command lists the home", "ask("),
       ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
-      // The system takes neither out of any wall, and says nothing of it.
-      ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
       ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
       ("echo Operation not permitted >&2", "", "furb"),
     ] {

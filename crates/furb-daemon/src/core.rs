@@ -59,7 +59,7 @@ pub(crate) enum Happened {
   Newer(String),
   /// The past for a face that opened a session, and what its commands wrote that still run.
   Opened { face: u64, id: String, again: bool, page: Page, commands: Option<Value>, wrote: Vec<Told> },
-  /// A session has its folder, the model that the settings chose for it, if nobody named one, and the last row of its past when it is a copy.
+  /// A session has its folder, the model that the settings chose if nobody named one, and the last row of its past when it is a copy.
   Begun { whom: Whom, key: String, chosen: String, row: i64, info: Info, project: PathBuf },
   Answered { whom: Whom, told: Told },
   Watched(Box<Watched>),
