@@ -19,7 +19,7 @@ tokens = -132642
 why = "They are to become shorter and not longer"
 
 [proofs]
-tokens = 64100
+tokens = 63600
 why = "With the many plays that the owner of furb wants for sessions that never end"
 
 [apps]
@@ -28,7 +28,7 @@ lines = 100
 why = "The owner of furb gave 46,500 and 2,400 lines for the Mac app and what it shares with the one of the iPhone, which stands in a repository of its own"
 
 [daemon]
-tokens = 887
+tokens = 1387
 lines = 867
 
 [sizes]
