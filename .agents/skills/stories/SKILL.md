@@ -70,7 +70,7 @@ How it looks and feels stands in the first rank of each plan, beside what works.
 
 A line holds while its run ends well on the product of now. What was judged on a look that he refused since opens again. So does each wish that the product of before had fulfilled, once a rewrite takes its place: a story that says something near closes none of them.
 
-- Play each story of now yourself, as a person does: from the first screen, with real data, to the end that he cares about. Before each step write what he expects. What surprises you is a fault, also when it worked.
+- Play each story of now yourself, as a person does: from the first screen to the end that he cares about, and in a session of today with all its kits, since a stand-in never shows what fills a real one. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
 - Give two verdicts: does it work, and is it good.
 - For the look and the feel ask a fresh agent with the skills of that craft, since you see what you expect. Only a person says that he likes it.
