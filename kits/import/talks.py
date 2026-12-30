@@ -77,7 +77,7 @@ def _way(path):
   while id and id not in on:
     on.add(id)
     before = rows[id][1]
-    id = before if before in rows or not before else order[rows[id][4] - 1] if rows[id][4] else None  # one whose row before is in another file goes on with what stands above it
+    id = before if before in rows or not before else order[rows[id][4] - 1] if rows[id][4] else None  # its row before is in another file
   replies = {rows[id][2] for id in on} - {False, None}
   on |= {id for id in order if rows[id][2] in replies}  # tools that ran side by side stand beside the way, with what they gave
   on |= {id for id in order if rows[id][3] is not False and (rows[id][3] in on or rows[id][1] in on)}
@@ -141,7 +141,7 @@ def _written(turns, to, title):
   with open(to, "w", encoding="utf-8", errors="replace") as file: file.write("\n".join(lines) + "\n")
 
 def _fitted(turns, folder):
-  """What the agent reads: all of it when that fits. Else the newest summary, then his words, then what was said, each from the end back and cut to a tenth of what is left."""
+  """What the agent reads: all that fits. Else the newest summary, his words, what was said, each from the end back, a tenth of the rest."""
   blocks = []  # his messages one by one, and all that came between two of them as one
   for turn in turns:
     if turn["who"] in ("him", "summary") or not blocks or blocks[-1]["who"] != "agent": blocks.append({"who": "agent" if turn["who"] == "tool" else turn["who"], "at": turn["at"], "lo": turn["lo"], "those": []})

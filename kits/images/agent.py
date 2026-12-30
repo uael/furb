@@ -13,7 +13,7 @@ async def _comes(who, text, *_):
   name = f"first images{loop.row}"
   running[name] = asyncio.current_task()  # so the model is asked once it can see them
   try:
-    for path, got in zip(paths, await asyncio.gather(*map(_seen, paths))): tell(who.split()[0], f"{path}: {got}")  # under his name it stays through a compact, as his words do
+    for path, got in zip(paths, await asyncio.gather(*map(_seen, paths))): tell(who.split()[0], f"{path}: {got}")  # a cut keeps his rows
   finally: running.pop(name, None)
 
 async def _seen(path):

@@ -19,7 +19,7 @@ def whole(path, cwd="."): return os.path.abspath(os.path.join(os.path.expanduser
 def size(path):
   """How wide and how high an image of any kind is, or nothing when no program here opens it."""
   with open(path, "rb") as file: head = file.read(24)
-  if head[12:16] == b"IHDR": return [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # a PNG needs no program for that, which takes seconds to begin on a busy machine
+  if head[12:16] == b"IHDR": return [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # a PNG wants no program, which begins slowly
   got = ran("sips", "-g", "pixelWidth", "-g", "pixelHeight", path) or b"".join(ran(name, path + "[0]", "-format", "pixelWidth: %w pixelHeight: %h", "info:") for name in ("magick", "convert"))
   return [int(n) for n in re.findall(rb"pixel\w+: (\d+)", got)[:2]]
 
@@ -74,7 +74,7 @@ def shown(path):
   """{"frames": the PNG files that a terminal can draw, "each": the seconds of one}, with none while they are made, or {"why"}."""
   try: return drawable(path)
   except (OSError, ValueError) as x:
-    if (pasted := re.search(r"/(\d{13})\.png$", path)) and time.time() - int(pasted[1]) / 1000 < 30: return {"frames": []}  # clip() still writes it
+    if (pasted := re.search(r"/(\d{13})\.png$", path)) and time.time() - int(pasted[1]) / 1000 < 30: return {"frames": []}  # half written
     return {"frames": [], "why": getattr(x, "strerror", None) or str(x)}
 
 def drawable(path):
@@ -84,7 +84,7 @@ def drawable(path):
   if FILM.search(at):
     if os.path.exists(key + ".film"):
       with open(key + ".film") as file: return json.load(file)
-    if not os.path.exists(key) or time.time() - os.path.getmtime(key) > 200:  # longer than a look may take, so a program of its own makes them
+    if not os.path.exists(key) or time.time() - os.path.getmtime(key) > 200:  # longer than a look may take, so a program makes them
       os.makedirs(key, exist_ok=True)
       subprocess.Popen([sys.executable, "-B", os.path.abspath(__file__), at, key], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return {"frames": []}
@@ -142,7 +142,7 @@ function run([path, out, most, wide]) {
 }"""
 
 def film(path, out):
-  """Lay the frames of a film into a folder, by ffmpeg or else by macOS itself, and say beside it which and how long each stays. A long one runs faster, so that something moves."""
+  """Lay the frames of a film into a folder, by ffmpeg or macOS, and say beside it which and how long each stays. A long one runs faster."""
   long = ran("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path, seconds=60).strip()
   each = max(1 / 8, float(long) / FRAMES) if long else 0
   if each: ran("ffmpeg", "-v", "error", "-i", path, "-vf", "fps=%f,scale='min(%d,iw)':-2" % (1 / each, WIDE), "-frames:v", FRAMES, os.path.join(out, "%03d.png"), seconds=180)
