@@ -64,7 +64,7 @@ def sends(to, said, topic):
   except urllib.error.HTTPError as x: return x.code, x.read(300).decode(errors="replace")
   except OSError as x: return 0, str(x)
 
-asked, later = None, {}  # each question that waits for him, once furb said all of them, and when a device that refused is tried again
+asked, later, calling = None, {}, threading.Lock()  # each question that waits for him, once furb said all of them, when a device that refused is tried again, and what door.py takes before it ends
 
 def words(ask):
   """A question with its answers, in the 4 kB that a push holds."""
@@ -92,7 +92,7 @@ def tells(url, names, here, seen):
         to = url + (f"/?s={tag.split()[0]}" if tag in asked else "/")
         code, why = sends(one["to"], {"web_push": 8030, "mutable": True, "notification": {"title": title, "body": body, "navigate": to, "tag": tag, "silent": over, "data": {"open": [*told][-40:], "to": to}}}, tag)
         if code in (404, 410): at.unlink(missing_ok=True); break
-        if code // 100 != 2: later[id] = now + 30; puts(f"notices/{id}", {**one, "why": f"{code} {why}"}); break
+        if code // 100 != 2: rest = min(2 * one.get("rest", 1), 60); later[id] = time.time() + rest; puts(f"notices/{id}", {**one, "why": f"{code} {why}", "rest": rest}); break
       puts(f"notices/{id}", one := {"to": one["to"], "told": {**told}})
   return held
 
@@ -122,7 +122,8 @@ def hears(site, windows):
           if not one["question"]: waits[id] = {}
           elif id not in opened: opened.add(id); wants("open", **{"in": id, "most": 0})
       if sure and opened <= waits.keys(): asked = {tag: one for all in waits.values() for tag, one in all.items()}
-      if asked is not None and site.url and tells(site.url, names, here, {kept(f"devices/{one.device}").get("name") for one in [*windows.values()] if not one.left}) and time.time() > looked + 5: looked = time.time(); wants("people")
+      with calling: held = asked is not None and site.url and tells(site.url, names, here, {kept(f"devices/{one.device}").get("name") for one in [*windows.values()] if not one.left})
+      if held and time.time() > looked + 5: looked = time.time(); wants("people")
   finally: asked = None; link.kill(); link.wait()
 
 def follows(site, windows):

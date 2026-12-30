@@ -105,7 +105,9 @@ class Desk(World):
 
 def law(name, old, new):
   if old not in (KIT / name).read_text(): sys.exit(f"{name} has no {old!r}, so its fault plants nothing")
-  def put(f): LAWS[f.__name__] = f, (name, old, new)
+  def put(f):
+    LAWS.setdefault(f.__name__, (f, []))[1].append((name, old, new))
+    return f
   return put
 
 @law("look.py", ".resolve(True)", ".absolute()")
@@ -308,20 +310,24 @@ def app(w):
   until(lambda _: parts.get("head", {}).get("id"))
   assert parts["head"]["id"] == was, parts["head"]
 
+@law("door.py", "notices.calling.acquire()", "0")
+@law("notices.py", "min(2 *", "min(30 *")
 @law("notices.py", ' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "")
 def calls(w):
-  """A question calls his locked phone within seconds with its answers, once, also after a restart and with no window open, and not while he looks at furb. One press opens it, and one that waits no more goes from the phone"""
+  """A question calls his locked phone within seconds with its answers, once, also after a restart, one in the middle of a call too, and with no window open, and not while he looks at furb. One press opens it, and one that waits no more goes from the phone"""
   os.environ["FURB_HOME"] = str(w.home)
   sys.path.insert(0, str(KIT))
   import notices as n
-  own, auth, came = n.key(), os.urandom(16), []
-  mine = n.point(n.times(own))
+  own, auth, came, no = n.key(), os.urandom(16), [], []
+  mine, on = n.point(n.times(own)), w.home / "remote/on"
   class Service(http.server.BaseHTTPRequestHandler):
     """That of the phone, which alone can read what comes."""
     log_message = lambda *_: None
     def do_POST(self):
       data = self.rfile.read(int(self.headers["Content-Length"]))
+      if len(came) == 2 and len(no) < 2: no.append(time.time()); return self.send_error(503)
       came.append(json.loads(n.seals(data[86:-16], data[:16], data[21:86], mine, auth, own, data[21:86])[:-17]))
+      if len(came) == 3: no.append(time.time()); on.write_text(on.read_text()[:-1] + ', "new": 1}'); time.sleep(1)  # the door begins anew
       self.send_response(201); self.end_headers()
   service = http.server.socketserver.TCPServer(("127.0.0.1", 0), Service)  # HTTPServer waits 35 s for DNS on a Mac at GitHub
   threading.Thread(target=service.serve_forever, daemon=True).start()
@@ -345,7 +351,8 @@ def calls(w):
   if sys.platform == "darwin": w.dies()  # launchd alone begins it again
   w.kill("daemon")
   asks("wall")
-  comes(("wall", False), 30)
+  comes(("wall", False), 40)
+  assert no[2] - no[0] < 20, f"a refusal holds it back: {no}"
   w.step("$ furb run door 'x.cancel()'")
   comes(("door", True), 10)
   assert told() == [("Notices", False), ("door", False), ("wall", False), ("door", True)], told()
@@ -372,9 +379,9 @@ def calls(w):
 def stands(*_): raise Red("it stands still")
 def play(name):
   began = time.time()
-  (f, plant), why, as_ = LAWS[name], "", "RED"
+  (f, plants), why, as_ = LAWS[name], "", "RED"
   with sync_playwright() as on, on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu"]) as browser:
-    for fault in (None, plant) if FAULTS else (None,):
+    for fault in (None, *plants) if FAULTS else (None,):
       if fault and name == "gone" and sys.platform != "darwin": break  # launchd alone begins it again
       w, fell = None, ""
       try: w = Desk(browser, on.devices["iPhone 15"], fault); w.opens(); f(w)
@@ -382,7 +389,7 @@ def play(name):
       finally: w and w.end()
       if not browser.is_connected(): why = f"Chrome ended. {fell}"; break
       if bool(fell) == bool(fault): continue
-      why, as_ = fell or f"it holds with {plant[2]!r} for {plant[1]!r}", "RED" if fell else "BLIND"
+      why, as_ = fell or f"it holds with {fault[2]!r} for {fault[1]!r}", "RED" if fell else "BLIND"
       break
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
@@ -392,13 +399,13 @@ PARTS = {"enters": "closed comes loads ends", "together": "both stays app dies",
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")
   flags = [one for one in sys.argv[1:] if one[:2] == "--"]
-  those = " ".join(PARTS.get(one, one) for one in sys.argv[1:] if one not in flags).split() or [*LAWS]
+  those = " ".join(PARTS.get(one, one.lstrip("=")) for one in sys.argv[1:] if one not in flags).split() or [*LAWS]
   if len(those) == 1:
     signal.signal(signal.SIGALRM, stands); signal.alarm(330)  # a slow machine takes 260 s for all four, and the story waits 380 s
     faulthandler.dump_traceback_later(350, exit=True)
     sys.exit(play(those[0]))
-  def plays(name):
-    got = subprocess.run([sys.executable, "-B", __file__, *flags, name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+  def plays(name):  # by `=`, since a part with the name of a law of several would begin itself for ever
+    got = subprocess.run([sys.executable, "-B", __file__, *flags, "=" + name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(got.stdout, end="", flush=True)
     return got.returncode and f"{got.returncode}, {got.stdout[:400]}"
   with concurrent.futures.ThreadPoolExecutor(4) as pool: fell = {name: why for name, why in zip(those, pool.map(plays, those)) if why}

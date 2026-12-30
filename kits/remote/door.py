@@ -222,6 +222,7 @@ if __name__ == "__main__" and ON:
   site.over = True
   os.close(held[1])
   (KEPT / "open").unlink(missing_ok=True)
+  notices.calling.acquire()  # a call on its way is noted first, or the next door makes it again
 if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
   if text(): os.execv(sys.executable, points()[0])
