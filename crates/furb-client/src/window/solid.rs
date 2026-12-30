@@ -103,7 +103,7 @@ impl Solid {
     let mut falls = vec![0.0; across * (self.high * 2 + 2 * EDGE)];
     let cells = dots.iter().enumerate().map(|(nth, &(signs, (_, part, way, light)))| {
       let Some([dark, bright, hot]) = self.parts.get(part).filter(|_| signs > 0) else { return (GAP, 0) };
-      let far = ((way - (at - TURN) / ROUND + 0.62).rem_euclid(1.0) - 0.5) * if part == 0 { 1.9 } else { 1.0 }; // the ring is longer than the letter
+      let far = ((way - (at - TURN) / ROUND + 0.62).rem_euclid(1.0) - 0.5) * if part == 0 { 1.9 } else { 1.0 }; // the ring is longer
       let near = comes * if far > 0.0 { (-0.5 * (far / 0.07).powi(2)).exp() } else { 1.0 / (far * 12.0).cosh() };
       let (rest, more) = if part == 0 { (0.05, 0.7) } else { (0.35, 0.5) }; // the letter shines by itself, the ring under the light alone
       let rests = mix(*dark, *bright, light * (0.2 + 1.28 * turns).min(1.0), 24.0);

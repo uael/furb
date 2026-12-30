@@ -18,9 +18,9 @@ nonisolated struct Head: Hashable, Sendable {
   }
 }
 nonisolated struct Beside: Hashable, Sendable {
-  struct Kind: Hashable, Sendable { let name: String, size: Double, look, says: String }
-  let work, cost: Node?, used, of: Double, says: String, kinds: [Kind]
-  init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; says = said.says; kinds = said["kinds"].all.map { Kind(name: $0[0], size: $0[1], look: $0[2], says: $0[3]) }; cost = said.cost }
+  struct Kind: Hashable, Sendable { let look: String, size: Double }
+  let work, rows: Node?, used, of: Double, says: String, kinds: [Kind]
+  init(_ said: Said = Said(nil)) { work = said.work; used = said.used; of = said.of; says = said.says; kinds = said["inks"].all.map { Kind(look: $0[0], size: $0[1]) }; rows = said.rows }
   var full: Double? { of > 0 && used > 0 ? used / of : nil }
 }
 nonisolated struct Account: Hashable, Sendable {
@@ -78,24 +78,27 @@ nonisolated struct Over: Hashable, Sendable {
   struct Key: Hashable, Sendable { let key, does: String }
   struct Asked: Hashable, Sendable { let says, text: String, those: [String], pick: Int, hidden: Bool }
   struct Choice: Hashable, Sendable { let says: String, can: Bool }
-  let sections: [String], goes: Goes, beside, writes: Bool
-  let id, name: String, room: Bool, keys: [Key], those: [Choice]?, sought, hint, empty, at: String, counts, head: [Piece], under, body: Node?, field: Asked?, list: Bool, finds: [String]?
+  /// It is a `list` or a `menu`, or stands `beside` the talk, in the `room` of it or `above` the input.
+  let place: String, sections: [String], goes: Goes, writes: Bool
+  let id, name: String, keys: [Key], those: [Choice]?, sought, hint, empty, at: String, counts, head: [Piece], under, body: Node?, field: Asked?, finds: [String]?
+  var list: Bool { place == "list" }
+  var beside: Bool { place == "beside" }
   init(_ id: String, _ said: Said) {
-    sections = said.sections; goes = said.goes; beside = said.beside; writes = said.writes
-    self.id = id; name = said.name; room = said.room; keys = said["keys"].all.map { Key(key: $0[0], does: $0[1]) }
-    those = said["those"].stands ? said["those"].all.map { Choice(says: $0[0], can: $0[1]) } : nil; list = said["sought"].stands
+    sections = said.sections; goes = said.goes; place = said.place; writes = said.writes
+    self.id = id; name = said.name; keys = said["keys"].all.map { Key(key: $0[0], does: $0[1]) }
+    those = said["those"].stands ? said["those"].all.map { Choice(says: $0[0], can: $0[1]) } : nil
     sought = said.sought; hint = said.hint; empty = said.empty; at = said.at; counts = said.counts; head = [Piece](said["head"]).trimmed; under = said.under; body = said.body
     finds = said["finds"].stands ? said.finds : nil
     let f = said["field"]; field = f.stands ? Asked(says: f.says, text: f.text, those: f.those, pick: f.pick, hidden: f.hidden) : nil
   }
 }
 nonisolated struct Draft: Hashable, Sendable {
-  struct Name: Hashable, Sendable { let name, what, beside: String, shown: [Piece] }
+  struct Name: Hashable, Sendable { let on, beside: String, shown: [Piece] }
   /// `turn` says from which text of furb it was written on: furb puts in what changed there. The field gives its own, since this page can be ahead of it.
   var n, turn: Int, text: String, at: Int, things: [Piece], python: Bool, hint, does: String, names: [Name], lit: Int
   init(_ said: Said = Said(nil)) {
     n = said.n; turn = said.turn; text = said.text; at = said.at; things = said["things"].all.map { Piece($0[1], $0[0]) }; python = said.python; hint = said.hint
-    does = said.does; names = said["names"].all.map { Name(name: $0[0], what: $0[1], beside: $0[3], shown: $0[2]) }; lit = said.lit
+    does = said.does; names = said["names"].all.map { Name(on: $0[1], beside: $0[3], shown: $0[2]) }; lit = said.lit
   }
 }
 
@@ -115,12 +118,13 @@ nonisolated struct Part: Sendable {
     case "heard": let n = said.count; sets = { page in DispatchQueue.main.async { page.heard(n) } }
     case "beside": let one = Beside(said); sets = { $0.beside = one }
     case "accounts": let all = all.map(Account.init); sets = { $0.accounts = all }
+    case "frame": let one = said.it as? [String: [String]]; sets = { $0.frame = one ?? [:] }
     case "notices": let all = all.map { [Piece($0)] }; sets = { $0.notices = all }
     case "newer": let one = [Piece](said); sets = { $0.newer = one }
     case "talk": let one = Talk(said); sets = { $0.takes(one) }
     case "row": let one: Node?? = said.stands ? .some(.init(said)) : nil; sets = { $0.rows.puts(one, id) }
     case "card": let one = said.stands ? Card(said) : nil; sets = { $0.takes(one) }
-    case "answered": let one = said.stands ? [Piece(said.who, "bold"), Piece(" answered first: ", "dim"), Piece(said.says)] : []; sets = { $0.answered = one }
+    case "faster": let one = [Piece](said); sets = { $0.answered = one }
     case "view":
       let one = said.stands ? Over(id, said) : nil
       sets = { page in if let at = page.over.firstIndex(where: { $0.id == id }) { page.over.replaceSubrange(at...at, with: one.map { [$0] } ?? []) } else if let one { page.over.append(one) } }
@@ -158,6 +162,8 @@ extension Dictionary where Key == String {
   var head = Head()
   var beside = Beside()
   var accounts: [Account] = []
+  /// What stands where, as the widgets say it. Before they do he can write.
+  var frame = ["page": ["input", "bar"]]
   var notices: [[Piece]] = []
   var newer: [Piece] = []
   var talk = Talk()
@@ -187,12 +193,12 @@ extension Dictionary where Key == String {
   init() { Page.all.add(self) }
   @ObservationIgnored private var anew = false  // a newer furb took the place of the one before it, and tells all anew
   @ObservationIgnored private var late: [Part] = []
-  /// What stood in the talk before a newer furb came, which gets its rows a few at a time: they stay until it has them. And where that one leads first, which is no act of his.
+  /// What stood in the talk before a newer furb came, which gets its rows a few at a time: they stay until it has them. And where that one leads first, by no act of his.
   @ObservationIgnored private var older: (rows: [String], goes: Goes, first: Goes?)?
   @ObservationIgnored private var marked: Card?
   /// How often he changed the draft. It counts before the change, since SwiftUI can draw in the middle of one.
   @ObservationIgnored private(set) var wrote = 0
-  /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back, as an unknown command.
+  /// What he sent, until furb has heard it. What he writes meanwhile waits here, since furb can give it back.
   private(set) var leaves: Draft?
   @ObservationIgnored var gives: ((String) -> Void)?
   var behind = false  // that furb has not heard his last press, and what is done once it has
@@ -203,7 +209,8 @@ extension Dictionary where Key == String {
   @ObservationIgnored var lit: (() -> Bool?)?  // the same of a line that a view marks
   @ObservationIgnored var takesFind: (() -> Void)?
   var finds: Over? { over.last { $0.finds != nil } }
-  var pane: Over? { over.last { $0.beside } }
+  var pane: Over? { at("beside") }
+  func at(_ place: String) -> Over? { over.last { $0.place == place } }
   /// Gives the keys to a view, or to where he writes, where both stand beside each other.
   @ObservationIgnored var held: String?
   var drops = false
@@ -242,7 +249,7 @@ extension Dictionary where Key == String {
     if n != pressed { return }
     behind = false
     if let one = leaves { leaves = nil; if one.n < draft.n { drafts() } }
-    if !over.contains(where: { $0.list || $0.writes }) { lets() }
+    if !over.contains(where: { $0.list || $0.writes || $0.finds != nil && takesFind == nil }) { lets() }
     settled?()
   }
   func writes(_ text: String, _ at: Int, _ turn: Int? = nil) { wrote += 1; draft.turn = turn ?? draft.turn; draft.text = text; draft.at = at; draft.n = wrote; if leaves == nil { drafts() } }

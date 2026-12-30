@@ -327,12 +327,13 @@ def _(below, wide):
 def _(below):
   aside.none = False
   if (inner := breadth() - 4) < 0: return None
-  those, context, accounts_, work_ = others(filter(awake, stands.values())), show("filling", inner), show("accounts", inner), show("work", inner)
-  aside.none = is_first() and not (those or context or work_ or any(a.get("limits") for a in me.accounts))
-  left_ = lambda *those: me.height - sum(tall(x, inner) for x in those if x)
-  if left_(context, accounts_, work_) < 9: work_ = None  # an open context needs the height
-  if left_(context, accounts_) < 9: accounts_ = None
-  return column(show("sessions", inner, left_(context, accounts_, work_) - 3) if those else None, work_, column(grow=True), accounts_, context, w=inner + 4, **INSET, on="tell side") if breadth() else None
+  those, frame, made = others(filter(awake, stands.values())), show("frame"), {"work": show("work", inner), "accounts": show("accounts", inner), "context": show("filling", inner)}
+  aside.none = is_first() and not (those or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
+  left_ = lambda: me.height - sum(tall(x, inner) for x in made.values() if x)
+  for name in frame["goes"]:
+    if left_() < 9: made.pop(name, None)  # an open context needs the height
+  made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True)}
+  return column(*[made.get(name) or None for name in frame["beside"]], w=inner + 4, **INSET, on="tell side") if breadth() else None
 class Beside(Sheet):
   """The same column over the page."""
   over, about = True, "Sessions"

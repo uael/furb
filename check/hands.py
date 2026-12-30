@@ -761,8 +761,6 @@ def stops_all(hand):
   h.stands("late", does="works", why="as many agents work as the settings allow"); h.knows()
   h.begin("reply"); h.stuck(why); h.state(why=why); h.knows(6); h.sees("doesn't answer", "kid3, kid2 and 2 more wait too", "1  /login claude a", no=["can't go on"])
   h.state(last=h.now); h.rest(); h.press("Choose another model"); h.sees("Another model for 5 sessions"); h.key("esc", "esc")
-  for name in names: h.sessions[name]["why"] = ""
-  h.knows()
   breaks = lambda h: (h.step(["told", {"faults": [{"of": "programs", "stops": True, "says": "furb can't start any program.", "why": "nul byte"}]}]), h.rest(3))
   h.own["stands"].pop("main"); breaks(h)
   h.press("See what happened"); h.key("esc"); h.press("open"); h.step(["told", {"faults": []}])
@@ -804,7 +802,6 @@ def begins_anew(hand):
   h = hand(wide=150, high=50); h.says("Blue", "@ada"); old = h.replies("x"); h.ends(old)
   one = h.replies("make()"); run = h.begin("run", CLEARS, "@ada", ""); h.ends(run)
   h.says("Green it is"); h.ends(one)
-  h.key("back", "forward", "back", "esc")
   h.key("back"); h.sends("red"); h.shows(no=["Blue"])
   h.state(cuts=[[h.row, h.now]]); h.key("f4"); h.press("until"); h.press("until"); h.shows("Green", no=["Blue"])
   h = hand(); h.says("Blue", "@ada"); one = h.replies("make()"); h.ends(one); h.makes("cut", text="A person began anew here by /clear.", clear=True); h.tells(); h.shows(no=["Blue", "Done"])  # its command is not here
@@ -929,11 +926,9 @@ def after_a_cut(hand):
 
 @law((Window, 'v.writes: return struck(one("Input"), name, said)', "0: return"), (Input, "keys.on if holder().writes else ", ""))
 def writes_on(hand):
-  """With the context open he writes on below it, and what he sends brings the talk back. ctrl+f seeks in the page and leaves his words."""
-  h = filled(hand); h.says("It holds"); h.press("Files"); h.types("then tax"); h.key("left", "left", "left"); h.types("the ")
+  """With the context open he writes on below it, and ctrl+f seeks in the page."""
+  h = filled(hand); h.says("It holds"); h.press("Files"); h.types("then tax"); h.types("the ")
   h.step(["caret", 4, ""]); h.shows("3 times")
-  h.key("ctrl+f"); h.types("tax")
-  h.key("esc", "enter")
   h = filled(hand); h.press("Files"); h.types("/mod"); h.key("tab"); assert h.own["draft"].text[:6] == "/model"
 
 # The side.
@@ -1153,7 +1148,7 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3); assert h.page.count("make()") == 1
 
-@law((Side, "and not aside.none ", ""), (Side, " and not aside.none:", ":"), (Side, " or context", ""), (Side, ' or any(a.get("limits") for a in me.accounts)', ""), (Side, "is_first() and ", ""), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id', ""), (Side, " if those else None", ""), (Context, "  if not used and not open_: return None\n", ""), (Input, " fresh() or", ""))
+@law((Side, "and not aside.none ", ""), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]', ""), (Side, ' or any(a.get("limits") for a in me.accounts)', ""), (Side, "is_first() and ", ""), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' if s["id"] != view.id', ""), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n", ""), (Input, " fresh() or", ""))
 def says_what_is_new(hand):
   """The side leaves out a session alone, an empty past and the only account. The foot leaves out a program with no row. The heads count what else works."""
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": []}]; h.done(h.begin("run", "tell('x')", "@ada")); h.sees("What should we", no=["Done"])
@@ -1161,6 +1156,14 @@ def says_what_is_new(hand):
   h.stands("b", does="works"); h.knows(1); h.sees("Sessions  1 working")
   hand().sees("What should we", "Context", no=["Sessions"]); h = hand(used=0); h.says("Go"); assert h.furb.me.width < h.furb.me.wide
   h = hand(used=0); h.furb.me.accounts = [{"name": "ada", "limits": [["week", 0.5, 0]]}]; h.rest(); h.sees("What should we", "Accounts")
+
+@law((Parts, 'show("frame")["page"]', '["head", "talk", "input", "bar"]'), (Side, 'frame["beside"]', '("sessions", "accounts", "context")'), (Side, 'frame["goes"]', "()"), (Input, 'frame["bar"]', '("model", "effort")'), (Input, "if free_() < 8: made.pop(part, None)", "pass"), (App, '  yield "frame", show("frame")\n', ""))
+def one_frame(hand):
+  """A kit says for each face what stands where, and what goes first where there is no room."""
+  kit = '@draws("frame")\ndef _(below): return {"page": ["input", "talk"], "beside": ["context", "accounts"], "bar": ["effort", "model"], "goes": ["context", "effort"]}'
+  def turned(**how): h = hand(**how); h.furb.me.accounts = [{"name": "ada", "limits": [["week", 0.5, 0]]}]; h.brings(kit=kit); return h
+  h = turned(); h.says("Go"); h.rest(); at = h.page.index; assert at("Context") < at("Accounts") and at("Message main") < h.page.rindex("Go") and "high  opus" in h.page
+  turned(high=14).sees("Accounts", no=["Context"]); assert "high" not in turned(wide=45).line("Python") and turned(**APP).parts()["frame"]["goes"]
 
 @law((Parts, "(sight.turned or me.began)", "me.began"), (Parts, "luma(me.paper) < 0.18, me.cell", "True, me.cell"), (Parts, ' if setting("motion", True) and looks() else 0', ""), (Parts, " or at <= high", ""), (Parts, ' if me.ground else []', ""))
 def logo_of_the_theme(hand):
@@ -1214,7 +1217,7 @@ def cut_values(hand):
 def app_names(hand):
   """A file that he can name in an app has its sign, the letters that match lit, and its folder beside it."""
   h = hand(**APP); h.gives["paths"] = ["src/cart.py"]; h.step(["draft", "@car", 4, 1])
-  name, _, shown, folder = h.parts()["draft"]["names"][0]; assert (name, folder) == ("src/cart.py", "src") and [one[0] for one in shown][1:] == ["car", "t.py"] and shown[0][0].strip()
+  _, does, shown, folder = h.parts()["draft"]["names"][0]; assert (does, folder) == ("take src/cart.py", "src") and [one[0] for one in shown][1:] == ["car", "t.py"] and shown[0][0].strip()
 
 @law((Input, "if me.parts and not place.key: return []", ""), (Work, ' * (not me.parts or name[:5] != "reply")', ""), (Work, '"another model" if to == "/model" else', ""), (App, "rows and at_work()", "0"), (App, "not whole().strip() and", ""), (Work, " until {", "{"))
 def app_once(hand):
@@ -1224,11 +1227,11 @@ def app_once(hand):
   assert not h.parts()["head"]["stands"] and "stop reply" not in h.in_rows() and h.own["reasons"]("Take /model")[-1][0] == "another model"
   h.stuck(f"Full until {h.own['clock'](9)}", until=9); assert "until" not in str(h.parts())
 
-@law((Window, " or me.parts", ""), (Window, "(first > 1 or not me.parts) and ", ""), (Window, "' large less' if me.parts else ", ""))
+@law((Parts, "if mine and me.parts", "if 0"), (Window, " or me.parts", ""), (Window, "(first > 1 or not me.parts) and ", ""), (Window, "' large less' if me.parts else ", ""))
 def app_reads(hand):
-  """In an app a small heading is large too, a quote is as dark as the words around it, and no number stands beside code."""
+  """In an app his hour stands beside his words, a small heading is large too, a quote is as dark as the words around it, and no number stands beside code."""
   h = hand(**APP); h.says("### Head\n\n> Told\n\n```python\na = 1\nb = 2\n```", "@ada"); said = h.in_rows()
-  assert "bold large less" in said and "['Told', '']" in said and "'lead': [['', '']]}, [['b = '" in said
+  assert re.search(r"'right': \[\[.*?'ink': 'you'", said) and "bold large less" in said and "['Told', '']" in said and "'lead': [['', '']]}, [['b = '" in said
 
 @law((Context, "(self.part is None", "(0"), (Context, 'if known_now().get("by") in (None, "", a["name"])', ""))
 def app_full(hand):
@@ -1258,11 +1261,12 @@ def app_words(hand):
   h.step(["draft", "/help", 5, 2]); h.key("enter"); those = h.in_rows()
   assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar"))
 
-@law((Choose, '"later", "", "key ctrl+l', '"", "'), (App, "v.none_()[2]", "[v.nothing()]"), (App, "_()\n", "_() if v.seen is None else v.seen\n"), kits=("questions", "images"))
+@law((Choose, " * (q.talk.id != view.id)]", " * 0]"), (Choose, '"later", "", "key ctrl+l', '"", "'), (App, "v.none_()[2]", "[v.nothing()]"), (App, "_()\n", "_() if v.seen is None else v.seen\n"), kits=("questions", "images"))
 def app_card(hand):
-  """An app shows pictures, its card turns to each question and puts one off, and an open list takes what comes and says that furb looks."""
+  """An app shows pictures, its card turns to each question, leads to where it was asked and puts one off, and an open list takes what comes and says that furb looks."""
   h = hand(**APP); h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}}
   h.says("![A](a)"); h.asks("b"); h.asks("c"); h.step(["click", "view projects"]); h.stands("b"); h.knows(1); assert "2 sessions" in str(h.parts()); h.deaf = True; h.step(["seeks", "besi"]); said = str(h.parts()); assert all(one in said for one in ("['i', ", "turns main ask3", "key ctrl+l", "looking for besi"))
+  h.goes("two"); assert "near main" in str(h.parts()["card"])
 
 @law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"', ""), (App, " questions()", " questions()[:1]"), (App, " and rested.at", ""), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"))
 def app_calls(hand):

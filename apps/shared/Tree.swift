@@ -219,7 +219,7 @@ struct Sections: View {
       }.task(id: over.goes) { await goes(to) }
     }.environment(\.wraps, true).environment(\.inside, over)
   }
-  /// To the section where furb brings him, and in it to the line that is marked. How tall all before it is shows only as it is drawn.
+  /// To the section where furb brings him, and in it to the marked line. How tall all before it is shows only as it is drawn.
   private func goes(_ to: ScrollViewProxy) async {
     let key = over.goes.key; guard over.goes.n > 0 else { return }
     for n in 0..<12 {

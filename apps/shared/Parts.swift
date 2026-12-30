@@ -107,11 +107,9 @@ nonisolated indirect enum Node: Hashable, Sendable {
       if all.isEmpty { return nil }
       self = all.count == 1 ? all[0] : .row(all)
     case "b":
-      guard var inner = Node(said[2]) else { return nil }
+      guard let inner = Node(said[2]) else { return nil }
       if case .code(let lines) = inner, how.ink.isEmpty, how.on.isEmpty { self = .fence(lines); return }
       if how.edge == "none" || how.edge.isEmpty, how.fill.isEmpty, how.title.blank, how.foot.blank { self = inner; return }
-      var how = how
-      if how.ink == "you" { how.right = inner.hour() }
       self = .plate(how, inner)
     case "table": self = .cells(said[2].all.map { $0.all.map { [Piece]($0) } })
     case "e": self = .field(said[1].hint, said[2])
@@ -128,21 +126,6 @@ nonisolated indirect enum Node: Hashable, Sendable {
       case (.code(let some)?, .code(let more)) where some.count < 300: all[all.count - 1] = .code(some + more)
       default: all.append(one)
       }
-    }
-  }
-  mutating func hour() -> [Piece] {
-    switch self {
-    case .line(var line):
-      let hour = line.how.right; line.how.right = []
-      self = line.how.on.isEmpty ? .words([line]) : .line(line)
-      return hour
-    case .code(var lines): let hour = lines[0].how.right; lines[0].how.right = []; self = .code(lines); return hour
-    case .column(var all):
-      let hour = all[0].hour()
-      if case .words(let one) = all[0], one[0].pieces.blank { all.removeFirst() }
-      self = Node.column(all) ?? self
-      return hour
-    default: return []
     }
   }
 }

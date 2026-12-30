@@ -337,7 +337,7 @@ impl Face for Term {
       Act::Copy(said) => self.write(&format!("\x1b]52;c;{}\x07", plain(&said))),
       Act::Title(said) => self.write(&format!("\x1b]2;{}\x07", plain(&said))),
       Act::Opens(session) => { let said = self.back.as_mut().map_or_default(|back| back.opens(session)); self.write(&said) }
-      // A terminal that reports has his question by the window's status already. The second bell reaches him where the terminal knows no notice.
+      // A terminal that reports has his question by the window's status already. The second bell reaches him where it knows no notice.
       Act::Notify(said) => if self.reports { Ok(()) } else { self.write(&format!("\x1b]9;{}\x07\x07", plain(&said))) },
       Act::Status(state, said) => self.write(&format!("\x1b]7501;app=furb:state={}{}:msg={}\x07", plain(&state), if state == "blocked" { ":kind=question" } else { "" }, plain(&said))),
       Act::Leaves(said) => { self.leaves = said.chars().filter(|sign| *sign == '\n' || !sign.is_control()).collect(); Ok(()) }
@@ -544,7 +544,7 @@ fn moused(words: &str, last: u8) -> Input<'static> {
   Input { what, text: "", at: (x.saturating_sub(1), y.saturating_sub(1)) }
 }
 
-/// What the terminal answers of itself, up to its end mark: its paper, that it knows the status of a program, and its name, which says whether it draws images.
+/// What the terminal answers of itself, up to its end mark: its paper, that it knows a status, and its name, which says if it draws images.
 fn told<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
   let bell = bytes.iter().position(|byte| *byte == 7).map(|at| (at, at + 1));
   let mark = bytes.windows(2).skip(1).position(|two| two == b"\x1b\\").map(|at| (at + 1, at + 3));
@@ -638,7 +638,7 @@ mod tests {
     }
   }
 
-  /// Alt with ] on a terminal that sends an escape for it, or a byte that is no UTF-8 before enter, left the keyboard dead until the window was killed.
+  /// Alt with ] where a terminal sends an escape for it, or a byte that is no UTF-8 before enter, left the keyboard dead until a kill.
   #[test]
   fn what_never_gets_its_end_holds_no_key_for_long() {
     let mut rest = Rest::default();

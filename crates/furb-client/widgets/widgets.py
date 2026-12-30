@@ -94,8 +94,14 @@ def screen(below):
   sight.over = column("", told_) if told_ and not middle_ else None
   if middle_ and told_ and tall(paged(both_ := column(told_, "", middle_)), me.width) < me.height - len(air): middle_, told_ = both_, None  # above the list, where it hides none of its rows
   told_ = paged(told_, lift=True) if told_ else None
-  return column(far(paged(show("top"))), far(paged(asked_above())) or "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items()], None if middle_ else paged(show("list"), lift=True),
-    far(paged(show("input"))), paged(middle_, lift=True), *air, told_ if middle_ else None, *floats, paged(show("foot")))
+  drawn = lambda card: [far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
+  made = {"head": [far(paged(show("top"))), far(paged(asked_above())) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else told_], "views": drawn(False), "card": drawn(True),
+    "input": [None if middle_ else paged(show("list"), lift=True), far(paged(show("input"))), paged(middle_, lift=True)], "bar": [*air, told_ if middle_ else None, *floats, paged(show("foot"))]}
+  return column(*[node for part in show("frame")["page"] for node in made.get(part, ())])
+@draws("frame")
+def _(below):
+  """What stands from head to foot, beside the talk and under the input, "" where the free room is, and what goes first."""
+  return {"page": ["head", "talk", "notices", "views", "card", "input", "bar"], "beside": ["sessions", "work", "", "accounts", "context"], "bar": ["model", "effort", "python", "", "stands", "used"], "goes": ["work", "accounts", "stands", "used", "effort"]}
 
 
 def is_first():
@@ -136,7 +142,7 @@ def opening(over_, told_, floats):
     high = tall(asks_, me.width) + 3 + mark
     at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 12), free - 10)  # 8 rows are for what the start brings
     if not over_: at = sight.first = min(sight.first or at, free - 10) if whole().strip() else max(high + 1, at)
-    begun_ = bool(whole().strip() or list_ or at <= high)  # his first letter, or a view that needs the room, ends the greeting. The input stays
+    begun_ = bool(whole().strip() or list_ or at <= high)  # his first letter, or a view that needs room, ends the greeting. The input stays
     page_ = column(*[] if begun_ else said_, *over_, show("input"), list_, *airy, show("foot"), *told_, *[] if begun_ or over_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
@@ -471,13 +477,14 @@ def talk(below, s):
   to = [(" to everyone" if s.to == "@people" else f" to {s.to}", "dim")] if s.to not in ("", me.who) else []
   about = [(f" about {short(s.about, 40)}", "dim")] if s.about else []
   if s.who[:1] == "@":
-    said, things = parted_in(said_)
+    (said, things), edge = parted_in(said_), edged("you" if mine else "dim")
+    if mine and me.parts: edge["right"], right = pieces(right), None  # beside his words
     said, more_ = beyond(said, s.key)
     head = [("you" if mine else s.who, "bold you" if mine else "bold"), *to, *about] if to or about or not mine else None
     beside_ = None if head else right
     if s.plain and said[:1] != "/": body = column(*[text(*(row_ or [""]), role="code", right=None if n else beside_) for n, row_ in enumerate(by_line(python(said)))])
     else: body = text((said, "bold"), right=beside_) if s.plain else text(*inline(said), right=beside_) if "\n" not in said and "[" not in said else markdown(said) if head else hour_beside(said, right)
-    return column("", plate(column(text(*head, right=right, cut=True) if head else None, dressed(body, things, s.key), more_), "fill", **edged("you" if mine else "dim")))
+    return column("", plate(column(head and text(*head, right=right, cut=True), dressed(body, things, s.key), more_), "fill", **edge))
   if not own or s.to and s.to[:1] != "@":  # what agents say to each other is one row, and a press opens it
     open_ = folds.get(f"more {s.key}")
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]

@@ -137,7 +137,7 @@ struct Menus: Commands {
     CommandGroup(replacing: .newItem) { order("New Session", "/new", "n"); Button("New Window") { opens(value: Stood(session: Page.front?.head.id ?? "")) }.keyboardShortcut("n", modifiers: [.command, .option]) }
     CommandGroup(replacing: .appSettings) { order("Settings…", "/config", ",") }
     CommandGroup(after: .textEditing) {
-      does("Find…", "f") { if let again = $0.takesFind { again() } else { $0.says("key", "ctrl+f") } }
+      does("Find…", "f") { if let again = $0.takesFind { again() } else { $0.says("key", "ctrl+f"); $0.waits() } }
       does("Find Older", "g") { $0.seeks(older: true) }; does("Find Newer", "g", [.command, .shift]) { $0.seeks(older: false) }
     }
     SidebarCommands()

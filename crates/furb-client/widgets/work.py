@@ -484,7 +484,7 @@ press("pause", tip="click to pause it", acts=True)(lambda names: run(for_each("p
 press("resume", tip="click to resume it", acts=True)(lambda names: run(for_each("resume", filter(is_held, names.split()))))
 
 def lines_of(a, those, runs_, bad, whole, writes_=""):
-  """A program by its lines: at the right what came of each call, below it what he opened or what runs. writes_: what is here of one in writing."""
+  """A program by its lines: at the right what came of each call, below it what he opened or runs. writes_: the part that is written."""
   code_ = writes_ or whole_code(a)
   rows, made_, skips = by_line(code.__wrapped__(writes_[:20000], "py") if writes_ else python(code_ if whole else OPTIONS.sub("", code_))), [], wasted(a)
   at = collections.defaultdict(list)
@@ -507,7 +507,7 @@ def lines_of(a, those, runs_, bad, whole, writes_=""):
     if n > before + 1 and not whole and any(rows[before:n - 1]): gap(n - before - 1)
     if n - 1 in words_: gap(n - before - 1, "words")
     before, some = n, at[n]
-    each = ((busy := [b for b in going(some) if b.lasted >= 0.3 or again(0.3)]) or some or [None])[-1]  # what is over in a moment lights nothing
+    each = ((busy := [b for b in going(some) if b.lasted >= 0.3 or again(0.3)]) or some or [None])[-1]  # what ends at once lights nothing
     name = f"{a.key}|{n}"
     opened = folds.get(name, alone(a))
     sign = going_of(busy) if busy else ("✗", "bad") if bad and bad[0] == n or any(map(wrong, some)) else (f"{n:>3}"[-3:], "faint")
@@ -682,12 +682,12 @@ def commanded(below, a):
   body = [text((line, "bold" if line[:1] == "/" else "dim"))] if line[:1] == "/" or a.did else [text(*(row_ or [""]), role="code") for row_ in by_line(python(line))]
   busy = [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and helper(b)[:1] == "@")]  # his answer stays there
   right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, busy)] if a.lasted >= 0.3 else again(0.3) or None
-  head = text((a.who or a.talk.name, "bold"), right=right, cut=True) if not mine else None
-  if not head: body[0][1]["right"] = pieces(right or [])
+  head, edge = text((a.who or a.talk.name, "bold"), right=right, cut=True) if not mine else None, edged("you" if mine else "dim")
+  if not head: (edge if me.parts else body[0][1])["right"] = pieces(right or [])
   said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z", "", plain(a.printed).strip()) if stopped(a) else plain(a.printed).strip(), a.key)
   if bad: body += ["", trouble(*whys(bad[1]), acts=[("send again", f"orders {line}")] * (line[:1] == "/") + [("edit", f"writes {'/run ' * (line[:1] != '/')}{line}")])] * (mine or not a.did); out_ = None
   else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE) if said else None
-  return column("", plate(column(head, *body), "fill", **edged("you" if mine else "dim")), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
+  return column("", plate(column(head, *body), "fill", **edge), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
 
 # What the second button offers on a thing: its name first, then each act.
 

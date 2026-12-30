@@ -30,7 +30,7 @@ def hidden_lines():
   return (n := under()) - bisect.bisect(heights()[1], n) + 1
 def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: he missed no work that ended above them
 def ahead():
-  """What he has not seen, if it begins 1 below what he sees or -1 above, its rows without the air at its begin, and how many nothing measured."""
+  """What he has not seen, if it begins 1 below what he sees or -1 above, its rows without the air on top, and how many nothing measured."""
   those, below_, (_, tall, unknown) = unseen(), under(), heights()
   new_ = len(unknown) - bisect.bisect_left(unknown, len(tall) - 1 - len(those))  # these count with the next frame
   high = tall[len(those)] - 4 * new_

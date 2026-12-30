@@ -102,13 +102,13 @@ struct Ask: View {
 /// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand.
 @MainActor final class Reads: NSObject {
   private var follows = true
-  /// Where furb brings him, until the page rests there. Then the first line at its upper edge that is still there keeps its place, whatever changes above it, and at another width. No row can lead: one can be taller than the window.
+  /// Where furb brings him, until the page rests there. Then the first line at its upper edge keeps its place, whatever changes above it, and at another width: a row can be taller than the window.
   private var led: Goes?
   private struct Line { weak var paper: Paper?; let at: Int, off: CGFloat }
   private var lines: [Line] = [], own = false, was: CGFloat = 0, sized: [CGSize] = [], rest: Task<Void, Never>?, hears: [NSKeyValueObservation] = []
   private weak var ground: Ground.Plain?
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
-  /// What furb heard last, for how many rows it was asked for older ones, and in each session the end of each row that was the last in his sight, from the top of the page. The page can get lower while he leaves it, and furb leads back to the row that it heard before that.
+  /// What furb heard last, for how many rows it was asked for older ones, and in each session where each row ended that was the last in his sight: the page can get lower while he leaves it, and furb leads back to the row that it heard before that.
   private var said = "", asked = 0, stood: [String: CGFloat] = [:]
   private var newest: [String: [String]] = [:]  // the rows as he read the end, in each session
   private unowned let page: Page
@@ -156,7 +156,7 @@ struct Ask: View {
   @objc private func moved() {
     guard let view, !own, case let y = view.sight.minY, y != was else { return }
     let down = y > was, short = short(view), now = sizes(view)
-    if now[1] != sized.last || now[0] != sized[0] && (short < 1 || y < 1) { return leads() }
+    if now[0] == sized[0] ? now[1] != sized.last : short < 1 || y < 1 { return leads() }
     led = nil; follows = short < (down ? 40 : 1)
     stands(view); rests(8)
   }
@@ -169,7 +169,7 @@ struct Ask: View {
       guard !Task.isCancelled, let view else { return }
       if sizes(view) != sized { return leads() }
       if led != nil, more > 0, !places(view) { return rests(more - 1) }
-      // An end that came up to him, as work that is over leaves the page, is no wish of his to go on with it.
+      // An end that came up to him, as work that is over leaves the page, is no wish of his.
       if short(view) < (led == nil ? 1 - view.sight.minY : 40) { follows = true }
       led = nil
       if lines.isEmpty || lines.contains(where: { $0.paper?.window == nil }) { stands(view) }

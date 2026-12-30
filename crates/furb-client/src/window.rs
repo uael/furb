@@ -145,7 +145,7 @@ fn snapshot(cache: &Path, interpreter: &str, kernel: &str, engine: &str) -> Path
 /// The program of furb to begin now. An install can have taken away the one by which this window began.
 fn program(place: &Place) -> Result<String> { Ok(place.home.goes_on(&place.program)?.to_string_lossy().into_owned()) }
 
-/// When he last touched the page that this process took over, and the programs that ran beside it. A shell in a session can bear the word of another window.
+/// When he last touched the page that this process took over, and the programs beside it. A shell can bear the word of another window.
 fn handed() -> Option<(f64, Vec<Pid>)> {
   let said = env::var(HANDED).ok()?;
   let mut words = said.strip_prefix(&format!("{} ", process::id()))?.split(' ');

@@ -45,19 +45,20 @@ def head_part():
   model, level = model_now()
   yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "away": bool(me.opens or view.id and not view.talk.come), "first": is_first() and not whole().strip() and [show("welcome"), show("offers")]}
   own = known_now().get("by")
-  yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a.get("limits")} for a in me.accounts]
+  yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a["limits"]} for a in me.accounts if a.get("limits")]
+  yield "frame", show("frame")
   yield "heard", app.heard
   yield "newer", show("newer") or []
   yield "notices", [[("" if of_kit(each) else "A setting isn't used: ") + f"{each[2]}. {homed(each[0])}, line {each[1]}", "warn"] for each in ignored()] + [[homed(said), look_] for said, look_, *_ in notices] + [[said, "warn"] for said in (is_off(), halts() * (not stops_here())) if said]
 def beside_part():
-  all_, (used, most) = filling()[1], filled()
-  yield "beside", {"work": show("work", 60), "used": used, "of": most, "says": f"{used / most:.0%} of {size(most)}" if most else "", "kinds": [[name, n, KINDS.get(name, ["dim"])[0], size(n)] for name, n in all_.items()], "cost": costs(60)}
+  (used, most), all_ = filled(), [(name, n, KINDS.get(name, ["dim"])[0]) for name, n in filling()[1].items()]
+  yield "beside", {"work": show("work", 60), "used": used, "of": most, "says": f"{used / most:.0%} of {size(most)}" if most else "", "inks": [[ink, n] for _, n, ink in all_], "rows": column(*[kind_line(name, False, f"kind {name}", (size(n), "dim"), lead=icon("swatch", ink)) for name, n, ink in all_], costs(60))}
 def card_part():
   if q := next(iter(on_card()), None):
     hasty(q)
     yield "card", {"key": q.key, "from": q.talk.id, "who": q.form.get("stops") or name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "ways": [["cancel", "", "key esc"]] if q.takes else show("ways", q), "waits": waited(q)[0].strip(), "asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
       "answers": [{"name": labelled(o), "says": pieces(unmarked(said := str(o.get("said") or ""))), "whole": markdown(said, 0, "dim"), "weighs": str(o.get("weight", "")), "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
-  if a := faster(): yield "answered", {"who": a.who[1:], "says": not a.error and told(a.value)}
+  if a := faster(): yield "faster", [[a.who[1:], "bold"], [" answered first: ", "dim"], ["" if a.error else told(a.value)]]
 def calls_part():
   """All that calls for him, each under its key: told once, it would stay after he answered elsewhere."""
   all_ = [rested.call] * bool(rested.called and rested.at)
@@ -75,26 +76,26 @@ def views_part():
   for v in views():
     if v.name in ("Input", "Question") or not v.stands() and v.name != stands_by.away: continue
     does_ = {k: what for k, what, _ in v.keys() if what}
-    said = {"name": getattr(v, "title", "") or v.name, "room": v.room, "beside": v.beside, "goes": v.led, "writes": bool(v.field), "keys": [[k, does_[k]] for k in (does_ if v.tools is None or v.field else v.tools) if k in does_]}
+    said = {"name": getattr(v, "title", "") or v.name, "place": "beside" if v.beside else "room" if v.room else "above", "goes": v.led, "writes": bool(v.field), "keys": [[k, does_[k]] for k in (does_ if v.tools is None or v.field else v.tools) if k in does_]}
     if getattr(v, "finds", False): said["finds"] = [v.sought, ""]
-    if v.name == "Search": said["finds"] = [sight.seek, sight.none]
-    elif v.name == "Menu": said["those"] = [[what, bool(f)] for what, f in v.those]
+    if v.name == "Search": said["place"], said["finds"] = "", [sight.seek, sight.none]
+    elif v.name == "Menu": said["place"], said["those"] = "menu", [[what, bool(f)] for what, f in v.those]
     elif isinstance(v, Sheet) and type(v).draw is Sheet.draw:
       v.seen = those = v.all_()
       each, f = v.here(), v.field
-      said |= {"sought": v.sought, "hint": v.hint, "empty": letters(v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
+      said |= {"place": "list", "sought": v.sought, "hint": v.hint, "empty": letters(v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
       yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else "", i.app] for i in those]
     elif those := v.sections():
       head_ = v.head()
       said |= {"head": head_[2] if head_ and head_[0] == "t" and type(v).head is not Page.head else [], "sections": [key_ for key_, *_ in those]}
       yield from ((f"section {v.name} {key_}", [top_, nodes(rows)]) for key_, top_, rows in those)
-    else: said["body"] = nodes([v.draw()])
-    yield f"view {v.name}", said
+    else: said["body"] = nodes([v.draw()]); said["place"] *= bool(said["body"])
+    yield f"view {v.name}", said | {"room": v.room, "beside": v.beside}
 def as_name(name, what, *_):
-  """A name with its sign, the letters that match in its last part, and beside it its folder or what it is."""
+  """A name, its press, how it stands here, and its folder or what it is."""
   sort = SORTS.get(what.partition(" ")[0], "")
-  folder_, _, last = name.rstrip("/").rpartition("/") if sort in ("file", "folder") else (what, "", name)
-  return [name, what, pieces([icon(sort) if sort else ("", "")] + [("/", "")] * (word()[0] == "/") + lettered(last, word()[1].rpartition("/")[2], "")), folder_]
+  folder_, _, last = name.rstrip("/").rpartition("/") if sort in ("file", "folder") else (phrase(what), "", name)
+  return [name, f"take {name}" + f" {what}" * (what[:11] == "session of "), pieces([icon(sort) if sort else ("", "")] + [("/", "")] * (word()[0] == "/") + lettered(last, word()[1].rpartition("/")[2], "")), folder_]
 def draft_part():
   q, (does_, to) = asked_here(), aims()
   if draft.text != app.told.get(app.turn): app.turn = max(app.turn + 1, int(me.now * 99)); app.told[app.turn] = draft.text

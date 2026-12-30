@@ -465,7 +465,7 @@ def question(below, q, n):
   if here_ and ready(q): is_past("chooses")
   send_ = text(*[("  Submit  ", "bold mark", "submits")] if ready(q) or gives(q) == "words" and draft.text.strip() else [("  Submit  ", "faint tab", "submits"), (f"  {'write your' if his_own(q) else 'choose an'} answer first", "faint")], lead="  ") if here_ and gives(q) != "message" and (is_many(q) or weighed(q)) else None
   whole_ = column("" if here_ else None, head, show("tabs", q, n), show("asked", q), *["", show("choices", q)] * bool(those), *["", send_] * bool(send_))
-  return plate(whole_, "fill", soft=False, edge="bar", style="bad" if stops_ else "warn", on="tell card") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on="tell card" if those else f"tocard {q.key}"), "")  # the plate of the input goes on from it with an empty row of its own
+  return plate(whole_, "fill", soft=False, edge="bar", style="bad" if stops_ else "warn", on="tell card") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on="tell card" if those else f"tocard {q.key}"), "")  # the input goes on with an empty row of its own
 @draws("asked")
 def asked(below, q):
   if q.form.get("stops"): return column(*[text(*reasons(row_), lead="  ") for row_ in q.text.split("\n")])
@@ -737,18 +737,21 @@ def typed(below):
   else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, here_ if keys.on != "Search" else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
-  """Who gets what he types. Where not all fit, the account goes first, then the name is cut."""
-  (model, level), gap_ = model_now(), 6 if me.width >= 90 else 3
+  """Who gets what he types, and the `bar`. Where not all fit, the account goes first, then what `goes` names, then the name is cut."""
+  frame, (model, level), gap_ = show("frame"), model_now(), 6 if me.width >= 90 else 3
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(efforts())
-  name = to["name"] if to else name
-  behind_ = [*show("model"), *[("  ", ""), (level, "dim", "key f3")] * bool(level)]
-  behind_ += show("place", beside_ways() - gap_ - min(16, len(model.rpartition("/")[2])) - measured(pieces(behind_)))
-  if draft.python: model, behind_ = "", []
-  room_ = beside_ways() - gap_ - measured(pieces(behind_)) - measured(pieces(quiet()))
-  if len(model) + len(name) + 6 > room_: model = model.rpartition("/")[2]
-  left_ = room_ - len(model) - 6  # what the name can have
+  name, made = to["name"] if to else name, {"model": show("model")} | ({"effort": [(level, "dim", "key f3")]} if level else {})
+  laid = lambda: [p for part in frame["bar"] if part in made for p in (("  ", ""), *made[part])][1:]
+  behind_ = show("place", beside_ways() - gap_ - min(16, len(model.rpartition("/")[2])) - measured(pieces(laid())))
+  if draft.python: made, behind_ = {}, []
+  free_ = lambda: beside_ways() - gap_ - measured(pieces([*laid(), *behind_, *quiet()]))
+  for part in frame["goes"]:
+    if free_() < 8: made.pop(part, None)
+  if len(model) + len(name) + 6 > (room_ := free_()): model = model.rpartition("/")[2]
+  left_ = room_ - len(model) * bool(made) - 6  # what the name can have
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or name_here() and left_ >= min(8, len(name)) else []
-  return [(" " * gap_, ""), *who_, *[(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_] * (not draft.python)]
+  if made: made["model"] = [(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *made["model"]]
+  return [(" " * gap_, ""), *who_, *laid(), *behind_]
 def name_here(): return view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
 def beside_ways(): return within() - 27  # the row under the input beside the two ways to write
 @press("others", tip="click to pick somebody else")
@@ -980,7 +983,7 @@ def closes(code_=""):
   for s in works_here() if code_ else (): run(code_, s["id"])
   keys.on = ""
   if view.id: keeps_state()
-  if view.id and view.talk.whole and not view.talk.log and view.talk.state.get("by") == me.who and not draft.text: send("remove")  # nobody said a word in it
+  if view.id and view.talk.whole and not view.talk.log and view.talk.state.get("by") == me.who and not draft.text: send("remove")  # empty
   do("quit", "")
 for each in ("file", "link"): press(each, tip=lambda it: f"{homed(opened(it))}   click to open it")(lambda it: do("open", it))
 press("clip", tip="click to copy it")(copy)

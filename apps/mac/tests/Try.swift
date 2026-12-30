@@ -50,14 +50,14 @@ import UniformTypeIdentifiers
       case "key":
         let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "down": (125, "\u{f701}"), "pageup": (116, "\u{f72c}")]
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = parts.last!.count > 1 ? codes[parts.last!]! : nil
-        if with.contains(.command) { await rests(300) }  // it acts at once, and what he typed before it is still on its way
+        if with.contains(.command) { await rests(300) }  // it acts at once, before what he typed
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
       case "click":
         firsts(place(0), window)
         for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: kind, location: place(0), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
       case "press": Page.front!.presses(rest, in: nil)
       case "wheel":
-        for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY { page.scrollWheel(with: wheel(rest)); await rests(100); if (was - page.contentView.bounds.minY) * those[0] > 0 { break } } }
+        for _ in 0..<99 { if let page = talk(window), case let below = { page.documentView!.frame.maxY - page.documentVisibleRect.maxY }, case let was = below() { page.scrollWheel(with: wheel(rest)); await rests(100); if (below() - was) * those[0] > 0 { break } } }  // a talk that gets shorter moves too
       case "turn":
         // A turn of the wheel over what bears a name last: `turn -300 by hundred`.
         let by = rest.prefix { $0 != " " }; those = corner(told().last { $0.contains("\"" + rest.dropFirst(by.count + 1)) })

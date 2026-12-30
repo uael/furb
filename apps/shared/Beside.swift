@@ -6,10 +6,11 @@ struct Aside: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
-        if let work = page.beside.work { Tree(node: work) }
-        let some = page.accounts.filter { !$0.limits.isEmpty }
-        if !some.isEmpty { Button { page.says("click", "orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(some, id: \.self, content: left) }.contentShape(.rect) }.buttonStyle(.plain) }
-        if page.beside.used > 0 { context }
+        ForEach(page.frame["beside"] ?? [], id: \.self) { part in
+          if part == "work", let work = page.beside.work { Tree(node: work) }
+          if part == "accounts", !page.accounts.isEmpty { Button { page.says("click", "orders /usage") } label: { VStack(alignment: .leading, spacing: 10) { Text("Accounts").fontWeight(.semibold); ForEach(page.accounts, id: \.self, content: left) }.contentShape(.rect) }.buttonStyle(.plain) }
+          if part == "context", page.beside.used > 0 { context }
+        }
       }.environment(\.letters, phone ? letters : Letters(words: 13, code: 11.5)).font(.system(size: phone ? letters.words - 1 : 12)).padding(phone ? 20 : 16).frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -17,9 +18,8 @@ struct Aside: View {
     let beside = page.beside, of = max(beside.of, beside.used)
     return VStack(alignment: .leading, spacing: 8) {
       HStack { Text("Context").fontWeight(.semibold); Spacer(); Text(beside.says).foregroundStyle(.secondary).monospacedDigit() }
-      GeometryReader { room in HStack(spacing: 1) { ForEach(beside.kinds, id: \.name) { Rectangle().fill(Color(look: $0.look)).frame(width: max(1, room.size.width * $0.size / of)) }; Rectangle().fill(Color.primary.opacity(0.08)) } }.frame(height: 8).clipShape(.capsule)
-      ForEach(beside.kinds, id: \.name) { one in Button { page.says("click", "kind \(one.name)") } label: { HStack(spacing: 7) { Circle().fill(Color(look: one.look)).frame(width: 7, height: 7); Text(one.name); Spacer(); Text(one.says).foregroundStyle(.secondary).monospacedDigit() }.contentShape(.rect) }.buttonStyle(.plain).help("Read it") }
-      if let cost = beside.cost { Tree(node: cost) }
+      GeometryReader { room in HStack(spacing: 1) { each(beside.kinds) { Rectangle().fill(Color(look: $1.look)).frame(width: max(1, room.size.width * $1.size / of)) }; Rectangle().fill(Color.primary.opacity(0.08)) } }.frame(height: 8).clipShape(.capsule)
+      if let rows = beside.rows { Tree(node: rows).environment(\.plated, true) }
       Button("Read all of it") { page.says("click", "orders /context") }.controlSize(.small)
     }
   }

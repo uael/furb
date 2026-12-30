@@ -137,7 +137,7 @@ def _(below, q, n):
   while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one in sight has its place
   return column(text(*sum(tabs, []), cut=True), "")
 @draws("ways")
-def _(below, q): return [("later", "", "key ctrl+l")]  # an app has no foot
+def _(below, q): return [("later", "", "key ctrl+l"), *[*[("answer with your words", "", "key tab")] * (takes_words(q) and bool(state("draft").text)), ("go there", "", f"near {q.talk.id}")] * (q.talk.id != view.id)]  # an app has no foot
 def turns(to):
   choice.up, card.anew, state("came")[to] = to, "", [0, False]  # what he does next is meant for it
 press("turns", tip="click to see this question")(turns)

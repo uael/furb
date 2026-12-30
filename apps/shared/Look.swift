@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension Ink {
-  convenience init(_ rgb: UInt32) { self.init(red: CGFloat(rgb >> 16 & 255) / 255, green: CGFloat(rgb >> 8 & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1) }
+  nonisolated convenience init(_ rgb: UInt32) { self.init(red: CGFloat(rgb >> 16 & 255) / 255, green: CGFloat(rgb >> 8 & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1) }
   static let faint = Ink(0x8E8E93)
   nonisolated static let chip = each(0, 0xFFFFFF, 0.06)
   static let accent = each(0x6D3FDC, 0xA78BFA), filled = each(0x6D3FDC, 0x7C5CE0), good = each(0x1F8A4C, 0x5CCB86), bad = each(0xC4362F, 0xFF7B72), warn = each(0x9A6500, 0xF2C14E)
@@ -116,7 +116,7 @@ extension URL {
 
 nonisolated let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark.circle", "stopped": "stop.circle", "stuck": "exclamationmark.triangle.fill", "done": "checkmark.circle", "asks": "questionmark.circle.fill", "paused": "pause.circle",
   "unread": "circle.fill", "pinned": "pin.fill", "new": "sparkle", "notice": "exclamationmark.circle", "ticked": "checkmark.square.fill", "unticked": "square", "todo": "square", "picked": "largecircle.fill.circle", "unpicked": "circle", "rises": "arrow.up", "falls": "arrow.down",
-  "back": "chevron.left", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "swaps": "arrow.left.arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "square.fill", "file": "doc", "folder": "folder", "agent": "cpu", "person": "person", "star": "star", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
+  "back": "chevron.left", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "swaps": "arrow.left.arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "circlebadge.fill", "file": "doc", "folder": "folder", "agent": "cpu", "person": "person", "star": "star", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
 struct Sign: View {
   let piece: Piece
   var body: some View {
