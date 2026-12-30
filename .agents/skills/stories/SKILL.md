@@ -57,6 +57,8 @@ Say no by leaving it in later, with its reason. Take a new feature when it makes
 
 How it looks and feels stands in the first rank of each plan, beside what works. When he will judge a thing by eye, its first step is a picture for him, before any code of it, and one of the terminal, or that moves, is the real window in a pane of his. Nothing is built on it before his own yes to that picture: `weigh` is none, and neither is the first place among rivals, which can all be poor.
 
+A card that would give him something later, more rarely or not at all names that loss in `his=`, so it never answers itself.
+
 ## Who has it
 
 - Each owner has an item of now and one of next. One whose steps only count days is neither: the hours after a change say already whether it helped, so he goes on with the next cause. You give it by its name alone, and he reads it on the list, since each second telling drifts away from what was said. While the person still speaks you derive and give nothing yet: his next words often move it to another.
