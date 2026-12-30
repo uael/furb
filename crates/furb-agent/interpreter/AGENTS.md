@@ -15,9 +15,7 @@ Durability comes first: a program that waits goes on after a KILL, and a resume 
 The price is speed, 3.5 to 4 times what a native Python takes for text, JSON and regular expressions, and no compiled package such as numpy. The saved memory is mapped and not read,
 so one of 100 agents at rest takes 0.07 MB, and the story `never-lost.opens` holds what a large session may take. Weigh it again when many agents must run where no file can be mapped.
 A sandbox loads only in the interpreter that made it, so a session names its interpreter by digest and keeps it until its past is cut. Where that one is gone it moves by a
-replay from its first event, when each call comes out equal. A past that was lived before `turn` stood in `kernel.py` also needs the very first memory with which
-the agent began: a set gave its calls by where they lie in the memory, so `for t in done` behind `asyncio.wait` gave other calls at row 25,083 of a real past. What can be
-awaited has its turn as its hash since then, in each memory the same. A function, a class or an object of a program still goes by its place, so a loop over a set
+replay from its first event, when each call comes out equal. What can be awaited has its turn as its hash, in each memory the same. A function, a class or an object of a program still goes by its place, so a loop over a set
 of these begins other calls in a memory made anew. The call `reply` holds the turns, and in them each traceback and repr in the words of
 Python. So before the interpreter moves, play real sessions that met errors on the new one: a fault that it words otherwise stops them.
 CPython 3.15 keeps WASI 0.1 for its whole life, and its main branch targets WASI 0.3 ([PEP 816](https://peps.python.org/pep-0816/)), so a Python after
@@ -34,4 +32,4 @@ same events give the same agent.
 - A sandbox holds 1 GB at most, and an emoji anywhere in a text makes each letter of it 4 bytes, an arrow or a sign such as ⌃ 2: 146 MB of logs of agents stood there as 556 MB, and a read needs its text some three times over for a moment. A full one raises `MemoryError`, mostly in `json.loads` of `step`, or ends with the trap `unreachable` once Python cannot raise: `Stopped::Cut` holds both, and the agent is told to do more in a command.
 - Python packs small objects by an allocator of its own, which its build for WASI leaves out: with `--with-pymalloc` a living agent writes 7 to 12 MB of pages in place of 9 to 16 (92; objects of the snapshot that count no references 70: an eighth less for 150 tokens of C).
 - A large file that is read with `fs::read` stays with the process on macOS after it is freed, as `MALLOC_LARGE (empty)`: 44 MB for each daemon. Map it.
-- Of the 12 MB that a young agent has for itself after its start 1.4 MB differ from the snapshot in pieces of 64 bytes, 6.6 MB in pieces of 4 KB and 11.1 in pages of 16 KB: the rest is counts of references, spread over all pages. So an agent is small, and only its pages are large. When one that rests has to take less than a replay costs, keep these pieces with the name of the snapshot, and no copy of the memory.
+- Of the 12 MB that a young agent has for itself 1.4 MB differ from the snapshot in pieces of 64 bytes: the rest is counts of references, spread over all pages. When one that rests has to take less than a replay costs, keep these pieces with the name of the snapshot.

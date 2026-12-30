@@ -32,7 +32,6 @@ What holds for each provider of models stands in the skill `design-providers`, w
 
 ## ChatGPT
 
-- This server refuses a mark for the cache, `prompt_cache_breakpoint`, so a fork may write its beginning again there: nobody measured it.
 - The source of truth for each address, header and field is the program codex, which is open: https://github.com/openai/codex, `codex-rs/backend-client` for limits and resets and `codex-rs/protocol/src/models.rs` for the parts of a message.
 - `tends` in `chatgpt.py` asks for the free resets once an hour, after a reply said `done`: `available` is the `status` of one that he can still use, and only the count stands in `/wham/usage`. `.../consume` uses one up: furb never asks that, since the person presses each reset himself.
 - **A reply is asked as the call of one custom tool, with the past as calls and their outputs** (92): 1 of 16 first turns of gpt-6-luna had no program that parses, and 7 of 16 as text (0), where 15 of 16 stayed empty after an empty reply. It costs 114 tokens more in each ask.
@@ -42,7 +41,6 @@ What holds for each provider of models stands in the skill `design-providers`, w
 - **All agents with the same instructions share one `session-id` and one `prompt_cache_key`** (90), since the server looks for its cache by both: a fresh agent then read 13,056 of the 13,523 tokens that it shared with one before it, and 0 with a key or a session of its own, 3 times of 3. One that went over to its own after the first ask (0) read nothing of its own past.
 - **The system text goes as the first message, of the role `developer`** (95), as the program codex sends it. In the field `instructions` (0) gpt-6.3-astra kept it out of its cache: 7,530 of 10,637 tokens were new at each ask, and as a message 53 of 11,213. So look at the reads of each new model at its second ask: what a sister of it keeps says nothing.
 - **What a reply would cost comes from models.dev**, once a day (`looks`), by the list of OpenAI (86), since the server names no price and `usage` says 0 for `cache_write_tokens`, so what is new has the price of input. A model that the list lacks has no price, and is never told as free.
-- **What it thinks** comes as short titles, all at once when a thought ends, whatever `summary` says.
 - **ChatGPT answers by two ways side by side** (85): `/login codex` by the sign-in of the program codex, and `/login chatgpt` by [the one for open tools](https://developers.openai.com/siwc/token-sharing-open-source), where furb bears its own name. In place of the first (40) it takes away what a person has: it tells no share, no end of a limit and no free reset.
 - **What [its terms](https://openai.com/policies/sign-in-with-chatgpt-terms) want is held by code**: his yes before work without him, one account, and no answer to another person. That ends as `refused` (90) and not as `person` (0), which holds the account in every session.
 - **One registration serves each sign-in there** (86), in `host.json`, since the limit that he gives furb at ChatGPT hangs on it. It is dropped before a sign-in and kept once that ended well: when its page alone refuses it, furb hears no word.
