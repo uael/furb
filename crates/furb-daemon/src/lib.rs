@@ -9,7 +9,7 @@
 
 use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, caught}, site::{FULL, Info, Site}};
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
-use furb_protocol::{Hello, Line, Place, Told, What};
+use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
 use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
@@ -92,7 +92,8 @@ pub fn serve(place: Place) -> Result<()> {
     }
   }, |_| ());
   let cores = thread::available_parallelism().map_or(4, usize::from);
-  let shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), spares: Pool::new("spare", 1, 0), stops: Pool::new("stop", 1, 0), starts: Pool::new("start", 1, 0), logins: Arc::default() };
+  let one = |name| Pool::new(name, 1, 0);
+  let shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), stops: one("stop"), starts: one("start"), logins: Arc::default() };
   let mut mouths = BTreeMap::<u64, Mouth>::new();
   loop {
     for act in core.acts() {
@@ -173,6 +174,8 @@ struct Shell {
   reads: Pool,
   /// What waits for a program of a kit.
   asks: Pool,
+  /// Settings: no change takes another one away.
+  sets: Pool,
   spares: Pool,
   /// Stops and pauses, in their order. They wait for the disk, and for a reply that begins anew.
   stops: Pool,
@@ -199,17 +202,25 @@ impl Shell {
     pool.does(&id, first, move || if site.away([&folder]).is_empty() { work() } else { aside("away", work, |_| ()) });
   }
 
+  fn looks(&self, what: &What) -> &Pool {
+    match what {
+      What::Set { .. } | What::Settings => &self.sets,
+      What::Models | What::Look { .. } => &self.asks,
+      _ => &self.reads,
+    }
+  }
+
   fn does(&self, act: Act) -> Result<()> {
     let (site, says) = (Arc::clone(&self.site), self.says.clone());
     // With no loop left nobody hears it, and the next daemon asks the log.
     let say = move |happened| drop(says.send(happened));
     match act {
       act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers(_)) => {
-        let pool = if matches!(&act, Act::Offers(_) | Act::Look { line: Line { what: What::Models | What::Look { .. }, .. }, .. }) { &self.asks } else { &self.reads };
-        let (info, first) = match &act {
-          Act::Look { of, .. } => (of.info.clone(), of.first),
-          Act::Settings(info) => (info.clone(), false),
-          _ => Default::default(),
+        let (pool, info, first) = match &act {
+          Act::Look { of, line, .. } => (self.looks(&line.what), of.info.clone(), of.first),
+          Act::Settings(info) => (&self.reads, info.clone(), false),
+          Act::Offers(_) => (&self.asks, Info::default(), false),
+          _ => (&self.reads, Info::default(), false),
         };
         self.there(pool, info, first, move || looks(&site, act, &say));
       }
@@ -218,11 +229,10 @@ impl Shell {
         self.asks.hurries(&id);
       }
       Act::Step { info, stand, body, came, first } => {
-        let id = info.id.clone();
         self.there(&self.steps, info.clone(), first, move || {
           let again = |part| say(Happened::Opens { id: info.id.clone(), part });
           let (body, stepped) = work::step(work::On { site: &site, info: &info, now: now(), again: &again }, body.map(|body| *body), stand, came);
-          say(Happened::Stepped { id, body: body.map(Box::new), stepped: Box::new(stepped) });
+          say(Happened::Stepped { id: info.id, body: body.map(Box::new), stepped: Box::new(stepped) });
         });
       }
       Act::Rest { info, stand, body } => {

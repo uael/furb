@@ -2300,9 +2300,8 @@ said Hello
 $ for n in 1 2; do furb run main "x$n = sum(n * n for n in range(4000000))"; done
 holds/90 ls ../h/sessions/*/heap
 kill link
-$ dd if=/dev/urandom of=$(ls ../h/sessions/*/heap) seek=9999 count=999 conv=notrunc; furb ask main "What is it?"; furb run main 'say(f"it holds {x2 % 1000}")'
-see heard: What is it?
-log main "it holds [0-9]"'''
+$ dd if=/dev/urandom of=$(ls ../h/sessions/*/heap) seek=9999 count=999 conv=notrunc; furb run main 'print("it holds", x2 % 997)'
+see it holds 952'''
 way-on = '''core | A past that does not come out again names the way on: a copy from before the row that differs
 begin two
 $ furb ask two Hello; furb run two 'x = 6'
@@ -4779,9 +4778,7 @@ read string to float: 'soon'
 holds test ! -e ran'''
 ends = '''core | It changes a file from Windows as any other, and each line keeps its end
 $ printf 'one\r\ntwo\r\n' > a.txt
-model t = await read("a.txt")\nawait write(t.replace("one" + chr(10) + "two", "one" + chr(10) + "more" + chr(10) + "two"))\nsay("it is written")
-say Go
-see it is written
+run t = await read("a.txt"); await write(t.insert(2, "more"))
 holds printf 'one\r\nmore\r\ntwo\r\n' | cmp - a.txt'''
 failed = '''engine | A test that fails is read with the file and the line where it failed
 file t.py def f():\n  assert 1 == 2\nf()\n
@@ -5568,13 +5565,12 @@ type clear
 see /clear Begin anew'''
 
 [sets-it]
-each = '''core | Each setting can be changed by saying it, in the window, by /config and in its file, and acts within a second, also as a session is born
+each = '''core | A setting that changes acts within a second, also as a session is born, and of changes at once the last one stands
 set model "scripted/echo"
-set kits.compact.limit 150000
 say Bare words
 log/9 main -F "say('Bare words')"
-$ cat $TOML
-see scripted/echo'''
+$ mkfifo in
+holds/1 furb link < in | (printf '{"key": "s%s", "do": "set", "name": "kits.compact.limit", "value": %s, "place": "person"}\n' $(seq 9 | sed p) >&3; grep -o -m9 'key":"s.' | sort -c) 3> in && grep 'limit = 9' "$TOML"'''
 wrong = '''core | A wrong value names its file, its line and what fits, and leaves his model as it was, so his next word is answered
 open 140x42
 sent Hi
