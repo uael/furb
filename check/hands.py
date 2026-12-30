@@ -421,13 +421,15 @@ def leads_out(hand):
   h = hand(); h.types("wait"); h.key("ctrl+p"); h.types("/config"); h.sees("wait /config", no=["Go to"])
   h = hand(does="works"); h.own["show_view"]("Projects"); h.types("/tmp"); h.key("esc", "ctrl+c", "ctrl+c"); h.sees("Before this window closes", no=["again to close"])
 
-@law((Window, "if not {*w[:1]} <= {*had.names}: ", ""))
+@law((Window, "if not {*w[:1]} <= {*had.names}: ", ""), (Work, 'waits=", which', 'halted=", which is stuck:", waits=", which'), (Work, '"for until"', '"-"'))
 def stopped_agent(hand):
-  """After a stop its row names the agent that it was about, and a press leads there, where all that it knows still stands."""
+  """One row says why the agent that it asked does not go on. After a stop its row names that agent, and a press leads there, where all that it knows still stands."""
   h = hand(); h.stands("judge"); h.knows(); one = h.replies("await ask(str, 'Which?', 'judge')"); asked = h.begin("ask", "judge", "str", "Which bound holds?", by=one)
   for at in 0, 1: h.makes("call", name="stop#", kind="stop", by="", line=None, words=[asked], cause=h.row + 1 - at)  # it ends by its own name what waits for it too
   h.tells(last=2)
   assert h.finds("Open judge to go on from there") == "goes judge"
+  h = hand(wide=99); h.stands("judge", does="halted", why="No model"); h.knows(); one = h.replies("1"); h.begin("ask", "judge", "str", "Which bound?", by=one); h.ends(one)
+  assert h.page.count("is stuck: No model") == 1; h.state("judge", does="waits", until=h.now + 60); h.knows(2); h.sees("which waits until", "Which bound?")
 
 @law((Work, "bool(texts_) ", "0 "), (Window, 'o.row if o.kind == "run" else ', ""), (Window, "k = his[1] - 0.01", "pass"), (Window, "if o.lost", "if 0"), (Window, "up[o.by] = o.row - 0.01", "pass"), (Window, 'o.by[:5] != "reply": first = o.row', "0: pass"), (Window, "up |= dict.fromkeys(o.names, o.row - 0.5)", "pass"), (Window, "2 * END - o.row if o.works", "END + o.row if o.works"), (Window, ", his[1])", ", now)"), (Window, "his = his[0], min(his[1], o.row)", "pass"))
 def nothing_jumps(hand):
@@ -461,7 +463,7 @@ def one_row(hand):
   h = hand(wide=40); one = h.replies("t = await read('a')"); h.ends(h.begin("read", "/opt/shop/letters/AGENTS.md", ".", by=one), value="# Rule\n" * 50); h.done(one); h.sees("/AGENTS.md", no=["/opt"]); h.press("/AGENTS.md"); h.sees("40  # Rule", "10 lines below")
   one = h.replies("# The quotes of all shipped skills are read anew\nawait write('a')"); h.ends(h.begin("write", "quote_all_skills.py", "x", ".", "", by=one, line=2)); h.done(one); assert len(h.line("quote_all_skills.py")) <= 54
 
-@law((Work, ', "raise Refused("', ""), (Work, "(b.error or way_(b) not in known_) and ", ""), (Work, " and not one_.cut", ""), (Work, "tall(column(*small_), within())", "0"), (Work, "some.pop()", "break"), (Work, "None or agent_of(b)", "None"), (Work, "asked_[1:]", "0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"), (Work, "es)|holds", "es)?|holds"), (Work, r"(?=[.,:;!)]*(?:\s|\Z))", ""),
+@law((Work, ', "raise Refused("', ""), (Work, "(b.error or way_(b) not in known_) and ", ""), (Work, " and not one_.cut", ""), (Work, "tall(all_ := column(*small_), within())", "bool(all_ := column(*small_))"), (Work, "some.pop()", "break"), (Work, "None or agent_of(b)", "None"), (Work, "asked_[1:]", "0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"), (Work, "if open_ or bad else", "if open_ else"), (Work, '"failed"))[1], w', '"failed"))[0], w'), (Work, "es)|holds", "es)?|holds"), (Work, r"(?=[.,:;!)]*(?:\s|\Z))", ""),
   (Work, "p.code or ", ""), (Work, "n < last_", "0"), (Work, 'OPTIONS.sub("", code_)', "code_"), (Work, "one_ or", ""), (Work, "(map(asks_me, those)", '(b.kind == "ask" for b in those'))
 def says_itself(hand):
   """A closed row shows a small change whole, what each agent found, if all went well and how far a stopped command came. A failure is red until its agent does more than speak."""
@@ -471,9 +473,9 @@ def says_itself(hand):
   a, b = (h.begin("ask", who, "str", f"Look at the {who}", by=one) for who in ("door", "roof")); h.ends(one); h.sees("Waiting for 2 agents", "Look at the door", no=["? "]); c = h.bash("echo", one); h.ends(a, value="It holds"); h.shows("It holds", "Look at the roof"); h.ends(c, code=0)
   h.ends(b, value="It leaks"); h.press("It leaks")
   [h.ends(h.bash(f"echo {n}", one), value="else: pass", code=0) for n in range(4)]; h.done(one); h.sees("ran 5 commands", "all ok"); assert not h.own["OUTCOME"].match("7 nothing_moves")
-  h.ends(h.bash("count", one), value="list 1\nlist 2", error="it was stopped", stopped="@ada"); h.sees("list 2")
-  one = h.replies("raise Refused('No program')"); h.makes("told", name=one, text="", fault={"line": 1, "why": "No program"}); h.tells(); h.done(one)
-  for look in "bad", "dim": assert look in h.finds("✗", look=True); h.done(h.replies("say('On')"))
+  h.ends(h.bash("count", one), value="list 1\nlist 2", error="it was stopped", stopped="@ada"); h.sees("list 2"); h.says("Now")
+  one = h.replies("raise Refused('No program')"); [h.ends(h.bash(n, one), value="", code=0) for n in "ab"]; h.makes("told", name=one, text="", fault={"line": 1, "why": "No program"}); h.tells(); h.done(one)
+  for look in "bad", "dim": assert look in h.finds("✗", look=True) and "all ok" not in (h.line("No program") or "all ok"); two = h.replies("say('On', 'judge')"); h.makes("call", name="say#", kind="say", by=two, line=1, words=["judge", "", "On"]); h.tells(); h.done(two)
   one = h.replies(f"say('I go on')\nawait bash('{'echo a; ' * 20}', ok=None)"); h.bash("echo a", one, 2); h.ends(one); h.rest(2); h.sees("echo a", no=["say(", "ok="])
   assert not next(node for node in nodes(h.tree, "t") if "echo a; " in json.dumps(node))[1].get("cut")
 @law((Views, ", not me.touched", ", True"), (Views, "a.at < me.began - ", ""))
@@ -964,14 +966,14 @@ def saved_form(hand):
   h.key("enter", "ctrl+s"); h.rest(25); h.step(*(["told", one] for one in hears(held[0]))); h.shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25)
 
-@law((Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"))
+@law((Settings, ' + ".from"', ' + ".at"'), (Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"))
 def grouped(hand):
-  """Each kit stands in its group, whose head counts what is on. The one that he types comes first. One turned, or failed, goes to the other at once, still lit."""
+  """Each kit stands in its group, whose head counts what is on. One of this session alone is turned there. The one that he types comes first. One turned, or failed, goes to the other at once, still lit."""
   h = hand(); row = lambda word: h.page.index(word) if word in h.page else 9 ** 9; sets = lambda **on: [{"key": f"kits.{name}.on", "type": "yes or no", "about": "", "value": now} for name, now in on.items()]
-  h.settings = sets(paint=True, draw=False, cut=True, bad=True); h.links({"kits": [h.kit("paint"), h.kit("draw", on=False), h.kit("cut", about="It can draw"), h.kit("bad", "1/0")]}); h.sends("/kits")
+  h.settings = [*sets(paint=True, draw=False, cut=True, bad=True), setting("kits.paint.from", "From", "text", "/a", file=["/h/sessions/main/furb.toml", 1])]; h.links({"kits": [h.kit("paint"), h.kit("draw", on=False), h.kit("cut", about="It can draw"), h.kit("bad", "1/0")]}); h.sends("/kits")
   h.sees("ZeroDivisionError", "2 on")
   h.types("draw"); assert row("Draw  ") < row("Cut  "); h.key("ctrl+u")
-  h.sends("paint"); assert h.of("set")[-1]["name"] == "kits.paint.on" and row("Off") < row("Paint  ") and not h.lit()
+  h.sends("paint"); assert [h.of("set")[-1][k] for k in ("name", "place")] == ["kits.paint.on", "session"] and row("Off") < row("Paint  ") and not h.lit()
   h.key("ctrl+u"); h.press("Cut  ")
   h.rest(3); assert h.lit() == "sheet paint"
   h.key("esc"); h.step(["click", "sheet cut", 1, 1])

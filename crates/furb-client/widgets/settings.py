@@ -6,7 +6,7 @@ def lasts(n):
   """In the largest unit that holds them whole, but 60 seconds."""
   return next(many(int(n // of) if of > 1 else n, word_) for word_, of in UNITS.items() if of == 1 or n >= of and not n % of and n != 60)
 def in_words(k, value):
-  """A value as its row says it, with its unit. `words` of a setting names single values, all others by a `*`."""
+  """A value as its row says it, with its unit. `words` of a setting names single values, all others by `*`."""
   if k["type"] == "secret": return "set" if value else "none"
   if isinstance(value, (list, dict)): return told(value) if value else "none"
   if type(value) is bool: said = "yes" if value else "no"
@@ -27,10 +27,10 @@ def sets(k, value, place="", holds_=lambda: None):
     if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30, k["key"])
     is_past(k["key"])
     undrafts(k["key"]); me.did = me.now
-    for one_ in (k, *settings_(True), *settings_()):  # the settings can have come anew since he pressed
+    for one_ in (k, *settings_(True), *settings_()):  # they can have come anew since he pressed
       if one_["key"] == k["key"]: one_.update(got or {"value": value})
     holds_()
-  path = (k.get("file") or [""])[0]
+  path = (k.get("file") or (setting_(k["key"].rpartition(".")[0] + ".from") or {}).get("file") or [""])[0]  # beside its kit
   send("set", then=comes, name=k["key"], value=value, place=place or ("session" if view.id in path else "project" if "/.furb/furb.toml" in path and path.startswith(me.folder) else "person"))
 def read_as(sort, said):
   said = said.strip()
@@ -56,6 +56,7 @@ def named_value(said):
   if not name or not value: raise ValueError("enter a name and a value, such as opus = 300000")
   try: return name, json.loads(value)
   except ValueError: return name, value
+def placed(n): return str(n + 1 if type(n) is int else n)
 def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 4) * 5 // 8)  # all values have one column
 class Values(Sheet):
   over, lines = True, 99
@@ -127,7 +128,7 @@ class Form(Values):
     except (LookupError, TypeError): form.path = []; return of  # another window took it away
   def fields(self): return (self.k().get("fields") or {}) if len(form.path) == 1 and "tables" in self.k()["type"] else {}
   def head(self):
-    self.title = "".join([(self.k() or {}).get("title", "Setting"), *(f" ▸ {int(step) + 1 if type(step) is int else step}" for step in form.path)])
+    self.title = "".join([(self.k() or {}).get("title", "Setting"), *(f" ▸ {placed(step)}" for step in form.path)])
     return super().head()
   def counts(self): return [("not saved yet", "warn")] * (form.of in form.drafts)
   def changes(self, f):
@@ -143,7 +144,7 @@ class Form(Values):
     if not self.k(): return []
     part_, fields, made = self.part(), self.fields(), []
     those = {**dict.fromkeys(fields), **part_} if isinstance(part_, dict) else dict(enumerate(part_))
-    called_ = [str(n + 1 if isinstance(n, int) else n) for n in those]
+    called_ = [*map(placed, those)]
     wide = room_of(called_)
     for name, (n, value) in zip(called_, those.items()):
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else {bool: "yes or no", int: "number", float: "number", list: "list", dict: "table"}.get(type(value), "text"))
@@ -153,7 +154,7 @@ class Form(Values):
     if is_list(sort):
       if value is None: self.holds_at(n, [] if sort[:4] == "list" else {})
       form.path, self.at, self.sought = [*form.path, n], "", ""
-    else: self.at = str(n); self.asks_for(str(n + 1 if isinstance(n, int) else n), {}, sort, value, lambda got: self.holds_at(n, got))
+    else: self.at = str(n); self.asks_for(placed(n), {}, sort, value, lambda got: self.holds_at(n, got))
   def adds(self):
     self.at = "+"
     if isinstance(self.part(), dict): self.asks("A name and a value, such as opus = 300000", lambda said: self.holds_at(*named_value(said)), text="")
@@ -184,7 +185,7 @@ class Kits(Values):
     those, failed, far = {name: {"key": f"kits.{name}.on", "value": kit["on"]} for name, kit in me.kits.items()} | {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken"), show("strangers") or ()
     stands_ = {name: "off" if not those[name]["value"] else "failed" if name in failed else "on" for name in sorted(those, key=lambda name: (name in far, title_of(name).lower()))}
     self.on_, made = [*stands_.values()].count("on"), []
-    wide = min(max(map(len, map(title_of, stands_)), default=0), 30 if me.parts else 12, (within() - 4) // 2 - 2) + 2
+    wide = min(max(map(len, map(title_of, stands_)), default=0), 30 if me.parts else 12) + 2
     for group in ("failed", "on", "off"):
       if group in stands_.values(): made.append(item("", (group.capitalize(), "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
