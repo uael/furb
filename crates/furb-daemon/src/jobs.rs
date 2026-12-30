@@ -94,7 +94,7 @@ impl Job {
     self.say(["done".into(), name.as_str().into()].into_iter().chain(ends).collect());
   }
 
-  /// Nobody holds it longer than he reads: a command can wait for days, and a hundred at once.
+  /// It closes behind each read, since a hundred commands can wait for days.
   fn log(&self) -> Result<Log> { Log::reads(&self.site.folder(&self.info.id).join("log")) }
 
   /// What stands behind its name in its end.

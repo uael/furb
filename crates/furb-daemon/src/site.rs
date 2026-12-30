@@ -621,7 +621,7 @@ impl Site {
     }
   }
 
-  /// The folders of programs as the shell of the person has them, since an app or ssh starts the daemon with fewer. Those of the daemon and the system come behind them.
+  /// The folders of programs as the shell of the person has them, since an app or ssh starts the daemon with fewer.
   fn asks(&self) -> (String, bool) {
     let shell = env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_owned());
     let own = env::var("PATH").unwrap_or_default();
@@ -971,19 +971,16 @@ impl Index {
   /// Opens the index of a home, and says what it means for people when it was lost, and why. Each session stands in its own log, so it is made anew from these.
   fn open(home: &Path) -> Result<(Self, Option<(String, String)>)> {
     let (path, all) = (home.join("index"), home.join("sessions"));
-    let new = !path.exists();
-    let (index, why) = match Self::at(&path) {
-      Ok(index) => (index, new.then(|| "it was gone".to_owned())),
-      Err(why) if furb_log::damage(&path)?.is_none() => return Err(why),
-      Err(why) => {
-        let aside = home.join(format!("index.damaged{:.0}", furb_machine::now()));
-        fs::rename(&path, &aside).at(&path)?;
-        ["index-wal", "index-shm"].iter().try_for_each(|name| there(fs::remove_file(home.join(name))).map(drop)).at(home)?;
-        (Self::at(&path)?, Some(format!("{why}. The old one is {}", aside.display())))
-      }
+    let why = if fs::metadata(&path).is_ok_and(|one| one.len() > 0) {
+      let Some(why) = furb_log::damage(&path)? else { return Ok((Self::at(&path)?, None)) };
+      let aside = home.join(format!("index.damaged{:.0}", furb_machine::now()));
+      fs::rename(&path, &aside).at(&path)?;
+      ["index-wal", "index-shm"].iter().try_for_each(|name| there(fs::remove_file(home.join(name))).map(drop)).at(home)?;
+      format!("{why}. The old one is {}", aside.display())
+    } else {
+      "it was gone".to_owned()
     };
-    let Some(why) = why else { return Ok((index, None)) };
-    let mut many = 0;
+    let (index, mut many) = (Self::at(&path)?, 0);
     for one in fs::read_dir(&all).at(&all)? {
       many += usize::from(index.takes(&one?.path().join("log"))?);
     }
@@ -1058,7 +1055,7 @@ impl Index {
     self.does("update session set busy = ?, stand = ? where id = ?", params![busy, serde_json::to_string(stand)?, info.id])
   }
 
-  /// Each session with how it stood as it rested last, and how often in a row the daemon opened it since: above 0 its log alone knows more.
+  /// Each session with how it stood as it rested last, and how often the daemon opened it since.
   fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
     self.asks("select id, name, model, project, folder, by, born, ended, stand, busy from session order by born", [], |r| {
       let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };

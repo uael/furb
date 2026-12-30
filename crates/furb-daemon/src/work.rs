@@ -120,9 +120,17 @@ pub(crate) struct Stepped {
 /// Lets a session hear what came. Without a body it is opened first, and one that has no log is born.
 pub(crate) fn step(on: On<'_>, body: Option<Body>, stand: Stand, came: Vec<Came>) -> (Option<Body>, Stepped) {
   let mut gives = Stepped { stand, unheard: came, ..Stepped::default() };
-  let queue = gives.unheard.clone().into();
+  // So ends a reply that could not read the past to send it.
+  let unread = gives.unheard.iter().any(|came| came.text(3).starts_with("rusqlite"));
   // A step that breaks furb itself sets its session aside, and no other.
-  let heard = caught(|| hears(on, body, &mut gives, queue));
+  let mut heard = if unread { Err(Fault(String::new())) } else { caught(|| hears(on, body, &mut gives, None)) };
+  if heard.is_err() {
+    // A part of its log that nobody can read shows at any step.
+    let damage = furb_log::damage(&on.site.folder(&on.info.id).join("log")).ok().flatten();
+    if unread || damage.is_some() {
+      heard = caught(|| hears(on, None, &mut gives, damage.as_deref()));
+    }
+  }
   match heard {
     Ok(body) => (Some(body), Stepped { unheard: Vec::new(), ..gives }),
     Err(why) => {
@@ -132,9 +140,9 @@ pub(crate) fn step(on: On<'_>, body: Option<Body>, stand: Stand, came: Vec<Came>
   }
 }
 
-fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDeque<Came>) -> Result<Body> {
-  let (On { site, info, now, .. }, anew) = (on, body.is_none());
-  let mut body = body.map_or_else(|| open(on, gives, &mut queue), Ok)?;
+fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&str>) -> Result<Body> {
+  let (On { site, info, now, .. }, anew, mut queue) = (on, body.is_none(), VecDeque::from(gives.unheard.clone()));
+  let mut body = body.map_or_else(|| open(on, gives, &mut queue, damage), Ok)?;
   let (mut steps, mut stand) = (Vec::<Step>::new(), gives.stand.clone());
   let (mut told, mut before) = (String::new(), None);
   // One that is born now hears it at its next step, since nothing can come before `born`.
@@ -143,7 +151,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
     ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?)?.into_iter().chain(body.renews(&mut stand)).collect());
   }
   while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&mut stand)) {
-    // Said again while the first one still waits here: that one answers for both, and the log would refuse the whole step for a second one.
+    // Said again while the first one waits here, which answers for both: the log refuses a step with two.
     if came.key.is_some() && steps.iter().any(|step| step.event.key == came.key) {
       continue;
     }
@@ -474,7 +482,7 @@ fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, 
 }
 
 /// Opens a session. A log that is gone or damaged comes back from its spare first, and the agent hears so.
-fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<Body> {
+fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>, damage: Option<&str>) -> Result<Body> {
   let On { site, info, .. } = on;
   let folder = site.folder(&info.id);
   // Nothing else makes them, so who still works for a session that a person removed brings none of it back.
@@ -483,22 +491,16 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
     // It can be its saved memory that ends furb each time, and the log holds all of it.
     there(fs::remove_file(folder.join("heap"))).at(&folder)?;
   }
-  let known = gives.stand.row;
-  let loses = |gives: &mut Stepped, why: &str| {
-    gives.stand = Stand { name: info.name.clone(), model: info.model.clone(), ..Stand::default() };
-    lost(site, &info.id, known, why)
-  };
-  let log = folder.join("log");
+  let (known, log) = (gives.stand.row, folder.join("log"));
   // An empty file in its place is no better than none.
   let empty = Log::reads(&log).and_then(|log| log.last()).is_ok_and(|last| last == 0);
-  if empty && (known > 0 || site.spare(&info.id).exists() && site.second(&info.id)?.is_some()) {
-    loses(gives, GONE)?;
+  let gone = empty && (known > 0 || site.spare(&info.id).exists() && site.second(&info.id)?.is_some());
+  if let Some(why) = damage.or_else(|| gone.then_some(GONE)) {
+    gives.stand = Stand { name: info.name.clone(), model: info.model.clone(), ..Stand::default() };
+    lost(site, &info.id, known, why)?;
+    gives.back = true;
   }
-  let body = opens(on, gives, queue).or_else(|why| {
-    let Some(damage) = furb_log::damage(&log)? else { return Err(why) };
-    loses(gives, &damage)?;
-    opens(on, gives, queue)
-  })?;
+  let body = opens(on, gives, queue)?;
   if let Some(Lost { key, row, text }) = Lost::of(&folder) && body.log.holds(&key)?.is_none() {
     for (row, open) in &gives.stand.open {
       let name = open.name(row);
@@ -519,8 +521,7 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
   Ok(body)
 }
 
-/// So many rows further on a session goes on whose log was lost: the calls of the time that nobody knows any more had rows too, and what
-/// others heard of them must not be taken for what it says from now on.
+/// So many rows further on a session goes on whose log was lost, since others heard of calls that nobody knows any more.
 const JUMP: i64 = 1_000_000;
 
 /// Ends each program of an agent. A birth that this meets halfway comes once more, since the calls of that one end too.
@@ -549,8 +550,11 @@ fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
   let last = back.as_ref().map_or(0, |one| one.row);
   if Lost::of(&folder).is_none() {
     // A damaged log can still give what people said last.
-    let said = Log::reads(&folder.join("log")).and_then(|log| log.after(last)).ok().map(|rows| rows.iter().filter(|one| one.by.is_none() && one.kind() == "say" && one.text(1).starts_with('@')).count());
-    let said = said.filter(|_| why != GONE).map_or_else(|| "Whether people wrote to you after it nobody knows".to_owned(), |many| format!("People wrote to you {many} times after it"));
+    let said = Log::reads(&folder.join("log")).and_then(|log| log.after(last)).ok().filter(|_| why != GONE);
+    let said = said.map_or_else(|| "Whether people wrote to you after it nobody knows".to_owned(), |rows| {
+      let all: Vec<_> = rows.iter().filter(|one| one.by.is_none() && one.kind() == "say" && one.text(1).starts_with('@')).map(|one| one.text(2)).collect();
+      format!("People wrote to you after it: {}", json!(all))
+    });
     let text = match &back {
       Some(one) => format!("Your log could not be read: {why}. You go on from its second copy, which ends {:.0} s ago with the row {last}. {said}. Each program of yours ended there. You remember nothing of what you did since then, but files, other agents and people do: look before you do it again.", at - one.at),
       None => format!("Your log could not be read: {why}. It had no second copy, so you begin anew and remember nothing of before. Files, other agents and people do: ask before you do something again."),

@@ -1415,7 +1415,7 @@ impl Core {
       let why = format!("{} waits for its next try, since furb ended each time as it opened. `furb repair` opens it now", one.info.name);
       return self.tell(whom, Told::refused(key, why));
     }
-    // The links of one person are read in any order, and a word that he said on the old one can come behind the same word on the new one, which alone still waits.
+    // A word that he said on an old link can come behind the same one on the new link, which alone still waits.
     let newest = match (self.waits.get(&full).map(|one| &one.whom), whom) {
       (Some(Whom::Face(now)), Whom::Face(old)) => now <= old,
       _ => true,

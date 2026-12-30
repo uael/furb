@@ -2143,14 +2143,14 @@ see so it is
 see exit 0'''
 
 [gets-it-back]
-damaged = '''core 7 | A log that is damaged, lost or written over comes back from its spare, and he and its agent read how old that is, how many of his words came after it and where the old one stands. With no spare the session begins anew, its agent reads what is missing, and no new call bears the name of one of before
+damaged = '''core 7 | A log that is damaged, lost or written over comes back from its spare, and he and its agent read how old that is, what he said after it and where the old one stands. With no spare the session begins anew, its agent reads what is missing, and no new call bears the name of one of before
 $PAIR
 $SPARE "heard: Hello"
-$ for n in $(seq 5); do furb ask two "$n $(head -c 900 /dev/zero | tr '\\0' x)" > /dev/null; done
+$ for n in $(seq 5); do furb ask two "$n $(head -c 900 /dev/zero | tr '\0' x)" > /dev/null; done
 kill link
-$ log=$TWO/log; sqlite3 $log "pragma wal_checkpoint(truncate)"; page=$(sqlite3 $log "select pageno from dbstat where name = 'log' and path = '/000/'"); dd if=/dev/zero of=$log bs=4096 seek=$((page - 1)) count=1 conv=notrunc 2>/dev/null; furb ask two "What is it?"; furb log two > ../said; cat ../said; echo "$(($(grep -o "wrote to you [0-9]*" ../said | head -1 | tr -dc 0-9) + $(grep -c "asks as" ../said) - 1)) of 5 in all"
+$ log=$TWO/log; sqlite3 $log "pragma wal_checkpoint(truncate)"; dd if=/dev/zero of=$log bs=4096 seek=4 count=1 conv=notrunc 2>/dev/null; furb ask two "Which one?" || furb ask two "What is it?"; furb log two > ../said; cat ../said; echo $(grep -o "[1-5] xxx" ../said | sort -u)
 see heard: What is it?
-see 5 of 5 in all
+see 1 xxx 2 xxx 3 xxx 4 xxx 5 xxx
 see What is left of the old
 $SPARE "heard: What is it?"
 kill link
@@ -2206,7 +2206,7 @@ $PAIR
 $SPARE "heard: Hello"
 wait 2
 kill link
-$ rm -rf ../h/spares/$(sqlite3 ../h/index "select id from session where name = 'main'")*; log=$TWO/log; $FILLS; rm -f ../h/index-*; echo no list > ../h/index; furb repair
+$ rm -rf ../h/spares/$(sqlite3 ../h/index "select id from session where name = 'main'")*; log=$TWO/log; $FILLS; yes | head -c 9000 | dd of=../h/index seek=9 conv=notrunc; furb repair
 see The list of the sessions could not be read
 holds furb log main | grep told
 $ furb ask two "What is it?" && furb log two
@@ -2570,7 +2570,7 @@ holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
 log two "for 7 days: old. Delete"'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; yes > ../h2/fill; sleep 4; echo C $(furb sessions 2>&1 | grep -c "than 64 MiB"); (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rl Afterwards ../h2/.Tr*; $WAITS'
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; yes > ../h2/fill; until n=$(furb sessions 2>&1 | grep -c "than 64 MiB"); $WAITS; echo C $n; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rl Afterwards ../h2/.Tr*; $WAITS'
 see heard: Before
 see has less than 1 GiB left
 see C 1

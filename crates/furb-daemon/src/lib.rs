@@ -141,7 +141,7 @@ pub fn serve(place: Place) -> Result<()> {
   }
 }
 
-/// Repairs what can keep furb from starting, and gives a line for each thing that it did. It ends the daemon, and what that began goes on. A damaged log it leaves to the session, which brings its second copy back as it opens.
+/// Repairs what can keep furb from starting, and gives a line for each thing that it did. It ends the daemon, and what that began goes on.
 pub fn repair(place: Place) -> Result<Vec<String>> {
   let Place { home, cache, .. } = place.clone();
   let mut told = Vec::new();
