@@ -62,7 +62,7 @@ struct Facts: View {
   var body: some View {
     each(pieces.groups) { _, group in
       let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
-      let all = HStack(spacing: 4) { ForEach(group.signs, id: \.self) { Sign(piece: $0) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1)
+      let all = HStack(spacing: 4) { ForEach(group.signs, id: \.self) { Sign(piece: $0) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1).font(.system(size: size))
       if on == "key esc" { Button("Close", systemImage: "xmark") { page.presses(on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
       else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
       else { Button { page.presses(on) } label: { all.contentShape(.rect) }.small(4, 12) }
@@ -98,7 +98,7 @@ struct Plate: View {
     }
   }
   private var his: some View {
-    let said = Hugs { Tree(node: node) }.environment(\.plated, true).pad(14, 9).background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 18)), facts = HStack(spacing: 8) { Facts(pieces: how.right, size: letters.words - 1) }
+    let said = Hugs { Tree(node: node) }.environment(\.plated, true).pad(14, 9).background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 18)), facts = HStack(spacing: 8) { Facts(pieces: how.right, size: min(letters.words, 20) - 1) }
     return Group {
       if phone { VStack(alignment: .trailing, spacing: 5) { said; if !how.right.blank { facts.padding(.trailing, 6) } }.padding(.leading, 44).frame(maxWidth: .infinity, alignment: .trailing) }
       else { HStack(alignment: .bottom, spacing: 8) { Spacer(minLength: 80); facts.padding(.bottom, 8); said } }

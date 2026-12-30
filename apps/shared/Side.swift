@@ -20,7 +20,7 @@ struct SessionRow: View, Identifiable {
     VStack(alignment: .leading, spacing: phone ? 3 : 1) {
       HStack(alignment: .firstTextBaseline, spacing: 4) {
         Text(one.name).lineLimit(1).fontWeight(asks || one.unread && !quiet ? .semibold : .regular)
-          .overlay(alignment: .leading) { Stands(how: one.how, unread: one.unread).frame(width: wide).offset(x: -wide - 7) }
+          .overlay(alignment: .leading) { Stands(how: one.how, unread: one.unread).font(.system(size: phone ? 17 : 13)).frame(width: wide).offset(x: -wide - 7) }
         if one.pinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.tertiary) }
         Spacer(minLength: 4)
         if one.at > 0 { Text(ago(one.at, now)).font(.subheadline).monospacedDigit().fixedSize().foregroundStyle(.secondary) }
