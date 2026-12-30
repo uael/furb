@@ -2285,11 +2285,19 @@ log/40 two "I am back"
 $ furb log two; ls -d $TWO/damaged* || echo nothing is set aside
 see heard: Hello
 see nothing is set aside
-gone You go on from its second copy'''
+gone You go on from its second copy
+holds/40 test $(sqlite3 ../h/index "select sum(busy) from session") = 0
+kill link
+$ rm -r ../h/spares
+holds/40 furb sessions | grep two && ls ../h/spares/$(basename $TWO)'''
 away = '''core | By a setting sessions are copied to a second disk while they work. While it is away a damaged log waits for it, and when the first disk is gone each session opens from there with all that it knew
-set spare "$P/../disk"
+set spare "$P/../new"
 $PAIR
-holds cat ../disk/* | grep -a "heard: Hello"
+holds cat ../new/* | grep -a "heard: Hello"
+$ mkdir ../disk
+set spare "$P/../disk"
+$ furb ask two Hi
+holds ls ../disk/$(basename $TWO) && cat ../disk/* | grep -a "heard: Hi"
 kill link
 $ log=$TWO/log; mv ../disk ../away; rm -f $log-*; yes | head -c 8192 > $log; furb ask two "What is it?"; furb ask main "And you?"; sleep 2; mv ../away ../disk; furb ask two "And now?"; furb log two
 see that folder is not there
@@ -3260,6 +3268,7 @@ $ (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/session
 kill daemon
 $ chmod 500 ../h/sessions; (echo '{"key": "1", "do": "remove", "in": "main"}'; sleep 1) | furb link > /dev/null; chmod 700 ../h/sessions; furb log main
 see heard: Hello
+do {"do": "remove"}
 do {"do": "remove"}
 do {"do": "sessions", "in": "", "ended": true}
 holds ! grep -rqs "heard: Hello" ../h

@@ -19,7 +19,7 @@ const WHOLE: &str = "whole";
 const OWNER: &str = "owner";
 /// Who keeps in the notes that somebody asked for the end of the daemon. The next start takes it out.
 const ASKED: &str = "asked";
-/// Under this name the index keeps each folder of the setting `spare` that furb made.
+/// Under this name the index keeps each folder of the setting `spare` that stood there.
 const SPARE: &str = "spare";
 /// So often in a row the daemon can end while one opens, and the next one still opens it at once.
 pub(crate) const TWICE: u32 = 2;
@@ -183,9 +183,9 @@ impl Site {
   /// The last row of that copy, or nothing when none stands there that is whole. One that nobody can read now is a fault, and never taken
   /// for none: a new log would stand in the place of one that can come back.
   pub(crate) fn second(&self, id: &str) -> Result<Option<Entry>> {
-    let (folder, away) = spares(&self.home.0);
-    if let Some(away) = away && self.made(&away)? {
-      return Err(Fault(format!("Its second copy stands in {}, as the setting `spare` says, and that folder is not there. It opens once the folder is back or the setting names another one", away.display())));
+    let (folder, named) = spares(&self.home.0);
+    if let Some(named) = named && folder != named && self.made(&named)? {
+      return Err(Fault(format!("Its second copy stands in {}, as the setting `spare` says, and that folder is not there. It opens once the folder is back or the setting names another one", named.display())));
     }
     let copy = folder.join(id);
     if there(fs::metadata(&copy)).at(&copy)?.is_none() || furb_log::damage(&copy)?.is_some() {
@@ -201,11 +201,11 @@ impl Site {
     if own.last()? == 0 {
       return Ok(());
     }
-    let (mut folder, away) = spares(&self.home.0);
-    // The named one is made once. When it is gone later its disk is, and the copies stand beside the sessions until it is back.
-    if let Some(away) = away && !self.made(&away)? && fs::create_dir(&away).is_ok() {
-      self.index().note(SPARE, &away.to_string_lossy(), &Value::Bool(true))?;
-      folder = away;
+    let (mut folder, named) = spares(&self.home.0);
+    // The named one is made once, or stood there. When it is gone later its disk is, and the copies stand beside the sessions.
+    if let Some(named) = named && !self.made(&named)? && (folder == named || fs::create_dir(&named).is_ok()) {
+      self.index().note(SPARE, &named.to_string_lossy(), &Value::Bool(true))?;
+      folder = named;
     }
     fs::create_dir_all(&folder).at(&folder)?;
     let spare = folder.join(id);
@@ -936,14 +936,11 @@ fn verb(line: &str) -> Option<&str> {
   rest.split(|c: char| !c.is_alphanumeric() && c != '_').next().filter(|name| name.contains(char::is_lowercase) && !name.starts_with('_'))
 }
 
-/// Where second copies stand: in the folder that the setting names while that is there, and else beside the sessions. Behind it stands the named one that is not there.
+/// Where second copies stand: in the folder that the setting names while that is there, and else beside the sessions. The named one comes behind.
 fn spares(home: &Path) -> (PathBuf, Option<PathBuf>) {
   let file = home.join("furb.toml");
   let named = settings::joined(fs::read_to_string(&file).ok().map(|text| (file, text))).get("spare").as_str().filter(|one| !one.is_empty()).map(his);
-  match named {
-    Some(folder) if folder.is_dir() => (folder, None),
-    away => (home.join("spares"), away),
-  }
+  (named.clone().filter(|one| one.is_dir()).unwrap_or_else(|| home.join("spares")), named)
 }
 
 fn named(joined: &Joined) -> BTreeMap<String, PathBuf> {

@@ -384,16 +384,13 @@ impl Core {
   /// What is to do now. All that a face is told passes here, so nobody else hears what is for the owner alone.
   pub(crate) fn acts(&mut self) -> Vec<Act> {
     let mut acts = mem::take(&mut self.acts);
-    acts.retain_mut(|act| match act {
-      Act::Tell { face, told } if self.faces.get(face).is_some_and(|one| one.who != self.hello.you) => match told {
-        Told::Accounts(_) | Told::Notice(_) => false,
-        Told::Settings(settings) => {
-          looks::hides(settings);
-          true
-        }
-        _ => true,
-      },
-      _ => true,
+    acts.retain_mut(|act| {
+      let Act::Tell { face, told } = act else { return true };
+      let guest = self.faces.get(face).is_some_and(|one| one.who != self.hello.you);
+      if guest && let Told::Settings(settings) = told {
+        looks::hides(settings);
+      }
+      !guest || !matches!(told, Told::Accounts(_) | Told::Notice(_))
     });
     acts
   }
@@ -535,8 +532,7 @@ impl Core {
           return;
         }
         self.acts.push(Act::Offers(0.0));
-        let followed = self.sessions.values().filter(|one| !one.faces.is_empty()).map(|one| Act::Settings(one.info.clone()));
-        self.acts.extend(followed);
+        self.acts.extend(self.sessions.values().filter(|one| !one.faces.is_empty()).map(|one| Act::Settings(one.info.clone())));
         for id in self.those(Session::watched) {
           self.renews(&id, false);
           self.steps(&id, true);
@@ -570,7 +566,8 @@ impl Core {
       if over {
         one.phase = Phase::Busy(None);
       }
-      self.acts.push(Act::Tidy { info: one.info.clone(), stand: one.stand.clone(), over });
+      // A kill can come between its log and its second copy.
+      self.acts.extend([Act::Spare(one.info.id.clone()), Act::Tidy { info: one.info.clone(), stand: one.stand.clone(), over }]);
     }
   }
 
@@ -709,8 +706,8 @@ impl Core {
     let Stepped { mut stand, rows, kept, refused: no, back, todo, unheard, commands: kits, halted, mended: _ } = stepped;
     one.heard.retain(|row| stand.outbox.remove(row));
     let gone: Vec<String> = one.stand.open.iter().filter(|(row, _)| back && !stand.open.contains_key(row)).map(|(row, open)| open.name(row)).collect();
-    let mut taken = if back { one.stand.asked.clone() } else { BTreeMap::new() };
-    taken.retain(|name, _| !stand.asked.contains_key(name));
+    let mut taken = one.stand.asked.clone();
+    taken.retain(|name, _| back && !stand.asked.contains_key(name));
     let other = one.stand.model != stand.model;
     let cut = stand.cuts.last() > one.stand.cuts.last();
     let over = one.stand.open.iter().any(|(row, open)| open.kind == "reply" && !stand.open.contains_key(row));
@@ -1014,13 +1011,14 @@ impl Core {
       return;
     }
     let Some(Session { info, top, stand, faces, inbox, prints, leaves: Some((whom, key)), .. }) = self.sessions.remove(id) else { return };
+    let why = "its session was removed";
     for came in &inbox {
-      self.unheard(&info.name, came, "its session was removed");
+      self.unheard(&info.name, came, why);
     }
     for (whom, key) in prints.into_values() {
-      self.tell(&whom, Told::refused(key, "its session was removed"));
+      self.tell(&whom, Told::refused(key, why));
     }
-    self.over(id, stand.asked, "its session was removed");
+    self.over(id, stand.asked, why);
     let looks = self.faces.iter().filter(|(face, one)| faces.contains_key(face) || one.list.as_ref().is_some_and(|list| list.is_empty() || *list == info.project));
     self.acts.extend(looks.map(|(face, _)| Act::Tell { face: *face, told: Told::Removed(info.id.clone()) }));
     // What it began belongs from here on to who began it, so no agent loses the person for whom it works.
@@ -1209,6 +1207,11 @@ impl Core {
     let person = agent.as_ref().map_or(face, |id| self.person(id));
     let who = agent.as_ref().and_then(|id| self.sessions.get(id)).map(|one| one.info.name.clone()).or_else(|| afar.clone()).unwrap_or_else(|| person.clone());
     let near = agent.clone().or(afar).unwrap_or_default();
+    // Behind a kill it comes again, by an id of 16 letters, and its session is gone.
+    if matches!(line.what, What::Remove) && line.session.len() == 16 && !self.sessions.contains_key(&line.session) {
+      self.took(whom, line.key);
+      return Ok(());
+    }
     let session = if line.session.is_empty() { agent } else { Some(self.meant(&person, &near, line.from.as_deref(), &line.session)?) };
     let project = match &line.what {
       What::Begin { folder, .. } if session.is_none() => self.project(folder).cloned().unwrap_or_default(),
