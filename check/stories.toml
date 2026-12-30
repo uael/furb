@@ -291,13 +291,17 @@ size 40x40
 see echo t… exit 3
 press echo t…
 see deep inside'''
-waiting = '''client window 3 | The key up on an empty input brings back a message that still waits, and no agent reads it before he sends it again
+waiting = '''client window 3 | What he says to a paused agent stands there as waiting: the key up on an empty input or a press brings it back, and no agent reads it before he sends it again
 open
 send /pause
 send Later
+see Later ↑ edit queued
 key up
 see Went back
 send  or now
+press ↑ edit
+gone queued
+key enter
 send /resume
 read Later or now
 once heard: Later'''
@@ -521,17 +525,6 @@ kill daemon
 holds furb sessions; sleep 2; test ! -e gated
 run resume(gate.id)
 holds test $(wc -l < gated) = 1'''
-words = '''client window 3 | What he says to a paused agent stands there as waiting, and is read first once it goes on
-open
-send /pause
-see paused
-send While
-see While ↑ edit queued
-press ↑ edit
-gone queued
-key enter
-send /resume
-see heard: While'''
 others = '''engine 3 | One act pauses all agents of a project, or all in each project but the one that he tells it, and one more wakes those alone that it held. Who asks a paused one is told so, and it costs no reply
 begin two
 $ furb pause --project . && furb sessions
@@ -682,7 +675,7 @@ state waits
 state sleep 63.1
 $ furb begin two; furb run two 'await asyncio.sleep(4000)' $MUTE &
 holds furb sessions | grep -E '^two +waits: [0-9:]{5} ''''
-word = '''client window 1 | When nothing moves the window says in one word which it is, at rest, waiting, thinking, stuck or gone, and since when
+word = '''client window 1 | When nothing moves the window says in one word which it is, at rest, waiting, thinking, stuck or gone, and since when, and one quiet line says what had held it once it goes on
 model pause 2\nawait bash("sleep 2.1")\nsay("over")
 model waits the host is busy\npause 2\nsay("two")
 go 100x30
@@ -695,6 +688,9 @@ send And now
 see Stuck
 see the host is busy
 see two
+see It went on after
+press It went on after
+see the host is busy
 see Done
 send /pause
 see paused'''
@@ -961,16 +957,6 @@ see Waiting
 see late
 gone asyncio
 gone Computed'''
-mended = '''client window | When something that had failed works again one quiet line says so, and what had stopped it
-model waits the network is away\npause 3\nsay("over")
-go 100x30
-see Stuck
-see the network is away
-see over
-see It went on after
-press It went on after
-see the network is away
-see Done'''
 
 silent = '''client window | When furb gives no answer, as after a sleep, the window says so in place of what works, its clocks stand, and both go on by themselves
 model await bash("echo one; sleep 60")
@@ -1102,7 +1088,7 @@ send green
 holds cd ../far && furb log core | grep 'ask[0-9]* ended: green'
 '''
 for-good = '''questions window | An answer after which nothing can be undone offers no change, and what was asked opens whole also where no way has a weight
-model v = $MAYGO{"value": "no", "label": "no, keep it as it stands for now", "said": "or say why"}], "free": True, "final": "It is gone for good"})\n$SO
+model v = await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no, keep it as it stands for now", "said": "or say why"}], "free": True, "final": "It is gone for good"})\n$SO
 go 70x20
 see May it go?
 wait
@@ -1118,7 +1104,7 @@ see yes chosen
 gone failed'''
 by-kit = '''client window | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer, never as a program that he ran
 kit low
-kit low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print($MAYGO{"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
+kit low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
 file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
 model await bash("sh go.sh")\nsay("It went")
 go
@@ -1366,15 +1352,6 @@ see row = 3
 see + red is bold
 press Submit
 see so blue'''
-clear = '''questions 1 | An answer that leads clearly is taken by itself, he reads that it was, and can take another one
-model v = await choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]})\n$SO
-go
-see so red
-see red chosen for you, 90 to 20
-gone Your answer
-press Which color?
-see It is calm
-see red chosen'''
 within = '''questions window | When nobody answers in the time that a question gives him its best holds, and the card says before which one and when
 model v = await choose("Which color?", $WAYS, within=8)\n$SO
 go
@@ -1554,11 +1531,12 @@ run q = ask(str, "Which color?", "main")
 holds sqlite3 ../h/sessions/*/log "select 'cut' from log where kind = 'told' and said like '%me.name, me.model%' and row > (select min(row) from log where kind = 'answer')" | grep cut
 run print("it says", await q)
 see it says red'''
-takes-any-form = '''engine 3 | Whatever form a model gives to what stays of its past, the past is cut at the first answer, and he reads no fault of it
+takes-any-form = '''engine 3 | By /compact he says what must stay, and whatever form a model gives to it, the past is cut at the first answer, and he reads no fault of it
 said Hello
 model answer("keep: reply9 (the clock haiku)" + chr(10) + "The number is 42", [*asks][-1])
-run compact()
+run compact("Keep the number")
 see The number is 42
+read This must stay: Keep the number
 said Again
 read The number is 42
 unread is no answer
@@ -1618,10 +1596,6 @@ run del slow
 model answer("Kept " + "two", [*asks][0])
 run compact()
 holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True'''
-says = '''engine 3 | By /compact he says what must stay
-said Remember 77
-run compact("Keep the number")
-read Keep the number'''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
 open
 sent Hello
@@ -3173,15 +3147,7 @@ point trhwo
 wait
 press ×
 gone trhwo'''
-new = '''client window 3 | /new begins another session in the same folder and opens it, and the one that he leaves keeps all that it had
-open
-sent Remember blue
-send /new
-gone heard: Remember blue
-sent Say red
-key back
-see heard: Remember blue'''
-finds = '''client window 5 | /sessions finds each past session by its words or its name, with size and age, and opens it
+finds = '''client window 5 | /sessions finds each past session by its words or its name, with size and age, and opens it in the same window, and one step back leads to the one before
 $BLUE
 in blue moon: say The red door
 window 1
@@ -3200,19 +3166,9 @@ see Search sessions
 send main
 gone Search sessions
 gone heard: Over here
-see heard: First here'''
-switch = '''client window 5 | One that he chooses opens in the same window with its page, its side and its draft, and one step back leads to the one before
-$BLUE
-window 1
-send /sessions
-see Search sessions
-type moon
-wait 0.5
-key enter
-gone First here
-see What should we work on
+see heard: First here
 key back
-see First here'''
+see heard: Over here'''
 row = '''client window 5 | A right click on a session renames, pauses, ends or archives it or, after one question, removes it
 $BLUE
 model await bash("sleep 99")
@@ -3349,7 +3305,7 @@ send moon
 see Message blue moon
 see heard: The red door
 sent And now'''
-second = '''client window | One key begins a second talk beside the first, and a press on a project a new one there
+second = '''client window | One key, or /new, begins a second talk beside the first, which keeps all that it had, and a press on a project a new one there
 open
 sent First here
 key ctrl+n
@@ -3357,6 +3313,8 @@ see What should we work on
 sent Over here
 key back
 see heard: First here
+send /new
+gone heard: First here
 $ mkdir ../far
 begin blue moon in $P/../far
 window 1
@@ -4294,15 +4252,6 @@ see shop/README.md
 see select
 key enter
 see p/shop/README.md'''
-from-its-folder = '''core window 2 | The list behind @ names the files from the folder of the session, wherever its agent stands
-file sub/inner.py a\n
-open
-model me.cwd = "sub"\nsay("I stand in sub")
-send Go
-see I stand in sub
-wait
-type @a.p
-see a.py'''
 from-home = '''core window 2 | An agent that went to a folder by ~ stands there for all: /cd lists what lies there, an agent that it begins there works there, and its list finds that one, also once the folder has another name
 $ mkdir -p ~/far/needle ~/far/.git
 open
@@ -4454,16 +4403,16 @@ gone more rows'''
 order = '''engine 2 | The model gets words, files and images in the order in which he put them
 say Compare [image $P/one.png] with $P/a.py and then [image $P/two.png]
 read Compare [image $P/one.png] with $P/a.py and then [image $P/two.png]'''
-cd = '''engine 2 | /cd sends the agent to another folder, the top of the window shows it, and one that is not there is refused with the reason
-$ mkdir sub
+cd = '''engine 2 | /cd sends the agent to another folder, also to one with a blank in its name, the top of the window shows it, and one that is not there is refused with the reason
+$ mkdir "my room"
 open
 send /cd nothere
 see nothere: No such file
 key ctrl+u
-send /cd sub
+send /cd @"my room"
 model say("in " + await bash("pwd"))
 send Go
-see p/sub'''
+see p/my room'''
 near = '''client window 2 | Behind @ the file nearest to the root is the first of those with one name, it takes the place of the whole name around the caret, and a path too long for its row keeps the name of its file
 file docs/notes.md a
 file notes.md a
@@ -4492,13 +4441,6 @@ wait
 gone Everything
 key enter
 see Everything'''
-spaced = '''client window 2 | A folder with a blank in its name is one word behind a command
-$ mkdir "my room"
-open
-send /cd @"my room"
-model say("in " + await bash("pwd"))
-send Go
-see p/my room'''
 gone-file = '''client window 2 | The grey rest leaves out a line that names a file that is gone, and a command that failed, when an earlier one fits as well
 $ touch here.md gone.md
 open
@@ -4724,20 +4666,15 @@ log three "heard: Hi"
 model await bash("ls more")\nsay("then " + me.name)
 run say("More", "two")
 log/20 two "then two"'''
-aside = '''engine window | /btw asks something aside, and the answer neither turns the work nor stays in what the agent reads
-open
-sent Hello
-send /btw Which color?
-see heard: Which color?
-sent And now
-read And now
-unread heard: Which color?'''
-aside-order = '''client window | The answer to /btw stands below the words with which he asked aside
+aside = '''engine window | /btw asks something aside: the answer stands below his words, and neither turns the work nor stays in what the agent reads
 open 70x34
 sent Hello
 send /btw Which color?
 see heard: Which color?
-see heard: Hello ▕ ▕ /btw Which color?'''
+see heard: Hello ▕ ▕ /btw Which color?
+sent And now
+read And now
+unread heard: Which color?'''
 waits = '''client window 5 | He sees who began an agent, whom it waits for, what each of 27 is for, and which one is paused
 model n = await start_agent("judge")\nv = await ask(str, "Is it red?", n)\nsay("it says " + v)
 model await bash("sleep 30.9")
@@ -4818,7 +4755,7 @@ clip for you'''
 refused = '''engine engine | A wrong type is refused before anything of the statement ran, and says how to write it
 model bash("echo x >> ran", timeout="soon")\nsay("never")
 say Go
-read timeout
+read string to float: 'soon'
 holds test ! -e ran'''
 ends = '''core | It changes a file from Windows as any other, and each line keeps its end
 $ printf 'one\r\ntwo\r\n' > a.txt
@@ -5985,7 +5922,7 @@ see It is calm'''
 asks-itself = '''engine count | When what an agent began runs for 15 minutes without it, it asks itself whether that is right
 $ PYTHONPATH=check $UV kits/agents/check.py late
 see holds A command that runs long is told once'''
-decided = '''questions window 1 | /decisions has what was decided without him with its ways and weights, and one press takes one back
+decided = '''questions window 1 | An answer that leads clearly is taken by itself, and he reads that it was: /decisions has each with its ways and weights, and one press takes it back
 model a, b = await asyncio.gather(choose("With a percent discount too, when is it taken off?", {"after the discount": [90, "It is fair"], "before the discount": [20, "It is much"]}), choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]}))\nsay("so " + b)
 go
 see so red

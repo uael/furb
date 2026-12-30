@@ -35,7 +35,6 @@ LONG = {  # what several stories say in the same words
   "$COUNTS": 'test $(furb log main | grep -c',
   "$TALL": 'model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))\nmodel await bash("$GO")\\nsay("The top of two" + "".join(f"{chr(10)}{n}. a line of two" for n in range(1, 41)) + chr(10) + "The end of two")',
   "$EIGHT": 'answers says There are 8 windows.\nsay And windows?\nsee There are 8 windows',
-  "$MAYGO": 'await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, ',
   "$INBOX": '$ $BOX; printf \'#!/bin/sh\\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\\n\' "$P/../u/bin" > ../furb; chmod +x ../furb',
   "$TO24": '\\n1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n13\\n14\\n15\\n16\\n17\\n18\\n19\\n20\\n21\\n22\\n23\\n24',
   "$TRUST": '{"do": "set", "name": "trust", "value": true, "place": "project"}',
