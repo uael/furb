@@ -191,7 +191,8 @@ def ends(w):
   w.page.wait_for_selector("#pair:not([hidden])")
   w.steps("gone unnamed device")
   assert not json.loads((w.home / "remote/open").read_text())["here"], "its window is open"
-  w.steps("key esc", "type /remote off", "key enter", "see turn it on", f"holds ! ps -axo command | grep '[s]erve --https={w.port}'")
+  w.steps("key esc", "type /remote off", "key enter", "see turn it on")
+  w.ends_()
 
 @law("door.py", '(("127.0.0.1", PORT)', '(("", PORT)')
 def closed(w):
@@ -212,6 +213,13 @@ def gone(w):
   with contextlib.suppress(Red): w.ends_(str(w.at))
   time.sleep(2)
   assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
+
+@law("door.py", "read _; kill 0", "wait")
+def dies(w):
+  """What kills the door ends what Tailscale shows of it, though nothing begins it again"""
+  subprocess.run(["pkill", "-f", f"{w.at}/launchctl"])
+  w.dies()
+  w.ends_()
 
 @law("door.py", "if not (said.exists() and ", "if not (0 and ")
 def off(w):
@@ -379,7 +387,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes loads ends", "together": "both stays app", "lasts": "gone off follows lacks", "calls": "calls"}  # each a story of its own
+PARTS = {"enters": "closed comes loads ends", "together": "both stays app dies", "lasts": "gone off follows lacks", "calls": "calls"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")
@@ -396,3 +404,4 @@ if __name__ == "__main__":
   with concurrent.futures.ThreadPoolExecutor(4) as pool: fell = {name: why for name, why in zip(those, pool.map(plays, those)) if why}
   print("\n".join(f"RED remote, {name}: {why}" for name, why in fell.items()) or "holds: remote" + ", each law with its fault" * FAULTS)  # last, since who reads a red sees its end alone
   sys.exit(bool(fell))
+

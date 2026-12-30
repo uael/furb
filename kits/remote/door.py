@@ -11,6 +11,7 @@ ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
 TAILSCALE = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 site = types.SimpleNamespace(name="-", owner="-", url="", why="", over=False)
+held = os.pipe()  # any end of this door closes it, and what reads there then ends with all that it began: on a Mac tailscale is a shell around the program
 
 class Window:
   """It knows the last of what furb wrote, so a line that comes again goes on at the same byte."""
@@ -181,18 +182,13 @@ def shows():
       got = asks("status")
       if got["BackendState"] != "Running": raise ValueError
       site.name, site.owner = got["Self"]["DNSName"].rstrip("."), got["User"][str(got["Self"]["UserID"])]["LoginName"]
-      closes()
       url = site.url = f"https://{site.name}:{PORT}"
       said = ""
-      with lock:  # else one begins right behind the last closes(), and outlives the door
-        if site.over: return
-        shown = subprocess.Popen([TAILSCALE, "serve", f"--https={PORT}", local], stdin=subprocess.DEVNULL, stdout=-1, stderr=-2, text=True)
-      for line in shown.stdout:
+      for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", TAILSCALE, "serve", f"--https={PORT}", local], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
         said = (said + line)[-600:]
         site.url, site.why = "" if "login.tailscale.com" in said else url, said  # it asks him to allow HTTPS there, once
     except (OSError, ValueError, KeyError, subprocess.SubprocessError): site.why = "Open Tailscale on this machine and on your phone, and sign in on both as yourself. Get it at https://tailscale.com/download"
     time.sleep(5)
-def closes(): subprocess.run(["pkill", "-f", f"serve --https={PORT} http://127.0.0.1:{PORT}"])  # on a Mac tailscale is a shell around the program, which a signal to it leaves alive
 
 def text():
   """Where this text lies and when it was written, or 0 once he turned this kit off, or took it or his furb away."""
@@ -223,10 +219,11 @@ if __name__ == "__main__" and ON:
       if now != told or time.time() - at > 2: puts("open", now); told, at = now, time.time()
     time.sleep(0.2)
   for one in [*windows.values()]: one.ends()
-  with lock: site.over = True
-  closes()
+  site.over = True
+  os.close(held[1])
   (KEPT / "open").unlink(missing_ok=True)
 if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
   if text(): os.execv(sys.executable, points()[0])
   leaves()
+
