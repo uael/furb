@@ -28,6 +28,7 @@ What holds for each provider of models stands in the skill `design-providers`, w
 | When an open conversation leaves the account that has it in its cache | With `list` as soon as one before it is free. With `reset` never while the cache lasts, since a move writes the past anew | 86. Once, when the list changed (72): one that never rests leaves the first account unused |
 | Which account a new conversation takes | With `reset` one that has a limit of hours, then the one whose week ends first | 85. The week that ends first alone (50) stood still for 4.6 of 42 hours |
 | The model of who chose none | The one that he set in Codex, then the first of a plan or of this machine, then the only one there is | 90. Of several that he pays by use he picks one (88), since furb would choose a price for him (40) |
+| The effort of a model whose name has none | The one that its list says is sent, so what the card says is what the reply had. The four short names of Claude are `medium`, as Claude Code sends | 90. A table of what each service takes by itself (55): it goes wrong with the next version of Claude Code, and nobody hears it |
 | An account that its maker shut | All leave it alone for a day, and a sign-in by `/login` tries it at once | 88. As full (30) it was asked again and again |
 
 ## ChatGPT
@@ -51,7 +52,7 @@ What holds for each provider of models stands in the skill `design-providers`, w
 
 ## Each service that speaks the form of OpenAI
 
-One maker serves each service that speaks the form of OpenAI, OpenRouter too (85): a service is a line of `SERVICES` in `openai.py` or an account with its `url`, and no new program.
+One maker serves each service that speaks the form of OpenAI, OpenRouter too (85): a service is a line of `SERVICES` in `openai.py` or an account with its `url`, and no new program. A reply is asked as the argument of one tool: as text DeepSeek V4.1 Flash gave a program in 4 of 32 replies, and so in 32 of 32.
 
 - **A model of OpenAI by a key is asked by Responses** (88), by the code of ChatGPT: Chat Completions [takes no tool](https://developers.openai.com/api/docs/guides/reasoning) of GPT-6 Astra and later, and gives no thought back. What Responses refuses is asked once more without it, and at last by Chat Completions, so a model of before GPT-5 and a proxy serve as they did (`refuses`). By a key the cache takes marks, and what it writes costs 1.25 times the input: the system text and both borders of a start have one each. No real key was tried.
 

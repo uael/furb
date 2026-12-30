@@ -90,8 +90,8 @@ class Service(http.server.BaseHTTPRequestHandler):
     self.wfile.write(json.dumps(value).encode())
   def do_GET(self):
     if "/late" in self.path: time.sleep(1)
-    plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
-    known = {"/v1/models": dict(plan, data=[{"id": "claude-haiku-5-5" if self.headers["anthropic-version"] and "limit" in self.path else "m", "context_length": 32000, "pricing": {"prompt": "0.000002", "completion": "0.00001", "input_cache_read": "-1"}, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
+    plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None, "default_reasoning_level": "low"} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
+    known = {"/v1/models": dict(plan, data=[{"id": one, "reasoning": {"supported_efforts": ["high", "low"], "default_effort": "low", "mandatory": one == "m"}, "context_length": 32000, "pricing": {"prompt": "0.000002", "completion": "0.00001", "input_cache_read": "-1"}, "architecture": {"input_modalities": ["image"]}} for one in (["claude-haiku-5-5"] if self.headers["anthropic-version"] and "limit" in self.path else "mn")]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
       "/api.json": {"openai": {"env": ["OPENAI_API_KEY"], "models": {"m": {"reasoning_options": [{"type": "toggle"}, {"type": "effort", "values": ["low", "max"]}]}}}}}.get(self.path.partition("?")[0].replace("/late", ""))
     if "wrong" in (self.headers["Authorization"] or "wrong" * ("/late" in self.path)): return self.gives(401, {"error": {"message": "no such key"}})
     self.gives(200 if known else 404, known)
@@ -735,8 +735,9 @@ def at_once(world):
 @play(*ALL)
 def models(world):
   w = world(a="limit 3600", b="")
-  if w.of == "codex": save(w.at + "/home/providers/lists/codex.json", {"gpt-6-sol": {"price": [5, 30, 0.5, 5]}, "gpt-6-luna": {"price": [1, 6, 0.1, 1]}, "gpt-6-terra": {"price": [2, 12, 0.2, 2]}})
+  if w.of == "codex": save(w.at + "/home/providers/lists/codex.json", {"gpt-6-sol": {"price": [5, 30, 0.5, 5]}, "gpt-6-luna": {"price": [1, 6, 0.1, 1], "effort": "high"}, "gpt-6-terra": {"price": [2, 12, 0.2, 2]}})
   w.done()
+  holds(w.of != "codex" or '"effort": "high"' in w.sent(), "it is asked with another effort than its list says")
   os.makedirs(w.at + "/codex")
   w.puts("codex/config.toml", 'model = "gpt-6-luna"\nmodel_reasoning_effort = "low"\n[profiles.x]\nmodel = "another"\n')
   w.env["CODEX_HOME"] = w.at + "/codex"
@@ -753,6 +754,7 @@ def models(world):
   rows = {one["name"]: one for one in said["accounts"]}
   small = SMALL[w.of][0]
   holds(w.of != "desk" or [said["models"][one]["price"] for one in (small, "openrouter/m")] == [None, [2, 10, 2, 2]], "what a model costs:", said)
+  for one, its in {"desk": {"openrouter/m": "low", "openrouter/n": None}, "codex": {small: "low"}}.get(w.of, {}).items(): holds(said["models"][one]["effort"] == its, "its usual effort:", said)
   holds(said["models"][small]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
   holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (None if w.of == "desk" else small), "of two that he pays by use one is taken, or the only one is not:", said)
 
@@ -868,13 +870,13 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
     "together": [("if self.first or", "if True or"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
       ("*[(end - 1, -1)] * bool(end), ", ""), ('code[:1] == "#" or ', ""), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
-    "models": [('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
+    "models": [('effort or own.get("effort")', "effort"), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass")],
   },
   "chatgpt.py": {
     "renews": [('if "login" in account.given and "file" not in account.given["login"]', "if False"), (' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
-    "models": [('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
+    "models": [('one.get("default_reasoning_level")', "None"), ('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
     "own_name": [(' and not one.get("off")]', "]"), ('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],
@@ -885,7 +887,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.without', "t.effort")],
   },
   "openai.py": {
-    "models": [('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
+    "models": [(' if thinks.get("mandatory") or thinks.get("default_enabled") else None', ""), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False")],
     "hangs.desk": [("if not router: yield", "if router: yield")],
     "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],

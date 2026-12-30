@@ -71,15 +71,16 @@ def ways(models, settings):
   """Each way to a reply: an account for the model that was asked, then those for each one that goes on in its place."""
   for rank, model in enumerate(models):
     service, name, effort = named(model)
+    own = listed(service).get(name) or {}
     for account in accounts(service, settings):
-      yield types.SimpleNamespace(rank=rank, model=model, service=service, name=name, effort=effort, account=account, maker=maker(service), without=set(), unseen={})
+      yield types.SimpleNamespace(rank=rank, model=model, service=service, name=name, effort=effort or own.get("effort"), own=own, account=account, maker=maker(service), without=set(), unseen={})
 
 
 def instead(ask, asked):
   """Who gives one reply for a model that a safety check stopped twice: those that he named, else of each maker the dearest model that is no dearer, that of another maker first. What is billed by use only he names."""
   settings, names, size = ask["settings"], ask["settings"]["fallback"], len(str(ask["history"])) / 2.3  # letters for a token, at the least
   if not settings.get("steps_in"): return []
-  own, cost = listed(asked.service).get(asked.name) or {}, lambda one: (one.get("price") or [0, 0])[1]
+  own, cost = asked.own, lambda one: (one.get("price") or [0, 0])[1]
   for service in () if names else sorted(serving(settings), key=asked.service.__eq__):
     fit = sorted((cost(one), whole(service, name) + ("/" + asked.effort if asked.effort in (one.get("efforts") or ()) else "")) for name, one in listed(service).items() if maker(service) is not openai and one.get("model", name) != own.get("model", asked.name) and size <= (one.get("reads") or size) and cost(one) <= (cost(own) or 1e9))
     names = names + [name for _, name in fit[-1:]]
@@ -499,7 +500,7 @@ def models():
       full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it
       able = next((account.name for account in own if account.ready(name, 1e9)), None)
-      told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price", "efforts")}, "by": able, "why": "; ".join(so(account.why(), account.name) if own[1:] else account.why() for account in own if not able)}
+      told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price", "efforts", "effort")}, "by": able, "why": "; ".join(so(account.why(), account.name) if own[1:] else account.why() for account in own if not able)}
   services = serving(settings)
   side_by_side(look, services, 15)
   told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache: each start holds it

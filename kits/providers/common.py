@@ -142,7 +142,7 @@ def secret(place):
 
 
 def listed(service):
-  """The models of a service by name: `reads`, `efforts`, `takes` and `price` of kits/PROVIDER.md, and `model`, its exact name."""
+  """The models of a service by name: `reads`, `efforts`, `effort`, `takes` and `price` of kits/PROVIDER.md, and `model`, its exact name."""
   return load(stands("lists", service))
 
 

@@ -32,7 +32,6 @@ KINDS = {
   "Ollama": ("/api/ps", lambda said: {one["name"]: one["context_length"] for one in said["models"]}, "Set OLLAMA_CONTEXT_LENGTH=64000 for Ollama and start it again"),
   "LM Studio": ("/api/v1/models", lambda said: {one["key"]: one["loaded_instances"][0]["config"]["context_length"] for one in said["models"] if one["loaded_instances"]}, "Load it in LM Studio with a longer context"),
   "llama.cpp": ("/props", lambda said: {None: said["default_generation_settings"]["n_ctx"]}, "Start llama.cpp with --ctx-size 64000")}
-# Asked for a program as text, DeepSeek V4.1 Flash gave one in 4 of 32 replies, and as the argument of one tool in 32 of 32.
 TOOL = {"type": "function", "function": {"name": "python", "description": "Runs your reply, which is one Python program.", "parameters": {
   "type": "object", "properties": {"program": {"type": "string", "description": "The whole program"}}, "required": ["program"]}}}
 # The part of a JSON string that can be decoded before the rest arrives: it ends before its quote, a cut escape or half of a pair.
@@ -214,9 +213,9 @@ def looks(account, settings):
   found = {}
   for one in said if isinstance(said, list) else said.get("data") or []:
     name = re.sub("^models/", "", one["id"])
-    more, thinks = known.get(name) or {}, one.get("supported_parameters")
+    more, thinks = known.get(name) or {}, account.of == "openrouter" and one.get("reasoning") or {}
     limit = more.get("limit") or {}
-    found[name] = {"reads": most(one) or limit.get("input") or limit.get("context"), "efforts": ["low", "medium", "high"] * ("reasoning" in thinks) if thinks else next((how["values"] for how in more.get("reasoning_options") or [] if how.get("values")), []), "price": priced(one if account.of == "openrouter" else more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
+    found[name] = {"reads": most(one) or limit.get("input") or limit.get("context"), "efforts": (thinks.get("supported_efforts") or [])[::-1] or next((how["values"] for how in more.get("reasoning_options") or [] if how.get("values")), []), "effort": thinks.get("default_effort") if thinks.get("mandatory") or thinks.get("default_enabled") else None, "price": priced(one if account.of == "openrouter" else more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
   if found: lists(account.of, found)
   account.learns(looked=time.time(), who="billed by use" if key else "")
   return found

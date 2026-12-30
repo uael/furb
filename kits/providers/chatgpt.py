@@ -150,7 +150,7 @@ def looks(account):
     tidy(lambda: costs.update(provider("openai")["models"]))
     account.learns(priced=time.time())
   lists(account.of, {one["slug"]: {"reads": (one.get("context_window") or one.get("max_context_window") or 0) * (one.get("effective_context_window_percent") or 95) // 100 or None,
-    "efforts": [level["effort"] for level in one.get("supported_reasoning_levels") or []], "takes": one.get("input_modalities") or ["image"], "price": priced(costs.get(one["slug"]) or {}) or (known.get(one["slug"]) or {}).get("price")} for one in said if one.get("visibility") == "list"})
+    "efforts": [level["effort"] for level in one.get("supported_reasoning_levels") or []], "effort": one.get("default_reasoning_level"), "takes": one.get("input_modalities") or ["image"], "price": priced(costs.get(one["slug"]) or {}) or (known.get(one["slug"]) or {}).get("price")} for one in said if one.get("visibility") == "list"})
   free = [] if "client" in held else [one.get("expires_at") for one in got(API + "/wham/rate-limit-reset-credits", heads=heads(held)).get("credits") or [] if one["status"] == "available"]
   account.learns(looked=time.time(), who="your subscription", free=sorted(datetime.datetime.fromisoformat(end.replace("Z", "+00:00")).timestamp() for end in free if end))
 
