@@ -1228,11 +1228,12 @@ gone recommended preview
 press preview
 see AS DECIMALS HAS ITS END
 press back
+gone HAS ITS END
 size 50x15
 see 2 more rows
 wait
 wheel down 60 main asks
-see Submit
+see 4 as a fraction
 size 200x70
 see Submit
 press 1  by hundred
@@ -4894,7 +4895,7 @@ held = '''core | A command whose supervisor went down with the machine says how 
 said Hello
 $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x = bytes([1]) * 400000000; time.sleep(60)\""), return_exceptions=True))[0]))' $MUTE &
 holds/30 od -An -tu8 -j16 -N8 ../h/sessions/*/jobs/bash??/claim | awk '$1 > 36e7' | grep .
-$ f=$(echo ../h/sessions/*/jobs/bash??/claim); kill -9 $DAEMON $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; furb sessions
+$ f=$(echo ../h/sessions/*/jobs/bash??/claim); kill -STOP $DAEMON; kill -9 $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; kill -9 $DAEMON; furb sessions
 holds/30 od -An -tu8 -j8 -N16 ../h/sessions/*/jobs/bash??/claim | awk '$1 && $2 > 36e7' | grep .
 $ kill -9 $(od -An -tu4 -N8 ../h/sessions/*/jobs/bash??/claim)
 log/30 main "It had held 0.4"
@@ -8306,6 +8307,7 @@ model x = await ask(str, "Does it open?", "checkout")\nsay("It says " + x)
 model await bash("while [ ! -e ../p/yes ]; $WAITS")\nanswer("yes", [*asks][0])
 send Ask the shop
 see for checkout of shop
+see checkout a loop
 see prices
 press ▪ shop
 gone prices
