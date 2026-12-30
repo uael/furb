@@ -29,7 +29,7 @@ why = "The owner of furb gave 46,500 and 2,400 lines for the Mac app and what it
 
 [daemon]
 tokens = 1387
-lines = 882
+lines = 887
 
 [sizes]
 engine = 4790
