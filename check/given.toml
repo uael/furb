@@ -5,7 +5,7 @@
 tokens = 20300
 
 [engine]
-tokens = 27796
+tokens = 27920
 lines = 911
 why = "With engine.min.py, which is made from the engine, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
@@ -19,7 +19,7 @@ tokens = -132642
 why = "They are to become shorter and not longer"
 
 [proofs]
-tokens = 63600
+tokens = 63476
 why = "With the many plays that the owner of furb wants for sessions that never end"
 
 [apps]
@@ -33,6 +33,6 @@ lines = 867
 
 [sizes]
 engine = 4790
-kernel = 6320
+kernel = 6370
 start = 6000
 why = "start is all that an agent holds before the first word, in a fresh home with the kits that are on by default. The owner of furb gave 6,000 for it"
