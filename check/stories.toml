@@ -4901,10 +4901,10 @@ holds (echo '{"key": "k", "in": "main", "do": "open", "most": 99}'; sleep 1) | f
 held = '''core | A command whose supervisor went down with the machine says how much memory it had held
 said Hello
 $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x = bytes([1]) * 400000000; time.sleep(60)\""), return_exceptions=True))[0]))' $MUTE &
-holds/30 od -An -tu8 -j16 -N8 ../h/sessions/*/jobs/bash*/claim | awk '$1 > 36e7' | grep .
-$ f=$(echo ../h/sessions/*/jobs/bash*/claim); kill -9 $DAEMON $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; furb sessions
-holds/30 od -An -tu8 -j8 -N16 ../h/sessions/*/jobs/bash*/claim | awk '$1 && $2 > 36e7' | grep .
-$ kill -9 $(od -An -tu4 -N8 ../h/sessions/*/jobs/bash*/claim)
+holds/30 od -An -tu8 -j16 -N8 ../h/sessions/*/jobs/bash??/claim | awk '$1 > 36e7' | grep .
+$ f=$(echo ../h/sessions/*/jobs/bash??/claim); kill -9 $DAEMON $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; furb sessions
+holds/30 od -An -tu8 -j8 -N16 ../h/sessions/*/jobs/bash??/claim | awk '$1 && $2 > 36e7' | grep .
+$ kill -9 $(od -An -tu4 -N8 ../h/sessions/*/jobs/bash??/claim)
 log/30 main "It had held 0.4"'''
 home-stays = '''core | No command of an agent deletes his home, what holds it or all in it, a folder there goes into the trash, and git packs none in which others commit. All else goes as before
 $ mkdir -p ~/src/a ~/b ../fake; ln -s ~ ../link; printf '#!/bin/sh\necho ${0##*/} "$*" >> %s/../heard' "$P" | tee ../fake/rm > ../fake/trash; chmod +x ../fake/*
