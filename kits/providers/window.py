@@ -93,7 +93,6 @@ def _(below): return [*(below() or []), *[text((f"Use the {title} on this machin
 
 def serves(): return show("model now").get("by")  # the account that answers here
 def his():
-  """The accounts that answer or that he set up."""
   named = [one["name"] for one in setting("kits.providers.accounts") or []]
   return [a for a in me.accounts if not a.get("why") or a.get("who") or a["name"] in named]
 @draws("accounts")

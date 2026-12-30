@@ -52,9 +52,9 @@ def reads(by, those=()):
     if (to := read_to(name, by)) != read_to(name): went[name] = to; return True
   return False
 key("pageup")(lambda: reads(-1 << 9))
-key("pagedown")(lambda: reads(1 << 9) or bool(on_card()) and "preview" in hidden[2:] and (previews() or True))
-press("reads", tip="click to see the others")(lambda _: reads(1 << 9, [*parts][1:]) or reads(-1 << 9, [*parts][1:]))
-@wheel("card", "preview", "answer")
+key("pagedown")(lambda: reads(1 << 9) or bool(on_card()) and any(hidden[2:]) and not state("place").key and (previews() or True))
+press("reads", tip="click to see the others")(lambda _: reads(1 << 9, [*parts][1:]) or went.update(dict.fromkeys([*parts][1:], 0)))
+@wheel("card", "preview", "answer", "reads")
 def _(rows):
   """What stands under the pointer turns, else the first that is longer than its place. No pick changes, and a turn ends with its part."""
   longer = [name for name in parts if read_to(name, 1)]
@@ -121,7 +121,7 @@ def _(below, q):
   parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(x.get("said") for x in those)) + [way(n, o)])]
   own_ = own_words(q, len(those)) if not low or free else None
   rows = [no_way_back(q), text("", right=("how well each fits, of 100", "faint")) if not low else None, *parts_, *[""] * bool(own_ and len(parts_) > len(those)), own_]
-  if low and own < 0: return column(rows[0], long_(f"names {q.key} {at}", column(*parts_), max(3, room_), at - room_ // 2, on="reads"))  # not even all the names fit
+  if low and own < 0: [went.pop(name) for name in [*went] if name[:6] == "names " and name != f"names {q.key} {at}"]; return column(rows[0], long_(f"names {q.key} {at}", column(*parts_), max(3, room_), at - room_ // 2, on="reads"))  # not even all the names fit
   if low: return column(*rows)
   top_, alike.high = max(4, me.height // 3 - 2), 0
   if high := one_height(those, wide * 3 // 5 - 6 if beside_ else wide - 6): alike.high = min(high, top_)
@@ -177,7 +177,6 @@ def takes_up(key_):
   puts_off([k for k in off() if k != key_])
   turns(key_)
 class Later(View):
-  """The questions that he put off, in one row over the input."""
   def those(self): return [(t, a) for t in talks.values() for a in t.state.get("asks", ()) if f"{t.id} {a['name']}" in off()]
   def stands(self): return bool(self.those())
   def draw(self): return text(("for later  ", "faint"), *[(short(unmarked(a["text"]), max(24, (me.width - 40) // len(self.those()))) + "    ", "dim", f"takeup {t.id} {a['name']}") for t, a in self.those()], right=[("  ", ""), (keyed("ctrl+l"), "dim"), (" answer it", "faint")][me.parts and 2:], lead="  ", cut=True, on=f"takeup {self.those()[0][0].id} {self.those()[0][1]['name']}")
@@ -237,7 +236,6 @@ def _(below, s):
   return None if those and all(b and led(b) for b in those) else below()
 
 class Decisions(Sheet):
-  """What was decided without him in this session, the newest first."""
   empty = "Nothing was decided without you here"
   def rows(self):
     return [item(b.name, [(b.question(), "")], [(", ".join(holds_(b)), "accent"), (weight_of(ways(b)[0]), "dim"), (f"  {clock(b.at)}", "faint")], [("enter", "take it back", lambda b=b: others(b.name))], lambda b=b: self.told(b)) for b in sorted(view.talk.acts.values(), key=lambda b: -b.row) if led(b)]

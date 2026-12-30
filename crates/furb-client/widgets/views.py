@@ -90,7 +90,7 @@ class Sessions(Sheet):
   def told(self, s):
     first_ = " ".join(s.get("first", "").split())
     more_ = [w for w in dict.fromkeys((first_, last_of(s))) if w and w not in (" ".join(self.words(s).split()), first_ * (not s.get("name")))]
-    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
+    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens" * bool(s.get("used")) + f"   ${s.get('cost') or 0:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
     self.at = id; self.moves(1)
@@ -208,7 +208,6 @@ class Finds(Sheet):
   def type(self, name, said):
     was = self.sought; super().type(name, said); self.at *= self.sought == was
 class Model(Finds):
-  """The models by who serves them, the one in use first."""
   title, empty, over, levels, now = "Change the model", "Looking for models", True, {}, ("", "")
   those = ()  # the sessions for which he chooses, or none for the one in view
   def level(self, m):
@@ -247,7 +246,7 @@ class Model(Finds):
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 4
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)))
+      made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
     return made + ways_ * (not self.sought.strip())
   def in_app(self, m):
     """Its row in an app: its effort is a menu, what makes it ready a button."""
@@ -424,7 +423,7 @@ class Palette(Finds):
       for each in last: each.group = "Recent"
       return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", each not in last, nth(last, each))))
     words_, got = said.lower().split(), []
-    every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=short(in_words(k, k["value"]), 24)) for k in settings_()]
+    every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=ended_(in_words(k, k["value"]), 24)) for k in settings_()]
     for each in every:
       fits = [fits_word(w, each) for w in words_]
       if None in fits or each.slash == "/find" and not "find".startswith(words_[0]): continue  # the row at the end finds these very words
@@ -434,7 +433,7 @@ class Palette(Finds):
     got = [each for _, _, each in sorted([*near_, *other[:max(0, 5 - len(near_))]], key=lambda g: g[0])]  # a word that only what a thing is for has brings a crowd, so it fills what few names leave
     kinds = [*dict.fromkeys(each.group for each in got)]
     got.sort(key=lambda each: kinds.index(each.group))
-    got.append(deed(f"Find “{short(said, 30)}” in this session", lambda: find_(said), "/find", "Search from the end", "⌃F", "With these words"))
+    got += deed(f"Find “{short(said, 30)}” in this session", lambda: find_(said), "/find", "Search from the end", "⌃F", "With these words"),
     if not draft.text: got.append(deed(f"Write “{short(said, 30)}” to {view.talk.name or 'furb'}", lambda: fills(said), "", "Puts it into the input without sending it", "", "With these words"))
     for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)  # scattered letters are a guess
     for path, _ in values({"type": "path"}, said)[:3] if len(said) > 1 else []:
@@ -475,7 +474,6 @@ class Words(Sheet):
 key("ctrl+p")(lambda: show_view("Palette"))
 
 class Menu(View):
-  """What the right button offers on a thing, where he pressed."""
   floats, those, pick, was = True, [], 0, ""
   def stands(self): return bool(self.those) and keys.on == "Menu"
   def draw(self):

@@ -121,7 +121,6 @@ def vivid(color):
   parts = [int(color[n:n + 2], 16) for n in (1, 3, 5)]; least = min(parts) * 0.6
   return "#" + "".join(f"{round((one - least) * max(parts) / (max(parts) - least or 1)):02x}" for one in parts)
 def logo(rows):
-  """The logo. Without motion, and where nobody looks, it rests."""
   dark, (across, down) = luma(me.paper) < 0.18, me.cell or (5, 11)
   inks_ = show("inks", dark)
   accent, ring = inks_["accent"], mix(inks_["ink"], inks_["accent"], 0.2)
@@ -214,7 +213,6 @@ def unsent():
   return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and (s.row not in view.talk.here or controls_of(key_, s) and view.talk.acts[f"run{s.row}"].end is None)]
 
 def drawn(one):
-  """A row of the talk, or one thing in a row, by the widget of its sort."""
   return show("programs", one) if isinstance(one, list) else show(one.sort, one) if isinstance(one, Said) else show("command" if one.kind == "run" else "program", one)
 def drawn_row(one):
   """A row as the last frame had it, until a word comes or it asks for a frame of its own."""
@@ -503,7 +501,6 @@ def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_, about_="", what="more"): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, what))), edge="none", left=4, inset=2) if is_more(s) else None)
 @draws("note")
 def noted(below, s):
-  """One line of what furb did, and what stands behind it."""
   if s.more and (a := s.talk.acts.get(getattr(s, "held", ""))) and a.end is None and (not a.code or a.runs.get("stuck")): return again(1)  # its next try can fail too, and letters that grow draw no other row anew
   if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), on=s.on, **INSET))
   open_ = is_more(s)
@@ -525,5 +522,5 @@ def controlled(below, s):
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  Waiting for you" if s.sort == "stop" else "  What's running may finish, and nothing new starts"
   agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")
   if agent: then = f"  Open {name_of(agent)} to go on from there"
-  elif s.sort == "stop" and of_ and all(b.end is None or b.by in s.talk.acts and stopped(s.talk.acts[b.by].shown[-1]) for b in of_): return None  # the row of the work says so
+  elif s.sort == "stop" and of_ and all(b.end is None or (p := s.talk.acts.get(b.by)) in s.talk.log and any(map(stopped, p.shown[-1:])) for b in of_): return None  # the row of the work says so
   return column("", text((f"{who} {did} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon("next" if s.sort == "resume" else did), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))

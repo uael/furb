@@ -264,6 +264,7 @@ def plays(name, kit="", *size):
 
 def main(words):
   control, names = "--control" in words, [one for one in words if one[0] != "-"] or [*SCENARIOS]
+  if other := [one for one in names if one not in SCENARIOS]: sys.exit(f"no scenario is called {', '.join(other)}, but {', '.join(SCENARIOS)}")
   print(play.which_furb())
   films, bad = [], 0
   for those, many in ("ends reads", 7), ("streams wheels resizes hovers", 4):  # who counts milliseconds has no more beside him

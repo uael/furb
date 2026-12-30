@@ -40,7 +40,7 @@ def unread(s):
   """Whether it said something that he has not seen, in a session that he began or where he looked before."""
   said = s.get("said") or {}
   return said.get("who") not in (None, me.who) and said["at"] > me.notes.get(f"seen.{s['id']}", 0 if s["by"] == me.who else me.now)
-@on("state", "sessions", "view", "focused", "strikes")
+@on("state", "sessions", "leaving", "view", "focused", "strikes")
 def _(*_):
   at = (in_view().get("said") or {}).get("at", 0)
   if looks() and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
@@ -345,7 +345,7 @@ class Beside(Sheet):
     if breadth(): keys.on = ""; return None
     inner = within() - 4
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
-    head = text(way("Sessions"), "   ", way("Usage"), right=way_out(*(counted(others(alive())) if self.about == "Sessions" else ())), cut=True)
+    head = text(way("Sessions"), "   ", way("Usage"), right=way_out(*counted(others(alive())) * (self.about == "Sessions")), cut=True)
     if self.about == "Usage":
       made = [show("accounts", inner), show("filling", inner, True)]
       if sum(tall(x, inner) for x in made if x) > me.height - 9: made[1] = show("filling", inner)

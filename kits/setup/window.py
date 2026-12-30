@@ -146,7 +146,6 @@ def standing(below):
   return [*(below() or []), ("  Go on with the setup", "accent", "orders /onboard")] if waits and not keys.on else below()
 
 def holds(step):
-  """What he has now, for the row of a step."""
   match step:
     case "accounts":
       ready, also = [a["name"] for a in me.accounts if a["of"] != "local" and (a.get("until") or not a.get("why")) or any(m.get("by") == a["name"] for m in given("models", 60) or [])], show("outside")

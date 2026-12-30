@@ -18,6 +18,7 @@ def ended_(said, most):
   """An address by its start, a path or a model by its last part."""
   address, last = said.partition("://")[2], basename(said)
   if len(said) <= most or "/" not in said or ", " in said: return short(said, most)
+  if last in THINKS: return ended_(said[:-len(last) - 1], most - len(last) - 1) + "/" + last
   return short(address or last, most) if address or len(last) > most - 2 and " " not in last else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
@@ -204,8 +205,8 @@ class Kits(Values):
         k = those[name]
         about = failed[name] if now_ == "failed" else (me.kits.get(name) or {}).get("about") or k.get("about", "")
         right, does, from_ = show("kit", self, name) or ("", [], None)
-        made.append(self.kit_row(name, title_of(name), about, wide, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim", right,
-          [("enter", "turn on" if now_ == "off" else "turn off", lambda k=k: sets(k, not k["value"])), ("ctrl+s", "its settings", lambda name=name: show_view("Config", sought=f"kits.{name}.")), *does], from_))
+        made.append(self.kit_row(name, title_of(name), about, wide, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim",
+          right, [("enter", "turn on" if now_ == "off" else "turn off", lambda k=k: sets(k, not k["value"])), ("ctrl+s", "its settings", lambda name=name: show_view("Config", sought=f"kits.{name}.")), *does], from_))
     others = show("kits of others", self, wide) or []
     self.more_ = sum(bool(i.name and i.does) for i in others)
     return made + others

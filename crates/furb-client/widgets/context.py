@@ -94,7 +94,7 @@ def parts_read():
     if name == "furb":
       own_ = "" if n else how_  # in the first seconds of a session something else is the first part
       if own_: made_.append(part_of("System prompt", "How to work in furb", "", None, '"""%s"""' % ast.literal_eval(own_) if own_[:1] in "'\"" else own_))
-      made_.append(part_of("Tools", "Built-in tools", "", None, text_at(*at_).partition("\n")[2] if own_ else None, size_ - len(own_), [at_]))
+      made_ += part_of("Tools", "Built-in tools", "", None, text_at(*at_).partition("\n")[2] if own_ else None, size_ - len(own_), [at_]),
       continue
     if name == "first" and (kept_ := re.match(r"history\.append\(\[(['\"])(.*?)\1, ", head)): name = kept_[2]  # it stayed through a cut
     if re.fullmatch(r"\w+ = \{\}", head): empty_ = [at_]; continue  # it stands with the first thing that comes into it
@@ -116,7 +116,6 @@ def parts_read():
   return made_
 worked = types.SimpleNamespace(of=None, wide=0, got={})
 def once(key_, f):
-  """Worked out once, until these parts or the width change."""
   if worked.of is not known.parts or worked.wide != me.width or len(worked.got) > 400: worked.of, worked.wide, worked.got = known.parts, me.width, {}
   if key_ not in worked.got: worked.got[key_] = f()
   return worked.got[key_]
@@ -169,7 +168,6 @@ def read_around(row_):
   return next((n for at, n in reversed(read_) if at < row_), 0), next((n for at, n in read_ if at > row_), 0)
 def kind_line(said, on_, name, right, *more, lead="  "): return text((said, "bold" if on_ else ""), *more, lead=lead, right=right, cut=True, fill="mark" if on_ else "", on=name)
 def panel(wide):
-  """What fills the context, by kind or by what came from the cache."""
   s, v, (those, all_) = view.talk.state, one("Context"), filling()
   used, whole_, here = sum(all_.values()), most_(), v.stands()
   cuts_, past_ = cuts_of(), past_of()
@@ -240,7 +238,6 @@ class Context(Page):
     return once((self.kind, self.sought, bool(words_) and sum(p.said is None for p in some)), holds)
   def folded(self): return not (breadth() or me.parts or self.kind or self.sought or self.whole or self.past or self.part is not None)  # a narrow page says first how full it is, and no text
   def items(self):
-    """What the page is made of, each as its key and what draws it."""
     those, alone_, made_ = self.those(), self.part is not None, []
     if not breadth() and not me.parts and not alone_: made_.append((f"panel {reads.tab}{self.kind}", lambda wide=within() - 2: box(column(*self.says(wide), *panel(wide)[:-1], "", *self.largest(wide) * (self.kind != "Files")), edge="none", left=2)))
     if self.folded(): return made_
@@ -303,14 +300,13 @@ class Context(Page):
   def moves(self, rows):
     """Down by so many rows, to the last one at most, where it stays while more text comes in."""
     if rows: self.low = rows >= 1 << 20  # of an empty page too
+    if rows <= -1 << 20: self.at = self.hid = rows = 0
     if not getattr(self, "shown", None): return
     last, high = len(self.shown) - 1, lambda n, _=0: self.tall(n) or tall(self.shown[n][1](), me.width)  # what no frame showed is measured
     if self.low: self.at, self.hid, rows = last, high(last), 0
-    if rows <= -1 << 20: self.at = self.hid = rows = 0
     self.at, hid = walks(self.at, self.hid + rows, last, high, me.room - 1)
     self.hid = max(0, hid)
   def opens(self, kind=None, part=None):
-    """Another part of it, from its first row on."""
     if part is not None and self.part is None: self.came = self.kind, self.sought, self.at, self.hid
     self.kind, self.part, self.at, self.hid, self.low = self.kind if kind is None else kind, part, 0, 0, False
     if part is None: self.sought, self.finds = "", False
@@ -339,14 +335,14 @@ class Context(Page):
     if self.part is not None and self.came: self.part = None; self.kind, self.sought, self.at, self.hid = self.came; self.came = ()
     elif self.finds: self.opens()
     else: keys.on = ""
-def shows_context(kind="", part=None):
+def shows_context(kind="", part=None, whole=False):
   """Open the page, or turn it to another kind or part. The same one again leads back a step."""
   v = one("Context")
-  if not v.stands(): show_view("Context", kind=kind, part=part, past=cut_at(view.older))
+  if not v.stands(): show_view("Context", kind=kind, part=part, whole=whole, past=cut_at(view.older))
   elif part is not None: v.ends() if v.part == part else v.opens(v.kind, part)
   elif v.part is None and v.kind == kind and (kind or breadth()): v.opens("") if kind else v.ends()
-  else: v.whole = not kind and (v.kind != "" or not v.whole); v.opens(kind)
-@press("kind", tip=lambda kind: f"{KINDS[kind][1] if kind in KINDS else 'everything the model reads, from start to end'}   click to " + ("open it" if not one("Context").stands() or one("Context").kind != kind.replace("Everything", "") else "go back"))
+  else: v.whole = whole or not kind and (v.kind != "" or not v.whole); v.opens(kind)
+@press("kind", tip=lambda kind: f"{KINDS[kind][1] if kind in KINDS else 'everything the model reads, from start to end'}   click to " + ("open it" if (v := one("Context")).folded() or not v.stands() or v.kind != kind.replace("Everything", "") else "go back"))
 def _(kind): shows_context("" if kind == "Everything" else kind)
 @press("reading", tip="click to show only this, and again to go back")
 def _(n): shows_context(part=int(n))
@@ -377,4 +373,4 @@ def context_():
 key("f4")(context_)
 press("context", tip=lambda _: in_one(f"{size(view.talk.state.get('used') or 0)} of {size(most_())}" if most_() else "", f"compacts at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if reads.open else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
 @menu("context")
-def _(_): return [("fold it" if reads.open else "show what's in it", context_), ("read everything", lambda: shows_context())]
+def _(_): return [("fold it" if reads.open else "show what's in it", context_), ("read everything", lambda: shows_context(whole=True))]

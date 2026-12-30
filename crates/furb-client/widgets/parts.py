@@ -124,8 +124,8 @@ def as_name(name, what, *_):
   folder_, _, last = name.rstrip("/").rpartition("/") if sort in ("file", "folder") else (phrase(what), "", name)
   return [name, f"take {name}" + f" {what}" * (what[:11] == "session of "), pieces([icon(sort) if sort else ("", "")] + [("/", "")] * (word()[0] == "/") + lettered(last, basename(word()[1]), "")), folder_]
 def draft_part():
-  q, (does_, to) = asked_here(), aims()
-  if draft.text != app.told.get(app.turn): app.turn = max(app.turn + 1, int(me.now * 99)); app.told[app.turn] = draft.text
+  q, does_, to = aimed()
+  if app.seen == app.turn or draft.text != app.told.get(app.turn): app.turn = max(app.turn + 1, int(me.now * 99)); app.told[app.turn] = draft.text
   yield "draft", {"n": app.n, "turn": app.turn, "text": draft.text, "at": draft.caret, "things": [[t[0], words_in(*t)] for t in draft.things], "python": draft.python, "hint": hinted(q, to), "does": does_, "names": [as_name(*w) for w in found()[:60]], "lit": lit_name()}
 @draws("parts")
 def parts(below):

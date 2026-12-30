@@ -112,7 +112,6 @@ def aired(x, fill, **o):
   if o.get("edge") == "bar": return box(column("", x, ""), fill=fill, **o)
   return column(air("▄"), box(x, fill=fill, **o), air("▀"), **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
 def edge():
-  """How far the page stands from each side."""
   if me.parts: return 0
   return max(2 if me.width >= 50 else 0, (me.width - 160) // 2)
 def within(): return me.width - 2 * edge()
@@ -151,7 +150,7 @@ def hasty(q):
 def has_keys(q): return q.talk.id == view.id or q.key == choice.up
 def takes_keys(key_):
   """A question of another session is answered here until esc puts it back. What he had begun to write stays a message."""
-  if key_ != choice.up and not key_.startswith(f"{view.id} "): choice.up, came.setdefault(key_, [0, False])[1] = key_, bool(state("draft").text)
+  if key_ != choice.up and not key_.startswith(f"{view.id} "): choice.up, came.setdefault(key_, [0, 0])[1] = key_, bool(state("draft").text)
 def an_order(said): return re.match(r"/([\w:-]+)(\s|$)", said)  # and no path, which can be an answer
 def his_own(q): return choice.of == q.key and choice.at == -2  # he turned to his own words, until he lights an answer
 def he_lit(q):
@@ -184,7 +183,7 @@ def those_marked(q): return named_by(q) or (choice.marks if choice.of == q.key e
 def could_answer(q):
   """Whether his draft can answer this question of another session."""
   draft = state("draft")
-  return bool(draft.text.strip()) and draft.text[0] != "/" and not draft.python and not has_keys(q) and bool(q.form.get("free") or not picks(q))
+  return bool(draft.text.strip() and draft.text[0] != "/" and not draft.python and not has_keys(q) and (q.form.get("free") or not picks(q)))
 def writes_own(q):
   """Whether the input itself is the row for his own answer, below those of the card."""
   return bool(q.form.get("free") and picks(q)) and has_keys(q) and (takes_words(q) or his_own(q)) and gives(q) in ("answer", "words")
@@ -294,7 +293,7 @@ def inline(line, base="", on=None):  # what stands in bold, leaning and struck w
       file = how == "code" and re.fullmatch(r"(?!\d)[\w./-]*\w\.(\w{1,6})(:\d+)?", said)
       file = file and ("/" in said or file[1] in FILES)  # `me.cwd` is code
       name = how == "code" and re.fullmatch(r"(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}|(?:bash|read|write|files|ask|reply)\d+", said)
-      made.append([homed(said), ink, on or (f"link {said}" if how == "bare" else f"file {said}" if file else f"clip {said}" if name else None)])
+      made += [homed(said), ink, on or (f"link {said}" if how == "bare" else f"file {said}" if file else f"clip {said}" if name else None)],
   return [p if p[-1] else p[:2] for p in [*made, [homed(line[at:]), base, on]] if p[0]]
 TRIPLED = r"\"\"\"[\s\S]*?(?:\"\"\"|\Z)|\'\'\'[\s\S]*?(?:\'\'\'|\Z)|"
 SLASHED, QUOTED, DIGITS = r"//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)", (DOUBLED := r'"(?:\\.|[^"\\\n])*"?') + r"|'(?:\\.|[^'\\\n])*'?", r"\b\d[\w.]*"
@@ -634,7 +633,6 @@ def notice(said, style="dim", stay=8, of="", raw=""):
 def keeps_notices(fits): notices[:] = filter(fits, notices)
 def is_past(of): keeps_notices(lambda n: n[3] != of)
 def setting(key_, usual_=None):
-  """What a setting is now, or what it is where nobody says one."""
   return next((k["value"] for k in me.settings if k["key"] == key_), usual_)
 OPENER = """case $1 in http*) [ "$BROWSER" ] && "$BROWSER" "$1" && exit;; *) [ -e "$1" ] || { echo "there is no $1" >&2; exit 1; };; esac
 [ "$(uname)" = Darwin ] && by=open || by=xdg-open; $by "$1" >/dev/null 2>&1 || { echo "nothing here opens $1" >&2; exit 1; }"""  # BROWSER goes first: a terminal that he uses from elsewhere names one there that opens it where he sits
@@ -746,7 +744,6 @@ def edits(said, at, name, new="", *_):
   if name in TAKES: return *sorted((at, REACHES[TAKES[name]](said, at))), ""
   if name in REACHES: return REACHES[name](said, at), REACHES[name](said, at), ""
 def typed_in(said, *key):
-  """What the field that has the keys holds after a key."""
   said, at = edit_by(said, max(0, len(said) - keys.back), *key)
   keys.back = len(said) - at
   return said
@@ -841,7 +838,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, hint, lines, wide, tells, reads, slash, alone = False, 0, "Type to find", 28, 999, 2, False, False, ()  # wide: its columns at most. alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
-  at, sought, empty, field, heads, opens, seen, places, says, step, group = "", "", "Nothing here", None, 1, 0, None, None, "", "", ""  # says, step: a kit leads. group: the open one. places: each row's heading, since when. opens: first lit row, -1 the last. seen: its rows until a key
+  at, sought, empty, field, heads, opens, seen, places, says, step, group = "", "", "Nothing here", None, 1, 0, None, None, "", "", ""  # says, step: a kit leads. group: the open one. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -1128,13 +1125,15 @@ class Talk:
     if kind in PROGRAMS:
       self.log.append(a)
       a.acts = sorted([b for b in self.acts.values() if b.by == a.name], key=lambda b: b.row)
-    elif by in self.acts: self.acts[by].acts = sorted([*[b for b in self.acts[by].acts if b.name != a.name], a], key=lambda b: b.row)
+    else: self.ties(a)
+  def ties(self, a):
+    if up := self.acts.get(a.by): up.acts = sorted([*[b for b in up.acts if b.name != a.name], a], key=lambda b: b.row)
   def says(self, s):
     """Words of the agent. Those of a program keep the key that they had while it was written."""
     if a := self.acts.get(s.by):
       self.again(a, 0)
-      s.key = show("key", a, s.text) or s.key; a.said.append(s.key)
-      s.late = a.kind == "run" or "await" in a.code[:int(s.key.partition("~")[2] or END)]
+      s.key, late_ = show("key", a, s.text) or (s.key, "await" in a.code); a.said.append(s.key)
+      s.late = a.kind == "run" or late_
       if not state("place").key: me.laid.pop(s.key, None)  # the last frame may have its first line alone, and the page would end there
       if a.kind == "run": s.to = s.to.replace("@people", "")
     self.log.append(s)
@@ -1161,7 +1160,7 @@ class Talk:
     """How it ended, by the last of its ends that is part of the past."""
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
     if r.get("stopped") == a.name and not a.halted: r = {**r, "stopped": "", "error": "", "fails": False}  # furb let go of an answer whose program raised, or that new words met before its first
-    a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r["error"], r["value"], r["code"], r["lines"], r["gone"], r["cause"], r["row"]
+    a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = [r[of] for of in "error value code lines gone cause row".split()]
     a.took, back_ = r.get("read", 0), a.error[:28] == "cut: the agent went back to "
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or back_ or len(a.ends) < 2 and a.halted
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
@@ -1217,7 +1216,7 @@ class Talk:
         if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text, had.more = said, why_  # it was held up again since then
         else: self.notes(min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, said, "done", held=r["name"], more=why_)
     for name, r in runs.items():
-      if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0]))
+      if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0])); self.ties(a)
       if name in self.acts and self.acts[name].last <= self.state.get("row", 0): self.acts[name].runs, self.acts[name].end = r, None; self.open.add(name)  # a row can have come since that says its end
     for a in [self.acts[name] for name in self.open if name not in runs]:
       if a.end is None and a.row <= self.state.get("row", 0): a.end = max([a.wrote or a.at, *[b.end or a.at for b in a.acts]])
@@ -1246,7 +1245,7 @@ def send(do_, to=None, then=None, **words_):
   if do_ in SPEAKS:
     if not me.acting: raise PermissionError(f"only a key or a press of a person can {do_}")
     if me.may == "read": emit("not taken", words_, ""); return notice(f"You can only read here, so nothing was sent. {' or '.join(p['name'] for p in me.people if p['may'] == 'command')} can give you more rights", "warn")
-    view.ahead.clear()
+    view.ahead.clear(); sure.of = ""
     if me.dirty: keeps_state()  # the draft he sends ends before his words arrive, so a kill between leaves no second one
   me.count += 1
   line = {"key": f"{me.id}.{me.count}", "do": do_, **({"in": to} if (to := view.id if to is None else to) else {}), **words_}
@@ -1262,7 +1261,7 @@ def run(code, to=None, then=None, says="", **values):
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):
   """What the daemon answers to a line that reads, or None before that. While it shows it is asked again so many seconds after each."""
-  had = seen.setdefault(json.dumps([do_, view.id, words_]), {"at": -99, "took": 0, "of": words_.get("kit"), "got": None, "way": False, "why": ""})
+  had = seen.setdefault(json.dumps([do_, view.id, words_]), dict(at=-99, took=0, of=words_.get("kit"), got=None, way=False, why=""))
   had["every"] = min(every, had["every"]) if had.get("used") == me.now else every
   had["used"] = me.now
   def takes(got, why):
@@ -1308,11 +1307,10 @@ def drops(id):
   view.was[:], view.ahead[:] = ([each for each in those if each.id != id] for those in (view.was, view.ahead))
 def session_of(name): return next((s for s in stands.values() if name in (s["id"], s["name"])), None)
 def goes_to(id, back=False):
-  """Show another session, with back by one of ways.py."""
   if id == view.id or not id: return
   first, words_ = not view.id, show("left") if is_removed() else ""
   if keys.on == "Sessions": keys.on = ""  # it led him there, by a press beside it too
-  if not first: keeps_state()
+  if not first: emit("leaving"); keeps_state()
   if is_removed(): drops(view.id)
   elif not back and not first: view.was.append(stood())
   if not back: view.ahead[:] = [each for each in view.ahead if each.id != id]
@@ -1338,7 +1336,7 @@ def pages(page_):
   t = talks.setdefault(page_["in"], Talk(page_["in"]))
   if not t.come: me.near = me.now  # what he opened shows at once
   for r in page_["rows"]: guarded("furb", "a row", t.hear, r) and emit("row", t, r)
-  for name in {*t.loose} & {*t.acts}: [guarded("furb", "a row", t.goes, t.acts[name], r) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page, and its first rows too
+  for name in {*t.loose} & {*t.acts}: [(guarded("furb", "a row", t.goes, t.acts[name], r), emit("late row", t, r)) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page, and its first rows too
   if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)  # older pages
   [t.again(a) for a in running(t) if a.parts]; t.ordered = len(t.log)  # once for a page: a program of 80 kB comes in hundreds of pieces
   t.whole = t.whole or page_.get("first", False)
@@ -1501,7 +1499,7 @@ def hears(said):
       for had in [had for asked_, had in seen.items() if asked_.startswith('["models"')]: had["at"] = -99  # they can be ready now
     case "kit_list" | "kits":  # the second from a daemon of 0.5.0 on another machine
       for each in x:  # that of a newer furb calls what only its own window has
-        if me.root != me.built and each["folder"] == f"{me.root}/kits/{each['name']}": each["window"] = own_kits.get(each["name"], "")
+        if me.root != me.built and each["folder"] == f"{me.root}/kits/{each['name']}": each["window"] = own_kits.get("questions" if each["name"] == "choose" else each["name"], "")
         all_kits[each["name"], *re.findall(r"/sessions/(\w{16})/kits/", each["folder"]) or [""]] = each
       takes_kits()
     case "newer": me.newer = x
@@ -1537,7 +1535,7 @@ def lists(those):
     if x["id"] not in talks and asks_him(stands[x["id"]]): follows(x["id"], 0)
 def links():
   """The link stands: follow each session after its last row here, and say again what has no answer."""
-  if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}{', and its work went on' * bool(running())}. What stopped it: {me.why}", "dim", 20)
+  if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}{', and its work went on' * (view.talk.state.get('does') in ('works', 'waits') or any(a.kind not in PROGRAMS and str(*a.words[:1])[:1] != '@' for a in running()))}. What stopped it: {me.why}", "dim", 20)
   me.linked, me.why, me.told = True, "", 0
   for k, s in [*sent.items()]:
     if s.line["do"] not in ("open", "sessions", "settings"): do("send", s.line)
@@ -1557,7 +1555,6 @@ def listed_(got, why):
   if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])  # where words came last or what he began last, whatever ended since in another one
   else: begins()
 def begins(name="", model="", folder="", then=None):
-  """A new session, which is in view as soon as it stands, in the folder of the one that he sees."""
   def stands_(got, why):
     if why: me.barred = why; return notice(f"no session starts: {why}", "bad", 60)
     lists([got]); goes_to(got["id"])

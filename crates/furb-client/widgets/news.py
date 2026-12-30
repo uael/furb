@@ -76,7 +76,7 @@ def first_row(keys):
 def lined(key_): return 2 * (key_ == news.line)  # the rows that this line takes
 def with_line(key_, node): return column("", text(("new ", "accent"), rest=("─", "line"), **INSET), node) if key_ == news.line else node
 @on("view")
-def _(_): sight.place = None; news.__dict__.update(NEWS)
+def _(_): sight.place, sight.up = None, False; news.__dict__.update(NEWS)
 @on("laid")
 def _(*_):
   if sight.above and not asked_above(): me.drawn = -1.0
@@ -89,15 +89,16 @@ def _(*_):
 @still
 def people_said(): return [(n, each) for n, each in enumerate(page()) if is_a("talk", each) and each.who[:1] == "@"]
 def asked_above():
-  """What a person asked, once it stands above the screen and no other message of his is on it."""
+  """What a person asked, once it stands above the screen and no other message of his is on it. All of the row is one press."""
   at_, tall, unknown = heights()
-  at = at_.get(place.key, len(at_) - 1)
-  first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))
-  sight.above = said if said and (said is sight.above and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or tall[-2 - first_] - tall[-2 - at] >= place.skip + me.room) else None
-  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, **edged("you" if is_his(said) else "dim"), on=f"asked_above {said.key}") if sight.above else ""
+  foot = tall[-2 - (at := at_.get(place.key, len(at_) - 1))] + place.skip  # so many rows stand below the screen
+  first_, said = next((each for each in reversed(people_said()) if tall[-1 - each[0]] > foot), (0, None))
+  sight.above = said if said and (said is sight.above and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or tall[-2 - first_] >= foot + me.room) else None
+  if not sight.above: return ""
+  words_, things = parted_in(said.text)
+  return plate(text(*[p[:2] for p in dressed(text((short(unmarked(words_)), "dim")), things, "")[2]], right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, **edged("you" if is_his(said) else "dim"), on=f"asked_above {said.key}")
 press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
-  """The question with which the page ends."""
   said = page() and is_a("talk", it := page()[-1]) and not is_his(it) and re.search(r"[^\n]*\?(?=[*_`]*\s*$)", it.text[-600:])
   return re.sub(r"\*\*|`|^\s*[-*>] +", "", re.split(r"(?<=[.!:]) +", said[0])[-1]) if said else ""
 press("asked_below", tip="click to go to the end")(lambda _: to_end())

@@ -40,7 +40,7 @@ def halted_by(b):
   return "stopped" + f" by {'you' if who == me.who else who}" * (who is not True)
 def wrong(b): return b.fails and not b.halted
 def checks(b): return {p for p in ways_of(b)[0] if re.search("(?i)test|spec|check|lint|clippy|build|mypy|pyright|ruff|tsc|make|verify|prove", p)}
-@on("row")
+@on("row", "late row")
 def _(t, r):
   if (a := t.acts.get(r.get("name"))) and a.exit == 0: t.greens |= {p: max(a.row, t.greens.get(p, 0)) for p in checks(a)}
 def failing(b):
@@ -66,7 +66,7 @@ def gave(b, wide):
       return [(says[:end_], red(b)), (says[end_:], "faint" if b.exit and not end_ else "dim")]
     case "read": return many(b.lines, "line"), "dim"
     case "write": return [(f"+{b.lines}", "good"), (f" −{b.gone}" * bool(b.gone), "bad")]
-    case "ask": return short(re.sub(rf"\A{re.escape(name_of(helper(b)))}\W+", "", unmarked(told(b.value))), wide), "dim"
+    case "ask": return short(re.sub(rf"\A{re.escape(name_of(helper(b)))}(?::|\s+[–—-])\s+", "", unmarked(told(b.value))), wide), "dim"
   return "", "dim"
 
 @functools.lru_cache(100)
@@ -100,7 +100,7 @@ def drawn_change(old, new, ending):
   high = len(str(max((n for _, n, _ in rows[:CHANGED]), default=0)))
   made_ = []
   for k, (sign, n, said) in enumerate(rows[:CHANGED]):
-    those = [(said, "dim")] if sign not in colored else colored[sign][n - 1] if colored[sign] and n <= len(colored[sign]) else code(said, ending)
+    those = [(said, "dim")] if sign not in colored else colored[sign][n - 1] if n <= len(colored[sign] or ()) else code(said, ending)
     made_.append(text(*over_words(those, marks_.get(k, ())), lead=[(f"{n or '':>{high}} ", "faint aside"), (sign.replace("-", "−") + " ", {"+": "good", "-": "bad"}.get(sign, "faint") + " aside")], fill={"+": "plus", "-": "minus"}.get(sign, ""), role="code"))
   return [*made_, *[text((f"… {many(len(rows) - CHANGED, 'more row')}", "faint"), lead=" " * (high + 3))] * (len(rows) > CHANGED)]
 def changed_by(b):
@@ -146,11 +146,11 @@ def detail(b):
   if b.kind == "ask": return column(markdown(str(whole_of(b, "words")[2])), *[row(text(icon("gave"), w=2), box(markdown(told(whole_of(b, "value"))), edge="none", grow=True))] * (b.end is not None and not b.error))
   said = told((b.end and whole_of(b, "value")) or "") or b.out  # what runs has no other
   rows = rows_of(said)
-  if rows == [""]: return why_ or text(("no output yet" if b.end is None else "stopped, with no output" if stopped(b) else "no output", "faint"))
+  if rows == [""]: return why_ or text(("no output yet" if b.end is None else "stopped, with " * stopped(b) + "no output", "faint"))
   most = WHOLE if folds.get(f"{b.by}|{b.name}") or folds.get(f"{b.by}|{b.line}") else TAIL
   over = lambda way: [text((f"… {len(rows) - most} lines {way}", "faint"), role="code")] * (len(rows) > most)
   if b.kind == "read": return column(fenced("\n".join(rows[:most]), posixpath.splitext(b.what)[1][1:]), *over("below"))
-  if sight.seek: rows = rows[:max(next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), len(rows)) + TAIL // 2, TAIL)]
+  if sight.seek: rows = rows[:max(next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), 10**9) + TAIL // 2, TAIL)]
   return column(*over("above"), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
 def sort_of(b): return ("Could not change", "file") if b.kind == "write" and b.error else VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
 VALUE = r"""(?:\$\((?:[^()]|\((?:[^()]|\([^()]*+\))*+\))*+(?:\)|\Z)|"(?:[^"\\]|\\.)*+"|'[^']*+'|[^\s;&|()"'])*+"""
@@ -182,7 +182,6 @@ def parts_of(command):
 TELLS = re.compile(r"(?:wc|cat|ls|head|tail|grep|sed|awk|sort|echo|printf|date|uptime|pwd|rm)\b")  # what only looks at what came
 LOOP = re.compile(r"\s*(?:cd [^;&\n]+(?:&&|;|\n)\s*)?(for|while|until)\b([^;\n]*)")
 def loop_of(command):
-  """Whether a command is a loop around what only prints or waits."""
   those = parts_of(command)
   if not (m := LOOP.match(command)) or any(program_of(said) not in PREPARES for said in those): return ""
   return "a loop" + (f" {m[1]}{m[2].rstrip()}" if m[1] != "for" else f" with {program_of(those[0])}" if those else "")
@@ -191,7 +190,6 @@ def started(said):
   said = re.sub(r"""\A(['"]?)\S*/([^\s'"]*)\1""", r"\2", said[m.end() if (m := STARTS.match(said)) else 0:])
   return "a script" if said.strip("'\"")[:1] in "-$" else re.sub(r"(?s)\A(curl|wget)\s.*?(https?://[^\s'\"]+).*", r"\1 \2", said)
 def program_of(said):
-  """Its program, and what that does, in two words."""
   m = TWO_WORDS.match(said := started(said))
   return f"{m[1]} {m[2]}" if m else said if said == "a script" else re.match(r"[^\s;|&<>]*", said)[0].strip("\"'(),:")
 def ways_of(b):
@@ -305,7 +303,7 @@ def purposed(words_, those, room):
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += len(said)
   return made_
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z|\d+[:-]|[\w.~-]*/)(?=[a-z0-9][^{}<>=]*$).*\b(?:\d[\d,.]* [a-z]{3,}|ok|done|pass(?:ed|es)|holds?|failed|clean|up to date|nothing|success\w*|finished|no [a-z]{3,})(?=[.,:;!)]*(?:\s|\Z))")
-FAILS = re.compile(r"(?i)(?<!\b0 )(?<!\bno )\b(?:failed|failures?|errors?)\b")
+FAILS = re.compile(r"(?i)(?<!\b0 )(?<!\bno )(?<!/)\b(?:failed|failures?|errors?)\b(?!/|[.-]\w|[:=] ?0\b)")
 def outcome(those):
   """What the last command of some work wrote last, when that is short and says how it went."""
   last = those[-1] if those and those[-1].kind == "bash" else None
@@ -314,7 +312,7 @@ def outcome(those):
   all_ = unlit(str(last.value or "")[-4000:]).rstrip(); said = all_.rpartition("\n")[2].strip()
   if (tests_ := re.search(r"\bRan (\d+ tests?)\b", all_)) and said[:2] == "OK": said = f"{tests_[1]} OK"
   said = re.sub(r"\A=+ | =+\Z| in [\d.]+ ?m?s\b", "", said)  # its time stands beside it
-  return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else [("all ok", "dim")] * (len(runs_) > 1 and all(b.exit == 0 for b in runs_))
+  return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else [("all ok", "dim")] * (len(runs_) > 1 and not FAILS.search(said) and all(b.exit == 0 for b in runs_))
 def shows_too(those):
   """What stands below a closed row: how far a stopped command came, what each of several agents found, or the lines of one small change."""
   asked_, (one_, *more_) = [*{agent_of(b): b for b in those if agent_of(b)}.values()], [b for b in those if b.kind == "write"] or [None]
@@ -390,7 +388,6 @@ def closer(node): return column(*node[2][1:]) if node and node[2][:1] == [text("
 def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); return own, view.talk.acts.get(own), in_
 @press("open", tip=lambda name: of_work(name))
 def opens_it(name):
-  """Open or close a row of work, and keep it under the pointer."""
   own, a, in_ = in_work(name)
   if in_.isdigit(): folds.setdefault(name, alone(a)); folds[f"{own}|"] = True  # open by itself while it ran, it stays so with a line opened
   holds(key_of(row_) if (row_ := on_page(own)) else own, name)
@@ -491,7 +488,7 @@ def lines_of(a, those, runs_, bad, whole, writes_=""):
   words_ = {n for start_, end_, *_ in texts_of(code_) for lo, hi in [(code_[:start_].count("\n") + 1, code_[:end_].rstrip().count("\n") + 1)] if hi - lo > 4 and not folds.get(f"{a.key}|words") for n in range(lo + 1, hi)}  # the page has them as words
   shows_ = [n for n in range(1, len(rows) + 1) if letters(rows[n - 1] or []).strip() and n not in words_ and (whole or n not in quiet_)]
   if not whole and len(shows_) > ROLLS:  # those around the last one that runs
-    here_ = max(k for k, n in enumerate(shows_) if n <= last_)
+    here_ = max((k for k, n in enumerate(shows_) if n <= last_), default=0)
     lo = max(0, min(here_ - ROLLS + 2, len(shows_) - ROLLS))
     shows_ = shows_[lo:lo + ROLLS]
   wide, before = within() - 12, 0
@@ -545,34 +542,52 @@ def usual(b):
   if not took or b.lasted < max(5, 2 * took): return ""
   return f"usually {seconds(took)}" + (f", may take {seconds(b.runs['limit'])}".replace(" 00s", "") if b.runs.get("limit") else "")
 
-OPENS = re.compile(r"""(?m)^[ \t]*(?:(?:await )?say\(|(?P<name>[A-Za-z_]\w*)\s*\+?=)\s*(?:text=)?[\s(\[]*(?:(?P<join>["'](?:\\n)+["'])\.join\()?[\s(\[]*(?=[rfRF]{0,2}["'])""")
-LITERAL = re.compile(r"""(?s)([rfRF]{0,2})(\"{3}|'{3}|\"|')((?:\\.|(?!\2).)*)(\2)?""")
+OPENS = re.compile(r"""(?m)^[ \t]*(?:(?:await )?(?P<say>say\()|(?P<name>[A-Za-z_]\w*)\s*\+?=)\s*(?:text=)?[\s(\[]*(?:(?P<join>["'](?:\\n)+["'])\.join\()?[\s(\[]*(?=[rfRF]{0,2}["'])""")
+HOLE = r"(?:\{\{|\{(?:[^{}]|\{[^{}]*\})*+\})"  # in an f-string, where it can have the same quotes
+LITERAL = re.compile(r"""(?s)([rR]?(?P<f>[fF])?[rR]?)(?P<ends>\"{3}|'{3}|\"|')(?P<in>(?:\\.|(?(f)""" + HOLE + r"""|(?!))|(?!(?P=ends)).)*+)(?P<over>(?P=ends))?""")
 LETTERS = {"n": "\n", "t": "  ", "\n": ""}
+SAYS = re.compile(r"(?m)(?P<top>^(?:await )?)?\b(?P<say>say\()")
 AGENT = re.compile(r""",\s*(?!(?:to\s*=\s*)?["']@|about\s*=)\S""")
+@functools.lru_cache(20)
+def bare(code_):
+  """A program with a blank for each letter of its texts and remarks, but for the code within the braces of a text."""
+  blank = lambda m: re.sub(HOLE + r"|[^\n]" if m["f"] else r"[^\n]", lambda x: "{" + bare(x[0][1:-1]) + "}" if x[0][2:] else re.sub(".", " ", x[0]), m[0])
+  return re.sub(LITERAL.pattern + r"|#[^\n]*", blank, code_)
+def call_at(bare_, at):
+  """The commas between the words of a call that opens before this place, and where it ends, or None while it has not."""
+  deep_, commas = 0, []
+  for m in re.compile(r"[()\[\]{},]").finditer(bare_, at):
+    deep_ += (m[0] in "([{") - (m[0] in ")]}")
+    if deep_ < 0: return commas, m.start()
+    if m[0] == "," and not deep_: commas += m.start(),
+  return commas, None
 def is_prose(said):
   """Whether a text of a program is for people: words in rows, with few signs of a language."""
   full = [r for r in said.split("\n") if r.strip()]
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """What he can read of a program as it comes: begin, end, words, whether people hear them, whether it only has a name yet."""
-  made_, at = [], 0
+  """What he can read of a program as it comes: begin, end, words, whether people hear them, "yet" while no say() holds it and "if" for one under a condition, the end of its say()."""
+  made_, at, bare_ = [], 0, bare(code_)
   while m := OPENS.search(code_, at):
     at, said, each, long_, listed = m.end(), "", None, False, "[" in m[0] or m["join"]
+    if not bare_[m.start():at].strip(): continue  # it stands in a text
     while each := LITERAL.match(code_, at):
-      part_ = each[3] if "r" in each[1].lower() else re.sub(r"(?s)\\(.)", lambda e: LETTERS.get(e[1], e[1]), each[3])
-      if "f" in each[1].lower(): part_ = re.sub(r"\{\{|\}\}|\{[^{}]*\}?", lambda e: e[0][0] if e[0] in ("{{", "}}") else "…", part_)
+      part_ = each["in"] if "r" in each[1].lower() else re.sub(r"(?s)\\(.)", lambda e: LETTERS.get(e[1], e[1]), each["in"])
+      if each["f"]: part_ = re.sub(HOLE + r"|\}\}|\{[^{}]*", lambda e: e[0][0] if e[0] in ("{{", "}}") else "…", part_)
       said += ("\n" if listed and said else "") + part_
-      at, long_ = each.end(), each[2][1:] or said.count("\n") > 1 or len(said) > 160
-      if not each[4]: break
+      at, long_ = each.end(), each["ends"][1:] or said.count("\n") > 1 or len(said) > 160
+      if not each["over"]: break
       if "(" in m[0]: at = re.compile(rf"[ \t\n]*(?:#[^\n]*\n[ \t\n]*)*[+{',' * bool(listed)}]?[ \t\n]*").match(code_, at).end()
-    open_, rest, short_, call = each and not each[4], code_[at:].partition(")")[2] if m["join"] else code_[at:], len(said) < 60, True
+    open_, short_, call = each and not each["over"], len(said) < 60, m
     if m["name"]:
       if not long_ or listed or (at < len(code_) if short_ else not is_prose(said)): continue
-      call = re.search(rf"(?m)^(?:await )?say\([^\n]*?\b{m['name']}\b", rest); rest = rest[call.end():] if call else ""
-    people = None if open_ or rest[len(to_ := re.match(r"(?:[^()]|\([^()]*\))*+", rest)[0]):][:1] != ")" else not AGENT.search(to_)
-    made_.append((m.start(), at, re.sub(r"\S+\Z", "", said) if open_ else said, people if call or not short_ else False, not call))
+      call = next((c for c in SAYS.finditer(bare_, at) if re.search(rf"(?<!\blen\()\b{m['name']}\b", bare_[c.end():call_at(bare_, c.end())[1]])), None)
+    commas, ends_ = call_at(bare_, call.end("say")) if call else ((), None)
+    people = None if open_ or not ends_ else not any(AGENT.match(code_, n, ends_) for n in commas)
+    made_.append((m.start(), at, re.sub(r"\S+\Z", "", said) if open_ else said, people if call or not short_ else False, "" if call and (call.re is OPENS or call["top"] is not None) else "if" if call else "yet", ends_ or len(code_)))
   return made_
+def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words are said, and from this line on
 def spoken(code_):
   """A program as it comes, without what only says words, whose lines are empty, and these texts."""
   texts_ = texts_of(code_)
@@ -590,9 +605,10 @@ def for_people(a, t):
 def unsaid(a): return [t for t in texts_of(a.code) if for_people(a, t) and key_in(a, t) not in a.said]
 @draws("key")
 def key_said(below, a, said):
-  """The key of these words while their program was written: of the text that begins so, or of the next whose beginning nobody knew."""
-  those = [(re.split("…", t[2])[0].strip()[:60], key_in(a, t)) for t in texts_of(a.code) if key_in(a, t) not in a.said]
-  return next((key_ for begins_, key_ in sorted(those, key=lambda one: not one[0]) if begins_ in said), "")
+  """The key of these words while their program was written, and whether they wait for work: of the text that begins so, or of the next whose beginning nobody knew."""
+  got = [(re.split("…", t[2])[0].strip()[:60], t[5], key_in(a, t), awaits(a, t)) for t in texts_of(a.code) if key_in(a, t) not in a.said]
+  one = next((one for one in sorted(got, key=lambda one: not one[0]) if one[0] in said), None)
+  if one: a.said += [each[2] for each in got if each[1] == one[1] < len(a.code) and each[0] in said]; return one[2:]  # one say() can hold several texts
 def will_say(a, t):
   """Whether a program in writing says this text once what runs before it ended: a line of its own does, and none under a condition."""
   return a.code[t[0]] not in " \t" and not t[4]
@@ -601,7 +617,7 @@ def said_all(below, a):
   """Whether a program has nothing behind the last words that it said."""
   code_, texts_ = spoken(a.code)
   return bool(texts_) and key_in(a, texts_[-1]) in a.said and ("\n" + code_).rstrip().count("\n") <= a.code.count("\n", 0, texts_[-1][0])
-def never_sure(a, t): return a.end is None and {"", a.name} & {*held_of(a.talk.state)} or any((b.end is None or b.halted) and b.line and "await" in "\n".join(a.code[:t[0]].split("\n")[b.line - 1:]) for b in a.acts)  # its words can change or never come. A paused one says nothing
+def never_sure(a, t): return a.end is None and {"", a.name} & {*held_of(a.talk.state)} or any((b.end is None or b.halted) and b.line and awaits(a, t, b.line) for b in a.acts)  # its words can change or never come. A paused one says nothing
 def stands_half(a, t): return bool(a.talk.half) and a.talk.half.text.startswith(t[2].rstrip())
 @draws("again")
 def again_(below, a, more):
@@ -613,8 +629,8 @@ def lost(below, a, under):
   """What an answer had said when it was cut, as no say() brings it any more, with why below where no row says that."""
   texts_ = [t for t in unsaid(a) if t[2].strip() and not never_sure(a, t)]
   a.lost = a.lost or bool(texts_)
-  made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[4], key=key_in(a, t), late="await" in a.code[:t[0]], lost=True) for t in texts_ if not stands_half(a, t)]
-  if made_ and not under: why_ = halted_by(a) if a.halted else plain(a.error).removeprefix("cut: "); made_[-1].why = why_[:1].upper() + why_[1:]
+  made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[4], key=key_in(a, t), late=awaits(a, t), lost=True) for t in texts_ if not stands_half(a, t)]
+  if made_ and not under: w = halted_by(a) if a.halted else plain(a.error).removeprefix("cut: "); made_[-1].why = w[:1].upper() + w[1:]
   return made_
 @draws("spread")
 def spread(below, a):
@@ -624,7 +640,7 @@ def spread(below, a):
   above_, below_, stood = [], [], False
   folded_, a.folded = a.folded, []
   for t in unsaid(a):
-    if not t[2].strip() or a.wrote is not None and not will_say(a, t): continue
+    if not t[2].strip() or not will_say(a, t) and (a.wrote is not None or never_sure(a, t) and t[4] != "yet"): continue
     if stands_half(a, t): stood = True; continue
     waits_, said_, key_ = never_sure(a, t), t[2], key_in(a, t)
     if waits_ and (b := awaited(a.talk)) and me.now - b.at < 0.5:  # what runs can be over in a moment
@@ -633,7 +649,7 @@ def spread(below, a):
       waits_ = key_ in folded_
     if waits_: a.folded += key_,
     if waits_ and "…" in said_ and not (said_ := re.match(r"(?s)(?:.*(?:(?<!\d)[.!?](?=\s)|\n))?", said_.partition("…")[0])[0].rstrip()): continue  # no sentence without its end
-    late_ = bool(waits_) or "await" in a.code[:t[0]]
+    late_ = bool(waits_) or awaits(a, t)
     (below_ if late_ else above_).append(Said(a.talk, a.row, a.at, a.talk.name, said_, by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[4], key=key_, late=late_))
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
 def reasons(why):
@@ -677,7 +693,7 @@ def commanded(below, a):
   right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, busy)] if a.lasted >= 0.3 and not each_second() else again(0.3) or None
   head, edge = text((a.who or a.talk.name, "bold"), right=right, cut=True) if not mine else None, edged("you" if mine else "dim")
   if not head: (edge if me.parts else body[0][1])["right"] = pieces(right or [])
-  said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z", "", plain(a.printed).strip()) if stopped(a) else plain(a.printed).strip(), a.key)
+  said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z" * stopped(a), "", plain(a.printed).strip()), a.key)
   if bad: body += ["", trouble(*whys(bad[1]), acts=[("send again", f"orders {line}")] * (line[:1] == "/") + [("edit", f"writes {'/run ' * (line[:1] != '/')}{line}")])] * (mine or not a.did); out_ = None
   else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE) if said else None
   return column("", plate(column(head, *body), "fill", **edge), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
