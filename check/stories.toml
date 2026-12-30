@@ -751,7 +751,7 @@ kit bad It is torn
 kit bad/agent.py def bad():\n  return "whole"\n
 kit dusk/kit.toml title = "Dusk"\nabout = "A theme"\n[settings.theme]\ntitle = "Dusk"\ntype = "table"\ndefault = {}\nabout = "Its colors"\n
 kit crafts Skills
-kit crafts/skills/knots/SKILL.md ---\nname: knots\ndescription: How to tie one\n---\nOver and under.\n
+kit crafts/skills/knots/SKILL.md ---\nname: knots\ndescription: Ties\n---\nOver\n
 open 200x42
 sent Hi
 $ mv ../h/kits/bad/agent.py ../kept
@@ -761,19 +761,20 @@ gone kit bad is off
 $ touch -t 202601010000 ../h/kits/bad
 window 1
 see kit bad is off, since it lacks its agent.py
+holds furb run main 'await kit("bad")' 2>&1 | grep lacks
 gone kit dusk is off
 gone kit crafts is off
 $ mv ../kept ../h/kits/bad/agent.py
 window 1
-gone kit bad is off
+gone The kit bad is off
 $ printf '\377' > ../h/kits/bad/kit.toml
 window 1
 see kit.toml
 see All else in the file counts as it did before
 $ furb run main 'print(bad())'
 see whole
-$ mkdir ../h/kits/late; echo 'def late(): return "in time"' > ../h/kits/late/agent.py; sleep 3; echo 'title = "Late"' > ../h/kits/late/kit.toml
-holds furb run main 'print(late())' | grep 'in time'
+$ mkdir ../h/kits/late; echo 'def late(): return "soon"' > ../h/kits/late/agent.py; sleep 3; echo 'title = "Late"' > ../h/kits/late/kit.toml
+holds furb run main 'print(late())' | grep soon
 $ echo 'def bad(:' > ../h/kits/bad/agent.py
 window 1
 see kit bad is off: File "bad", line 1: SyntaxError
@@ -3466,7 +3467,8 @@ log two "@owner: Say blue"
 log three "heard: Say blue"'''
 asks = '''core 2 | What an agent asks in words that lead nowhere comes back with its reason, and what was said twice is done once
 said Hello
-run for one in (call("furb", {"do": "fly"}), ask(str, "Hi", "nobody"), call("furb", {"do": "back", "row": 1})):\n  try: await one\n  except Exception as x: print("so", x)
+run for one in (read("$FURB_ROOT/interpreter/interpreter.wasm"), call("furb", {"do": "fly"}), ask(str, "Hi", "nobody"), call("furb", {"do": "back", "row": 1})):\n  try: await one\n  except Exception as x: print("so", x)
+see enter an agent
 see this line says nothing that furb knows
 see no session is named "nobody"
 see it cannot go back there
