@@ -3,7 +3,7 @@ def settings_(on=False):
   return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
-  """In the largest unit that holds them whole, a minute as 60 seconds."""
+  """In the largest unit that holds them whole, but 60 seconds."""
   return next(many(int(n // of) if of > 1 else n, word_) for word_, of in UNITS.items() if of == 1 or n >= of and not n % of and n != 60)
 def in_words(k, value):
   """A value as its row says it, with its unit. `words` of a setting names single values, all others by a `*`."""
@@ -12,10 +12,10 @@ def in_words(k, value):
   if type(value) is bool: said = "yes" if value else "no"
   elif value in (None, ""): said = "none"
   else: said = lasts(value) if k["type"] == "seconds" else size(value) if type(value) is int and value >= 10_000 and not value % 1000 else str(value)
-  words_ = {} if value is None else k.get("words") or {}
+  words_ = {} if value is None else k.get("words", {})
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
 def ended_(said, most):
-  """An address is told by its start, a path or a model by its last part."""
+  """An address by its start, a path or a model by its last part."""
   address, last = said.partition("://")[2], basename(said)
   if len(said) <= most or "/" not in said or ", " in said: return short(said, most)
   return short(address or last, most) if address or len(last) > most - 2 else tailed(said, most)
@@ -35,8 +35,8 @@ def sets(k, value, place="", holds_=lambda: None):
 def read_as(sort, said):
   said = said.strip()
   if sort in ("number", "seconds"):
-    units = r"s(?:ec(?:ond)?s?)?|m(?:in(?:ute)?s?)?|h(?:ours?)?|d(?:ays?)?" if sort == "seconds" else "k|m"
-    if not (got := re.fullmatch(rf"(-?\d+(?:\.\d+)?)\s*({units})?", said.lower())): raise ValueError("enter a time, such as 30 seconds, 10 minutes or 2 hours" if sort == "seconds" else "enter a number, such as 20 or 250k")
+    units = r"s\w*|m(?:in\w*)?|h\w*|d\w*" if sort == "seconds" else "k|m"
+    if not (got := re.fullmatch(rf"(-?\d+(?:\.\d+)?)\s*({units})?", said.lower())): raise ValueError("enter a time, such as 30 seconds or 2 hours" if sort == "seconds" else "enter a number, such as 20 or 250k")
     n = float(got[1]) * ({"k": 1000, "m": 1_000_000} if sort == "number" else {word_[0]: of for word_, of in UNITS.items()}).get((got[2] or " ")[0], 1)
     return int(n) if n == int(n) else n
   if sort == "secret" and said[:1] == "{": return json.loads(re.sub(r"(\w+)\s*=", r'"\1":', said))  # where it stands, as { env = "NAME" }
@@ -71,7 +71,7 @@ class Values(Sheet):
     if sort == "yes or no": return then(not value)
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
-    self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
+    self.asks(said, lambda typed: then(read_as(sort, {w: v for v, w in k.get("words", {}).items()}.get(typed, typed))), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
 USUAL = "model", "sidebar", "motion", "edge", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead"  # changed most
 class Config(Values):
   title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", 4, False

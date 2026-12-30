@@ -18,9 +18,9 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 12] = [
   ("spare", "Folder for backups", "text", "\"\"", "{}", "Each session is also copied there while it works, for example to another disk"),
   ("goes_on", "Continue after a crash", "yes or no", "true", "{}", "If furb or the machine stops unexpectedly, each agent continues its work by itself afterwards. With no, agents stay paused until you resume them"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The session list then shows how long it has had none"),
-  ("motion", "Motion", "yes or no", "true", "{}", "Moving lights and spinners show what is working. Without them nothing in the window moves by itself"),
+  ("motion", "Animations", "yes or no", "true", "{}", "Moving lights and spinners show what is working. Without them nothing in the window moves by itself"),
   ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "The side it takes in a wide window"),
-  ("edge", "Edge beside your words", "yes or no", "true", "{}", "A colored line beside your messages and the input"),
+  ("edge", "Colored line beside your messages", "yes or no", "true", "{}", "It stands beside the input too"),
 ];
 
 /// Each setting that there is, with its default: those of furb, and those that the `kit.toml` of a kit names.

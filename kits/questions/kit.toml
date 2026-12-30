@@ -4,8 +4,8 @@ about = "Asks you on a card when an agent needs your decision. Each answer has a
 shown = true
 
 [settings.lead]
-title = "Decide for me when the best leads by"
+title = "Choose the best answer for me"
 type = "number"
 default = 20
-words = { "101" = "never, always ask me", "*" = "* points of 100" }
-about = "The best answer is taken at once when it scores 70 or more and leads by this much"
+words = { "101" = "never", "*" = "if * points ahead" }
+about = "Agents score each answer from 0 to 100. The best is taken without asking at 70 or more with this lead. Enter never to decide yourself"

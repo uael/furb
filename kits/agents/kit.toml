@@ -3,10 +3,10 @@ about = "Lets an agent start others that work at the same time, each in a sessio
 shown = true
 
 [settings.most]
-title = "Agents at the same time"
+title = "Each agent can start"
 type = "number"
 default = 12
-about = "How many each agent can have"
+words = { "*" = "* others at a time" }
 
 [settings.deep]
 title = "Started agents can start more"

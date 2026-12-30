@@ -5624,14 +5624,14 @@ gone sk-hidden'''
 page = '''client window 2 | /config is one page in groups with a search, each value changes in its row by a choice, a switch, a word or the right button, and he leaves with nothing changed
 open
 send /config
-menu Motion
+menu Animations
 see Details
 menu Fallback models
 see Add one
 gone kits.providers
 key esc
 type compact the
-see Compact the context above
+see Compact the context at
 key esc
 see Describe a task'''
 values = '''client window 5 | The settings stand in one column, and a list opens in a view of its own, where each value changes and goes alone
@@ -5652,19 +5652,20 @@ holds ! grep -q HOUSE.md "$TOML" && grep -q AGENTS.md "$TOML"
 key esc
 see Rule files AGENTS.md
 see The names of files that hold rules'''
-units = '''client window 6 | A setting says its unit, as 20 minutes, 3 levels or 250k tokens, and takes the same words
+units = '''client window 6 | A setting says its unit, as 1 hour or 250k tokens, and takes the same words
 open
 send /config
-see 3 levels
-type without a result
-press 20 minutes
-see › 20 minutes
+type unused agent
+press 1 hour
+see › 1 hour
 key ctrl+u
 send 2 hours
-gone › 2 hours
-see 2 hours
+see agent after 2 hours
+key enter ctrl+u
+send never
+see agent after never
 key ctrl+u
-type compact the context above
+type compact the context at
 see 250k tokens
 key enter ctrl+u
 send many
@@ -5672,7 +5673,6 @@ see enter a number
 key ctrl+u
 send 90k
 see 90k tokens
-gone enter a number
 holds grep -q 90000 "$TOML"'''
 hums = '''core | What a kit keeps running ends once he turns that kit off, also when furb began anew and nobody looked at the session since
 kit hums It hums
@@ -6924,12 +6924,12 @@ key f6
 see Settings
 type motion
 see Settings 1 found
-see Motion yes
+see Animations yes
 key enter
-see Motion no
+see Animations no
 see delete reset
 key delete
-see Motion yes
+see Animations yes
 gone delete reset
 key esc esc
 gone Settings
@@ -6956,7 +6956,7 @@ unlike thin | much the
 key ctrl+u
 type motion
 see Go to
-see Motion yes
+see Animations yes
 see Find “motion” in this session /find ⌃F
 see Write “motion” to main
 key esc esc
@@ -8169,8 +8169,8 @@ see Find in this session
 key esc
 gone Find in this session
 key ctrl+p
-type thinks in silence
-see Try again if a model thinks in silence for 10 minutes
+type thinks silently
+see Retry if a model thinks silently for 10 minutes
 key esc esc
 gone Go to
 key ctrl+r

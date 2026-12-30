@@ -3,20 +3,20 @@ about = "Shortens the context when it gets too long. The agent chooses what to k
 shown = true
 
 [settings.limit]
-title = "Compact the context above"
+title = "Compact the context at"
 type = "number"
 default = 250000
 words = { "*" = "* tokens" }
 about = "A lower number forgets more often, a higher one makes each reply cost more. furb never goes above 60% of what the model can read"
 
 [settings.limits]
-title = "Compact the context above, by model"
+title = "Context limit by model"
 type = "table"
 default = {}
-about = "For example opus = 300000, for every model whose name starts with opus"
+about = "opus = 300000 counts for every model whose name starts with opus"
 
 [settings.rest]
-title = "Compact while idle above"
+title = "Compact an idle context at"
 type = "number"
 default = 150000
 words = { "*" = "* tokens" }
