@@ -886,6 +886,7 @@ see Done in'''
 service = '''engine window | When a service answers nobody one row says since when and when it is asked again, however many agents wait, and the side names the account until it answers
 try home "a=$(yes 'status 503 busy' | head -12)"
 go
+see tries again
 begin two
 in two: say Also
 press tries again
@@ -2930,6 +2931,7 @@ raw \x1b\[\?1049l[\s\S]*my words and more'''
 closes = '''client window 1 | Esc closes what he opened last, and never leads to another session
 model for n in range(6): await write(f"{n}.py", "x")\nsay("They stand")
 open 150x45
+holds furb log main
 begin kid
 window 1
 press kid
