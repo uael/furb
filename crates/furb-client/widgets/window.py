@@ -843,7 +843,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
 class Sheet(Page):
   """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, hint, lines, wide, tells, reads, slash, alone = False, 0, "Type to find", 28, 999, 2, False, False, ()  # wide: its columns at most. alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
-  at, sought, empty, field, heads, opens, seen, places, says, step, group = "", "", "Nothing here", None, 1, 0, None, None, "", "", ""  # says, step: a kit leads. group: the open one. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
+  at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: a kit leads. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -944,9 +944,11 @@ class Sheet(Page):
     high += len(lines) <= high + 1  # no row says that there is more
     self.first = max(0, min(max(self.first, at - high + 1), len(lines) - high))
     seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name) for i in lines[self.first + high:])
-    if more and seen_[-1] and not seen_[-1].name: seen_[-1] = None  # no heading at the end with nothing below it
-    rows = ["" if i is None else self.drawn_item(i, i is each) for i in seen_]
-    plate_ = plate(column(self.head(), "", says_, *rows or [self.none_(lead="  ")], *[text(icon("more"), (f"{more} more", "faint")) if more else ""] * (len(lines) != high), *foot), "fill", on="tell sheet", **{"edge": "none"} if beside_ else {})
+    end = max((n for n, i in enumerate(seen_, 1) if i and i.name), default=high) if more else high  # no heading at the end with nothing below it
+    ahead_ = [next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip() for i, to in itertools.pairwise(lines[self.first + end:]) if i and to and to.name and not i.name and i.left]
+    ahead_ = next((w for n in range(len(ahead_), 0, -1) if len(w := ", ".join(ahead_[:n]) + ", …" * (n < len(ahead_))) < room_ - 14), "")  # which groups stand below
+    rows = ["" if i is None else self.drawn_item(i, i is each) for i in seen_[:end]]
+    plate_ = plate(column(self.head(), "", says_, *rows or [self.none_(lead="  ")], *[text(icon("more"), (f"{more} more" + f"   {ahead_}" * bool(ahead_), "faint")) if more else ""] * (len(lines) != high), *[""] * (len(seen_) - end), *foot), "fill", on="tell sheet", **{"edge": "none"} if beside_ else {})
     return box(plate_, edge="none", pad=beside_) if beside_ else plate_  # beside it stands nothing
   def keys(self):
     i, f = self.here(), self.field
@@ -955,7 +957,7 @@ class Sheet(Page):
       return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
     return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
-      *self.closing("close" if self.over and not self.was and not self.group else "back")]
+      *self.closing("" if self.over and not self.was else "back")]
   def type(self, name, said):
     if said[:1] == "/" and not (self.slash or self.sought or self.field): keys.on = ""; return one("Input").type(name, (state("draft").text and " ") + said)
     if not self.field: self.sought = typed_in(self.sought, name, said)

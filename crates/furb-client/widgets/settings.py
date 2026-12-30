@@ -60,7 +60,7 @@ def named_value(said):
   except ValueError: return name, value
 def placed(n): return str(n + 1 if type(n) is int else n)
 class Values(Sheet):
-  over, lines, wide = True, 99, 88
+  over, lines, wide = True, 99, 72
   def room_of(self, names): return min(max(map(len, names), default=0) + 3, (self.breadth() - 4) * 5 // 8)  # all values have one column
   def found(self):
     parts, words_ = [], self.sought.lower().split()
@@ -77,40 +77,32 @@ class Values(Sheet):
     self.asks(said, lambda typed: then(read_as(sort, {w: v for v, w in k.get("words", {}).items()}.get(typed, typed))), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
 USUAL = "model", "kits.theme.colors", "sidebar", "motion", "edge", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead", "kits.store.looks"  # changed most
 class Config(Values):
-  title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", property(lambda self: 3 + (self.deep or me.width < 90)), False
+  title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", property(lambda self: 4 + self.deep), False
   def rows(self):
     those = [k for k in settings_() if k["key"][-6:] != ".shown" or self.sought or k.get("file")]  # what each kit has comes with a search
     kit_ = lambda k: "General" if k["key"] in USUAL else k["key"].split(".")[1] if k["key"][:5] == "kits." else "Advanced"
-    whole_, many_ = self.sought or me.parts, collections.Counter(map(kit_, those))
-    part_ = lambda k: "Other kits" if not whole_ and many_[kit_(k)] < 2 and kit_(k) in me.kits else kit_(k)
     name_ = lambda k: k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize()
-    those.sort(key=lambda k: (k["key"] not in USUAL, nth(["Other kits", "Advanced"], part_(k), -1), title_of(kit_(k)).lower(), nth(USUAL, k["key"], 0)))
-    room_, made, of = self.breadth() - 6 - (wide := self.room_of([*map(name_, those)])), [], None
-    self.group = "" if whole_ else next((part_(k) for k in those if k["key"] == self.at), self.group).replace("General", "")
+    those.sort(key=lambda k: (k["key"] not in USUAL, kit_(k) == "Advanced", title_of(kit_(k)).lower(), nth(USUAL, k["key"], 0)))
+    made, of = [], None
     if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(tailed(f"{homed(file)}:{line}", self.breadth() // 2), ""), ("  ", ""), (why, "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))], said=why) for file, line, why in me.wrong]]
-    off_ = lambda of: ("  off" * (not (me.kits.get(of) or {}).get("on", True)), "faint")
-    head_ = lambda name, *more: made.append(item("", [cell(name, wide + 2, "bold fills"), *more]))
-    for k in those if whole_ else [k for k in those if part_(k) == (self.group or "General")]:
-      if kit_(k) != of: of = kit_(k); head_(title_of(of), off_(of))
+    for k in those:
+      if kit_(k) != of: of = kit_(k); made.append(item("", [(title_of(of), "bold dim fills"), ("off" * (not (me.kits.get(of) or {}).get("on", True)), "faint")]))
+      name, room_ = short(name_(k), self.breadth() - 20), self.breadth() - 12 - len(name_(k))
       value, waits_ = drafted(k), k["key"] in form.drafts
       those_ = [*map(told, value)] if isinstance(value, list) else []
       said = "not saved" if waits_ else str(len(value)) if value and one_of(k) == "table" else whole_in(those_, room_) or in_words(k, value)
       ways_ = k["type"].split(" or ")
       app_ = {} if not me.parts else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)} if ways_[1:] else {"ways": [[ended_(said, room_), "", f"sheet {k['key']}"]]}
       says_ = f"{k['about']}\n{facts_in(k)}" if self.deep else k["about"].partition(". ")[0]
-      made.append(item(k["key"], [cell(short(name := name_(k), wide - 1), wide, "fills"), (ended_(said, room_) * (not app_), "warn" if waits_ else "accent" if k.get("file") else "dim")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
-    if whole_ or self.group: return made
-    head_("More")
-    groups_ = [(part, [*its]) for part, its in itertools.groupby([k for k in those if k["key"] not in USUAL], part_)]  # each is one row
-    room_ = self.breadth() - 6 - (wide := self.room_of([title_of(part) for part, _ in groups_]))
-    for part, its in groups_:
-      go, free_, names_ = lambda to=its[0]["key"]: setattr(self, "at", to), room_ - len(off_(part)[0]), [*dict.fromkeys(title_of(kit_(k)) if part == "Other kits" else name_(k) for k in its)]
-      made += [item(f"part {part}", [cell(title_of(part), wide), (short(whole_in(names_, free_), free_), "accent" if any(k.get("file") for k in its) else "dim"), off_(part)], does=[("enter", "open", go)], said=", ".join(names_))]
+      made.append(item(k["key"], [(name, "fills"), (ended_(said, max(8, room_)) * (not app_), "warn" if waits_ else "" if k.get("file") else "dim")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
     return made
-  def ends(self): vars(self).update(at=f"part {self.group}", group="") if self.group else super().ends()
+  def drawn_item(self, i, lit):
+    if i.left and "fills" in i.left[0][1]: i = types.SimpleNamespace(**vars(i) | {"left": i.left[:1], "right": [*i.left[1:], ("  ", "")]})  # all values end at one side
+    return super().drawn_item(i, lit)
   def told(self, k):
     file = k.get("file")
-    return column(text((k["about"] if self.deep else short(k["about"], self.tells * (self.breadth() - 10)), "dim"), left=2), None if self.field or not self.deep else text((facts_in(k), "faint"), *[(f"   {homed(file[0])}:{file[1]}", "faint", f"file {file[0]}:{file[1]}")] if file else [], left=2, cut=True))
+    about_, most = k["about"], len(k["about"]) if self.deep else 3 * (self.breadth() - 12)
+    return column(text((about_ if len(about_) <= most else about_[:about_.rfind(". ", 0, most) + 1] or short(about_, most), "dim"), left=2, inset=2), None if self.field or not self.deep else text((facts_in(k), "faint"), *[(f"   {homed(file[0])}:{file[1]}", "faint", f"file {file[0]}:{file[1]}")] if file else [], left=2, cut=True))
   def does(self, k, name):
     those = k["type"].split(" or ")
     turns = lambda by: sets(k, those[(those.index(k["value"]) + by) % len(those)])

@@ -1019,7 +1019,7 @@ def still_rows(hand):
   at = lambda: h.page.split("\n").index(h.line("Number 4.")); was = at()
   for _ in range(9): h.key("down"); assert at() == was
   h.key("enter"); assert at() == was
-  h = settled(hand, *[setting(f"n{n}", f"Number {n}.", "number", 7, about="Long words. " * (n % 3 * 9)) for n in range(7)]); high = lambda: h.own["tall"](h.own["one"]("Config").draw(), 110); was = high()
+  h = settled(hand, *[setting(f"n{n}", f"Number {n}.", "number", 7, about="Long words. " * (n % 3 * 9)) for n in range(7)]); high = lambda: h.own["tall"](h.own["one"]("Config").draw(), 72); was = high()
   for _ in range(6): h.key("down"); assert high() == was
   h.key("up", "enter"); assert high() == was
 
@@ -1030,16 +1030,19 @@ def saved_form(hand):
   h.key("enter"); h.types("na"); h.key("esc"); h.shows("add one", no=["“na”"]); h.key("enter", "ctrl+s"); h.rest(25); h.step(*(["told", one] for one in hears(held[0]))); h.shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25); h.key("esc"); h.types("own"); h.key("enter", "esc", "esc"); h.shows("1 found")
 
-@law((Settings, "many_[kit_(k)] < 2", "0"), (Settings, " if self.group else super().ends()", " if 0 else super().ends()"), (Settings, "self.at), self.group)", 'self.at), "")'), (Parts, "me.tells = drawn_(*(v for v in those if v.floats)), max(1, ", "me.tells = drawn_(*(v for v in those if v.floats)), min(1, "), (Settings, "for k in those if whole_ else", "for k in those if 0 else"), (Settings, "< room or n", "< 999 or n"), (Settings, "[title_of(part) for part, _ in groups_]", "[*map(name_, those)]"), (Window, "+= len(lines) <= high + 1", "+= 0"), (Settings, "room_ - len(off_(part)[0])", "room_"))
-def one_row_each(hand):
-  """General stands whole in the settings and each other group as one row. enter opens one, esc goes back to its row, and a word finds all."""
-  h = hand(high=23); h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}" + "!" * 99 * (kit == "paint"), "number", n) for kit, many in (("paint", 3), ("cut", 1), ("draw", 1)) for n in range(many)], *[setting(f"m{n}", f"Memory {n}" + " big" * 9, "number", n) for n in range(2)]]
-  h.links({"kits": [h.kit(name, on=name != "paint") for name in ("paint", "cut", "draw")]}); h.sends("/config")
-  assert len(h.line("!…  off")) < 80; h.shows("Model", "More", "Other kits   Cut, Draw", " big and 1 more")
-  h.key("up", "up"); h.shows("Cut, Draw"); h.key("enter"); h.shows("cut 0", "draw 0", "esc back", no=["Model"])
-  h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a/furb.toml", 2, "no kit " * 20]]}); h.key("up"); h.shows("ignored", "esc back", no=["Model"]); h.key("down")
-  h.key("esc"); assert h.lit() == "sheet part Other kits" and h.page.index("isn't used") < h.page.index("esc ×")
-  h.types("paint"); h.key("down"); h.shows("paint 2", no=["Model"]); h.key("esc"); h.shows(no=["Settings"])
+@law((Settings, 'kit_(k) == "Advanced", ', ''), (Settings, '"off" * (not', '"" * (not'), (Settings, "self.breadth() - 20)", "200)"), (Window, "+= len(lines) <= high + 1", "+= 0"), (Window, "end = max((", "end = high or max(("), (Window, '", …" * (n < len(ahead_))', '""'), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (len(seen_) - end)', "[]"),
+  (Parts, "me.tells = drawn_(*(v for v in those if v.floats)), max(1, ", "me.tells = drawn_(*(v for v in those if v.floats)), min(1, "))
+def all_open(hand):
+  """Each setting stands in one list with its value: first what changes most, last what is of no kit. A kit that is off says so, and the row of what lies below names its groups."""
+  h = hand(high=23); kits_ = {"paint": 3} | dict.fromkeys("cut draw reader rewind tasks threads voice web".split(), 1)
+  h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}" + "!" * 99 * (kit == "paint"), "number", n + 40) for kit, many in kits_.items() for n in range(many)], *[setting(f"m{n}", f"Memory {n}", "number", n) for n in range(2)]]
+  h.links({"kits": [h.kit(name, on=name != "paint") for name in kits_]}); h.sends("/config")
+  h.shows("Model", "cut 0  40\n↓ 12 more   Draw, Paint, Reader, Rewind, Tasks, Threads, …\n\n\nAbout")
+  h.key(*["down"] * 5); h.shows("Paint  off", "!…  42"); h.key("end"); h.shows("Advanced\n  Memory 0  0\n  Memory 1  1\n\n", no=[" more"])
+  h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a/furb.toml", 2, "no kit " * 20]]}); h.key("home", "home"); h.shows("These lines are ignored"); assert h.page.index("isn't used") < h.page.index("esc ×")
+  h.types("voice"); h.shows("voice 0", no=["Model"]); h.key("esc"); h.shows(no=["Settings"])
+  h = settled(hand, *[setting(f"n{n}", f"Number {n}", "number", n) for n in range(6)], high=23); h.shows("Number 5  5", no=[" more"])
+  h = hand(high=12); h.stands("a"); h.stands("far", project="x", top="/x/harbor"); h.knows(); h.sends("/sessions"); h.shows(" more   harbor")
 
 @law((Views, "a row has just moved: ", ""), (Settings, ' + ".from"', ' + ".at"'), (Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"))
 def grouped(hand):
@@ -1290,10 +1293,10 @@ def app_rows(hand):
   assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"] and (one := rows()["lone"])["ways"] == [["/login acme", "", "sheet lone"]] and one["about"] == "No key"
   h.types("lon"); assert " found" in str(h.parts()["rows Model"])
 
-@law((Settings, "last in THINKS", "0"), (Views, 'now_=ended_(', 'now_=short('), (Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, ' and " " not in last', ""), (Settings, "len(said) <= most or ", ""), (Settings, "of = self.breadth() - 6", "of = self.breadth() - 8"))
+@law((Settings, "last in THINKS", "0"), (Views, 'now_=ended_(', 'now_=short('), (Settings, "(address or ", "("), (Settings, " or len(last) > most - 2", ""), (Settings, ' and " " not in last', ""), (Settings, "len(said) <= most or ", ""), (Settings, "< room or n", "< 999 or n"), (Settings, "self.breadth() - 12 - len", "self.breadth() - 8 - len"))
 def cut_values(hand):
   """A value longer than its row keeps what tells it: an address its start, a model its last part, a list how many more it has."""
-  h = settled(hand, setting("many", "Many", "list of models", [f"openrouter/google/gemini-3.5-flash-{n}" for n in range(3)]), setting("small", "Small", "model", "openrouter/google/gemini-3.5-flash-lite"), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), setting("model", "Model", "model", "openrouter/google/gemini-3.5-flash-lite/high"), wide=37)
+  h = settled(hand, setting("many", "Many", "list of models", [f"openrouter/google/gemini-3.5-flash-{n}" for n in range(3)]), setting("small", "Small", "model", "openrouter/google/gemini-3.5-flash-lite"), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), setting("model", "Model", "model", "openrouter/google/gemini-3.5-flash-lite/high"), wide=38)
   assert re.search(r"Model +gemini\S+/high", h.page); h.sees("-0 and 2 more", " gemini-3.5-flash-lite\n", " openrouter.ai/", "https://a.b/c")
   h = settled(hand, setting("model", "Model", "model", "openrouter/google/gemini-3.5-flash-lite/high")); h.key("esc", "ctrl+p"); h.types("model"); h.sees("gemini-3.5-flash-l…/high")
 
