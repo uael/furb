@@ -10,7 +10,7 @@ DRAWS = """dx window 1 | His kits draw
 holds cp LOGO logo.png
 $ for at in KITS; do n=$(basename $at); printf '[kits.%s]\\nfrom = "%s"\\n' ${n#furb-} $at >> $FURB_HOME/furb.toml; done
 open 150x50 kitty(0.41.1)
-see/30 to main
+see/30 What should we work on
 wait 3
 gone/0 cannot do
 gone/0 failed
