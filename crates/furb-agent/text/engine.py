@@ -252,10 +252,11 @@ def receive(kind, *words):
       transcript.clear()
       loop.create_task(begin(unpack(*state)))  # what it cannot take ends the step
     case ["say", who, text, *wants]:
-      me.idle, me.about = 0, text[:99]
+      me.idle, me.about = 0, " ".join(text[:99].split())
       held.discard(who[0])  # a person spoke
       if wants: asks[who] = wants[0]
-      verbs[it := f"said{loop.row}"] = text
+      it = f"said{loop.row}"
+      verbs[it] = text
       tell(who, text, "" if " to @" in who else "reply", it)
     case ["run", *his]: loop.create_task(run(call("run", *his), *his))
     case ["wrote", id, text] if id in running: written(calls[id], text)
@@ -284,7 +285,7 @@ def ask_model():
   thinks = [id for id, a in outside.items() if id[:5] == "reply" and not source(id) + a.rest and loop.time() < a.at + 10]  # a longer thought goes on
   person, own = "'@" in str(new), asks.keys() & calls
   if "" in held or "@" in held and not own or "first" in "".join(running) or "".join(outside).count("reply") > (person * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
-  if me.reply in running and not (person or own or held & calls.keys()) and loop.time() < (at := calls[me.reply].since + 20): return loop.call_at(at, int)  # one reply then reads both
+  if me.reply in running and not (person or own or held & calls.keys()) and loop.time() < (at := calls[me.reply].since + 20): return loop.call_at(at, int)  # one then reads both
   for id in thinks: running[id].cancel()
   mine = {"@" + id for id in running.keys() - thinks}
   owes = "'@" in str(news - asks.keys() - mine)  # what a person asks ends by answer()
@@ -299,11 +300,12 @@ def ask_model():
   if me.idle >= 4:
     me.idle = 0
     program.set("reply")  # which is who asks
-    why = f"No model answers: {last}" if fails else "My last replies brought nothing new"
-    for id in [*asks]: id[0] == "@" or id in calls or answer(Refused(why), id)  # an agent who asked can go another way
-    ask(str, f'{why}. How do I go on with "{me.about}"? Say it or take another /model', "@people")
+    why = f"No model answers: {last}" if fails else "My replies bring nothing new"
+    for id in [*asks]: id[0] == "@" or id in calls or answer(Refused(why), id)  # who asked can go another way
+    ask(str, f'{why}. How do I go on with "{me.about}"? Another /model may help', "@people")
     return program.set("")
-  loop.create_task(run(a := call("reply", f"{time.strftime('%c %z')}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a say()'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks: stop it if new words change it)') * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")))
+  a = call("reply", f"{time.strftime('%c %z')}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a say()'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks: stop it if new words change it)') * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")
+  loop.create_task(run(a))
   if owes: news.add("@" + a.id)
   me.sent, me.reply = len(transcript), a.id
 

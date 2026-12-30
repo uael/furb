@@ -484,7 +484,7 @@ def _():
   for n in range(9): w.replies() and w.reply("print('same')\n" if n % 2 else f"I think {'so ' * n}is right\n")
   assert 'with "And this"?' in w.open[w.last("ask")][3] and not w.replies(), w.open
   assert '["ask", "reply", "@people"' in str(w.log)
-  assert w.state["asks"] == ["@ada.ask8"] and '"judge.ask7", null, "My last replies' in str(w.log)
+  assert w.state["asks"] == ["@ada.ask8"] and '"judge.ask7", null, "My replies' in str(w.log)
   w.end(w.last("ask"), "Try b")
   assert w.replies()
 also("Who tries another thing each time goes on", '(code in seen or last[:3] == "Tra") + 0.25', "1")

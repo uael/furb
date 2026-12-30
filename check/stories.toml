@@ -2131,7 +2131,7 @@ begin one
 begin two
 model*12 say("so")
 $ $WITHIN 60 furb run one 'await ask(str, "Which way?", "two")' < /dev/null
-see Refused: My last replies brought nothing new
+see Refused: My replies bring nothing new
 see exit 1'''
 terminal = '''core | Who sits at the terminal of a script answers its agent there, by the number of an option or by its words
 model door = await ask($HUES, "Which door?", "@people")\nanswer("through " + door, [*asks][0])
@@ -5050,9 +5050,10 @@ see Refused: No model answers: refused: cyber_policy
 see it was refused
 open
 see quill-large gives this one reply
-gone How do I go on?
+gone How do I go on
 gone another model
-send More
+paste ```\nMore\n```
+key enter
 see in another agent. How do I go on with "More"?
 send idk
 holds $COUNTS "in another agent. How do I go on") = 2

@@ -128,9 +128,9 @@ def receive(kind,*words):
 	match[kind,*words]:
 		case'begin',*state:transcript.clear();loop.create_task(begin(unpack(*state)))
 		case'say',who,text,*wants:
-			me.idle,me.about=0,text[:99];held.discard(who[0])
+			me.idle,me.about=0,' '.join(text[:99].split());held.discard(who[0])
 			if wants:asks[who]=wants[0]
-			verbs[(it:=f"said{loop.row}")]=text;tell(who,text,''if' to @'in who else'reply',it)
+			it=f"said{loop.row}";verbs[it]=text;tell(who,text,''if' to @'in who else'reply',it)
 		case'run',*his:loop.create_task(run(call('run',*his),*his))
 		case'wrote',id,text if id in running:written(calls[id],text)
 		case'done',id,value,error,*_ if(a:=calls.get(id))and not a.done():
@@ -157,10 +157,10 @@ def ask_model():
 	for a in outside.values():a.program=='reply'and a.cancel()
 	who,last=history[-1];code=source(me.reply);fails={'cut':.2,'sto':0,'too':2,'ref':2}.get(last[:3],4*(who==me.reply and not code));me.idle+=fails or(code in seen or last[:3]=='Tra')+.25;seen.add(code)
 	if me.idle>=4:
-		me.idle=0;program.set('reply');why=f"No model answers: {last}"if fails else'My last replies brought nothing new'
+		me.idle=0;program.set('reply');why=f"No model answers: {last}"if fails else'My replies bring nothing new'
 		for id in[*asks]:id[0]=='@'or id in calls or answer(Refused(why),id)
-		ask(str,f'{why}. How do I go on with "{me.about}"? Say it or take another /model','@people');return program.set('')
-	loop.create_task(run((a:=call('reply',f"{time.strftime("%c %z")}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a say()"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks: stop it if new words change it)")*(k in running)for k in running|outside if k not in thinks)or"nothing"}"))))
+		ask(str,f'{why}. How do I go on with "{me.about}"? Another /model may help','@people');return program.set('')
+	a=call('reply',f"{time.strftime("%c %z")}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a say()"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks: stop it if new words change it)")*(k in running)for k in running|outside if k not in thinks)or"nothing"}");loop.create_task(run(a))
 	if owes:news.add('@'+a.id)
 	me.sent,me.reply=len(transcript),a.id
 async def run(a,text='',who='',did=''):
