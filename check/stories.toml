@@ -631,11 +631,13 @@ see half way
 gone It wrote:'''
 moved = '''client window 3 | A press that meets a stop or an answer in the moment when it came under his hand does nothing and says so, and the next one takes it
 model v = await ask($HUES, "Which color?", "@people")\n$SO
-open 70x28
+kit late/kit.toml default = true\n
+kit late/window.py notice.__globals__["STOOD"] *= 9\n
+open
 send Ask me
 press/0 2  blue
 see just moved there
-wait
+wait 4
 press 2  blue
 see so blue'''
 agent = '''client window 3 | After he stopped a question to another agent the row names that one, and a press on it leads there, where it goes on with what it knows
@@ -2592,7 +2594,7 @@ see 1 working
 wait 16
 see/2 few drawn'''
 untouched = '''client window | A window that nobody touches takes far less of a processor than one that he uses, beside the same work and once it began anew by itself
-kit gone/kit.toml title = "Gone"\nabout = "He is gone"\ndefault = true\n
+kit gone/kit.toml default = true\n
 kit gone/window.py @command\ndef gone(): do("anew", 1)\n@draws("newer")\ndef _(below): return [("nobody touched it", "dim")] * (me.touched == 1)
 model for n in range(60): say(f"Row {n} of it. " + "word " * 60)\nfor _ in range(99): await bash("sleep 0.5")
 open 120x200
@@ -2850,9 +2852,9 @@ type  and more
 wait
 see my words and more
 key ctrl+c
-wait 0.3
+gone my words
 key ctrl+c
-wait 0.3
+see again to
 key ctrl+c
 wait
 $ chmod -R u+w "$FURB_HOME"
@@ -3893,7 +3895,7 @@ see My first words'''
 terminal = '''client year | After months of rows what furb draws makes his terminal hold no more memory
 $ echo iVBORw0KGgoAAAANSUhEUgAAAFAAAAA8CAAAAADUTGJQAAAAG0lEQVR42u3BAQ0AAADCoPdPbQ8HFAAAAAB8GhL8AAFOICKkAAAAAElFTkSuQmCC | base64 -d > shot.png
 model say("""![the door](shot.png)""")\nfor n in range(100): say(f"row {n}")
-kit soon/kit.toml title = "Soon"\nabout = "An image goes early"\ndefault = true\n
+kit soon/kit.toml default = true\n
 kit soon/window.py held_for.images = 2\n
 go 100x30 kitty(0.41.1)
 see the door
