@@ -42,7 +42,7 @@ struct Opened: View {
     one.heard = { [page] act in page.hears(act); if case .form = act { Stays.renews(page) } }
   }
 }
-/// What holds for all windows: the notices, and keys that are of no part of one.
+/// What holds for all windows.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
   private static var told: Set<String> = []
   /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
