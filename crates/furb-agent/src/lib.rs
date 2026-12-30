@@ -51,9 +51,6 @@ pub struct Sandbox(sandbox::Sandbox);
 pub struct Said {
   /// The calls that it asks for: the kind of each, the program that made it, then its words. The first bears the row after the event.
   pub calls: Vec<Vec<Value>>,
-  /// The line of its program for each call.
-  #[serde(default)]
-  pub lines: Vec<Option<u32>>,
   /// When its next timer is due, in seconds since 1970.
   pub clock: Option<f64>,
   /// When the first of its programs that sleep goes on. The timer of a kit is none.
@@ -96,8 +93,9 @@ impl Interpreter {
 }
 
 impl Sandbox {
-  /// Lets the agent hear one event, with the time and the row that the log gives it, and gives its answer.
-  pub fn step(&mut self, now: f64, row: i64, event: &(impl Serialize + ?Sized)) -> Result<Said, Stopped> {
+  /// Lets the agent hear one event, with the time and the row that the log gives it, or `again` one of its past, and gives its answer.
+  pub fn step(&mut self, now: f64, row: i64, event: &(impl Serialize + ?Sized), again: bool) -> Result<Said, Stopped> {
+    self.0.store.data_mut().again = again;
     let event = serde_json::to_vec(event).map_err(|why| Stopped::Raised(why.to_string()))?;
     serde_json::from_str(self.hear(now, row, &event)?).map_err(|why| Stopped::Raised(why.to_string()))
   }
@@ -113,6 +111,6 @@ impl Sandbox {
 
   pub fn memory(&self) -> &[u8] { self.0.memory() }
 
-  /// The program that went on last in this step, so the one that a [`Stopped::Cut`] met: it can be over by then. Nothing where none went on, and with a kernel that does not say it.
+  /// The program that went on last in this step, so the one that a [`Stopped::Cut`] met: it can be over by then. Nothing where none did, or an older kernel.
   pub fn runs(&self) -> &str { &self.0.store.data().runs }
 }

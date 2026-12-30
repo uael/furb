@@ -182,7 +182,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDequ
       body.sandbox = fresh(site, &body.log, &came.said)?;
       (body.born, body.spent, body.opened) = (row, 0, 0);
     }
-    let heard = if came.kind() == "born" { Ok(Said::default()) } else { body.sandbox.step(body.now, row, heard(&came.said)) };
+    let heard = if came.kind() == "born" { Ok(Said::default()) } else { body.sandbox.step(body.now, row, heard(&came.said), false) };
     let said = match heard {
       Ok(said) => said,
       Err(why) => {
@@ -672,7 +672,7 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   for one in [&mut event].into_iter().chain(&mut calls).filter(|one| one.kind() == "begin") {
     one.said = body.log.whole(mem::take(&mut one.said))?;
   }
-  let said = body.sandbox.step(event.at, row, heard(&event.said)).map_err(|why| Fault(format!("row {row} of its past does not play: {why}")))?;
+  let said = body.sandbox.step(event.at, row, heard(&event.said), true).map_err(|why| Fault(format!("row {row} of its past does not play: {why}")))?;
   if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));
   }

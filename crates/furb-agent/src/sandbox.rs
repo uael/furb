@@ -1,5 +1,5 @@
 use crate::{Stopped, exports::Host};
-use std::{io::{Cursor, Write as _}, ops::Range, pin::pin, task::{Context, Poll, Waker}};
+use std::{ops::Range, pin::pin, task::{Context, Poll, Waker}};
 use wasmtime::{Instance, Memory, Store, Trap};
 
 pub(crate) struct Sandbox {
@@ -33,20 +33,15 @@ impl Sandbox {
     let host = self.store.data_mut();
     (host.now, host.chance) = (now, row.unsigned_abs() ^ host.own ^ now.to_bits());
     host.runs.clear();
-    let mut head = Cursor::new([0; 64]);
-    write!(head, "[{now:?},{row},").map_err(|why| Stopped::Raised(why.to_string()))?;
-    let size = usize::try_from(head.position()).unwrap_or(0);
-    self.call("step", &[head.get_ref().get(..size).unwrap_or_default(), event, b"]"]).await
+    self.call("step", &[format!("[{now:?},{row},").as_bytes(), event, b"]"]).await
   }
 
   pub(crate) async fn call(&mut self, export: &str, words: &[&[u8]]) -> Result<(), Stopped> {
     match self.pass(export, words).await {
       Ok(true) => Ok(()),
-      // With no room even for its traceback Python gives one bare name.
-      Ok(false) if self.text().trim_end().rsplit_once('\n').is_some_and(|(_, last)| last != "MemoryError") => Err(Stopped::Raised(self.text().to_owned())),
-      // Each trap is a cut, also `unreachable`: with that one interpreter.c ends a step in which Python has no room to raise.
+      Ok(false) => Err(Stopped::Raised(self.text().to_owned())),
       Err(why) if why.downcast_ref() == Some(&Trap::OutOfFuel) => Err(Stopped::Cut("it computed for too long with no `await`: give heavy work to python3 by bash()".to_owned())),
-      why => Err(Stopped::Cut(why.map_or_else(|why| format!("{:#}", why.root_cause()), |_| "its memory is full".to_owned()))),
+      Err(why) => Err(Stopped::Cut(why.root_cause().to_string())),
     }
   }
 

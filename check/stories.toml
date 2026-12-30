@@ -707,6 +707,12 @@ log main "say.*heard: Hi"
 holds $COUNTSE "began say.*crossed|owner: Hi$") = 2
 holds test $(wc -l < ran) = 1'''
 computes = '''core 7 | Only the program that computes too long, or wakes itself again and again, is stopped within seconds, also while its session is made, and its agent reads why
+model pause 6\nsay("It went on")
+say Go
+state model.py
+run x = bytes(800 << 20)
+see its memory is full
+see It went on
 $ furb begin one; (furb run one 'while 1: pass' > ../why 2>&1 &); furb ask one Hello
 see heard: Hello
 holds/60 grep long ../why
@@ -715,11 +721,7 @@ log one wait.*any
 log one wait.*went
 $ furb run one 'await asyncio.sleep(1); go.set()'
 holds/60 grep long ../why && grep went ../on
-holds/60 furb run one 'while 1: await asyncio.sleep(0)' 2>&1 | grep long
-run x = []; any(x.append(bytes(999)) for _ in iter(int, 1))
-see its memory is full
-say And you?
-see heard: And you?'''
+holds/60 furb run one 'while 1: await asyncio.sleep(0)' 2>&1 | grep long'''
 kit-waits = '''core 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
 kit k It waits
 kit k/agent.py @on("done")\ndef hears(name, value, error, *_):\n  while name == vars(me).get("hot") and not error: pass\n@on("say")\nasync def begins(*_):\n  if "hot" in vars(me): return\n  one = bash("true")\n  me.hot = one.id\n  try: await one\n  except Refused: await bash("touch ended")\n

@@ -99,8 +99,9 @@ impl Interpreter {
   }
 
   async fn fresh(&self) -> Result<Sandbox> {
-    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, runs: String::new() };
+    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, runs: String::new(), again: true };
     let mut store = Store::new(&self.engine, host);
+    store.limiter(|host| host);
     let made = self.pre.instantiate_async(&mut store).await.map_err(interpreter)?;
     let memory = made.get_memory(&mut store, "memory").ok_or_else(|| interpreter("no memory"))?;
     Ok(Sandbox { fuel: self.fuel, store, made, memory, said: 0..0 })

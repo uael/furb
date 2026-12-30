@@ -2,7 +2,7 @@
 
 use serde_json::value::RawValue;
 use std::{collections::HashMap, sync::{Arc, OnceLock}};
-use wasmtime::{Caller, Engine, Extern, Linker};
+use wasmtime::{Caller, Engine, Extern, Linker, ResourceLimiter, ensure, error::Context as _};
 
 /// The text of each module by its name, after p for a package or m, as JSON in the file where it stands.
 pub(crate) struct Library {
@@ -28,8 +28,20 @@ pub(crate) struct Host {
   /// The number of the agent, and the chance of this step.
   pub(crate) own: u64,
   pub(crate) chance: u64,
-  /// The program that went on last in this step, also behind its turn, or nothing where the kernel says none.
+  /// The program that went on last in this step, also behind its turn.
   pub(crate) runs: String,
+  /// Whether it plays its past, with all the room that it had then.
+  pub(crate) again: bool,
+}
+
+/// A step that asks for more ends there: what goes on in a full memory leaves no next step any room. Programs have three quarters of it.
+impl ResourceLimiter for Host {
+  fn memory_growing(&mut self, _: usize, to: usize, _: Option<usize>) -> wasmtime::Result<bool> {
+    ensure!(self.again || to <= if self.runs.is_empty() { 1 << 30 } else { 3 << 28 }, "its memory is full");
+    Ok(true)
+  }
+
+  fn table_growing(&mut self, _: usize, _: usize, _: Option<usize>) -> wasmtime::Result<bool> { Ok(true) }
 }
 
 pub(crate) fn linker(engine: &Engine) -> wasmtime::Result<Linker<Host>> {
@@ -53,10 +65,10 @@ pub(crate) fn linker(engine: &Engine) -> wasmtime::Result<Linker<Host>> {
 }
 
 fn part<'a>(caller: &'a mut Caller<'_, Host>, at: i32, size: i32) -> wasmtime::Result<(&'a mut [u8], &'a mut Host)> {
-  let memory = caller.get_export("memory").and_then(Extern::into_memory).ok_or_else(|| wasmtime::Error::msg("no memory"))?;
+  let memory = caller.get_export("memory").and_then(Extern::into_memory).context("no memory")?;
   let (memory, host) = memory.data_and_store_mut(caller);
   let at = usize::try_from(at)?;
-  Ok((memory.get_mut(at..at + usize::try_from(size)?).ok_or_else(|| wasmtime::Error::msg("no such place"))?, host))
+  Ok((memory.get_mut(at..at + usize::try_from(size)?).context("no such place")?, host))
 }
 
 /// The next number of an agent that its start alone decides (splitmix64).
@@ -77,7 +89,7 @@ async fn library(mut caller: Caller<'_, Host>, name: i32, size: i32) -> wasmtime
   let Some(text) = host.library.get(name)? else { return Ok(0) };
   let text: String = serde_json::from_str(text.get())?;
   let size = i32::try_from(text.len())?;
-  let room = caller.get_export("room").and_then(Extern::into_func).ok_or_else(|| wasmtime::Error::msg("no room"))?;
+  let room = caller.get_export("room").and_then(Extern::into_func).context("no room")?;
   let at = room.typed::<i32, i32>(&caller)?.call_async(&mut caller, size).await?;
   part(&mut caller, at, size)?.0.copy_from_slice(text.as_bytes());
   Ok(size)
