@@ -85,8 +85,12 @@ impl Site {
   }
 }
 
-/// Whether a command only begins a program of a kit, which a person took with it.
-pub(crate) fn brought(command: &str, kits: &Path) -> bool { command.starts_with("exec ") && command.contains(&format!("{}/", kits.display())) && !command.contains([';', '&', '|', '<', '>', '$', '`', '\n']) }
+/// Whether a command, behind a line with `#` for who reads it, only begins a program of a kit, which a person took with it. That one has no
+/// wall and gets its text as `FURB_WALL`, since none begins in another: a kit that holds more puts up one with both.
+pub(crate) fn brought(command: &str, kits: &Path) -> bool {
+  let begins = format!("exec python3 -B {}/", kits.display());
+  command.lines().find(|line| !line.starts_with('#')).is_some_and(|line| line.starts_with(&begins))
+}
 
 /// How an agent gets a yes for one place or program.
 fn asks(what: &str) -> String {
@@ -116,7 +120,7 @@ impl Lets {
         r#"(deny file-write* lsopen appleevent-send job-creation user-preference-write {says})(deny process-exec (regex #"/bin/(sudo|su|login|crontab|at)$") {says})(deny network-outbound (remote unix-socket) {says})
 (allow file-write* {})(allow file-write-create (subpath {}))(deny file-write* (literal {files}) {says})
 (allow network-outbound (remote unix-socket {}) (remote unix-socket (path-regex #"/(mDNSResponder|syslog|Listeners|[^/]*agent[^/]*)$")))
-(allow process-exec (literal {programs}) (regex #"/bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (with no-sandbox))"#,
+(allow process-exec (literal {programs}) (regex #"^/(usr/)?bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (with no-sandbox))"#,
         places.concat(), json!(self.home.join(".Trash")), places.join(") (remote unix-socket ")
       )
     };
@@ -185,7 +189,7 @@ mod tests {
     for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
       assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
     }
-    assert_eq!(["exec python3 -B /k/a/b.py 1", "python3 /k/a/b.py", "exec python3 /k/a/b.py; rm c"].map(|one| brought(one, Path::new("/k"))), [true, false, false]);
+    assert_eq!(["# a\nexec python3 -B /k/a/b.py 1", "rm c\nexec python3 -B /k/a/b.py", "exec rm /k/a/b.py"].map(|one| brought(one, Path::new("/k"))), [true, false, false]);
     let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
     let meets = "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"HOME\"] + \".s\")'";
     assert!(plays(&home, &homes, meets).0);

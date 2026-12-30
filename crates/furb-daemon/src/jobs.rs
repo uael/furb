@@ -115,10 +115,13 @@ impl Job {
     let folder = place(&self.site, &self.info.id, &call.name());
     // Two homes can hold the same session, so its whole path is in it.
     let mark = format!("furb {:.16}", files::digest(folder.as_os_str().as_encoded_bytes()));
-    let (lets, mut env) = (self.site.lets(&self.info, self.his || brought(call.text(1), &self.site.used)), self.site.env(&self.info));
-    let wall = self.site.wall(&self.info, &lets, &mark);
+    let (lets, mut env) = (self.site.lets(&self.info, self.his), self.site.env(&self.info));
+    let mut wall = self.site.wall(&self.info, &lets, &mark);
     let held = !wall.is_empty();
     env.push(("FURB_CALL".to_owned(), call.name()));
+    if brought(call.text(1), &self.site.used) {
+      env.extend(mem::take(&mut wall).pop().map(|text| ("FURB_WALL".to_owned(), text)));
+    }
     let spec = Spec { program: [wall, shell(call.text(1))].concat(), cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
     job::roomy(|| job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())])).at(&folder)?;
     let mut from = 0;
