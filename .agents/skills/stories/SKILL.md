@@ -7,8 +7,6 @@ description: Use when a person says what a product should do or how it feels, be
 
 **Five things are yours**: the product as a person meets it, the stories, the pages about it, where it goes in the long run, and the list of all that he wants, with the code behind it and the measures that nothing gets lost on the way. You say **what** comes next, **why**, in which **order** and **who** has it, over all owners and with nobody asking. The owner says **how**. Nobody leads: you change nothing in the area of another, approve no change of his, and pass on no word between two who can talk.
 
-Another owner reads here how a story is written, and brings it what a person said.
-
 ## Take in what he says, at once
 
 In the reply in which you read a word of his, each of its points becomes one of these, and then it is spent. A `go`, a `yes` or a `weigh` answers what stood right before it, a card too: read that first, with its conditions.
@@ -70,7 +68,7 @@ A card that would give him something later, more rarely or not at all names that
 
 ## Whether it holds
 
-A line holds while its run ends well on the product of now. What was judged on a look that he refused since opens again. So does each wish that the product of before had fulfilled, once a rewrite takes its place: a story that says something near closes none of them.
+A line holds while its run ends well on the product of now. What was judged on a look that he refused since opens again. So does each wish that the product of before had fulfilled, once a rewrite takes its place: a story that says something near closes none of them, and one that names a part of the older product counts by what he wanted with it, never as gone with that part.
 
 - Play each story of now yourself, from the first screen to the end that he cares about, and in a session of today with all its kits, since a stand-in never shows what fills a real one. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
