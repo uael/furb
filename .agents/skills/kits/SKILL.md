@@ -29,7 +29,7 @@ Begin from a copy of `green`: `kit.toml`, `agent.py` and `check.py`. A name has 
 Read `kits/README.md` whole before you write one. It lists each file, key, door, event and part, and nothing of it stands again here. This is what the craft adds to it:
 
 - The `title` of a setting is one to seven plain words, which the window shows in place of the key.
-- `look.py` changes nothing of the person. The daemon runs it, so it works for a guest too. The kit `git` has one. Neither it nor a program that a window starts by `Program()` needs a `chmod`: each runs by `python3 -B`.
+- The daemon runs `look.py` itself, for who may command and outside of the wall of an agent: what a kit keeps in `$FURB_HOME` is written there, and nothing else of the person. Neither it nor a program that a window starts by `Program()` needs a `chmod`: each runs by `python3 -B`.
 - Before a `window.py` load the skill `window-widget` for its code, and `window` for how it looks.
 
 Beside what runs stand these files:
