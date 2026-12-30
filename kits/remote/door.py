@@ -54,7 +54,7 @@ def last(session):
   got = subprocess.run([ON["furb"], "sessions", "--json"], capture_output=True, text=True, timeout=30).stdout
   return [one["id"] for one in sorted(json.loads(got or "[]"), key=lambda one: (one["id"] == session, one["last"]))[-1:]]
 
-class Server(http.server.ThreadingHTTPServer): server_bind = socketserver.TCPServer.server_bind  # its own waits for a name server, and a door silent for 20 s is begun again
+class Server(http.server.ThreadingHTTPServer): server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
 
 def asks(what, *of): return json.loads(subprocess.run([TAILSCALE, what, "--json", *of], capture_output=True, text=True, timeout=10).stdout)
 def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
@@ -167,7 +167,7 @@ class Site(http.server.BaseHTTPRequestHandler):
       one.size(size)
       while one.turn == turn and not one.over and one.at - at <= len(one.wrote):
         with one.news:
-          if not one.news.wait_for(lambda: one.at > at or one.turn != turn or one.over, 5): one.adds(b"\n" if page else b"\0")  # so both sides see a dead line
+          if not one.news.wait_for(lambda: one.at > at or one.turn != turn or one.over, 5): one.adds(b"\n" if page else b"\0")  # heartbeat
           data, at = one.wrote[len(one.wrote) - (one.at - at):], one.at
         self.wfile.write(data)
     finally:

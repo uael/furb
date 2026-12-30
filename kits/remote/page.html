@@ -171,9 +171,9 @@ const worker = navigator.serviceWorker?.register("worker.js"), lets = () => wind
 async function bell() {
   if (!window.PushManager || !window.Notification) return shows("Press Share in Safari, then Add to Home Screen. Then press 🔔 there")
   if (await Notification.requestPermission() != "granted") return shows("Allow notifications for furb in your settings, then press 🔔")
-  try {
+  try {  // our key is refused while the browser holds a subscription by an older one, so that goes first
     const { pushManager: at } = await navigator.serviceWorker.ready, how = { userVisibleOnly: true, applicationServerKey: "SERVER" }
-    const to = await at.subscribe(how).catch(async () => { await (await at.getSubscription())?.unsubscribe(); return at.subscribe(how) })  // one of an older key
+    const to = await at.subscribe(how).catch(async () => { await (await at.getSubscription())?.unsubscribe(); return at.subscribe(how) })
     q("🔔").hidden = (await fetch("tells", { method: "POST", body: JSON.stringify(to) })).ok
   } catch (why) { shows("This device cannot be called: " + why.message) }
 }
