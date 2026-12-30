@@ -804,9 +804,8 @@ begin payments
 in payments: say Hello
 window 1
 name payments\s+(\w{3} \d\d:\d\d)\s
-size 70x42
-see next try
-see b is at its'''
+size 50x42
+see private is at its limit, next'''
 asks-now-half = '''client window | A model that falls silent in the middle of its program says so where the program stands, with the same press
 try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it goes on")\n'
 set kits.providers.quiet 6

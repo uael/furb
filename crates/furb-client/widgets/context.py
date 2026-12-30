@@ -338,7 +338,7 @@ class Context(Page):
     self.sought, self.at, self.hid, self.low = typed_in(self.sought, name, said), 0, 0, False
   def ends(self):
     if self.part is not None and self.came: self.part = None; self.kind, self.sought, self.at, self.hid = self.came; self.came = ()
-    elif self.finds: self.finds, self.sought, self.at, self.hid = False, "", 0, 0
+    elif self.finds: self.opens()
     else: keys.on = ""
 def shows_context(kind="", part=None):
   """Open the page, or turn it to another kind or part. The same one again leads back a step."""

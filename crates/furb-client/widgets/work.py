@@ -649,9 +649,9 @@ def held_up(a, stuck):
   why_, stops_ = short(stuck["why"], 600), stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
   parts_ = [*reasons(why_), *(show("tries again", stuck) or [])]
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *parts_] * (not stops_here()), lead="  ", right=stops_, most=6)
-  cause_, says_, does_ = re.split(r" until |[.;] | \(", why_)[0], f", next try {at_or_in(until).removeprefix('at ')}", [x for each in parts_ if each[2:] for x in (("  ", ""), each)]
-  room_ = within() - 6 - measured([(says_, ""), *does_, *stops_])
-  head = text((short(cause_, max(9, room_)) + says_, "warn"), *does_, lead=icon("open" if open_ else "folded"), right=stops_, cut=True, on=f"open {name}")
+  cause_, does_ = short(re.split(r" until |[.;] | \(", why_)[0], 120), [x for each in parts_ if each[2:] for x in (("  ", ""), each)]
+  if does_ and measured([(cause_, ""), *does_, *stops_]) > within() - 23: does_[0] = "\n", ""  # 23: the next try at its longest, so no second moves a row
+  head = text((f"{cause_}, next try {at_or_in(until).removeprefix('at ')}", "warn"), *does_, lead=icon("open" if open_ else "folded"), right=stops_, most=4, on=f"open {name}")
   return column(head, *[text(("Nothing is lost. ", "dim"), *parts_, lead="  ", most=6)] * bool(open_))
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""

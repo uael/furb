@@ -486,11 +486,11 @@ def talk(below, s):
     else: body = text((said, "bold"), right=beside_) if s.plain else text(*inline(said), right=beside_) if "\n" not in said and "[" not in said else markdown(said) if head else hour_beside(said, right)
     return column("", plate(column(head and text(*head, right=right, cut=True), dressed(body, things, s.key), more_), "fill", **edge))
   if not own or s.to and s.to[:1] != "@":  # what agents say to each other is one row, and a press opens it
-    open_ = folds.get(f"more {s.key}")
+    open_ = is_more(s)
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))
     return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), **BARE))
-  if until_ := s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else awaited(s.talk) and "the work above is done"): return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if folds.get(f"more {s.key}") else "folded"), **INSET, **unfolds(s)), what="text")
+  if until_ := s.quiet == "waits" and ("you resume the agent" if held_of(s.talk.state) else awaited(s.talk) and "the work above is done"): return more_of(s, text((f"Will say once {until_}: ", "faint"), (f"“{short(unmarked(said_), 400)}”", "dim"), lead=icon("open" if is_more(s) else "folded"), **INSET, **unfolds(s)), what="text")
   return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why and (s.why[:4] == "Stop" or not dry_in(s.talk)) else [])), **BARE))
 
 @draws("cut")
@@ -499,14 +499,15 @@ def shrunk(below, s):
   was, now_ = read_around(s.row)
   said = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
   return more_of(s, text((f"{said} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), ("The agent starts fresh" if s.sign == "anew" else "The agent goes on from this summary") + ". You can still read everything above")
+def is_more(s): return folds.get(f"more {s.key}")
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
-def more_of(s, row_, about_="", what="more"): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, what))), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
+def more_of(s, row_, about_="", what="more"): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, what))), edge="none", left=4, inset=2) if is_more(s) else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
   if s.more and (a := s.talk.acts.get(getattr(s, "held", ""))) and a.end is None and (not a.code or a.runs.get("stuck")): return again(1)  # its next try can fail too, and letters that grow draw no other row anew
   if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), on=s.on, **INSET))
-  open_ = folds.get(f"more {s.key}")
+  open_ = is_more(s)
   return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if open_ else icon("folded"), right=icon(" open") if open_ else "", **INSET, **unfolds(s)))
 
 @draws(*CONTROLS)

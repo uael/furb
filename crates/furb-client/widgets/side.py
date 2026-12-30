@@ -30,9 +30,10 @@ def near(below=""):
 def below_of(s, deep=1):
   return [x for each in sorted((k for k in stands.values() if k["by"] == s["id"] and awake(k)), key=lambda k: -k.get("born", 0)) for x in ((each, deep), *(below_of(each, deep + 1) if deep < 9 else ()))]
 def pinned(): return me.notes.get("pins") or []
+def in_groups(): return me.notes.get("groups") or {}
 def places():
   """The sessions that people began, by his group or by project: the pinned ones, then the newest, whatever they do."""
-  groups, pins, got = me.notes.get("groups") or {}, pinned(), {}
+  groups, pins, got = in_groups(), pinned(), {}
   for s in sorted((s for s in stands.values() if awake(s) and begun(s) is s), key=lambda s: (s["id"] not in pins, -s.get("born", 0))): got.setdefault(groups.get(s["id"]) or s["project"], []).append(s)
   return dict(sorted(got.items(), key=lambda each: (each[0] == each[1][0]["project"], -max(s.get("born", 0) for s in each[1]))))
 def unread(s):

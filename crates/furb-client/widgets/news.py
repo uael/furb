@@ -15,7 +15,6 @@ def unseen():
   rows, last = settled()[0], last_rows()
   if new_from.rows is not rows or new_from.by != (place.seen, news.past): new_from.rows, new_from.by, new_from.at = rows, (place.seen, news.past), first_new(rows)
   return [*rows[new_from.at:], *last] if new_from.at < len(rows) else last[first_new(last):]
-news.unseen = unseen
 def lacks():
   return bool(place.seen and view.talk.first > place.seen + 1 and not view.talk.whole and not hides())
 def reaches(most=1 << 60, then=lambda: None):

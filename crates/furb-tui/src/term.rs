@@ -407,8 +407,8 @@ impl Rest {
 
 impl Drop for Term {
   fn drop(&mut self) {
-    for number in self.images.take().into_iter().flatten() {
-      drop(self.write(&format!("\x1b_Ga=d,d=I,i={number},q=2\x1b\\")));
+    for number in self.images.clone().into_iter().flatten() {
+      drop(self.image([number, 0, 0], ""));
     }
     let over = !self.was.output_modes.contains(OutputModes::OPOST);
     if !over && !self.cut && let Some(back) = &self.back {

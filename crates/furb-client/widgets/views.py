@@ -26,8 +26,8 @@ def pins_(those):
   note("pins", [id for id in pins if id not in ids] + ids * (ids[0] not in pins))
 def groups_(those):
   """Put sessions under a name of his own, or with no name back under their projects."""
-  had, ids = me.notes.get("groups") or {}, [s["id"] for s in those]
-  puts = lambda said: note("groups", {k: v for k, v in {**(me.notes.get("groups") or {}), **dict.fromkeys(ids, said.strip())}.items() if v})
+  had, ids = in_groups(), [s["id"] for s in those]
+  puts = lambda said: note("groups", {k: v for k, v in {**in_groups(), **dict.fromkeys(ids, said.strip())}.items() if v})
   asks_at(those, f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), puts, text=had.get(ids[0], ""))
 def pauses(those, held_): [goes_on_with(s) if held_ else run("pause()", s["id"]) for s in those if held_ or does(s) != "paused"]
 def acts_on(s, chosen=()):
@@ -60,7 +60,7 @@ class Sessions(Sheet):
   def rows(self):
     """Who waits for him, this project by day, his groups, other projects, each with the pinned, what works, then the newest."""
     all_, places = [s for s in every_session() if (s["id"] in self.alone if self.alone else s["id"] != view.id or not fresh())], {}
-    own, groups, made = in_view().get("project"), me.notes.get("groups") or {}, []
+    own, groups, made = in_view().get("project"), in_groups(), []
     chosen = [s for s in all_ if s["id"] in self.chosen]
     day_of = lambda s: next((word_ for ago, word_ in enumerate(("Today", "Yesterday")) if clock((s["last"] or s["born"]) + ago * 86400)[2:3] == ":"), "Earlier")
     for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, s["project"]) if s["project"] != own else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
@@ -388,7 +388,7 @@ def deeds(below):
   stands_, own_ = dict(zip(("model", "effort"), model_now())), {name for sort, name in doors if sort == "command"}
   every = sorted(all_commands(), key=lambda c: (c["name"] not in own_, nth(FIRST, c["name"], 99), c.get("kit") or "furb", c["name"]))
   for c in every:
-    if show("usable", c["name"]) is False: continue
+    if show("usable", c["name"]) is False or me.parts and c["name"] == "help": continue
     made.append(deed(phrase(c["about"]), lambda c=c: begins_command(c, "Palette"), f"/{c['name']}", c["about"], key_for(c["name"]), "Here" if c["name"] in own_ else "More", stands_.get(c["name"], ""), edits=c["words"] and (lambda c=c: show_view("Words", of=c, was="Palette"))))  # tab asks for the words that it can do without
     if c["name"] == "cd" and not me.parts: made.append(deed("Hide the sidebar" if breadth() else "Show the sidebar", lambda: doors["key", "ctrl+b"][-1][1](), about="Sessions, accounts and context", key="⌃B"))
   if not me.parts: made.append(deed("Edit the draft in your editor", lambda: do("editor", whole()), about="Opens it in $EDITOR. Save and close to bring it back", key="⌃G"))

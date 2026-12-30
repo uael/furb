@@ -1030,8 +1030,7 @@ impl<'a> Frame<'_, 'a> {
     // What he reads from its beginning, where that is above the screen of the end.
     let begins = first.and_then(|key| {
       let own = || self.painter.ids.iter().enumerate().filter(move |(_, id)| id.0 == item(key)).map(|(row, _)| row);
-      let filled = || own().position(|row| lines.get(row).is_some_and(|line| !line.is_empty()));
-      own().nth((into.at(0).size() * own().count()).checked_div(into.at(1).size()).or_else(filled)?)
+      own().nth(into.at(0).size() * own().count() / into.at(1).size().max(1))
     }).map(usize::cast_signed);
     let sought = self.sought(&mut lines, hit).filter(|_| to).map(usize::cast_signed);
     let mut votes = self.list();
@@ -1314,21 +1313,23 @@ mod tests {
   #[test]
   fn an_end_that_got_shorter_leaves_a_third_empty_once_calm_two_rows_or_those_that_he_made_and_gives_way_to_what_lies_over_it() {
     let mut painter = Painter::default();
-    let mut free = |opts: Value, items: &[(&str, usize)]| {
+    let mut free = |opts: &Value, items: &[(&str, usize)]| {
       let items: Vec<_> = items.iter().map(|(key, many)| json!([key, ["t", {}, [[vec![*key; *many].join("\n"), ""]]]])).collect();
       framed(&mut painter, &json!(["f", opts, items]), 9, 9);
       shown(&painter).iter().rev().take_while(|row| row.is_empty()).count()
     };
     let (nine, three, over) = ([("a", 9), ("b", 9)], [("a", 9), ("b", 3)], json!(["t", {}, [["four\nrows\nlie\nthere", ""]]]));
     let [short, calm, own] = [json!({}), json!({"calm": true}), json!({"calm": true, "hold": "b"})];
-    let ways = [free(short.clone(), &nine), free(short.clone(), &three), free(calm.clone(), &three), free(calm.clone(), &nine), free(own, &three), free(calm.clone(), &three)];
+    let ways = [free(&short, &nine), free(&short, &three), free(&calm, &three), free(&calm, &nine), free(&own, &three), free(&calm, &three)];
     assert_eq!(ways, [0, 3, 2, 0, 6, 6]);
-    assert_eq!([free(short.clone(), &nine), free(short.clone(), &[("b", 2)]), free(short, &[("a", 9), ("b", 2)])], [0, 7, 3]);
+    assert_eq!([free(&short, &nine), free(&short, &[("b", 2)]), free(&short, &[("a", 9), ("b", 2)])], [0, 7, 3]);
     let clear = json!({"calm": true, "clear": over});
-    let ways = [free(calm.clone(), &nine), free(clear.clone(), &nine), free(json!({"clear": over, "skip": 1, "stay": true}), &nine), free(clear, &nine), free(calm, &nine)];
+    let ways = [free(&calm, &nine), free(&clear, &nine), free(&json!({"clear": over, "skip": 1, "stay": true}), &nine), free(&clear, &nine), free(&calm, &nine)];
     assert_eq!(ways, [0, 3, 2, 3, 2], "a turn of the wheel moves by its own rows alone");
     painter.take(8, 0, true);
     assert_eq!(painter.picked(), [], "an empty row has no line to take");
+    framed(&mut painter, &json!(["f", {"first": "b"}, [["b", ["t", {}, [["\nb".repeat(20), ""]]]]]]), 9, 9);
+    assert_eq!(shown(&painter)[0], "");
   }
 
   #[test]

@@ -279,13 +279,11 @@ def refused(hand):
   h.sends(" Lantern"); h.rest()
   assert h.draft.strip() == "Lantern" and "somebody answered first" in h.page
 
-@law((Input, ', does_ == "words")]', ", 0)]"), (Input, ' else "fill', ' else "'))
+@law((Input, ', does_ == "words")]', ", 0)]"), (Input, ' else "fill', ' else "'), (Input, '(shown_ or does_ == "words" or not own_)', "1"))
 def enter_gives(hand):
-  """While a question waits, card, input and foot agree on what enter does: send what he began before it, give a lit answer and keep his draft, or give what he wrote since."""
+  """While a question waits, card, input and foot agree on what enter does: give the lit answer, or what he wrote since."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
-  h.types("half"); one = h.asks("Which one?", *two, free=True); h.rest()
-  h.press("blue")
-  h.key("enter", "ctrl+c"); one = h.asks("And now?", *two, free=True); h.rest()
+  h.asks("And now?", *two, free=True); h.rest(); assert nodes(h.tree, "e")[0][3] > 9  # no caret shows beside the lit answer
   assert all(node[1].get("fill") for node in nodes(h.tree, "tcr") if str(node[1].get("on")).split(" ")[0] in ("answer", "ownwords"))  # the whole row takes the press
   h.types("neither"); assert "› 3" in str(nodes(h.tree, "e")[0][1]["lead"])
 
