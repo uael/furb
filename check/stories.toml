@@ -7574,9 +7574,9 @@ see It is 1
 read #· He opened the door y = 1'''
 cuts = '''dx | After a cut the agent knows what it bound and what failed, reads its start once, and a word of any length and form comes to it unchanged
 model kept = {"roof": "blue"}\nbad = bash("echo no way; exit 7")\nw = await asyncio.wait([bad])\nlong = bash("until test -e go; do sleep 0.2; done; echo all planks | tr a-z A-Z")\ngone = bash("sleep 61")\nstop(gone)\nsay("Bound")
+model forget(text="The roof is mine")
 say Bind
 see Bound
-model forget(text="The roof is mine")
 log main "kept = {'roof'"
 model try:\n  await bad\nexcept Refused: say(f"The roof is {kept['roof']}, and it still failed")
 say Forget
