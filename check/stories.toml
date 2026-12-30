@@ -2578,10 +2578,8 @@ model bash("sleep 666.6")\nx = 41 + 0 * len("a" * 700_000_000)\nsay("one")
 say Hi
 see one
 begin two
-$ furb run two 'for n in range(100): bash(f"sleep 30{n}.5")'; until test $($KEEPS | wc -l) -gt 100; $WAITS; kill -9 $($KEEPS | head -3); (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 40) | furb link) $MUTE &)
-wait 22
-$ lsof -b -w -c furb -Fn > ../open
-holds grep h/index$ ../open && ! grep $(basename $TWO)/log ../open
+$ furb run two 'for n in range(100): bash(f"sleep 30{n:02}.5")'; until test $($KEEPS | wc -l) -gt 100; $WAITS; kill -9 $($KEEPS | head -3); (((for one in open close here; do echo "{\"key\": \"$one\", \"in\": \"two\", \"do\": \"$one\"}"; done; sleep 40) | furb link) $MUTE &)
+holds/90 lsof -b -w -c furb -Fn > ../open; grep -q h/index$ ../open && ! grep "${PWD%p}h/sessions/.*log$" ../open
 $ s() { for p; do awk '{ print $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p | tr -d :.; done | awk '{ t += $1 } END { print t }'; }; for n in 1 2 3; do k=$($KEEPS); a=$(s $DAEMON); b=$(s $k); sleep 10; so=$(echo over $((($(s $DAEMON) - a) / 16)) $(echo $k | wc -w) $((($(s $k) - b) / 333)) $(($(ps -o rss= -p $DAEMON) / 200000))); [ "$so" = "over 0 101 0 0" ] && break; done; echo $so
 see over 0 101 0 0
 model say(f"it is {x + 1}")
