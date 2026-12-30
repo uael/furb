@@ -36,8 +36,8 @@ lines = "At a limit the next account answers the same request, and nothing runs 
 ```
 
 - Cut it by what he can do, never by part or layer.
-- A line is one thing that he can see, true or false at a glance. "Accounts are handled well" is none.
-- Say nothing of how: a file, a function or a widget is the choice of who knows better.
+- A line is one thing that he can see, true or false at a glance.
+- Say nothing of how, such as a widget or what a row holds: who knows better draws two forms, and these are judged before one is built.
 - A line of quality has its measure: "within a second", "with no scroll". When he wants it better than others, find who these are by counts and voices of this month, never from memory, read what they do best and what their users hate, then take few lines that a judge answers with yes or no on two images, a film or a number, and say what is left out on purpose.
 - A story of more than ten lines is two. A line that stays open for days is cut smaller, or says what blocks it.
 
