@@ -83,6 +83,8 @@ Costs and replies are averages over ten feature requests from [DeepSWE](https://
 
 Ten tasks are too few to say which agent solves more, and the Mac they ran on was too busy with other work to say which is faster. [furb-bench](https://github.com/uael/furb-bench) has the record of every run and the script to repeat them.
 
+We also played longer sessions, in which Claude Sonnet 5.6 built 9 to 11 features of a real project one after the other. Over 31 features in three projects, furb cost 38% less per feature than Pi. Three quarters of the money it saved came from one default: furb shortens its history above 250k tokens, and Pi waits until the model's window of 1 million is nearly full. With Pi set to 250k as well, furb cost 21% less per feature and 13% less for whole sessions. Of 50 graded tries furb solved 22 and Pi 24, too close to say which is better. These sessions ran on a build one day newer than 0.5.0, with four of its kits. [All of the long sessions](https://github.com/uael/furb-bench#long-work-in-one-session)
+
 ## Extending furb
 
 > Show my test results in the top row, and run them again after every change.
