@@ -21,6 +21,8 @@ said = sys.stdin.read()
 try: tomllib.loads(said)
 except tomllib.TOMLDecodeError as x: sys.exit(f"REFUSED: {sys.argv[1]} does not read: {x}, in the value of " + ([""] + re.findall(r"(?m)^([\w.-]+) *=", "\n".join(said.split("\n")[:x.lineno])))[-1])' "$one" || exit 1
 done
+# Where `git config furb.reader` names a program, it refuses a change that nobody has read yet
+if one=$(git config furb.reader); then $one --commit || exit 1; fi
 # Rust that does not compile stops all who work in this tree
 if git diff --cached --name-only HEAD | grep -qE '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain'; then python3 -B check/builds.py || exit 1; fi
 # A window of a kit that does not load stands in red above his input
