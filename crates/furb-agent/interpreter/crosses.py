@@ -3,7 +3,7 @@
 The host runs it in both, so it takes only what each kernel since 0.5.0 has."""
 import abc, ast, asyncio, base64, copyreg, enum, functools, gc, importlib, inspect, io, itertools, linecache, marshal, pickle, re, sys, types, typing, weakref
 import furb
-from kernel import literal, names, share, source
+from kernel import literal, names, python, share, source
 
 MARK = sys._getframe().f_code.co_filename
 PLACES = "__builtins__", "names", "verbs", "transcript", "history", "seen", "running", "kits", "more_kits", "texts", "hooks", "asks", "news", "held", "calls"  # the last four cross
@@ -222,11 +222,11 @@ def pack():
     try: p.dump(v)
     except Exception as why: p.lost[p.name] = repr(why)
     ends.append(f.tell())
-  if p.lost: furb.tell("furb", f"You go on in the memory of before, since a new one cannot take these: {', '.join(f'{k} ({why})' for k, why in p.lost.items())}. Once you `del` them, the next cut brings the newest furb")
-  told = [k for k, v in own.items() if k[:3] != "me." and not isinstance(v, furb.Call)] if not furb.me.sent else []  # a past that was not cut holds them
-  read = {*re.findall(r"\w+", "".join([source(id) for id in linecache.cache if id[:5] == "reply"][-10:]))}  # of 192 names an agent used 14, and 12 stood in what the cut kept
-  late = [k for k in told if k in read]
-  lines = bool(n := len(told) - len(late)) * [f"# {n} more names are in globals()"] + [tells(k, own[k]) for k in late]
+  if p.lost: furb.tell("furb", f"You go on in the memory of before, since a new one cannot take these: {p.lost}. Once you `del` them, the next cut brings the newest furb")
+  told = [k for k, v in own.items() if k[:3] != "me." and not (furb.me.sent or isinstance(v, furb.Call))]  # a past that was not cut holds them
+  read = {getattr(n, "id", getattr(n, "name", 0)) for n in ast.walk(ast.parse("\n".join([python(source(id)) for id in linecache.cache if id[:5] == "reply"][-20:])))}  # dump() raises at a long sum
+  lines = [tells(k, own[k]) for k in told if k in read]
+  if n := len(told) - len(lines): lines[:0] = [f"# {n} more names are in globals()"]
   head, *parts = ("" if p.lost else base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
   return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or t[0] != "first"])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK  # kits read it
 

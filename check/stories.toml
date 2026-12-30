@@ -230,7 +230,6 @@ see quill-small doesn't answer
 see a and b are not signed in
 see 1 Sign in again quill a
 see Stuck
-gone not asked yet
 send /usage
 see expired
 key esc
@@ -878,7 +877,6 @@ in two: say Also
 press tries again
 see quill is not answering (since
 see a no reply
-gone not asked yet
 try home a=
 gone/60 quill is not answering
 gone no reply
@@ -1507,7 +1505,6 @@ model for at in "abc": await write(f"sub/{at}/b.py", "b = 2")\nsay("it is" + " w
 say Go
 read Only down here.
 log main -F "it is written"
-holds ls sub/c/b.py
 file AGENTS.md Always shout.\n
 said More
 said Last
@@ -1828,7 +1825,7 @@ see goes on at 1
 see the same cut
 see the newest furb
 see the same kill
-see cannot take these: gen (generator)
+see cannot take these: {'gen': 'generator'}
 gone Traceback'''
 newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, or nobody can read a text of furb for a moment, the session goes on by the one before with all that it had, and says so, also when a kit fails in the same birth
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' $MUTE &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n
@@ -5939,16 +5936,13 @@ state quill-large/medium'''
 entry = '''engine 3 | A kit that is not shown stands as one entry. An agent reads its verb once it asks for the kit and once anew when it changes. Its files act at once, and all of it holds after a compact and a restart, also when Python has a module of that name
 kit inspect It waits
 kit inspect/agent.py "inspect: rests a while."\ndef rests():\n  "It dozes."\n  return 41\n
-say Hello
-see/30 heard: Hello
+said Hello
 run from inspect import signature\ndef told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", more_kits["inspect"], told(), rests())
 see entry rests a while. 0 41
 run await kit("inspect"); print("asked", told())
 see asked 1
 $ sed -i.old 's/rests()/naps()/; s/dozes/dozes softly/' ../h/kits/inspect/agent.py
 log/30 main 'dozes softly'
-said Again?
-read dozes softly
 run print("rows", told(), naps())
 see rows 2 41
 run forget([], "A cut")

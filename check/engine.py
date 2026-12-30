@@ -304,13 +304,14 @@ def _():
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.partition("me.name, ")[0]) and told.count("me.name, ") == 1
-  for one in "abcdefghijk": w.reply(f"{one * 2} = 1\nprint('{one}')\n")
+  for one in "abcdefghijklmnopqrstuvwxyz": w.reply(f"_{one} = print('_g', '{one}')\n")
   w.reply("forget()\n")
   w.done()
-  assert "cc = 1\n" in (one := w.past("first")) and "bb = 1" not in one
+  assert "_h = " in (one := w.past("first")) and "_g = " not in one
 also("One line that a command wrote loses its line break", "else one, *code", "else text, *code")
 also("So does that of an older furb", ", furb.Out: lambda", ", 0: lambda")
-also("A start shows what the last ten programs name, and counts the rest", "[-10:]", "")
+also("A start shows what the last twenty programs name, and counts the rest", "[-20:]", "")
+also("A word of a string names nothing", '"name", 0', '"value", 0')
 also("What a kit gave crosses, also once it has a newer text", 'furb.kits[at]["settings"] if at in furb.kits else ', "")
 also("A value that answers no question about it is named, and the rest crosses", 'except Exception: return f"{k}:', 'except OSError: return f"{k}:')
 also("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")
@@ -363,7 +364,7 @@ also("It waits 20 s at most", ".since + 20", ".since + 99")
 also("A name that a kit keeps in held, as of a skill that is on, ends no wait", "held & calls.keys()", "held")
 also("A reply that wrote nothing yet begins again with the new word, and nothing says stopped", "running[id].cancel()\n", "pass\n")
 
-@law("A beginning with no cut tells no name again", " if not furb.me.sent else []", "")
+@law("A beginning with no cut tells no name again", "furb.me.sent or ", "")
 def _():
   KITS["asks"] = "@on('say')\nasync def _asks(*_): await call('look', 'asks', 'now', [])\n"
   try: w, _ = start("kept = 41\ngone = bash('gone')\nstop(gone)\nbad = bash('bad')\nsay('Hi')\n")
@@ -425,7 +426,7 @@ def _():
   was = w.heap
   w.step("run", "forget()")
   w.done()
-  assert w.heap is was and "cannot take these: gen (generator)" in w.past("furb") and "kept = [1]" in w.past("first") and w.heap.furb.me.cut
+  assert w.heap is was and "cannot take these: {'gen': 'generator'}" in w.past("furb") and "kept = [1]" in w.past("first") and w.heap.furb.me.cut
   w.step("run", "print('it goes on at', next(gen), heard, len(vars(sys.modules['furb'])['hooks']['begin']) > 0)\ndel gen\nforget()")
   assert w.heap is not was and "it goes on at 1 [] True" in str(w.told), w.told
   w.done()
