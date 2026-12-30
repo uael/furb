@@ -41,7 +41,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("two kits that keep a thing under one name", [{"kits/web/agent.py": "'web'\nvars(me).update({'until': 0} | vars(me))\n", "kits/cup/agent.py": "'cup'\nvars(me).update({'until': {}} | vars(me))\n"} | HOOK], "both keep me.until"),
   ("what no agent reads: lists, the license and the website", [{"Cargo.lock": words(200000), "LICENSE": words(200000), "crates/a/b.lock": words(200000), "docs/site/a.html": words(500000)}], ""),
   ("a program beside the website", [{"docs/site/a.py": words(300001)}], "texts, tokens"),
-  ("lines of kits", [{"kits/web/agent.py": "a = 1\n" * 8051}], "reserve, lines"),
+  ("lines of kits", [{"kits/web/agent.py": "a = 1\n" * int(MOST[2])}], "reserve, lines"),
   ("what main gave", [gives("daemon", lines=100) | MAIN, {RUST: rows(9100)}], ""),
   ("more than main has", [{"more/a.md": words(150000)}, {"check/given.toml": "[daemon]\ntokens = 40000\n"}], "reserve, tokens"),
   ("less, though still above", [{"force": "", ENGINE: doc(6000)}, {ENGINE: doc(5000)}], ""),
