@@ -116,6 +116,9 @@ login = '''engine window | He signs in by /login, sees why it failed when it doe
 try home
 $ sed -i.old /^model/d $TOML
 open
+send /usage
+see enter sign in
+key esc
 send /login quill
 see Sign in to Quill on this page
 see The code that the page shows

@@ -29,8 +29,8 @@ class Accounts(Sheet):
     then_ = next((a["name"] for a in able if a["name"] != own and not a.get("why") and any(b["name"] == own and b["of"] == a["of"] for b in able)), "")
     for a in his():
       made.append(item("", [(a["name"], "bold"), ("  " + a["of"] * (a["of"] != a["name"]) + "  " + a.get("who", ""), "faint")], ("in use here", "good") if a["name"] == own else ("next", "dim") if a["name"] == then_ else ""))
-      name = f"{a['of']} {a['name']}"
-      does = [] if a["of"] == "local" else [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a))), *[("f", "free reset", lambda a=a: self.asks("Last day of its free reset, as 2026-12-31, or none", lambda day: first(a["name"], day), text=""))] * (a in able and a["of"] != "codex")]
+      name = f"{a['of']} {a['name']}" * (a["of"] != "local")  # there is nothing to press
+      does = [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a))), *[("f", "free reset", lambda a=a: self.asks("Last day of its free reset, as 2026-12-31, or none", lambda day: first(a["name"], day), text=""))] * (a in able and a["of"] != "codex")]
       if (why := a.get("why")) or not a["limits"]: made.append(item(name, (why or QUIET.get(a["of"], NO_LIMIT.get(a.get("who"), "limits unknown")), "warn" if why else "faint"), (f"back at {clock(a['until'])}" if a.get("until") else "", "bold"), does, [text((said, "faint"))] if why and (said := a.get("said")) and said not in why else None))
       for limit, share, until in a["limits"]:
         full, look_ = round(min(share, 1) * WIDE), "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
