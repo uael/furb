@@ -490,20 +490,20 @@ class Menu(View):
     if not self.those[self.pick][1]: self.moves(by)
   def type(self, name, said): self.ends(); return False
   def picks(self, n):
-    f = self.those[n][1]
-    self.ends(); f()
+    for _, f in self.those[n:n + 1]: self.ends(); f()  # or it is gone
   def ends(self): self.those, keys.on = [], self.was
 press("picks", tip="click to do it")(lambda n: one("Menu").picks(int(n)))
 @on("menu")
 def _(name, x, y):
   """What a kit or furb offers on a thing, and in a list what the keys do with that row."""
   sort, _, rest_ = name.removeprefix("tell ").partition(" ")
-  v = holder()
+  m = one("Menu")
+  if m.stands(): m.ends()
   those = [pair for kit_, f, _ in doors.get(("menu", sort), []) for got in [guarded(kit_, f"the menu of {sort}", f, rest_)] if got and got is not FAILED for pair in got]
-  if sort == "sheet" and isinstance(v, Sheet) and (i := next((i for i in v.rows() if i.name == rest_), None)): v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
-  titled_ = called(s) if sort in ("goes", "near") and (s := session_of(rest_)) else short(rest_, 40) if sort == "sheet" else ""
+  i = sort == "sheet" and isinstance(v := holder(), Sheet) and next((i for i in v.rows() if i.name == rest_), None)
+  if i: v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
+  titled_ = called(s) if sort in ("goes", "near", "sheet") and (s := session_of(rest_)) else short(letters(i.left).strip().partition("  ")[0], 40) if i else ""
   if any(f for _, f in those): those = [(titled_, None)] * bool(titled_ and those[0][1]) + those
   else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what's in the context", context_), ("all commands", lambda: show_view("Palette"))]
-  m = one("Menu")
-  m.was, m.those, m.pick, m.at = "" if keys.on == "Menu" else keys.on, those, next(n for n, (_, f) in enumerate(those) if f), (x, y)
+  m.was, m.those, m.pick, m.at = keys.on, those, next(n for n, (_, f) in enumerate(those) if f), (x, y)
   keys.on = "Menu"

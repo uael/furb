@@ -52,13 +52,13 @@ class Film:
     self.w.stream, self.w.put = self.stream, self.puts
     for name in ("text", "now", "at", "size"): delattr(self.w, name)
 
-def moves(a, b):
+def moves(a, b, least=10):
   """{how far down: [the text of each row that moved so]}, of rows that stand once in each frame."""
   if a.size != b.size: return {}
   old, new, made = collections.Counter(a.texts), {}, collections.defaultdict(list)
   for y, text in enumerate(b.texts): new.setdefault(text, []).append(y)
   for y, text in enumerate(a.texts):
-    if len(re.findall(r"\w", text)) > 9 and old[text] == 1 and len(new.get(text, ())) == 1 and new[text][0] != y: made[new[text][0] - y].append(text)
+    if len(re.findall(r"\w", text)) >= least and old[text] == 1 and len(new.get(text, ())) == 1 and new[text][0] != y: made[new[text][0] - y].append(text)
   return made
 
 def jumps(frames, may=lambda down: False):
@@ -76,7 +76,7 @@ def flashes(frames, keys):
   for nth, (a, b) in enumerate(zip(frames, frames[1:]), 1):
     if a.size != b.size: was.clear(); continue
     # Rows that scroll pass others, which is no flash. A short one, or one that grows or gets its time, begins as it did.
-    far = [0, *moves(a, b)]  # what grows between two rows moves the one above it further than the one below
+    far = [0, *moves(a, b, 4)]  # what grows between two rows moves the one above it further than the one below. One short row alone can be all that is left of a page
     if moved := [y for down in range(min(far), max(far) + 1) if down for y, text in enumerate(a.texts) if re.search(r"\w", text) and 0 <= y + down < len(b.texts) and b.texts[y + down].startswith(text.rstrip()) for y in (y, y + down)]:
       was = {at: had for at, had in was.items() if at[0] > max(moved) + NEAR}
     back = collections.Counter()
@@ -244,6 +244,7 @@ def ends(kit, size, half):
       a, b = judged(f"the end of the {way} at {size}", frames, keys, [0.0], lambda down: down < 0, film.loose)
       stood = [any(f"Part 1 of the {way}" in text for text in f.texts) for f in frames]
       if gone := [n for n in range(stood.index(True), len(stood)) if not stood[n]]: b.append(f"jump: its first row was gone after {frames[gone[0]].at - frames[0].at:.2f} s, in {len(gone)} of {len(frames)} frames:\n" + "\n".join(filter(str.strip, frames[gone[0]].texts)))
+      if bare := [f.at - frames[0].at for f in frames if not any(cell.data == "▐" for row in f.buffer for cell in row)]: b.append(f"flash: the bar of the page was gone in {len(bare)} of {len(frames)} frames, from {bare[0]:.2f} s on")
       if len(feet := {f.texts[-1] for f, there in zip(frames, stood) if there and "Done" in f.texts[-1]}) > 1: b.append(f"flash: the foot said {feet}")
       told.append(a); broke += [f"{way}: {one}" for one in b]
   return "\n".join(told), broke

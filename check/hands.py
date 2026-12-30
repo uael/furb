@@ -17,7 +17,7 @@ kept = functools.lru_cache(None)(compiles)  # each hand reads the same texts, bu
 builtins.compile = lambda text, name, mode="exec", *x, **more: (kept if isinstance(text, str) and not x and not more else compiles)(text, name, mode, *x, **more)
 
 def law(*faults, kits=()):
-  """A law, the faults that it has to see, without those that a play sees, and the kits that are on: those of the tree by name, any other by its folder."""
+  """A law, the faults that it has to see and no play sees, and the kits that are on, by name or by folder."""
   def put(f): LAWS.append((f, faults, kits)); return f
   return put
 def drawn(node, on=""):
@@ -967,7 +967,7 @@ def saved_form(hand):
   h.key("enter", "ctrl+s"); h.rest(25); h.step(*(["told", one] for one in hears(held[0]))); h.shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25)
 
-@law((Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, " isinstance(v := holder(), Sheet)", " (v := holder())"), (f"{Widgets}/settings.py", "far(part[1][0])", "0"))
+@law((Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (f"{Widgets}/settings.py", "far(part[1][0])", "0"))
 def grouped(hand):
   """Each kit stands in its group, whose head counts what is on. The one that he types comes first. One turned, or failed, goes to the other at once, still lit."""
   h = hand(); row = lambda word: h.page.index(word) if word in h.page else 9 ** 9; sets = lambda **on: [{"key": f"kits.{name}.on", "type": "yes or no", "about": "", "value": now} for name, now in on.items()]
@@ -1122,7 +1122,7 @@ def calls_late(hand):
 
 @law((Window, 'keys.on == "Sessions"', "0"))
 def leaves_the_list(hand):
-  """The list of the sessions is over once he goes to one beside it too, and lies over no talk to which he comes back."""
+  """The list of sessions is over once he goes to one beside it, and lies over no talk to which he comes back."""
   h = hand(); h.goes("blue"); h.sends("/sessions"); h.goes("main"); h.goes("blue"); h.sees(no=["Search sessions"])
 
 @law((Rests, " offered[1]()", ""), (Rests, "not draft.text and ", ""), (Input, 'or now_of(in_view())[0] == "works"', ""))

@@ -5604,12 +5604,17 @@ $ printf 'memory = "sk-hid%s\n' den >> $TOML
 run try: print("TAKEN", $DOES "set", "name": "memory", "value": 10, "place": "person"}))\nexcept Exception as x: print(x)
 see cannot be read
 gone sk-hidden'''
-page = '''client window 2 | /config is one page in groups with a search, each value changes in its row by a choice, a switch or a word, and he leaves with nothing changed
+page = '''client window 2 | /config is one page in groups with a search, each value changes in its row by a choice, a switch, a word or the right button, and he leaves with nothing changed
 open
 send /config
+menu Motion
+see Details
+menu Fallback models
+see Add one
+gone kits.providers
+key esc
 type compact the
 see Compact the context above
-key esc
 key esc
 see Describe a task'''
 values = '''client window 5 | The settings stand in one column, and a list opens in a view of its own, where each value changes and goes alone

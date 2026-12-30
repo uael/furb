@@ -936,8 +936,8 @@ impl<'a> Frame<'_, 'a> {
     if let Some(at) = nodes.iter().position(|node| node.at(0).text() == "f") {
       self.painter.top = above(&made, at);
     }
-    for (at, lines) in lifted.into_iter().filter(|(_, lines)| !lines.is_empty()) {
-      self.floats.push((self.left, above(&made, at).saturating_sub(lines.len()), lines));
+    for (n, (at, lines)) in lifted.into_iter().filter(|(_, lines)| !lines.is_empty()).enumerate() {
+      self.floats.insert(n, (self.left, above(&made, at).saturating_sub(lines.len()), lines)); // under a menu on it
     }
     self.all(made.into_iter().flatten())
   }
@@ -1010,7 +1010,7 @@ impl<'a> Frame<'_, 'a> {
     for (n, one) in node.at(2).list().iter().enumerate().rev() {
       let (key, lines) = (one.at(0).text(), self.block(one.at(1), wide, None));
       self.laid.push((key, lines.len()));
-      let shown = top.is_some() || tall < high + skip || reads.is_some_and(|at| n >= at) || (to || first.is_some()) && !met;
+      let shown = top.is_some() || tall <= high + skip || reads.is_some_and(|at| n >= at) || (to || first.is_some()) && !met;
       met |= key == first.unwrap_or(hit.at(0).text());
       tall += lines.len();
       if shown {
