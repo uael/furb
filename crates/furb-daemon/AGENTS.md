@@ -34,7 +34,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The one to go back to served for an hour, or for 10 s while none stands there (`PROVED` and `GOOD` in `src/lib.rs`, `src/before.rs`; 88; the last one 60).
 - The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings that file along, and it names the daemon of the first one (90; the place of the file in the sign too 70: an older daemon has none).
 - While the system begins no program a command waits as a reply does, and `programs` says why (90; it fails 40: its agent asks a person how to go on). `watch` in `src/jobs.rs` tries again.
-- A command finds the `rm` of furb first, in `bin` (88; in a kit 60: he can turn it off; a function of the shell 45: xargs passes it).
+- A command finds the `rm` of furb first, in `bin` (88; in a kit 60; a function of the shell 45), which puts a folder right in a home into the trash (80; refused 62). On a Mac it runs behind a wall, so that nothing else empties a home (84; more names beside `rm` 55).
 - A damaged log comes back as its session opens, and by nothing else (88; by `furb repair` too 45).
 - Who computed for too long at an event says the kernel, before each turn, by the door for modules (`runs` in `furb-agent`; 90; who waited for that event 40: it stopped another one, the event was lost, and a birth hung for ever). That program alone is stopped, by a `set`, and the event comes again.
 - An engine that hears nothing, since a program broke a module below it, gets its modules back (`mends` in `src/work.rs`; 92), then a new memory (82), and is halted only after both.
@@ -72,7 +72,7 @@ What a cloned folder brings is as if it were absent until the person said yes to
 - While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
 - It is no wall against an agent: one that has `bash` can write the file of the person. It stops what a folder does by itself, before anybody asked for anything. An agent cannot say the yes itself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
-- Before a yes he has to read the settings of the project as they stand there, up to 4,000 signs, and how much is left (85; a sentence for each address that gets a key 70). No view shows them now: the list of what counts as not there opens the file.
+- Before a yes he has to read the settings of the project as they stand there (85; a sentence for each address that gets a key 70): the list of what counts as not there opens the file.
 
 ## The second copy of a session
 

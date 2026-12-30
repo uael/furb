@@ -1,6 +1,6 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
+use crate::{before, pool::held, core::{Limits, Watched}, jobs, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, aside, files::{self, Places, digest, there}, job};
@@ -8,7 +8,7 @@ use furb_protocol::{Home, May, Model, Place, Setting, Wrong};
 use rusqlite::{Connection, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
 
 /// Who keeps in the notes what he said yes to: nobody else is named so.
 const TRUST: &str = "trust";
@@ -125,6 +125,8 @@ pub(crate) struct Site {
   pub(crate) asking: Mutex<()>,
   /// With whether the shell of the person said it whole.
   path: Mutex<Option<(String, bool)>>,
+  /// Whether the system put up a wall by now.
+  walls: AtomicBool,
   /// How little room the disk has: 1 when people have to hear so, and 2 when nothing new is kept.
   scarce: AtomicU8,
   /// When each folder answered, or since when it does not, and what tells of a new answer.
@@ -151,7 +153,7 @@ impl Site {
     let (index, faults) = (Mutex::new(index), Mutex::new((fault.map(|(says, why)| ("index".to_owned(), wrong("index", false, says, why))).into_iter().collect(), false)));
     let (interpreter, used) = (Arc::new(Interpreter::new(&interpreter, &cache)?), cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
+    Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
   }
 
   /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another, and that of the furb before, which kept none. No session looks for one until it ends.
@@ -589,6 +591,16 @@ impl Site {
       all.extend(sets.map(|(name, value)| (name, value.to_owned())));
     }
     all.into_iter().map(|(name, value)| (name.to_owned(), value)).collect()
+  }
+
+  /// What goes before a command so that it empties no home of a person: nothing where that is the project or no wall stands, as on Linux.
+  pub(crate) fn wall(&self, info: &Info) -> Vec<String> {
+    let Ok(home) = fs::canonicalize(self.roots().home) else { return Vec::new() };
+    let wall = jobs::wall(&home);
+    let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).is_ok();
+    let goes = !home.starts_with(top(&info.folder)) && (self.walls.load(Ordering::Relaxed) || stands());
+    self.walls.fetch_or(goes, Ordering::Relaxed);
+    if goes { wall } else { Vec::new() }
   }
 
   pub(crate) fn path(&self) -> String { held(&self.path).get_or_insert_with(|| self.asks()).0.clone() }

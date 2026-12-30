@@ -109,9 +109,10 @@ impl Job {
 
   fn bash(&self, call: &Entry) -> Result<Vec<Value>> {
     let folder = place(&self.site, &self.info.id, &call.name());
-    let (program, mut env) = (shell(call.text(1)), self.site.env(&self.info));
+    let (wall, mut env) = (self.site.wall(&self.info), self.site.env(&self.info));
+    let home = wall.get(2).map(|home| home.trim_start_matches("HOME=").to_owned());
     env.push(("FURB_CALL".to_owned(), call.name()));
-    let spec = Spec { program, cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
+    let spec = Spec { program: [wall, shell(call.text(1))].concat(), cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
     job::roomy(|| job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())])).at(&folder)?;
     let mut from = 0;
     let end = self.watch(&folder, Duration::from_millis(200), |tail| {
@@ -122,7 +123,7 @@ impl Job {
       }
       true
     })?;
-    Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder))
+    Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder, home.as_deref()))
   }
 
   /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough. While the system begins no
@@ -329,6 +330,22 @@ trap 'if [ $? = 201 ]; then case $- in *e*) exit 1;; esac; for _c in ${_s-}; do 
   ["bash", "-o", "pipefail", "-c", &format!("{begins}{command}")].map(str::to_owned).to_vec()
 }
 
+/// Puts a wall of macOS around a command: nothing in there lists the home of a person or takes it away, so what walks down to delete stops
+/// before the first file. Out of it goes what has a wall of its own, is root or goes on for a person, `ls`, and `git` for a home in git.
+pub(crate) fn wall(home: &Path) -> Vec<String> {
+  let wall = r#"(version 1)(allow default)(deny file-read-data (literal (param "HOME")))(deny file-write-unlink (literal (param "HOME")))
+(allow process-exec (require-all (regex #"\.app/Contents/(MacOS|Frameworks|Helpers)/") (require-not (regex #"/Python\.app/"))) (with no-sandbox))
+(allow process-exec (regex #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|atq|atrm|batch|su|login|newgrp|quota|sandbox-exec|tmux|screen|furb|git)$") (with no-sandbox))"#;
+  ["/usr/bin/sandbox-exec", "-D", &format!("HOME={}", home.display()), "-p", wall].map(str::to_owned).to_vec()
+}
+
+/// What a text names right in this home, and nothing where it names the home itself.
+fn names<'a>(text: &'a str, home: &str) -> Vec<&'a str> {
+  let ends = [' ', '\n', ';', '|', '&', ')', '\'', ':', ','];
+  let words = [" ~", "$HOME", home].into_iter().flat_map(|one| text.split(one).skip(1)).filter_map(|rest| rest.split(ends).next());
+  words.filter(|word| word.is_empty() || word.starts_with(['/', '"'])).filter_map(|word| word.trim_start_matches(['/', '"']).split('/').next()).collect()
+}
+
 /// The code of a search that found nothing. A person and an agent read 1, as the search itself gave it.
 const NOTHING: i32 = 201;
 
@@ -342,13 +359,17 @@ fn ended(value: Value, why: impl Into<String>, stopped: bool) -> Vec<Value> {
 }
 
 /// The end of a command: its first line, its output, its code and whether it failed. Only one that has no code of its own says why.
-fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
+fn judged(call: &Entry, end: End, folder: &Path, home: Option<&str>) -> Vec<Value> {
   let command = call.text(1);
   // Its own program set this limit, so it may go on, with the code by which the command `timeout` says the same.
   let is = if end.how == How::Late { 124 } else { end.code.get() };
   let code = if is == NOTHING { 1 } else { is };
   let place = folder.join("out");
-  let Output { text: out, cut } = job::output(&place);
+  let Output { text: mut out, cut } = job::output(&place);
+  // A pattern that nobody could follow says nothing by itself, and its command can end well.
+  if home.is_some_and(|home| names(command, home).iter().any(|one| one.contains('*')) || code != 0 && [command, &out].iter().any(|text| names(text, home).contains(&""))) {
+    out = format!("{}\n[furb lets no command list the home folder itself, so that none can empty it. `ls -A ~` does: go on with the folders in it that you need]", out.trim_end());
+  }
   let why = match end.how {
     How::Ended | How::Failed | How::Late => String::new(),
     How::Full => "it was ended, since it wrote more than 1 GB or left the disk with no room. Let it write less".to_owned(),
@@ -393,5 +414,28 @@ mod tests {
     for fails in ["false && grep x /dev/null", "false | grep n /etc/hosts", "set -e; false; grep x /dev/null", "set -e; grep x /dev/null", "git -C / commit -m 'a grep x'", "(exit 2) | grep x", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {
       assert!(!empty(fails), "{fails}");
     }
+  }
+
+  #[test]
+  #[cfg(target_os = "macos")]
+  fn no_command_empties_a_home() {
+    use std::{env, fs, process};
+    let home = fs::canonicalize(env::temp_dir()).unwrap().join(format!("home{}", process::id()));
+    let plays = |wall: &[String], command: &str| {
+      fs::create_dir_all(home.join("src/shop")).unwrap();
+      fs::write(home.join("src/letter"), "his").unwrap();
+      let words = [wall, &super::shell(&format!("cd ~/src/shop; {command}"))].concat();
+      let end = Command::new(&words[0]).args(&words[1..]).env("HOME", &home).output().unwrap();
+      (end.status.success(), home.join("src/letter").exists())
+    };
+    let wall = super::wall(&home);
+    for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "mv ~ $HOME.gone && /bin/rm -rf $HOME.gone"] {
+      assert_eq!((plays(&[], empties).1, plays(&wall, empties)), (false, (false, true)), "{empties}");
+    }
+    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/sandbox-exec -p '(version 1)(allow default)' true", "echo a > ~/new; /bin/rm ~/new"] {
+      assert_eq!(plays(&wall, goes), (true, true), "{goes}");
+    }
+    assert!(!plays(&wall, "/bin/rm -rf ~/src").1);
+    fs::remove_dir_all(home).unwrap();
   }
 }
