@@ -708,33 +708,27 @@ see it is back
 log main "say.*heard: Hi"
 holds $COUNTSE "began say.*crossed|owner: Hi$") = 2
 holds test $(wc -l < ran) = 1'''
-computes = '''core | Only the program that computes too long is stopped, also while its session is made
+computes = '''core 7 | Only the program that computes too long, or wakes itself again and again, is stopped within seconds, also while its session is made, and its agent reads why
 $ furb begin one; (furb run one 'while 1: pass' > ../why 2>&1 &); furb ask one Hello
 see heard: Hello
-holds/9 grep long ../why
+holds/60 grep long ../why
 $ furb run one 'go = asyncio.Event()'; (furb run one 'await go.wait(); any(iter(int, 1))' > ../why 2>&1 &); (furb run one 'await go.wait(); print("went")' > ../on 2>&1 &)
 log one wait.*any
 log one wait.*went
 $ furb run one 'await asyncio.sleep(1); go.set()'
-holds/9 grep long ../why && grep went ../on
+holds/60 grep long ../why && grep went ../on
 run bytes(1100 << 20)
-see MemoryError'''
+see MemoryError
+model while True: await asyncio.sleep(0)
+say Go
+log/60 one "reply.* was stopped"
+say And you?
+see heard: And you?'''
 kit-waits = '''core 3 | What a kit waits for ends as a fault when the step that heard its end computes too long
 kit k It waits
 kit k/agent.py @on("done")\ndef hears(name, value, error, *_):\n  while name == vars(me).get("hot") and not error: pass\n@on("say")\nasync def begins(*_):\n  if "hot" in vars(me): return\n  one = bash("true")\n  me.hot = one.id\n  try: await one\n  except Refused: await bash("touch ended")\n
 say Go
 holds/40 [ -e ended ]'''
-endless = '''core 7 | A program that computes without end, or wakes itself again and again with nothing new, is stopped alone within a second, by name, and its agent reads why
-model while True: pass
-say Go
-log/15 main "reply.* wrote"
-say Hi
-see heard: Hi
-model while True: await asyncio.sleep(0)
-say Go
-holds/15 test $(furb log main --last 999 | grep -c "its step was cut") -gt 1
-say And you?
-see/15 heard: And you?'''
 down = '''core 7 | After the machine went down the agent of each command that was cut reads so, and he reads once for how long and what
 model await bash("sleep 4337")\nsay("never said")
 say Go
@@ -1718,6 +1712,7 @@ see [@ada]'''
 named = '''core 7 | Each session opens again by its name where it worked, also after its folder was renamed and another one stands in its place. When it is gone a command there says so and what he can do
 said Hello
 $ mkdir sub; furb run main 'me.cwd = "sub"'; mv "$P" "$P.moved"; mkdir "$P"; furb begin two --in "$P"
+holds furb sessions --json | grep 'p.moved","top":"[^"]*p.moved"'
 kill daemon
 $ furb run two 'print(me.cwd + "!")'; cd "$P.moved"; furb run main 'print(me.cwd)'
 see /p!
@@ -1757,6 +1752,8 @@ $ touch ../h/scripted; for n in a b c; do furb begin $n; furb say $n Hello; done
 holds test $(furb sessions | grep -c "does not start: FileExistsError") = 3
 $ for n in $(seq 25); do furb sessions | grep -cE "does not start|opens"; sleep 0.3; done | sort | uniq -c
 see 25 3
+$ furb sessions --json | python3 -c 'import json, sys, time; print("soon", json.load(sys.stdin)[0]["until"] - time.time() < 30)'
+see soon True
 $ rm ../h/scripted
 holds for n in a b c; do furb log $n | grep -q "heard: Hello" || exit 1; done
 $ echo 'import sys; sys.exit("nobody is home")' > ../m/model.py
@@ -2002,6 +1999,12 @@ $ furb begin one; $WHAT < /dev/null
 see nobody is there to answer
 see exit 1
 holds test $(furb log one | grep -c "began reply") -lt 6'''
+written = '''core | A write whose end the disk refused is not made again over what somebody wrote since
+run print("is " + "up")
+see is up
+$ log=$(ls ../h/sessions/*/log); sqlite3 $log "create trigger t before insert on log when instr(new.said, 'write') and new.kind = 'done' begin select raise(abort, 'full'); end"; furb run main 'await write("a.txt", "two"); print("well " + "done")' & until grep two a.txt; $WAITS; sleep 1; kill -9 $DAEMON; echo three > a.txt; sqlite3 $log "drop trigger t"; furb sessions
+see well done
+holds grep three a.txt'''
 slow = '''core 7 | Who was away while much came gets all of it, however slow his line is
 $ furb begin one; furb run one 'for n in range(2200): say("x" * 8000)'; mkfifo in
 $ furb link < in | (read hello; echo '{"key": "a", "in": "one", "do": "open", "after": 1}' >&3; furb run one 'say("the end")'; grep -q "the end" && echo all of it) 3> in
@@ -2014,11 +2017,13 @@ say Go
 see it is True
 log two "asks and waits for bool"
 log two "'no' is no answer to main.ask"
+$ furb run two 'await bash("until [ -e go ]; $WAITS"); sum(range(10**8))' & furb run main 'await bash("touch go; sleep 0.5"); say("Here it is", "two"); await bash("true"); sum(range(10**8))'
+holds/30 test $(sqlite3 ../h/index "select busy from session where name = 'main'") = 0
 model await bash("sleep 4340")
 run await ask(str, "What?", "two")
 holds $ASLEEP 4340
 $ furb end two; sleep 3
-holds/1 test $(sqlite3 $TWO/log "select count(*) from log where kind = 'reply'") = 2'''
+holds/1 test $(sqlite3 $TWO/log "select count(*) from log where kind = 'reply'") = 3'''
 stop = '''core 7 | A stop holds also when the link was cut before it arrived, and a message that he stopped before it arrived never starts
 model await bash("sleep 3; echo x >> ran")
 say Go
@@ -2177,7 +2182,8 @@ said Hello
 wait
 $ sqlite3 "$FURB_HOME/index" "update session set stand = null, busy = case name when 'two' then 20 else 5 end"
 kill daemon
-$ rm $TWO/log*; furb sessions
+$ rm $TWO/log*; furb sessions; furb sessions --json | grep -o '"main".*"first":"Hello"'
+see "first":"Hello"
 see opens again in 4 s
 see opens again in 8 s
 see opens again in 102 min
@@ -2267,7 +2273,8 @@ see nothing is set aside
 gone You go on from its second copy
 holds/40 test $(sqlite3 ../h/index "select sum(busy) from session") = 0
 kill link
-$ rm -r ../h/spares
+$ rm -r ../h/spares; furb sessions; sqlite3 ../h/index "select 'busy', sum(busy) from session"
+see busy|0
 holds/40 furb sessions | grep two && ls ../h/spares/$(basename $TWO)'''
 away = '''core | By a setting sessions are copied to a second disk while they work. While it is away a damaged log waits for it, and when the first disk is gone each session opens from there with all that it knew
 set spare "$P/../new"
@@ -2569,11 +2576,13 @@ holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
 log two "for 7 days: old. Delete"'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; grep -rl Afterwards ../h2/.Tr*
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 500m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; yes > ../h2/fill; sleep 4; echo C $(furb sessions 2>&1 | grep -c "than 64 MiB"); (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; kill -9 $DAEMON; furb sessions; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rl Afterwards ../h2/.Tr*; $WAITS'
 see heard: Before
 see has less than 1 GiB left
+see C 1
 see furb takes nothing new until there is room
 see heard: Afterwards
+see code 0
 see .gone/log
 gone before/furb'''
 draws-little = '''client window | A window draws nothing while nothing on it changes, and once a second beside an agent that runs five commands in that time
@@ -3933,7 +3942,9 @@ holds furb sessions | grep opens
 $ furb say main Now > said 2>&1 &
 log/2 main 'heard: Now'
 holds/1 grep -L back back* | grep .
-holds/90 ! grep -L back back* | grep .'''
+holds/90 ! grep -L back back* | grep .
+$ at=$(($(date +%s) + 9)); for n in $(cat all); do furb run b$n "loop.call_at($at, sum, range(10**9))"; done; furb run b "loop.call_at($at.5, int)"; until [ $(date +%s) -gt $at ]; $WAITS; furb run b 1; grep -qs "step was cut" ../h/sessions/*/log* || echo before them all
+see before them all'''
 beside-looks = '''core 6 | What the kits look up for a person who has a session open goes before what they look up for all others
 kit slow Takes its time
 kit slow/look.py import time\ndef waits():\n  time.sleep(2)\n
@@ -4860,7 +4871,9 @@ holds/8 ! $ASLEEP 3456
 $ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; mkdir -p $at/writes; touch $at/writes/write1; touch -t 202001010000 $old/old; chmod 500 $at/writes $old
 kill daemon
 $ furb sessions
-holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3'''
+holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3
+$ $ALONE; trap '' XFSZ; ulimit -f 40000; furb begin one; furb run one pass; furb run one 'say("y" * 45000000)'; furb sessions
+see one halted: rusqlite: disk I/O error'''
 parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, a letter that a command wrote in two parts as one, and each exit of a pipe
 said Hello
 run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))
@@ -4882,12 +4895,18 @@ $ furb run main 'x = await bash("head -c 300000000 /dev/zero; date +%s > over")'
 see soon
 run a = ask([str], "Names?"); await bash("sleep 1"); answer(["a name"] * 9000, a.id); print(len(await a), "names")
 see 9000 names
+run b = bash("seq 990000; until [ -e go ]; $WAITS; echo it grew; sleep 4350")
+holds grep 990000 ../h/sessions/*/jobs/bash*/out
+$ sleep 2; (echo '{"key": "k", "in": "main", "do": "open"}'; sleep 1; touch go; sleep 2) | furb link | grep -oE '(990000|grew).n"' | cut -c1-4 | sort -u | xargs
+see 9900 grew
 holds (echo '{"key": "k", "in": "main", "do": "open", "most": 99}'; sleep 1) | furb link | grep -o '"value":."a name[^]]*' | awk '{n = length} END {exit !(n && n < 20000)}''''
 held = '''core | A command whose supervisor went down with the machine says how much memory it had held
 said Hello
 $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x = bytes([1]) * 400000000; time.sleep(60)\""), return_exceptions=True))[0]))' $MUTE &
-holds/30 f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1) && test $(od -An -tu8 -j16 -N8 $f) -gt 360000000
-$ f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1); kill -9 $(od -An -tu4 -j4 -N4 $f) $(od -An -tu4 -N4 $f)
+holds/30 od -An -tu8 -j16 -N8 ../h/sessions/*/jobs/bash*/claim | awk '$1 > 36e7' | grep .
+$ f=$(echo ../h/sessions/*/jobs/bash*/claim); kill -9 $DAEMON $(od -An -tu4 -N4 $f); perl -e 'truncate $ARGV[0], 8' $f; furb sessions
+holds/30 od -An -tu8 -j8 -N16 ../h/sessions/*/jobs/bash*/claim | awk '$1 && $2 > 36e7' | grep .
+$ kill -9 $(od -An -tu4 -N8 ../h/sessions/*/jobs/bash*/claim)
 log/30 main "It had held 0.4"'''
 home-stays = '''core | No command of an agent deletes his home, what holds it or all in it, a folder there goes into the trash, and git packs none in which others commit. All else goes as before
 $ mkdir -p ~/src/a ~/b ../fake; ln -s ~ ../link; printf '#!/bin/sh\necho ${0##*/} "$*" >> %s/../heard' "$P" | tee ../fake/rm > ../fake/trash; chmod +x ../fake/*

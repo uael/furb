@@ -429,6 +429,7 @@ mod tests {
   #[cfg(target_os = "macos")]
   fn no_command_empties_a_home() {
     use std::{env, fs, process};
+    assert_eq!(super::names("rm ~ $HOME/*; ls /u/me/a ~x", "/u/me"), ["", "*", "a"]);
     let home = fs::canonicalize(env::temp_dir()).unwrap().join(format!("home{}", process::id()));
     let plays = |wall: &[String], command: &str| {
       fs::create_dir_all(home.join("src/shop")).unwrap();

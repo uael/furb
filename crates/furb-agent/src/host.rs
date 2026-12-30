@@ -145,13 +145,10 @@ impl Interpreter {
     if let Some(sandbox) = self.load(path).await? {
       return Ok(sandbox);
     }
-    let mut fresh = make().await?;
+    let fresh = make().await?;
     // A cache that takes no file costs the next start a second, and no session.
-    if fs::create_dir_all(path.parent().unwrap_or(path)).and_then(|()| keep(path, SNAPSHOT, &print(fresh.memory()), fresh.memory())).is_ok() && let Some(kept) = self.load(path).await? {
-      return Ok(kept);
-    }
-    fresh.store.data_mut().chance = 0;
-    Ok(fresh)
+    drop(fs::create_dir_all(path.parent().unwrap_or(path)).and_then(|()| keep(path, SNAPSHOT, &print(fresh.memory()), fresh.memory())));
+    Ok(self.load(path).await?.unwrap_or(fresh))
   }
 
   /// A sandbox from the snapshot of a file, or nothing when no snapshot stands there whole. Its note is the print of the memory.
