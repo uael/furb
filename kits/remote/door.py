@@ -226,4 +226,3 @@ if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
   if text(): os.execv(sys.executable, points()[0])
   leaves()
-

@@ -404,4 +404,3 @@ if __name__ == "__main__":
   with concurrent.futures.ThreadPoolExecutor(4) as pool: fell = {name: why for name, why in zip(those, pool.map(plays, those)) if why}
   print("\n".join(f"RED remote, {name}: {why}" for name, why in fell.items()) or "holds: remote" + ", each law with its fault" * FAULTS)  # last, since who reads a red sees its end alone
   sys.exit(bool(fell))
-
