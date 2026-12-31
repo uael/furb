@@ -6600,8 +6600,8 @@ holds/30 cd ../u/app; furb log lead | grep "waits until box answers"
 $ rm ../u/bin/cut
 holds/60 grep "late heard: Still there?" ../u/b
 model await bash("sleep 4771")
-$ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until pgrep -f "sleep 4771"; do sleep 0.2; done; furb run lead 'stop(b)'
-holds ! pgrep -f "sleep 4771"
+$ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until pgrep -f "[s]leep 4771"; do sleep 0.2; done; furb run lead 'stop(b)'
+holds ! pgrep -f "[s]leep 4771"
 $ cd ../u/app; furb run lead 'await fork("copy@box")'
 see a copy lives on the machine of its source'''
 by-a-way = '''core | Another machine is reached by the way that a kit put there, and with none by ssh
