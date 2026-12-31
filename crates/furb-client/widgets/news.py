@@ -1,4 +1,4 @@
-# # What came that he has not seen, and the one press that leads there.
+# What came that he has not seen, and the one press that leads there.
 
 def is_his(each):
   """Whether he did or wrote it himself, a pause too, which bears the name of its program."""

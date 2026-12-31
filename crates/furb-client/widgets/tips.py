@@ -6,7 +6,7 @@ def tipped(said):
   does, path = f"   click to {does}", fact[:1] in "/~"
   if room_ - len(does) < (len(fact) if path else min(len(fact), 40)): does = ""
   most = room_ - len(does)
-  return [(tailed(fact, most) if path else fact if len(fact) <= most else fact[:most - 1] + "…", ""), (does, "faint")]
+  return [(tailed(fact, most) if path else cut_off(fact, most), ""), (does, "faint")]
 def folds_it(name): return "click to " + ("fold it" if folds.get(name) else "open it")
 def in_one(*facts): return "   ".join(filter(None, facts))
 

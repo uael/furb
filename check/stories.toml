@@ -134,11 +134,11 @@ see quill ada@example.com in use here
 key esc
 send Go
 see at list price
-# The address that he presses takes one row, and the one for another device stands whole
+# An address opens whole from each row
 size 70x40
 send /login openrouter
-see Allow furb on this page
-see … On another device, open
+raw 8;id=\d+;https://open[^\x1b]+key_label=furb\x1b
+see On another device, open
 key esc esc
 send /logout quill
 see signed out

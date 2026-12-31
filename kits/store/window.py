@@ -15,7 +15,7 @@ def _(below, list_, name):
   if one.get("own"): return "", [("ctrl+g", "publish", lambda: gives("publish", name, f"Publish the kit {name}"))], None
   new, ours = f"{one['newer']} new" if one.get("newer") else "", one["by"] == "official"
   does = [*[("ctrl+g", "update" if ours else "see what is new", lambda: gives("update", name))] * bool(new), ("delete", "uninstall", lambda: list_.asks(f"Uninstall {name}?", lambda _: gives("uninstall", name, f"Uninstall the kit {name}")))]
-  return (new or one["by"], "accent" if new else "faint"), does, text((one["from"], "link"), (f"  {one['how']}", "warn" if one.get("why") else "faint"), left=2, cut=True)
+  return (new or one["by"], "accent" if new else "faint"), does, text((one["from"], "link"), (f"  {one['how']}", "warn" if one.get("why") else "faint"), left=2)
 
 def lacks(): return [one for one in asks("others", 600)["got"] or [] if one["name"] not in me.kits]
 completes("official kit")(lambda word: [[one["name"], one["about"]] for one in lacks() if one["official"]])
@@ -28,7 +28,7 @@ def _(below, list_, wide):
   why = others["why"]
   def from_(one):
     can = None if one["official"] else asks("about", 3600, one["repository"])
-    return column(can and text((can["why"] or can["got"] or "Checking what it can do", "faint"), left=2, cut=True), text((f"github.com/{one['repository']}", "link"), (f"  {one['known']}", "faint"), left=2, cut=True))
+    return column(can and text((can["why"] or can["got"] or "Checking what it can do", "faint"), left=2, cut=True), text((f"https://github.com/{one['repository']}", "link"), (f"  {one['known']}", "faint"), left=2))
   made = [*(below() or [])]
   for ours, head in (True, "Official kits to install"), (False, "Kits by others to install"):
     new = [list_.kit_row(one["repository"], one["title"], one["about"], wide, "faint", "", [("enter", "install", lambda one=one: gives("install", one["as"]))], lambda one=one: from_(one)) for one in lacks() if one["official"] == ours]

@@ -148,17 +148,17 @@ class History(Sheet):
       seen_.add(said)
       lines = [" ".join(line.split()) for line in said.splitlines() if line.strip()] or [""]
       line = max(lines, key=lambda each: sum(w in each.lower() for w in words_))
-      if (at := min((n for w in words_ if (n := line.lower().find(w)) >= 0), default=0)) > 40: line = "…" + line[at - 20:]
+      line = short(line if (at := min([n for w in words_ if (n := line.lower().find(w)) >= 0] or [0])) < 41 else "…" + line[at - 20:], 300)
       of_ = stands.get(p.get("in", ""))
       right = [(many(len(lines) - 1, "line") + " more", "faint")] * (len(lines) > 1) + ([(f"   {short(called(of_), 20)}", "dim")] if of_ and not is_here(of_) else [])
       lit = {n for w in words_ for m in re.finditer(re.escape(w), line.lower()) for n in range(*m.span())}
-      made.append(item(str(p["at"]), lettered(line[:300], lit, "", ""), right, [("enter", "use it", lambda said=p["text"]: brings(said))], said=" ".join(lines)))
+      made.append(item(str(p["at"]), lettered(line, lit, "", ""), right, [("enter", "use it", lambda said=p["text"]: brings(said))], said=" ".join(lines)))
     if made or all_ is None or not words_ or self.sought != self.began: return made
     self.sought = ""
     return self.found()
 class Turns(Sheet):
   title, empty, hint = "What you wrote here", "You haven't written here yet", "Find in this session"
-  def rows(self): return [item(str(p["row"]), (said := " ".join(p["text"].split()))[:300], (clock(p["at"]), "dim"), [("enter", "go there", lambda row=p["row"]: jumps(row))], said=said) for p in given("sent", 20, most=500) or [] if p["in"] == view.id and p.get("row")]
+  def rows(self): return [item(str(p["row"]), short(said := " ".join(p["text"].split()), 300), (clock(p["at"]), "dim"), [("enter", "go there", lambda row=p["row"]: jumps(row))], said=said) for p in given("sent", 20, most=500) or [] if p["in"] == view.id and p.get("row")]
   def type(self, *said): seeks(); one("Search").type(*said)
 def opens_sent(name, **more):
   seen.pop(json.dumps(["sent", view.id, {"most": 500}]), None)  # lacks what he sent since
@@ -473,10 +473,10 @@ class Menu(View):
   def stands(self): return bool(self.those) and keys.on == "Menu"
   def draw(self):
     """What has no act is the name of the thing, and lies over that. What stops or removes is red."""
-    wide = max(measured(what) for what, _ in self.those) + 8
+    wide = min(64, me.wide, max(measured(what) for what, _ in self.those) + 8)
     x, y = self.at
-    rows = [text((what[:1].upper() + what[1:] if f else what, "dim" if not f else "bad" if what.split(" ")[0].lower() in "stop remove retire drop end delete archive".split() else ""), right=[(" esc  ", "dim")] if not f else None, lead="  ", cut=True, fill="mark" if n == self.pick else "", on=f"picks {n}" if f else "") for n, (what, f) in enumerate(self.those)]
-    return above(max(0, min(x, me.wide - wide)), max(0, min(y + bool(self.those[0][1]), me.height - len(self.those) - 2)), plate(column(*rows), "float", soft=False, pad=0), wide)
+    rows = [text((what[:1].upper() + what[1:] if f else what, "dim" if not f else "bad" if what.split(" ")[0].lower() in "stop remove retire drop end delete archive".split() else ""), right=[(" esc  ", "dim")] if not f else None, lead="  ", cut=bool(f), fill="mark" if n == self.pick else "", on=f"picks {n}" if f else "") for n, (what, f) in enumerate(self.those)]
+    return above(max(0, min(x, me.wide - wide)), max(0, min(y + bool(self.those[0][1]), me.height - tall(column(*rows), wide) - 2)), plate(column(*rows), "float", soft=False, pad=0), wide)
   def keys(self): return [("enter", "do it", lambda: self.picks(self.pick)), *self.turning(up=-1, down=1, wheelup=-1, wheeldown=1), *self.closing()]
   def moves(self, by):
     self.pick = (self.pick + by) % len(self.those)

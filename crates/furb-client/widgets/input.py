@@ -368,7 +368,6 @@ def listed(below):
   near_ = [text(*looks_for("files"), lead="  ")] if seeks_ and not unsure(0.3) else [text((f"No match for {sign}{low}. ", "warn"), ("↓ picks the closest one", "dim"), lead="  ", cut=True)] * is_guess(*got[0])
   return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more") if more_ > 0 else ("↑ ", "faint"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit)), *under), "fill", pad=1, on="tell take")
 
-# What the agent asks him.
 
 draws("questions")(lambda below, those: those)  # a kit can leave some out, or put another one first
 draws("on card")(lambda below: questions())
@@ -590,7 +589,7 @@ def runs_it(to):
   """What is not whole yet gets a new line."""
   said, last = addressed(whole())[1], draft.text[:draft.caret].rpartition("\n")[2]
   try: ast.parse(said); opens_ = last[:1] == " " and bool(last.strip())
-  except SyntaxError as why: opens_ = any(w in str(why) for w in ("never closed", "expected an indented block", "unterminated triple", "unexpected EOF"))
+  except SyntaxError as why: opens_ = bool(re.search("never closed|expected an indented|unterminated triple|unexpected EOF", str(why)))
   if opens_: return change(draft.caret, draft.caret, "\n" + " " * (len(last) - len(last.lstrip()) + 2 * (last.rstrip()[-1:] == ":")))
   if not said.strip(): return
   empties(f"/run {whole().strip()}")
@@ -754,7 +753,7 @@ def typed(below):
   else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, here_ if keys.on != "Search" and not ((v := holder()).room and v.over) and (shown_ or does_ == "words" or not own_) else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark, **own_), *["", under] if me.height >= 16 else [under] * bool(send_)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
-  """Who gets what he types, and the `bar`. Where not all fit, the account goes first, then what `goes` names, then the name is cut."""
+  """Who gets what he types, and the `bar`. With no room for all the account goes first, then what `goes` names."""
   frame, (model, level), gap_ = show("frame"), model_now(), 6 if me.width >= 90 else 3
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(efforts())
   name, made = to["name"] if to else name, {"model": show("model")} | ({"effort": [(level, "dim", "key f3")]} if level else {})
@@ -827,7 +826,7 @@ def hints(those, stands_=()):
   return row(text(*left, w=measured(left), cut=True), *[text((keyed(name), ""), (f" {what}   ", "dim"), on=on_[0] if on_ else f"key {name}") for name, what, *on_ in [*shown_, *ends]], text(""))
 @draws("hints")
 def offered(below):
-  """The foot while the input has the keys, as (key, what it does, its press). What a kit adds comes last, and goes first."""
+  """The foot while the input has the keys, as (key, what it does, its press). What a kit adds goes first."""
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   if got := found(): return [*[("enter", "select" if takes_it() else own["enter"])] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
@@ -854,7 +853,6 @@ def foot(below):
   return hints([("up down", "move", "key down")] * bool(moves_) + those)
 for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_))  # a press on it in the foot opens its list, which comes behind a blank alone
 
-# What he seeks in the talk.
 
 def words_of(row_):
   return "\n".join(f"{whole_of(s)}\n{s.more and whole_of(s, 'more')}" if isinstance(s, Said) else "\n".join([s.code, s.printed, *[w for b in s.acts for w in (*b.words[:3], b.value) if isinstance(w, str) and w not in s.code]]) for s in in_row(row_))
@@ -910,7 +908,6 @@ class Search(View):
     sight.seek, sight.hit, sight.to, keys.on = None, None, False, ""
     folds.clear(); folds.update(sight.was); me.dirty = True
 def seeks(): sight.seek, sight.hit, sight.none, sight.was, keys.on = "", None, "", dict(folds), "Search"
-# The commands of the window itself.
 
 @command
 def copy_(what: "copied" = "answer"):

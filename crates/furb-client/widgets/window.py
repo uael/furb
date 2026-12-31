@@ -53,7 +53,7 @@ def file_of(b):
   return whole_path(path, rooted(), str(at[0] or "")) + "/" * (path[-1:] == "/")
 def untemp(said): return TEMPS.sub("", said) if "/tmp/" in said or "/T/" in said else said  # a file is named by what it is
 def pieces(x):
-  """A text, a (text, style), a (text, style, on) that takes a press, or a list of them, as pieces of one paragraph."""
+  """A text, a (text, style), or with on, which takes a press, or a list of them, as pieces of one paragraph."""
   if x is None: return []
   if isinstance(x, str): return [[homed(x), ""]]
   if isinstance(x, tuple): return [[homed(x[0]), *x[1:]]]
@@ -80,8 +80,8 @@ def looks_for(said_):
   keys_ = [said or f" {keyed(name)} " for name, said in me.late[1:]] if me.late and me.now - me.late[0] > 0.3 else []
   return [*shine("looking for", "dim"), (f" {said_}", ""), (f", then{''.join(keys_)}" * bool(keys_), "dim")]
 def text(*x, lead=None, right=None, rest=None, **o):
-  """A paragraph. lead stands before its first row and indents the others, right stands at the right end of the first,
-  rest=("─", style) fills what is free before it, cut=True keeps one row, on="name" takes a click."""
+  """A paragraph. lead stands before its first row and indents the others, right at the end of the first,
+  rest=("─", style) fills what is free there, cut=True keeps one row, on="name" takes a click."""
   if lead: o["lead"] = pieces(lead)
   if right: o["right"] = pieces(right)
   if rest: o["rest"] = pieces(rest)
@@ -105,7 +105,7 @@ def box(x, title=None, edge="round", style="", pad=0, **o):
   rule = lambda start, said, end: text(*pieces(said), lead=(start, style), right=(end, style), rest=("─", style), cut=True)
   return column(rule("╭─", title, "╮"), ["b", {"before": side("│ "), "after": side(" │")}, *nodes([x])], rule("╰─", None, "╯"), **o)
 def aired(x, fill, **o):
-  """A box on its own paper, with half a row of it above and below, a whole one beside a bar: no line is half a row high."""
+  """A box on its own paper, with half a row above and below, a whole one beside a bar, since no line is half as high."""
   if me.parts: return box(x, fill=fill, **o)
   ink = (fill[3:] if fill[:3] == "on:" else fill + "-air") + " aside"
   air = lambda sign: row(*[text((" ", "on:none"), w=1)] * (o.get("edge") == "level"), text(rest=(sign, ink)))
@@ -138,6 +138,10 @@ def tall(x, wide):
     case ["r", _, those]: rows = max((tall(y, wide) for y in those), default=0)
     case ["b", _, y]: rows = tall(y, wide)
   return min(rows, x[1].get("most") or rows)
+def read_on(name, at, by=0):
+  """From which row a named part shows once he read so many further. One row of what he saw stays."""
+  tall_, high = (me.laid.get(name + end, 0) for end in ("", " high")); step, last = max(1, high - 2), tall_ - high + 1 if tall_ > high else 0
+  return max(0, min(max(0, min(at, last)) + max(-step, min(by, step)), last))
 def table(rows, ends=()):
   """Rows of cells, each a list of pieces, the first as the head. ends: "right" or "middle"."""
   if me.parts: return ["table", {"ends": [*ends]}, rows]
@@ -169,7 +173,7 @@ def takes_words(q):
   return not picks(q) or q.talk.id == view.id and not q.form.get("stops")
 def is_many(q): return q.form.get("kind") == "many"
 def labelled(o): return str(o.get("label") or told(o["value"]))
-def picks(q): return [{"value": True, "label": "yes"}, {"value": False, "label": "no"}] if q.form.get("kind") == "yes" else q.form.get("options") or []
+picks = lambda q: [dict(value=w == "yes", label=w) for w in ("yes", "no")] if q.form.get("kind") == "yes" else q.form.get("options") or []
 def ways_named(q, said):
   """The answers that some words name, each by number or words, with commas between. When one names none, no one is."""
   of = lambda each: next((n for n, o in enumerate(picks(q)) if each.strip().lower() in (str(n + 1), str(o["value"]).lower(), str(o.get("label", "")).lower(), *[f"{the}{nth}{one}" for nth in "first second third fourth fifth sixth".split()[n:n + 1] for the in ("", "the ") for one in ("", " one")])), -1)
@@ -258,12 +262,17 @@ def nth(those, one, none=0): return those.index(one) if one in those else none
 def many(n, one): return f"{n:,} {one}" + "s" * (n != 1)
 def tailed(path, most):
   """A path in so many columns, cut at its front between two folders, so the name of the file stays."""
+  if "://" in path: return cut_off(path, most)
   kept = path[1 - max(most, 2):]
   return path if len(path) <= most else "…" + kept[max(0, kept.find("/", 0, -1)):]
+URL = r"https?://(?:[^\s<>()\[\]|`\"…]|\([^\s<>()|`\"…]*\)|\[[^\s<>\[\]|`\"…]*\])+"  # with each bracket that it opens
 def short(value, most=200):
   whole = str(value)
-  line = " ".join(whole[:most * 20].split())  # a long text is cut first, since each frame asks
-  return line if len(line) <= most and len(whole) <= most * 20 else line[:most - 1] + "…"
+  return cut_off(" ".join(whole[:most * 20].split()) + "…" * (len(whole) > most * 20), most)  # cut first, since each frame asks
+def cut_off(line, most):
+  """A line in so many signs. For an address with no room stands its site, since a part of one opens another page."""
+  while len(line) > most and (m := next((m for m in re.finditer(URL, line) if m.end() >= most), 0)): line = line[:m.start()] + re.split("[/?#]", m[0])[2] + line[m.end():]
+  return line if len(line) <= most else line[:most - 1] + "…"
 def phrase(about):
   """What a command or a skill is for, in its first few words: of a skill without those with which each begins."""
   if m := re.match(r"Use (?:when|before)(?: you)? (.)(.*)", about.replace("**", ""), re.S): return m[1].upper() + m[2]
@@ -277,13 +286,12 @@ def plain(value):  # nothing that steers a terminal stays, and of a line written
   if "\x1b" in value: value = re.sub(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|.)", "", value)
   return re.sub(r"(?m)^[^\n]*\r(?=[^\r\n])|\r+$", "", value.replace("\r\n", "\n")) if "\r" in value else value
 
-# Words, code and images.
 
 INLINE = re.compile(r"\\(?P<sign>[!-/:-@\[-`{-~])|(?P<ticks>`+)(?!`)(?P<code>[^\n]+?)(?<!`)(?P=ticks)(?!`)"
   r"|(?P<two>\*\*|(?P<low>(?<![\w/.])__(?!\w+__)))(?=\*?[^\s*])(?P<bold>(?:`[^`\n]+`|(?(low)(?!__))[^`\n])+?)(?<=\S)(?P=two)(?!\*)(?:(?<=\*)|(?!\w|\.\w|\())"
   r"|(?P<one>(?<![\w*])\*|(?<![\w/.])_)(?=[^\s*_])(?P<italic>(?:`[^`\n]+`|(?!(?P=one))[^`\n])+)(?<=\S)(?P=one)(?!\w)"
   r"|~~(?=\S)(?P<strike>.+?)~~|\[\^(?P<note>\w+)\]|!?\[(?P<label>(?:`[^`\n]+`|\\.|\[[^\[\]\n]*\]|[^\[\]\\`\n])+)\]"
-  r"\(<?(?P<link>(?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+[\"'][^\n)]*)?\)|<?(?P<bare>https?://[^\s<>\]|`]+?)(?:>|(?=[.,;:!?*_'\"…)]*(?:[\s<>\]|`]|$)))")
+  r"\(<?(?P<link>(?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+[\"'][^\n)]*)?\)|<?(?P<bare>" + URL + r"?)(?:>|(?=[.,;:!?*_'\")]*(?:[\s<>\]|`]|$)))")
 RAISED = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 def inline(line, base="", on=None):  # words in bold, leaning, struck and in the name of a link are read the same way
   made, at = [], 0
@@ -331,7 +339,7 @@ def grammar(lang):
   return re.compile(rf"(?P<dim>{comment})|(?P<string>{string})|(?P<plain>{other or '(?!)'})|(?P<keyword>{heads})|(?P<number>{number})|(?P<call>{call})", re.M)
 @keeping(200_000)
 def code(said, lang=""):
-  """The pieces of a text in the colors of its language, by the ending of a file or the word of a fence. Give it all lines at once."""
+  """A whole text as pieces in the colors of its language, by the ending of a file or the word of a fence."""
   lang = LANGUAGES.get(lang.lower())
   if lang == "diff": return changed(said)
   if not lang: return [[said, ""]]
@@ -549,7 +557,7 @@ def guarded(kit, name, f, *x):
 
 beside_it = {}  # the programs that run beside the window, by name
 class Program:
-  """A program of a kit on his machine, kits/<kit>/<file>. heard(line) gets each JSON of it, and heard(None) its end, the reason in .why."""
+  """A program of a kit on his machine, kits/<kit>/<file>. heard(line) gets each JSON of it, then None, the reason in .why."""
   why, ends = "", False
   def __init__(self, file, heard, *words):
     kit = inspect.unwrap(heard).__globals__["__name__"]
@@ -641,7 +649,7 @@ def copy(text):
   notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}: {short(text[:999].strip().split(chr(10))[0], 40)}", "", 3)
 def untaken(why): notice(f"not taken: {why}", "bad", 60, "taken")
 def notice(said, style="dim", stay=8, of="", raw=""):
-  """Tell him for some seconds what happened, why, and raw one press away. A newer one of its cause takes its place, is_past(of) ends it."""
+  """Tell him for some seconds what happened, why, and raw one press away. A newer one of its cause or is_past(of) ends it."""
   notices[:] = [n for n in notices if n[0] != said and (not of or n[3] != of)][-3:] + [[said, style, me.now + stay, of, raw]]
 def keeps_notices(fits): notices[:] = filter(fits, notices)
 def is_past(of): keeps_notices(lambda n: n[3] != of)
@@ -769,7 +777,6 @@ def clock(at):
   return time.strftime("%H:%M" if then[:3] == today[:3] else "%a %H:%M" if abs(at - me.now) < 6 * 86400 else f"{then[2]} %b" + " %Y" * (then[0] != today[0]), then)
 def when(at): return time.strftime("%H:%M:%S" if clock(at)[2:3] == ":" else "%a %d %b %Y %H:%M:%S", time.localtime(at + me.offset))  # whole
 
-# Who has the keys.
 
 keys = state("keys", on="", back=0)  # the view with the keys, else his input. back: the signs between his caret and the end of its field
 dialogs = state("dialogs")  # what he wrote into a field of a list and did not send
@@ -788,7 +795,7 @@ class View:
   """What can have the keys, for as long as stands() says so."""
   name, kit, room, over, floats, was, writes = "", "furb", False, False, False, "", False
   beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: right of the talk. tools: its keys as buttons. led: the section he comes to, by the time. field: what he writes
-  # room: in place of the talk. writes: his input stays below, and has what this does not take. floats: over all. was: the view under it
+  # room: in place of the talk. writes: his input stays, for what this does not take. floats: over all. was: the view under it
   def __init_subclass__(cls):
     if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.__name__}.{odd[0]} is a method, and for furb it is a value: give it another name")
     cls.name, cls.kit = cls.__name__, loading
@@ -845,17 +852,17 @@ def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
   return (f"{name:<{wide}}", look)
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
-  """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. below: nodes under it, lit. said: what it means, lit. app: `about` below its name, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
+  """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. Once lit, below: nodes under it, said: what it means. app: `about` it, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[(key_, what, ours(f)) for key_, what, f in does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the input: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, full, sized, hint, lines, tells, reads, slash, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, ()  # full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: the row at its top. lines: its rows at most. tells: those that say the lit row
-  at, sought, empty, field, opens, seen, places, says, step, free = "", "", "Nothing here", None, 0, None, None, "", "", 99  # says, step: a kit leads. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
+  over, first, full, sized, hint, lines, tells, reads, slash, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, ()  # full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: its top row. lines: how many at most. tells: those for the lit one
+  at, sought, empty, field, opens, seen, places, says, step, free, past = "", "", "Nothing here", None, 0, None, None, "", "", 99, 0  # says, step: a kit leads. past: how far he read below his row. places: heading of each row, when. opens: which is lit first. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
-    """Ask under his row: a text, one of those, each as (value, words), or a yes by enter. then(value) takes it, and its ValueError says what is wrong. Unless hidden, what he did not send comes back."""
+    """Ask under his row: a text, one of those (value, words), or a yes by enter. then(value) takes it, or raises ValueError(why). What he did not send comes back, unless hidden."""
     name = f"{self.name} {self.at} {said}" if text is not None and not hidden else ""
     self.field = types.SimpleNamespace(said=said, then=ours(then), text=dialogs.get(name, text), those=[*those], all=[*those], sought="", pick=pick, name=name, hidden=hidden)
   def takes(self, n=None):
@@ -899,7 +906,8 @@ class Sheet(Page):
     again(0)
     return f"{own} on:" + mix(me.theme[own or "panel"][3:], me.theme["accent"], 0.3 * share)
   def moves(self, by, turns=False):
-    if each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
+    if self.field: self.past = read_on("under", self.past, by)
+    elif each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
   def head(self):
     n, high, called_ = sum(bool(i.name) for i in self.seen or []), me.height >= 32, (self.title or self.name, "bold")
     self.free = me.width - (29 if high else 33 + measured([called_]))
@@ -931,7 +939,8 @@ class Sheet(Page):
     for i in those: lines += [None] * (not i.name and bool(lines)) + [i]
     head_, room_, field = self.head(), me.width - 4, ["", self.drawn_field(each)] if self.field else []
     whole = lambda i: measured(i.left) + measured(i.right) + 6 <= room_
-    third, low = max(4, me.height // 3), lambda i: box(column(*self.under(i), most=third), **BARE)
+    self.past *= bool(field)
+    third, low = max(4, me.height // 3 if lines[1:] or self.sought else me.height - 15), lambda i: box(column(*self.under(i), most=third, named="under" * bool(field), **{"from": self.past}), **BARE)  # a row alone has the page
     needs_ = (1 + self.tells) * any(i.said or not whole(i) for i in those)
     at, anew = lines.index(each) if each else 0, self.sized != (now_ := (me.width, me.height, view.talk.come)) or not (self.sought and self.firm) and (len(lines) > self.full or needs_ > self.low)
     if anew:
@@ -964,8 +973,8 @@ class Sheet(Page):
   def keys(self):
     i, f = self.here(), self.field
     if f:
-      steps = lambda by: setattr(f, "pick", (f.pick + by) % len(f.those))
-      return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
+      steps = lambda by: setattr(f, "pick", (f.pick + by) % len(f.those)) if f.those else self.moves(by)
+      return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), ("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1)), *self.turning(pageup=-9, pagedown=9), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
     return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, True)), ("down", "", lambda: self.moves(1, True)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
       *self.closing("back" if self.was else "")]
@@ -1039,7 +1048,7 @@ class Act:
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times, folded = 1, ()  # so many replies that failed before a word, as one row, and the keys of its texts that wait
-  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: tokens that a reply read. known: letters of its code in rows. upto: bytes of its output here, the first since heard. last: the row of its end. cut: what its words leave out, as left of its value
+  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: tokens that a reply read. known: letters of its code in rows. upto: bytes of its output here, the first since heard. last: the row of its end. cut: what its words lack, as left of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
     self.rows, self.ends = [row], {}  # each row of the past that tells of it, and each end: a way back ends what ran then once more
@@ -1259,7 +1268,7 @@ def some_of(those, most): return ", ".join(those[:most]) + f" and {len(those) - 
 def letters(those): return "".join(p[0] for p in those)
 def waits_for_it(line, then=None, acted=True): sent[line["key"]] = types.SimpleNamespace(line=line, at=me.now, got=False, row=0, then=then, acted=acted, kit=runs[5:].decode().rstrip("\0") or "furb")
 def send(do_, to=None, then=None, **words_):
-  """Say a line of the protocol, kept over a lost link until then(value, why) hears its answer. To speak for him needs a key or press."""
+  """Say a line of the protocol, kept over a lost link until then(value, why) hears its answer. Speaking for him needs a key or press."""
   if do_ in SPEAKS:
     if not me.acting: raise PermissionError(f"only a key or a press of a person can {do_}")
     if me.may == "read": emit("not taken", words_, ""); return notice(f"You can only read here, so nothing was sent. {' or '.join(p['name'] for p in me.people if p['may'] == 'command')} can give you more rights", "warn")
@@ -1415,7 +1424,7 @@ def stays(o):
   if not view.talk.past(o.row) or not (c := hides()): return view.talk.past(o.row)
   return o is not c and (o.row > c.row or isinstance(o, Act) and (not o.end or o.end > c.at)) and getattr(o, "sign", "") != "anew"
 def rows_in(log, live=False):
-  """The rows of the page: words where they were said, work above the first words after it, what runs last. live: with texts that grow."""
+  """The rows of the page: words where they were said, work above the next ones, what runs last. live: with texts that grow."""
   rows, made, at, up, cut, said = [], [*log], {}, {}, collections.defaultdict(list), {}  # up: above which row a program stays
   first, his = 0, [2 * END] * 2  # where the next reply begins, and his next message with the place that none before it passes
   for o in reversed(log):
@@ -1464,7 +1473,6 @@ def heights(keys_=None):
     laid_[:] = keys_, len(me.laid), ({k: n for n, k in enumerate(keys_)}, [0, *itertools.accumulate(me.laid.get(k, 4) for k in reversed(keys_))], [n for n, k in enumerate(keys_) if k not in me.laid])
   return laid_[2]
 
-# What a person writes behind a slash.
 
 def as_call(c, rest):
   """A command of a session as the program that it is, and the words that it still needs."""

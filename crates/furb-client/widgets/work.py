@@ -1,4 +1,3 @@
-# The programs of an agent.
 
 ROLLS, TAIL, WHOLE, SMALL = 7, 40, 400, 12  # lines shown of a program at work, an output, one he opened, and a change with no press
 OPTIONS = re.compile(r"""(?<=["')\d])(?:, (?:ok|show)=(?:\([^()\n]*\)|\w+(?:\([^()\n]*\))?))+(?=[,)])""")  # what serves its agent alone
@@ -44,7 +43,7 @@ def checks(b): return {p for p in ways_of(b)[0] if re.search("(?i)test|spec|chec
 def _(t, r):
   if (a := t.acts.get(r.get("name"))) and a.exit == 0: t.greens |= {p: max(a.row, t.greens.get(p, 0)) for p in checks(a)}
 def failing(b):
-  """Whether an exit code is a fault. ok= names those that are none, and with ok=None only a check counts that no later run mended."""
+  """Whether an exit code is a fault. ok= names those that are none, and by ok=None only a check counts that no later run mended."""
   return b.exit and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and (own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_))
 
 def asks_me(b): return b.kind == "ask" and helper(b) in ("@people", me.who)
@@ -297,7 +296,7 @@ def purposed(words_, those, room):
   if for_ := purpose(those, min(100, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_))))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
   for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
-    if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and " " not in said:
+    if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and not re.search(" |://", said):
       words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += len(words_[k][0]) - len(said)
   for k, (said, look_, *on_) in enumerate(words_):
     if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(len(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]
@@ -446,7 +445,7 @@ def program(below, a):
   if not open_ and bad and not runs_: what = [*what, ("  " + short(bad[1], 200), "faint")]  # a later one mended it
   head = text(*what, lead=sign, right=right, cut=True, on=f"open {a.key}|")
   if not open_: return column("", box(column(head, *([text((bad[1], red(a)), lead="  ", most=6)] if bad and runs_ else shows_too(those))), edge="none", pad=2))
-  return column("", plate(column(head, because(a) if folds.get(f"{a.key}|") else None, *lines_of(a, a.shown, runs_, bad, folds.get(f"{a.key}|") or not runs_))))
+  return column("", plate(column(head, because(a) if (his := folds.get(f"{a.key}|")) else None, *lines_of(a, a.shown, runs_, bad, his or not runs_))))
 def is_held(name): return name in held_now()
 def going_of(those): return ("?", "warn") if all(map(asks_me, those)) else ("‖", "warn") if all(is_held(b.name) for b in those) else (spin(), "accent turns")
 def steered(name, runs_):
@@ -508,7 +507,7 @@ def lines_of(a, those, runs_, bad, whole, writes_=""):
     expects = usual(each) if len(busy) == 1 else ""
     own, *under = show("line", a, n, rows[n - 1]) or [rows[n - 1]]
     one_ = (runs_ or a.end is None) and len(some) == 1 and each.lasted >= 1  # what runs is read whole, and keeps its rows as it ends
-    made_.append(text(*[[s, "faint"] for s, *_ in own] if n in skips else own, lead=[(f"{sign[0]:>3}  ", f"{sign[1]} aside")], role="code", cut=not (one_ or whole and opened), most=4 * (not opened),
+    made_.append(text(*[[s, "faint"] for s, *_ in own] if n in skips else own, lead=[(f"{sign[0]:>3}  ", f"{sign[1]} aside")], role="code", cut=not (one_ or whole and opened), most=4 * (one_ and not opened),
       right=spaced(gives, (f"  {expects}" * bool(expects), "faint"), *lasting(a, some)) if some else None, fill="live" if busy else "", on=f"open {name}" if some else ""))
     if bad and bad[0] == n and not any(b.fails for b in some): made_.append(came_of(text((bad[1], "bad"), most=6)))
     if len(some) > 1 and (busy or opened): made_ += [row_of(a, b, wide) for b in some if whole or b.end is None or agent_of(b)]
@@ -570,7 +569,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """What he can read of a program as it comes: begin, end, words, whether people hear them, "yet" while no say() holds it and "if" for one under a condition, the end of its say()."""
+  """What he can read of a program as it comes: begin, end, words, whether people hear them ("yet": no say() holds it, "if": under a condition), the end of its say()."""
   made_, at, bare_ = [], 0, bare(code_)
   while m := OPENS.search(code_, at):
     at, said, each, long_, listed = m.end(), "", None, False, "[" in m[0] or m["join"]
@@ -662,7 +661,7 @@ def reasons(why):
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(a, stuck):
   """Why no reply comes. Where furb goes on itself it says so and when, and a press opens the rest."""
-  until, name, open_ = stuck.get("until"), f"{a.key}|why", folds.get(f"{a.key}|why")
+  until, open_ = stuck.get("until"), folds.get(name := f"{a.key}|why")
   why_, stops_ = short(stuck["why"], 600), stopping(f"stop {a.name}", ends_with(a.name)) * (not me.parts)
   tries_ = show("tries again", stuck) or []
   if not until: return text(("Waiting for you", "warn"), *[(": ", "warn"), *reasons(why_), *tries_] * (not stops_here()), lead="  ", right=stops_, most=6)
@@ -685,7 +684,7 @@ def writes(below, a):
   if stuck: head = held_up(a, stuck)
   else: head = text(*[("Paused", "warn")] if is_held(a.name) else shine("Writing code" if code_.strip() else "Writing" if a.code.strip() else "Thinking"), lead=icon("folded") if shut_ else "  ", right=[(f"  {seconds(int(a.lasted))}", "dim"), *controls(a.name), *[icon(" open")] * bool(open_)] if a.lasted >= 1 else None, cut=True, on=f"open {a.key}|" if open_ or shut_ else "")
   if code_.strip() and not shut_: return column("", plate(column(head, *lines_of(a, a.shown, [], None, open_, code_))))
-  if shut_ or not (a.acts or texts_) or a.lasted >= 1 or not all(for_people(a, t) for t in texts_): return column("", box(column(head), **BARE))
+  if shut_ or not (a.acts or texts_) or a.lasted >= 1 or not all(for_people(a, t) for t in texts_): return column("", box(head, **BARE))
 
 @draws("command")
 def commanded(below, a):
@@ -703,11 +702,12 @@ def commanded(below, a):
 
 def adds(said): one("Input").type("type", said)
 def copies(said, what="it"): return (f"copy {what}", lambda: copy(said() if callable(said) else said))
-def of_file(path): return [("open it", lambda: do("open", path)), copies(path, "its path"), ("add it to my message", lambda: adds(f'@"{path}" ' if " " in path else f"@{path} "))]
+def opens_as(it, its, as_): return [("open it", lambda: do("open", it)), copies(it, its), ("add it to my message", lambda: adds(as_ + " "))]
+def of_file(path): return opens_as(path, "its path", f'@"{path}"' if " " in path else "@" + path)
 @menu("file")
 def _(path): return [(tailed(inside(path), 40), None), *of_file(inside(path))]
 @menu("link")
-def _(url): return [(short(re.sub(r"\Ahttps?://", "", url), 40), None), ("open it", lambda: do("open", url)), copies(url, "its address"), ("add it to my message", lambda: adds(f"{url} "))]
+def _(u): return [(cut_off(u, (me.height - 9) * 24), None), *opens_as(u, "its address", u)]
 @menu("clip")
 def _(said): return [(short(said, 40), None), copies(said)]
 def pasted_(said): return f"Pasted text, {many(said.count(chr(10)) + 1, 'line')}", None
@@ -734,7 +734,7 @@ def _(name):
   b = those[0] if len(those) == 1 else None
   fold_ = ("fold it" if folds.get(name) else "open it", lambda: opens_it(name))
   runs_ = going(those)
-  if name[:4] == "run " or not b: return [(short(purpose([a], 40) or f"Program of {clock(a.at)}", 40), None), fold_, copies(whole_code(a) and (lambda: whole_code(a)), "its code"), *[copies(plain(a.printed).strip(), "its output")] * bool(a.printed.strip()), *of_running(a.name, runs_)]
+  if name[:4] == "run " or not b: return [(purpose([a], 40) or f"Program of {clock(a.at)}", None), fold_, copies(whole_code(a) and (lambda: whole_code(a)), "its code"), *[copies(plain(a.printed).strip(), "its output")] * bool(a.printed.strip()), *of_running(a.name, runs_)]
   title, all_ = (short(worded(b, 40), 40), None), lambda: whole_of(b, "value")
   all_()  # here by the time he copies it
   holds_ = of_running(b.name if in_ else a.name, runs_)

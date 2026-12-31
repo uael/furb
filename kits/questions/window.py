@@ -41,11 +41,7 @@ class Preview(Page):
 def previews(what=""): show_view("Preview", **{"title": "The question"} if what else {"title": hidden[0], "said": hidden[1]})
 def rows_of(said, wide): return tall(markdown(said, wide), wide)
 def closed(said): return said if "```" in said else re.sub(r"\n[ \t]*\n+", "\n", said)  # each answer is one block, parted by empty rows
-def read_to(name, by=0):
-  """From which row a part shows, or a card that the screen cuts, or would so many further. One row of what he saw stays."""
-  tall_, high = (me.laid.get((name if name in parts else "Question") + end, 0) for end in ("", " high"))
-  step, last = max(1, high - 2), tall_ - high + 1 if tall_ > high else 0
-  return max(0, min(max(0, min(went.get(name, parts.get(name, 0)), last)) + max(-step, min(by, step)), last))
+def read_to(name, by=0): return read_on(name if name in parts else "Question", went.get(name, parts.get(name, 0)), by)  # of a part, or a card that the screen cuts
 def reads(by, those=()):
   """The first of these parts that can turns, or of all: down from the question on, and up from the end. Then the card."""
   for name in [*(those or [*parts][::1 if by > 0 else -1]), on_card()[0].key] if on_card() else ():

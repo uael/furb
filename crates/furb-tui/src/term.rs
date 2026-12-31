@@ -1,5 +1,5 @@
 //! term: the terminal of the person. It is raw while the window is open and as before afterwards, and its bytes become keys with names.
-use furb_client::{Fault, List, Result, face::{Act, BOLD, CARET, CLUSTERS, Cell, DIMMED, Face, GAP, HANDED, ITALIC, Input, OPEN, Page, REVERSE, Room, SECRET, SPACE, STRIKE, Style, UNDER, put}, text};
+use furb_client::{Fault, List, Result, face::{Act, BOLD, CARET, CLUSTERS, Cell, DIMMED, Face, GAP, HANDED, ITALIC, Input, OPEN, Page, REVERSE, Room, SECRET, SPACE, STRIKE, Signs, Style, UNDER, put}, text};
 use furb_machine::now;
 use furb_protocol::Place;
 use crate::back::Back;
@@ -137,13 +137,28 @@ fn codes(style: Style, pen: Option<Style>, few: bool, to: &mut String) {
   to.push('m');
 }
 
+/// The address that a name leads to. Terminals drop one of more than 2,000 signs, and go on with the link before it.
+fn address(names: &Signs, on: u32) -> Option<&str> {
+  names.get_index(usize::try_from(on).ok()?)?.strip_prefix("link ").filter(|url| url.starts_with("http") && url.len() < 2000)
+}
+
+/// Begin a link of OSC 8, or end the one before. All cells of one number are one link, over rows too.
+fn links(names: &Signs, on: u32, to: &mut String) {
+  let _all = match address(names, on) {
+    Some(url) => write!(to, "\x1b]8;id={on};{}\x1b\\", fmt::from_fn(|to| url.bytes().try_for_each(|byte| if byte.is_ascii_graphic() { to.write_char(byte.into()) } else { write!(to, "%{byte:02X}") }))),
+    None => to.write_str("\x1b]8;;\x1b\\"),
+  };
+}
+
 impl Shown {
   pub(crate) fn changes(&mut self, page: &Page<'_>) {
     self.new.clear();
     for y in 0..page.high {
       page.line(y, &mut self.line);
       for cell in &self.line {
-        let (first, rest) = if cell.glyph == GAP { (Cell { glyph: SPACE, wide: 1, ..*cell }, SPACE) } else { (*cell, HALF) };
+        // a terminal reads a link from one row alone, so it is told the whole one, which an old one would show
+        let cell = Cell { on: if self.few || address(page.names, cell.on).is_none() { 0 } else { cell.on }, ..*cell };
+        let (first, rest) = if cell.glyph == GAP { (Cell { glyph: SPACE, wide: 1, ..cell }, SPACE) } else { (cell, HALF) };
         self.new.push(first);
         self.new.extend(repeat_n(Cell { glyph: rest, ..first }, usize::from(cell.wide).saturating_sub(1)));
       }
@@ -154,7 +169,7 @@ impl Shown {
     let (to, wide) = (&mut self.out, page.wide.max(1));
     to.clear();
     to.push_str("\x1b[?2026h\x1b[?25l");
-    let (start, mut pen, mut next) = (to.len(), None, usize::MAX);
+    let (start, mut pen, mut next, mut link) = (to.len(), None, usize::MAX, 0);
     // macOS gives a terminal 1 KB at a time: all rows anew at a turn of the wheel were 11 KB, so 12 waits for a core on a busy machine.
     let (rows, across, by) = &page.rolls;
     let rolls = self.rolls && !self.cells.is_empty() && (1..rows.len()).contains(&by.unsigned_abs());
@@ -166,7 +181,7 @@ impl Shown {
       _ => self.cells.get(at),
     };
     for (at, cell) in self.new.iter().enumerate().filter(|(_, cell)| cell.glyph != HALF) {
-      if stood(at).is_some_and(|was| was.glyph == cell.glyph && was.style == cell.style) {
+      if stood(at).is_some_and(|was| was.glyph == cell.glyph && was.style == cell.style && was.on == cell.on) {
         continue;
       }
       if next != at || at % wide == 0 {
@@ -176,6 +191,10 @@ impl Shown {
         codes(cell.style, pen, self.few, to);
         pen = Some(cell.style);
       }
+      if link != cell.on {
+        links(page.names, cell.on, to);
+        link = cell.on;
+      }
       // Terminals differ on how far a sign of several characters goes, and a short one leaves its second cell as it was.
       to.push_str(if cell.glyph >= CLUSTERS && cell.wide > 1 { "\x1b[2X" } else { "" });
       next = if cell.glyph >= CLUSTERS { usize::MAX } else { at + usize::from(cell.wide) };
@@ -183,6 +202,9 @@ impl Shown {
     }
     if to.len() == start {
       return to.clear();
+    }
+    if link != 0 {
+      links(page.names, 0, to);
     }
     self.wide = page.wide;
     mem::swap(&mut self.cells, &mut self.new);
@@ -198,8 +220,8 @@ impl Shown {
 impl Term {
   pub(crate) fn enter(place: &Place) -> Result<Self> {
     let stdin = io::stdin();
-    let (hears, tells) = UnixStream::pair().map_err(Fault::at("the signals"))?;
-    let signals = SignalDelivery::with_pipe(hears, tells, SignalOnly, [SIGHUP, SIGINT, SIGTERM, SIGWINCH]).map_err(Fault::at("the signals"))?;
+    let (hears, tells) = UnixStream::pair().map_err(Fault::at("signals"))?;
+    let signals = SignalDelivery::with_pipe(hears, tells, SignalOnly, [SIGHUP, SIGINT, SIGTERM, SIGWINCH]).map_err(Fault::at("signals"))?;
     if !stdin.is_terminal() || !io::stdout().is_terminal() {
       return Err(Fault("the window needs a terminal. In a script, use: furb ask <text>".to_owned()));
     }
@@ -215,7 +237,7 @@ impl Term {
     termios::tcsetattr(&term.stdin, OptionalActions::Now, &raw).map_err(Fault::at("the terminal"))?;
     // What he typed before counts too. Until now the terminal made another sign of each enter.
     let (mut typed, waits) = ([0; 1 << 10], PollFd::new(&term.stdin, PollFlags::IN));
-    if !held && poll(&mut [waits], Some(&Timespec::default())).is_ok_and(|many| many > 0) && let Ok(size) = calls::read(&term.stdin, &mut typed) {
+    if !held && poll(&mut [waits], Some(&Timespec::default())).is_ok_and(|n| n > 0) && let Ok(size) = calls::read(&term.stdin, &mut typed) {
       term.rest.bytes.extend(typed.iter().take(size).map(|byte| if *byte == b'\n' { b'\r' } else { *byte }));
     }
     if !held || env::var_os(HANDED).is_none() {
@@ -254,7 +276,7 @@ impl Term {
     let mut others: Vec<_> = self.signals.pending().collect();
     others.retain(|signal| *signal != SIGINT);
     for signal in others {
-      raise(signal).map_err(Fault::at("the signals"))?;
+      raise(signal).map_err(Fault::at("signals"))?;
     }
     set(&raw)?;
     self.write(SCREEN)?;
@@ -279,7 +301,7 @@ impl Face for Term {
     let size = termios::tcgetwinsize(&self.stdin).ok().filter(|size| size.ws_col > 0);
     let (wide, high) = size.map_or((80, 24), |size| (usize::from(size.ws_col), usize::from(size.ws_row)));
     let part = |pixels: u16, cells: u16, usual| pixels.checked_div(cells).filter(|part| *part > 0).unwrap_or(usual);
-    let cell = size.filter(|_| self.images.is_some()).map(|size| (part(size.ws_xpixel, size.ws_col, 8), part(size.ws_ypixel, size.ws_row, 16)));
+    let cell = size.filter(|_| self.images.is_some()).map(|of| (part(of.ws_xpixel, of.ws_col, 8), part(of.ws_ypixel, of.ws_row, 16)));
     Room { wide, high, cell }
   }
 
@@ -456,7 +478,7 @@ fn next<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
       let whole = bytes.split(|byte| *byte < 0x20 || *byte == 0x7f).next()?;
       match str::from_utf8(whole) {
         Ok(text) => Some((input("type", text), whole.len())),
-        Err(why) if why.valid_up_to() > 0 => Some((input("type", str::from_utf8(whole.get(..why.valid_up_to())?).ok()?), why.valid_up_to())),
+        Err(at) if at.valid_up_to() > 0 => Some((input("type", str::from_utf8(whole.get(..at.valid_up_to())?).ok()?), at.valid_up_to())),
         Err(why) => why.error_len().map(|size| (Input::default(), size)),
       }
     }
@@ -562,13 +584,13 @@ fn told<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use furb_client::face::{Row, Signs};
+  use furb_client::face::Row;
   use std::ops::Range;
 
   /// What a terminal gets for a page of these cells.
   fn page(screen: &mut Shown, cells: &[Cell], wide: usize, rolls: (Range<usize>, Range<usize>, isize), signs: &Signs) -> String {
     let rows: Vec<_> = (0..cells.len() / wide).map(|y| Row { x: 0, y, from: y * wide, to: y * wide + wide }).collect();
-    screen.changes(&Page { cells, rows: &rows, wide, high: rows.len(), rolls, signs });
+    screen.changes(&Page { cells, rows: &rows, wide, high: rows.len(), rolls, signs, names: &["", "link https://a.b/é", "open 1"].map(Box::from).into() });
     screen.out.clone()
   }
 
@@ -601,6 +623,15 @@ mod tests {
     assert_eq!(said(" 2b3c d4", 1..2, -1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[2;2s\x1b[1S\x1b[?69l\x1b[r{ends}"), "what stands at its left stays");
   }
 
+  /// A tap in a terminal opened the one row of an address on which it fell.
+  #[test]
+  fn each_cell_of_an_address_tells_the_terminal_the_whole_one() {
+    let cells: Vec<_> = "abcd".chars().zip([0, 1, 1, 2]).map(|(sign, on)| Cell { glyph: sign.into(), on, ..BLANK }).collect();
+    let said = [false, true].map(|few| page(&mut Shown { few, ..Shown::default() }, &cells, 2, (0..0, 0..0, 0), &Signs::new()));
+    let link = "\x1b]8;id=1;https://a.b/%C3%A9\x1b\\";
+    assert_eq!(said, [format!("a{link}b\x1b[2;1Hc\x1b]8;;\x1b\\d"), "ab\x1b[2;1Hcd".to_owned()].map(|said| format!("\x1b[?2026h\x1b[?25l\x1b[1;1H\x1b[0m{said}\x1b[0m\x1b[?2026l")));
+  }
+
   /// The Terminal of macOS 15 took each number of a color with 24 bits for a look of its own: each plate was blue.
   #[test]
   fn an_old_terminal_gets_the_nearest_of_its_colors() {
@@ -615,7 +646,7 @@ mod tests {
     let cell = |glyph, wide| Cell { glyph, wide, ..BLANK };
     page(&mut screen, &[cell('a'.into(), 1), cell('b'.into(), 1)], 2, (0..0, 0..0, 0), &signs);
     let rows = [Row { x: 0, y: 0, from: 0, to: 1 }];
-    screen.changes(&Page { cells: &[cell(CLUSTERS, 2)], rows: &rows, wide: 2, high: 1, rolls: (0..0, 0..0, 0), signs: &signs });
+    screen.changes(&Page { cells: &[cell(CLUSTERS, 2)], rows: &rows, wide: 2, high: 1, rolls: (0..0, 0..0, 0), signs: &signs, names: &Signs::new() });
     assert!(screen.out.contains(&format!("\x1b[2X{umbrella}")));
   }
 
@@ -648,7 +679,7 @@ mod tests {
       (2.0, b"\x1b", ""), (2.1, b"", "key esc;"), (2.5, b"\x1b", ""), (2.7, b"h", "key esc;type h;"),
       (3.0, b"\x1b]", ""), (3.9, b"hello\r", ""), (4.1, b"", "type ]hello;key enter;"),
       (5.0, b"\xc3\r", ""), (6.1, b"", "key enter;"),
-      (7.0, b"\x1b[200~one\r\x1b[A\x03", ""), (30.0, b"two\x1b[20", ""), (40.0, b"", ""), (41.0, b"1~x", "paste one\r\x1b[A\x03two;type x;"),
+      (7.0, b"\x1b[200~a\r\x1b[A\x03", ""), (30.0, b"two\x1b[20", ""), (40.0, b"", ""), (41.0, b"1~x", "paste a\r\x1b[A\x03two;type x;"),
       (50.0, b"\x1b[200~one\rtwo", ""), (80.5, b"", "paste one\rtwo;"), (81.0, b"x", "type x;"),
     ] {
       assert_eq!(read(&mut rest, bytes, now), want, "at {now}");

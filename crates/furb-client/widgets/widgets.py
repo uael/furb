@@ -192,9 +192,8 @@ def status(below):
   if those := questions(): return ["asks", (said := short(unmarked(those[0].text), 80)), those[0].key, f"furb asks: {said}"]
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or basename(me.folder) or "furb", *over()]
 
-# The place where he reads.
-place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, and its rows. top: where the screen began then
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, turned=0.0)  # turned: the logo, by him. hold: the row that he pressed. low: a draft begun at the foot, before the session stood. over: what lies over the end. above: whose words lie over the page. up: he holds a page with nothing above
+place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, none at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, its rows. top: where the screen began then
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, turned=0.0)  # # turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -361,7 +360,6 @@ def holds(key_, name):
   sight.opened, sight.hold, sight.how = key_, key_, "stays" if "|" in name[:-1] else "opens"  # a line of a program stays
   me.dirty = True
 
-# What people and agents said.
 BEHIND = re.compile(r'<pasted lines="(\d+)">\n|!\[([^\]\n]+)\]\(((?:[^()\n]|\([^()\n]*\))+)\)')
 IMAGE = re.compile(r"\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$", re.I)
 NAMED = re.compile(r"(?<![\w@$/.~-])(?:@\"[^\"\n]+\"|@[\w.~/-]*[\w/]|\$[a-z][\w:-]{2,})(?![\w/-])")
@@ -458,7 +456,7 @@ def whole_of(s, what="text"):
 def hour_beside(said, right):
   """A message with its hour in its first row, or in one of its own above a list or a fence."""
   first, _, more_ = said.partition("\n")
-  if "[" in first or not re.match(r"(?!\d+[.)] )[^\W_]", first) or more_[:1] not in ("", "\n"): return column(text("", right=right), markdown(said))
+  if not re.match(r"(?!\d+[.)] )[^\W_][^[]*$", first) or more_[:1] not in ("", "\n"): return column(text("", right=right), markdown(said))
   return column(text(*inline(first), right=right), *["", markdown(more_.strip("\n"))] * bool(more_.strip()))
 def cut_of(s):
   """The cut of the past that this question of the agent to itself, or its answer, became."""

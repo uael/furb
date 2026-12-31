@@ -40,10 +40,10 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 ```
 
 - `aside` in the style of a `lead` keeps it out of a copy. The text gives way to `right` and can touch it, so begin that with two spaces. Fill the text with blanks by `ljust` where the end matters more.
-- One row can hold several things to press, each a piece of its own. Give code and the output of a command `role="code"`, so what he copies stays whole. All cells with one name light together, so give the whole row one name, and a second name only to a second act, as `■ stop`.
+- One row can hold several things to press, each a piece of its own. Give code and the output of a command `role="code"`, so what he copies stays whole, and an address in it: any other row with `cut=True` leaves out one that has no room. All cells with one name light together, so give the whole row one name, and a second name only to a second act, as `■ stop`.
 - Give a column of a table its `w`, and the first words of an `item()` their room by `cell(name, wide, look)`, or each row has other columns.
 - `plate(x, "fill", edge="bar", style="you")` is a card, `plate(x, "float", soft=False)` a menu.
-- What `markdown`, `python`, `inline` and `table` give is kept for the next frame, so make a changed copy of such a node. Text from a command goes through `plain()`, which takes out the signs that steer a terminal.
+- What `markdown`, `python`, `inline` and `table` give is kept for the next frame, so make a changed copy of such a node. Text from a command goes through `plain()`, or it steers the terminal.
 - A `Page` counts nothing: `me.room` is the rows that its place had in the last frame. `text("")` holds an empty piece, and `text()` holds none.
 - Give `code()` the whole statement and cut the pieces after it, by `by_line()`: a text that was cut first colors all that follows it wrong.
 - A sign can take two columns, so `len()` is no width: `measured()` is.
@@ -74,7 +74,7 @@ A window of a kit sets one of its settings by `send("set", name="kits.NAME.KEY",
 What the agent of your kit holds, such as a mode, reaches each window by its name in `held` alone: `"plan" in view.talk.state.get("held", [])`, as the kit `plan-mode` does. It stays after a compact, and `printed` keeps only the end of a long print.
 In the first frames after a restart `view.talk.acts`, `me.who`, `commands()` and `me.settings` are still empty, also at a command typed right then, until `view.talk.come` says that the session is here. So empty no state there, and take them as you draw.
 `state()` is kept once an attribute gets another value: `own.shut = [*own.shut, path]` is kept, and `own.shut.append(path)` is not.
-A dict that `@on("row")` fills is empty after each save of the file, since no row comes twice. So take what was said from `view.talk.log` and `view.talk.acts`. One that you fill all the same hears older rows again with a page of the past, so a sign that something runs compares the rows.
+A dict that `@on("row")` fills is empty after each save of the file, since no row comes twice. So take what was said from `view.talk.log` and `view.talk.acts`: a page of the past brings older rows again.
 
 ## What it says for him
 
@@ -98,7 +98,7 @@ if key != cache.key: cache.key, cache.rows = key, sorted(...)
 
 - **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, by `functools.lru_cache` on a function of that text or under the name of its call. `short()` cuts before it reads.
 - The first draw of a thing counts too, for a turn of the wheel brings it. Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.
-- Draw only the rows that fit. Slice the list first, then make the nodes.
+- Slice a list to the rows that fit before you make nodes.
 - `each_second()` draws at the next second, for seconds that show, and only while something runs. `again(wait)` holds for this step alone: in a hook keep the hour in your state, and let the widget call `again()` until then.
 
 ## A wrap meets other kits

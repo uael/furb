@@ -16,7 +16,6 @@ pub const ITALIC: u16 = 4;
 pub const UNDER: u16 = 8;
 pub const STRIKE: u16 = 16;
 pub const REVERSE: u16 = 32;
-/// The caret stands on this cell.
 pub const CARET: u16 = 64;
 /// Set in a process that takes a face over as the window before left it: its number, his last touch of the page, the programs beside it.
 pub const HANDED: &str = "FURB_LEFT";
@@ -59,7 +58,6 @@ pub struct Row {
   pub to: usize,
 }
 
-/// The signs of several characters.
 pub type Signs = IndexSet<Box<str>>;
 
 /// What stands on the screen now, with hover, a selection and what moves by itself.
@@ -73,6 +71,8 @@ pub struct Page<'a> {
   pub rolls: (Range<usize>, Range<usize>, isize),
   /// What a glyph from [`CLUSTERS`] on stands for.
   pub signs: &'a Signs,
+  /// What a press on a cell does, by its `on`, such as `link` and an address.
+  pub names: &'a Signs,
 }
 
 /// How much a face can show, in the columns in which the widgets count.

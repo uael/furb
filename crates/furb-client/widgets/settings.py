@@ -16,11 +16,10 @@ def in_words(k, value):
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
 def whole_in(those, room): return next((w for n in range(len(those), 0, -1) if len(w := some_of(those, n)) < room or n < 2), "")  # none cut
 def ended_(said, most):
-  """An address by its start, a path or a model by its last part."""
-  address, last = said.partition("://")[2], basename(said)
-  if len(said) <= most or "/" not in said or ", " in said: return short(said, most)
-  if last in THINKS: return ended_(said[:-len(last) - 1], most - len(last) - 1) + "/" + last
-  return short(address or last, most) if address or len(last) > most - 2 and " " not in last else tailed(said, most)
+  """An address by its site, a path or a model by its last part."""
+  if "/" not in said or ", " in said or "://" in said: return short(said, most)
+  if (last := basename(said)) in THINKS: return ended_(said[:-len(last) - 1], most - len(last) - 1) + "/" + last
+  return short(last, most) if len(last) >= most and " " not in last else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
   """Change a setting in the file that gives it now, or in his own. It shows until the daemon says no."""
@@ -39,7 +38,7 @@ def read_as(sort, said):
   if sort in ("number", "seconds"):
     units = r"s\w*|m(?:in\w*)?|h\w*|d\w*" if sort == "seconds" else "k|m"
     if not (got := re.fullmatch(rf"(-?\d+(?:\.\d+)?)\s*({units})?", said.lower())): raise ValueError("enter a time, such as 30 seconds or 2 hours" if sort == "seconds" else "enter a number, such as 20 or 250k")
-    n = float(got[1]) * ({"k": 1000, "m": 1_000_000} if sort == "number" else {word_[0]: of for word_, of in UNITS.items()}).get((got[2] or " ")[0], 1)
+    n = float(got[1]) * ({"k": 1000, "m": 10**6} if sort == "number" else {w[0]: of for w, of in UNITS.items()}).get((got[2] or " ")[0], 1)
     return int(n) if n == int(n) else n
   if sort == "secret" and said[:1] == "{": return json.loads(re.sub(r"(\w+)\s*=", r'"\1":', said))  # where it stands, as { env = "NAME" }
   return said

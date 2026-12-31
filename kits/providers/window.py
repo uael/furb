@@ -19,11 +19,11 @@ def _(below): return [item("", ("Sign in to use a model", "dim")), *ways(lambda 
 @draws("went on")
 def _(below, a, b): return (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1]
 
-def leads(said, cut=False): return [text((part, "link", "link " + part) if part[:8] == "https://" else (part, "dim"), cut=cut) for line in said.split("\n") for part in re.split(r"(https://\S+) ?", line) if part or not line]
+def leads(said): return [text((part, "link", "link " + part) if part[:8] == "https://" else (part, "dim")) for line in said.split("\n") for part in re.split(r"(https://\S+) ?", line) if part or not line]
 class Accounts(Sheet):
   title, empty, doing = "Accounts, used in this order", "No account yet", None  # doing: the sign-in that runs
   def rows(self):
-    if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*leads(d.says) * bool(d.page or not self.field), *leads(d.page, bool(d.other)) * bool(d.page), *leads("\n".join(["", d.other][not d.page:]))])]
+    if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*leads(d.says) * bool(d.page or not self.field), *leads(d.page) * bool(d.page), *leads("\n".join(["", d.other][not d.page:]))])]
     given("models", 10)  # the daemon then tells how they stand
     made, own = [], serves()
     able = ables()
@@ -46,7 +46,7 @@ class Accounts(Sheet):
     if service in OUTSIDE and service not in served():
       kit = OUTSIDE[service][1]
       return order(f"/kits {kit}") if kit in me.kits else takes(kit)
-    self.leaves()
+    self.leaves(); self.sought = ""
     self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", other="", says="Asking for the page")
     send("login", "", then=lambda value, why: self.came(d, value, why), service=service, name=name)
     d.key = f"{me.id}.{me.count}"  # that of this line

@@ -449,7 +449,7 @@ impl Painter {
     if from == to && self.drag.as_ref().is_some_and(|drag| drag.at.is_some()) || here < from.0 || here > to.0 {
       return 0..0;
     }
-    (if here == from.0 { from.1 } else { self.across.start })..(if here == to.0 { (to.1 + 1).min(self.across.end) } else { self.across.end })
+    (if here == from.0 { from.1 } else { self.across.start })..self.across.end.min(if here == to.0 { to.1 + 1 } else { usize::MAX })
   }
 
   /// Each marked row: its text without what is beside it, what joins it to the next when both are one line, and where words and mark begin.
@@ -553,7 +553,7 @@ impl Painter {
       for run in self.base.get(row.from..row.to).unwrap_or_default().chunk_by(|one, two| kind(one) == kind(two)) {
         let (asks, end, to) = (run.first().map_or(0, kind), x + span(run), from + run.len());
         // one that a float hides takes the light from none that is seen
-        let hides = |over: &Row| over.y == row.y && over.x <= x && over.x + span(self.base.get(over.from..over.to).unwrap_or_default()) >= end;
+        let hides = |one: &Row| one.y == row.y && one.x <= x && one.x + span(self.base.get(one.from..one.to).unwrap_or_default()) >= end;
         if asks != 0 && !self.rows.iter().skip(nth).any(hides) {
           let lit = self.base.get(from..to).unwrap_or_default().iter().map(|cell| (cell.glyph, 0.0)).collect();
           self.alive.push(Run { kind: asks, x: x..end, y: row.y, cells: from..to, left: 0.0, way: 1.0, lit });
@@ -697,7 +697,7 @@ impl Painter {
   }
 
   pub(crate) fn page(&self) -> Page<'_> {
-    Page { cells: &self.new, rows: &self.rows, wide: self.room.wide, high: self.room.high, rolls: (0..0, 0..0, 0), signs: &self.clusters }
+    Page { cells: &self.new, rows: &self.rows, wide: self.room.wide, high: self.room.high, rolls: (0..0, 0..0, 0), signs: &self.clusters, names: &self.names }
   }
 }
 
@@ -744,6 +744,28 @@ impl<'a> Frame<'_, 'a> {
       line.extend(part.into_iter().map(|cell| Cell { on, ..cell }));
     }
     line
+  }
+
+  /// Give each address that a text spells the name of a link, so a press opens it and no cut parts it.
+  fn finds_links(&mut self, cells: &mut [Cell]) {
+    let ends = |one: &Cell| one.on != 0 || one.glyph == GAP || char::from_u32(one.glyph).is_none_or(|sign| sign.is_whitespace() || "\"'`<>|\\^".contains(sign));
+    let spells = |word: &&mut [Cell]| !word.iter().any(ends) && word.windows(3).any(|it| it.iter().map(|cell| cell.glyph).eq([58, 47, 47]));
+    for word in cells.chunk_by_mut(|one, next| ends(one) == ends(next)).filter(spells) {
+      let said: String = word.iter().filter_map(|cell| char::from_u32(cell.glyph)).collect();
+      let (before, rest) = said.split_at(said.find("https://").or_else(|| said.find("http://")).unwrap_or(said.len()));
+      // a bracket that opened within it belongs to it, and the dot behind it to the sentence
+      let mut deep = 0;
+      let mut whole = rest.split(|sign| {
+        deep += i32::from("([".contains(sign)) - i32::from(")]".contains(sign));
+        deep < 0
+      });
+      let url = whole.next().unwrap_or_default().trim_end_matches(['.', ',', ';', ':', '!', '?', '*', '_']);
+      // one that goes on in `{name}`, or that somebody cut before, leads nowhere
+      if !url.ends_with("//") && !rest.contains(['…', '{']) {
+        let on = place(&mut self.painter.names, text!(self.arena, "link {url}"));
+        word.iter_mut().skip(before.chars().count()).take(url.chars().count()).for_each(|cell| cell.on = on);
+      }
+    }
   }
 
   /// The rows of a widget. A widget that takes the rest gives exactly `high` rows when that is known.
@@ -842,6 +864,7 @@ impl<'a> Frame<'_, 'a> {
         }
       }
     }
+    self.finds_links(&mut body);
     let rest = self.cells(opts.get("rest")).first().copied();
     let indent = span(&lead);
     let measure = Some(opts.get("measure").size()).filter(|most| *most > 0).map_or(wide, |most| most.min(wide));
@@ -849,30 +872,40 @@ impl<'a> Frame<'_, 'a> {
     self.cut(&mut right, (wide * 2 / 3).max(wide.saturating_sub(indent + span(&body))));
     let apart = usize::from(!right.first().is_some_and(blank));
     let first = if right.is_empty() { inner } else { inner.min(wide.saturating_sub(indent + span(&right) + apart)).max(2) };
-    let mut more = self.list();
-    let found = if opts.get("cut").yes() {
-      let mut line = body.split(|cell| cell.glyph == NEWLINE).next().unwrap_or_default();
+    let code = opts.get("role").text() == "code";
+    let ends = |at, late| body.get(at).is_some_and(|cell: &Cell| blank(cell) && (late || !code) || late && code && matches!(char::from_u32(cell.glyph), Some(',' | '(' | '.')));
+    let (cut, mut line, mut more, mut most) = (opts.get("cut").yes(), &body[..], self.list(), usize::MAX);
+    if cut {
+      line = line.split(|cell| cell.glyph == NEWLINE).next().unwrap_or_default();
       if span(line) > first {
         // blanks at its end say nothing, so they are no words to cut
         line = line.get(..line.iter().rposition(|cell| !blank(cell)).map_or(0, |last| last + 1)).unwrap_or_default();
       }
-      if span(line) > first {
-        // of code and output the hidden signs are counted, since 3 and 3,000 look alike
-        let (whole, counts) = (line.len(), opts.get("role").text() == "code" && first > 24);
-        more = self.said(if counts { text!(self.arena, "…+{whole}") } else { "…" }, "faint aside");
-        line = clip(line, first.saturating_sub(span(&more)));
+    }
+    let mut found = breaks(self.arena, line, (first, inner), (false, ends));
+    if cut && found.len() > 1 {
+      // of code and output the hidden signs are counted, since 3 and 3,000 look alike
+      let counts = code && first > 24;
+      more = self.said(if counts { text!(self.arena, "…+{}", line.len()) } else { "…" }, "faint aside");
+      let end = clip(line, first.saturating_sub(span(&more))).len();
+      let on = line.get(..end).and_then(<[Cell]>::last).map_or(0, |cell| cell.on);
+      let to = end + line.iter().skip(end).take_while(|cell| cell.on == on).count();
+      let begins = line.iter().take(end).rposition(|cell| cell.on != on).map_or(0, |at| at + 1);
+      let spelled = |url: &&str| to > end && url.chars().map(u32::from).eq(line.iter().take(to).skip(begins).map(|cell| cell.glyph));
+      let start = self.painter.named(on).strip_prefix("link ").filter(spelled).map_or(end, |_| begins);
+      // a part of an address opens another page, so it stands whole in code or alone, and any other row leaves it out
+      if start < end && (code || start == 0) {
+        more.clear();
+        most = found.iter().position(|row| row.end >= to).map_or(1, |at| at + 2);
+      } else {
+        found = self.all(once(0..start));
         if counts {
-          more = self.said(text!(self.arena, "…+{}", whole - line.len()), "faint aside");
+          more = self.said(text!(self.arena, "…+{}", line.len() - start), "faint aside");
         } else {
-          more.iter_mut().for_each(|cell| cell.style = line.last().map_or_default(|cell| cell.style));
+          more.iter_mut().for_each(|cell| cell.style = line.get(..start).and_then(<[Cell]>::last).map_or_default(|cell| cell.style));
         }
       }
-      self.all(once(0..line.len()))
-    } else {
-      let code = opts.get("role").text() == "code";
-      let ends = |at, late| body.get(at).is_some_and(|cell: &Cell| blank(cell) && (late || !code) || late && code && matches!(char::from_u32(cell.glyph), Some(',' | '(' | '.')));
-      breaks(self.arena, &body, (first, inner), (false, ends))
-    };
+    }
     let mut rows = self.list();
     for (at, part) in found.iter().enumerate() {
       let mut row = if at == 0 { lead.clone() } else { self.blanks(indent) };
@@ -895,7 +928,7 @@ impl<'a> Frame<'_, 'a> {
       }
       rows.push(row);
     }
-    rows
+    self.fit(rows, most, 0, false)
   }
 
   /// Widgets in a column. A feed and each that grows share what the others leave. The tallest gives first, never the one with the caret.
@@ -1091,7 +1124,7 @@ impl<'a> Frame<'_, 'a> {
   fn sought(&mut self, lines: &mut [Line<'a>], hit: Tree<'a>) -> Option<usize> {
     let (own, found) = (item(hit.at(0).text()), self.painter.look("found"));
     let rows = lines.iter_mut().zip(&self.painter.ids).enumerate().filter(|(_, (_, id))| id.0 == own);
-    let cells = self.all(rows.flat_map(|(y, (line, _))| line.iter_mut().filter(|cell| cell.style.marks & SOUGHT != 0).map(move |cell| (y, cell))));
+    let cells = self.all(rows.flat_map(|(y, (row, _))| row.iter_mut().filter(|one| one.style.marks & SOUGHT > 0).map(move |one| (y, one))));
     self.hits = cells.iter().filter(|(_, cell)| cell.style.marks & FIRST != 0).count();
     let (one, mut nth, mut place) = (self.hits.saturating_sub(hit.at(1).size()).max(1), 0, None);
     for (y, cell) in cells {
@@ -1227,6 +1260,26 @@ mod tests {
     assert_eq!(drawn(&json!(["t", {"most": 2}, [["› one\n  two\n  three", ""]]]), 20, 2).1, ["› one", "  … 2 more rows"]);
   }
 
+  /// The page of a sign-in was cut, and a tap on it opened an address that does not exist.
+  #[test]
+  fn an_address_stands_whole_or_not_at_all_and_each_of_its_cells_names_it() {
+    let row = |role: &str, said: &str, wide| {
+      let (painter, rows) = drawn(&json!(["t", {"cut": true, "role": role}, [[said, ""]]]), wide, 4);
+      let named = painter.base.iter().map(|cell| painter.named(cell.on)).find(|name| !name.is_empty()).unwrap_or_default().to_owned();
+      (rows.join("|").trim_end_matches('|').to_owned(), named)
+    };
+    let page = "Open https://a.b/c?d=(e)&f=0123456789\tnow, or never at all, as a page that he left";
+    assert_eq!(row("code", page, 26), ("Open https://a.b/c?d=(|e)&f=0123456789 now, or|… 2 more rows".to_owned(), "link https://a.b/c?d=(e)&f=0123456789".to_owned()));
+    assert_eq!(row("code", page, 18).0, "Open https://a.|b/c?d=(e)&f=012345|6789 now, or|… 2 more rows");
+    assert_eq!(row("", page, 26).0, "Open …");
+    assert_eq!(row("", "(https://a.b/c).", 26).1, "link https://a.b/c");
+    assert_eq!(row("", "https://a.b/cdefgh", 12).0, "https://a.b/|cdefgh");
+    assert_eq!(drawn(&json!(["t", {"cut": true}, [["a label", "", "link https://x"]]]), 5, 1).1, ["a la…"]);
+    let (painter, _) = drawn(&json!(["t", {}, [["https://a.b", "", "open 1"], [" ", ""]]]), 26, 1);
+    assert_eq!(painter.base.iter().map(|cell| painter.named(cell.on)).collect::<String>(), "open 1".repeat(11));
+    assert_eq!(["https://a.b/{x}", "https://a.b/c…", "https://", "ftp://a.b"].map(|said| row("", said, 26).1), [""; 4]);
+  }
+
   /// Words on a ground that broke over two rows painted the blank at the end of the first one too.
   #[test]
   fn the_ground_of_broken_words_ends_with_the_last_word_of_the_row() {
@@ -1323,8 +1376,8 @@ mod tests {
     };
     let (nine, three, over) = ([("a", 9), ("b", 9)], [("a", 9), ("b", 3)], json!(["t", {}, [["four\nrows\nlie\nthere", ""]]]));
     let [short, calm, own] = [json!({}), json!({"calm": true}), json!({"calm": true, "hold": "b"})];
-    let ways = [free(&short, &nine), free(&short, &three), free(&calm, &three), free(&calm, &nine), free(&own, &three), free(&calm, &three)];
-    assert_eq!(ways, [0, 3, 2, 0, 6, 6]);
+    let way = [free(&short, &nine), free(&short, &three), free(&calm, &three), free(&calm, &nine), free(&own, &three), free(&calm, &three)];
+    assert_eq!(way, [0, 3, 2, 0, 6, 6]);
     assert_eq!([free(&short, &nine), free(&short, &[("b", 2)]), free(&short, &[("a", 9), ("b", 2)])], [0, 7, 3]);
     let clear = json!({"calm": true, "clear": over});
     let ways = [free(&calm, &nine), free(&clear, &nine), free(&json!({"clear": over, "skip": 1, "stay": true}), &nine), free(&clear, &nine), free(&calm, &nine)];
