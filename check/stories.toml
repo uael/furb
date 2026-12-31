@@ -3940,9 +3940,11 @@ holds test $(cat ../m/ask*.json | grep -oE 'image-[12][.]png|images/[0-9]+$SHOT'
 awake = '''core window | While he looks at a session it stays awake, so the work on his next message begins at once, and one that nobody looks at goes to rest
 open
 sent Hello
+model await bash("$GO"); say("It went")
 $PAIR
 kill daemon
 holds lsof $TWO/log
+$ touch go
 holds/60 ! lsof $TWO/log
 wait 3
 holds/1 lsof $LOGS | grep /log'''
