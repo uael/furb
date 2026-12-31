@@ -14,7 +14,9 @@ jobs:
       - uses: actions/checkout@v7
       - run: sh docs/site/build.sh out
       - { uses: actions/upload-pages-artifact@v5, with: { path: out } }
-      - uses: actions/deploy-pages@v5
+      - { id: first, continue-on-error: true, uses: actions/deploy-pages@v5 }  # GitHub said now and then that what was uploaded two seconds before is not there
+      - { if: "steps.first.outcome == 'failure'", run: sleep 30 }
+      - { if: "steps.first.outcome == 'failure'", uses: actions/deploy-pages@v5 }
   line:  # what a stranger copies from the page that is online, on a machine that never had furb
     needs: site
     if: ${{ !cancelled() && needs.site.result != 'failure' }}

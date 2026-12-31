@@ -1,5 +1,5 @@
 """reds.py COMMIT: waits until the run at GitHub that plays this commit has ended, and writes each story that is red there, with its owner and what stood there. It ends with 0 when all is green.
-reds.py [FILE]: what the last push that was played whole by prove.yml turned red, and each job that fell since in one that still plays, as {owner: [rows]}. It prints nothing while all of it holds.
+reds.py [FILE]: what the last push that was played whole by prove.yml turned red, and each job that fell since in one that still plays, and the last run of pages.yml, as {owner: [rows]}. It prints nothing while all of it holds.
 
 reds.py --chance: what fell at its first try in two runs of a day, as {owner: [rows]}.
 
@@ -37,9 +37,11 @@ def ends(run):
     mark = (re.search(r"(?im)^etag: (\S+)", said) or ["", mark])[1]
     time.sleep(6)
 
-def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
+def runs(flow, *how): return json.loads(gh("run", "list", "-R", REPO, "--workflow", flow, *how, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
-LAWS = {r"motion|check/(faces|hands|windows|lives)\.py": "client", r"check/engine\.py|^year ": "engine", r"kits/": "kits"}
+def pushes(status, limit=30): return runs("prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit)
+
+LAWS = {r"^site ": "designer", r"motion|check/(faces|hands|windows|lives)\.py": "client", r"check/engine\.py|^year ": "engine", r"kits/": "kits"}
 def whose(said): return next((who for form, who in LAWS.items() if re.search(form, said)), "dx")  # what has no story: its judge fell, or it broke before its plays
 
 def fell(rows):
@@ -78,6 +80,8 @@ def newest():
       for row in rows[1:]:
         if (name := row.partition(": ")[0] if re.match(r"[\w-]+\.", row) else row) not in met: met.add(name); told.setdefault(who, rows[:1]).append(row)
     if run["status"] == "completed": break
+  page = next((run for run in runs("pages.yml", "--limit", 5) if run["conclusion"] in ("success", "failure")), {"conclusion": "success"})
+  for who, rows in reds(fallen(page), f"{page['headSha'][:9]} {page['url']}").items() if page["conclusion"] == "failure" else (): told[who] = told.get(who, rows[:1]) + rows[1:]
   return told
 
 def ended(commit):
