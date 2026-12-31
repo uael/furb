@@ -111,7 +111,9 @@ async def _tells(at=""):
     me.files = {path: one for path, one in me.files.items() if one[1] in there}  # what a cut took away is no news
     had, others = {**me.files}, me.others
     new, changed = await _look(me.read_rules)
-    if more := [_short(one) for one in me.others if one not in others]: tell("rules", f"New notes on other models, to read before you begin or ask an agent of one: {', '.join(more)}")
+    more = [one for one in me.others if one not in [*others, *me.read_rules]]
+    me.others = others + more  # each is told once, also when /model or me.cwd takes it away and back
+    if more: tell("rules", f"New notes on other models, to read before you begin or ask an agent of one: {', '.join(map(_short, more))}")
     for path, (text, own, parts) in new.items():
       known = own if path in me.read_rules else any(text in said for _, said in transcript[:me.sent])
       twin = next((one for one, (had, *_) in me.read_rules.items() if path not in me.read_rules and len(_says(had) & _says(text)) * 2 > max(len(_says(had)), len(_says(text)))), "")  # of a copy he reads what is other there

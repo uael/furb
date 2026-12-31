@@ -218,7 +218,12 @@ def one_model(w):
   w.put("AGENTS.haiku.md", "Haiku rule")
   w.say("Go on")
   w.go("1")
-  assert not [one for one in ("Opus other", "Low other", "Haiku rule") if one in w.past()] and w.past().count("./AGENTS.haiku.md") == 1, w.past()
+  assert not [one for one in ("Opus other", "Low other", "Haiku rule") if one in w.past()], w.past()
+  for at in w.folder.parent, w.folder:
+    w.step("set", f"me.cwd = {str(at)!r}")
+    w.say("Go on there")
+    w.go("1")
+  assert w.past().count("of one: ./AGENTS.haiku.md\n") == w.past().count("of one: ") == 1, w.past()
   w.go("forget()")
   assert "Sol rule" in w.past() and "other_models = ['./home/.agents/AGENTS.opus.md', './AGENTS.haiku.md', './AGENTS.high.md']" in w.past(), w.past()
   w.go(f"me.cwd = {str(w.folder / 'deep')!r}\nforget()")
@@ -227,7 +232,7 @@ def one_model(w):
   assert not {*efforts} - {*re.findall("[a-z]+", re.search(r'"/\((.*?)\)\$"', (w.kits["rules"] / "agent.py").read_text())[1])}
 
 prove("kits/rules", {
-  one_model: [(', *there(full("~/.agents"))', ""), ("await _own(), me", "'', me"), ("if plain(folder) or", "if there(folder) or"), ('rows.pop(name, "")', '""'), ("if name not in rows: name =", "if None: name ="), (" if path not in notes(os.path.dirname(full(path)), False)]", "]"), ("if me.others and not his", "if me.others"), ("if one not in others]: tell", "if None]: tell"), ("|persistent)", ")")],
+  one_model: [(', *there(full("~/.agents"))', ""), ("await _own(), me", "'', me"), ("if plain(folder) or", "if there(folder) or"), ('rows.pop(name, "")', '""'), ("if name not in rows: name =", "if None: name ="), (" if path not in notes(os.path.dirname(full(path)), False)]", "]"), ("if me.others and not his", "if me.others"), ("[*others, *me.read_rules]", "others"), ("me.others = others + more", "pass"), ("|persistent)", ")")],
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
