@@ -872,6 +872,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
   """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. Once lit, below: nodes under it, said: what it means. app: `about` it, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[(key_, what, ours(f)) for key_, what, f in does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
+def is_slim(): return me.width < 65
 class Sheet(Page):
   """A list in place of the input: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, full, sized, hint, lines, tells, reads, slash, stays, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, False, ()  # stays: with all in it as high as lines says, in each step of a kit. full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: its top row. lines: how many at most. tells: those for the lit one
@@ -947,26 +948,40 @@ class Sheet(Page):
     finally: me.width = wide
     return plate(made, me.theme["panel"], on="tell ground", edge="level")
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
+  def parts(self, i, wide, all_):
+    """A row, and in a narrow window below it what it has no room for. Of a table each row stands so once one does: all_."""
+    at = next((n for n, p in enumerate(i.left) if re.search(r"\w", p[0]) or len(p[0]) > 3), 0)
+    if not i.name or not is_slim() or measured(i.left) + measured(i.right) + 6 <= wide and not (all_ and i.left[at][0][-1:] == " "): return [i]
+    (called_, *look_), rest, less = i.left[at], i.left[at + 1:], 0
+    if rest: rest = [(rest[0][0].lstrip(), *rest[0][1:]), *rest[1:]]
+    if not letters(rest).strip():  # its name alone is too long
+      if len(called_ := called_.strip()) + measured([*i.left[:at], *i.right]) + 6 <= wide: return [i]
+      whole_, called_, less = called_, wraps(called_, wide - measured([*i.left[:at], *i.right]) - 6)[0], 2
+      rest = [(whole_[len(called_):].strip(), *look_)]
+    lead_ = measured(i.left[:at]) + less
+    rows_ = [rest] if measured(rest) + lead_ <= wide - 4 else [[(said, *rest[-1][1:])] for said in wraps(letters(rest), wide - 4 - lead_)]
+    return [types.SimpleNamespace(**vars(i) | {"left": [*i.left[:at], (called_, *look_)]}), *[types.SimpleNamespace(name=i.name, left=[(" " * lead_, ""), *row_], right=[], under=True) for row_ in rows_]]
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
   def under(self, each): return [*(each and (each.below() if callable(each.below) else each.below) or [])]
   def lies(self):
     """Its rows. It keeps the height with which it opened, so no search moves what he types nor the talk above it."""
     self.arrives(those := self.all_())
     each, lines, says_, air = self.here(those), [], self.leads(left=2), [""] * (me.height >= 36)
-    for i in those: lines += [None] * (not i.name and bool(lines)) + [i]
     head_, room_, field = self.head(), me.width - 4, ["", self.drawn_field(each)] if self.field else []
     whole = lambda i: measured(i.left) + measured(i.right) + 6 <= room_
+    all_ = any(i.name and i.left[1:] and any(p[0][-1:] == " " and p[0].strip() for p in i.left[:-1]) and not whole(i) for i in those)
+    for i in those: lines += [None] * (not i.name and bool(lines)) + self.parts(i, room_, all_)
     self.past *= bool(field)
     third, low = max(4, me.height // 3 if lines[1:] or self.sought else me.height - 15), lambda i: box(column(*self.under(i), most=third, named="under" * bool(field), **{"from": self.past}), **BARE)  # a row alone has the page
     needs_ = (1 + self.tells) * any(i.said or not whole(i) for i in those)
-    at, anew = lines.index(each) if each else 0, self.sized != (now_ := (me.width, me.height, view.talk.come)) or not (self.sought and self.firm) and (len(lines) > self.full or needs_ > self.low)
+    at, anew = next((n for n, i in enumerate(lines) if i and each and i.name == each.name), 0), self.sized != (now_ := (me.width, me.height, view.talk.come)) or not (self.sought and self.firm) and (len(lines) > self.full or needs_ > self.low)
     if anew:
       self.sized, self.full, self.above, self.low, self.firm = now_, len(lines), me.above, needs_, each and not self.sought
       for i in those:
         if i.below and self.low < third: self.low = max(self.low, 1 + tall(low(i), room_))  # so no row goes later
     left_ = each.left if each else []
     told_ = each and ((each.said() if callable(each.said) else each.said) or letters(left_[-1:]) * (not self.under(each)))  # cut in his row
-    said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_.removesuffix(".") in letters(left_) and whole(each)) else None
+    said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_.removesuffix(".") in letters(left_) and (is_slim() or whole(each))) else None
     low_ = column(low(each), said_)
     self.low, has = max(self.low, (n := tall(low_, room_)) + (n > 0)), tall(low_ := column(low_, *field), room_)  # never lower again
     foot = ["", low_, *[""] * max(has > 0, self.low - has), show("foot")]
@@ -980,12 +995,14 @@ class Sheet(Page):
     high = max(3, min(self.high - below_, free))  # a field takes its rows from the list
     high = (full, high)[self.stays] if (full := max(self.full, len(lines))) <= high else high - more_
     if at <= self.first: self.first = at - (at > 0 and bool(lines[at - 1]) and not lines[at - 1].name)  # its heading too
-    self.first = max(0, min(max(self.first, at - high + 1), len(lines) - high))
-    seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name) for i in lines[self.first + high:])
-    end = max((n for n, i in enumerate(seen_, 1) if i and i.name), default=high) if more else high  # no heading stands last
+    last_ = max((n for n, i in enumerate(lines) if each and i and i.name == each.name), default=at)
+    self.first = max(0, min(max(self.first, last_ - high + 1), len(lines) - high))
+    while hasattr(lines[self.first] if lines else 0, "under") and self.first < at: self.first += 1  # no row begins without its name
+    seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name and not hasattr(i, "under")) for i in lines[self.first + high:])
+    end = max((n for n, i in enumerate(seen_, 1) if i and i.name and not hasattr((lines[self.first + n:] or [0])[0], "under")), default=high) if more else high  # no heading stands last
     ahead_ = [next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip() for i, to in itertools.pairwise(lines[self.first + end:]) if i and to and to.name and not i.name and i.left]
     ahead_ = next((w for n in range(len(ahead_), 0, -1) if len(w := ", ".join(ahead_[:n]) + ", …" * (n < len(ahead_))) < room_ - 16), "")
-    rows = ["" if i is None else self.drawn_item(i, i is each) for i in seen_[:end]] or [self.none_(lead="  ")]
+    rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
     says_more = [*air, text(icon("more"), (f"{more} more   {ahead_}", "faint"), lead="  ") if more else ""] * (full > high)
     return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)
   def keys(self):

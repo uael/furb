@@ -161,7 +161,7 @@ def holds(step):
   match step:
     case "accounts":
       ready, also = [a["name"] for a in me.accounts if a["of"] != "local" and (a.get("until") or not a.get("why")) or any(m.get("by") == a["name"] for m in given("models", 60) or [])], show("outside")
-      return [(", then ".join(ready) or "no account yet", "dim" if ready else "warn"), (f". {[*also.values()][0][0]} is here too" if also else "", "dim")]
+      return [(", then ".join(ready) or "no account yet", "dim" if ready else "warn"), (f". {[*also.values()][0][0]} found" if also else "", "dim")]
     case "model": return [(view.talk.state.get("model") or "none yet", "dim")]
     case "settings":
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar", "kits.providers.accounts") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]

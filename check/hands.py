@@ -1568,12 +1568,19 @@ def app_rows(hand):
   assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"] and (one := rows()["lone"])["ways"] == [["/login acme", "", "sheet lone"]] and one["about"] == "No key"
   h.types("lon"); assert " found" in str(h.parts()["rows Model"])
 
+@law((Window, "not is_slim() or", "1 or"), (Window, "last_ - high", "at - high"), (Window, "all_ and ", "0 and "), (Settings, "(name_(k), me.width - 8) if is_slim() else "))
+def slim_rows(hand):
+  """In a narrow window what a row of a list says stands below its name, whole, so in the last row too, and in each row of a table once one has no room."""
+  settled(hand, setting("best", "Choose the best answer for me", "text", "if alone or 20 points ahead"), wide=50).sees("best answer for me\n", "if alone or 20 points ahead\n")
+  h = hand(wide=50, high=28).sends("/help"); h.sees("shift+enter\n"); h.key("end").sees("version. Running work continues\n")
+
 @law((Settings, 'THINKS', "()"), (Views, '=ended_(', '=short('), (Settings, "len(last) >= most", "0"), (Settings, ' and " " not in last'), (Settings, 'room ', '999 '), (Settings, '12 ', '8 '), (Parts, '" " in s.about', '0'))
 def cut_values(hand):
   """A value longer than its row keeps what tells it: an address its site, a model its end, a list how many more it has."""
-  lite = "openrouter/google/gemini-3.5-flash-lite"; high = setting("model", "Model", "model", lite + "/high"); h = settled(hand, setting("many", "Many", "list of models", [lite[:-4] + str(n) for n in range(3)]), setting("small", "Small", "model", lite), setting("at", "Address", "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near", "text", "https://a.b/c"), high, wide=38)
-  assert re.search(r"Model +gemini\S+/high", h.page); h.sees("-0 and 2 more", " gemini-3.5-flash-lite\n", " openrouter.ai\n", "https://a.b/c")
-  h = settled(hand, high); h.key("esc", "ctrl+p").types("model").sees("gemini-3.5-flash-l…/high")
+  lite, far = "openrouter/google/gemini-3.5-flash-lite", " of each folder that he works in"; high = lambda name: setting("model", name, "model", lite + "/high")
+  h = settled(hand, setting("many", "Many" + far, "list of models", [lite[:-4] + str(n) for n in range(3)]), setting("small", "Small" + far, "model", lite), setting("at", "Address" + far, "text", "https://openrouter.ai/api/v1/chat/all"), setting("near", "Near" + far, "text", "https://a.b/c"), high("Model" + far), wide=42 + len(far))
+  assert re.search(r"works in +gemini\S+/high", h.page), h.page; h.sees("-0 and 2 more", " gemini-3.5-flash-lite\n", " openrouter.ai\n", "https://a.b/c")
+  h = settled(hand, high("Model")); h.key("esc", "ctrl+p").types("model").sees("gemini-3.5-flash-l…/high")
   h = hand().says("Go", "@ada", about="Is I/O slow? " * 9).shows("about Is I/O")
 
 @law((App, "[icon(sort)", '[("", "")'), (App, "lettered(last", "lettered(name"), (App, 'basename(word()[1])', '""'), **APP)

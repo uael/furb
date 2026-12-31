@@ -92,7 +92,7 @@ class Config(Values):
     for k in those:
       if of == "General" != kit_(k): made.append(item("version", [("Version", "fills"), (me.build, "dim")], does=[("enter", "copy", lambda: copy(f"furb {me.build}"))], said=lambda: text(("The furb that runs here, by its number, its commit and its day", "dim"), left=2, inset=2)))
       if kit_(k) != of: of = kit_(k); made.append(item("", [(title_of(of), "bold dim fills"), ("off" * (not (me.kits.get(of) or {}).get("on", True)), "faint")]))
-      name, room_ = short(name_(k), me.width - 20), me.width - 12 - len(name_(k))
+      name, room_ = (name_(k), me.width - 8) if is_slim() else (short(name_(k), me.width - 20), me.width - 12 - len(name_(k)))
       value, waits_ = drafted(k), k["key"] in form.drafts
       those_ = [*map(told, value)] if isinstance(value, list) else []
       said = "not saved" if waits_ else str(len(value)) if value and one_of(k) == "table" else whole_in(those_, room_) or in_words(k, value)
