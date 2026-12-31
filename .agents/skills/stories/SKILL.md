@@ -11,7 +11,7 @@ description: Use when a person says what a product should do or how it feels, be
 
 In the reply in which you read a word of his, each of its points becomes one of these, and then it is spent. A `go`, a `yes` or a `weigh` answers what stood right before it, a card too: read that first, with its conditions.
 
-1. **An item of the list**, when something is to be done: what he wants in short, clear instructions, derived from his words once, by the skill `learn`. It names his message only for the points that it holds, quotes the words that decide, and says of a step or a measure that an agent added that it is no word of his. When somebody will see or do something, its proof is a story, or a line of one. Change what is there, and write anew only when nothing covers it.
+1. **An item of the list**, when something is to be done: what he wants in short, clear instructions, derived from his words once. It names his message only for the points that it holds, quotes the words that decide, and says of a step or a measure that an agent added that it is no word of his. When somebody will see or do something, its proof is a story, or a line of one. Change what is there, and write anew only when nothing covers it.
 2. **A rule in its place**, when it says how to work: the skill, the agent file or the check of the part that it binds. Its owner writes it, so hand him the meaning. What need not be is such a rule too: who does that work hears it at once, and each open item that still promises it changes in the same reply.
 3. **A mark that it asks for nothing**, when it asks, thanks, or says again what stands there. When he had to say it again, the line was wrong, buried or not done: find out which, and count it at the line.
 

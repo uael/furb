@@ -16,8 +16,7 @@ You own what plays the stories, each red until it ends, the runs at GitHub, and 
 | a change of the trial | `design-work` |
 | a red of ours, a number, a commit | `repair`, `measure`, `review` |
 | an image, a text that a model reads, Rust | `window-judge`, `model-text`, `rust` |
-| a new tool | `improve-work` |
-| Python, also a few lines | `python`, which names the one beside it, as on async or speed |
+| a new tool | improve-work, a skill of the kit furb-lessons |
 
 ## Yours
 

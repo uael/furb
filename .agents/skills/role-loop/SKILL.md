@@ -16,7 +16,6 @@ You own the circle by which furb improves how it is made: what was learned becom
 | a fault, a check | `repair`, `testing` |
 | a text that an agent reads | `model-text` |
 | a kit | `kits`, `kits-scenes` |
-| Python, also a few lines | `python`, which names the one beside it, as on async or speed |
 
 ## The circle
 

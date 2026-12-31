@@ -68,7 +68,7 @@ Work on speed begins with two numbers: the one of now for what people wait on, a
 | --- | --- |
 | The processor is busy in the system, and no program shows it | What starts processes: 100 new ones a second were 1.5 of 14 cores, at 4 ms for `bash`, 17 for `git`, 21 for `python3` and 96 for `ps`. At GitHub `strace -f -qq -e trace=execve` counts them |
 | All of it, and nobody knows why | Who has the processor, added up by the program that began it, since `top` shows a hundred small ones to nobody. Then who has the disk, by `sample PID 3`: divide the bytes by what one call reads, since many small reads hold more than one large |
-| The work of all agents | `await where_time_goes()` of the skill `improve-work`: in half a minute it says for which commands they waited with nothing else to do |
+| The work of all agents | `await where_time_goes()` of the skill improve-work, which the kit furb-lessons brings: in half a minute it says for which commands they waited with nothing else to do |
 | Free space falls, and no walk of the files finds what grows | What the walk left out at its bound of time. Then stop the suspects for three minutes, by `pause()` for the agents, and write down `df` each 20 s before, in and after it |
 | Memory grows | `footprint <pid>` on macOS and never RSS, which misses the compressed pages: its peak, and its growth over many repeats. It also holds buffers that the program freed, `MALLOC_LARGE (empty)` in `vmmap -summary <pid>`. The skill `rust-memory` says how to take an allocation away |
 

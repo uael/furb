@@ -7,6 +7,7 @@ root = pathlib.Path(__file__).resolve().parents[1]
 held = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\n")
 here = {root / one for path in held if (root / path).is_file() for one in (pathlib.Path(path), *pathlib.Path(path).parents)}  # what git ignores stands on this machine alone
 code = "\n".join((root / path).read_text(errors="ignore") for path in held if re.match(r"(crates|kits)/.*\.(py|rs|toml)$", path) and (root / path).is_file())
+skills = {path.parent.name for path in here if path.name == "SKILL.md"}
 said = {*re.findall(r"[\"'/](\w+)", code), *re.findall(r"\b(\w+)=\"[a-z]+\"", code)}  # once, since a search for each command took 15 s
 
 def headings(page):
@@ -30,6 +31,7 @@ KINDS = {  # what a page names, and whether it is there
   "name": (r"`(?:\w+::)*([A-Z][\w ,]+|\w+)(?:\(\))?` (?:in|of) `((?:crates|kits|check|docs|release)/[\w./-]+)`", lambda page, word: not (at := root / word.rpartition(" in ")[2]).is_file() or re.search(rf"\b{re.escape(word.rpartition(' in ')[0])}(?!\w)", at.read_text())),  # a law too
   "command": (r"`/([a-z]+)`", lambda page, word: word in said or re.search(rf"(?m)^\| \[.*/uael/furb-.*`/{word}`", page.read_text())),  # or one of the kit outside whose row it is
   "program": (r"(?:`|\w \| )furb ([a-z]+)\b", lambda page, word: re.search(rf"(?m)^  {word.capitalize()}\b", (root / "crates/furb/src/main.rs").read_text())),
+  "skill": (r"(?:[Ss]kills?|[Ll]oad) `([a-z][a-z-]+)`|(?m:^\| [^|\n]+ \| `([a-z-]+)`[^|\n]* \|$)", lambda page, word: {word, f"role-{word}"} & skills or "/skills/" not in str(page)),  # what this machine alone has stands in a SKILL.local.md
   "setting": (r"`kits\.(\w+\.\w+)`", lambda page, word: word.endswith((".on", ".from", ".shown")) or f"[settings.{word.split('.')[1]}]" in ((root / "kits" / word.split(".")[0] / "kit.toml").read_text() if (root / "kits" / word.split(".")[0] / "kit.toml").exists() else "")),
 }
 
@@ -65,8 +67,8 @@ def unlisted(page):
       if row not in page: yield f"docs/kits.md: no row begins with {row}"
 
 if __name__ == "__main__":
-  planted = "[x](.git) [y](#nosuchheading) `docs/none.md` `/nosuchword`\n`furb nosuchword` `kits.none.word` `nosuchname` in `docs/start.md`"
-  if len(seen := [*faults(root / "README.md", planted)]) != len(KINDS): sys.exit(f"the check is blind: of {len(KINDS)} planted faults it sees {seen}")
+  planted = "[x](.git) [y](#nosuchheading) `docs/none.md` `/nosuchword`\n`furb nosuchword` `kits.none.word` `nosuchname` in `docs/start.md` the skill `nosuchskill`"
+  if len(seen := [*faults(root / ".agents/skills/AGENTS.md", planted)]) != len(KINDS): sys.exit(f"the check is blind: of {len(KINDS)} planted faults it sees {seen}")
   twin = "Each door that a kit can use stands in one page, and nowhere else in this repository"
   if len([*doubles({"one": twin, "other": "Remember: " + twin.lower()})]) != 1: sys.exit("the check is blind to a sentence that stands twice")
   if not [*unlisted("")]: sys.exit("the check is blind to a kit that no row names")
