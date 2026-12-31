@@ -13,10 +13,10 @@ async def _reads(his):
   if whole: yield shows(f"The rules {'of all my work' if his else 'of this folder'}", whole)
   if heads: yield shows("These hold for some paths alone, so I see their heads now, and read one whole before I work there", heads, "lambda rows: range(1, [row.rstrip() for row in rows].index('---', 1) + 2)")
   if not his and (far := [_short(one) for one in me.wrote_last if one not in me.read_rules]): yield f"# These hold where I wrote last. My first write there brings them, and before I change something there by a command I read them\nrules_there = {far}"
-  if others := [at for at in map(_short, me.others) if at.startswith("~/.") == his]: yield f"# Notes on other models: I read the one with its name before I begin or ask an agent of that model\nother_models = {others}"
+  if me.others and not his: yield f"# Notes on other models: I read the one with its name before I begin or ask an agent of that model\nother_models = {[*map(_short, me.others)]}"
   if odd: yield f"# read() takes UTF-8 alone, and these hold other letters\nprint(await bash({'cat ' + shlex.join(map(_full, odd))!r}))"
 
-vars(me).update({"read_rules": {}, "files": {}, "near": {}, "wrote_last": [], "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
+vars(me).update({"read_rules": {}, "files": {}, "near": {}, "wrote_last": [], "others": [], "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
@@ -31,7 +31,7 @@ async def _rules():
 
 async def _look(rules):
   files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
-  new, changed, near, me.others, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files, await _own()])
+  new, changed, near, me.others, me.wrote_last, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files, await _own(), me.wrote_last])
   me.near.update(near)
   return new, changed
 
@@ -41,7 +41,7 @@ async def _own():
   except Refused: rows = {}
   name, own = me.model, ""
   while name:
-    if name not in rows: name = re.sub("/(none|minimal|low|medium|high|xhigh|max|ultra)$", "", name)
+    if name not in rows: name = re.sub("/(none|minimal|low|medium|high|xhigh|max|ultra|persistent)$", "", name)
     own += f" -{name.replace('/', '-')}-"
     name = rows.pop(name, "")
   return own
@@ -109,8 +109,9 @@ async def _tells(at=""):
     me.checked = loop.time()
     there = {who.split()[-1] for who, _ in transcript}
     me.files = {path: one for path, one in me.files.items() if one[1] in there}  # what a cut took away is no news
-    had = {**me.files}
+    had, others = {**me.files}, me.others
     new, changed = await _look(me.read_rules)
+    if more := [_short(one) for one in me.others if one not in others]: tell("rules", f"New notes on other models, to read before you begin or ask an agent of one: {', '.join(more)}")
     for path, (text, own, parts) in new.items():
       known = own if path in me.read_rules else any(text in said for _, said in transcript[:me.sent])
       twin = next((one for one, (had, *_) in me.read_rules.items() if path not in me.read_rules and len(_says(had) & _says(text)) * 2 > max(len(_says(had)), len(_says(text)))), "")  # of a copy he reads what is other there
