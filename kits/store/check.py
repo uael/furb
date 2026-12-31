@@ -89,12 +89,15 @@ def updates(w):
 
 def renamed(w):
   """A kit goes on under the name that its maker gives it now, by no address is it installed twice, and one that is off stays off. An update is no change of his"""
-  installs(w, True)
+  mine = installs(w, True)
   w.do_kit = lambda *_: (None, "it is off")
+  (theirs / "them/furb-gale").symlink_to("furb-hail")  # GitHub still leads there by its older name
+  git("remote", "set-url", "origin", "https://github.com/them/furb-gale", at=mine.parent)
   commits("Sleet", kit_toml='name = "sleet"\ntitle = "Hail"\n')
   w.go("/update()")
   got = w.go('="Update it"') + w.go("/install('them/furb-hail')")
   assert "sleet is updated to" in got and "kit sleet is already installed" in got, got
+  assert "furb-gale" not in (got := (mine.parent.parent / "sleet/.git/config").read_text()), got
   assert "Your changes" not in (got := w.go("/uninstall('sleet')")), got
 
 def official(w):
@@ -267,10 +270,10 @@ if stands_in:
 prove(f"{here} {here.parent / 'questions'}", {
   installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / coming, at)", "COMING / coming, COMING / 'x')"), ('f"{name}.{time.time_ns()}"', "name"), ('finally: _store("drop", one["at"])', "finally: pass"), ('partition(".")[0]).exists()', 'partition(".")[0]) == 0'), ("drop(at.name); raise", "raise"), ("raise Refused(said)", "return said"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url"), ('not name.lower().endswith((".md", *IMAGES))', 'name.endswith(".py")'), ("if coming in os.listdir(COMING): ", ""), ("uninstalls it.{shared}", "uninstalls it.")],
   updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass"), (', ("check.py", "README.md"))', ",)"), ('"--prune", "origin", "HEAD"', '"origin", "HEAD"')],
-  renamed: [("at.rename(KITS / now)", "pass"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0"), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
+  renamed: [("at.rename(KITS / now)", "pass"), ("if url != origin(at)", "if 0"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0"), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
   official: [('"name") or name', '"name") and name'), ('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ("if name == at.name: raise", "if name: raise"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('said.rpartition("”: ")[2]) for', 'said) for'), ('(/install |\\bkit |uael/furb-)', ''), ('one.get("free") and _picked(', '_picked(')],
   by_name: [("if alone and not ours(whose)", "if alone and not whose"), ("there(alone[1]); ", ""), ("if closed and ours(whose)", "if None"), ('if one["official"]: one', "if 0: one"), ('.lower().replace(" ", "-"): one', ": one"), ('one["name"]: one for one in those}', "}"), ('says(toml, "name") or one["full_name"]', 'one["full_name"]'), ("url.lower()", "url"), ('one["full_name"].lower()', 'one["full_name"]'), ('f"The nearest: {\', \'.join(near)}. " * bool(near)', '""')],
-  gone: [("!= owned(origin(at))[0]", '== "no"'), ("if name == at.name: raise", "raise"), ('.rstrip("/"))[-2]', ")[-2]"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
+  gone: [("!= whose:", '== "no":'), ("if name == at.name: raise", "raise"), ('.rstrip("/"))[-2]', ")[-2]"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('f"kits.{name}.from"', '"from"'), ('f"kits.{name}.from"', 'f"kits.{name}.{what}from"'), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"')],
   gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],
   furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one.get("free") and hand.get()[:1] == "@"', 'one.get("free")'), ("ValueError): at, one", "KeyError): at, one"), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("not number(ROOT)", "0"), ("os.readlink(link) if os.path.islink(link) else ", "")],

@@ -161,7 +161,10 @@ def news(name=""):
 def newer(at):
   git(at, "fetch", "-q", "--prune", "origin", "HEAD", "+refs/heads/*:refs/remotes/origin/*")
   if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): return []
-  if not origin(at).startswith("/") and kept(at, "furb", "owner") != owned(origin(at))[0]: raise Fault(f"{at.name} now comes from another repository or owner, so furb did not update it. Look at {origin(at)}. If you trust it, uninstall it and install it again")
+  if not origin(at).startswith("/"):
+    whose, url, _ = owned(origin(at))
+    if kept(at, "furb", "owner") != whose: raise Fault(f"{at.name} now comes from another repository or owner, so furb did not update it. Look at {origin(at)}. If you trust it, uninstall it and install it again")
+    if url != origin(at): git(at, "remote", "set-url", "origin", url)  # it got another name there, which /kits then shows too
   files, base = files_of(at, new), git(at, "merge-base", "HEAD", new)
   one = {"at": at.name, "name": says(files.get("kit.toml", ""), "name") or at.name, "verbs": "agent.py" in files, "commit": new}
   if official(at): return [dict(one, free=True, said=f'**{one["name"]}**, an official kit, has an update.')]
