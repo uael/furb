@@ -220,7 +220,7 @@ def unsent():
   return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), code=s.line.get("code", ""), did=s.line.get("did", ""), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and (s.row not in view.talk.here or controls_of(key_, s) and view.talk.acts[f"run{s.row}"].end is None)]
 
 def drawn(one):
-  return show("programs", one) if isinstance(one, list) else show(one.sort, one) if isinstance(one, Said) else show("command" if one.kind == "run" else "program", one)
+  return show("sets" if is_a("run", one[0]) else "programs", one) if isinstance(one, list) else show(one.sort, one) if isinstance(one, Said) else show("command" if one.kind == "run" else "program", one)
 def drawn_row(one):
   """A row as the last frame had it, until a word comes or it asks for a frame of its own."""
   key_ = key_of(one)
@@ -252,7 +252,7 @@ def afar(node, name, low, high, parts):
 
 def rows_now():
   if folds != sight.folds: sight.folds = {**folds}; sight.drawn.clear()  # what he opens shows at once, and also while the link is cut
-  new = unsent()
+  new = [s for s in unsent() if not (s.plain and s.text[:1] == "/" and me.now - s.at < 0.3 and not again(0.3))]  # most are done by then and give one quiet line
   return [*page(), *new], [*page_keys(), *map(key_of, new)]
 @draws("room")
 def room(below):

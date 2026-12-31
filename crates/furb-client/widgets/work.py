@@ -685,6 +685,21 @@ def writes(below, a):
   if code_.strip() and not shut_: return column("", plate(column(head, *lines_of(a, a.shown, [], None, open_, code_))))
   if shut_ or not (a.acts or texts_) or a.lasted >= 1 or not all(for_people(a, t) for t in texts_): return column("", box(head, **BARE))
 
+@draws("quiet")
+def quiet_(below, a):
+  """Whether it is a command of a person that only sets something: it ended well, or began just now, and gives nothing to read."""
+  if not is_a("run", a) or not is_name(a.who) or a.did[:1] != "/" and typed_as(a.code)[:1] != "/": return False
+  return not (a.fault or a.halted or a.printed.strip() or any(b.kind == "ask" for b in a.acts)) and (a.end is not None or a.lasted < 0.3)
+@draws("sets")
+def set_(below, those):
+  """Such commands in a row: one line with the last value of each, which opens to all as he typed them."""
+  key_, last, mine = f"run {those[0].key}", {}, those[0].who == me.who
+  if those[-1].end is None: again(0.3)
+  row_ = lambda said, at, **how: text(*[(f"{those[0].who}  ", "bold")] * (not mine), (said, "dim"), right=[("  ", ""), (clock(at), "faint"), *how.pop("more", [])], cut=True, **how, **INSET)
+  for line in (typed_as(a.code, a.did) for a in those): name = " ".join(line.split()[:1 + (line.count(" ") > 1)]); last.pop(name, None); last[name] = line
+  if not those[1:] or not folds.get(key_): return column("", row_("   ".join(last.values()), those[-1].at, lead=icon("folded") if those[1:] else "  ", on=f"open {key_}" * bool(those[1:])))
+  return column("", *[row_(typed_as(a.code, a.did), a.at, lead="  ", on=f"open {key_}", more=[icon(" open")] * (not n)) for n, a in enumerate(those)])
+
 @draws("command")
 def commanded(below, a):
   if a.who == "furb": return column("", text((short(a.printed, 400), "dim"), lead=icon("came"), **INSET)) if a.printed.strip() else None  # where a copy begins

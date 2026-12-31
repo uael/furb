@@ -113,7 +113,7 @@ def is_bare(): return fresh() and not view.talk.log and knows("by") == me.who  #
 class Answer(View):
   """What his last command on the first page says or waits for, over the input until esc or the next one."""
   def of(self):
-    a = next(iter([*page(), *unsent()][::-1]), None) if is_first() else None
+    a = next((in_row(row_)[-1] for row_ in [*page(), *unsent()][::-1]), None) if is_first() else None
     if isinstance(a, Said): return a if show("marks", a) else None  # on its way
     return a if a and a.key != state("answer", read="").read and (a.end is None and a.lasted >= 0.3 or a.fault or a.printed.strip()) else None
   def shut(self): return a if isinstance(a := self.of(), Act) and a.end else None  # what esc can put away
@@ -140,7 +140,7 @@ def _(below, room_):
   """Where and with what a session with no word yet works. The folder gets the room that is left."""
   if not fresh(): return []
   on_ = sum(bool(k["on"]) for k in me.kits.values())
-  those = [("this machine", "sessions")] * bool(show("elsewhere")) + [*[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
+  those = [("this machine", "sessions")] * bool(show("elsewhere")) + [*[(view.talk.name, "sessions")] * (me.width >= 84), (many(on_, "kit"), "kits")]
   own_, left_ = project_name(view.talk.state), room_ - sum(measured(word_) + 4 for word_, _ in those) - 4
   if left_ >= min(6, len(own_)): those.insert(those[0][0] == "this machine", (short(own_, left_), "projects"))
   return [each for word_, name in those for each in (("  ", ""), (word_, "", f"view {name}"), (" ▾", "faint", f"view {name}"))]

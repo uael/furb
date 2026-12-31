@@ -1208,6 +1208,7 @@ gone waits for you
 own-words = '''client window | He answers a question of another session in his own words by the arrows alone or by a tap, and what he sends without that goes where he is, as the foot says
 $ mkdir ../far && cd ../far && furb begin apps
 open 70x55
+see/60 What should we
 $ cd ../far && (for one in list door; do furb run apps "print(await choose('Which $one?', {'red': [55, 'It is short'], 'blue': [60, 'It is long'], 'white': [40, 'It is new']}))"; done > ../ran 2>&1 &)
 window 1
 see/60 Which list?
@@ -3695,7 +3696,7 @@ see stops {(1, False)} goes {(0, True)} (3, True)
 see none {1} fails 12'''
 
 [first-minutes]
-stays-first = '''client window | The first page stays while he sets things up in a new session, also behind a restart, says there what went wrong, and his first message opens the talk with all of it
+stays-first = '''client window | The first page stays while he sets things up in a new session, also behind a restart, says there what went wrong, and his first message opens the talk with all of it, where what he set is one quiet line
 open 100x40
 see What should we work on
 send /rename blue moon
@@ -3713,7 +3714,11 @@ see What should we work on
 send Hello
 see heard: Hello
 see /rename blue moon
-gone What should we work on'''
+gone What should we work on
+send /rename red sun
+see to red sun
+see /rename red sun
+gone ▕ /rename'''
 built-in = '''kits window | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
 open 120x50
 see Describe a task

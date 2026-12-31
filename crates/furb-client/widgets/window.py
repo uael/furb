@@ -1463,11 +1463,11 @@ def rows_in(log, live=False):
       elif o.late: up[o.by] = o.row - 0.01
       if o.sort in CONTROLS and o.by[:5] != "reply": first = o.row
       if o.sort == "stop": up |= dict.fromkeys(o.names, o.row - 0.5)
-  bad = lambda each: isinstance(each, Act) and bool(unwritten(each))
+  kin = lambda each: ("step", isinstance(each, Act) and bool(unwritten(each))) if is_step(each) else ("sets", each.who) if show("quiet", each) else None
   for each in sorted(made, key=lambda o: at[o.key]):
     if isinstance(each, Act) and (not each.works or for_itself(each)) and show("empty", each) or isinstance(each, Said) and (each.sort in {"told", *CONTROLS} or each.to == "itself") and show(each.sort, each) is None: continue
-    if is_step(each):
-      if rows and isinstance(rows[-1], list) and bad(each) == bad(rows[-1][-1]): rows[-1].append(each); continue
+    if like := kin(each):
+      if rows and isinstance(rows[-1], list) and like == kin(rows[-1][-1]): rows[-1].append(each); continue
       each = [each]
     rows.append(each)
   return rows, at
@@ -1475,7 +1475,7 @@ def rows_in(log, live=False):
 def settled():
   """The rows of the page that stay as they are, their keys, and what of the log stands below them."""
   rows, at = rows_in(log := [*filter(stays, view.talk.log)])
-  n = next((n for n, a in enumerate(rows) if at[key_of(a)] >= END or isinstance(a, Act) and (a.works or a.end is None)), len(rows))
+  n = next((n for n, a in enumerate(rows) if at[key_of(a)] >= END or any(isinstance(x, Act) and (x.works or x.end is None) for x in in_row(a))), len(rows))
   return rows[:n], [*map(key_of, rows[:n])], [o for o in log if at[o.key] >= at[key_of(rows[n])]] if n < len(rows) else []
 def last_rows(): return rows_in(settled()[2], True)[0]
 def page(): return [*settled()[0], *last_rows()]
