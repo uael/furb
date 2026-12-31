@@ -1,6 +1,7 @@
 ---
 name: role-product
 description: what furb should do, who does what next, the list that holds it, how large furb may get, and the texts that people and agents read
+disable-model-invocation: true
 metadata:
   owns: AGENTS.md README.md CONTRIBUTING.md LICENSE KITS-EXCEPTION .claude/ .agents/ docs/ check/bounds.py check/given.toml check/hooks/
   skills: stories

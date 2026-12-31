@@ -1,6 +1,7 @@
 ---
 name: role-core
 description: what keeps the sessions of a person alive
+disable-model-invocation: true
 metadata:
   owns: Cargo.toml Cargo.lock rust-toolchain.toml clippy.toml .cargo/ crates/AGENTS.md crates/furb/ crates/furb-daemon/ crates/furb-log/ crates/furb-machine/ crates/furb-protocol/ crates/furb-agent/ .agents/skills/rust/ .agents/skills/rust-contracts/ .agents/skills/rust-io/ .agents/skills/rust-memory/ .agents/skills/rust-state/ .agents/skills/rust-unsafe/ .agents/skills/rust-waits/ .agents/skills/design-log/ .agents/skills/design-people/ .agents/skills/design-settings/ kits/compact/ kits/skills/ kits/rules/
   skills: rust contribute rust-io

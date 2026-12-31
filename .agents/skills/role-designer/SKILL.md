@@ -1,6 +1,7 @@
 ---
 name: role-designer
 description: how all of furb looks, as one brand
+disable-model-invocation: true
 metadata:
   owns: docs/site/ docs/*.svg docs/*.webp
   skills: contribute

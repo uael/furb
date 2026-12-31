@@ -1,6 +1,7 @@
 ---
 name: role-kits
 description: each kit of furb, with Claude and every other account, and furb from anywhere by phone and voice
+disable-model-invocation: true
 metadata:
   owns: kits/ docs/kits.md .agents/skills/kits/ .agents/skills/kits-scenes/ .agents/skills/design-kits/ .agents/skills/design-providers/ apps/shared/ apps/AGENTS.md
   skills: contribute kits kits-scenes

@@ -1,6 +1,7 @@
 ---
 name: role-loop
 description: how the work on furb gets faster, cheaper and better by itself
+disable-model-invocation: true
 metadata:
   owns: .agents/skills/measure/ .agents/skills/review/
   skills: contribute measure improve-work

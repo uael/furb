@@ -1,6 +1,7 @@
 ---
 name: role-engine
 description: what every agent reads and runs on
+disable-model-invocation: true
 metadata:
   owns: crates/furb-agent/text/ crates/furb-agent/interpreter/ check/engine.py .agents/skills/design-agent/ .agents/skills/design-files/
   skills: contribute model-text design-agent

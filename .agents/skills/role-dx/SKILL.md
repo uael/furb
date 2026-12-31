@@ -1,6 +1,7 @@
 ---
 name: role-dx
 description: whether furb holds what it promises, and who has each red
+disable-model-invocation: true
 metadata:
   owns: check/ .github/ .gitignore release/ .agents/skills/testing/ .agents/skills/design-work/ .agents/skills/contribute/ .agents/skills/repair/
   skills: testing contribute

@@ -1,6 +1,7 @@
 ---
 name: role-client
 description: what a person sees and touches in furb
+disable-model-invocation: true
 metadata:
   owns: apps/mac/ crates/furb-client/ crates/furb-tui/ kits/questions/ check/hands.py check/motion.py .agents/skills/window/ .agents/skills/window-feel/ .agents/skills/window-judge/ .agents/skills/window-widget/ .agents/skills/design-window/ check/lives.py check/faces.py check/inks.py check/patterns.py
   skills: contribute window-widget testing
