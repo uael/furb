@@ -16,7 +16,7 @@
 <link rel="preload" href="fonts/jetbrains-mono-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="page.css">
 <script>matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.add("plays")</script>
-<header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></g></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">GitHub</a><a class="go" href="./#install">Install</a></header>
+<header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><g id="mark" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></g></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">GitHub</a><a class="go" href="./#install">Install</a></header>
 <section class="part first">
 <h1>furb is a coding agent that answers with a program.</h1>
 <div class="head">
@@ -262,7 +262,7 @@
 <button type="button" class="more" hidden>Show the whole program</button>
 </div>
 <div class="notes">
-<div><p class="text">When an update breaks the tests, the marked lines put the old files back and try the newest version with the same major number. So <code>express</code> and <code>js-yaml</code> still moved, and only <code>marked</code> stayed.</p>
+<div><p class="text">When an update breaks the tests, the highlighted lines put the old files back and try the newest version with the same major number. So <code>express</code> and <code>js-yaml</code> still moved, and only <code>marked</code> stayed.</p>
 <p class="small">The same request was recorded six times. The updates were right each time, but one run ended without a summary and one summary miscounted.</p></div>
 <div><p class="text">Any agent with a shell can write such a loop as a script. In furb it’s how every answer works, and the variables stay: ask for an issue for each package that was held back, and <code>results</code> is still there. If a line fails, the program stops, the model gets the error, and what has already run stays done.</p></div>
 </div>
@@ -314,7 +314,7 @@
 </span><span style="--i:0">Call <i class="s">`await tdd(want)`</i>, with the change in one sentence.
 </span></code></pre><button type="button" class="copy">Copy</button></div></div>
 <div><p>When it has to happen, start it yourself:</p>
-<div class="panel line"><pre class="said"><code><span style="--i:0"><i class="c">$</i> <b>furb begin blog</b>
+<div><div class="panel line"><pre class="said"><code><span style="--i:0"><i class="c">$</i> <b>furb begin blog</b>
 </span><span style="--i:0">blog 94cf078c705f6015
 </span><span style="--i:0"><i class="c">$</i> <b>furb run blog 'await skill("tdd")'</b>
 </span><span style="--i:0">…
@@ -330,7 +330,7 @@
 furb run blog &#x27;await skill(&quot;tdd&quot;)&#x27;
 furb run blog &#x27;await tdd(&quot;A post marked as a draft is not listed&quot;)&#x27;
 npm test 2&gt;&amp;1 | tail -9">Copy</button></div>
-<p class="small">Claude Sonnet 5.6 needed 27 seconds for the test and the change, and three runs of three passed. When the function refuses, the command ends with 1, so a script can stop there.</p></div>
+<p class="small">Claude Sonnet 5.6 needed 27 seconds for the test and the change, and three runs of three passed. When the function refuses, the command ends with 1, so a script can stop there.</p></div></div>
 </div>
 </section>
 
@@ -530,12 +530,12 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 <h2>Switch from Codex, Claude Code or Pi</h2>
 <div class="sheet">
 <article><h3>Codex</h3>
-<h4>You gain</h4><p>43% lower cost on the ten tasks above.</p>
+<h4>You gain</h4><p><b>43%</b> lower cost on the ten tasks above.</p>
 <h4>You lose</h4><p>Its sandbox and its approvals.</p>
 <h4>furb takes over</h4><p>AGENTS.md, your skills and prompts, and the model you chose.</p>
 <h4>You sign in</h4><p>furb uses the ChatGPT <span style="white-space: nowrap">sign-in</span> of Codex. In a container you sign in again.</p></article>
 <article id="claude"><h3>Claude Code</h3>
-<h4>You gain</h4><p>28 to 34% lower cost on the ten tasks above. With an API key, about 13 to 19%.</p>
+<h4>You gain</h4><p><b>28 to 34%</b> lower cost on the ten tasks above. With an API key, about <b>13 to 19%</b>.</p>
 <h4>You lose</h4><p>Hooks, permission rules, the phone app, and Windows without WSL 2.</p>
 <h4>furb takes over</h4><p>CLAUDE.md, your rules, skills and commands. <code>/import</code> goes on with an old session.</p>
 <h4>You sign in</h4><p>Type <code>/login</code> and press Enter on <code>claude</code>. That adds the kit <a href="https://github.com/uael/furb-claude-cli">furb-claude-cli</a>, which starts your own <code>claude</code>. Anthropic hasn’t approved furb, and could restrict your account.</p></article>
@@ -560,11 +560,9 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 
 <section class="part try">
 <h2>Install it</h2>
+<div class="then">
 <ol>
 <li><div class="plate line"><pre><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code></pre><button type="button" class="copy">Copy</button></div><p>For Macs with Apple silicon, Linux, and Windows with WSL 2. It needs no root. <a href="https://github.com/uael/furb/blob/main/release/install.sh">Read the script</a></p></li>
-</ol>
-<div class="then">
-<ol start="2">
 <li><div class="plate line"><pre><code>cd your-project &amp;&amp; furb</code></pre><button type="button" class="copy">Copy</button></div><p>In a new terminal.</p></li>
 <li><div class="plate line"><pre><code>/login</code></pre><button type="button" class="copy">Copy</button></div><p>For ChatGPT, <a href="#claude">Claude</a>, OpenRouter or an API key. Skip it if Codex is signed in here, or if your model runs in Ollama, LM Studio or llama.cpp.</p></li>
 <li class="or"><div class="plate line"><pre><code>/demo</code></pre><button type="button" class="copy">Copy</button></div><p>In place of step 3, to see furb at work without an account.</p></li>
@@ -672,7 +670,9 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 <li><div class="plate line"><pre><code>docker start -ai furb-try</code></pre><button type="button" class="copy">Copy</button></div><p>The way back in. Type <code>furb</code>, and the session goes on.</p></li>
 </ol>
 </section>
-<footer><a href="start.html">Getting started</a><a href="functions.html">Functions</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">Source</a><a href="https://github.com/uael/furb/releases">Releases</a><a href="https://github.com/uael/furb/issues">Issues</a><a href="https://github.com/uael/furb/blob/main/LICENSE">License</a><a href="pictures.html">Pictures</a></footer>
+<footer><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><use href="#mark"/></svg>furb</a>
+<nav aria-label="Docs"><a href="start.html">Getting started</a><a href="functions.html">Functions</a><a href="kits.html">Kits</a><a href="pictures.html">Pictures</a></nav>
+<nav aria-label="Project"><a href="https://github.com/uael/furb">Source</a><a href="https://github.com/uael/furb/releases">Releases</a><a href="https://github.com/uael/furb/issues">Issues</a><a href="https://github.com/uael/furb/blob/main/LICENSE">License</a></nav></footer>
 <script src="copy.js"></script>
 <script src="wall.js"></script>
 <script src="play.js"></script>
