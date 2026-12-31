@@ -234,7 +234,7 @@ def _(name):
 
 @wheel("side")
 def _(rows): aside.first += 1 if rows > 0 else -1
-@wheel("changed")
+@wheel("changed", "more_files")
 def _(rows):
   if not is_open("work"): return False
   aside.file += 1 if rows > 0 else -1
@@ -264,8 +264,10 @@ def _(below, wide):
   paths, most = [*files_], max(5, me.height // 3)
   aside.file = max(0, min(aside.file, len(paths) - most))
   rows = rows + [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path])))), right=[(said_, "dim") for said_, _ in counts(*files_[path])], cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + most]]
-  if len(paths) > most: under = len(paths) - aside.file - most; rows.append(text(icon("more" if under else "less"), (f"{under or aside.file} more", "faint"), on="changes"))
+  if len(paths) > most: under = len(paths) - aside.file - most; rows.append(text(icon("more" if under else "less"), (f"{under or aside.file} more", "faint"), on=f"more_files {aside.file + most if under else 0}"))
   return drawer("work", title, rows, *told or [(f"  {many(len(files_), 'file')}", "dim")], all_, on="changes", down=True)
+@press("more_files", tip="click to see the others")
+def _(at): aside.file = int(at)
 def opens_changed(path):
   """Open a file at the first line that its newest write changed. A long text comes whole for that."""
   b = next((a for a in reversed(written_()) if file_of(a) == path), None)

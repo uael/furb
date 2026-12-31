@@ -1426,7 +1426,7 @@ def opens_what_an_agent_names(hand):
   h = hand(); assert [*map(h.opened, ("~/a.png", "$FURB_HOME/images/1.png:3", "$FURB_ROOT/kits", "$FURB_HOMES/a"))] == ["/home/ada/a.png", "/home/ada/.furb/home/images/1.png", "/furb/kits", "/home/ada/room/$FURB_HOMES/a"]
   h.links({"hello": {"you": "@ada", "owner": True, "build": "b", "root": "/furb", "home": "/home/ada", "furb_home": "/kept", "now": h.now, "zone": 0}}); assert h.opened("$FURB_HOME/a") == "/kept/a"
   assert h.opened("$TMPDIR/a.png") == f"/kept/sessions/{h.view.id}/tmp/a.png"; one = h.begin("write", "a.py", "x", "~/b"); assert h.own["file_of"](h.view.talk.acts[one]) == "/home/ada/b/a.py"
-@law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"), (Side, 'show("change of", path) or '), (Side, "wide - measured(all_)) or", "wide - measured(all_)) and"), (Window, '(*arrow, f"drawer {name}") if down else arrow', "arrow"), (Side, 'on="changes", down', "down"), (Side, "  aside.file += 1 if rows > 0 else -1", "  0"))
+@law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"), (Side, 'show("change of", path) or '), (Side, "wide - measured(all_)) or", "wide - measured(all_)) and"), (Window, '(*arrow, f"drawer {name}") if down else arrow', "arrow"), (Side, 'on="changes", down', "down"), (Side, "  aside.file += 1 if rows > 0 else -1", "  0"), (Side, "aside.file = int(at)", "0"), (Side, "aside.file + most if under else 0", "0"))
 def what_changed(h):
   """The side names each file of the project, no scratch, that a write changed and that still stands. A press opens the changed line."""
   h.brings(reader='@press("file")\ndef _(where): notice(f"at {where}")')
@@ -1437,7 +1437,7 @@ def what_changed(h):
   h.sees("Changed ▸  2 files", no=["far.py"]).press("▸  2 files").sees("Changed ▾  2 files", "far.py", no=["gone.py  ", "scratch"]).press("≡ a.py").shows("at ~/room/a.py:92")
   h.brings(git='@draws("change of")\ndef _(below, path): return f"shown {path}"\n@press("shown")\ndef _(path): notice(f"The change of {path}")\n@draws("change")\ndef _(below, room): return [icon("branch"), ("main", "")], [("  #12", "dim", "link x")], [text("Adds two")]').press("≡ a.py").shows("The change of ~/room/a.py", "⎇ main ▾  #12", "Adds two")
   h.press("▾  #12").sees("⎇ main ▸  #12", no=["Adds two", "far.py"]).press("main ▸").sees("No kit shows here what changed")
-  h.key("esc"); h.gives["paths"] += [f"/home/ada/room/{n}.py" for n in range(30)]; [writes(f"{n}.py") for n in range(30)]; h.press("▸  #12").sees("≡ 29.py", "↓ 19 more", no=["≡ 0.py"]).step(["wheel", "wheeldown", "changed ~/room/29.py", 1]).sees("↓ 18 more", no=["≡ 29.py"])
+  h.key("esc"); h.gives["paths"] += [f"/home/ada/room/{n}.py" for n in range(30)]; [writes(f"{n}.py") for n in range(30)]; h.press("▸  #12").sees("≡ 29.py", "↓ 19 more", no=["≡ 0.py"]).step(["wheel", "wheeldown", "changed ~/room/29.py", 1]).sees("↓ 18 more", no=["≡ 29.py"]).press("↓ 18 more").press("↓ 5 more").sees("≡ 0.py").press("↑ 19 more").sees("≡ 29.py", "↓ 19 more")
 
 @law((Window, "); waits("), (Window, "line in (me.waits or ())", "0"), (Window, "me.dirty: keeps_state()", '0: pass'))
 def draft_on_disk(hand):
