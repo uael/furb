@@ -989,7 +989,7 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
-@law((Parts, r"|(?<=\w)@(?=\w)"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'whole(only="session")', "draft.text"), (Input, 'len(whole(slice(n))) >= named', 'n >= named'), (Input, "what if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_", "what"))
+@law((Parts, r"(?:(?<![\s,;:])@[^\s@()]+)?"), (Parts, r"(?<![\s,;:])@", r"(?<=\w)@"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'len(whole(slice(n))) >= named', 'n >= named'), (Input, "what if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_", "what"))
 def words_of_a_name(h):
   """A session whose name has several words goes with its id when he picks it in a sentence, reaches whom the row under the input names, comes back whole with the arrow up, and one word that two projects have means the session of his own."""
   h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
@@ -1001,15 +1001,15 @@ def words_of_a_name(h):
   assert [to for to, _ in picks_it("@judge @rev", "Both")[-2:]] == ["judge", "z"]; h.shows("sent to judge and review of tests")
   h.types("Ask @rev").rest().clicks("take review of tests"); h.types("again").enter(); said = h.of("say")[-1]["text"]; h.key("up"); h.rest(); assert h.whole() == said and "Ask @review of tests again" in h.page.replace("\u00a0", " "), h.page
   h.stands("y", name="review of tests").knows(1); assert "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page; h.stands("y", name="other").knows(1)
-  h.key("ctrl+u"); h.stands("afar", name="review notes@box", at="box", top="/far/ada/room").knows(1); h.types("@review").rest().clicks("take review notes@box"); h.types("look").enter(); said = h.of("say")[-1]; h.key("up"); h.rest(); assert said["in"] == "afar" and h.whole() == said["text"] and "(session" not in h.page, (said, h.whole())
+  h.key("ctrl+u"); h.stands("afar", name="review notes!@box", at="box", top="/far/ada/room").knows(1); h.types("@review").rest().clicks("take review notes!@box"); h.types("look").enter(); said = h.of("say")[-1]; h.key("up"); h.rest(); assert said["in"] == "afar" and h.whole() == said["text"] and h.own["draft"].things[0][1][:17] == "review notes!@box", (said, h.own["draft"].things)
   h.key("ctrl+u"); h.types("@rev").rest().clicks("take review of tests"); h.types("Two").rest().clicks("others"); assert h.whole() == "@ Two", h.whole()
 
-@law((Input, 'whole(only="session")', "whole()"), (Input, 'each[0] == "@" and ', "0 and "))
+@law((Input, 'each[0] == "@" and ', "0 and "), (Input, " or sessions_named(what) else", " else"))
 def picked_file_gets_nothing(h):
   """A file that he picked gets no copy of his words, though an agent has its name, and a name that he picked at the end of a word goes out with a blank before it."""
   h.stands("z", name="review of tests").stands("t", name="todo.md").stands("judge").knows(1); h.gives["paths"] = ["todo.md"]
   h.types("@judge @todo").rest().clicks("take todo.md file"); h.types("@rev").rest().clicks("take review of tests"); h.types("read it").enter()
-  assert [(one["in"], one["text"].partition(" (session")[0]) for one in h.of("say")] == [("judge", "@judge @todo.md @review of tests")], h.of("say")
+  assert [(one["in"], one["text"].partition(" (session")[0]) for one in h.of("say")] == [("judge", '@judge @"todo.md" @review of tests')], h.of("say")
   h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").key("home", *["right"] * 4, "backspace").enter(); said = h.of("say")[-1]["text"]; assert said.startswith("Ask @review of tests (session z of "), said
   h.key("up"); h.rest(); assert h.whole() == said and "(session" not in h.page, h.page
 
@@ -1420,7 +1420,7 @@ def narrow_within(h):
   one = "```wide\nx\n```"; h.brings(way='@draws("fence wide")\ndef _(below, said, wide): return text(f"{wide} columns")\n')
   h.says("\n\n".join(["> " + one.replace("\n", "\n> "), "> > " + one.replace("\n", "\n> > "), f"<details open><summary>All of it</summary>\n\n{one}\n\n</details>"]), "main").rest()
   wide = [int(n) for n in re.findall(r"(\d+) columns", h.page)]; assert wide[0] > 50 and [n - wide[0] for n in wide] == [0, -2, -2], h.page
-  assert [h.own["measured"]([[said, ""]]) for said in ("Café", "Cafe\u0301", "👩\u200d👧", "👍🏽", "漢字", "1\ufe0f\u20e3", "✅", "⚡\ufe0f", "❤\ufe0f", "👁\ufe0f", "🧔\u200d♂\ufe0f", "🇫🇷")] == [4, 4, 2, 2, 4, *[2] * 7]
+  assert [h.own["measured"]([[said, ""]]) for said in ("Café", "Cafe\u0301", "👩\u200d👧", "👍🏽", "漢字", "1\ufe0f\u20e3", "✅", "⚡\ufe0f", "❤\ufe0f", "👁\ufe0f", "🧔\u200d♂\ufe0f", "🇫🇷", "⚡\ufe0e", "✔\ufe0e")] == [4, 4, 2, 2, 4, *[2] * 7, 1, 1]
 
 @law((Views, "a row has just moved: "), (Settings, '+ ".from', '+ ".at'), (Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"), (Settings, "{2}[", "["), (Settings, "(?=[^a-z])"), (Window, '.removesuffix(".")'))
 def grouped(h):
