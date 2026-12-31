@@ -1,86 +1,86 @@
 # Kits
 
-Kits add things to furb, such as a page with all the changes in your repository, or a real browser for your agents. The eleven in the first table come with furb and are already on. The others you have to install:
+Kits are extensions. Eleven of them come with furb and are already on, the others you install by name:
 
 ```
 /install git
 ```
 
-After that you can type `/changes` to see what changed in your repository. A name of two words is written with a dash, as in `/install plan-mode`. You can also pick a kit in `/kits`, where you turn them on and off, remove them and find those that others made. `/update` brings newer versions of furb and of your kits.
+If the name has two words, put a dash between them: `/install plan-mode`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
 
-A kit can do everything that you can do on your machine. The ones on this page come from the makers of furb, and furb installs them without asking you first, except for Claude, because Anthropic could restrict your account for it. You can also install a kit from somebody else by its repository, such as `/install ada/furb-weather`. In that case you first read what it can do, and then decide. When an agent wants to install a kit, it always has to ask you.
+A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb shows you what it can do and then asks. An agent that wants a kit always has to ask you.
 
 ## Come with furb
 
 | Kit | What it does |
 | --- | --- |
-| Providers | Connects furb to your models. Use your ChatGPT plan, OpenRouter, any OpenAI-compatible API, or Ollama, LM Studio and llama.cpp on this machine. Other kits can add more. |
-| Skills | Finds the skills of your project, home folder and plugins. The agent turns one on when a task needs it. |
-| Rules | Gives the agent the rules in AGENTS.md and CLAUDE.md. It also tells the agent when a file that it has read changes. |
-| Agents | Lets an agent start others that work at the same time, each in a session that you can open. A new session gets its name from what you ask for there. |
-| Questions | Asks you on a card when an agent needs your decision. Each answer has a score. If one is clearly the best, the agent takes it, and /decisions lets you change that. |
-| Compact | Shortens the context when it gets too long. The agent chooses what to keep. |
-| Images | Lets the agent see your screenshots, photos and drawings. |
-| Import | Makes a project ready for furb. The agent reads how you work there, and makes the skills and kits that you pick. Rules, MCP servers and sessions of Claude Code, Cursor and others come over too. Type /import. |
-| Setup | Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account. |
-| Kit store | Finds, installs and updates kits from GitHub. The official ones go in at once. For any other, you read what it can do before you say yes. An update keeps your own changes. |
-| Remote | Opens your sessions on your phone or another computer. It goes over your own Tailscale network. Nothing runs until you type /remote. |
+| Providers | Your models: a ChatGPT plan, OpenRouter, any OpenAI-compatible API, or Ollama, LM Studio and llama.cpp on this machine |
+| Skills | Loads skills from your project, your home folder and plugins |
+| Rules | Reads AGENTS.md and CLAUDE.md, and tells the agent when a file it has read changes |
+| Agents | Lets agents start other agents. Each one is a session you can open |
+| Questions | Decisions come to you on a card, with a score for each answer. If one is clearly the best it's taken for you, and `/decisions` lets you change that |
+| Compact | Shortens the context when it gets too long |
+| Images | Screenshots, photos and drawings in your messages |
+| Import | `/import` takes over your rules, MCP servers and sessions from Claude Code, Cursor and others, and suggests skills and kits for the project |
+| Setup | `/onboard`, `/doctor` when something's broken, and `/demo` |
+| Kit store | `/kits` and `/install`. Changes you made to a kit survive its updates |
+| Remote | `/remote` opens your sessions on your phone or another computer, over Tailscale |
 
 ## Your code
 
 | Kit | What it does |
 | --- | --- |
-| [Git](https://github.com/uael/furb-git) | Shows all changes in your repository on one page. Type /changes, ask about a line, leave comments, and have the agent commit or open a pull request. |
-| [Branch](https://github.com/uael/furb-branch) | Shows the git branch and its pull request at the top. You see how many lines changed and whether the checks pass. |
-| [Rewind](https://github.com/uael/furb-rewind) | Takes you back to an earlier message, files included. Type /rewind for that, or /revert to undo a single change. |
-| [Guard](https://github.com/uael/furb-guard) | Asks you before an agent runs a risky command. What an agent deletes outside the project goes into the trash, and you can protect files such as .env from it. After /read_only the agent changes no file at all. |
+| [Git](https://github.com/uael/furb-git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
+| [Branch](https://github.com/uael/furb-branch) | The branch, its pull request and its checks, at the top of the window |
+| [Rewind](https://github.com/uael/furb-rewind) | Back to an earlier message with `/rewind`, files included. `/revert` undoes a single change |
+| [Guard](https://github.com/uael/furb-guard) | Asks before risky commands. You can also name files that no agent may open, like `.env`. What gets deleted outside the project goes to the trash. `/read_only` stops all changes |
 
 ## What your agents can do
 
 | Kit | What it does |
 | --- | --- |
-| [Web](https://github.com/uael/furb-web) | Lets agents search the web and read pages. They also read PDFs and what is said in YouTube videos. It needs no key. |
-| [Browser](https://github.com/uael/furb-browser) | Gives your agents a real browser. They open a page, read, click and fill it, and look at it. It needs Google Chrome and Node. |
-| [MCP](https://github.com/uael/furb-mcp) | Lets your agents use the tools of other services. It connects to MCP servers, such as the one of your issue tracker. Those that you set up in Claude Code or Codex work at once, and /mcp shows each. |
-| [Schedule](https://github.com/uael/furb-schedule) | Lets your agent start work at a time that you name. That can be once, every 20 minutes, or each weekday at nine. |
-| [Rex](https://github.com/uael/furb-rex) | Opens your agents in panes of the terminal Rex. Ctrl+O puts one beside your window. Agents can also run a server, an editor or a session in a pane, where you see it and type. |
+| [Web](https://github.com/uael/furb-web) | Web search, pages, PDFs and YouTube transcripts. No key needed |
+| [Browser](https://github.com/uael/furb-browser) | A real browser that agents can click through and look at. Needs Google Chrome and Node |
+| [MCP](https://github.com/uael/furb-mcp) | MCP servers, including the ones you've already set up in Claude Code or Codex |
+| [Schedule](https://github.com/uael/furb-schedule) | Work at a set time: once, every 20 minutes, every weekday at nine |
+| [Rex](https://github.com/uael/furb-rex) | Only for the Rex terminal. Agents, servers and editors in panes beside your window, Ctrl+O opens one |
 
 ## Plans, lessons and costs
 
 | Kit | What it does |
 | --- | --- |
-| [Tasks](https://github.com/uael/furb-tasks) | Keeps everything you ask for on one list. A task is done when a command proves it or when you say so. With /goal the agent works until a command succeeds. |
-| [Plan mode](https://github.com/uael/furb-plan-mode) | Lets the agent plan before it changes anything. Press Ctrl+T or type /plan, and it only reads, thinks and answers. It changes no file and runs no command until you press Ctrl+T again. |
-| [Lessons](https://github.com/uael/furb-lessons) | Writes what an agent learned into your rules and skills. It does so before the agent forgets older work, so that the next one knows it. Ask whether the work gets better, and it counts how many recent commits needed a fix. |
-| [Spending](https://github.com/uael/furb-spending) | Shows what each session, model and account costs. You see who uses up your limits, and stop an agent with /budget at a sum that you name. |
+| [Tasks](https://github.com/uael/furb-tasks) | One list of everything you asked for. With `/goal` the agent keeps working until a command succeeds |
+| [Plan mode](https://github.com/uael/furb-plan-mode) | Ctrl+T or `/plan`, and the agent only reads and thinks until you press Ctrl+T again |
+| [Lessons](https://github.com/uael/furb-lessons) | Writes what an agent learned into your rules and skills |
+| [Spending](https://github.com/uael/furb-spending) | What each session, model and account costs. `/budget` stops an agent at a sum you choose |
 
 ## How you talk with furb
 
 | Kit | What it does |
 | --- | --- |
-| [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and speak your message. You can also type /dictate, and you choose the language. It needs an OpenRouter account, or a Mac with Apple silicon. |
-| [Voice](https://github.com/uael/furb-voice) | Lets you talk with a session from your phone. You speak out loud and hear its answers while the work goes on. |
-| [Shortcuts](https://github.com/uael/furb-shortcuts) | Adds keys for what you do often. Send a message when the work is done, open the last output, run a command with ! or /sh, insert an emoji with : and quote an answer with /quote. |
-| [Charts](https://github.com/uael/furb-charts) | Lets agents answer with charts, tables and buttons. You sort a table with a click, and a button sends your answer. |
-| [Inspect](https://github.com/uael/furb-inspect) | Shows what the model thinks and what values its programs held. A row tells you when the model made up a result, and a link to a file opens in the window. |
-| [Threads](https://github.com/uael/furb-threads) | Keeps comments on a line, a file or a command. You, your agents and everyone else in the project see them right there. |
+| [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and talk. Needs an OpenRouter account or a Mac with Apple silicon |
+| [Voice](https://github.com/uael/furb-voice) | Talk with a session from your phone, out loud, while it works |
+| [Shortcuts](https://github.com/uael/furb-shortcuts) | `!` runs a command, `:` inserts an emoji, `/quote` quotes an answer, and a few more |
+| [Charts](https://github.com/uael/furb-charts) | Charts, sortable tables and buttons in the answers |
+| [Inspect](https://github.com/uael/furb-inspect) | For when you want to know what the model was thinking, and what was in its variables. Also marks results it made up |
+| [Threads](https://github.com/uael/furb-threads) | Comments on lines, files and commands, for everyone in the project and for the agents |
 
 ## Models and editors
 
 | Kit | What it does |
 | --- | --- |
-| [Claude](https://github.com/uael/furb-claude-cli) | Runs Claude with your subscription through Claude Code. Anthropic hasn't officially approved this and could restrict your account. You get Opus, Sonnet, Haiku and Fable. |
-| [Editors](https://github.com/uael/furb-acp) | Lets you use furb inside Zed and other editors. It speaks the Agent Client Protocol, and also lets another coding agent answer in furb, such as Codex. |
+| [Claude](https://github.com/uael/furb-claude-cli) | Claude with your subscription, through Claude Code. Anthropic hasn't approved this and could restrict your account |
+| [Editors](https://github.com/uael/furb-acp) | furb inside Zed and other editors that speak ACP. It also works the other way round, with Codex answering in furb |
 
 ## How the window looks
 
 | Kit | What it does |
 | --- | --- |
-| [Theme](https://github.com/uael/furb-theme) | Changes the colors of the window. Choose a theme with /theme, or make one of your own. |
-| [Logos](https://github.com/uael/furb-logos) | Shows each project's own logo in the list of sessions. |
+| [Theme](https://github.com/uael/furb-theme) | `/theme`, or your own colors |
+| [Logos](https://github.com/uael/furb-logos) | Each project's logo in the list of sessions |
 
 ## Make your own
 
-If there's no kit for what you want, ask your agent to make one, for example `Make a kit that shows the weather in the window`. It knows how to write a kit and how to try it. [kits/README.md](../kits/README.md) describes each file and function that a kit can use.
+Ask for it: `Make a kit that shows the weather in the window`. The agent knows how to write one and try it. If you'd rather write it yourself, start with [kits/README.md](../kits/README.md).
 
-To give your kit to others, select it in `/kits` and press Ctrl+G. furb asks you once more and then publishes it as a public repository in your GitHub account, so that others can find it with `/kits`.
+To share a kit, select it in `/kits` and press Ctrl+G. After one more question furb publishes it as a public repository in your GitHub account, and others find it with `/kits`.

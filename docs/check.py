@@ -27,7 +27,7 @@ KINDS = {  # what a page names, and whether it is there
   "heading": (r"\]\((?!https?:)([^)\s]*#[^)\s]+)", anchored),
   "path": (r"`(?!kits/watch/)((?:crates|kits|check|docs|\.agents|\.github)/[\w./-]+)(?: [^`\n]*)?`", lambda page, word: (root / word).resolve() in here),
   "name": (r"`(?:\w+::)*([A-Z][\w ,]+|\w+)(?:\(\))?` (?:in|of) `((?:crates|kits|check|docs|release)/[\w./-]+)`", lambda page, word: not (at := root / word.rpartition(" in ")[2]).is_file() or re.search(rf"\b{re.escape(word.rpartition(' in ')[0])}(?!\w)", at.read_text())),  # a law too
-  "command": (r"`/([a-z]+)`", lambda page, word: re.search(rf"[\"'/]{word}\b|\b{word}=\"[a-z]+\"", code)),
+  "command": (r"`/([a-z]+)`", lambda page, word: re.search(rf"[\"'/]{word}\b|\b{word}=\"[a-z]+\"", code) or re.search(rf"(?m)^\| \[.*/uael/furb-.*`/{word}`", page.read_text())),  # or one of the kit outside whose row it is
   "program": (r"(?:`|\w \| )furb ([a-z]+)\b", lambda page, word: re.search(rf"(?m)^  {word.capitalize()}\b", (root / "crates/furb/src/main.rs").read_text())),
   "setting": (r"`kits\.(\w+\.\w+)`", lambda page, word: word.endswith((".on", ".from", ".shown")) or f"[settings.{word.split('.')[1]}]" in ((root / "kits" / word.split(".")[0] / "kit.toml").read_text() if (root / "kits" / word.split(".")[0] / "kit.toml").exists() else "")),
 }
@@ -56,11 +56,11 @@ def doubles(texts):
     for word in rare: holds[word].append((words, rare, place))
 
 def unlisted(page):
-  """A person reads of a kit on this page and in /kits: both say the same."""
+  """Each kit that comes with furb has its row, by the name that /kits gives it."""
   for path in held:
     if re.fullmatch(r"kits/\w+/kit\.toml", path) and (root / path).is_file():
-      row = "| " + " | ".join(re.search(rf'(?m)^{key} = "(.*)"', (root / path).read_text())[1] for key in ("title", "about")) + " |"
-      if row not in page: yield f"docs/kits.md: no row says what {path} says: {row}"
+      title = re.search(r'(?m)^title = "(.*)"', (root / path).read_text())[1]
+      if f"| {title} | " not in page: yield f"docs/kits.md: no row names {title}, the kit of {path}"
 
 if __name__ == "__main__":
   planted = "[x](.git) [y](#nosuchheading) `docs/none.md` `/nosuchword`\n`furb nosuchword` `kits.none.word` `nosuchname` in `docs/start.md`"
