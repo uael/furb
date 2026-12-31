@@ -4,8 +4,8 @@
 
 | You | Do |
 |---|---|
-| hear a person say what he wants or what is wrong | list it by `task()`, with `to=` when the part is that of another owner, and begin when it is yours. `product` weighs it |
-| look for work | what is red in your part, which you were told, then the first of yours in `open_tasks`. When nothing is left, tell `product`. Play it before you build, by `check/play.py NAME`: nine of ten were built already |
+| hear a person say what he wants or what is wrong | list it by `task()`, with `files=` for what it changes, so that its owner gets it, and `can=` for who else could do it, and begin when it is yours. `product` weighs it |
+| look for work | what is red in your part, which you were told, then the first of yours in `open_tasks`. When nothing is left, or you only wait for a run, the list brings you the heaviest one that names you. Play it before you build, by `check/play.py NAME`: nine of ten were built already |
 | have shown a line | give it its play, and play that name once. Fill one with no play first |
 | cannot make a line hold | say why, and what can hold in its place, to `product` |
 | want to take a line, or a power that one names, away | ask `product` first, also when nobody uses it yet: each line stands for words of a person |
