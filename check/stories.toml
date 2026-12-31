@@ -396,7 +396,7 @@ see +2 −2
 gone ✗
 gone aused'''
 change = '''client window 3 | A read or a change that he opens shows the number of each line and what came and went
-$ printf 'a = 1\ntotal = price\n' > calc.py
+$ printf 'a = 1\f\ntotal = price\n' > calc.py
 model t = await read("calc.py")\nawait write("calc.py", t.replace("price", "price * tax"))
 model say("It holds")
 go

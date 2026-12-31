@@ -71,7 +71,8 @@ def gave(b, wide):
 @functools.lru_cache(100)
 def differs(old, new):
   """Two versions of a file as the rows of a change, each as [sign, line, text], two lines around each place."""
-  a, b, made_ = old.splitlines(), new.splitlines(), []
+  a, b = (re.split(r"\r?\n", said.removesuffix("\n")) if said else [] for said in (old, new))  # as by_line() and an editor count: splitlines() also ends a line at a form feed or U+2028
+  made_ = []
   for group in aligned(a, b).get_grouped_opcodes(2):
     if made_: made_.append(["┆", 0, ""])
     some = [each for op, i, j, k, l in group for each in [["-", n + 1, a[n]] for n in range(i, j) if op != "equal"] + [[" " if op == "equal" else "+", n + 1, b[n]] for n in range(k, l)]]
