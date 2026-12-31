@@ -117,7 +117,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
     pins, sizes = [one.strip("` ") for one in re.findall(r"(?m)^\W*pin:(.+)", got)], _sizes()
     parts = {one: one for one in (*sizes, *asks)} | {its[0]: its[0] if who[0] == "@" else _key(who) for who, one in transcript if (its := _name(one))}
     held = {one: [parts[word] for word in _PART.findall(one) if word in parts] for one in pins}
-    runs = [one for one in pins if _runs(one) and not ((first := _PART.match(one)) and first[0] in parts)]
+    runs = [one for one in pins if _runs(one) and not ((first := _PART.match(one)) and first[0] in parts and one[first.end():first.end() + 1] not in ("[", "."))]  # but said41[:20] shows a part of it
     keep = [name for one in pins if one not in runs for name in held[one]]
     none = [one for one in pins if one not in runs and not held[one]]
     if runs:

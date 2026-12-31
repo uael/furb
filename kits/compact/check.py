@@ -155,14 +155,14 @@ def pins(w):
   w.go("def todo(): return 'mend the ' + 'door'")
   w.go("/compact()")
   w.put("a.py", "def one():\n  return 'new one'\ndef two():\n  return 'new two'\n")
-  chosen(w, f"{his} (his why)", 'It is red\npin: await read("a.py", defined("two"))\npin: 1 / 0\npin: await asyncio.sleep(9000)\npin: print("still", "here")\npin: def\npin: reply999\npin: todo()\npin: line = history = 0\npin: await bash("echo a quick look")' + f"\npin: {his}")
+  chosen(w, f"{his} (his why)", 'It is red\npin: await read("a.py", defined("two"))\npin: 1 / 0\npin: await asyncio.sleep(9000)\npin: print("still", "here")\npin: def\npin: reply999\npin: todo()\npin: line = history = 0\npin: await bash("echo a quick look")' + f"\npin: {his}\npin: {his}[:3] + '-so'")
   for one in "later = 1", "+30": w.go(one)
   past = w.past()
-  holds = {one: one in past for one in ("new two", "ZeroDivisionError", "TimeoutError", "still here", "x" * 9000, "no Python: ['def', 'reply999']", "mend the door", "echo a quick look", "It is red")} | {f"no {one}": one not in past for one in ("new one", "old two")}
+  holds = {one: one in past for one in ("new two", "ZeroDivisionError", "TimeoutError", "still here", "x" * 9000, "no Python: ['def', 'reply999']", "mend the door", "echo a quick look", "It is red", "Say-so")} | {f"no {one}": one not in past for one in ("new one", "old two")}
   assert all(holds.values()), holds
   w.go("/compact()")
   now = w.past("ask").rpartition("Pinned now, and gone")[2].split("Your last files")[0].split("The largest parts")[0]
-  assert 'defined("two")' in now and his not in now, now
+  assert 'defined("two")' in now and f"pin such a line: {his};" not in now and now.count(his) == 1, now
   chosen(w, text='pin: for n in range(9): print(str(n) * 30000)\npin: print("no", "room")')
   w.go("later = 1")
   assert "No room is left" in w.past() and "no room" not in w.past() and "new two" not in w.past()
@@ -264,7 +264,7 @@ prove("kits/compact", {
   many: [("[:int(2e9 / len(use))]", "")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ('its[0] if who[0] == "@" else _key(who)', "its[0]"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("(min(his, start / 2) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
-  pins: [("< _room({}) / 2", "< 1e9"), ("timeout(20)", "timeout(9e9)"), ("_runs(one) and ", ""), (" and first[0] in parts)]", " and 0)]"), (" and pin not in names | verbs", " and 0"), ("| {its[0]: its[0] if", "| {0: its[0] if"), ('"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names)', '"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), {**globals()})'), ("(*_name(one), \"\")[0] in names", "0"), ("me.pinned, mine = ", "me.other, mine = "), ("loop.row, []", "loop.row, me.pinned")],
+  pins: [("< _room({}) / 2", "< 1e9"), ("timeout(20)", "timeout(9e9)"), ("_runs(one) and ", ""), (" and first[0] in parts and one", " and 0 and one"), (' not in ("[", ".")', " or 1"), (" and pin not in names | verbs", " and 0"), ("| {its[0]: its[0] if", "| {0: its[0] if"), ('"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names)', '"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), {**globals()})'), ("(*_name(one), \"\")[0] in names", "0"), ("me.pinned, mine = ", "me.other, mine = "), ("loop.row, []", "loop.row, me.pinned")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n"), ("return start(_due)", "return")],
   newest: [(" if _ROW.match(old[1]) else python(t[1])", ""), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
