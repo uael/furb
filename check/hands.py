@@ -1254,7 +1254,7 @@ def sign_of_the_side(hand):
     h = hand(wide=wide); h.settings = [setting("sidebar", "Sidebar", "left or right", side)]; h.told(settings={"in": "", "keys": h.settings, "wrong": []}); h.says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
     for _ in range(5): assert h.page.count(sign) == 1 and (("Context" if wide > 100 else "Usage") in h.page) == open_ == (f"'{sign}', 'faint" in str(h.tree)), h.page; h.press(sign).rest(); open_ ^= 1
     h.press(sign).rest().sends("/config sidebar").rest().key("enter", *["down"] * (2 - (side == "right")), "enter").shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
-    if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Context" in h.page and "'◧', 'faint" in str(h.tree)
+    if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Your agents" in h.page and "'◧', 'faint" in str(h.tree)
 
 @law((Window, '(not works if name[:4] == "row " else beside)', "1"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)
 def esc_closes(h):

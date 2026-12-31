@@ -1689,7 +1689,7 @@ def draw():
   side = None if me.parts else show("side")
   if (wide := me.wide - (side[1].get("w", 0) if side else me.sided)) != me.width: me.width = wide; me.laid.clear()
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
-  if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over else side][::-1 if side_at() == "left" else 1])
+  if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over and not show("side at") else side][::-1 if side_at() == "left" else 1])
   if painted: forgets()
   if status and status[:2] != me.status:
     me.status = status[:2]

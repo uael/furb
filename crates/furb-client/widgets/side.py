@@ -355,6 +355,9 @@ def turns_drawer(name):
 def _(below):
   aside.none = False
   if (inner := breadth() - 4) < 0: return None
+  if show("side at"):  # what he chooses a side for, also where none of it is there yet
+    part = lambda name, says: [cornered(head) if name == "Sessions" else head for head in [text((name, "bold"))]] + [text((says, "dim")), ""]
+    return plate(column("", *part("Sessions", "Your agents, and who needs you"), *part("Changes", "The files that they edited"), *[""] * (me.height - 13), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=inner + 4)
   those, frame, squeezed[:] = others(filter(awake, stands.values())), show("frame"), []
   parts_ = {"work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
   made = {name: f() for name, f in parts_.items()}
