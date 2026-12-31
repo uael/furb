@@ -63,6 +63,7 @@ def holds(w):
   w.go("@On")
   (one := w.folder / "first/CLAUDE.md").unlink()
   one.symlink_to("AGENTS.md")  # both files are one now, whose words it knows
+  w.go(f"me.cwd = {str(w.folder)!r}\nawait write('first/y', 'y')")  # and by the other path of the folder
   w.go("@Go on")
   assert [w.past().count(one) for one in ("Nine.", "Old.")] == [1, 2]
 
