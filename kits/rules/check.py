@@ -76,7 +76,7 @@ def holds(w):
   w.go(f"me.cwd = {str(w.folder / 'first')!r}\nawait write('y', 'y')")  # and it works in the other path of the folder
   w.go("@Go on")
   assert [w.past().count(one) for one in ("Ten.", "but for this:")] == [1, 1]
-  for at in "one", "two": w.put(f"{at}/AGENTS.md", "Alike @local.md"), w.put(f"{at}/local.md", f"Only in {at}.")
+  for at in "one", "two": w.put(f"{at}/AGENTS.md", "Alike @local.md"), w.put(f"{at}/local.md", f"Only in {at}. @../{at}/AGENTS.md")  # each brings the other
   for at in "one", "two":  # the same words lead to other ones there
     w.go(f"await write({str(w.folder / at / 'x')!r}, 'x')")
     assert at not in there() and f"Only in {at}." in w.past()
@@ -190,7 +190,7 @@ prove("kits/rules", {
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [one for _, one in transcript]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
-  holds: [('for path in [*rules, "~/.agents/AGENTS.md"', 'for path in ["~/.agents/AGENTS.md", *list(rules) * 0'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and"), ("(text, os.path.dirname(path))", '(text, "")'), ("had = any(", "had = 0 and any(")],
+  holds: [('for path in [*rules, "~/.agents/AGENTS.md"', 'for path in ["~/.agents/AGENTS.md", *list(rules) * 0'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and"), ("(text, os.path.realpath(os.path.dirname(path)))", '(text, "")'), ("had = any(", "had = 0 and any(")],
   stays: [("*sum(near.values(), [])]", "]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],

@@ -12,7 +12,7 @@ def whole(path, seen):
   """A rule file with what it imports as @path, which a copy of it elsewhere takes from its own folder. Each text comes once. seen holds [digest, file, lines] of each: the head alone of one for some paths, no file of one that only imports, -1 lines of one that is no UTF-8."""
   text = every = read(path).rstrip()
   if head := re.match(r"---\n(.+\n)*?paths:.*\n(.+\n)*---[ \t]*(?=\n|\Z)", text): text = head[0]
-  if not text or (key := (text, os.path.dirname(path))) in seen: return ""
+  if not text or (key := (text, os.path.realpath(os.path.dirname(path)))) in seen: return ""
   had = any(text == one for one, _ in seen)
   own = re.sub(r"@\S+|\s", "", text)
   seen[key] = digest(text), [os.path.normpath(path) if own else "", -1 if "\ufffd" in every else head and text.count("\n") + 1]
