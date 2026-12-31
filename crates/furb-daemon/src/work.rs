@@ -14,7 +14,6 @@ use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, mem, path::{Path, Pat
 
 /// The saved memory of a session, beside its log. It is a cache: without it the past is played from its begin.
 const HEAP: Kind = Kind { name: "heap", version: 1 };
-const FURB: &str = env!("CARGO_PKG_VERSION");
 /// So many instructions a play takes about a second. What is worth less is not saved.
 const WORTH: u64 = 1_500_000_000;
 /// The bytes of memory that no session needs for long: 43 of 46 had 26 to 56 MB, and one text by mistake left two of them with 900.
@@ -77,9 +76,9 @@ impl Body {
 
   /// What a program took for a moment goes with its memory once none runs: the next one has all names and commands. So does the engine
   /// of an older release with its kits: the window that a person has is made for those of now.
-  fn renews(&self, stand: &mut Stand) -> Option<Came> {
+  fn renews(&self, site: &Site, stand: &mut Stand) -> Option<Came> {
     let idle = stand.running.is_empty() && stand.open.values().all(|open| open.kind == "bash");
-    (idle && (stand.furb.replace(FURB.to_owned()).as_deref() != Some(FURB) || self.sandbox.memory().len() > self.room)).then(|| Came::set("me.anew = 1"))
+    (idle && (stand.furb.replace(site.number().to_owned()).as_deref() != Some(site.number()) || self.sandbox.memory().len() > self.room)).then(|| Came::set("me.anew = 1"))
   }
 
   /// Whether a kill would cost so much that its memory is saved as soon as nothing comes, and not only when it rests.
@@ -148,9 +147,9 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
   // One that is born now hears it at its next step, since nothing can come before `born`.
   if (body.version != site.version() || stand.zone != zone(now)) && body.log.last()? > 0 {
     body.version = site.version();
-    ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?)?.into_iter().chain(body.renews(&mut stand)).collect());
+    ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?)?.into_iter().chain(body.renews(site, &mut stand)).collect());
   }
-  while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&mut stand)) {
+  while let Some(mut came) = queue.pop_front().or_else(|| body.renews(site, &mut stand)) {
     // Said again while the first one waits here, which answers for both: the log refuses a step with two.
     if came.key.is_some() && steps.iter().any(|step| step.event.key == came.key) {
       continue;
@@ -448,7 +447,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   let born = |kits: &[String]| vec!["born".into(), kernel.as_str().into(), engine.as_str().into(), site.interpreter.name().into(), info.chance().into(), json!(kits)];
   stand.zone = zone(now);
   stand.loaded.clear();
-  stand.furb = Some(FURB.to_owned());
+  stand.furb = Some(site.number().to_owned());
   let (mut kits, sets): (Vec<Came>, Vec<Came>) = loads(site, info, stand, now, false)?.into_iter().partition(|came| came.text(1).starts_with("load("));
   let mut held = kits.iter().map(|kit| log.keep(kit.text(1))).collect::<Result<Vec<_>>>()?;
   let first = Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone));

@@ -17,7 +17,7 @@ furb-protocol = { path = "crates/furb-protocol" }
 furb-daemon = { path = "crates/furb-daemon" }
 furb-client = { path = "crates/furb-client" }
 furb-tui = { path = "crates/furb-tui" }
-clap = { version = "4", default-features = false, features = ["derive", "error-context", "help", "std", "suggestions", "usage"] }
+clap = { version = "4", default-features = false, features = ["derive", "error-context", "help", "std", "string", "suggestions", "usage"] }
 puns = "0.3.0-beta.4"
 serde = { version = "1", features = ["derive"] }
 # Without `float_roundtrip` one in eight moments of the clock of Linux comes back from a file as another number.

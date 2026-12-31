@@ -336,9 +336,7 @@ impl Stand {
       Does::Waits
     } else if self.running.keys().any(|name| name.split('-').next() != Some("first")) {
       Does::Works // a kit reads what the next reply needs, as `first memory1`
-    } else {
-      Does::Rests
-    }
+    } else { Does::Rests }
   }
 
   pub(crate) fn paused(&self) -> bool { self.held.iter().any(String::is_empty) }

@@ -5500,6 +5500,17 @@ state sleep 60
 run stop()
 window 1
 see three said: stopped at line 1'''
+which-furb = '''core wire | `furb --version` says the number, the commit and the day of a release, and of one from source that it is that. A session of an older release gets the engine of the newer one once nothing runs
+file go.sh kill $DAEMON\nwhile lsof -t "$FURB_HOME/socket"; $WAITS\ncd ../new && FURB_ROOT=$PWD furb sessions\n
+run kept = 40; print('it', 'stands')
+see it stands
+kill link
+$ $COPY; e=../new/crates/furb-agent/text/engine.min.py; { echo 'def newer(): return "The engine is new"'; cat $e; } > ../e && mv ../e $e; echo '7.0.2 (c534ef7a3, 1 January 2027)' > ../new/version; sh go.sh
+see main
+run print(newer(), kept + 2)
+see The engine is new 42
+$ (echo; sleep 1) | FURB_ROOT=$(cd ../new; pwd) furb link | head -1 | grep -F '"build":"7.0.2 (c534ef7a3, 1 January 2027)"'
+$ cp "$(command -v furb)" ../new && ../new/furb --version | grep -Fx 'furb 7.0.2 (c534ef7a3, 1 January 2027)' && rm ../new/version && ../new/furb --version | grep 'built from source''''
 release = '''engine window | He hears once when a newer release of furb is out, and one press takes it. What runs and his draft go on in it, and one that cannot come says why
 $ d=~/.local/share/furb; mkdir -p $d/0.5.0-a ~/.local/bin; ln -s $R/* $d/0.5.0-a; cp $(command -v furb) $d/0.5.0-a; ln -s $d/0.5.0-a/furb ~/.local/bin; printf '#!/bin/sh\nunset FURB_ROOT; exec ~/.local/bin/furb "$@"' > ../furb; chmod +x ../furb; echo "PATH=$(cd ..; pwd):\$PATH" > ~/.profile; furb sessions
 file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; $GO; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac

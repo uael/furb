@@ -41,9 +41,7 @@ fn trash(path: &Path) -> Result<()> {
     (top.join(format!("{}{}", if mac { ".Trashes/" } else { ".Trash-" }, fs::metadata(path)?.uid())), path.strip_prefix(top)?)
   } else if mac {
     (home.join(".Trash"), path)
-  } else {
-    (env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from).join("Trash"), path)
-  };
+  } else { (env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from).join("Trash"), path) };
   let (name, files, notes) = (path.file_name().unwrap_or_default(), trash.join(if mac { "" } else { "files" }), trash.join(if mac { "" } else { "info" }));
   fs::create_dir_all(&files).and_then(|()| fs::create_dir_all(&notes)).at(&trash)?;
   if !mac {
@@ -107,6 +105,8 @@ pub(crate) struct Site {
   pub(crate) owner: String,
   /// The folder of furb itself. What is read below it goes through `root()`.
   pub(crate) own: PathBuf,
+  /// Which furb that is, its number first.
+  pub(crate) furb: String,
   /// The program of furb as this daemon began. What is started goes through `program()`.
   pub(crate) program: PathBuf,
   pub(crate) interpreter: Arc<Interpreter>,
@@ -155,7 +155,7 @@ impl Site {
     let (index, faults) = (Mutex::new(index), Mutex::new((fault.map(|(says, why)| ("index".to_owned(), wrong("index", false, says, why))).into_iter().collect(), false)));
     let (interpreter, used) = (Arc::new(Interpreter::new(&interpreter, &cache)?), cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::new(marks), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Arc::default() })
+    Ok(Self { home, owner, furb: Place::version(&root), own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::new(marks), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Arc::default() })
   }
 
   /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another, and of one that kept none.
@@ -348,6 +348,9 @@ impl Site {
     let copy = self.home.0.join("before");
     if self.own.join(ENGINE).exists() || !copy.join(ENGINE).exists() { self.own.clone() } else { copy }
   }
+
+  /// Only its number brings a newer engine to a session, since that costs its cache.
+  pub(crate) fn number(&self) -> &str { self.furb.split(' ').next().unwrap_or_default() }
 
   pub(crate) fn program(&self) -> Result<PathBuf> { self.home.goes_on(&self.program) }
 
@@ -1013,9 +1016,7 @@ impl Index {
       fs::rename(&path, &aside).at(&path)?;
       ["index-wal", "index-shm"].iter().try_for_each(|name| there(fs::remove_file(home.join(name))).map(drop)).at(home)?;
       format!("{why}. The old one is {}", aside.display())
-    } else {
-      "it was gone".to_owned()
-    };
+    } else { "it was gone".to_owned() };
     let (index, mut many) = (Self::at(&path)?, 0);
     for one in fs::read_dir(&all).at(&all)? {
       many += usize::from(index.takes(&one?.path().join("log"))?);

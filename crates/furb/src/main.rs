@@ -13,7 +13,7 @@ use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Writ
 /// A coding agent that replies in Python.
 #[derive(Parser)]
 // Other programs name the way back to the last session so, and `furb` alone is that way.
-#[command(version, disable_help_subcommand = true, arg = clap::arg!(-c --resume).alias("continue").hide(true))]
+#[command(version = Place::program().ok().and_then(|own| Place::above(&own)).map_or_else(|| env!("CARGO_PKG_VERSION").to_owned(), |root| Place::version(&root)), disable_help_subcommand = true, arg = clap::arg!(-c --resume).alias("continue").hide(true))]
 struct Furb {
   /// The session to open, by name or ID. Without one, furb opens the last session of this folder or starts a new one.
   name: Option<String>,

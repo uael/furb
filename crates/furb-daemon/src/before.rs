@@ -3,7 +3,7 @@
 use furb_machine::{At as _, Fault, Result, files::{digest, there}};
 use std::{fs, path::{Path, PathBuf}, time::SystemTime};
 
-const TEXTS: [&str; 6] = ["crates/furb-daemon/bin", "crates/furb-agent/text", "crates/furb-agent/interpreter/kernel.py", "crates/furb-agent/interpreter/crosses.py", "crates/furb-client/widgets", "kits"];
+const TEXTS: [&str; 7] = ["version", "crates/furb-daemon/bin", "crates/furb-agent/text", "crates/furb-agent/interpreter/kernel.py", "crates/furb-agent/interpreter/crosses.py", "crates/furb-client/widgets", "kits"];
 
 /// Which file stands at a path, by its size and its time, so a build that takes its place is seen.
 pub(crate) fn stamp(at: &Path) -> Option<(u64, SystemTime)> { let one = fs::metadata(at).ok()?; Some((one.len(), one.modified().ok()?)) }

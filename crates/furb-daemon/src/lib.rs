@@ -52,7 +52,7 @@ pub fn serve(place: Place) -> Result<()> {
   let (socket, mut newer) = (home.socket(), before::stamp(&program));
   let site = Arc::new(Site::new(place)?);
   let owner = site.owner.clone();
-  let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: site.roots().home, now: now(), zone: zone(now()) };
+  let hello = Hello { you: owner.clone(), owner: true, build: site.furb.clone(), root, home: site.roots().home, now: now(), zone: zone(now()) };
   site.sweep()?;
   site.lasts(&interpreter).unwrap_or_else(|why| note(&format!("the Python of a furb could not be kept: {why}")));
   if let Ok(why) = env::var("FURB_WHY") {

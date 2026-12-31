@@ -821,14 +821,21 @@ impl Place {
     Ok(named.into_iter().find(|one| fs::canonicalize(one).is_ok_and(|one| one == real)).unwrap_or(own))
   }
 
+  /// The folder of furb in which a program lies.
+  pub fn above(program: &Path) -> Option<PathBuf> { fs::canonicalize(program).ok()?.ancestors().find(|one| one.join("crates/furb-agent/text/engine.py").exists()).map(Path::to_owned) }
+
+  /// Which furb lies in a folder, for a person: its number, its commit and its day, as `release/make.py` wrote them there.
+  pub fn version(root: &Path) -> String {
+    fs::read_to_string(root.join("version")).map_or_else(|_| format!("{} (built from source in {})", env!("CARGO_PKG_VERSION"), root.display()), |said| said.trim_end().to_owned())
+  }
+
   /// Each from the environment, as `FURB_ROOT` and `FURB_INTERPRETER`, or by where the program stands. It makes the home if there is none.
   pub fn found() -> Result<Self> {
     let (home, program) = (Home::found()?, Self::program()?);
     let named = |name: &str| env::var_os(name).filter(|named| !named.is_empty()).map(PathBuf::from);
-    let above = |program: &Path| fs::canonicalize(program).ok()?.ancestors().find(|one| one.join("crates/furb-agent/text/engine.py").exists()).map(Path::to_owned);
     // What an agent began has in FURB_ROOT the furb of then, with a program of its own, also once a newer one took its place or it is gone.
     let apart = |root: &PathBuf| root.exists() && !root.join("furb").exists();
-    let root = named("FURB_ROOT").filter(apart).or_else(|| above(&program)).or_else(|| above(&named("FURB")?)).or_else(|| named("FURB_ROOT")).ok_or_else(|| Fault(format!("no folder above {} holds the texts of furb: name it in FURB_ROOT", program.display())))?;
+    let root = named("FURB_ROOT").filter(apart).or_else(|| Self::above(&program)).or_else(|| Self::above(&named("FURB")?)).or_else(|| named("FURB_ROOT")).ok_or_else(|| Fault(format!("no folder above {} holds the texts of furb: name it in FURB_ROOT", program.display())))?;
     let interpreter = named("FURB_INTERPRETER").unwrap_or_else(|| root.join("interpreter"));
     let cache = env::home_dir().unwrap_or_else(|| home.0.clone()).join(".cache/furb/made");
     fs::create_dir_all(&home.0).at(&home.0)?;

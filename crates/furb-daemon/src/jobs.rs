@@ -226,9 +226,7 @@ impl Job {
         let program = ["python3", "-BS", &program.display().to_string()].map(str::to_owned);
         let spec = Spec { program: [&wall[..], &program].concat(), cwd: folder.to_owned(), env, memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
         return job::roomy(|| job::make(folder, &spec, &[("ask.json", ask.as_bytes()), ("kit", format!("{name}\n{by}").as_bytes())])).at(folder);
-      } else {
-        format!("/kits. No kit that is on asks {model}")
-      };
+      } else { format!("/kits. No kit that is on asks {model}") };
       if why != told {
         self.goes(Some(Stuck { why: why.clone(), until: None, turn: false }));
         told = why;
