@@ -180,8 +180,3 @@ def joins(name, url, code):
   tells(HIS_OWN / name)
 def parts(name):
   for at in HIS_OWN / name, WAYS / name: at.unlink(missing_ok=True)
-def runs(name, *words):
-  """What a furb there says to these words."""
-  got = subprocess.run([os.environ["FURB"], "--at", name, *words], capture_output=True, text=True, timeout=9)
-  if got.returncode: raise OSError(got.stderr.strip())
-  return got.stdout.strip()

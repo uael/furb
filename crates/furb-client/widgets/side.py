@@ -20,14 +20,15 @@ def gauge(line, wide, at, on):
 
 def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new session"
 def ends_of(those):
-  """Each project and worktree by the shortest end of its folder that no other one bears, as the daemon says it."""
-  ends = {top: [top[k:] for k in range(len(top) - 1, -1, -1) if top[k] == "/"] for s in those for top in (top_of(s), where(s))}
+  """Each project and worktree by the shortest end of its folder that no other one of its machine bears, as the daemon says it."""
+  ends = {(at, top): [(at, top[k:]) for k in range(len(top) - 1, -1, -1) if top[k] == "/"] for s in those for at in [s.get("at", "")] for top in (top_of(s), where(s))}
   borne = collections.Counter(itertools.chain(*ends.values()))
-  return {top: next((end[1:] for end in each if borne[end] == 1), "") or top for top, each in ends.items()}
+  return {place_: next((end[1][1:] for end in each if borne[end] == 1), "") or place_[1] for place_, each in ends.items()}
 by_end = still(lambda: ends_of(filter(awake, stands.values()))), still(lambda: ends_of(every_session()))
 def top_of(s): return str(s.get("top") or s["folder"])
 def where(s): return s.get("tree") or top_of(s)  # a worktree is a place of its own, as a clone
-def project_name(s, of=top_of): return by_end[not awake(s)]().get(of(s)) or basename(of(s)) or "/"
+def spot_of(s): return s.get("at", "") + where(s)  # two machines can each have that folder
+def project_name(s, of=top_of): return by_end[not awake(s)]().get((s.get("at", ""), of(s))) or basename(of(s)) or "/"
 def stands_in(s): return project_name(s, where)
 borne_by = still(lambda: collections.Counter((top_of(s), called(s)) for s in filter(awake, stands.values())))
 def told_apart(s): return called(s) + f"@{stands_in(s)}" * (borne_by()[top_of(s), called(s)] > 1 and bool(s.get("name")))  # two worktrees of a project can each have one of this name
@@ -50,9 +51,9 @@ def places():
   """The open sessions by his group or by folder: the pinned, then the newest. The worktrees of one project stand together, that of the newest that a person began first."""
   groups, pins, got, new = in_groups(), pinned(), {}, {}
   for s in sorted(filter(awake, stands.values()), key=lambda s: (s["id"] not in pins, -s.get("born", 0))):
-    got.setdefault(groups.get(s["id"]) or where(s), []).append(s)
+    got.setdefault(groups.get(s["id"]) or spot_of(s), []).append(s)
     new[s["project"]] = max(new.get(s["project"], 0), begun(s).get("born", 0))
-  return dict(sorted(got.items(), key=lambda each: (each[0] == where(each[1][0]), -new[(project := each[1][0]["project"])], project, bool(each[1][0].get("tree")), -max(begun(s).get("born", 0) for s in each[1]))))
+  return dict(sorted(got.items(), key=lambda each: (each[0] == spot_of(each[1][0]), -new[(project := each[1][0]["project"])], project, bool(each[1][0].get("tree")), -max(begun(s).get("born", 0) for s in each[1]))))
 def unread(s):
   """Whether it said something that he has not seen, in a session that he began or where he looked before."""
   said = s.get("said") or {}
@@ -143,7 +144,7 @@ def counted(those, wide=999):
   if measured(sum(less_, [])) <= wide < measured(sum(all_, [])): all_ = less_
   while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()  # a count is whole or away
   return sum(all_, [])
-draws("session", "elsewhere", "fleet", "model")(lambda below, *x: [])  # kits put theirs into these lists
+draws("session", "fleet", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
 
 draws("logo")(lambda below, top: None)  # a kit gives the logo of a project here, in two columns
@@ -164,10 +165,10 @@ def session_row(s, wide, names):
   return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=sign(s), w=first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
 def heading(key_, those, shut):
   """A press folds what stands in it, and the pointer anywhere on its line brings the way to begin a session there. Folded it says who needs him, else how many work."""
-  title, top = (stands_in(those[0]), key_) if key_ == where(those[0]) else (key_, "")
+  title, top, at = (stands_in(those[0]), key_, those[0].get("at", "")) if key_ == spot_of(those[0]) else (key_, "", "")
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
   says = (" ", "") if not shut else (f"  {short(called(him), 14)} {'asks' if asks_now(him) else 'is stuck'}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
-  return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, top), right=[says], cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [("  New session", "accent", f"begins {top}")] * bool(top)])
+  return text((title, "" if any(map(is_here, those)) else "dim"), (f"  {at}" * bool(at), "faint"), lead=mark_of(title, where(those[0]) if top else ""), right=[says], cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [("  New session", "accent", f"begins {top}")] * bool(top)])
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
   if len(those) <= 5: return those
@@ -391,8 +392,8 @@ class Beside(Sheet):  # the same column over the page
   def lies(self):
     inner, most, those = me.width - 8, me.height - 2 - me.around, self.here()
     if those and self.at not in those: self.at = own if (own := f"near {view.id}") in those else those[0]
-    made = show("sessions", inner, most)[2][1:] if those else [show("accounts", inner), show("filling", inner, True)]
-    if not those and sum(tall(x, inner) for x in made if x) >= most: made = [made[0] and column(*made[0][2][:-1]), show("filling", inner)]
+    made = show("sessions", inner, most)[2][1:] if those else [show("accounts", inner), show("filling", inner, True), (x := show("fleet", inner)) and column("", x)]
+    if not those and sum(tall(x, inner) for x in made if x) >= most: made = [made[0] and column(*made[0][2][:-1]), show("filling", inner), made[2]]
     return column(self.head(), "", *[box([x[0], {**x[1], "fill": ""}, *x[2:]], on=(on := x[1].get("on", "")), fill="mark" * (on == self.at), **BARE) for x in made if x], "", show("foot"))
   def moves(self, by):
     if those := self.here(): self.at = those[max(0, min(nth(those, self.at) + by, len(those) - 1))]
@@ -415,7 +416,7 @@ def shows_side():
 def turns_side():
   """Show or hide the sidebar."""
   if keys.on == "Beside": keys.on = ""; return
-  if show("side at"): return notice("The sidebar stays open for this step. ctrl+b hides it afterwards")
+  if breadth() and show("side at"): return notice("The sidebar stays open for this step. ctrl+b hides it afterwards")
   if me.wide >= 110 and not aside.none:
     shows_side()
     if is_hidden() or show("side"): return

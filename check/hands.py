@@ -362,7 +362,7 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1); h.show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or where(s), [])', 'or top_of(s), [])'), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"))
+@law((Side, 'or spot_of(s), [])', 'or top_of(s), [])'), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"))
 def each_place(h):
   """Each folder and each worktree is one heading over its sessions, none below another. The pointer anywhere on its line brings New session, and folded it says who asks."""
   h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
@@ -1353,7 +1353,7 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
-@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"), (Side, 'show("side at") or not', "not"), (Side, 'if show("side at"): return notice', "if 0: return notice"), (Window, 'show("side at") or', ""))
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"), (Side, 'show("side at") or not', "not"), (Side, 'if breadth() and show("side at"): return notice', "if 0: return notice"), (Window, 'show("side at") or', ""))
 def sign_of_the_side(hand):
   """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone."""
   for wide, side in itertools.product((70, 150), ("left", "right")):

@@ -1324,9 +1324,9 @@ def run(code, to=None, then=None, says="", **values):
   """Run a program in his name. Each {name} of values becomes a literal, a tuple a command line: none is code. then(value, why) hears it."""
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
-def given(do_, every=10, **words_):
+def given(do_, every=10, to=None, **words_):
   """What the daemon answers to a line that reads, or None before that. While it shows it is asked again so many seconds after each."""
-  had = seen.setdefault(json.dumps([do_, view.id, words_]), dict(at=-99, took=0, of=words_.get("kit"), got=None, way=False, why=""))
+  had = seen.setdefault(json.dumps([do_, to := view.id if to is None else to, words_]), dict(at=-99, took=0, of=words_.get("kit"), got=None, way=False, why=""))
   had["every"] = min(every, had["every"]) if had.get("used") == me.now else every
   had["used"] = me.now
   def takes(got, why):
@@ -1336,7 +1336,7 @@ def given(do_, every=10, **words_):
     elif known and got in (None, had["got"]) and do_ != "context": me.next = me.was  # no page for an answer that is the same
     had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"] + min(10 - every, 0) * (got is None and not why))  # one that had no end in its time says nothing
     if do_ == "look" and not known and why: notice(f"What comes from {some_of(sorted({title_of(each['of']) for each in seen.values() if each['of'] and each['why'] == why}), 3)} may be old. furb tries again", "warn", 20, f"look {why}", why)  # once for each cause, whoever meets it
-  had["asks"] = lambda: send(do_, then=takes, **words_)
+  had["asks"] = lambda: send(do_, to, takes, **words_)
   asks_anew(had)
   if every < 3600: again(1e300)  # a row that shows it is never kept, since only a drawn one asks again
   return had["got"]
@@ -1348,9 +1348,12 @@ def asks_anew(had):
 def asks_on():
   """Ask again for what the last page showed, which draws no page."""
   me.due = min([me.next, *[asks_anew(had) for had in seen.values() if had["used"] == me.drawn]])
-def look(kit, name, *words_, every=10):
+def look(kit, name, *words_, every=10, to=None):
   """What a function in look.py of a kit gives, as given() does it."""
-  return given("look", every, kit=kit, name=name, words=[*words_]) if view.id and not is_removed() else None
+  return given("look", every, to, kit=kit, name=name, words=[*words_]) if view.id and not is_removed() else None
+def lives_here():
+  """A session on this machine, the one in view first. What a line asks goes to the machine of its session."""
+  return next((s["id"] for s in (in_view(), *stands.values()) if s and not s.get("at") and not s.get("gone")), view.id)
 
 def follows(id, most=200):
   t = talks.setdefault(id, Talk(id))
