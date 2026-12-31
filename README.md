@@ -205,7 +205,7 @@ Ten feature requests in ten open-source repositories, one try each. The agents u
 
 ## Updating and uninstalling
 
-furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). Run the install command again to get the latest version. You can [read the script](release/install.sh) first, or [verify that GitHub built it](docs/start.md#check-the-install-script).
+furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). Run the install command again to get the latest version. What it runs is [the installer](release/install.sh) of the latest release. You can read that first, or [verify that GitHub built it](docs/start.md#check-the-install-script).
 
 ```sh
 curl -fsSL https://uael.github.io/furb/install.sh | sh -s -- --remove

@@ -7,7 +7,7 @@ furb is a coding agent for the terminal. Every reply of the model is a Python pr
 curl -fsSL https://uael.github.io/furb/install.sh | sh
 ```
 
-Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remove` at the end uninstalls furb but not your sessions, which are in `~/.furb`. With `--remove-all` those go too, after a question. The script has a build attestation now, [here's how to check it](https://github.com/uael/furb/blob/main/docs/start.md#check-the-install-script).
+Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remove` at the end uninstalls furb but not your sessions, which are in `~/.furb`. With `--remove-all` those go too, after a question. The command runs the installer of the latest release, which has a build attestation now. [Here's how to check it](https://github.com/uael/furb/blob/main/docs/start.md#check-the-install-script).
 
 ## Sessions on your phone
 

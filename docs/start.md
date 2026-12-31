@@ -95,7 +95,7 @@ The image only has git and Python. If your project needs more, use the one you a
 
 ## Check the install script
 
-With the [GitHub CLI](https://cli.github.com), signed in:
+The install command fetches `install.sh` of the latest release and runs it. These two lines run the same script, but only if GitHub built it. You need the [GitHub CLI](https://cli.github.com), signed in:
 
 ```sh
 curl -fsSLO https://github.com/uael/furb/releases/latest/download/install.sh
