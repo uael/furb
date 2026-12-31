@@ -12,7 +12,7 @@ bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same co
 # ///
 import ast, collections, functools, hashlib, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
 
-TOKENS, LINES = 1_034_000, 27_500  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,300 for the apps alone
+TOKENS, LINES = 1_039_000, 27_500  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,300 for the apps alone
 UNREAD = r"(.*/)?[^/]+\.lock$|LICENSE$|docs/site/(?!.*\.py$)"  # lists that a program writes, the license, and the website, which a browser reads
 ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
 AREAS = {  # tokens of all files with their tests, lines that ship, and whose files these are: the first pattern that fits takes a file
@@ -75,7 +75,8 @@ def face(text):
 @functools.cache
 def small(text):
   """Python as a model reads the engine: minified, with each name and docstring."""
-  try: return python_minifier.minify(text, remove_literal_statements=False, rename_globals=False, hoist_literals=False).strip()
+  head, mark, setup = text.partition("\n# My setup")  # what an agent reads as his own first program stands there as it is written
+  try: return python_minifier.minify(head, remove_literal_statements=False, rename_globals=False, hoist_literals=False).strip() + "\n" * bool(mark) + mark + setup.rstrip()
   except SyntaxError: return text
 
 @functools.cache
