@@ -5,12 +5,13 @@ name: release
 on:
   workflow_dispatch: { inputs: { app: { type: boolean, default: false } } }
   workflow_run: { workflows: [prove], types: [completed], branches: [main] }
-concurrency: { group: "release-${{ github.event_name }}-${{ github.ref }}" }  # one that waits gives way to the next, which looks for the newest anyway
+concurrency: { group: "release-${{ github.event_name }}-${{ github.ref }}${{ github.event.workflow_run.conclusion == 'cancelled' && '-none' || '' }}" }  # one that waits gives way to the next, which looks for the newest anyway, and never to one behind a cancelled run, which does nothing
 permissions: { contents: read }
 env: { GH_TOKEN: "${{ github.token }}", APP: "${{ inputs.app || false }}", NEWEST: "${{ github.event_name == 'workflow_run' }}",
   PARTS: "crates/**/*.rs\ncrates/**/*.sql\ncrates/**/*.sh\ncrates/**/interpreter.lock\ncrates/*/Cargo.toml\nCargo.*\n.cargo/config.toml\nrust-toolchain.toml\napps/**\nrelease/make.py" }  # as BUILT of prove.yml, whose part for the Mac is taken
 jobs:
   plan:
+    if: github.event.workflow_run.conclusion != 'cancelled'  # behind one that never played nothing new may come
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: { contents: read, actions: read }
