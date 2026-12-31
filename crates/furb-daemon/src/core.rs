@@ -62,8 +62,8 @@ pub(crate) enum Happened {
   Newer(String),
   /// The past for a face that opened a session, and what its commands wrote that still run.
   Opened { face: u64, id: String, again: bool, page: Page, commands: Option<Value>, wrote: Vec<Told> },
-  /// A session has its folder, the model that the settings chose if nobody named one, and the last row of its past when it is a copy.
-  Begun { whom: Whom, key: String, chosen: String, row: i64, info: Info, project: PathBuf },
+  /// A session has its folder, the model that the settings chose if nobody named one, the last row of its past when it is a copy, and whether its files came from another machine.
+  Begun { whom: Whom, key: String, chosen: String, row: i64, info: Info, project: PathBuf, far: bool },
   Answered { whom: Whom, told: Told },
   Watched(Option<Box<Watched>>),
   Due,
@@ -505,7 +505,7 @@ impl Core {
         }
         self.acts.extend(first.into_iter().chain(wrote).chain(later).map(|told| Act::Tell { face, told }));
       }
-      Happened::Begun { whom, key, chosen, row, mut info, project } => {
+      Happened::Begun { whom, key, chosen, row, mut info, project, far } => {
         // Who began it was removed meanwhile, and one of nobody has the rights of the owner.
         if whom != Whom::Nobody && !info.by.contains('@') && !self.sessions.contains_key(&info.by) {
           return self.acts.push(Act::Remove { info, top: project, whom, key });
@@ -513,7 +513,6 @@ impl Core {
         let id = info.id.clone();
         self.moves(&info.project, &project);
         // Who begins one from another machine calls it by its name and this machine, wherever it works.
-        let far = info.by.find('@').is_some_and(|at| at > 0);
         info.name = self.free(&info.name, (!far).then_some(alone(&info, &project)), &id);
         let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, read: row, since: now, at: now, ..Stand::default() };
         if !self.sessions.contains_key(&id) {
