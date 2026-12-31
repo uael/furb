@@ -1,9 +1,11 @@
 """The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
-uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome. `--real both` goes through the Tailscale of this machine."""
+uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome. `--real both` goes through the Tailscale of this machine.
+
+`--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
 import concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
-KIT, LAWS, FAULTS, REAL = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--real" in sys.argv
+KIT, LAWS, FAULTS, REAL, SAFARI = pathlib.Path(__file__).resolve().parents[1], {}, *(one in sys.argv for one in ("--faults", "--real", "--safari"))
 sys.path.insert(0, str(KIT.parents[1] / "check"))
 from play import Red, World
 
@@ -40,12 +42,10 @@ else:
 class Desk(World):
   def __init__(self, browser, phone, plant):
     """With this kit as furb brings it, or with a fault in a copy of it."""
-    self.kit = KIT
-    if plant:
-      name, old, new = plant
-      self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "remote"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
-      (self.kit / name).write_text((KIT / name).read_text().replace(old, new))
-    super().__init__(kits=[self.kit] if plant else [])
+    plants = [one for one in (plant, SAFARI and ("door.py", " Secure;", "")) if one]  # which that engine does not keep over http
+    self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "remote"), ignore=shutil.ignore_patterns("tests", "__pycache__")) if plants else KIT
+    for name, old, new in plants: (self.kit / name).write_text((self.kit / name).read_text().replace(old, new))
+    super().__init__(kits=[self.kit] if plants else [])
     for name, text in [("launchctl", LAUNCHCTL), ("tailscale", TAILSCALE)][:2 - REAL]: (self.at / name).write_text(text); (self.at / name).chmod(0o755)
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds both before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
@@ -136,8 +136,10 @@ def follows(w):
   w.ends_()
 
 @law("door.py", '"code").unlink', '"no").unlink')
+@law("page.html", "to[1] > touch.row", "to[1] < touch.row")
+@law("page.html", "if (touch.moved) return", "")
 def comes(w):
-  """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so"""
+  """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so. His finger scrolls, and opens no keyboard by it"""
   code = w.code()
   w.pairs()
   assert w.page.evaluate("term.cols") >= 69, "a phone has 70 columns"
@@ -151,11 +153,19 @@ def comes(w):
   row = next(n for n, line in enumerate(w.shown().split("\n")) if "example.com" in line)
   w.taps(w.shown().split("\n")[row].index("example.com"), row)
   assert w.page.wait_for_selector("#link:not([hidden])").get_attribute("href") == "https://example.com/x"
+  w.step("model say((chr(10) * 2).join(map(str, range(200, 300))))")
+  w.types("More\r")
+  w.sees("more lines")
+  w.page.get_by_text("⌨").tap()
+  w.page.evaluate("""y = term.textarea.getBoundingClientRect().y + 3; for (const [name, clientY] of [["start", 99], ["move", y], ["end", y]]) screen_.dispatchEvent(Object.assign(new Event("touch" + name, { bubbles: true }), { changedTouches: [{ clientX: 99, clientY }] }))""")
+  w.sees("One.")
+  assert not w.page.evaluate("document.activeElement == term.textarea"), "it opens the keyboard"
   w.page.route("**/put?**", lambda route: route.abort())
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'late.txt')); dispatchEvent(new DragEvent('drop', { dataTransfer: all }))")
   w.page.get_by_text("late.txt did not arrive").wait_for(timeout=15000)
   assert w.asks_("/pair", code) == 403, "the code lets a second one in"
 
+@law("page.html", "typed = enters(said)", "tells(); typed = enters(said)")
 @law("page.html", "waits = !waits && coming", "waits = 0 && coming")
 @law("page.html", "waits = !waits && coming", "waits = coming")
 @law("page.html", "coming.push(...files); waits = false", "coming.push(...files)")
@@ -224,6 +234,9 @@ def waits(w):
   says("three.png is on its way\nbig.mov" + lost)
   dead.append(goes().abort())
   says("three.png" + lost + "\nbig.mov" + lost)
+  w.page.evaluate("words = q('way').firstChild")
+  key.press("ArrowLeft")
+  assert w.page.evaluate("words == q('way').firstChild"), "a key writes them anew"
   w.page.locator("#way").tap()
   says("")
   heard(2)
@@ -465,7 +478,7 @@ def stands(*_): raise Red("it stands still")
 def play(name):
   began = time.time()
   (f, plants), why, as_ = LAWS[name], "", "RED"
-  with sync_playwright() as on, on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu"]) as browser:
+  with sync_playwright() as on, on.webkit.connect("ws://127.0.0.1:4791/") if SAFARI else on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu"]) as browser:
     for fault in (None, *plants) if FAULTS else (None,):
       if fault and name == "gone" and sys.platform != "darwin": break  # launchd alone begins it again
       w, fell = None, ""
@@ -484,7 +497,7 @@ PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")
   flags = [one for one in sys.argv[1:] if one[:2] == "--"]
-  those = " ".join(PARTS.get(one, one.lstrip("=")) for one in sys.argv[1:] if one not in flags).split() or [*LAWS]
+  those = " ".join(PARTS.get(one, one.lstrip("=")) for one in sys.argv[1:] if one not in flags).split() or [one for one in LAWS if not SAFARI or one != "calls"]  # it asks Chrome what its worker shows
   if len(those) == 1:
     signal.signal(signal.SIGALRM, stands); signal.alarm(330)  # a slow machine takes 260 s for all four, and the story waits 380 s
     faulthandler.dump_traceback_later(350, exit=True)
