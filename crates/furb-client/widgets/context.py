@@ -176,7 +176,7 @@ def earlier(cuts_, past_):
   bygone.first = max(0, min(bygone.first, len(those) - most))
   under = len(those) - most - bygone.first
   rows = [text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for row_, at in those[bygone.first:bygone.first + most]]
-  rows += [text(icon("more") if under > 0 else ("↑ ", "faint aside"), (f"{under if under > 0 else bygone.first} more", "faint"), lead="  ", on="tell earlier")] * (len(those) > most)
+  rows += [text(icon("more" if under > 0 else "less"), (f"{under if under > 0 else bygone.first} more", "faint"), lead="  ", on="tell earlier")] * (len(those) > most)
   return [*rows, head, ""] if breadth() else [head, *rows, ""]
 def panel(wide):
   s, v, (those, all_) = view.talk.state, one("Context"), filling()

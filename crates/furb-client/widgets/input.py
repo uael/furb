@@ -360,7 +360,7 @@ def listed(below):
   under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) and (sight.below > fit + 5 or not is_first()) else []
   more_ = len(got) - lo - fit
   near_ = [text(*looks_for("files"), lead="  ")] if seeks_ and not unsure(0.3) else [text((f"No match for {sign}{low}. ", "warn"), ("↓ picks the closest one", "dim"), lead="  ", cut=True)] * is_guess(*got[0])
-  return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more") if more_ > 0 else ("↑ ", "faint"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit)), *under), "fill", **air_, on="tell take")
+  return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more" if more_ > 0 else "less"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit)), *under), "fill", **air_, on="tell take")
 
 
 draws("questions")(lambda below, those: those)  # a kit can leave some out, or put another one first

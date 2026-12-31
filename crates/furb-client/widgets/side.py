@@ -214,7 +214,7 @@ def _(below, wide, high=0):
   aside.first = max(0, min(aside.first, len(rows) - high))
   seen_, out_ = rows[aside.first:aside.first + high], [s for _, s in [*rows[:aside.first], *rows[aside.first + high:]] if s and asks_now(s)]
   aside.under = len(rows) - aside.first - high
-  end = text(icon("more") if aside.under else ("↑ ", "faint aside"), (f"{aside.under or aside.first} more", "faint"), (f"  {len(out_)} ask{'s' * (len(out_) == 1)} you" * bool(out_), "warn", f"near {out_[0]['id']}" if out_ else ""), on="tell side")
+  end = text(icon("more" if aside.under else "less"), (f"{aside.under or aside.first} more", "faint"), (f"  {len(out_)} ask{'s' * (len(out_) == 1)} you" * bool(out_), "warn", f"near {out_[0]['id']}" if out_ else ""), on="tell side")
   return column(head, *[node for node, _ in seen_], end)
 def turns(name, id):
   """Fold or open what stands under a name of the list, in each window of his."""
@@ -270,7 +270,7 @@ def _(below, wide):
   under = len(paths) - aside.file - fit
   head = text(("Changed", "bold"), (f"  {many(len(paths), 'file')}", "dim"), *[icon(" open" if aside.files else " folded")] * long_, right=[(*said, "changes") for said in counts(*map(sum, zip(*files_.values())))], cut=True, on="changed" if long_ else "changes")
   rows = [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path])))), right=[(said_, "dim") for said_, _ in counts(*files_[path])], cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + fit]]
-  return column("", head, *rows, text(icon("more") if under else ("↑ ", "faint aside"), (f"{under or aside.file} more", "faint"), on="changed") if under or aside.file else None)
+  return column("", head, *rows, text(icon("more" if under else "less"), (f"{under or aside.file} more", "faint"), on="changed") if under or aside.file else None)
 def opens_changed(path):
   """Open a file at the first line that its newest write changed. A long text comes whole for that."""
   b = next((a for a in reversed(written_()) if file_of(a) == path), None)
