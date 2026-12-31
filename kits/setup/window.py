@@ -17,13 +17,13 @@ def offers(): return [] if page() or homed(here()) == "~" else look("setup", "of
 @draws("welcome")
 def welcome(below):
   those, lone = offers(), alone()
-  rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}", cut=True) for words_ in those or []]
+  rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}") for words_ in those or []]
   if lone: rows = [text(("Watch furb fix a program, with no account", "accent"), lead="  ", on="demo"), *rows[:2], *(show("begins") or [])]
   if None in (those, lone): rows = []
   if not me.parts and (lone or is_new() or those != []): rows += [""] * (4 - len(rows))  # a place for all, so no row moves when they come
   if is_new():
     left_ = len({*walk()} - {*kept()})
-    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard", cut=True), *rows]
+    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard"), *rows]
   return column(below(), "", *rows, w=min(60, me.width - 4)) if rows else below()
 @on("strikes")
 def picks(name, said):
