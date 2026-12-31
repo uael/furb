@@ -114,8 +114,7 @@ class Site(http.server.BaseHTTPRequestHandler):
   def file(self, _):
     if one := self.window():
       at = self.said["at"]
-      if at in one.files and os.path.isfile(at): self.says(200, pathlib.Path(at).read_bytes())
-      else: self.says(404)
+      self.says(200, pathlib.Path(at).read_bytes()) if at in one.files and os.path.isfile(at) else self.says(404)
   def takes(self, body):
     """What he types: a piece that comes again counts once."""
     if not (one := self.window()): return
@@ -176,7 +175,6 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 def shows():
   """Tailscale shows the page to his own network as long as this runs."""
-  local = f"http://127.0.0.1:{PORT}"
   while not site.over:
     site.url = ""
     try:
@@ -185,7 +183,7 @@ def shows():
       site.name, site.owner = got["Self"]["DNSName"].rstrip("."), got["User"][str(got["Self"]["UserID"])]["LoginName"]
       url = site.url = f"https://{site.name}:{PORT}"
       said = ""
-      for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", TAILSCALE, "serve", f"--https={PORT}", local], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
+      for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", TAILSCALE, "serve", f"--https={PORT}", f"http://127.0.0.1:{PORT}"], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
         said = (said + line)[-600:]
         site.url, site.why = "" if "login.tailscale.com" in said else url, said  # it asks him to allow HTTPS there, once
     except (OSError, ValueError, KeyError, subprocess.SubprocessError): site.why = "Open Tailscale on this machine and on your phone, and sign in on both as yourself. Get it at https://tailscale.com/download"

@@ -257,10 +257,17 @@ def loads(w):
   w.pairs(lambda: (w.page.wait_for_selector("#lost:not([hidden])"), w.page.unroute("**/xterm.css")))
 
 @law("door.py", '> one.took.get(page, 0)', "> 0")
+@law("page.html", r'"\x7f".repeat(field.length - n) + ', "")
+@law("page.html", '[...field, ""]', "[...field, 0]")
+@law("page.html", r"\u036f", r"\u0e39")
+@law("page.html", r"\u{1f3fb}-\u{1f3ff}", "")
+@law("page.html", '"composition" + what', "what")
+@law("page.html", 'type == "keypress" || ', "")
+@law("page.html", ' || e.inputType == "insertFromPaste"', "")
 def stays(w):
-  """A cut line and a page that opens anew leave him where he was, and each letter comes once"""
+  """A cut line and a page that opens anew leave him where he was, and each letter comes once, also as a phone writes a better guess over his words"""
   w.pairs()
-  lost = set()
+  lost, key = set(), w.page.keyboard
   def loses(route):
     """The answer to each piece is lost once."""
     if (n := re.search(r"&n=\d+", route.request.url)[0]) in lost: return route.continue_()
@@ -273,13 +280,18 @@ def stays(w):
   w.page.wait_for_function("flight === null && !queue")
   w.page.evaluate("void (line = fetch, fetch = async (to, ...more) => { const got = await line(to, ...more); if (to[0] == 'o') await wait(1500); return got })")  # the new line answers late, while he types
   w.page.evaluate("cut.abort()")
-  w.page.keyboard.type(" ghi jkl", delay=300)
+  key.type(" ghi jkl", delay=300)
   w.sees("abc def ghi jkl")
+  for now in " one", " one too", " one two👍🏽กิ", " one two👍ก": w.page.evaluate("term.textarea.select()"); key.insert_text(now)  # as iOS dictates
+  if not SAFARI: w.context.new_cdp_session(w.page).send("Input.imeSetComposition", {"text": " ni", "selectionStart": 3, "selectionEnd": 3}); key.insert_text(" nin")  # as Android
+  w.page.evaluate("term.textarea.value = 'glued'; term.textarea.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true }))")  # xterm sent it
+  w.page.evaluate("new Promise(go => term.write('\\x1b[=0u', go))"); key.type(" end")  # as after a reset
+  w.sees(said := f"jkl one two👍ก{' nin' * (not SAFARI)} end")
   w.strikes("-STOP")
   w.page.reload()
   w.page.wait_for_timeout(500)
   w.strikes("-CONT")
-  w.sees("abc def ghi jkl")
+  w.sees(said)
   assert len(lost) > 1 and w.shown().count("abc") == 1, w.shown()
 
 @law("door.py", 'not (KEPT / "devices" / one.device).exists() or ', "")

@@ -115,7 +115,7 @@ def hears(site, windows):
       if kind == "hello": you = said["you"]
       elif kind == "people": here = any(one["here"] for one in said if one["name"] == you)
       elif kind == "removed": waits[said] = {}
-      elif kind == "state": id = said["id"]; waits[id] = {f"{id} {one['name']}": one for one in said["asks"] if one["to"] in ("@people", you)}
+      elif kind == "state": id = said["id"]; waits[id] = {f"{id} {q['name']}": q for q in said["asks"] if q["to"] in ("@people", you)}
       elif kind == "sessions":
         for one in said:
           id = one["id"]; names[id] = f"{one['name']} in {pathlib.Path(one['top']).name}"
