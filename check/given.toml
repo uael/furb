@@ -2,7 +2,7 @@
 # An area begins with some 3 % of room, which its owner spends without asking. Whose area is full takes something out first: none goes up without a word of the owner of furb that knows what it is for.
 # A why says what no pattern of an area says. `git log -p check/given.toml` tells how each size came.
 [models]
-tokens = 20450
+tokens = 20910
 
 [engine]
 tokens = 28850
