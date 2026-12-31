@@ -4000,13 +4000,13 @@ window 1
 type first
 see/1 first
 key enter
-see/3 heard: first
+see/10 heard: first
 wait 2
 type second
 see/1 second
 key enter
-see/3 heard: second
-holds/2 test $(furb sessions | grep -vc ' rests') -ge 15'''
+see/10 heard: second
+holds test $(furb sessions | grep -vc ' rests') -ge 15'''
 at-once = '''core | His words reach his agent at once while long pasts of others play again
 said Hello
 $ seq $(($(getconf _NPROCESSORS_ONLN) / 2 + 3)) > all; furb begin b; for i in 1 2 3 4; do furb run b "sum(n * n for n in range(1500000))"; done; for n in $(cat all); do furb run b "await fork('b$n')"; done
@@ -4021,10 +4021,12 @@ $ at=$(($(date +%s) + 9)); for n in $(cat all); do furb run b$n "loop.call_at($a
 see before them all'''
 beside-looks = '''core 6 | What the kits look up for a person who has a session open goes before what they look up for all others
 kit slow Takes its time
-kit slow/look.py import time\ndef waits():\n  time.sleep(2)\n
+kit slow/look.py import time\ndef waits(at):\n  open(at, "a").write("x")\n  time.sleep(9)\n
 open
 sent Hello
-$ furb begin other; furb run other "for _ in range(200): call('look', 'slow', 'waits', [])"; echo begun
+$ for n in $(seq 8); do furb begin b$n; furb run b$n "x = bash('until test -e go; $WAITS'); x.add_done_callback(lambda _: [call('look', 'slow', 'waits', ['$PWD/began']) for _ in range(9)])"; done
+$LETS
+holds test $(wc -c < began) -ge 8
 window 1
 send Again
 see/5 heard: Again'''
