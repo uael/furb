@@ -1,10 +1,10 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shutil, subprocess, sys, tempfile, time
+import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, time, types
 from way import Door, Shut
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
-AGENT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist"
+AGENT, UNIT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist", pathlib.Path.home() / ".config/systemd/user" / f"{LABEL}.service"
 def qr(said):
   """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 3, 4 or 5, level L, mask 0."""
   raw, at = said.encode(), collections.defaultdict(int)
@@ -72,30 +72,51 @@ def turns(on, port=0):
   else:
     (KEPT / "on").unlink(missing_ok=True)
     while age("open") < 5: time.sleep(0.1)  # door.py ends what Tailscale shows, and then itself
+    if UNIT.exists(): boots(*USERS, "disable", UNIT.name); UNIT.unlink()
 
-def boots(*words): return subprocess.run(["launchctl", *words], capture_output=True, text=True)
+USERS = "systemctl", "--user"
+def boots(*words):
+  try: return subprocess.run(words, capture_output=True, text=True, timeout=8, env={"XDG_RUNTIME_DIR": f"/run/user/{os.getuid()}", **os.environ})
+  except (OSError, subprocess.SubprocessError) as why: return types.SimpleNamespace(returncode=1, stderr=str(why))
 
 def place():
   """Where this kit lies: a copy of his own goes before the one of the furb in use."""
   furb = pathlib.Path(kept("on")["furb"]).resolve(True)
   return next(at for at in (KEPT.parent / "kits/remote", *(up / "kits/remote" for up in furb.parents)) if (at / "door.py").exists())
 def points():
-  """One path leads to the door of now, so what begins it at each login stays true. It gives the words and the variables for that."""
+  """One path leads to the door of now, so what begins it at each start stays true. It gives the words for that."""
   env = {name: os.environ[name] for name in os.environ if re.fullmatch("HOME|USER|PATH|SHELL|LANG|FURB_(HOME|ROOT|INTERPRETER)", name)}
   new = KEPT / "kit.new"; new.unlink(missing_ok=True); new.symlink_to(place()); new.replace(KEPT / "kit")
   words = [sys.executable, "-B", str(KEPT / "kit/door.py")]
+  at = KEPT / "begin.new"
+  at.write_text("#!/bin/sh\n" + "".join(f"export {name}={shlex.quote(said)}\n" for name, said in env.items()) + f"exec {shlex.join(words)} 2>>{shlex.quote(str(KEPT / 'faults'))}\n")
+  at.chmod(0o700); at.replace(KEPT / "begin")
   if sys.platform == "darwin":  # with no ProcessType launchd throttles the door and each window behind all that runs here. It begins for ever what ended, so once `on` or the text of the door is gone, for longer than an update takes, the job takes itself away. A StandardErrorPath would bring that folder back
     AGENT.parent.mkdir(parents=True, exist_ok=True)
     AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": ["/bin/sh", "-c", f'[ -e "$3" ] || sleep 3; [ -e "$0" ] && [ -e "$3" ] && exec "$@" 2>>"${{0%on}}faults"; rm "{AGENT}"; launchctl bootout {HIS}/{LABEL}', str(KEPT / "on"), *words], "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Interactive", "AbandonProcessGroup": True}))
-  return words, env
+  return words
 def begins():
-  words, env = points()
-  if sys.platform != "darwin": return subprocess.Popen(words, env=env, stdin=-3, stdout=-3, stderr=(KEPT / "faults").open("w"), start_new_session=True) and None
-  boots("bootout", f"{HIS}/{LABEL}")
+  points()
+  if sys.platform != "darwin": return puts("stays", stays())
+  boots("launchctl", "bootout", f"{HIS}/{LABEL}")
   for _ in range(20):  # the one before may still end
-    if not (got := boots("bootstrap", HIS, str(AGENT))).returncode: return
+    if not (got := boots("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
     time.sleep(0.3)
   raise OSError(got.stderr)
+def stays():
+  """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
+  door, on, unit = (shlex.quote(str(one)) for one in (KEPT / "kit/door.py", KEPT / "on", UNIT))
+  way = f"for n in 1 2 3; do [ -e {on} ] && [ -e {door} ] && exec {shlex.quote(str(KEPT / 'begin'))}; sleep 1; done; systemctl --user disable {UNIT.name}; rm -f {unit}"
+  for old, new in ("\\", "\\\\"), ('"', '\\"'), ("%", "%%"), ("$", "$$"): way = way.replace(old, new)
+  UNIT.parent.mkdir(parents=True, exist_ok=True)  # KillMode: the furb that a window began, and all its work, outlive the door
+  UNIT.write_text(f'[Unit]\nDescription=furb for your other devices\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sh -c "{way}"\nRestart=on-failure\nRestartSec=3\nKillMode=process\n[Install]\nWantedBy=default.target\n')
+  if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", UNIT.name], ["restart", UNIT.name])):
+    UNIT.unlink()
+    subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
+    return f"until furb runs here again. In a container let its start run `{KEPT / 'begin'}`"
+  boots("loginctl", "enable-linger")
+  who = pathlib.Path.home().owner()
+  return "" if pathlib.Path("/var/lib/systemd/linger", who).exists() else f"until you sign in on it. `sudo loginctl enable-linger {who}` changes that"
 
 def ends(id): (KEPT / "devices" / pathlib.Path(id).name).unlink(missing_ok=True)
 
@@ -114,6 +135,7 @@ def stands():
     called, why = called or bool(bell), bell.get("why")
     devices.append({"id": one.name, **kept(f"devices/{one.name}"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
   lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
+  if why := kept("stays"): lacks += ["", f"**After a restart** of this computer no device gets in {why}"]
   return {"on": True, **way, **({"code": code} if way.get("url") else {"code": {}, **needs()}), "devices": devices, "lacks": lacks}
 
 # His machines: each has a file with its address and its secret, and beside it the program by which `furb --at NAME` goes there.

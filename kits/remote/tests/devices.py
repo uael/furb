@@ -38,6 +38,24 @@ else:
     subprocess.run(held["ProgramArguments"], env=held["EnvironmentVariables"])
     time.sleep(0.2)
 """
+SYSTEMCTL = """#!/usr/bin/env python3
+import os, pathlib, shlex, signal, subprocess, sys, time
+job = pathlib.Path(__file__).with_name("job")
+if sys.argv[2] != "restart": sys.exit()
+for one in job.read_text().split() if job.exists() else ():  # the loop first, so it begins no other door meanwhile
+  try: os.kill(int(one), signal.SIGKILL)
+  except ProcessLookupError: pass
+unit = dict(row.split("=", 1) for row in (pathlib.Path.home() / ".config/systemd/user" / sys.argv[3]).read_text().split("\\n") if "=" in row)
+words = [one.replace("%%", "%").replace("$$", "$") for one in shlex.split(unit["ExecStart"])]
+if os.fork(): sys.exit()
+os.setsid()
+for n in range(3): os.dup2(os.open("/dev/null", os.O_RDWR), n)
+while True:
+  door = subprocess.Popen(words, env={"HOME": os.environ["HOME"], "PATH": f"{job.parent}:/usr/bin:/bin"})
+  job.write_text(f"{os.getpid()} {door.pid}")
+  if not door.wait() or unit.get("Restart") != "on-failure": break
+  time.sleep(0.2)
+"""
 
 class Desk(World):
   def __init__(self, browser, phone, *plants):
@@ -46,8 +64,8 @@ class Desk(World):
     self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "remote"), ignore=shutil.ignore_patterns("tests", "__pycache__")) if plants else KIT
     for name, old, new in plants: (self.kit / name).write_text((self.kit / name).read_text().replace(old, new))
     super().__init__(kits=[self.kit] if plants else [])
-    for name, text in ("launchctl", LAUNCHCTL), ("tailscale", TAILSCALE): (self.at / name).write_text(text); (self.at / name).chmod(0o755)
-    (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds both before those of the person
+    for name, text in ("launchctl", LAUNCHCTL), ("systemctl", SYSTEMCTL), ("loginctl", "#!/bin/sh\n"), ("tailscale", TAILSCALE): (self.at / name).write_text(text); (self.at / name).chmod(0o755)
+    (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds them before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
     toml, own = self.home / "furb.toml", "[kits.remote]\n"
     toml.write_text(toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes the port of the person
@@ -107,7 +125,7 @@ class Desk(World):
   def end(self):
     for page in [page for one in self.context.browser.contexts for page in one.pages]:
       with contextlib.suppress(Exception): page.goto("about:blank")  # never closed: on a Mac Chrome ended by SIGSEGV as it closed a window
-    subprocess.run(["pkill", "-f", f"{self.at}/launchctl"])  # first, since it begins the door again
+    subprocess.run(["pkill", "-f", f"{self.at}/(launch|system)ctl"])  # first, since it begins the door again
     super().end()
     if self.kit != KIT: shutil.rmtree(self.kit.parent)
 
@@ -139,7 +157,7 @@ def follows(w):
   w.falls()
   w.kill("window")
   shutil.rmtree(w.at / "two"); link.unlink()
-  if MAC: w.dies()  # so nothing of his furb is left to end the job
+  w.dies()  # so nothing of his furb is left to end the job
   w.ends_()
 
 @law('"code").unlink', '"no").unlink', "door.py")
@@ -350,6 +368,7 @@ def closed(w):
   with contextlib.suppress(OSError): socket.create_connection((house, w.port), 3).close(); raise SystemExit(f"somebody listens at {house}")
 
 @law('"ProcessType": "Interactive", ', "", "look.py", MAC)
+@law("[ -e {on} ] && [ -e {door} ] && ", "", "look.py", not MAC)
 @law('b"bootout" not in', 'b"" not in', "door.py", MAC)
 def gone(w):
   """No Mac holds the way in back, also one that an older furb began. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
@@ -361,7 +380,7 @@ def gone(w):
     w.until(lambda: job() not in ("", was), 20, "the way in of an older furb stays held back")
   w.kill("window")  # one that stands, here or for a phone, begins furb again
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
-  if MAC: w.dies()  # so nothing of his furb is left to end the job
+  w.dies()  # so nothing of his furb is left to end the job
   with contextlib.suppress(Red): w.ends_(str(w.at))
   time.sleep(2)
   assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
@@ -369,7 +388,7 @@ def gone(w):
 @law("read _; kill 0", "wait", "door.py")
 def dies(w):
   """What kills the door ends what Tailscale shows of it, though nothing begins it again"""
-  subprocess.run(["pkill", "-f", f"{w.at}/launchctl"])
+  subprocess.run(["pkill", "-f", f"{w.at}/(launch|system)ctl"])
   w.dies()
   w.ends_()
 
@@ -539,6 +558,7 @@ def app(w):
   until(lambda _: parts.get("head", {}).get("id"))
   assert parts["head"]["id"] == was, parts["head"]
 
+@law("Restart=on-failure\\n", "", "look.py", not MAC)
 @law("notices.calling.acquire()", "0", "door.py")
 @law("min(2 *", "min(30 *", "notices.py")
 @law(' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "", "notices.py")
@@ -578,7 +598,7 @@ def calls(w):
   comes(("door", False), 45)  # and not after the minute of one who looks
   assert notes()[-1]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
   w.step(f"holds grep -rq --exclude='*.new' door {w.home}/remote/notices")  # a door that dies before calls twice
-  if MAC: w.dies()  # launchd alone begins it again
+  w.dies()  # launchd or systemd alone begins it again
   w.kill("daemon")
   asks("wall")
   comes(("wall", False), 40)
@@ -658,7 +678,7 @@ door.text, door.site.name = lambda: 1, "["
 class Server(door.Server): address_family = socket.AF_INET6
 Server(("::1", door.PORT), door.Site).serve_forever()
 """
-@law('vars(me).get("lent")', "0", "window.py")
+@law('"secret": secret}), 0o600', '"secret": secret}), 0o644', "look.py")
 @law('"secret": secret}), 0o600', '"secret": secret}), 0o644', "look.py")
 @law('''if not (device := self.device()): return self.says(401)
     os.utime(KEPT / "devices" / device)
