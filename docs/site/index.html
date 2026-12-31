@@ -72,7 +72,7 @@
 
 <section id="cost">
 <h2>It costs less for the same work</h2>
-<p>Ten feature requests from <a href="https://github.com/datacurve-ai/deep-swe">DeepSWE</a>, each played once by each agent on the same model. furb cost 32 to 43% less than Claude Code and Codex, and 11 to 12% less than Pi. Pi solved one more task than furb with Sonnet, and one more with Opus. Ten tasks are too few to say which agent solves more. <a href="https://github.com/uael/furb-bench#measured">How it was measured</a></p>
+<p>Ten feature requests from <a href="https://github.com/datacurve-ai/deep-swe">DeepSWE</a>, each played once by each agent on the same model. furb cost 28 to 34% less than Claude Code, 43% less than Codex and 8 to 10% less than Pi. Claude Code ran on a subscription. With an API key its cache would have been cheaper, and furb would have cost 13 to 19% less. Pi solved one more task than furb with Sonnet, and one more with Opus. Ten tasks are too few to say which agent solves more. <a href="https://github.com/uael/furb-bench#measured">How it was measured</a></p>
 <div id="chart" hidden>
 <div class="picks"><fieldset aria-label="Model"><label><input type="radio" name="model" value="sonnet" checked>Sonnet</label><label><input type="radio" name="model" value="opus">Opus</label><label><input type="radio" name="model" value="astra">Astra</label></fieldset><fieldset aria-label="Measure"><label><input type="radio" name="measure" value="usd" checked>Cost</label><label><input type="radio" name="measure" value="calls">Replies</label><label><input type="radio" name="measure" value="output">Tokens written</label></fieldset></div>
 <div class="who"></div>
@@ -86,19 +86,19 @@
 <table class="cost">
 <thead><tr><th></th><th>cost per task</th><th>solved</th><th>replies</th></tr></thead>
 <tr class="of"><th colspan="4">Claude Sonnet 5.6</th></tr>
-<tr class=furb><th>furb</th><td>$0.48</td><td>8 of 10</td><td>11</td></tr>
+<tr class=furb><th>furb</th><td>$0.49</td><td>8 of 10</td><td>11</td></tr>
 <tr><th>Claude Code</th><td>$0.74</td><td>8 of 10</td><td>11</td></tr>
 <tr><th>Pi</th><td>$0.54</td><td>9 of 10</td><td>9</td></tr>
 <tr class="of"><th colspan="4">Claude Opus 5.6</th></tr>
-<tr class=furb><th>furb</th><td>$1.16</td><td>7 of 10</td><td>8</td></tr>
+<tr class=furb><th>furb</th><td>$1.22</td><td>7 of 10</td><td>8</td></tr>
 <tr><th>Claude Code</th><td>$1.70</td><td>7 of 10</td><td>10</td></tr>
 <tr><th>Pi</th><td>$1.31</td><td>8 of 10</td><td>8</td></tr>
 <tr class="of"><th colspan="4">GPT-6.3 Astra</th></tr>
-<tr class=furb><th>furb</th><td>$0.88</td><td>8 of 10</td><td>27</td></tr>
+<tr class=furb><th>furb</th><td>$0.89</td><td>8 of 10</td><td>27</td></tr>
 <tr><th>Codex</th><td>$1.55</td><td>8 of 10</td><td>43</td></tr>
 </table>
 </details>
-<p>In longer sessions Sonnet built 9 to 11 features of a real project one after the other. There furb cost 38% less per feature than Pi. Three quarters of the money it saved came from shortening its history earlier: with Pi set to the same limit, furb cost 21% less per feature and 13% less for whole sessions. Both solved about as many. <a href="https://github.com/uael/furb-bench#long-work-in-one-session">The long sessions</a></p>
+<p>In longer sessions Sonnet built 9 to 11 features of a real project one after the other. There furb cost 38% less per feature than Pi. Most of that comes from shortening its history earlier: with Pi set to the same limit, furb cost 20% less per feature and 12% less for whole sessions. Both solved about as many. <a href="https://github.com/uael/furb-bench#long-work-in-one-session">The long sessions</a></p>
 </section>
 
 <section>
