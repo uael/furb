@@ -6,29 +6,32 @@ import _furb, furb
 from kernel import literal, names, python, share, source
 
 MARK = sys._getframe().f_code.co_filename
-PLACES = "__builtins__", "names", "verbs", "transcript", "history", "running", "kits", "texts", "hooks", "asks", "news", "held", "calls"  # the last four cross
+PLACES = "__builtins__ names verbs transcript history running kits texts hooks asks news held calls".split()  # the last four cross
 
 def place(at, name="__name__"): return kit if name in (kit := furb.kits.get(at, ())) else vars(importlib.import_module(at))
 
 def found(at, path):
   first, *rest = path.split(".")
-  return functools.reduce(getattr, rest, place(at, first)[first])
+  try: return functools.reduce(getattr, rest, place(at, first)[first])
+  except (KeyError, AttributeError, ImportError): return lost(path)  # a newer furb or kit has it no more
 
 def stands(x, name=""):
   """The place of a def or a class that is no one of the agent."""
   at = getattr(x, "__module__", None) or "builtins", name or getattr(x, "__qualname__", "")
   try: return at if at[0] != "__main__" and found(*at) is x else None
+  except RecursionError: raise  # or a def of furb goes along as one of the agent, and deeper still
   except Exception: return None
 
-def coded(data, file, first, text):
-  """A code, with its text where a traceback looks for it."""
+def coded(data, file, first, text):  # with its text for a traceback
   if text:
     rows, new, at = linecache.getlines(file), text.splitlines(True), first - 1
     rows += ["pass\n"] * (at - len(rows))  # an empty line ends no def
     source(file, "".join(rows[:at] + new + rows[at + len(new):]))
   return marshal.loads(data)
 
-def function(code, space, name, cells): return types.FunctionType(code, place(space) if type(space) is str else space, name, None, cells)
+def function(code, space, name, cells):
+  try: return types.FunctionType(code, place(space) if type(space) is str else space, name, None, cells)
+  except ImportError: return gone(space)  # a kit or a skill that is off
 
 def cached(f, most, typed): return functools.lru_cache(most, typed)(f)
 
@@ -50,13 +53,19 @@ def again(id, by, at, made, show, *end):
   return ends(a, *end) if end else a
 
 def klass(meta, name, bases, space):
-  held = [(b, vars(b)["__init_subclass__"]) for b in {b: 0 for base in bases for b in base.__mro__} if "__init_subclass__" in vars(b) and not stands(b)]
+  held = [(b, f) for b in {b: 0 for base in bases for b in base.__mro__} if (f := vars(b).get("__init_subclass__")) and not stands(b)]
   for b, _ in held: type.__delattr__(b, "__init_subclass__")
   try: one = type.__new__(meta, name, bases, space)
   finally:
     for b, f in held: type.__setattr__(b, "__init_subclass__", f)
   if isinstance(one, abc.ABCMeta): abc._abc_init(one)
   return one
+
+LOST = []  # the kind of each, as it is made
+
+def lost(kind): return LOST.append(kind) or type(f"lost {kind}", (), {"__init__": lambda *_: None})  # also the class of what stays
+
+def gone(kind): return lost(kind)()
 
 def fills(one, state):
   for k, v in state.items():
@@ -81,11 +90,6 @@ def grows(one, state):
   if own: vars(one).update(own)
   for k, v in (slots or {}).items(): object.__setattr__(one, k, v)
 
-class Place:
-  """One of PLACES, for the new memory to have its own. It goes through the stream: an unpickler forgets a memo given to it."""
-  def __init__(self, name): self.name = name
-  def __reduce__(self): return found, ("furb", self.name)
-
 def of_module(x): return (importlib.import_module, (n,)) if sys.modules.get(n := x.__name__) is x else (types.ModuleType, (n,), vars(x))
 
 def of_def(x):
@@ -103,18 +107,18 @@ def of_code(x):
   except Exception: text = ""
   return coded, (marshal.dumps(x), file, first, text)
 
-DICTS = {}  # that of each class of an agent, since a cell can hold it
+DICTS = {}  # of each class of an agent: a cell can hold one
 
-class Within:
-  def __init__(self, x): self.x = x
-  def __reduce__(self): return within, (self.x,)
+class By:  # one of PLACES goes through the stream too: an unpickler forgets a memo given to it
+  def __init__(self, *how): self.how = how
+  def __reduce__(self): return self.how
 
 def within(x): return gc.get_referents(vars(x))[0]
 
 def of_cell(x):
   try: one = x.cell_contents
   except ValueError: return types.CellType, ()
-  return types.CellType, (), {"cell_contents": Within(DICTS[id(one)]) if id(one) in DICTS else one}, None, None, fills
+  return types.CellType, (), {"cell_contents": By(within, (DICTS[id(one)],)) if id(one) in DICTS else one}, None, None, fills
 
 def of_class(x):
   if at := stands(x): return found, at
@@ -143,16 +147,12 @@ HOW = {  # a coroutine and a generator once they ended
 class Pickler(pickle.Pickler):
   def __init__(self, to):
     super().__init__(to, 5)
-    self.name, self.lost, self.known, all = "", {}, {"__main__": {}}, [object]
+    self.known, all = {"__main__": {}, "furb": {id(furb.me): "me"}}, [object]
     for one in all: all += type.__subclasses__(one)
     DICTS.update({id(within(one)): one for one in all if not stands(one)})
-    all = {id(one := Place(k)): (one, vars(furb)[k]) for k in {id(vars(furb)[k]): k for k in PLACES if k in vars(furb)}.values()}  # one that stands there twice would shift the numbers of all behind it
+    all = {id(one := By(found, ("furb", k))): (one, vars(furb)[k]) for k in {id(vars(furb)[k]): k for k in PLACES if k in vars(furb)}.values()}  # one twice would shift all numbers behind it
     self.dump([one for one, _ in all.values()])
     self.memo = {id(one): (n, one) for k, (n, was) in self.memo.copy().items() for one in [all.get(k, (0, was))[1]]}
-
-  def gone(self, x):
-    self.lost[self.name] = type(x).__name__
-    return str, ()
 
   def named(self, x):
     """Its name in the module of its class: a mark is told by what it is."""
@@ -166,12 +166,12 @@ class Pickler(pickle.Pickler):
     if x is found: return NotImplemented  # pickle finds it by its name
     try: return of_class(x) if isinstance(x, type) else HOW.get(type(x), self.other)(x)
     except RecursionError: raise
-    except Exception: return self.gone(x)
+    except Exception: return gone, (type(x).__name__,)
 
   def other(self, x):
     kind = type(x)
     if asyncio.isfuture(x):
-      if not isinstance(x, furb.Call) and not x.done(): return self.gone(x)
+      if not isinstance(x, furb.Call) and not x.done(): return gone, (kind.__name__,)
       fault = x.done() and (asyncio.CancelledError() if x.cancelled() else x.exception())
       end = (None if fault else x.result(), fault) if x.done() else ()
       return (again, (x.id, x.program, getattr(x, "at", 0), *((None, None) if end else (x.made, x.show)), *end)) if isinstance(x, furb.Call) else (ended, end)
@@ -207,38 +207,42 @@ def tells(k, v):
 sets_up = getattr(furb, "sets_up", lambda t: t[0] == "first")  # an older memory has none
 
 def pack():
-  """All names as one graph: its head, and the part of each, all empty when one cannot cross."""
+  """All names as one graph: its head, and the part of each."""
   _furb.library(" ")  # no program is at fault here
   own = {k: v for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())] if k[:2] != "__" and k != "_" and not (isinstance(v, furb.Call) and v.done() and k == v.id)}
-  p = Pickler(f := io.BytesIO())
-  p.dump((importlib.util.MAGIC_NUMBER, [type(all := vars(furb)[k])(all) for k in PLACES[-4:]]))
-  ends = [0, f.tell()]
-  for p.name, v in own.items():
-    try: p.dump(v)
-    except Exception as why: p.lost[p.name] = repr(why)
-    ends.append(f.tell())
-  if p.lost: furb.tell("furb", f"You go on in the memory of before, since a new one cannot take these: {p.lost}. `del` them first")
-  told = [k for k, v in own.items() if k[:3] != "me." and not (furb.me.sent or isinstance(v, furb.Call))]  # a past not cut holds them
+  while True:  # without who fails, also as it loads, which would hold back all
+    p = Pickler(f := io.BytesIO())
+    p.dump((importlib.util.MAGIC_NUMBER, [type(all := vars(furb)[k])(all) for k in PLACES[-4:]]))
+    ends = [0, f.tell()]
+    try:
+      for k, v in own.items(): ends.append(p.dump(v) or f.tell())
+      all = pickle.Unpickler(io.BytesIO(f.getvalue()))
+      for k in "", "", *own: all.load()
+      break
+    except Exception as why:
+      if not k: raise
+      own[k] = By(gone, (repr(why),))
+  told = [k for k, v in own.items() if k[:3] != "me." and not (furb.me.sent or isinstance(v, (furb.Call, By)))]  # a past not cut holds them
   read = {getattr(n, "id", getattr(n, "name", 0)) for n in ast.walk(ast.parse("\n".join([python(source(id)) for id in linecache.cache if id[:5] == "reply"][-20:])))}  # dump() raises at a long sum
   lines = [tells(k, own[k]) for k in told if k in read]
   if n := len(told) - len(lines): lines[:0] = [f"# {n} more names are in globals()"]
-  head, *parts = ("" if p.lost else base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
+  head, *parts = (base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
   return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or not sets_up(t)])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK  # kits read it
 
 def unpack(state, rows):
   share()
   furb.transcript[:] = rows["me.history"][1]
   _, *own = rows
-  if state:
-    all = pickle.Unpickler(io.BytesIO(b"".join(map(base64.b64decode, [state, *(rows[k][1] for k in own)]))))
-    all.load()
-    magic, crossed = all.load()
-    assert magic == importlib.util.MAGIC_NUMBER, "its defs are of another Python"
-    for k, v in zip(PLACES[-4:], crossed): vars(furb)[k].update(v)
-    for k in own: (vars(furb.me) if k[:3] == "me." else names)[k.removeprefix("me.")] = all.load()
-  else:  # the jobs of each kit still run, so none begins them again
-    furb.me.cut = furb.loop.row
-    furb.loop.call_soon(furb.hooks.update, {"begin": furb.hooks.pop("begin", [])})
+  all = pickle.Unpickler(io.BytesIO(b"".join(map(base64.b64decode, [state, *(rows[k][1] for k in own)]))))
+  _, (magic, crossed) = all.load(), all.load()
+  assert magic == importlib.util.MAGIC_NUMBER, "its defs are of another Python"
+  for k, v in zip(PLACES[-4:], crossed): vars(furb)[k].update(v)
+  less = {"calls": one for one in LOST}
+  for k in own:
+    LOST.clear()
+    (vars(furb.me) if k[:3] == "me." else names)[k.removeprefix("me.")] = all.load()
+    if LOST: less[k] = LOST[0]
+  if less: furb.tell("furb", f"Your memory is new. What it can't take is lost wherever it stood: {less}", "reply" * ("Task" in str(less)))
   return rows["me.history"][0]
 
 vars(furb).update(pack=pack, unpack=unpack)

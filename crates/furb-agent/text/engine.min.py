@@ -80,7 +80,7 @@ def sets_up(t):return re.fullmatch('(program )?first(-(text|first|here|mine|now)
 async def begin():
 	'Your first programs: the rest of this file, then the steps of its set_up(), each run as a reply.';program.set('first');running['first'],n,steps,step=asyncio.current_task(),len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);me.anew=me.reply=0;recall()
 	while step:a=Call(f"first-{step[0]}".lower());a.set_result(None);a.rest=step[1]+'\n';written(a,'');await loop.create_task(run(a,space=globals()));step=await anext(steps,None)
-	del running['first'];new=[*filter(sets_up,transcript[n:])];transcript[n:]=[t for t in transcript[n:]if not sets_up(t)]
+	new=[*filter(sets_up,transcript[n:])];transcript[n:]=[t for t in transcript[n:]if not sets_up(t)]
 	for t in transcript:
 		if sets_up(t)and t not in new:t[0]='gone'
 	transcript[me.sent:me.sent]=rows=[t for t in new if t not in transcript]
@@ -117,7 +117,7 @@ def load(name,code='',**given):
 	share()
 def receive(kind,*words):
 	match[kind,*words]:
-		case'begin',*state:transcript.clear();crossed[:]=unpack(*state);loop.create_task(begin())
+		case'begin',*state:transcript.clear();crossed[:]=unpack(*state);loop.create_task(begin()).add_done_callback(lambda _:running.pop('first'))
 		case'say',who,text,*wants:
 			held.discard(who[0])
 			if wants:asks[who]=wants[0]

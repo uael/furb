@@ -45,14 +45,13 @@ class World:
     self.born()
   def crosses(self): self.step("set", f"define('crosses 1', {TEXTS[2]!r}, vars(sys.modules.setdefault('crosses', types.ModuleType('crosses'))))")
   def born(self, *state):
-    if state and not state[0]: return self.step("begin", *state[:2])  # a name that cannot cross keeps all of them where they are
     self.image = [self.loads(name, code) for name, code in KITS.items()]
     self.heap = heap(self.image)
     self.log.append(None)
     self.step("set", "me.name, me.model, me.cwd = 'main', '', '.'")
     if state: self.crosses()
     self.step("begin", *state[:2])
-  less = frozenset()  # the kits of which an agent reads one entry
+  less, loses = frozenset(), False  # the kits of which an agent reads one entry
   def loads(self, name, code): return f"load({name!r}, {code!r}, settings={ {'shown': name not in self.less}!r})"
   def load(self, name, code="", **settings): self.step("set", self.loads(name, code, **settings))
   def step(self, *event):
@@ -71,6 +70,7 @@ class World:
       if kind not in ("say", "answer", "stop", "pause", "resume", "told", "commands", "begin"): self.open[id] = [kind, *words]
       if kind == "say": self.said.append(words[2])
       if kind == "told": self.told.append(words)
+      assert self.loses or "is lost wherever" not in str(words), words
       if kind == "reply":
         same, rows = words[1:]
         assert same == len(self.sent) or not same and (rows[:len(self.sent)] != self.sent or "program past" in [name for name, _ in rows[len(self.sent):]] or rows == self.sent), "the past grows only at its end, and after a cut once anew"
@@ -423,7 +423,7 @@ def _():
   assert w.log.count(None) == 2 and "it broke 42" in w.past() and "went on" not in w.past() and "raw" not in w.past() and "kept" not in w.past("first") and "not cross" not in w.past("first")
 also("What a kit waited for before a cut is told to nobody", "a.program, a.at, a.heard = by, at, not by", "a.program, a.at = by, at")
 
-@law("What an agent made is the same behind each cut, and no line of it ran again", '"__init_subclass__" in vars(b) and', "0 and")
+@law("What an agent made is the same behind each cut, and no line of it ran again", '(f := vars(b).get("__init_subclass__"))', "(f := 0)")
 def _():
   w, _ = start("""import dataclasses, enum, functools, typing, weakref
 class Plug:
@@ -464,16 +464,36 @@ now = up()
 also("The text of a newer furb stands as it is behind what an agent kept of the older one", '"" if file[:5] in ("furb", "first") or file in furb.kits else ', "")
 also("Two that share a thing share it behind a cut", "if id(one) in DICTS", "if 0")
 
-@law("One that cannot cross keeps all where they are and is named, and once it is gone the next cut brings a new memory", '"" if p.lost else ', "")
+@law("What cannot cross goes and is named, all else comes along, and each fault says what it was", "return gone, (type(x).__name__,)", "return str, ()")
 def _():
-  w, _ = start("kept, gen, heard = [1], (n for n in range(9)), []\nfirst = next(gen)\nvars(sys.modules['furb'])['hooks']['begin'].append(lambda *_: heard.append('a second job'))\n")
-  was = w.heap
+  w, _ = start("""import threading
+async def waits(): await asyncio.sleep(9)
+class Node:
+  def __init__(self, name): self.name, self.links = name, set()
+  def __hash__(self): return hash(self.name)
+kept, box, left, job, a, b, look = [1], {'n': 7, 'q': threading.Lock()}, filter(None, (n for n in [1])), asyncio.create_task(waits()), Node('a'), Node('b'), grep
+a.links.add(b); b.links.add(a)
+""")
+  w.loses, was = True, w.heap
   w.step("run", "forget()")
   w.done()
-  assert w.heap is was and "cannot take these: {'gen': 'generator'}" in w.past("furb") and "kept = [1]" in w.past("first") and w.heap.furb.me.cut
-  w.step("run", "print('it goes on at', next(gen), heard, len(vars(sys.modules['furb'])['hooks']['begin']) > 0)\ndel gen\nforget()")
-  assert w.heap is not was and "it goes on at 1 [] True" in str(w.told), w.told
+  assert w.heap is not was and w.replies() and all(one in w.past("furb") for one in ("'box': 'lock'", "'job': 'Task'", "'left': ", "'a': ")), w.past("furb")
+  w.reply("pass\n")
+  for code, said in ("print('has', kept, box['n'], look('a')(['a']))", "has [1] 7 {1}"), ("box['q'].acquire()", "'lost lock' object has no attribute"):
+    w.step("run", code)
+    assert said in w.told[-1][1], w.told[-1]
+  w.step("run", "late = threading.Lock()\nforget()")
   w.done()
+  assert "stood: {'late': 'lock'}" in w.past("furb") and not w.replies(), w.past("furb")
+also("Work that still ran at a cut wakes its agent", '"reply" * ("Task" in str(less))', '""')
+also("One that fails as it comes back goes too, before the new memory hears of it", 'for k in "", "", *own:', "for k in ():")
+
+@law("A start that raises holds nobody, and people and the agent read why", '(lambda _: running.pop("first"))', '(lambda t: t.exception() or running.pop("first"))')
+def _():
+  KITS["odd"] = "async def FIRST(): yield 5"
+  try: w, _ = start("say('Hello')\n", who="@ada")
+  finally: del KITS["odd"]
+  assert "TypeError" in w.read and "TypeError" in str(w.told) and w.said == ["Hello"]
 
 @law("A text stands as Python with nothing changed", "|[{q}]\\Z|", "|")
 def _():
@@ -515,7 +535,7 @@ def _():
   assert w.log.count(None) == 2 and not w.replies()
   w.say("Go on")
   assert w.replies()
-also("What a person holds or stopped stays so over a cut of the past", '"news", "held", ', '"news", ')
+also("What a person holds or stopped stays so over a cut of the past", 'news held calls"', 'news calls"')
 
 @law("Replies with nothing new, as in prose that is no program, end in a question", "me.idle < 4", "1")
 def _():

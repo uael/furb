@@ -113,7 +113,7 @@ At a cut an agent gets a new memory, with the engine of now, and every name come
 | Question | Taken | The strongest other |
 |---|---|---|
 | What brings them | A text of its own, which the host runs in both memories at that moment: 92. One that is repaired reaches each session, whatever its engine | A part of the kernel: 70. That is as old as its session, so the fault of one release stays in all that began with it |
-| One name cannot come along, such as a generator half way | None does. The past is cut in the memory that stands, where no kit hears a `begin`, since its jobs run on there. The agent reads which it was, and the first cut after its `del` brings the newest furb: 88 | It goes, and its agent is told: 60. So each cut took all classes, closures and enums, and hardly an agent noticed |
+| Something cannot come along, as a generator half way | It alone is lost: a `lost generator` stands there, and the agent reads which names held one. A `Task` that ran was work, so it wakes its agent: 86 | All stay in the memory of before until its `del`: 45. An older engine raised under the kits of now, and its session answered nobody. A cut that waits for each `Task`: 60, but one never ends |
 | How a def crosses | As its compiled code, with the lines of its text beside it: 90. A default keeps its value, and two that share a variable still do | Its text runs again: 60. It has no closure, each decorator acts twice, and to seek it took half of the time |
 | Another Python | Refused by its magic number, so the session stays in its memory with the interpreter that made it: 85 | From the lines beside each code: 70 once one comes, and nothing to do before |
 

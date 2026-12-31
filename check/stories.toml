@@ -1888,18 +1888,18 @@ $SCRIPT
 see heard: Again
 see It is new here
 once """skills: texts'''
-whole-names = '''core 7 | All that an agent made is the same behind a cut of its past, with a newer furb, without a kit of a part and behind a kill. One name that cannot come along keeps all where they are, and the agent reads which
+whole-names = '''core 7 | All that an agent made is the same behind a cut of its past, with a newer furb, without a kit of a part and behind a kill. What cannot come along holds nothing back: it goes, and the agent reads which
 file made.py import dataclasses, enum\ndef half(n): return n / 2\nclass Shape:\n  made = []\n  def __init_subclass__(cls, /, sides=0): Shape.made.append(sides)\nclass Square(Shape, sides=4):\n  __slots__ = "it",\n@dataclasses.dataclass\nclass Point: x: int = 1\nclass Red(enum.Flag): A = 1; B = 2\ndef counts(n=0):\n  def up(): nonlocal n; n += 1; return n\n  return up, lambda: n\n(up, saw), one, point, red, piece, parts = counts(), Square(), Point(7), Red.A | Red.B, part(4), part\none.it = same = [one]; up()
 file look.py print(Shape.made, one.it is same, same[0] is one, point, point == Point(7), red, red is Red(3), saw(), up.__closure__[0] is saw.__closure__[0], inspect.getsource(counts)[-22:], inspect.signature(counts), piece.n, parts(5).n, inspect.getsource(half))
-file go.sh look() { furb run one "$(cat look.py)" > $1; cmp was $1 && echo "the same $1"; }\nat=$FURB_HOME/kits/held; mkdir -p $at; echo 'default = true' > $at/kit.toml; echo '"""held: it."""\nclass Part:\n  def __init__(self, n): self.n = n\ndef part(n): return Part(n)' > $at/agent.py\nfurb begin one; furb ask one Hello; furb run one "$(cat made.py)"; look was; cat was\nprintf '\ndef newest(): return "the newest furb"\n' >> $FURB_ROOT/crates/furb-agent/text/engine.min.py\nfurb run one 'gen = (n for n in range(9)); next(gen); forget([], "short")'; sleep 2; look held; rm -r $at; sleep 3\nfurb run one 'print("goes on at", next(gen)); del gen; forget([], "short")'; sleep 2; look cut\nfurb run one 'print(vars(sys.modules["furb"])["newest"]())'\nkill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; look kill; furb log one | grep -E "cannot take|Traceback"\n
+file go.sh look() { furb run one "$(cat look.py)" > $1; cmp was $1 && echo "the same $1"; }\nat=$FURB_HOME/kits/held; mkdir -p $at; echo 'default = true' > $at/kit.toml; echo '"""held: it."""\nclass Part:\n  def __init__(self, n): self.n = n\ndef part(n): return Part(n)' > $at/agent.py\nfurb begin one; furb ask one Hello; furb run one "$(cat made.py)"; look was; cat was\nprintf '\ndef newest(): return "the newest furb"\n' >> $FURB_ROOT/crates/furb-agent/text/engine.min.py\nfurb run one 'gen = (n for n in range(9)); next(gen); forget([], "short")'; sleep 2; look held; rm -r $at; sleep 3\nfurb run one 'print(gen); forget([], "short")'; sleep 2; look cut\nfurb run one 'print(vars(sys.modules["furb"])["newest"]())'\nkill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; look kill; furb log one | grep -E "is lost|Traceback"\n
 $ $ALONE; $COPY; $WITHIN 200 sh go.sh > ../said 2>&1; cat ../said
 see [4] True True Point(x=7) True Red.A|B True 1 True
 see the same held
-see goes on at 1
+see lost generator object
 see the same cut
 see the newest furb
 see the same kill
-see cannot take these: {'gen': 'generator'}
+see is lost wherever it stood: {'gen': 'generator'}
 gone Traceback'''
 newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, or nobody can read a text of furb for a moment, the session goes on by the one before with all that it had, and says so, also when a kit fails in the same birth
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' $MUTE &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n

@@ -223,7 +223,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
         }
         body = Body { room: usize::MAX, ..opened(on, body.log)? };
         if runs.is_none() && (stand.closes() || crosses) {
-          ahead(&mut queue, stays_there(came, stays, crosses, &why));
+          ahead(&mut queue, stays_there(came, crosses, &why));
         } else {
           blame(came, runs.map(String::as_str), &why, &mut queue, gives, &mut stand);
         }
@@ -380,13 +380,8 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
         let mark = format!("crosses {}", digest(text.as_bytes()));
         let crosses = Came::set(format!("define({}, {}, vars(sys.modules.setdefault('crosses', types.ModuleType('crosses'))))", json!(mark), json!(text)));
         let begin = Came::new(call.said.clone().into());
-        next.extend(match call.text(1) {
-          // Whatever its engine is, it says so again once it has the text of now.
-          _ if call.text(3) != mark => vec![crosses],
-          // One name cannot cross: all stay where they are, and only its past is cut.
-          "" => vec![begin],
-          _ => beginning((site, info, step.event.at), &body.log, stand, vec![crosses, begin])?,
-        });
+        // Whatever its engine is, it says so again once it has the text of now.
+        next.extend(if call.text(3) == mark { beginning((site, info, step.event.at), &body.log, stand, vec![crosses, begin])? } else { vec![crosses] });
       }
       _ => {}
     }
@@ -459,9 +454,10 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
 }
 
 /// What an agent hears who could not begin anew, as when that takes longer than a step may. He stays, and what else came now comes again.
-fn stays_there(came: Came, stays: bool, crosses: bool, why: &str) -> Vec<Came> {
+/// No `begin` reaches him there: his engine can be an older one, and the kits are of now.
+fn stays_there(came: Came, crosses: bool, why: &str) -> Vec<Came> {
   let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
-  if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() }
+  [Came::set("me.cut, me.anew = loop.row, False"), why].into_iter().chain((!crosses).then_some(came)).collect()
 }
 
 /// Whose hook or job it is, as the kernel names it.

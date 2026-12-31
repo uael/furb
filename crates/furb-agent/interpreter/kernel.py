@@ -39,7 +39,7 @@ class Sure(set):
     names[k] = v
   def __delitem__(self, k): del names[k]
 
-def pack(): return None, None  # until the host brings crosses.py. No furb of before takes this for an agent with no names
+def pack(): return None, None  # until the host brings crosses.py
 def unpack(): return share() or []
 def literal(v):  # the check of a provider calls it with no furb, so it reads nothing of one
   """A value as Python writes it, a text of some lines in three quotes."""
@@ -159,14 +159,14 @@ def turn(self):
 
 seen = set()  # each program and each text that came
 def stuck():
-  """Whether the agent rests now, since four replies brought nothing new or no model answers. Then who gave the task hears it, and the people are asked."""
+  """Whether the agent rests: four replies brought nothing new, or no model answers. Who gave the task hears it, and people are asked."""
   me, (who, last), code = furb.me, furb.history[-1], source(furb.me.reply)
   for a in [*furb.calls.values()]: a.program == "reply" and a.cancel()  # the question of before
   new = {re.sub(r"  File .*\n(    .*\n)*|\d", "", one) for name, one in furb.transcript[me.sent:] if name != "turn" and name[:8] != "program "}  # a number that grows is nothing new, and no other text with the same fault
   fails = {"cut": 0.2, "sto": 0, "too": 2, "ref": 2}.get(last[:3], 4 * (who == me.reply and not code))  # most refusals pass at the next
   me.idle = me.idle * (new <= seen) + (fails or (code in seen or last[:3] == "Tra") + 0.25)  # a new try counts a quarter, a known one whole
   seen.update(new, [code])
-  if me.idle < 4: return False
+  if me.idle < 4: return
   me.idle, why = 0, f"No model answers: {last}" if fails else "My replies bring nothing new"
   furb.program.set("reply")  # which is who asks
   for id in [*furb.asks]: id[0] == "@" or id in furb.calls or furb.answer(furb.Refused(why), id)  # who asked can go another way
@@ -195,8 +195,8 @@ class Loop(asyncio.BaseEventLoop):
       t.get_context().run(kit.set, lambda: by if at == self.row else f"@{name}")
       at or linecache.cache.get(name, "any")[2] or t.cancel()  # it is off
     return t
-  def call_exception_handler(self, context):
-    row = [furb.program.get() or "fault", fault(context["exception"]) if "exception" in context else context["message"]]
+  def call_exception_handler(self, what):
+    row = [furb.program.get().split("first")[0] or "fault", fault(what["exception"]) if "exception" in what else what["message"]]
     "no end after" in row[1] or row in furb.history or furb.tell(*row)  # a late look of a hook, which asks again
   def drain(self):
     while True:

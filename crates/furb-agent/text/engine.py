@@ -171,7 +171,6 @@ async def begin():
     written(a, "")
     await loop.create_task(run(a, space=globals()))
     step = await anext(steps, None)
-  del running["first"]
   new = [*filter(sets_up, transcript[n:])]
   transcript[n:] = [t for t in transcript[n:] if not sets_up(t)]
   for t in transcript:
@@ -245,7 +244,7 @@ def receive(kind, *words):
     case ["begin", *state]:
       transcript.clear()
       crossed[:] = unpack(*state)  # what it cannot take ends the step
-      loop.create_task(begin())
+      loop.create_task(begin()).add_done_callback(lambda _: running.pop("first"))
     case ["say", who, text, *wants]:
       held.discard(who[0])  # a person spoke
       if wants: asks[who] = wants[0]
