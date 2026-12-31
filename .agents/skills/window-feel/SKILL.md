@@ -105,7 +105,7 @@ Motion tells that something works or that something changed for him, and one tha
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.
 - Text goes up, and only when something comes at the end. It comes down only over the empty rows of an end that got shorter, within 0.2 s and fast at first. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
-- A thing opens downward from the row that he pressed, and that row stays, for four seconds once he closed it. What is open and long closes from any of its rows, by a sign that stays in sight.
+- A thing opens downward from the row that he pressed, and that row stays. Closed at the end of the talk, it goes down with the page over the empty rows, since none may stand there. What is open and long closes from any of its rows, by a sign that stays in sight.
 - When no work runs, nothing moves and the window draws nothing. With the setting `motion` off each loader is its first frame, and the words and the seconds say the rest.
 - Before you add a motion, answer three questions. What does it tell? How often does he see it: a hundred times a day means none, once an hour means it may be seen. Does the screen still say it when it stands still?
 
