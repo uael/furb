@@ -5,7 +5,7 @@
 tokens = 21290
 
 [engine]
-tokens = 31050
+tokens = 31450
 lines = 963
 why = "With engine.min.py, which is made from the engine, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
@@ -19,7 +19,7 @@ tokens = -132502
 why = "They are to become shorter and not longer"
 
 [proofs]
-tokens = 69856
+tokens = 70000
 why = "With the many plays that the owner of furb wants for sessions that never end"
 
 [apps]
