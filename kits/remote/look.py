@@ -5,7 +5,6 @@ from way import Door, Shut
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
 AGENT, UNIT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist", KEPT / f"{LABEL}.service"
-LINK = pathlib.Path.home() / ".config/systemd/user" / UNIT.name
 def qr(said):
   """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 3, 4 or 5, level L, mask 0."""
   raw, at = said.encode(), collections.defaultdict(int)
@@ -41,6 +40,7 @@ def puts(name, value):
 def takes(at, makes):
   """A file or a link comes whole in the place of the older one, also from two windows at once or when the power goes."""
   new = at.with_name(f"{at.name}.{os.getpid()}")
+  new.unlink(missing_ok=True)  # one that a loss of power left
   makes(new)
   held = os.open(new, os.O_RDONLY); os.fsync(held); os.close(held)
   new.replace(at)
@@ -101,7 +101,7 @@ def points():
   return words
 def begins():
   points()
-  if sys.platform != "darwin": puts("unit", unit()); return puts("stays", stays())  # first, so the door that this begins does not begin another
+  if sys.platform != "darwin": takes(UNIT, lambda new: new.write_text(unit())); puts("unit", unit()); return puts("stays", stays())  # in this order: a loss of power between two begins it anew, and the door that this begins does not begin another
   boots("launchctl", "bootout", f"{HIS}/{LABEL}")
   for _ in range(20):  # the one before may still end
     if not (got := boots("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
@@ -115,13 +115,10 @@ def unit():
   # By its whole path systemd links it into the folder that it reads itself, %E. KillMode: the furb that a window began, and all its work, outlive the door. A SIGTERM counts as no failure by itself
   return f'[Unit]\nDescription=furb for your other devices\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sh -c "{way}"\nRestart=on-failure\nRestartForceExitStatus=SIGTERM SIGHUP SIGINT\nRestartSec=3\nKillMode=process\n[Install]\nWantedBy=default.target\n'
 def handed():
-  """Whether the door was begun by the unit of now. What systemd reads at a start counts beside the note, which stands before the older unit went."""
-  return kept("unit") == unit() and (not LINK.exists() or LINK.read_text() == unit())
+  """Whether the door was begun by the unit of now."""
+  return kept("unit") == unit()
 def stays():
   """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
-  takes(UNIT, lambda new: new.write_text(unit()))
-  if LINK.is_file():  # a furb of 31 December wrote it there itself, and systemd links no other beside it
-    takes(LINK, lambda new: new.symlink_to(UNIT))
   if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", "--force", str(UNIT)], ["restart", UNIT.name])):
     UNIT.unlink()
     subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
