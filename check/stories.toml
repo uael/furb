@@ -3039,7 +3039,7 @@ send Make them
 see They stand
 send /context
 see Everything
-press 2 more
+press ed ▸  6
 see 0.py
 key esc
 gone 0.py
@@ -5750,6 +5750,7 @@ see Can't reach GitHub
 see enter try again
 key esc
 $ mv ../python3.net ../python3
+press ed ▸  1
 menu ≡ a.py
 press See what changed in it
 key enter
