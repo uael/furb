@@ -24,7 +24,7 @@ def reaches(most=1 << 60, then=lambda: None):
 def under():
   at, tall, _ = heights()
   return place.skip + tall[-2 - at[place.key]] if place.key in at else 0
-def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: he missed no work that ended above them
+def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # its first words: he missed no work above them
 def ahead():
   """What he has not seen, if it begins 1 below what he sees or -1 above, its rows without the air on top, and how many nothing measured."""
   those, below_, (_, tall, unknown) = unseen(), under(), heights()
@@ -86,7 +86,7 @@ def _(*_):
   looked()
 
 @still
-def people_said(): return [(n, each) for n, each in enumerate(page()) if is_a("talk", each) and each.who[:1] == "@"]
+def people_said(): return [(n, each) for n, each in enumerate(page()) if is_a("talk", each) and is_name(each.who)]
 def asked_above():
   """What a person asked, once it stands above the screen and no other message of his is on it. All of the row is one press."""
   at_, tall, unknown = heights()

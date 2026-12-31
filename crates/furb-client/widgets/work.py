@@ -48,7 +48,7 @@ def failing(b):
   return b.exit and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and (own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_))
 
 def asks_me(b): return b.kind == "ask" and helper(b) in ("@people", me.who)
-def agent_of(b): return helper(b) if b.kind == "ask" and helper(b)[:1] != "@" and helper(b) != b.talk.name else ""  # the agent it asked
+def agent_of(b): return helper(b) if b.kind == "ask" and not is_name(helper(b)) and helper(b) != b.talk.name else ""  # the agent it asked
 def last_line(b): return next((r for r in reversed(plain(str(b.end and b.value or b.out)[-2000:]).split("\n")) if re.search(r"\w", r)), "")
 def gave(b, wide):
   """What came of a call, for the right end of its row: (text, look), or some of them."""
@@ -88,7 +88,7 @@ def over_words(those, marks_):
 CHANGED = 400  # rows of one change that show
 @functools.lru_cache(60)
 def drawn_change(old, new, ending):
-  """A change of a file: each line with its number, in the colors of the language, and what differs plain on a stronger ground."""
+  """Each line with its number, in the colors of the language, and what differs plain on a stronger ground."""
   rows = differs(old, new)
   colored = {sign: by_line(code(said, ending)) if len(said) < 100_000 else None for sign, said in (("-", old), ("+", new))}
   marks_, at = {}, 0
@@ -238,7 +238,7 @@ def commands_of(those):
   if len(loud) == 1: return loud[0] + (f" {n} times" if (n := sum(loud[0] in some for some in ways)) > 1 else "")
   return f"{many(len(those), 'command')}: " * (len(those) > 3) + ", ".join(loud[:3 if len(loud) == 3 else 2]) + f" and {len(loud) - 2} others" * (len(loud) > 3)
 def whom(names_):
-  return comma([(name_of(name), "keyword", f"goes {name}") if name[:1] != "@" else ("you", "dim")] for name in dict.fromkeys(names_))
+  return comma([(name_of(name), "keyword", f"goes {name}") if not is_name(name) else ("you", "dim")] for name in dict.fromkeys(names_))
 def comma(those): return [piece for n, some in enumerate(those) for piece in [(", ", "dim")] * bool(n) + some]
 def helper(b): return str((b.words[0].get("name") or "itself") if b.kind == "furb" else b.words[0])
 def telling(those):
@@ -332,7 +332,7 @@ def mended(a):
   rest = came_after(a)
   later = [*itertools.islice((p for p in rest if is_a("reply", p) and p.end is not None and p.code and not fault_in(p)), 30)]
   same = next((p for p in later if tried_(p) & broke), None)
-  asks_ = next((s.row for s in rest if isinstance(s, Said) and s.who[:1] == "@"), 1 << 60)  # from there on it did what he asked next
+  asks_ = next((s.row for s in rest if isinstance(s, Said) and is_name(s.who)), 1 << 60)  # from there on it did what he asked next
   next_ = same or next((p for p in later if p.row < asks_ and (tried_(p) if broke else any(map(shown, p.acts)) or not any(map(wrong, a.acts)) and not show("empty", p))), None)  # what its own code got wrong is mended by code alone
   return (next_.key, "retried" if same else "went on") if next_ else None
 def leads_on(a): return [(f"  {got[1]}", "dim", f"leads {got[0]}")] if (got := mended(a)) else []
@@ -416,7 +416,7 @@ def because(a):
   return text(*[("began after ", "faint"), (some_of(came, 3), "dim")] if came else (), ("   still open: " if came else "still open: ", "faint") if still_ else "", (some_of(still_, 3), "dim"), lead="  ") if came or still_ else None
 @draws("program")
 def program(below, a):
-  """A program: its lines while it runs, then one row. Many tries of a model with no word are one."""
+  """Its lines while it runs, then one row. Many tries of a model with no word are one."""
   if a.error and not a.code:
     said_, why_ = f"{model_now((a.words or ['The model'])[0])[0]} didn't answer{f' {a.times} times' * (a.times > 1)}", plain(a.error).removeprefix("cut: ")
     return column("", box(trouble([(f"{halted_by(a)} before it wrote", "dim")], look="stopped") if stopped(a) else trouble([(said_, "dim")], show("went on", a, went) or why_, "stopped") if (went := passed(a)) else trouble(said_, why_, acts=[("another model", "view model")]), edge="none", pad=2))
@@ -457,17 +457,17 @@ def is_ending(name):
   a = view.talk.acts[name]
   return any({"", name} & {*s.names} and s.by != name and (hasattr(s, "got") or a.row < s.row) for s in [*unsent(), *view.talk.log[-50:]] if is_a("stop", s))
 def controls(name, runs_=()):
-  """The two presses at the row of what runs. A pause holds the program and each command of it that runs."""
+  """A pause holds the program and each command of it that runs."""
   if me.may != "command": return []
   if is_ending(name): return ENDS
   way, those = steered(name, runs_)
   return [("  ", ""), (way, "faint", f"{way} {those}"), *stopping(f"stop {name}", ends_with(name)) * (not me.parts or name[:5] != "reply")]  # an app has that stop where he writes
-def thing_of(b, most=24):
-  return ("the question" if helper(b)[:1] == "@" else name_of(helper(b))) if b.kind == "ask" else short(worded(b, most).partition(" ")[2], most)
+def thing_of(b, n=24):
+  return ("the question" if is_name(helper(b)) else name_of(helper(b))) if b.kind == "ask" else short(worded(b, n).partition(" ")[2], n)
 def under_it(name=""):
   """What a stop of this ends: what it began, and what that began, or all that runs."""
   those = [name]
-  for r in view.talk.state.get("runs", ()): those += [r["name"]] * (not name or r["by"] in those)
+  for r in knows("runs", ()): those += [r["name"]] * (not name or r["by"] in those)
   return those
 def ends_with(name):
   return some_of([thing_of(b) for b in map(view.talk.acts.get, under_it(name)) if b and b.kind not in PROGRAMS], 2) or "the program"
@@ -530,7 +530,7 @@ def lasting(a, those):
   ends_ = [] if len(going_) != 1 or me.may != "command" or len(going(a.acts)) < 2 or is_ending(a.name) else ENDS if is_ending(going_[0].name) else stopping(f"stop {going_[0].name}", thing_of(going_[0]), "")
   return [*ends_, (f"  {seconds(int(time_) if going_ else time_)}" if time_ >= 1 else "", "accent" if going_ else "dim")]
 def row_of(a, b, wide, lead="  └ "):
-  """A call on a row of its own. An agent stands there by its name, with its work, then what it found."""
+  """An agent stands there by its name, with its work, then what it found."""
   name, who = f"{a.key}|{b.name}", agent_of(b)
   sign, ink = going_of([b]) if b.end is None else (icon("failed" if wrong(b) else "stopped" if stopped(b) else "done")[0][0], red(b) if wrong(b) else "dim") if who else (" ", "")
   lead_, time_, how = [(lead, "faint aside"), (f"{sign} ", f"{ink} aside")], lasting(a, [b]), {"cut": True, "on": f"open {name}"}
@@ -603,12 +603,12 @@ SAID = re.compile(r"\A(?:\s|#.*)*+\Z")  # nothing but remarks is no code yet, or
 def key_in(a, t): return a.talk.kept.get(key_ := f"{a.name}~{t[0]}", key_)
 def for_people(a, t):
   """Whether people read these words. Until the `to` of a call has come they show only where a person was the last to speak."""
-  if a.asked is None: a.asked = next((s.who[:1] == "@" for s in reversed(a.talk.log) if is_a("talk", s) and (s.who[:1] == "@" or is_step(s))), True)
+  if a.asked is None: a.asked = next((is_name(s.who) for s in a.talk.log[::-1] if is_a("talk", s) and (is_name(s.who) or is_step(s))), True)
   return a.asked if t[3] is None else t[3]
 def unsaid(a): return [t for t in texts_of(a.code) if for_people(a, t) and key_in(a, t) not in a.said]
 @draws("key")
 def key_said(below, a, said):
-  """The key of these words while their program was written, and whether they wait for work: of the text that begins so, or of the next whose beginning nobody knew."""
+  """The key of these words while written, and whether they wait for work: the text that begins so, or the next of unknown beginning."""
   got = [(re.split("…", t[2])[0].strip()[:60], t[5], key_in(a, t), awaits(a, t)) for t in texts_of(a.code) if key_in(a, t) not in a.said]
   one = next((one for one in sorted(got, key=lambda one: not one[0]) if one[0] in said), None)
   if one: a.said += [each[2] for each in got if each[1] == one[1] < len(a.code) and each[0] in said]; return one[2:]  # say() can hold more
@@ -692,7 +692,7 @@ def commanded(below, a):
   if a.who == "furb": return column("", text((short(a.printed, 400), "dim"), lead=icon("came"), **INSET)) if a.printed.strip() else None  # where a copy begins
   line, mine, bad = typed_as(a.code, a.did), a.who == me.who, fault_in(a)
   body = [text((line, "bold" if line[:1] == "/" else "dim"))] if line[:1] == "/" or a.did else [text(*(row_ or [""]), role="code") for row_ in by_line(python(line))]
-  busy = [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and helper(b)[:1] == "@")]  # his answer stays there
+  busy = [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and is_name(helper(b)))]  # his answer stays there
   right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, busy)] if a.lasted >= 0.3 and not each_second() else again(0.3) or None
   head, edge = text((a.who or a.talk.name, "bold"), right=right, cut=True) if not mine else None, edged("you" if mine else "dim")
   if not head: (edge if me.parts else body[0][1])["right"] = pieces(right or [])

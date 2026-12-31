@@ -83,7 +83,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 
 The draft is a note of the person, `What::Note`, which each of his windows hears by `Told::Notes`. The daemon keeps and never merges, so what happens to two drafts is decided in `input.py`.
 
-- Each value is told whole (90, changes of letters that merge 45: he has one pair of hands, and a merge of two sentences is one that he never wrote).
-- `State` counts each change of a `text`, and keeps when it began. Of two windows with the draft that began at one moment the higher count stands in both, sent and deleted too (88; to compare the texts 45).
-- Of two drafts that began apart the one that he began after his last act in a window goes on there, and always in an empty field (90; the one here stands 40: an open window never showed what he wrote in another). Else the one here stands. The other waits one key up, `draft.beside`, and one that begins with the other takes its place (a question to him 40).
+- Each value is told whole (90, letters that merge 45: two merged sentences are one that he never wrote).
+- `State` counts each change of a `text`, keeps when it began, and in `over` at which count the last ones ended: so an older state is known as old, behind a kill too (93; one order of all states 45). Of one draft in two windows the higher count stands in both, sent and deleted too (88).
+- Of two drafts that began apart the one that he began after his last act in a window goes on there, and always in an empty field (90; the one here stands 40). Else the one here stands. The other waits one key up, `draft.beside`, and one that begins with the other takes its place.
 - A message ends the draft that named it, also after a kill between the two (92, a second line behind the message 30).

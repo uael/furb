@@ -44,7 +44,7 @@ def trouble(what, why="", look="bad", right="", acts=(), on="", lead=None, most=
   return column(text(*what, lead=lead, right=[*acts_ * (not why), *right], on=on), text(*why_, lead="  ", right=acts_, most=most, on=on) if why else None)
 folded = set()  # by when it goes: what the window says to him that he pressed
 def told_of(said, look_, end, _="", raw=""):
-  """What the window says to him. A press folds a long one, or opens the words of the system behind a short one."""
+  """A press folds a long one, or opens the words of the system behind a short one."""
   turned, on = end in folded, f"notice {end}" * bool(raw or "\n" in said or len(said) > within() - 6)
   if look_ == "dim": return text((said, look_), lead=icon("notice", look_), most=1 if turned else 6, on=on)
   what, why = whys(said)
@@ -54,7 +54,7 @@ def whys(said):
   what, _, why = re.sub(r": |\. ", "\n", said, count=1).partition("\n")
   return ("That didn't work", said) if re.fullmatch(r"[\w.]*(Error|Exception)", what) else (what, why)
 of_kit = lambda each: each[2][:8] == "the kit "
-def ignored(): return [each for each in me.wrong if json.dumps(each) not in (me.notes.get("hides") or [])]  # the lines of his settings that say nothing
+def ignored(): return [each for each in me.wrong if json.dumps(each) not in (me.notes.get("hides") or [])]  # settings that say nothing
 def unmended():
   """What is wrong for as long as it lasts, a row for each cause."""
   if stops_here(): return []
@@ -145,7 +145,7 @@ def opening(over_, told_, floats):
     high = tall(asks_, me.width) + 3 + mark
     at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 12), free - 10)  # 8 rows are for what the start brings
     if not over_: at = sight.first = min(sight.first or at, free - 10) if whole().strip() else max(high + 1, at)
-    begun_ = bool(whole().strip() or list_ or at <= high)  # his first letter, or a view that needs room, ends the greeting. The input stays
+    begun_ = bool(whole().strip() or list_ or at <= high)  # his first letter, or a view that needs room, ends the greeting
     page_ = column(*[] if begun_ else said_, *over_, show("input"), list_, *airy, *[show("foot")] * (not holder().over), *told_, *[] if begun_ or over_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
@@ -235,7 +235,7 @@ def afar(node, name, low, high, parts):
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
   those, made, least, most = inside[0], [], 0, 0
-  many = 64 if len(those) > 64 else 1  # counted from its beginning, so what is written behind it leaves the parts before as they are
+  many = 64 if len(those) > 64 else 1  # counted from its beginning, so what follows leaves the parts before as they are
   for n in reversed(range(0, len(those), many)):
     part_, key_ = those[n:n + many], f"{name} {n}"
     if sight.parts.get(key_) != part_: me.laid.pop(key_, None)
@@ -314,7 +314,7 @@ def begins_at():
     left_ -= tall_
   return []
 
-lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # seconds until it looks again, how much of a session stands here, and how many sessions where he was
+lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # seconds between its looks, rows kept of a session, sessions kept
 @on("rows", "sessions")
 def lets_go_of(*_):
   """Let go of what is long out of sight. The daemon has it still."""
@@ -355,7 +355,7 @@ key("pagedown")(lambda: scroll(-(me.room // 2)))
 key("ctrl+home")(lambda: scroll(1 << 20))
 
 def holds(key_, name):
-  """Open or close a thing of the page. Its first row stays under his pointer."""
+  """Its first row stays under his pointer."""
   folds[name] = not folds.get(name)
   opens(f"row {name}", (lambda: holds(key_, name)) if folds[name] else None)
   sight.opened, sight.hold, sight.how = key_, key_, "stays" if "|" in name[:-1] else "opens"  # a line of a program stays
@@ -413,7 +413,7 @@ def dressed(node, things, key_):
     for m in STANDS.finditer(said) if not on_ else ():
       n, end = ord(m[0][0]) - SIGN, m.end()
       if 0 <= n < len(things): word_ = [label(*things[n]), f"chip-{things[n][0]}", f"pasted {n} {key_}" if things[n][0] == "paste" else f"file {things[n][1]}"]
-      elif m[0][0] == "@" and (to := session_of(m[0][1:])):  # a session, as the draft wrote it or by its name alone
+      elif m[0][0] == "@" and (to := session_of(m[0][1:])):
         word_ = [f"{icon('agent')[0]}{to['name']}", "chip-agent", f"goes {to['id']}"]
         end += len((re.match(r" \(session \S+ of [^)\n]*\)", said[end:]) or [""])[0])
       elif "/" in m[0] or "." in m[0] or m[0][0] == "$": word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
@@ -470,13 +470,13 @@ def cut_of(s):
 def talk(below, s):
   """A message, or a row where it is between agents."""
   if cut_of(s): return None
-  if s.writes: each_second()  # each letter of it is new, and no other row
+  if s.writes: each_second()
   mine, own, right = s.who == me.who, s.own, show("marks", s)
-  if own and s.to and s.to[:1] != "@" and s.to != "itself": right = [("not read yet  " if s.row in s.talk.state.get("unread", ()) else "read  ", "dim"), *right]
+  if own and s.to and not is_name(s.to) and s.to != "itself": right = [("not read yet  " if s.row in s.talk.state.get("unread", ()) else "read  ", "dim"), *right]
   said_ = whole_of(s)
   to = [(" to everyone" if s.to == "@people" else f" to {s.to}", "dim")] if s.to not in ("", me.who) else []
   about = [(f" about {short(s.about, 60) if " " in s.about else tailed(homed(s.about), 60)}", "dim")] if not re.fullmatch(r"([a-z]+\d+)?", s.about) else []
-  if s.who[:1] == "@":
+  if is_name(s.who):
     (said, things), edge = parted_in(said_), edged("you" if mine else "dim")
     if mine and me.parts: edge["right"], right = pieces(right), None  # beside his words
     said, more_ = beyond(said, s.key)
@@ -485,7 +485,7 @@ def talk(below, s):
     if s.plain and said[:1] != "/": body = column(*[text(*(row_ or [""]), role="code", right=None if n else beside_) for n, row_ in enumerate(by_line(python(said)))])
     else: body = text((said, "bold"), right=beside_) if s.plain else text(*inline(said), right=beside_) if "\n" not in said and "[" not in said else markdown(said) if head else hour_beside(said, right)
     return column("", plate(column(head and text(*head, right=right, cut=True), dressed(body, things, s.key), more_), "fill", **edge))
-  if not own or s.to and s.to[:1] != "@":  # what agents say to each other is one row, and a press opens it
+  if not own or s.to and not is_name(s.to):  # what agents say to each other is one row, and a press opens it
     open_ = is_more(s)
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))

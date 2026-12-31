@@ -2,7 +2,7 @@
 card = state("card", anew="")  # the question whose answer he changes
 parts, went = {}, {}  # what of the card can be longer than its place, by name from the top, with its first row. went: to which one he read
 
-def ways(b): return b.words[3]["options"] if b.kind == "ask" and b.words[3:] and isinstance(b.words[3], dict) and b.words[3].get("options") else []
+def ways(b): return b.kind == "ask" and b.words[3:] and isinstance(b.words[3], dict) and b.words[3].get("options") or []
 def led(b): return bool(ways(b)) and (b.words[3].get("led", False) or b.printed.endswith("so your best holds\n"))  # as its agent heard
 def taken(b):
   """What was taken without him: the first way, or each one that weighed enough."""

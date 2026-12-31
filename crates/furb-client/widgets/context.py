@@ -16,7 +16,7 @@ reads = state("reads", open=False, tab="Parts")  # the panel, which stands open 
 texts = {}  # what each part says, by its session, the past of which it is, its place and its size
 known = types.SimpleNamespace(got=None, of=None, parts=[], at=None, rate=1 / 3)  # rate: how many tokens a letter takes, by the last reply
 
-def cuts_of(): return view.talk.state.get("cuts") or []
+def cuts_of(): return knows("cuts") or []
 def past_of():
   return one("Context").past if one("Context").stands() else cut_at(view.older)
 def cut_at(row_):
@@ -60,7 +60,7 @@ def inked(texts_, lang):
   for said in (plain(said).strip("\n") for said in texts_):
     if lang is not None and (row_ := ROW.match(said)): words_, *end = row_[4].rpartition(row_[3]); inks_ = [*code(row_[1], "py"), [row_[2], "string"], *code(words_, lang), [end[0], "string"], [end[1], ""]]
     else: inks_ = code(said, "py")
-    made_ += [[[each[0][:2000], *each[1:]] for each in line] for line in by_line(inks_)]  # each a list, so a path stands there as written
+    made_ += [[[each[0][:2000], *each[1:]] for each in line] for line in by_line(inks_)]
   return made_
 
 def output_of(name, first=""):
@@ -124,10 +124,10 @@ def filling():
 def fresh_cut():
   """The cut from which the agent began anew, with no reply asked since."""
   for x in reversed(view.talk.log):
-    if x.row <= view.talk.state.get("read", 0): return None
+    if x.row <= knows("read", 0): return None
     if is_a("cut", x) and any(r[0] >= x.row for r in cuts_of()): return x
-def filled():  # until its parts are here the daemon says how much it is
-  return sum(filling()[1].values()) or view.talk.state.get("used", 0) * (not known.parts), most_()
+def filled():  # the daemon's count until its parts are here
+  return sum(filling()[1].values()) or knows("used", 0) * (not known.parts), most_()
 def most_():
   """How many tokens the past can hold with the next model."""
   s = view.talk.state
@@ -145,7 +145,7 @@ def paid_by():
   added = min(used - cached, s.get("written", 0))
   return {"From cache": cached, "Added to cache": added, "Not cached": used - cached - added}
 def compacts_at():
-  return show("compacts", view.talk.state.get("model") or "", most_()) or 0
+  return show("compacts", knows("model") or "", most_()) or 0
 def full(share): return "bad" if share >= 0.9 else "warn" if share >= 0.7 else ""
 @draws("filled")
 def _(below):
@@ -198,7 +198,7 @@ def knows_costs(id):
   if not put_away: send("sessions", then=lambda got, _: put_away.update({each["id"]: each for each in got or []}), folder=None, ended=True)
 def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
-  s, own = view.talk.state, view.talk.state.get("project")
+  s, own = view.talk.state, knows("project")
   mine, all_ = s.get("cost") or 0, sum(each.get("cost") or 0 for each in (put_away | stands).values() if each.get("project") == own)
   own_, right_ = f"${mine:,.2f}" if mine else (f"{size(s.get('tokens', 0))} tokens, " * bool(s.get("tokens")) + "no price known") * bool(s.get("used")), f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
   return text((own_, "dim" if mine else "faint"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint"), right=(right_, "faint"), cut=True, on="orders /usage" * bool(own_ or right_))
@@ -263,7 +263,7 @@ class Context(Page):
     head = [text(("Comes with the next reply", "bold")), ""] * late + [self.head_of(p), ""] if not k else []
     if said is None:
       asks_ = max(at for n_ in p.nums if isinstance(at := texts[view.id, past_of(), *n_], (int, float)))
-      return column(*head, text(*([""] if before(asks_ + 0.4) else shine("loading", "dim")), lead="  "), "")  # most come at once, and a word that stands for a moment is a blink
+      return column(*head, text(*([""] if before(asks_ + 0.4) else shine("loading", "dim")), lead="  "), "")  # a word for a moment blinks
     return once((p.at, k, late, alone_), lambda: self.written(p, k, head))
   def written(self, p, k, head):
     """The same once its text is there: its Python, with the number of each line."""
@@ -318,7 +318,7 @@ class Context(Page):
     then, esc, finds = self.next(), ("esc", "all" if self.finds else "back", self.ends), [("ctrl+f", "find", self.seeks)] * (not self.finds)
     if not self.finds and found(): return []  # the list over his input has them
     if draft.text and not self.finds: return [*[each for each in super().keys() if each[0][:4] == "page"], ("enter", "send", self.sends), *finds, esc]
-    turns_ = [("left", "earlier context", lambda: self.turns(-1)), ("right", "later one" * bool(self.past), lambda: self.turns(1))] if self.part is None and not self.sought and view.talk.state.get("cuts") else []
+    turns_ = [("left", "earlier context", lambda: self.turns(-1)), ("right", "later one" * bool(self.past), lambda: self.turns(1))] if self.part is None and not self.sought and knows("cuts") else []
     return [*super().keys()[:-2], *turns_, ("enter", "", lambda: None), *finds, ("tab", "next part" if then else "one kind", (lambda: self.opens(part=then.at)) if then else self.steps), esc, ("ctrl+c", "", self.ends)]
   def seeks(self):
     if self.part is not None: self.ends()
@@ -367,6 +367,6 @@ def context_():
   elif one("Context").stands(): keys.on = ""
   else: shows_context()
 key("f4")(context_)
-press("context", tip=lambda _: in_one(f"{size(view.talk.state.get('used') or 0)} of {size(most_())}" if most_() else "", f"compacts at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if reads.open else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
+press("context", tip=lambda _: in_one(f"{size(knows('used') or 0)} of {size(most_())}" if most_() else "", f"compacts at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if reads.open else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
 @menu("context")
 def _(_): return [("fold it" if reads.open else "show what's in it", context_), ("read everything", lambda: shows_context(whole=True))]

@@ -52,7 +52,7 @@ def now_of(s):
     if "" in held_ and how != "paused": return "paused", max([one.at for one in unsent() if one.sort == "pause"], default=me.now)
     if how in ("paused", "rests") and not held_: how, at = ("works", began) if goes_now() else ("rests", at)
     s = {**s, "does": how}
-  if (dry := dry_in(t) if t else None) and s["id"] == view.id or held_back(s):  # of the one in view the talk says why at once
+  if (dry := dry_in(t) if t else None) and is_here(s) or held_back(s):  # of the one in view the talk says why at once
     why_ = dry.runs["stuck"] if dry else s
     return "waits" if why_.get("until") or why_.get("turn") else "halted", dry_since(dry) if dry else at if how == "halted" else began
   if how == "waits" and (b := awaited(t)): return how, me.now - b.lasted
@@ -87,7 +87,7 @@ def sign(s):
   match "asks" if asks_now(s) else does(s):
     case "asks" | "paused" as how_: return icon(how_)
     case "halted": return icon("stuck")
-    case "works" | "opens" if s["id"] == view.id: return f"{spin()} ", "accent turns aside"
+    case "works" | "opens" if is_here(s): return f"{spin()} ", "accent turns aside"
     case "works" | "opens" | "waits": return "· ", "accent aside"
   return icon("unread") if unread(s) else ("  ", "")
 def doing(s):
@@ -110,7 +110,7 @@ def aged(s):
   if how != "rests" or past < 3600: again(1 - me.now % 1 if past < 60 and how != "rests" else 60 - past % 60)
   return "now" if how == "rests" and past < 60 else "" if past < 1 else seconds(past).split(" ")[0] if past < 86400 else f"{past // 86400}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
-def others(those): return [s for s in those if s["id"] != view.id]  # what the one in view does stands at the foot
+def others(those): return [s for s in those if not is_here(s)]  # what the one in view does stands at the foot
 def counted(those, wide=999):
   """How many ask him, work and are held, as much as fits. One that waits works too."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
@@ -144,8 +144,8 @@ def pointed():
 def says_of(s):
   return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
 def session_row(s, wide, names, deep=0, title="", many=0):
-  """A session: how it stands, its name, what it does and for how long. title: the project, for one alone there."""
-  here, id, ago_ = s["id"] == view.id, s["id"], aged(s)
+  """How it stands, its name, what it does and for how long. title: the project, for one alone there."""
+  here, id, ago_ = is_here(s), s["id"], aged(s)
   lead = sign(s)
   if title and lead[0] == "  ": lead = mark_of(title, top_of(s))
   room_, pin = wide - max(3, len(ago_)) - 2, [(" ", ""), icon("rises", "faint")] if id in pinned() else []  # its time stands whole
@@ -157,7 +157,7 @@ def session_row(s, wide, names, deep=0, title="", many=0):
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
   return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=[("  " * deep, ""), lead], w=first), text(*more_, right=tools if pointed() == id else [("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "")
 def heading(key_, those, shut):
-  """A project. A press folds what stands in it, and under the pointer comes a way to begin a session there."""
+  """A press folds what stands in it, and under the pointer comes a way to begin a session there."""
   title, top = (project_name(those[0]), top_of(those[0])) if key_ == those[0]["project"] else (key_, "")
   over_ = me.rests in (on_ := f"project {key_}", f"begins {top}")
   return text((title, "" if view.id in stands and begun(stands[view.id]) in those else "dim"), lead=icon("folded" if shut else "open", "dim") if over_ else mark_of(title, top), right=[(" + ", "accent", f"begins {top}")] if over_ and top else (str(len(those)), "faint") if shut else "", cut=True, on=on_)
@@ -167,7 +167,7 @@ def few(those):
   most, late = max(3, me.height // 12), lambda s: s["does"] == "rests" and me.now - s.get("since", 0) < 10
   if any(late(s) for s, _ in those): again(1)
   works_ = [s["id"] for s, _ in those if busy(s) or late(s)][:most]
-  return [x for x in those if needs(x[0])] + [x for x in those if not needs(x[0]) and (x[0]["id"] in works_ or x[0]["id"] == view.id)]
+  return [x for x in those if needs(x[0])] + [x for x in those if not needs(x[0]) and (x[0]["id"] in works_ or is_here(x[0]))]
 def rest_row(those, of, open_):
   """One row for all others, which opens them below it, so that it stays under the pointer."""
   limits = ["limit" in s.get("why", "") for s, _ in those if busy(s)]
@@ -182,7 +182,7 @@ def list_rows(wide):
     rows, closed = [], key_ in shut
     for s in heads:
       those = below_of(s)
-      must = [x for x in those if needs(x[0]) or x[0]["id"] == view.id]
+      must = [x for x in those if needs(x[0]) or is_here(x[0])]
       alone = len(heads) == 1 and s is not own and key_ == s["project"]
       if closed and s is not own and not needs(s) and not must: continue
       deep = 0 if alone else 1
@@ -196,7 +196,7 @@ def list_rows(wide):
   return made
 @draws("sessions")
 def _(below, wide, high=0):
-  """His sessions under their projects. What does not fit turns under the wheel."""
+  """What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
   counts_, key_ = [("Sessions", "bold"), *counted(others(alive()), wide - 8)], keyed("ctrl+b")
@@ -229,7 +229,7 @@ def told_of_session(name):
   told_ = in_one(called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{name_of(s['by'])} started it")
   room_ = within() - len(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())
-  return in_one(told_, short(for_, room_) if room_ > 12 and for_ != called(s) else "", "click to go there" * (s["id"] != view.id))  # what it is for goes before what he knows
+  return in_one(told_, short(for_, room_) if room_ > 12 and for_ != called(s) else "", "click to go there" * (not is_here(s)))  # what it is for goes before what he knows
 @press("goes", "near", tip=told_of_session)
 def _(name):
   if s := session_of(name): goes_to(s["id"])
@@ -258,7 +258,7 @@ def wrote_here():
   return files_
 @draws("work")
 def _(below, wide):
-  """What changed here, each file once. A kit puts its own under it."""
+  """Each file once. A kit puts its own under it."""
   files_ = show("altered")
   if not files_: return None
   paths, long_ = [*files_], len(files_) > 5

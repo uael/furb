@@ -14,7 +14,7 @@ def stalled():
     about = f"{why}\nYour work is kept{' and goes on afterwards' * bool(fault)}." + f"\n{raw_}" * (kept_back.raw == key_)
   else:
     those = [each for each in near() if cannot(each) and each.get("why") == why]
-    others, ids = [called(each) for each in those if each["id"] != view.id], " ".join(each["id"] for each in those)
+    others, ids = [called(each) for each in those if not is_here(each)], " ".join(each["id"] for each in those)
     title = f"{model_now()[0] or 'The model'} doesn't answer"
     all_ = [*[way((named_ := show("way", line) or (line.partition(" ")[2], ""))[0], line, named_[1]) for _, _, *on in parts_ for line in on], *tries, way("Choose another model", f"mends {ids}", f"for all {len(those)}" * bool(others)), way("Not now", "")]
     about = letters([each for each in parts_ if not each[2:]]).strip(" .,") + "." + f"\n{some_of(others, 2)} wait{'s' * (len(others) == 1)} too. Nothing is lost." * bool(others)
@@ -34,7 +34,7 @@ def causes():
   got, card = {}, stops_here()
   for s in near():
     if held_back(s): got.setdefault(s.get("why") or "furb failed", []).append(s)
-  return {why: those for why, those in got.items() if not card and any(s["id"] != view.id for s in those) or card and in_view() not in those and not me.stopped}
+  return {why: those for why, those in got.items() if not card and any(not is_here(s) for s in those) or card and in_view() not in those and not me.stopped}
 
 class Stops(View):
   def stands(self): return bool(causes())

@@ -17,7 +17,7 @@ def named_all(those): return called(those[0]) if len(those) == 1 else f"these {l
 def removes(those):
   asks_at(those, f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
 def archives(those):
-  """Put sessions away. One at work asks once, since its work ends with it."""
+  """One at work asks once, since its work ends with it."""
   def goes(_=None): [send("end", s["id"]) for s in those]
   if any(map(busy, those)): asks_at(those, f"Archive {named_all(those)}? Anything still running there stops", goes)
   else: goes()
@@ -59,7 +59,7 @@ class Sessions(Sheet):
   def counts(self): return counted(alive(), self.free)
   def rows(self):
     """Who waits for him, this project by day, his groups, other projects, each with the pinned, what works, then the newest."""
-    all_, places = [s for s in every_session() if (s["id"] in self.alone if self.alone else s["id"] != view.id or not fresh())], {}
+    all_, places = [s for s in every_session() if (s["id"] in self.alone if self.alone else not is_here(s) or not fresh())], {}
     own, groups, made = in_view().get("project"), in_groups(), []
     chosen = [s for s in all_ if s["id"] in self.chosen]
     day_of = lambda s: next((word_ for ago, word_ in enumerate(("Today", "Yesterday")) if clock((s["last"] or s["born"]) + ago * 86400)[2:3] == ":"), "Earlier")
@@ -80,7 +80,7 @@ class Sessions(Sheet):
     said, top = last_of(s), top_of(s)
     words_ = self.words(s)
     place_ = [project_name(s)] * away_ + [basename(s["folder"])] * (s["folder"] != top)
-    return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if s["id"] == view.id else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(stands[s['by']])}  " if s["by"] in stands else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
+    return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(stands[s['by']])}  " if s["by"] in stands else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
       (since(s), "warn" if since(s)[:5] == "quiet" else "dim"),
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):
@@ -109,9 +109,9 @@ key("ctrl+n")(lambda: begins_in())
 
 
 def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not (page() or unsent()))  # to him, not the agent
-def is_bare(): return fresh() and not view.talk.log and view.talk.state.get("by") == me.who  # his, and nobody ever spoke in it
+def is_bare(): return fresh() and not view.talk.log and knows("by") == me.who  # his, and nobody ever spoke in it
 def begins_in(folder="", name=""):
-  """Begin a session. One in view with no word yet makes place, and his draft comes along into another folder."""
+  """One in view with no word yet makes place, and his draft comes along into another folder."""
   keys.on = ""
   was, said = view.id * is_bare(), whole()
   begins(name, folder=folder, then=lambda: was and (folder or not said.strip()) and (fills(said), send("remove", was)))
@@ -150,7 +150,7 @@ class History(Sheet):
       line = max(lines, key=lambda each: sum(w in each.lower() for w in words_))
       if (at := min((n for w in words_ if (n := line.lower().find(w)) >= 0), default=0)) > 40: line = "…" + line[at - 20:]
       of_ = stands.get(p.get("in", ""))
-      right = [(many(len(lines) - 1, "line") + " more", "faint")] * (len(lines) > 1) + ([(f"   {short(called(of_), 20)}", "dim")] if of_ and of_["id"] != view.id else [])
+      right = [(many(len(lines) - 1, "line") + " more", "faint")] * (len(lines) > 1) + ([(f"   {short(called(of_), 20)}", "dim")] if of_ and not is_here(of_) else [])
       lit = {n for w in words_ for m in re.finditer(re.escape(w), line.lower()) for n in range(*m.span())}
       made.append(item(str(p["at"]), lettered(line[:300], lit, "", ""), right, [("enter", "use it", lambda said=p["text"]: brings(said))], said=" ".join(lines)))
     if made or all_ is None or not words_ or self.sought != self.began: return made
@@ -164,7 +164,7 @@ def opens_sent(name, **more):
   seen.pop(json.dumps(["sent", view.id, {"most": 500}]), None)  # lacks what he sent since
   show_view(name, **more)
 def brings(said):
-  """Put what he sent into the input. esc brings his draft back."""
+  """esc brings his draft back."""
   keys.on = ""
   if said.startswith("/run ") != bool(draft.python): switch()
   said, draft.held = said.removeprefix("/run "), whole()
@@ -183,7 +183,7 @@ def _():
 
 def model_now(named=None):
   """The model of the session, and how much it thinks. The name of a model can hold a slash itself."""
-  whole_ = view.talk.state.get("model", "") if named is None else named
+  whole_ = knows("model", "") if named is None else named
   name = max((m["name"] for m in models() if whole_ == m["name"] or whole_.startswith(m["name"] + "/")), key=len, default=whole_)
   return name, whole_[len(name) + 1:]
 def models(): return given("models", 60) or []
@@ -312,7 +312,7 @@ class Returned(View):
   def stands(self):
     if away.tells and not before(me.began + 2):  # what a kill took along has ended by then
       away.tells = False
-      if asks_last() and any(a.at < me.began - 1 for a in running()): notice("The work went on while no window was open, and nothing is lost", "dim", 12)
+      if works_here() and one_face() and any(a.at < me.began - 1 for a in running()): notice("The work went on while no window was open, and nothing is lost", "dim", 12)
     return bool(away.rows)
   def draw(self):
     fit = max(3, me.height // 6)
@@ -391,7 +391,7 @@ def deeds(below):
     if c["name"] == "cd" and not me.parts: made.append(deed("Hide the sidebar" if breadth() else "Show the sidebar", lambda: doors["key", "ctrl+b"][-1][1](), about="Sessions, accounts and context", key="⌃B"))
   if not me.parts: made.append(deed("Edit the draft in your editor", lambda: do("editor", whole()), about="Opens it in $EDITOR. Save and close to bring it back", key="⌃G"))
   if place.key: made.insert(len(questions()), deed("Go to the latest message", lambda: doors["key", "ctrl+end"][-1][1](), about="Scroll to the end", key=keyed("ctrl+end")))
-  others = [deed(called(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if s["id"] != view.id and s["does"] != "ended"]
+  others = [deed(called(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if not is_here(s) and s["does"] != "ended"]
   at = next((n for n, each in enumerate(made) if each.group == "More"), len(made))
   return [*made[:at], *others, *made[at:]]
 @draws("usable")

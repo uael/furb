@@ -4499,6 +4499,7 @@ $ mkdir ../beside
 open 100x40
 type @..
 see ../beside/
+kill daemon
 key ctrl+u
 type /cd ..
 see ../beside/

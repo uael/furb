@@ -23,4 +23,4 @@ def as_told(below):
 @draws("standing")
 def no_answer(below):
   if not (since := mute()): return below()
-  return [("furb isn't responding", "warn"), (f" {seconds(int(me.now - since))}", "faint"), *[("  messages are kept", "dim")] * (me.width >= 70)]
+  return [("furb isn't responding", "warn"), (f" {seconds(me.now - since)}", "faint"), *[("  messages are kept", "dim")] * (me.width >= 70)]
