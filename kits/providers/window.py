@@ -2,12 +2,17 @@
 KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, second way", "The same plan, if the first doesn't work"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models with one account, billed by use"]]
 WIDE = 24
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
+NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "openrouter": "OpenRouter", "google": "Gemini", "xai": "xAI", "zai": "Z.ai", "deepseek": "DeepSeek", "opencode": "OpenCode Zen", "opencode-go": "OpenCode Go"}  # of which another program may keep a key
 took = types.SimpleNamespace(kit="", at=0)  # the one that he just installed: a busy window hears of it seconds later, and would install it again
 served = lambda: {a["of"]: 0 for a in me.accounts}
 here_ = lambda kit: kit in me.kits or kit == took.kit and me.now - took.at < 30
 apart = lambda: {name: its for name, its in OUTSIDE.items() if not here_(its[1]) and name not in served()}
-outside = lambda: {name: its for name, its in apart().items() if name in (look("providers", "here", *OUTSIDE, every=60) or [])}
-services = lambda: [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in KNOWN + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [of])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
+def outside():
+  """What this machine has for him that furb does not use yet, by service: its name, and which program keeps a key of it."""
+  return {of: (NAMES.get(of) or OUTSIDE.get(of, [of.capitalize()])[0], whose) for of, whose in (look("providers", "here", *OUTSIDE, every=60) or {}).items() if of in apart() or whose and of not in served()}
+def services():
+  keys = {of: [of, name, f"Your key from {whose}" + ", billed by use" * (of in ("anthropic", "openrouter"))] for of, (name, whose) in outside().items() if whose}
+  return [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in [keys.pop(one[0], one) for one in KNOWN] + [*keys.values()] + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [of])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
 def quiets(a):
@@ -21,7 +26,7 @@ def called(at):
   of, _, name = at.partition(" ")
   return next((title for one, title, _ in services() if one == of), of) + f", as {name}" * (name not in ("", of))
 def ways(begins):
-  return [item("at " + name, [cell(title, 21, "fills"), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, title, about in sorted(services(), key=lambda one: not serving(one[0])) if name != "chatgpt" or not serving(name)]  # OpenAI lets one account come that way
+  return [item("at " + name, [cell(title, 21, "fills"), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, title, about in sorted(services(), key=lambda one: (not serving(one[0]), one[0] not in outside())) if name != "chatgpt" or not serving(name)]  # OpenAI lets one account come that way
 draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))])
 
 draws("went on")(lambda below, a, b: (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1])
@@ -132,7 +137,7 @@ def takes(kit, of="", name=""):
 
 draws("outside")(lambda below: outside())
 @draws("begins")
-def _(below): return [*(below() or []), *[text((f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {name}", cut=True) for name, (title, _) in outside().items()]]
+def _(below): return [*(below() or []), *[text((f"Use your {title} key from {whose}" if whose else f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {of}", cut=True) for of, (title, whose) in [*outside().items()][:2]]]
 
 def serves(): return show("model now").get("by")  # the account that answers here
 def his():

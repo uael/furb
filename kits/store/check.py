@@ -112,7 +112,7 @@ def official(w):
   commits("Asks", dew, kit_toml=toml.read_text() + "asks = true\n")
   for who in "/# @ada\n", "await ":
     w.go(f"{who}install('{dew}')")
-    assert w.asked[-1][2] == "**Dew**, an official kit from uael/furb-dew: Falls softly", w.asked
+    assert w.asked[-1][2].startswith("**Dew**, an official kit from uael/furb-dew: Falls softly\n\nIf you install it, it works in all"), w.asked
     w.go('="Not now"')
   git("reset", "-q", "--hard", "HEAD~", at=dew)
   for other, pick, more in (dew, "None", 1), ("dew", "Drops of dew", 1), ("dew", "The kit dew", 0), (dew, "The kit " + dew, 0), ("uael/furb-gale", "The kit uael/furb-gale", 1):

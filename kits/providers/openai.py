@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine."""
 import hashlib, json, os, re, time, urllib.parse
-from common import Fault, LONG, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream
+from common import Fault, LONG, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -222,7 +222,8 @@ def looks(account, settings):
 
 
 def proves(account, settings):
-  """Whether the key serves, by the list of models. A refused one raises, and a list for nobody or for all proves nothing."""
+  """Whether the key serves, by the list of models. A refused one raises, and a list for nobody or for all proves nothing: OpenRouter tells it elsewhere."""
+  if account.of == "openrouter": return bool(got("%s/key" % (its := where(account, settings))[0], heads={"Authorization": "Bearer " + its[1]}))
   if not looks(account, settings): return False
   try: got(where(account, settings)[0] + "/models")
   except OSError: return True
@@ -240,15 +241,22 @@ def models(account, settings):
 
 
 def login(name, account, settings):
-  """By a key. OpenRouter gives one on its page, and a service that furb does not know has its address at models.dev, or he names it."""
-  given, service = dict(account.given), account.of
+  """By a key: that of OpenCode or Pi for his first account there, while it serves. OpenRouter gives one on its page, and a service that furb does not know has its address at models.dev, or he names it."""
+  given, service, told = dict(account.given), account.of, ""
   if service == "local" and not given.get("url"): return given  # the servers of this machine ask for no key
-  if service == "openrouter":
-    gives = by_page(lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode(dict(asks, key_label="furb")).replace("redirect_uri", "callback_url"), far=True)[1]
-    return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": gives["code"], "code_verifier": gives["code_verifier"], "code_challenge_method": "S256"})["key"])
   url, _, page = SERVICES.get(service) or ("", "", "")
   if not given.get("url") and (not url or "$" in url):
     one = {} if url else provider(service)
     url, page = url or (one.get("api") or "").replace("/anthropic", ""), page or re.sub("^https://", "", one.get("doc") or "")
     given["url"] = url if re.fullmatch(r"https://[^$\s]+", url) else answers("The address of %s, such as %s" % (service, re.sub(r"\$(\w+)", lambda at: "your-" + at[1].lower(), url) or "https://api.example.com/v1"))
-  return keyed(given, page)
+  whose, key = name == service and "key" not in given and theirs().get(service) or ("", "")
+  if key:
+    os.environ["THEIRS"] = key
+    try: proves(type(account)(service, dict(given, key={"run": key[1:]} if key[0] == "$" else {"env": "THEIRS"})), settings)
+    except (OSError, Fault) as no:
+      if isinstance(no, OSError) and getattr(no, "code", 0) not in (401, 403): raise
+      told = "The key from %s no longer works. " % whose
+    else: return keyed(given, "", key)
+  if service != "openrouter": return keyed(given, page, told=told)
+  gives = by_page(lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode(dict(asks, key_label="furb")).replace("redirect_uri", "callback_url"), far=True, told=told)[1]
+  return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": gives["code"], "code_verifier": gives["code_verifier"], "code_challenge_method": "S256"})["key"])

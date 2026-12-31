@@ -257,10 +257,26 @@ def answers(question):
   return sys.stdin.readline().strip()
 
 
-def keyed(given, page, key=""):
-  """An account with a key that a person makes on a page. What he writes stands in a file of its own."""
+def theirs():
+  """The keys that OpenCode and Pi keep on this machine, by service: whose, and the key as `keyed` takes it. What its program renews is left out, since two that renew one sign-in throw each other out."""
+  found = {}
+  for whose, path in ("OpenCode", "~/.local/share/opencode/auth.json"), ("OpenCode", "~/.local/share/opencode/opencode.db"), ("Pi", "~/.pi/agent/auth.json"):
+    rows = load(path := os.path.expanduser(path))
+    if path[-3:] == ".db" and os.path.exists(path):
+      import sqlite3
+      with contextlib.suppress(sqlite3.Error, ValueError), contextlib.closing(sqlite3.connect("file:%s?mode=ro" % urllib.parse.quote(path), uri=True, timeout=1)) as held:
+        rows = {of: json.loads(one) for of, one in held.execute("SELECT integration_id, value FROM credential WHERE integration_id IS NOT NULL ORDER BY active, time_created")}
+    for of, one in rows.items():
+      if not isinstance(one, dict): continue
+      key = one.get("key") if one.get("type") in ("api", "api_key", "key") else not one.get("refresh") and one.get("access")  # the one that OpenRouter gave Pi by its page ends never
+      if isinstance(key, str) and key[:1] not in ("", "$"): found[{"vercel-ai-gateway": "vercel", "fireworks": "fireworks-ai"}.get(of, of)] = whose, re.sub("^!", "$", key)
+  return found
+
+
+def keyed(given, page, key="", told=""):
+  """An account with a key that a person makes on a page. What he writes stands in a file of its own. told: what he has to know first."""
   if not key:
-    if page: say(open="https://" + page, says="Make a key on this page")
+    if page: say(open="https://" + page, says=told + "Make a key on this page")
     key = answers("The key, its file, or $ and a command that prints it")
   if not key: raise Fault("person", "no key was given")
   if key[0] == "$": return dict(given, key={"run": key[1:].strip()})
@@ -285,7 +301,7 @@ def reach(server):
       time.sleep(0.2)
 
 
-def by_page(page, port=0, host="localhost", far=False, other=iter(())):
+def by_page(page, port=0, host="localhost", far=False, other=iter(()), told=""):
   """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. far: that page leads to any address, and shows its code where it has none. other: what he does on another device, and then what comes of it. An empty line ends it."""
   import http.server, secrets
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
@@ -310,7 +326,7 @@ def by_page(page, port=0, host="localhost", far=False, other=iter(())):
   if not way: raise Fault("person", "the sign-in was given up")
   short = far and way[0]
   back = (short or "http://%s:%d" % (host, server.server_address[1])) + "/auth/callback"
-  full, says = page(dict(asks, response_type="code", state=state, redirect_uri=back)), "Allow furb on this page"
+  full, says = page(dict(asks, response_type="code", state=state, redirect_uri=back)), told + "Allow furb on this page"
   if far: hint = ("If your device can't open it, open" if short else "On another device, open") + " %s and enter its code here" % page(asks)
   else: says, hint = way[0] + "\n\nOn this one, allow furb on this page" if way[0] else says, "If your browser ends on a page that it can't open, paste the whole address of that page"
   say(open=short or full, says=says, asks=hint)

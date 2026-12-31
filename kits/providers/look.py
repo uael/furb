@@ -1,8 +1,11 @@
 """providers: puts an account first, or keeps until when it has a free reset. And which programs are on this machine."""
 import os, shutil, sys, time
 import ask
+from common import theirs
 
-def here(*programs): return [one for one in programs if shutil.which(one, path=os.path.expanduser("~/.local/bin:") + os.environ["PATH"])]
+def here(*programs):
+  """What he has on this machine to sign in with: these programs, and each service of which another one keeps a key, with its name."""
+  return {**{one: "" for one in programs if shutil.which(one, path=os.path.expanduser("~/.local/bin:") + os.environ["PATH"])}, **{of: whose for of, (whose, _) in theirs().items()}}
 
 def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
 

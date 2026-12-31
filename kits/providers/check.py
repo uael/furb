@@ -212,7 +212,7 @@ class World:
     self.url = service(self.at) if service_ not in BROUGHT else ""
     self.puts("tailscale", "#!/bin/sh\ncd %s\n[ $1 = serve ] && { [ -e shut ] && exit 1; echo $$ > shown; exec sleep 99; }\n[ -e late ] && sleep 3\ncat net\n" % self.at)  # off without that file, whatever this machine has
     os.chmod(self.at + "/tailscale", 0o700)
-    self.env = dict(os.environ, PATH=self.at + ":" + os.environ["PATH"], PYTHONPATH=kit, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")
+    self.env = dict(os.environ, PATH=self.at + ":" + os.environ["PATH"], PYTHONPATH=kit, HOME=self.at, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")
     self.settings = dict(home(self.at, service_, scripts, self.url), fallback=[], keep=0, quiet=30, stall=600, ports=[])
     for one in self.settings["makers"]: one["path"] = os.path.join(folder or os.path.dirname(one["path"]), os.path.basename(one["path"]))
     self.anew("Go")
@@ -837,6 +837,29 @@ def login(world):
   holds(sum("asks" in one for one in said) == 3, "nobody says that this is no address of the page:", said)
 
 
+@play("desk")
+def key_of_another(world):
+  """A key that OpenCode or Pi keeps here signs him in with no word. What they renew stays theirs, a refused key leads to the page that gives a new one, and a second account asks for its own."""
+  import sqlite3
+  w = world(a="")
+  w.settings["accounts"] = []
+  for path, held in ("/.pi/agent/auth.json", {"desk-x": {"type": "api_key", "key": "sk-pi"}, "openai-codex": {"type": "oauth", "access": "o", "refresh": "r"}, "openrouter": {"type": "oauth", "access": "sk-or", "refresh": ""}, "azure": {"type": "api_key", "key": "!echo sk-run"}, "groq": {"type": "api_key", "key": "$GROQ"}}), ("/.local/share/opencode/auth.json", {"https://a.b": {"type": "wellknown", "key": "A_TOKEN", "token": "t"}, "openai": {"type": "api", "key": "sk-wrong"}}):
+    os.makedirs(os.path.dirname(w.at + path))
+    save(w.at + path, held)
+  with contextlib.closing(sqlite3.connect(w.at + "/.local/share/opencode/opencode.db")) as made, made:
+    made.execute("CREATE TABLE credential (integration_id, value, active, time_created)")
+    made.executemany("INSERT INTO credential VALUES (?, ?, ?, 1)", [("xai", '{"type": "key", "key": "sk-new"}', 1), ("xai", '{"type": "key", "key": "sk-old"}', 0), (None, "{}", 0)])
+  said = w.prints("", "-c", "import json, look, common; print(json.dumps(look.here())); print(json.dumps(common.theirs()))")
+  holds(said[0] == {"openai": "OpenCode", "xai": "OpenCode", "desk-x": "Pi", "openrouter": "Pi", "azure": "Pi"} and said[1]["xai"][1] == "sk-new" and said[1]["openrouter"][1] == "sk-or", said)
+  said = w.runs("login", "azure", said=w.url + "/v1\nsk-asked\n")
+  holds([one["asks"][:14] for one in said if "asks" in one] == ["The address of"] and {"run": "echo sk-run"} in [one["key"] for one in said[-2]["set"]["accounts"]], "he is asked for a key that is here:", said)
+  said = w.runs("login", "azure", "b", said=w.url + "/v1\nsk-asked\n")
+  holds(sum("asks" in one for one in said) == 2, "a second account takes the key of the first:", said)
+  save(w.at + "/.pi/agent/auth.json", {"azure": {"type": "api_key", "key": "sk-wrong"}})
+  said = w.runs("login", "azure", said=w.url + "/v1\nsk-asked\n")
+  holds("The key from Pi no longer works. " in str(said) and "sk-wrong" not in str(said) and "set" in str(said), said)
+
+
 @play()
 def no_page(world):
   """Who is signed in already is told so and gets no page, until a reply finds that it holds no more."""
@@ -916,6 +939,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "fallback": [('name if no.only != "all" else "all"', '"all"'), ('if one not in ("all", name)', "if False")],
     "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0")],
     "from_afar": [('self.headers["Tailscale-User-Login"] != self.server.him', "False"), (" & read _; kill 0'", "'"), (r'if re.fullmatch(r"[\w-]{36}", said)', "if False"), (" and server.shown.poll() is None", ""), (' or ways.put("")', "")],
+    "key_of_another": [('not one.get("refresh") and', ""), ('if one.get("type") in ("api", "api_key", "key") else', 'if "key" in one else'), (" ORDER BY active, time_created", ""), ('not in ("", "$")', "")],
     "login": [("if said[0] != \"/\"", "if False"), (' * ours(said)', "")],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and")],
@@ -979,6 +1003,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
   },
   "openai.py": {
     "models": [(' if thinks.get("mandatory") or thinks.get("default_enabled") else None', ""), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
+    "key_of_another": [("name == service and ", ""), ("(401, 403): raise", "(): raise")],
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False")],
     "hangs.desk": [("if not router: yield", "if router: yield")],
     "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],

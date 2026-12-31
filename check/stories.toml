@@ -3965,7 +3965,7 @@ $ mkdir ../plays && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%
 open 100x40
 see Sign in with Claude Code
 press Sign in with Claude Code
-see Install it
+see If you don't, nothing changes
 wait
 press Not now
 gone Install it
@@ -3995,6 +3995,16 @@ see Search models
 key esc esc
 send Hello
 see served'''
+other-keys = '''engine window | Who kept a key in Pi or OpenCode sees it at the start and first in the list of accounts, with whose it is. What these renew themselves is not offered
+$ mkdir -p ~/.pi/agent ~/.local/share/opencode && echo 'model = "haiku"' > $TOML
+$ echo '{"openrouter": {"type": "oauth", "access": "sk-1", "refresh": ""}, "xai": {"type": "oauth", "access": "a", "refresh": "b"}}' > ~/.pi/agent/auth.json
+$ echo '{"deepseek": {"type": "api", "key": "sk-2"}}' > ~/.local/share/opencode/auth.json
+open 100x40
+see Use your DeepSeek key from OpenCode
+gone xAI
+send /login
+see Sign in OpenRouter Your key from Pi, billed by use DeepSeek Your key from OpenCode
+gone xAI'''
 no-model = '''engine window | With no kit that asks models he reads once how to turn one on, and then his message is answered
 try home login= && echo 'on = false' >> $TOML
 open

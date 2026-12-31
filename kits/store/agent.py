@@ -6,7 +6,7 @@ async def install(kit: "official kit"):
   """Ask the person for a kit and add it: an official one by its name, any other as owner/furb-name or by an address of git. "web" searches the web and reads its pages, and "browser", with "mcp", opens a real browser. /kits shows him all."""
   one = await _store("asks", kit)
   try:
-    if not _free(one) and not (one.get("free") and _picked(kit)) and not await _agrees(one["said"], "Install it"): return _left(f"{kit} is not installed")
+    if not _free(one) and not (one.get("free") and _picked(kit)) and not await _agrees(one["said"] + "\n\nIf you install it, it works in all your sessions, and /kits turns it off or uninstalls it. If you don't, nothing changes.", "Install it"): return _left(f"{kit} is not installed")
     await _store("install", one["at"])
   finally: _store("drop", one["at"])  # nobody waits for it
   shared = await _clears(one["name"], "on")  # one that he had turned off before

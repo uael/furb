@@ -69,6 +69,7 @@ One maker serves each service that speaks the form of OpenAI, OpenRouter too (85
 OpenRouter signs a person in by [PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth). A `callback_url` can be `http://localhost:<any port>` or any `https` address, and without one the page shows a code to copy.
 
 - **With Tailscale on, one short address of this machine leads each device of his to that page and back** (`reach`, 90), since nobody listens at `localhost` on a phone. Another login gets a 403, and the way ends with the sign-in. For a device outside of that network the field names an address whose page shows that code (86).
+- **A key that OpenCode or Pi keeps here signs him in with no word** (`theirs`, 88): the list names it with whose it is, and his press is the yes, since a key is billed by use. Used unasked, as one in a variable (62), it brings a bill that he did not expect. What its program renews stays with that program (0), but the key that OpenRouter gave Pi by its page never ends. OpenCode 1 has them in `auth.json`, and 2 in the table `credential` of `opencode.db`.
 - **The code for furb is a UUID**: any other form is refused with 400. Six digits are what OpenRouter mails to log a person in, so what holds no code is told to him at once, with what is wanted (`by_page`), and the page stays open (90).
 - One sign-in runs at a time (90): each new page ends the one before, so the window leaves that one.
 
