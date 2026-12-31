@@ -485,8 +485,8 @@ pub fn packs(path: &Path) -> Result<bool> {
   let to = Transaction::new_unchecked(&log.db, TransactionBehavior::Immediate)?;
   to.execute("insert into pack(said) values(?)", [said])?;
   let one = to.last_insert_rowid();
-  for (sha, at, size) in &pack.names {
-    if to.prepare_cached("insert or ignore into packed values(?, ?, ?, ?)")?.execute(params![sha, one, at, size])? == 0 {
+  for (sha, place) in &pack.names {
+    if let Some((at, size)) = place && to.prepare_cached("insert or ignore into packed values(?, ?, ?, ?)")?.execute(params![sha, one, at, size])? == 0 {
       return Ok(true);
     }
     to.prepare_cached("delete from text where sha = ?")?.execute([sha])?;
@@ -508,11 +508,11 @@ pub fn shrinks(path: &Path) -> Result<()> {
   Ok(())
 }
 
-/// The texts of a pack behind each other, and where each one stands.
+/// The texts of a pack behind each other, and where each one stands, or none where an older pack holds it.
 #[derive(Default)]
 struct Pack {
   all: Vec<u8>,
-  names: Vec<(String, i64, i64)>,
+  names: Vec<(String, Option<(i64, i64)>)>,
   had: BTreeSet<String>,
 }
 
@@ -523,7 +523,10 @@ impl Pack {
       let (at, mut find) = (self.all.len(), db.prepare_cached("select text from text where sha = ?")?);
       let mut found = find.query([sha])?;
       if db.prepare_cached("select 1 from packed where sha = ?")?.exists([sha])? {
-      } else if let Some(text) = text {
+        self.names.push((sha.to_owned(), None));
+        return Ok(sha.to_owned());
+      }
+      if let Some(text) = text {
         self.all.extend_from_slice(text.as_bytes());
       } else if let Some(row) = found.next()? {
         self.all.extend_from_slice(row.get_ref(0)?.as_str()?.as_bytes());
@@ -531,7 +534,7 @@ impl Pack {
         return Ok(sha.to_owned()); // it only looks like a name
       }
       let number = |at: usize| i64::try_from(at).unwrap_or(i64::MAX);
-      self.names.push((sha.to_owned(), number(at), number(self.all.len() - at)));
+      self.names.push((sha.to_owned(), Some((number(at), number(self.all.len() - at)))));
       self.all.push(0); // so no words are found that begin in one and end in the next
     }
     Ok(sha.to_owned())

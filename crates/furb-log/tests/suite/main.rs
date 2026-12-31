@@ -94,6 +94,10 @@ fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
   assert_eq!(plain(&path), "5000", "what the life of now names stands by itself");
   keeps(&mut log, &[step(6, &json!(["done", "read10", [read], null]), &[])]);
   assert_eq!(log.entry(6).unwrap().unwrap().said[2][0], read.as_str(), "a packed text comes again");
+  let fresh = "New ".repeat(1 << 21);
+  keeps(&mut log, &[step(7, &json!(["done", "read11", [fresh], null]), &[]), step(8, &json!(["born", "x"]), &[]), step(9, &json!(["done", "read12", [lives], null]), &[])]);
+  assert_eq!([(); 2].map(|()| packs(&path).unwrap()), [true, false], "what an older pack holds is packed once");
+  assert_eq!((plain(&path), log.entry(6).unwrap().unwrap().said[2][0].as_str()), ("5000".to_owned(), Some(read.as_str())));
   Log::open(&spare).unwrap().follow(&path).unwrap();
   log.copy(&twin, Some(3)).unwrap();
   drop(log);
