@@ -989,7 +989,7 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
-@law((Parts, r"(?:(?<![\s,;:])@[^\s@()]+)?"), (Parts, r"(?<![\s,;:])@", r"(?<=\w)@"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'len(whole(slice(n))) >= named', 'n >= named'), (Input, "what if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_", "what"))
+@law((Parts, r"|(?<!\s)@"), (Parts, r"(?<!\s)@", r"(?<=\w)@"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'len(whole(slice(n, None))) <= len(rest_)', 'n >= len(whole()) - len(rest_)'), (Input, "what if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_", "what"))
 def words_of_a_name(h):
   """A session whose name has several words goes with its id when he picks it in a sentence, reaches whom the row under the input names, comes back whole with the arrow up, and one word that two projects have means the session of his own."""
   h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
@@ -1001,10 +1001,10 @@ def words_of_a_name(h):
   assert [to for to, _ in picks_it("@judge @rev", "Both")[-2:]] == ["judge", "z"]; h.shows("sent to judge and review of tests")
   h.types("Ask @rev").rest().clicks("take review of tests"); h.types("again").enter(); said = h.of("say")[-1]["text"]; h.key("up"); h.rest(); assert h.whole() == said and "Ask @review of tests again" in h.page.replace("\u00a0", " "), h.page
   h.stands("y", name="review of tests").knows(1); assert "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page; h.stands("y", name="other").knows(1)
-  h.key("ctrl+u"); h.stands("afar", name="review notes!@box", at="box", top="/far/ada/room").knows(1); h.types("@review").rest().clicks("take review notes!@box"); h.types("look").enter(); said = h.of("say")[-1]; h.key("up"); h.rest(); assert said["in"] == "afar" and h.whole() == said["text"] and h.own["draft"].things[0][1][:17] == "review notes!@box", (said, h.own["draft"].things)
+  h.key("ctrl+u"); h.stands("afar", name="review notes@v2,@box", at="box", top="/far/ada/room").knows(1); h.types("@review").rest().clicks("take review notes@v2,@box"); h.types("look").enter(); said = h.of("say")[-1]; h.key("up"); h.rest(); assert said["in"] == "afar" and h.whole() == said["text"] and h.own["draft"].things[0][1][:20] == "review notes@v2,@box", (said, h.own["draft"].things)
   h.key("ctrl+u"); h.types("@rev").rest().clicks("take review of tests"); h.types("Two").rest().clicks("others"); assert h.whole() == "@ Two", h.whole()
 
-@law((Input, 'each[0] == "@" and ', "0 and "), (Input, " or sessions_named(what) else", " else"))
+@law((Input, 'each[0] == "@" and ', "0 and "), (Input, 's["name"].startswith(what)', 's["name"] == what'), (Input, 'any(s["name"].startswith(what)', '0 and any(s["name"]'), (Input, 'bool(SORTS.get(about.partition(" ")[0]))', "0"))
 def picked_file_gets_nothing(h):
   """A file that he picked gets no copy of his words, though an agent has its name, and a name that he picked at the end of a word goes out with a blank before it."""
   h.stands("z", name="review of tests").stands("t", name="todo.md").stands("judge").knows(1); h.gives["paths"] = ["todo.md"]
@@ -1012,6 +1012,8 @@ def picked_file_gets_nothing(h):
   assert [(one["in"], one["text"].partition(" (session")[0]) for one in h.of("say")] == [("judge", '@judge @"todo.md" @review of tests')], h.of("say")
   h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").key("home", *["right"] * 4, "backspace").enter(); said = h.of("say")[-1]["text"]; assert said.startswith("Ask @review of tests (session z of "), said
   h.key("up"); h.rest(); assert h.whole() == said and "(session" not in h.page, h.page
+  h.key("ctrl+u"); h.types("@rev").rest().clicks("take review of tests"); h.types("@todo").rest().clicks("take todo.md file"); h.key("left", "left", "backspace").rest().clicks("others"); assert h.whole() == '@ @"todo.md" ', h.whole()
+  h.key("end", "ctrl+u"); h.stands("n", name="notes.md review").knows(1); h.gives["paths"] = ["notes.md"]; h.types("@notes").rest(); assert "take notes.md file" in str(h.tree); h.clicks("take notes.md file"); h.types("review it").enter(); assert (h.of("say")[-1]["in"], h.of("say")[-1]["text"]) == ("main", '@"notes.md" review it'), h.of("say")[-1]
 
 @law((Window, "2 + measured([[said]])", "2"), (Window, " + (caret >= len(said))", " + 1"), (Window, " + (caret >= len(said))"), (Window, " if w > 7 else", " if w > 3 else"), (Window, "takes_ + measured(right) > wide", "0"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
 def whole_title(hand):
@@ -1813,7 +1815,7 @@ def cut_values(hand):
 def app_names(h):
   """A file that he can name in an app has its sign, the matching letters lit, and its folder beside it."""
   h.gives["paths"] = ["src/cart.py"]; h.step(["draft", "@car", 4, 1])
-  _, does, shown, folder = h.parts()["draft"]["names"][0]; assert (does, folder) == ("take src/cart.py", "src") and [one[0] for one in shown][1:] == ["car", "t.py"] and shown[0][0].strip()
+  _, does, shown, folder = h.parts()["draft"]["names"][0]; assert (does, folder) == ("take src/cart.py file", "src") and [one[0] for one in shown][1:] == ["car", "t.py"] and shown[0][0].strip()
 
 @law((Input, 'speaks Go on'), (Input, "if me.parts and not place.key: return []"), (Work, ' * (not me.parts or name[:5] != "reply")'), (Work, '"another model" if to == "/model" else'), (App, "rows and at_work()", "0"), (Input, 'me.parts and word_ == "Stopped"', "0"), (Work, ' until |'), (Work, '= me.parts', '= 0'), (Work, '(runs_ and open_)', 'runs_'), (Work, " and not me.parts)", ")"))
 def app_once(hand):

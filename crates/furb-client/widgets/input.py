@@ -13,12 +13,12 @@ def puts_in(kind, what, name=""):
   draft.things = [*draft.things, [kind, what, name]]
   return chr(SIGN + len(draft.things) - 1)
 def whole(part=slice(None), of=draft):
-  """A draft as it is sent, with what is behind each thing. A file that has the name of an agent stands in quotes, so it names nobody. A name stands apart from a word before it, or nobody reads it as one."""
+  """A draft as it is sent, with what is behind each thing. A file with which the name of an agent begins stands in quotes, so it names nobody. A name stands apart from what is before it, or nobody reads it as one."""
   def said(m):
     if not (t := thing_at(m[0], of)): return m[0]
     kind, what, name = t
-    each = "@{0} (session {2} of {1})".format(*re.sub("[()]", "", what).rsplit(" of ", 1), name).replace("\u00a0", " ") if kind == "session" else f'<pasted lines="{what.count(chr(10)) + 1}">\n{what}\n</pasted>' if kind == "paste" else f"![{name}]({what})" if kind == "picture" else f'@"{what}"' if " " in what or not NAMED.fullmatch(f"@{what}") or sessions_named(what) else f"@{what}"
-    return " " * (each[0] == "@" and bool(re.match(rf"[\w@$/.~{chr(SIGN)}-{chr(SIGN + 999)}-]", m.string[m.start() - 1:m.start()]))) + each
+    each = "@{0} (session {2} of {1})".format(*re.sub("[()]", "", what).rsplit(" of ", 1), name).replace("\u00a0", " ") if kind == "session" else f'<pasted lines="{what.count(chr(10)) + 1}">\n{what}\n</pasted>' if kind == "paste" else f"![{name}]({what})" if kind == "picture" else f'@"{what}"' if " " in what or not NAMED.fullmatch(f"@{what}") or any(s["name"].startswith(what) for s in sessions_named()) else f"@{what}"
+    return " " * (each[0] == "@" and bool(re.match(r"[^\s(\[\"']", m.string[m.start() - 1:m.start()]))) + each
   return re.sub(rf"[{chr(SIGN)}-{chr(SIGN + 999)}]", said, of["text"][part])
 def fills(said):
   """A text into the input, where its things are things again."""
@@ -285,6 +285,7 @@ def found(whole_=False):
 def apart(low, name):
   rest_ = iter(name)
   return all(each in rest_ for each in low)
+def taking(name, about): return f"take {name}" + f" {about}" * bool(SORTS.get(about.partition(" ")[0]))  # a file and an agent can have one name
 def takes(to=None):
   got, at = found(), word()
   if not got: return
@@ -362,7 +363,7 @@ def listed(below):
   says = lambda about: phrase(about) if sign == "/" or about[:4] == "Use " else about.replace("**", "")
   def drawn_(n, name, about, *id_):
     on_ = n == at and (lit_ >= 0 or name == low)
-    o = {"fill": "mark" if on_ else "", "on": f"take {name}" + f" {about}" * (about[:11] == "session of ")}
+    o = {"fill": "mark" if on_ else "", "on": taking(name, about)}
     if kind := sort(about):
       told_ = f"{about}, {HOW.get(does(stands[id_[0]]) if id_[0] in stands else '', 'idle')}" if kind == "agent" and id_ else ""
       return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - len(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "dim"), w=len(told_)), text(" ", w=2), **o)
@@ -812,8 +813,7 @@ def beside_ways(): return within() - 27
 def _(_):
   if not callable_(): return notice("There's no other session yet. /new starts one", "dim")
   to, rest_ = addressed(whole())
-  named = len(whole()) - len(rest_)
-  if to or not re.match(r"@(\s|$)", draft.text): change(0, next(n for n in range(len(draft.text) + 1) if len(whole(slice(n))) >= named), "@" + " " * bool(rest_)); draft.caret = 1
+  if to or not re.match(r"@(\s|$)", draft.text): change(0, next(n for n in range(len(draft.text) + 1) if len(whole(slice(n, None))) <= len(rest_)), "@" + " " * bool(rest_)); draft.caret = 1
   hand.whom = True
 def pays():
   name = known_now().get("by")
