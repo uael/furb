@@ -41,6 +41,14 @@ pub(super) struct Hand {
 impl Hand {
   pub(super) fn due(&self) -> Option<f64> { self.still.into_iter().chain(self.later.as_ref().map(|(_, at)| *at)).reduce(f64::min) }
 
+  /// It stands where the button went down, or a cell beside it.
+  fn slips(&self, (x, y): (usize, usize)) -> bool { self.presses.1.0 == y && self.presses.1.1.abs_diff(x) < 2 }
+
+  /// Where it brings what a row has over it: no drag does, wherever it began.
+  fn brings(&self, marked: bool) -> Option<(usize, usize)> {
+    self.at.filter(|at| self.points && (self.held.is_none() || !marked && self.slips(*at)))
+  }
+
   pub(super) fn slides(&mut self) { self.still = Some(now() + STILL); }
 
   pub(super) fn said(&mut self, Input { what, text, at }: Input<'_>, painter: &mut Painter, events: &mut Events) -> Result<()> {
@@ -86,7 +94,7 @@ impl Hand {
     let (name, stood) = painter.met(x, y);
     let caret = name.strip_prefix("caret ").map(str::to_owned);
     let held = if what == "up" { self.held.take() } else { self.held.clone() };
-    let slips = self.presses.1.0 == y && self.presses.1.1.abs_diff(x) < 2;
+    let slips = self.slips((x, y));
     match (what, held.as_ref().map(|(name, _)| name.as_str())) {
       ("down", _) => {
         let (many, place, at) = self.presses;
@@ -141,7 +149,7 @@ impl Hand {
 
   pub(super) fn moved(&mut self, painter: &mut Painter, face: &mut dyn Face, events: &mut Events) -> Result<()> {
     self.still.take_if(|until| *until <= now());
-    self.redraw |= painter.points(self.at.filter(|_| self.points && !(self.held.is_some() && painter.marked())));
+    self.redraw |= painter.points(self.brings(painter.marked()));
     let over = self.at.filter(|_| self.held.is_none() && self.still.is_none()).map_or(0, |(x, y)| painter.at(x, y));
     let new = mem::replace(&mut painter.over, over) != over;
     let name = painter.named(over);
@@ -175,5 +183,20 @@ impl Hand {
       (self.rests, self.moves) = (painter.over, 0.0);
     }
     Ok(())
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::Hand;
+
+  /// A drag in the draft that went on over the heading of a folder brought New session there.
+  #[test]
+  fn no_drag_brings_what_a_row_has_for_the_pointer() {
+    let hand = |held: Option<&str>, at| Hand { at: Some(at), points: true, held: held.map(|name| (name.to_owned(), 0.0)), presses: (1, (35, 12), 0.0), ..Hand::default() };
+    assert_eq!(hand(None, (90, 2)).brings(false), Some((90, 2)));
+    assert_eq!(hand(Some("caret 3"), (90, 2)).brings(false), None);
+    assert_eq!(hand(Some("begins p"), (13, 35)).brings(false), Some((13, 35)), "the way that he presses went from under his hand");
+    assert_eq!(hand(Some("begins p"), (13, 35)).brings(true), None);
   }
 }
