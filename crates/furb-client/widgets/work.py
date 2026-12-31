@@ -613,7 +613,7 @@ def texts_of(code_):
 def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words are said and from this line
 def is_late(a, t):
   """Whether these words stand below their program: behind work, or under a name that a later say() can give. What is written after them then moves neither."""
-  return t[4] == "yet" or awaits(a, t) or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:t[0]])[0])
+  return t[4] == "yet" or awaits(a, t) or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:a.code.rindex("\n", 0, t[5]) + 1 if "\n" in a.code[t[1]:t[5]] else t[0]])[0])
 def spoken(code_):
   """A program as it comes, without what only says words, whose lines are empty, and these texts."""
   texts_ = texts_of(code_)
