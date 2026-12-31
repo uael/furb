@@ -1,5 +1,5 @@
-"""The bounds of furb, and how each is counted. main alone moves what stands here, by the word of the owner of furb, and within it weighs a size again in given.toml.
-So git takes a change of what judges, ALONE, only by itself and only once `git config furb.bounds` holds its word(), which main sets by hand. GitHub names each bound that moved, however it came in.
+"""The bounds of furb, and how each is counted. product alone moves what stands here, by the word of the owner of furb, and within it weighs a size again in given.toml.
+So git takes a change of what judges, ALONE, only by itself and only once `git config furb.bounds` holds its word(), which product sets by hand. GitHub names each bound that moved, however it came in.
 What is counted is what git holds, so a file that is moved, renamed or split is counted where it lands. An area has no bound of its own: what is free belongs to whoever commits first.
 
 bounds.py                what each bound and each area holds now, with the files that are not committed yet
@@ -14,7 +14,7 @@ import ast, collections, functools, hashlib, math, pathlib, python_minifier, re,
 
 TOKENS, LINES = 1_150_000, 33_000  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 2,400 of them for the apps alone
 UNREAD = r"(.*/)?[^/]+\.lock$|(LICENSE|(kits/)?README\.md|CONTRIBUTING\.md)$|docs/(?!(.*/)?AGENTS\.md$|(?!site/).*\.py$)"  # lists that a program writes, and what people read, with the program that makes their site: the owner of furb wants no page of it short for a bound
-ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
+ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that product may give the engine
 APPS = 46_500, 2_400  # tokens and lines of the apps, which the owner of furb gave them alone: no other area takes what they leave
 AREAS = {  # whose files these are, to show what each holds: the first pattern that fits takes a file
   "texts": r"(.*/)?(AGENTS|CLAUDE)\.md$|docs/|\.agents/|kits/[^/]+/skills/",
@@ -26,7 +26,7 @@ AREAS = {  # whose files these are, to show what each holds: the first pattern t
   "daemon": r"crates/|Cargo\.|\.cargo/|rust",
   "other kits": r"",
 }
-OWN = 10_000  # tokens of a kit in a repository of its own. Only main or a person gives one more, in its kit.toml: size = { tokens = 12000, why = ".." }
+OWN = 10_000  # tokens of a kit in a repository of its own. Only a person gives one more, in its kit.toml: size = { tokens = 12000, why = ".." }
 ALONE = r"check/(bounds\.py$|hooks/|given\.toml$)"
 CODE, TEST, WIDE = r".*\.(rs|py|js|ts|tsx|swift|kt|c|h|sh|html|css|sql)$", r"(.*/)?(check|tests|benches|skills)/(?!agent\.py|window\.py)|(.*/)?check\.py$|release/(try|shared)\.sh$", 140
 
@@ -126,7 +126,7 @@ def kits(folders):
     most = own.get("tokens", OWN)
     print(f"{tokens:>9,} of {most:>7,}  {name}, tokens. An agent reads {read:,}" + f". {own.get('why')}" * bool(own))
     if own and not own.get("why"): yield f"{name}: size in its kit.toml says no why"
-    if tokens > most: yield f"{name}: {tokens:,} of {most:,} tokens. Find a simpler idea or take something out. Only main or a person gives more, in its kit.toml: size = {{ tokens = .., why = \"..\" }}"
+    if tokens > most: yield f"{name}: {tokens:,} of {most:,} tokens. Find a simpler idea or take something out. Only a person gives more, in its kit.toml: size = {{ tokens = .., why = \"..\" }}"
     if read > KIT: yield f"{name}: an agent reads {read:,} of {KIT:,} tokens"
 
 def judges(now, before): return sorted(path for path in {*now, *before} if re.match(ALONE, path) and now.get(path) != before.get(path))
@@ -160,7 +160,7 @@ def judged(now, before):
     total = sum(parts.values())
     if total > most[name] and (total > sum(old[name].values()) or most[name] < was[name]):
       grew = sorted(((n - old[name].get(path, 0), path) for path, n in parts.items()), reverse=True)[:5]
-      yield f"{name}: {total:,} of {most[name]:,}. It grew by " + ", ".join(f"{n} in {path}" for n, path in grew if n > 0) + ". Find a simpler idea, or tell main which power does not fit and what it costs"
+      yield f"{name}: {total:,} of {most[name]:,}. It grew by " + ", ".join(f"{n} in {path}" for n, path in grew if n > 0) + ". Find a simpler idea, or tell product which power does not fit and what it costs"
   touched, alone = {path for path in {*now, *before} if now.get(path) != before.get(path)}, {*judges(now, before)}
   if alone and touched - alone: yield f"{', '.join(sorted(alone))} may change only by itself, and here comes {', '.join(sorted(touched - alone)[:5])} too"
 
@@ -170,7 +170,7 @@ if __name__ == "__main__":
       now, before = tree(), tree("HEAD")
       faults = [*judged(now, before)]
       if judges(now, before) and "check/bounds.py" in before and word(now) != subprocess.run(["git", "config", "furb.bounds"], capture_output=True, text=True).stdout.strip():
-        faults.append(f"only main changes what judges everybody, and here moves {'; '.join(moved(now, before)) or 'no number'}. Tell main what does not fit and what it costs. It lets in this change alone, by `git config furb.bounds {word(now)}` right before the commit")
+        faults.append(f"only product changes what judges everybody, and here moves {'; '.join(moved(now, before)) or 'no number'}. Tell product what does not fit and what it costs. It lets in this change alone, by `git config furb.bounds {word(now)}` right before the commit")
     case ["--range", span]:
       faults = []
       for one in git("rev-list", "--reverse", span).decode().split():
