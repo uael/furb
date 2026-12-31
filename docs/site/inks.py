@@ -19,7 +19,7 @@ def code(text, of="python"):
   return "\n".join(map(inked, text.split("\n")))
 def field(text, of="sh", mark=""):
   "What one types, on a plate, or saves, on a panel, with its Copy. Each page makes every such field here, and pages.py refuses a site with another"
-  inside = html.escape(text, quote=False) if of == "sh" else code(text, of)
+  inside = html.escape(text, quote=False) if of == "sh" else "".join(f'<span style="--i:{len(one) - len(one.lstrip())}">{code(one, of)}\n</span>' for one in text.split("\n"))  # a long line goes on below its own beginning
   on, named = "plate" if of == "sh" else "panel", mark and f' class="{mark}"'
   return f'<div class="{on} line"><pre{named}><code>{inside}</code></pre><button type="button" class="copy">Copy</button></div>'
 def shown(text):
