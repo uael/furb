@@ -151,16 +151,20 @@ def table(rows, ends=()):
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cell), w=w, inset=2, end=end) for cell, w, end in zip(cells, wide, [*ends, *[""] * len(wide)])]) for n, cells in enumerate(rows)]
   return column(head, *([y for x in rest for y in (rule, x)] if sum(wide) > 66 else [rule, *rest]))  # long cells wrap
 def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" if on_ else "dim")
+def writes_now(): return bool(state("draft").text or show("speaks"))  # a kit that hears him says so
 def hasty(q):
   """Whether a press or a key of now was meant for what stood there before this question came."""
-  said = bool(state("draft").text)
-  at, _ = had = came.setdefault(q.key, [me.now * (not me.parts or me.now > me.began + 5), said])  # an app had nothing before its first page
-  had[1] = had[1] and said
-  return me.now - at < 0.7
-def has_keys(q): return q.talk.id == view.id or q.key == choice.up
+  said = writes_now()
+  had = came.setdefault(q.key, [me.now * (not me.parts or me.now > me.began + 5), said])  # an app had nothing before its first page
+  if had[1] and not said: had[:] = [me.now, False]  # it opens only now
+  return me.now - had[0] < 0.7
+def held(q):
+  """Whether he wrote or spoke as it came, and has since: it waits in one row until he is through or turns to it. What his own press brought never does."""
+  return q.key != choice.up and bool(not q.takes or q.form.get("stops")) and came.get(q.key, [0, True])[1] and writes_now()
+def has_keys(q): return (q.talk.id == view.id or q.key == choice.up) and not held(q)
 def takes_keys(key_):
   """A question of another session is answered here until esc puts it back. What he had begun to write stays a message."""
-  if key_ != choice.up and not key_.startswith(f"{view.id} "): choice.up, came.setdefault(key_, [0, 0])[1] = key_, bool(state("draft").text)
+  if key_ != choice.up and not key_.startswith(f"{view.id} "): choice.up, came.setdefault(key_, [0, 0])[1] = key_, writes_now()
 def an_order(said): return re.match(r"/([\w:-]+)(\s|$)", said)  # and no path, which can be an answer
 def his_own(q): return choice.of == q.key and choice.at == -2  # he turned to his own words, until he lights an answer
 def he_lit(q):
@@ -192,7 +196,7 @@ def stands_at(q):
 def those_marked(q): return named_by(q) or (choice.marks if choice.of == q.key else [])
 def could_answer(q):
   draft = state("draft")
-  return bool(draft.text.strip() and draft.text[0] != "/" and not draft.python and not has_keys(q) and (q.form.get("free") or not picks(q)))
+  return bool(draft.text.strip() and draft.text[0] != "/" and not draft.python and not has_keys(q) and not held(q) and (q.form.get("free") or not picks(q)))
 def writes_own(q):
   """Whether the input itself is the row for his own answer, below those of the card."""
   return bool(q.form.get("free") and picks(q)) and has_keys(q) and (takes_words(q) or his_own(q)) and gives(q) in ("answer", "words")
@@ -782,7 +786,7 @@ def when(at): return time.strftime("%H:%M:%S" if clock(at)[2:3] == ":" else "%a 
 keys = state("keys", on="", back=0)  # the view with the keys, else his input. back: the signs between his caret and the end of its field
 dialogs = state("dialogs")  # what he wrote into a field of a list and did not send
 folds = state("folds")  # by its key what he opened or closed
-choice = state("choice", of="", at=0, marks=[], by=None, up="")  # up: the question to which he turned. Where he stands in it, -2 for his own words, what he marked, and his draft of before
+choice = state("choice", of="", at=0, marks=[], by=None, up="", next="", back=0, asked="")  # up: the question to which he turned, and next while he still spoke. back: his draft stepped aside for one, of Python with 2, and asked: for which one it had been. Where he stands in it, -2 for his own words, what he marked, and his draft of before
 shuts = []  # what esc closes, the last one first: (its name, how). `side ..` is beside the talk, `row ..` goes as he sends or leaves
 def shuts_rows(): shuts[:] = [each for each in shuts if each[0][:4] != "row "]
 def opens(name, shut=None):

@@ -79,7 +79,7 @@ def beside_part():
   yield "beside", {"rows": nodes(made.get(n) for n in show("frame").get("beside", [])), "work": made["work"], "used": used, "of": most}
 def card_part():
   if q := next(iter(on_card()), None):
-    hasty(q); whole_ = has_keys(q) or not page()  # one of another session takes a row over what he reads, until he answers it here
+    hasty(q); whole_ = has_keys(q) or not page() and not held(q)  # one of another session takes a row over what he reads, until he answers it here
     said = {"key": q.key, "from": q.talk.id, "who": q.form.get("stops") or name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "waits": waited(q)[0].strip(), "asks": text(short(unmarked(q.text), 200), cut=True), "ways": [["cancel", "", "key esc"]] if q.takes else [["answer", "", f"tocard {q.key}"]] * (not whole_) + (show("ways", q) or [])}
     if whole_: said |= {"asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
       "answers": [{"name": {"yes": "Yes", "no": "No"}.get(name_ := labelled(o), name_), "says": pieces(unmarked(said_ := str(o.get("said") or ""))), "whole": markdown(said_, 0, "dim"), "weighs": f"fits {o['weight']} of 100" if o.get("weight") else "", "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}

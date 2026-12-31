@@ -22,6 +22,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - `@draws("usable")` of a command gives False where it does nothing now, and None where it is nothing for this window, as the colors of a terminal in an app: then no list names it.
 - No kit has a name here: give a door. `show("gave search", b)` of a widget that nothing defines gives `None`, and `@draws("gave search")` in a kit fills it. A word more to a `show()` raises in each kit that wraps that widget.
 - What enter does with his draft, and for whom, says `aims()` alone: enter, the card, the row under the input and the foot ask it (88; each by itself 0: his words went to another session).
+- A question that came while he wrote or spoke waits in one row until he is through (92; its card at once 0: what he was saying became the answer). Whether one waits says `held(q)`: ask it before a card takes a key or a place. A kit that hears him draws `speaks`. His draft steps aside by `turns_to()` alone, and stands again by `stands_again()`.
 - `show("side")` runs first and sets `me.width`. Each screen shows `top` and `foot`, since kits wrap these, and all but a view in place of the talk show `input`.
 - A part of the side that opens is a `drawer()`: closed one row with its facts, open its rows above that same row, so the pointer still stands on it. Ask `is_open(name)` and never `drawers.open`: where two have no room the older one folds until there is.
 - What answers his act stands below an open list, and what stood there before above it, half as bright.

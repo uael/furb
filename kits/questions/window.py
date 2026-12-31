@@ -133,7 +133,7 @@ def _(below, q, n):
   while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one in sight has its place
   return column(text(*sum(tabs, []), cut=True), "")
 @draws("ways")
-def _(below, q): return [("later", "", "key ctrl+l"), *[*[("answer with your words", "", "key tab")] * (takes_words(q) and bool(state("draft").text)), ("go there", "", f"near {q.talk.id}")] * (q.talk.id != view.id)]  # an app has no foot
+def _(below, q): return [("later", "", "key ctrl+l"), *[*[("answer with your words", "", "key tab")] * could_answer(q), ("go there", "", f"near {q.talk.id}")] * (q.talk.id != view.id)]  # an app has no foot
 def turns(to):
   choice.up, card.anew, state("came")[to] = to, "", [0, False]  # what he does next is meant for it
 press("turns", tip="click to see this question")(turns)
@@ -170,7 +170,8 @@ def _(below):
 @press("takeup", tip="click to answer it")
 def takes_up(key_):
   puts_off([k for k in off() if k != key_])
-  turns(key_)
+  choice.up = ""  # one that he had turned to before waits like any other
+  presses(f"tocard {key_}") if any(q.key == key_ and held(q) for q in on_card()) else turns(key_)  # his draft steps aside
 class Later(View):
   def those(self): return [(t, a) for t in talks.values() for a in t.state.get("asks", ()) if f"{t.id} {a['name']}" in off()]
   def stands(self): return bool(self.those())

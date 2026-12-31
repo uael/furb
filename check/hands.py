@@ -361,7 +361,7 @@ def names_all_work(h):
   for n, said in enumerate(("make", "wc -c docs/*"), 1): h.ends(h.begin("bash", said, by=one, line=n), "128533 total")
   h.ends(one).shows("Ran make", no=["128533", "itself", "asked"])
 
-@law((Parts, 'paged(asks_) or '), (Parts, 'column(asks_, ', 'asks_), paged(column('), (Input, ' keys.on = ""\n  takes_keys(key_)', " pass"))
+@law((Parts, 'paged(asks_) or '), (Parts, 'column(asks_, ', 'asks_), paged(column('), (Input, ' keys.on = ""\n  turns_to(key_)', " pass"))
 def in_a_row(hand):
   """While a list has the page a question is one row over it, and a press there brings its card."""
   h = hand(); h.asks("Which one?", "Postgres", "SQLite"); h.show_view("Context"); h.rest().press("Which one?").shows("SQLite")
@@ -404,6 +404,29 @@ def elsewhere(hand):
   h = hand().types("a plan").key("ctrl+s").rest(); n = h.beside(); h.key("ctrl+s", "ctrl+u").types("other words").rest(); tells(h.notes, n); n.key("left").rest(); assert "plan" not in str(n.kept)
   h = hand().types("hello").rest(); n = h.beside(); n.deaf = True; n.types(" there").rest(); h.now = n.now + 1; h.key("ctrl+y").rest(); back(); tells(n.notes, h)
   for one in h, n: one.key("ctrl+y"); assert not one.draft; one.key("ctrl+y"); assert one.draft == "hello there"
+@law((Window, 'came.get(q.key, [0, True])[1] and writes_now()', "0"), (Window, 'if had[1] and not said: had[:] = [me.now, False]', "if not said: had[1] = False"), (Window, ' or show("speaks"))', ")"), (Window, ' or q.form.get("stops")) and', ") and"), (Input, 'if not choice.back: swaps("aside")', 'swaps("aside")'), (Input, "goes_ * (1 + draft.python)", "goes_"), (Input, "goes_ = not draft.aside", "goes_ = True"), (Input, 'if show("speaks"): choice.next', 'if 0: choice.next'), (Input, "  elif q and choice.back: stands_again()\n"), (Input, "came[q.key] = [0, True]", "pass"), (Input, "if choice.back and not asked_here() and ", "if 0 and "), (Input, "stands_again() if choice.back else "), (Input, "hand.ran = draft.text, me.now  # a second", "0  # a second"), (Input, "len(on_card()) - 1", "0"), (Input, "held(far_) or "), (f"{Widgets}/parts.py", " and not held(q)"))
+def waits_while_he_writes(hand):
+  """A question that comes while he writes or speaks waits in one row, and his words stay a message. It opens once he is through, or by a press or tab, for which his draft steps aside until no question has his keys."""
+  def comes(h, **form): one = h.asks("Which?", "red", "blue", **form); h.rest(3).sees("asks you", "Which?", no=["blue"]); return one
+  h = hand().types("half"); comes(h); h.types(" of it").enter().enter(); assert [one["text"] for one in h.of("say")] == ["half of it"] and not h.of("answer"); h.shows("blue").enter(); assert h.of("answer")
+  h = hand().types("half"); one = comes(h, free=True); two = h.asks("When?", "now", "later"); h.shows("1 more").key("tab").sees("blue").types("green").enter(); assert not h.draft
+  h.ends(one, "green").shows("later").enter().enter().ends(two, "now").rest(); assert [one["value"] for one in h.of("answer")] == ["green", "now"] and h.draft == "half" and not h.of("say")
+  for back in "esc", "ctrl+s": h = hand().types("half"); comes(h); h.press("Which?").sees("blue").types("own").key(back).rest().sees("asks you", no=["blue"]); assert h.draft == "half"
+  h = hand().key("ctrl+y").types("x = 1"); one = comes(h); h.press("Which?").sees("blue").enter().ends(one, "red").rest(); assert h.of("answer") and h.draft == "x = 1" and h.own["state"]("draft").python
+  h = hand().types("old").key("ctrl+s").types("half"); comes(h); h.key("tab").sees("blue").enter(); assert h.of("say")[0]["text"] == "half" and not h.of("answer")
+  h = hand(); h.brings(hears='on = state("hears", on=True)\n@draws("speaks")\ndef _(_): return on.on\n'); comes(h); h.key("tab").rest(3).sees("it opens once", no=["blue"]); h.own["state"]("hears").on = False; h.key("left").rest(3).sees("blue")
+  h = hand().types("half"); h.told(faults=[{"of": "programs", "stops": True, "says": "furb can't start any program.", "why": "nul byte"}]); h.rest(3).sees("No agent can go on", no=["Restart"]); h.key("tab").sees("Restart")
+  h = hand(**APP).step(["draft", "half", 4, 1]); h.asks("Which?", "red", "blue"); h.rest(3); card = h.parts()["card"]; assert "answers" not in card; h.clicks(card["ways"][0][2]).rest(); assert "answers" in h.parts()["card"] and not h.draft
+@law((Input, "draft.asked * (draft.asked != q.key)", '""'), (Input, 'draft.asked in ("", q.key)', "1"), kits=["questions"])
+def words_keep_their_question(hand):
+  """What he wrote for a question that somebody else answered goes nowhere by itself, also once he answered the next one."""
+  h = hand(); one = h.asks("Which name?"); two = h.asks("Drop it?", "yes", "no"); h.rest(3).key("tab").rest(2).key("tab").rest(2).types("Neither").ends(one, "no").rest(3).press("yes").ends(two, "yes").rest(2).enter(); assert h.of("answer") and not h.of("say"); h.sees("is over")
+
+@law((Window, 'bool(not q.takes or q.form.get("stops")) and ', ""), ("kits/questions/window.py", 'choice.up = ""  #', "#"), kits=["questions"])
+def his_own_card(hand):
+  """A card that he asked for opens beside his draft: one whose answer he changes at once, and one that he had turned to and put off, with his draft aside."""
+  h = hand(); one = h.asks("Which?", {"value": "red", "label": "red", "weight": 80}, {"value": "blue", "label": "blue", "weight": 70}); h.rest(3).enter().ends(one, "red", who="@ada").types("half").rest().press("change").rest().sees("blue")
+  h = hand(); one = h.asks("Which?", "red", "blue"); h.rest(3).key("ctrl+l").key("ctrl+l").key("ctrl+l").types("half").rest(3).key("ctrl+l").rest(3).sees("blue"); assert not h.draft; h.enter().ends(one, "red").rest(); assert h.of("answer") and h.draft == "half"
 
 @law((Input, "why and whole() == said", "0"))
 def late(h):
@@ -771,7 +794,7 @@ def refused(h):
 def runs_once(h):
   """Enter on the last word of a command runs it once: the next does nothing, also to a question that waits."""
   ran = lambda: [one["code"] for one in h.said if one["do"] == "run"]
-  h.asks("Which?", "red", "blue"); h.types("/effort ").key("down", "enter", "enter"); assert "/effort low" in h.page and len(ran()) == 1 and not [one for one in h.said if one["do"] == "answer"]
+  h.asks("Which?", "red", "blue"); h.rest(3).types("/effort ").key("down", "enter", "enter"); assert "/effort low" in h.page and len(ran()) == 1 and not [one for one in h.said if one["do"] == "answer"]
   h.types("/model "); assert "bold" not in h.finds("opus", look=True)
   h.key("down", "down", "enter")
   h.state(commands=ALLOW("bob", "eve")); many = len(ran()); h.sends("/allow ")
@@ -1592,7 +1615,7 @@ def only_waited(hand):
     h = hand(); h.begin(kind, *words, by=h.begin()); h.asks("Which?", "a", "b"); back(h, "went on")
   back(hand(does="waits"), "went on")
 
-@law((Input, ' * (does_ in ("words", "answer"))'), (Input, '", "answer")', '",)'), (Input, ' * (draft.asked != q.key)'), (Input, "draft.asked * (draft.asked != q.key)", '""'), (Input, "aimed()[1:]", "aims()"), (f"{Widgets}/parts.py", "q, does_, to = aimed()", "q, (does_, to) = asked_here(), aims()"), (Input, 'q and draft.text and draft.asked in ("", q.key)', '0'), (Input, 'draft.asked in ("", q.key)', "1"))
+@law((Input, ' * (does_ in ("words", "answer"))'), (Input, '", "answer")', '",)'), (Input, ' * (draft.asked != q.key)'), (Input, "aimed()[1:]", "aims()"), (f"{Widgets}/parts.py", "q, does_, to = aimed()", "q, (does_, to) = asked_here(), aims()"), (Input, 'q and draft.text and draft.asked in ("", q.key)', '0'), (Input, 'draft.asked, choice.asked = choice.asked, ""', "0"))
 def for_the_one_in_view(hand):
   """Words for the session in view go there, also once the question of another one, never answered, is over."""
   drop = "Drop it?", "yes", "no"
@@ -1600,9 +1623,9 @@ def for_the_one_in_view(hand):
   h = hand().stands("kid"); one = h.asks(*drop, to="kid", final="All goes"); h.knows(1).key("down").types("Tell kid").ends(one, "no", to="kid").enter(); assert h.of("say")
   h = hand().stands("kid"); one = h.asks(*drop, to="kid", final="All goes", free=True); h.knows(3).key("down").types("yes"); over("kid")
   h = hand(); one = h.asks(*drop, free=True); h.asks("Which name?"); h.rest(3).types("Neither").ends(one, "no").rest(2).enter(); assert not h.of("answer"); h.sees("is over")
-  h = hand(); one = h.asks("Which name?"); h.asks(*drop); h.rest(3).types("Neither").ends(one, "no").rest(3).press("yes").rest(2).enter(); assert h.of("answer") and not h.of("say"); h.sees("is over")
+  h = hand(); one = h.asks("Which name?"); two = h.asks(*drop); h.rest(3).types("Neither").ends(one, "no").rest(3).key("tab").rest(2).press("yes").ends(two, "yes").rest(2).enter(); assert h.of("answer") and not h.of("say"); h.sees("is over")
   h = hand(); one = h.asks("How many?"); h.rest(3).step(["rest", "kind Everything", 1, 1]).types("3"); over()
-  h = hand().types("half"); one = h.asks("Which?", "red", "blue", kind="many"); h.rest(3).press("blue").rest().enter().ends(one, ["blue"]).enter(); assert h.of("say")
+  h = hand(); one = h.asks(*drop, free=True); h.rest(3).types("half").press("yes").ends(one, "yes").rest(2).enter(); assert h.of("answer") and h.of("say")
   h = hand(); one = h.asks(*drop, final="All goes"); h.rest(3).types("half").key("down"); over()
   h = hand(**APP); one = h.asks("Which name?"); h.rest(3).step(["draft", "Neither", 7, 1]).rest().ends(one, "no").enter(); assert not h.of("say")
 

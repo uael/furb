@@ -155,7 +155,7 @@ def empties(sent_=""):
   keeps(sent_)
   fills("")
   edited.pop(view.id, None)
-  swaps("aside")
+  if not choice.back: swaps("aside")
 def swaps(pocket):
   was, draft[pocket], draft.back = draft[pocket], whole(), 0
   if was or draft[pocket] or pocket == "other": draft.put = me.now
@@ -166,7 +166,7 @@ def switch():
   opens("row python", switch if draft.python else None)
 press("python", tip="click to write Python")(lambda _: None if draft.python else switch())
 press("prompt", tip="click to write to the agent")(lambda _: switch() if draft.python else None)
-press("aside", tip="click to bring it back")(lambda _: swaps("aside"))
+press("aside", tip="click to bring it back")(lambda _: stands_again() if choice.back else swaps("aside"))
 press("writes", tip="click to write it")(puts_here)
 
 
@@ -391,8 +391,24 @@ def aims(below=None, q=None):
   if his_own(q): return "words", None
   if not said.strip() or (choice.of, choice.by) == (q.key, said) or he_lit(q): return "answer", None
   return "message" if hasty(q) or came[q.key][1] else "answer" if named_by(q) else "words" if takes_words(q) else "message", None
+def turns_to(key_):
+  """A question that waited takes his keys. His draft steps aside for it, and stands again once no question has them."""
+  if not (q := asked_by(key_)) or not held(q): return takes_keys(key_)
+  if show("speaks"): choice.next = key_; return notice("it opens once what you say stands in the input", "dim")
+  goes_ = not draft.aside
+  choice.up, came[key_], choice.back = key_, [0, not goes_], goes_ * (1 + draft.python)
+  if goes_: choice.asked = draft.asked; swaps("aside"); draft.python = False
+def stands_again():
+  """His draft stands, and what is still open waits for it."""
+  for q in on_card(): came[q.key] = [0, True]
+  draft.python, choice.back, choice.up = choice.back == 2, 0, ""
+  if draft.aside: swaps("aside")
+  draft.asked, choice.asked = choice.asked, ""
+  hand.ran = draft.text, me.now  # a second enter was for the answer
 def aimed():
   """The question on the card, what enter does and for whom. It is noted whether his enter is for that question."""
+  if choice.next and not show("speaks"): key_, choice.next = choice.next, ""; turns_to(key_); again(0)
+  if choice.back and not asked_here() and not (draft.text and draft.aside): stands_again(); again(0)
   q, (does_, to) = asked_here(), aims()
   if q and draft.text and draft.asked in ("", q.key): draft.asked = q.key * (does_ in ("words", "answer"))
   return q, does_, to
@@ -437,16 +453,20 @@ def refuses(q): q.takes(None) if q.takes else send("answer", q.talk.id, name=q.n
 class Question(View):
   """What waits for him, the session in view first. It never has the keys."""
   def stands(self): return bool(on_card() or faster())
-  def draw(self): return column(show("answered", faster()) if faster() else None, show("question", on_card()[0], len(on_card())) if on_card() else None)
+  def draw(self):
+    if q := next(iter(on_card()), None): hasty(q)  # its time begins with its first frame
+    return column(show("answered", faster()) if faster() else None, column(show("asks in a row", q), "") if q and held(q) else show("question", q, len(on_card())) if q else None)
 @draws("answered")
 def outpaced(below, a):
   """What somebody else answered before him. His own words are a message then."""
   what = (" gave no answer", "dim") if a.error else (f" answered {told(a.value)}", "")
   return column(plate(text((a.who[1:], "bold"), what, (f"   {a.question()}", "dim"), lead="  ", right=[("  go on", "faint")], cut=True), "quiet", edge="bar", style="dim", on="goeson"), "")
 @draws("asks in a row")
-def in_a_row(below, q):  # while a view has the page
+def in_a_row(below, q):  # while a view has the page, or he writes
   each_second()
-  return plate(text((name_of(q.talk.id), "bold warn"), (" asks you  ", "dim"), short(unmarked(q.text), 200), lead=icon("asks"), right=[("  click to answer   ", "faint"), waited(q)], cut=True), "fill", soft=False, edge="bar", style="warn", on=f"tocard {q.key}")
+  stops_, more_ = q.form.get("stops"), len(on_card()) - 1
+  who = [(stops_, "bold"), "  "] if stops_ else [(name_of(q.talk.id), "bold warn"), (" asks you  ", "dim")]
+  return plate(text(*who, short(unmarked(q.text), 200), lead=icon("stuck" if stops_ else "asks"), right=[(f"  {more_} more" * (more_ > 0), "faint"), ("  click to answer   ", "faint"), waited(q)], cut=True), "fill", soft=False, edge="bar", style="bad" if stops_ else "warn", on=f"tocard {q.key}")
 def waited(q):
   """Since when a question waits, or which answer is taken when, once nobody gives one."""
   if q.takes: return q.holds, "faint" if q.form.get("stops") else "dim"
@@ -457,13 +477,12 @@ def waited(q):
 @press("tocard", tip="click to answer it here")
 def _(key_):
   keys.on = ""
-  takes_keys(key_)
+  turns_to(key_)
 draws("tabs")(lambda below, q, n: text((f"{many(n - 1, 'more question')} wait{'s' * (n == 2)}", "faint")) if n > 1 else None)
 @draws("question")
 def question(below, q, n):
   each_second()
   here_, far_, those = has_keys(q), q.talk.id != view.id, picks(q)
-  hasty(q)  # its time begins with its first frame
   name, kit_, stops_ = name_of(q.talk.id), q.form.get("kit"), q.form.get("stops")
   who = [(stops_, "bold")] if stops_ else [("The kit ", "dim"), (title_of(kit_), "bold warn", f"orders /config {kit_}"), (" asks in ", "dim"), (name, "bold")] if kit_ else [(name, "bold warn"), (" asked" if q.takes else " asks", "dim")]
   head = text(*who, right=[("  click to go there   " * far_, "faint"), waited(q)], lead=icon("stuck") if stops_ else None, cut=True, on=f"goes {q.talk.id}" if far_ else "")
@@ -611,6 +630,7 @@ def leaves_off():
     if isinstance(at[0], str) and not at[1]: change(at[2] - 1, draft.caret)  # a sign alone was there for its list
   elif goes_on(): pass
   elif (q := asked_here()) and q.takes: refuses(q)
+  elif q and choice.back: stands_again()
   elif q and q.talk.id != view.id: choice.up = draft.asked = ""
   elif draft.back: fills(draft.held); draft.back = 0
   elif held_ and not draft.text: fills(sent.pop(held_).line["text"]); notice("not sent: your message is back in the input")
@@ -636,7 +656,7 @@ def next_way(q, step):
 def moves(step):
   """Up and down: in the list, the choices, the rows of the draft, and at its ends what he sent."""
   if got := found(): hand.pick = (max(lit_name(), -(step > 0 and got[0][0] != word()[1])) + step) % len(got); return
-  if not (q := asked_here()) and (q := far_one()) and not draft.text:  # the card stands over the input, whichever session asks
+  if not (q := asked_here()) and (q := far_one()) and not writes_now():  # the card stands over the input, whichever session asks
     takes_keys(q.key)
     if not picks(q): return
     stands_at(q); choice.at = -1
@@ -701,17 +721,17 @@ class Input(View):
   def keys(self):
     q, far_, (does_, to) = asked_here(), far_one(), aims()
     stops_ = q and q.form.get("stops")
-    over_ = far_ and (not draft.text or could_answer(far_))  # a question of another session, which tab takes up, with what he wrote
+    over_ = far_ and (not draft.text or held(far_) or could_answer(far_))  # one that waits, or of another session, which tab takes up with what he wrote
     several = [("space", "mark", None), (" ", "", lambda: ticks(q, max(stands_at(q), 0)))] if q and not draft.text and is_many(q) and not his_own(q) else []
     adds = lambda to=None: change(draft.caret, draft.caret, rest()[:to])
     go = several + [("right", "", adds), ("alt+right", "", lambda: adds(jump(rest(), 0, 1)))] * bool(rest())
-    return [("esc", ("not now" if stops_ else "keep it") if q and q.takes else "back" if q and q.talk.id != view.id else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not at_work() else "", leaves_off),
-      ("enter", ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if draft.text else takes_keys)(far_.key)) if over_ else None),
+    return [("esc", ("not now" if stops_ else "keep it") if q and q.takes else "back" if q and (choice.back or q.talk.id != view.id) else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not at_work() else "", leaves_off),
+      ("enter", ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if could_answer(far_) else turns_to)(far_.key)) if over_ else None),
       *go, *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
       ("ctrl+c", "", lets_go), ("ctrl+d", "", (lambda: change(draft.caret, beside(draft.text, draft.caret, 1))) if draft.text else quit),
       *[("super+c", "", lets_go), ("super+x", "", lambda: (lets_go(), puts_here("")))] * bool(picked()), ("super+a", "", lambda: draft.__setitem__("start", 0) or marks_to(len(draft.text))), ("super+z", "", takes_back), ("super+shift+z", "", lambda: takes_back(1)),
-      ("ctrl+y", "", switch), ("ctrl+g", "", lambda: do("editor", whole())), ("ctrl+s", "save the draft" * bool(draft.text), (lambda: swaps("aside")) if draft.text or draft.aside else None)]
+      ("ctrl+y", "", switch), ("ctrl+g", "", lambda: do("editor", whole())), ("ctrl+s", "save the draft" * bool(draft.text), (lambda: presses("aside")) if draft.text or draft.aside else None)]
   def type(self, name, said):
     hand.whom = False
     if name == "paste": return pastes(said)
@@ -829,7 +849,7 @@ def offered(below):
   if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[(f"1-{len(picks(q))}", "choose")] * (len(on_card()) == 1 < len(picks(q)) and "space" not in own and not keys_), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # /help has more
   line_ = "shift+enter" if me.releases else "ctrl+j", "new line"
   if draft.text: return [*own_("enter", "tab"), line_] if q else [*first, *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, line_, *own_("ctrl+s")]
-  if "tab" in own and far_one(): first = [("up down", own["tab"], "key up"), *first]
+  if "tab" in own and far_one() and not writes_now(): first = [("up down", own["tab"], "key up"), *first]
   if place.key or ahead()[1]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or at_work()), ("pageup", "scroll up"), ("ctrl+f", "find")]
   return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if at_work() and not draft.python else [])]
 @draws("foot")

@@ -6699,20 +6699,24 @@ key up
 see esc your draft
 see 7 lines
 key ctrl+c
-# A question comes while he writes. What he began stays a message, what he lights is his answer
-model v = await choose("Which color?", $HALVES)\nsay(f"It gets {v}")
+# A question comes while he writes. It waits in one row until he turns to it, and behind his answer stands what he had begun
+model await bash("until test -e on; do sleep 0.1; done")\nv = await choose("Which color?", $HALVES)\nsay(f"It gets {v}")
 send Paint it
 type half
-see Which color?
-see goes to main the question stays open
-wait
+see ▕ half
+holds/1 touch on
+see main asks you Which color?
+see ▕ half
+key tab
+see draft saved
 press 2  blue
-see answers main with “blue”, your message stays here
+see › 2 blue
 key enter
 see It gets blue
 see ▕ half
+type  a word
 key enter
-see heard: half
+see heard: half a word
 # What he writes below a question is an answer of his own, also when it begins with the number of a choice
 model v = await choose("Which one now?", $HALVES)\nsay(f"Now {v}")
 model say("I look at the tests")
