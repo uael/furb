@@ -1,40 +1,44 @@
 # Getting started
 
-You need furb [installed](../README.md#install) and a project with a bug in it.
+This page goes from a fresh install to a first bug fixed. You need furb [installed](../README.md#install) and a project that has a bug.
+
+Start furb in the folder of the project:
 
 ```sh
 cd my-project
 furb
 ```
 
-`/demo` shows you a session without an account, and `/onboard` walks you through the setup if you'd rather have that.
+If you just want to see what it does, type `/demo`. It fixes a small bug in a project of its own, and you don't need an account for it. To get back to your project, pick it in `/sessions`.
 
 ## Connect a model
+
+furb needs a model from somewhere. Type the command for the account you have:
 
 | You have | Type |
 |---|---|
 | a ChatGPT plan | `/login codex` |
 | OpenRouter | `/login openrouter` |
 | an API key | `/login anthropic`, `/login groq` and so on. If yours isn't in the list that `/login` shows, pick `another` there and type its name |
-| Ollama, LM Studio, llama.cpp | nothing, F2 lists their models |
+| Ollama, LM Studio, llama.cpp | nothing. Start it before you press F2, which lists its models |
 | a Claude subscription | `/login claude`, but [read this first](../README.md#claude) |
 
-If you already use Codex or have `OPENROUTER_API_KEY` set, furb finds that by itself. `/login` shows what it's using.
+If you're already signed in to Codex, or have `OPENROUTER_API_KEY` set, you can skip this, furb will use that. Type `/login` to see what it found. `/onboard` takes you through all of the setup step by step if you prefer that.
 
-F2 changes the model. If your key can use several, start with Claude Sonnet, it was the cheapest one in the [benchmark](../README.md#benchmark).
+Press F2 to pick another model. Claude Sonnet is a good one to start with. In the [benchmark](../README.md#benchmark) it solved as many tasks as the more expensive models and cost about half as much.
 
 ## Fix the bug
 
 > [!WARNING]
 > furb doesn't ask before it runs something, and it can do whatever you can do. Commit first. `/install guard` makes it ask before things like `git push` or `sudo`.
 
-Tell it what's wrong:
+Then describe the bug and press enter:
 
-> @tests/test_cart.py fails about one run in five. Find out why and fix it.
+> @tests/test_cart.py fails since I added the discount. Find out why and fix it.
 
-`@` adds a file and Ctrl+V an image. Your `AGENTS.md` or `CLAUDE.md` is read anyway.
+Use `@` to add a file and Ctrl+V to paste an image. If you have an `AGENTS.md` or a `CLAUDE.md`, furb reads it by itself.
 
-You'll see a Python program being written, with parts of it already running. Once it's through it folds into one row. This is the end of `/demo`:
+furb now writes a Python program and runs it while it's writing. You can watch it do that. When the program is done it folds into one row, and you get an answer below it. This is how `/demo` ends:
 
 ```
 The test expects 45 and gets 49.9: the 10 percent was taken off as 10
@@ -50,7 +54,9 @@ Fixed: the discount is now a percentage of the price, and the test
 passes. Click a step above to see what it did.
 ```
 
-You don't have to wait for the end. Type something and the agent gets it right away, its commands keep running. Esc twice stops everything, `■ stop` just the command next to it. That doesn't bring your files back, use git or `/install rewind` for that.
+You can write to it while it's working: type and press enter. It gets your message right away, and the commands that are running go on.
+
+To stop everything, press Esc twice. To stop a single command, click `■ stop` next to it. Files that were already changed stay changed. Use git to get them back, or install the rewind kit with `/install rewind`.
 
 ## Leave and come back
 
