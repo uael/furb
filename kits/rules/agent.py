@@ -67,7 +67,7 @@ async def _after(id, at, reply):
 @on("done")
 async def _ended(id, value, error, *_):
   a = calls.get(id)
-  if value and getattr(a, "made", 0) is Text and a.show and a.program[:5] != "first":
+  if value and getattr(a, "made", 0) is Text and a.show and a.program not in ("first-first", "first-here"):
     me.files.pop(path := _full(value[0]), None)
     me.files = dict([*me.files.items(), (path, (value[-1], a.program or id))][-50:])
     if value[2:]: start(_changed)  # somebody else wrote there too

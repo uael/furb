@@ -146,8 +146,8 @@ def writes(intention):
     case "begins": return f"print(await ask(str, {said(words)}, await start_agent({said(name)})))\n"
     case "copies": return f"print(await ask(str, {said(words)}, await fork({said(name)})))\n"
     case "returns": return f"answer({said(rest)}, [*asks][-1])\n"
-    case "shorter" if name == "all": return f"answer('keep: ' + ' '.join(dict.fromkeys(t[0].split()[-1] for t in transcript[::-1])) + chr(10) + {said(words)}, [*asks][-1])\n"
-    case "shorter": return f"answer({said('keep:' + chr(10) + rest)}, [*asks][-1])\n"
+    case "shorter" if name == "all": return f"answer('pin: ' + ' '.join(dict.fromkeys(name for t in transcript[::-1] if (name := t[0].split()[-1]).isalnum())) + chr(10) + {said(words)}, [*asks][-1])\n"
+    case "shorter": return f"answer({said(rest)}, [*asks][-1])\n"
   raise SystemExit(f"no model intends this: {intention}")
 
 

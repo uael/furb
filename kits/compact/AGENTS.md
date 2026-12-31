@@ -4,12 +4,14 @@ Each answer of a model says how long its past is. One that was asked before a cu
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| What stays word for word | The newest work, whatever is named, and the parts named, each in half of what rules and skills leave of `start`. Of a row that nobody named 20,000 letters | 86. Only what is named (40): nothing of the work of an owner stood after a cut. Always 20,000 tokens of work (50): 44 of 243 starts held over 90,000 |
+| What stays word for word | The newest work, whatever is named, and the parts named, each in half of what rules, skills and pins leave of `start`. Of a row that nobody named 20,000 letters | 86. Only what is named (40): nothing of the work of an owner stood after a cut. Always 20,000 tokens of work (50): 44 of 243 starts held over 90,000 |
+| What stands in front of the agent | What it named as `pin:`, lines of Python that run at each start until it names others, in a third of `start`. So each shows what is so then | 88. All files read again before it chooses (38): 76,000 tokens more. None (45): 39 of 100 files read after a cut had stood before it |
+| What its own text is | Claims, each with its check, as the line above them says | 86. Orders (30): what they rested on is gone by then. No text (40): nothing else holds a decision with its doubt |
 | Texts that come by themselves at a start, as rules and skills | They stand as a start names them, so it leaves what is the same. A skill that is off by then goes with the cut | 88. To take them out at the cut (35): an agent whose program waits for hours worked on without its rules |
 | Skills over 30,000 tokens together at a start | The largest go off, and that is told | 84. All of them (30): such a start passes its bound by itself |
 | A choice that somebody stopped | It comes again once the past grew by a sixth | 88 |
 | The past is too long already for these questions | Nothing is asked: the newest parts stay, and the agent reads that `past('words')` finds the rest | 85 |
-| What people said | The newest 24,000 letters, some 8,000 tokens, of a message over 8,000 letters its two ends, and `past("words")` finds the rest. Of the images the newest 6 stay, and of an older one its name | 78. All of it for ever (60): after some days it alone passes the bound of a start. All images (40): 15 of them were read again at each reply, 18,000 tokens |
+| What people said | Up to 75,000 letters, half of a start, the newest first: of 31 sessions here one had said as many and 29 under 24,000. Of a message over 8,000 letters its two ends, and `past("words")` finds the rest. Of the images the newest 6 stay, and of an older one its name | 78. All of it for ever (60): after some days it alone passes the bound of a start. All images (40): 15 of them were read again at each reply, 18,000 tokens |
 | What `past(words)` gives | 300 letters on each side of the words in each whole row, or `around` so many. The rows of the daemon are short at both ends, so 27 of 60 lacked the very words | 84. These rows as they come (30): one word brought 45,000 letters |
 | What a person sees of it | One row, by `window.py`, which says while it runs that the agent chooses what stays, and then from how much to how much its past went | 90. The question and its answer as talk (15). Nothing (35): he wonders why his agent forgot |
 | A name that nothing uses any more | Once all texts and data together take 2 MB on their way into the next memory, the largest end by themselves and are told, when nothing named them at two cuts in a row: neither the work that stays, the last twenty programs, the words of the agent nor another value, whose data has each name that its code asks for. A def, a class and a call never end | 88. Each above 20,000 letters alone (60): a year of small ones brought 8 MB to each cut, and one lost a text that cost nothing. A note that asks the agent to end some (45): told 755 times in 2.6 days, it brought 507 programs that did it by hand. |
@@ -19,11 +21,26 @@ Each answer of a model says how long its past is. One that was asked before a cu
 
 ## What the values cost
 
-Measured on 23 December 2026 on the logs of ten agents at work here, all on one model of a million tokens.
+Measured on 23 December 2026 on the logs of ten agents, with a model of a million tokens.
 
 - A past grew by 6,000 tokens a reply. A compaction cost some 0.5 dollars at list price, and the first request after it 0.35.
-- **`limit`.** 15,173 replies of 27 December 2026, played again at the prices of Opus 5.6 with 16,000 tokens read anew after each cut, cost $855 with 200,000, $789 with 250,000 and $796 with 300,000. Where a start writes 34,000 and reads the rest from the cache, 225,000 is cheaper by $4 of $700.
+- **`limit`.** 15,173 replies of 27 December 2026, played again at the prices of Opus 5.6 with 16,000 tokens read anew after each cut, cost $855 with 200,000, $789 with 250,000 and $796 with 300,000.
 - **`rest`.** From some 150,000 tokens on, to write the past again after its cache ended costs as much as to shrink it before, at a cache read of 0.1 of the input. At 0.05 that point lies near 100,000 [calculated], but what an agent at rest forgets costs it more than the few cents between.
-- **The size of a token.** 2.2 characters of code, logs and output, and of what agents ask each other. 3.1 of prose: what stays by itself and what people say. 1,200 tokens for each image. This kit takes 2.5 for all. 13,300 more stand before the first turn. On 310 first requests that was at most 7 % too low. For such a fit take the whole past, since a request in the log names only what is new.
-- **What is read twice.** Lines of a file that stood there before were 0.6 % of all letters. So nothing takes older versions of a file out of a past.
+- **The size of a token.** 2.2 characters of code, logs and output, and of what agents ask each other. 3.1 of prose: what stays by itself and what people say. 1,200 tokens for each image. This kit takes 2.5 for all. 13,300 more stand before the first turn.
 - **A key in the past.** None of 12 such texts held a planted token, with a line that forbids it or without, so the question has no such line. `_KEY` takes out what has the form of a key, in the text of the agent and in the parts that stay (85). What a person said and what an agent was asked keep theirs: he would have to give it twice (30).
+
+## What the studies say
+
+23 papers and 832 cuts in our own logs, read on 31 December 2026.
+
+| Find | What was made of it |
+|---|---|
+| Summaries lost 19 to 24 of 100 [rules of people](https://arxiv.org/html/2610.31778) | The line above the text says that they hold on, and by `pin: said41` code copies a long message whole. All others cross by themselves |
+| What gets lost is the [decision with the doubt that it settled](https://arxiv.org/html/2611.38421), and a guess comes back as a fact | The question asks for both first, and the text is told as claims |
+| After a cut [no agent searches](https://arxiv.org/html/2611.39334), but with one line that says so | That line names `past('words')` |
+| What was read again needs [one bound](https://arxiv.org/html/2612.29384), or a cut brings on the next | Pins and parts share `start`, and what found no room is named |
+| Several works at once need [a state for each](https://arxiv.org/html/2611.02017), and of one that ended [places and commands](https://arxiv.org/html/2611.17316) alone save steps | The question says so (78; a form for each work 55: the list of tasks holds what is wanted) |
+| 61 of 100 files that were opened again had changed | A pin shows what is so. The list marks no change (80; a look at the disk for each 60: the kit `rules` tells each as it comes) |
+| Files given at the start [solve nothing more](https://arxiv.org/html/2611.22238), and a few functions cost least | The example is a def, and never the file around it |
+
+A skill is named by a pin and does not stand on one (85; one thing for both 40): it runs code, is found by its description and goes off by a word. Nothing is trimmed between two cuts, since [that costs more](https://arxiv.org/html/2611.22238) once a start is cached. Judge a cut by whether the work goes on, never by how much it keeps.

@@ -3,9 +3,9 @@ import random, re
 import engine
 from kit import prove
 
-def chosen(w, keep="", text="The number is 42"):
+def chosen(w, pins="", text="The number is 42"):
   *_, id = w.state["asks"]
-  w.go(f"say('so')\nanswer({f'keep: {keep}{chr(10)}{text}'!r}, {id!r})")
+  w.go(f"say('so')\nanswer({(text + f'{chr(10)}pin: {pins}' * bool(pins))!r}, {id!r})")
 
 def used(w, n, window=1000000, work="print('work', 'done')"):
   w.step("set", f"me.used, me.window = {n}, {window}")
@@ -50,7 +50,7 @@ def finds(w):
   w.do_furb = lambda id, line: ({"rows": asked.append(line["before"]) or [{"row": 1}]} if line["do"] == "find" else {"text": "a" * 900 + "blue"}, None)
   assert 0 < w.go("print(await past('Blue'))").count("aaa") < 101
   w.go("/clear()")
-  assert "Blue" not in w.past() and "past('words') finds it" in w.past("past") and "def past(" in w.past("first")
+  assert "Blue" not in w.past() and "past('words') finds what was before" in w.past("past") and "def past(" in w.past("first")
   assert [more for who, _, *more in w.told if who == "past"] == [[True]]
   w.go("@Which color?")
   w.go("later = 1")
@@ -118,7 +118,8 @@ def keeps(w):
 
 def people(w):
   """Of the words of people the newest stay, and neither a year of them nor a job that tells often fills a past. What an agent said stays by any name, the newest at any length. Of images the newest six stay, and of an older one its name"""
-  for n in range(40): w.go(f"@Word {n} " + "x" * 2000)
+  w.load("compact", engine.KITS["compact"], start=100000)
+  for n in range(70): w.go(f"@Word {n} " + "x" * 2000)
   for n in range(8): w.go(f"@[image a{n}.png]")
   w.go("for n in range(40): tell('job1', f'{n} ' * 700)")
   for n in range(30): w.step("say", "judge", f"Part {n} " * 200)
@@ -129,9 +130,10 @@ def people(w):
   w.go("tell('job3', 'So' * 14000)")
   w.go("later = 1")
   w.go("/compact()")
+  assert int(re.search(r"newest (\d+),\d+ tokens of work", w.past("ask"))[1]) < 31  # their words take of its room
   chosen(w)
   his, job = w.past("@ada"), w.past("job1")
-  assert "Word 39" in his and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his and "39 39" in job and len(job) < 25000
+  assert "Word 69" in his and "Word 1 " not in his and len(his) < 126000 and his.count("[image ") == 6 and "(image a0.png)" in his and "39 39" in job and len(job) < 25000
   assert re.sub("(All is calm. )+", "calm ", w.past("job2")).split("\n")[:4] == ["calm ", "Fire", "It stands in job2", ""] and "Finding 0" in w.past("worker2") and "Part 29" in w.past("judge") and len(w.past("judge")) < 25000
   assert "SoSo" in w.past("job3") and all(text in w.past(who) for who, text in words.items())
 
@@ -143,6 +145,27 @@ def named(w):
   chosen(w)
   w.go("later = 1")
   assert w.log.count(None) == 2 and "start word" in w.past() and "word " * 2000 not in w.past() and "True" in w.go(f"print({name} == 'start ' + 'word ' * 4000 + 'end')")
+
+def pins(w):
+  """What it pins runs at each start until the next cut and shows what is so then, beside a line that fails, one that is no Python and one that never ends. A long message of a person stays whole by its name, no start is filled by pins, and /clear ends them"""
+  w.put("a.py", "def one():\n  return 'old one'\ndef two():\n  return 'old two'\n")
+  w.go("@Say why " + "x" * 9000 + " always")
+  his = w.name()
+  for n in range(5): w.go(f"@Word {n} " + "y" * 7000)
+  w.go("/compact()")
+  w.put("a.py", "def one():\n  return 'new one'\ndef two():\n  return 'new two'\n")
+  chosen(w, his, 'It is red\npin: await read("a.py", defined("two"))\npin: 1 / 0\npin: await asyncio.sleep(9000)\npin: print("still", "here")\npin: def')
+  for one in "later = 1", "+30": w.go(one)
+  past = w.past()
+  holds = {one: one in past for one in ("new two", "ZeroDivisionError", "TimeoutError", "still here", "x" * 9000, "SyntaxError", "It is red")} | {f"no {one}": one not in past for one in ("new one", "old two")}
+  assert all(holds.values()), holds
+  w.go("/compact()")
+  assert 'defined("two")' in w.past("ask"), w.past("ask")
+  chosen(w, text='pin: for n in range(9): print(str(n) * 30000)\npin: print("no", "room")')
+  w.go("later = 1")
+  assert "No room is left" in w.past() and "no room" not in w.past() and "new two" not in w.past()
+  for one in "/clear()", "later = 1": w.go(one)
+  assert "No room is left" not in w.past()
 
 def long(w):
   """A past that the model refuses as too long is cut without a question"""
@@ -197,7 +220,7 @@ def stays(w):
   there = lambda: [*map(w.past().count, ("Speak low", "Red is", "Root", "Deep")), w.log.count(None)]
   for n, red in (1, 1800), (2, 1800), (3, 0):
     for one in "await bash('sleep 9000')", "/compact()": w.go(one)
-    chosen(w, text="on: red")
+    chosen(w, text='pin: await skill("red")')
     w.go("@Go on")
     assert w.replies() and there() == [0, red, 200, 200, n]
     for one in "stop()", "later = 1": w.go(one)
@@ -216,7 +239,7 @@ def walks(w):
       case "compact":
         w.go("/compact()")
         w.go("later = 1")
-        if id := next((id for id in w.state["asks"] if id[:3] == "ask"), None): w.go(f"say('so')\nanswer('keep: first turn{chr(92)}nIt goes on', {id!r})")
+        if id := next((id for id in w.state["asks"] if id[:3] == "ask"), None): w.go(f"say('so')\nanswer('It goes on', {id!r})")
       case "clear": w.go("/clear()"); word = ""
       case "forget": w.go("forget()")
       case "rules": w.go("await read('AGENTS.md', span())\nprint(await skill('red'))")
@@ -237,15 +260,16 @@ prove("kits/compact", {
   finds: [(" - around", ""), (' or rows["me.anew"][0] == "me.anew = 1"', ""), ("if n > at or sets_up(t) or t[0].split()[-1] in asks]", "]"), ("n > at or", ""), ("news.intersection_update(", "list("), ("or sets_up(t) or t[0]", "or t[0]"), (', "", "", True)', ")")],
   heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
   many: [("[:int(2e9 / len(use))]", "")],
-  keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ("== (name,)", "== name"), ('who[0] != "@" and _name', "_name"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
-  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
+  keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ('its[0] if who[0] == "@" else _key(who)', "its[0]"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
+  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("(min(his, start / 2) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
+  pins: [("< _room({}) / 2", "< 1e9"), ("timeout(20)", "timeout(9e9)"), ("{*words(one)} - {", "words(one) and 0 and {"), ("*asks, *said}]", "*asks}]"), ("(*_name(one), \"\")[0] in names", "0"), ("me.pinned, mine = ", "me.other, mine = "), ("loop.row, []", "loop.row, me.pinned")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n"), ("return start(_due)", "return")],
   newest: [(" if _ROW.match(old[1]) else python(t[1])", ""), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
-  small: [("(one)), key=len, ", "(one)), key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9"), ("start * 0.6 - sum", "start * 0.6 - 0 * sum")],
+  small: [("(one)), key=len, ", "(one)), key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9"), ("one in asks)) / 2)", "one in asks)) * 0)")],
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
-  stays: [('t[0] if sets_up(t) else "first"', '"first"'), ("first-mine", "first"), ("if on_ and one not in on_]", "if 0]"), (' and t[0] != "gone"', ""), ('t[0] = "first-mine" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"')],
-  walks: ("if on_ and one", "if one"),
+  stays: [('t[0] if sets_up(t) else "first"', '"first"'), ("first-mine", "first"), ("if one not in on_]", "if 0]"), (' and t[0] != "gone"', ""), ('t[0] = "first-mine" if', 't[0] = "past" if'), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
+  walks: ("if runs:", "if 1:"),
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})

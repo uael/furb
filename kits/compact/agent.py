@@ -1,10 +1,15 @@
 """compact: me.used says how many tokens your past had at your last reply."""
 import base64
-COMMANDS = {"compact": "Make the past of the agent shorter, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, and you can still read it"}
-vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": ()} | vars(me))  # cut: where this past began. tried: its size when it was asked last, or as it began. forgets: when its maker does so. unused: what nothing named then
+COMMANDS = {"compact": "Shorten the past, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, but you don't"}
+vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": (), "pinned": []} | vars(me))  # cut: where it began. tried: its size at the last ask, or as it began. forgets: when its maker does. unused: what nothing named. pinned: run at each start
 _must, _why = [], set()  # what must stay, and what woke the agent, while it is asked
 _KEY = re.compile(r"\b(?:sk|pk|hf|npm|glpat|gh[pousr]|github_pat|xox[abprs])[-_](?=[\w-]*\d)[\w-]{12,}|\b(?:AKIA|AIza|eyJ)[\w.-]{12,}")
 _IMAGE = re.compile(r"(?m)^\[(image [\w-]+\.\w+)\]$")
+
+async def MINE():
+  had = _sizes()["first-mine"]
+  for one in me.pinned:  # each is a step of its own, so one that fails stops no other
+    yield f"async with asyncio.timeout(20):\n  {one}" if _sizes()["first-mine"] - had < _room({}) / 2 else f"print('No room is left at this start for', {one!r})"
 
 def compact(keep=""):
   """Make your past shorter: you are asked what stays, and keep says what must. It begins by itself near the limit."""
@@ -15,8 +20,8 @@ def clear():
   at = next((n for n, (who, _) in enumerate(transcript) if who.endswith(f": {program.get()}")), len(transcript))  # a start can hold it back
   transcript[:] = [t for n, t in enumerate(transcript) if n > at or sets_up(t) or t[0].split()[-1] in asks]
   news.intersection_update(who for who, _ in transcript)
-  tell("past", "A person began anew by /clear. Your past lacks what was before. await past('words') finds it: look before you say you lack it.", "", "", True)  # a face tells it from a compact by that
-  me.sent, me.anew = 0, loop.row
+  tell("past", "A person began anew by /clear. await past('words') finds what was before: look before you say you lack it.", "", "", True)
+  me.sent, me.anew, me.pinned = 0, loop.row, []  # True above: a face tells it from a compact by that
 
 async def past(words, most=5, around=300):
   """The newest texts with this exact phrase from before a cut, and so many letters around it."""
@@ -45,32 +50,35 @@ def _sizes(rows=None):
   for who, text in rows or _rows(): sizes[_key(who)] += len(text) / 2.5 + 1200 * ("[image " in text and len(_IMAGE.findall(text)))
   return sizes
 
+_start = lambda: min(settings["start"], _most() / 2)
+
 def _room(sizes):
-  """The tokens for the newest work, and as many for the parts that are named, of what a past may begin with."""
-  start = min(settings["start"], _most() / 2)
-  return max(start / 9, start * 0.6 - sum(size for name, size in sizes.items() if sets_up([name]) or name in asks) / 2)
+  """The tokens for the newest work, and as many for the parts that are named, of what a past may begin with. For pins and the words of people each leaves some."""
+  start, his = _start(), sum(n for one, n in sizes.items() if one[0] == "@")
+  return max(start / 9, start * (0.6 - 0.12 * bool(me.pinned)) - (min(his, start / 2) * 1.2 + sum(n for one, n in sizes.items() if sets_up([one]) or one in asks)) / 2)
 
 def _replied(who, one): return who not in asks and _name(one) and re.fullmatch(r"(?!.* about \S+$)(.*[. ])?ask\d+", who)
 
 def _parts(names, mine=""):
-  """What stays: the newest work in any case, named parts that fit, some 8,000 tokens of the words of people and the newest six images."""
+  """What stays: the newest work in any case, named parts that fit, the words of people up to half of a start and the newest six images."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
   was, jobs, said = [*map(tuple, rows := _rows())], collections.Counter(), {_key(who) for who, one in transcript if _name(one)}
   for t, (_, one) in zip(rows[::-1], transcript[::-1]):
     name, over = _key(t[0]), _replied(t[0], one)
     if t[0][0] == "@": continue
-    if t[1][:10] == "The skill " and t[0] != "gone": t[0] = "first-mine" if t[1][10:].split(",")[0] in vars(me).get("skills", ()) else "gone"  # as at a start
+    if t[1][:10] == "The skill " and t[0] != "gone": t[0] = "first-mine" if t[1][10:].split(",")[0] in getattr(me, "skills", ()) else "gone"
     elif any(text in t[1] for text in back): t[0] = t[0] if sets_up(t) else "first"
     elif name in names: t[0] = "answered " * bool(over and t[0][:9] != "answered ") + t[0]
     elif over or (name in said or re.match(r"(?!reply|run)[a-z]+\d", t[0])) and ((*t,) in jobs or jobs[t[0]] > 24000 or jobs.update({(*t,): 1, t[0]: len(t[1]) + 200})): t[0] = "gone"  # a job has one name for all it says
-  sizes, stay, his, six = _sizes(rows), [], 24000, itertools.count()
+  sizes, stay, his, six = _sizes(rows), [], _start() * 1.25, itertools.count()
   work = room = _room(sizes)
   for name in dict.fromkeys(_key(t[0]) for t in rows[::-1] if t[0][0] != "@"):
     if name not in (*asks, mine) and (sizes[name] <= room if name in names else work > 0 and (name in said or re.search(r"[a-z]\d+$", name))) and not (mine and mine in source(name)):
       stay.append(name)
       work, room = work - sizes[name], room - sizes[name]
-  for t in rows[::-1]:
-    if t[0][0] == "@":
+  for t, (_, one) in zip(rows[::-1], transcript[::-1]):
+    if t[0][0] == "@" and (*_name(one), "")[0] in names: t[1] = shorten(_name(one)[1])
+    elif t[0][0] == "@":
       t[1] = shorten(t[1], 8000)
       if (his := his - len(t[1])) < 0: t[0] = "gone"
     elif (who := _key(t[0])) in stay: t[1] = _KEY.sub("[a key]", t[1] if who in names else shorten(t[1], [3000, 20000][sizes[who] < 8000]))
@@ -83,22 +91,30 @@ async def _shrink():
   me.tried = me.used
   try:
     room, more = _room(sizes := _sizes()), []
+    now = me.pinned + [f'await skill("{one}")' for one in vars(me).get("skills", ())]
+    files = [f"{path.removeprefix(me.cwd + '/')} {len(text) / 2.5:,.0f}" for path, (text, _) in vars(me).get("files", {}).items()][-9:]
     for name, kit in [*kits.items()]:
       try: more.append(kit.get("BEFORE", str)())
       except Exception as x: tell(f"kit {name}", fault(x))
-    a = ask(str, f"""Your past has {me.used or sizes.total():,.0f} tokens and is cut now.{" This must stay: " * any(_must)}{"; ".join(filter(None, _must))}
-{"".join(f"{one}{chr(10)}" for one in more if one)}Do no other work before that, and answer with one text. Its first line names the parts that you need word for word, as "keep: reply12 bash7", {room:,.0f} tokens at most, and a line such as "on: NAME" the skills that your next work needs: the others go off. The largest: {", ".join(f"{name} {size:,.0f}" for name, size in sizes.most_common(12))}
-Below it stands what you must know of all else: what is under way and its next step, which words of people are still open, each rule that somebody gave, exact paths, numbers and errors, what is not proved yet and what failed. Later past("words") finds the rest.
-By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last words of people, and your names, but for the largest idle ones once all together are large.
+    a = ask(str, f"""Your past has {me.used or sizes.total():,.0f} tokens.{" This must stay: " * any(_must)}{"; ".join(filter(None, _must))}
+{"".join(f"{one}{chr(10)}" for one in more if one)}It is cut now. Do no other work, and answer with one text. First what no file, skill or task holds, each line with how to check it: the next step of each work, each decision with the doubt that it settled, what failed, what is not proved, and which words of people are still open. Call nothing impossible that you did not see fail, and of work that ended keep only places, commands and what a person decided. Later past("words") finds the rest.
+Then what stays in front of you, each on a line of its own, as `pin: reply12`, `pin: await read("src/log.rs", defined("receive"))` or `pin: await skill("prove")`. A part of your past stays word for word by its name, as the message in which a person gave a rule, `pin: said41`: {room:,.0f} tokens for all. Any other line is Python that runs at each start until the next cut, so it shows what is true then: what your next step needs of a file, by its def or by grep(), a skill, or a quick check of what you claim. {f"Pinned now, and gone once you pin such a line: {'; '.join(now)}. " * bool(now)}{f"Your last files: {', '.join(files)}. " * bool(files)}The largest parts: {", ".join(f"{name} {size:,.0f}" for name, size in sizes.most_common(12))}
+By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last words of people, and your names, but for large idle ones.
 """, me.name)
     got, late = await a, _must[1:]
-    keep, on_ = (re.findall(r"[\w:-]+", " ".join(re.findall(rf"(?m)^\W*{word}:(.*)", got))) for word in ("keep", "on"))
-    for name in [one for one in vars(me).get("skills", ()) if on_ and one not in on_]: await skill(name, False)
-    keep = [next((_key(who) for who, one in transcript if who[0] != "@" and _name(one)[:1] == (name,)), name) for name in keep]
+    pins, words = [one.strip("` ") for one in re.findall(r"(?m)^\W*pin:(.+)", got)], re.compile(r"[\w:-]+").findall
+    said = {its[0]: its[0] if who[0] == "@" else _key(who) for who, one in transcript if (its := _name(one))}
+    runs = [one for one in pins if {*words(one)} - {*(sizes := _sizes()), *asks, *said}]
+    keep = [said.get(word, word) for one in pins if one not in runs for word in words(one)]
+    if runs:
+      me.pinned, mine = [one for one in runs if "skill(" not in one], me.skills if "skills" in kits else []
+      on_ = re.findall(r"""skill\(["']([\w:-]+)""", " ".join(runs))
+      for name in [one for one in mine if one not in on_]: await skill(name, False)
+      mine += [one for one in on_ if one not in mine]
     news.update(who for who, t in transcript if who in _why | me.why and who[0] != "@" and not _replied(who, t) and a.id not in source(who))
     stay = _parts(keep, a.id)
     lost = [name for name in dict.fromkeys(keep) if name in sizes and name not in (*stay, *asks)]
-    forget(stay, "What people said above is done, but for what is open here.\n" + f"These found no room, and past('words') finds them: {lost}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*(keep|on):.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
+    forget(stay, "The work that people asked for above is done, but for what is open here, and their rules hold on. Each line below is a claim from before this cut: before you build on it or tell it, check it by what it names or by await past('words'), and weigh a decision again when that speaks against it.\n" + f"These found no room, and past('words') finds them: {lost}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*pin:.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
   finally: _must.clear(), _why.clear()
 
 @on("done")

@@ -44,8 +44,6 @@ async def skill(name: "skill", on=True):
   tell(program.get() or f"skill {name}", said)  # or a loop swallows it
   return f"{name} is on"
 
-def BEFORE(): return f"These skills are on: {', '.join(me.skills)}." * bool(me.skills)
-
 @on("call")
 async def _writes(kind, path="", text="", cwd="", old="", *_):
   if kind == "write" and "/skills/" in join(cwd, path) and path[-3:] == ".py":

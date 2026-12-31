@@ -1601,7 +1601,7 @@ run print("it says", await q)
 see it says red'''
 takes-any-form = '''engine 3 | By /compact he says what must stay, and whatever form a model gives to it, the past is cut at the first answer, and he reads no fault of it
 said Hello
-model answer("keep: reply9 (the clock haiku)" + chr(10) + "The number is 42", [*asks][-1])
+model answer("pin: reply9" + chr(10) + "The number is 42", [*asks][-1])
 run compact("Keep the number")
 see The number is 42
 read This must stay: Keep the number
@@ -1609,6 +1609,30 @@ said Again
 read The number is 42
 unread is no answer
 holds test -z "$(furb log main --faults)"'''
+in-front = '''engine 3 | After a cut the agent has in front of it what it chose as it is by then, a part of a file and what a check says, and nothing that it let go
+set kits.compact.start 4000
+file a.py def one(): return "old birch"\ndef two(): return "old maple"\n
+model print((await read("a.py")).show(span()))\nsay("It is" + " read")
+say Look
+see It is read
+model print("done " * 2000)\nsay("It is" + " long")
+say More
+see It is long
+file a.py def one(): return "new birch"\ndef two(): return "new maple"\n
+model answer("The door is red" + chr(10) + 'pin: await read("a.py", defined("two"))' + chr(10) + 'pin: print("still", 2 + 2)', [*asks][-1])
+run compact()
+see The door is red
+said Again
+read new maple
+read still 4
+unread old maple
+file a.py def one(): return "last birch"\ndef two(): return "last maple"\n
+model answer("The door is blue", [*asks][-1])
+run compact()
+see The door is blue
+said Then
+read last maple
+unread new maple'''
 first = '''engine count 3 | The first request after a compact holds 90,000 tokens at most, and an agent that passes this while it works is told
 $ $UV check/year.py 40
 see green past after a compact'''
@@ -4749,7 +4773,7 @@ key esc
 gone the slow one is ready
 sent Fresh
 unread Blue it is
-read past('words') finds it
+read past('words') finds what was before
 holds furb run main "print(await past('BLUE'))" | grep "Blue it is"'''
 [many-agents]
 by-project = '''core | A session is found by the name of its project where it is the only one there, and where there are several who asks reads their names
