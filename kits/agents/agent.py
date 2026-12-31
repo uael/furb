@@ -17,11 +17,11 @@ async def models(find=""):
 _new = []  # those that just begin, which no list has yet
 
 async def start_agent(name, model="", first="", copy=False):
-  """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. It stays until retire(name)."""
+  """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. judge@box lives on his other machine box. It stays until retire(name)."""
   full = lambda: len(me.began + _new) >= settings["most"]
   if full():
     open_ = await _furb("sessions")
-    me.began = [who for who in me.began if any(who.partition("@")[0] == one["name"] and f"{one.get('tree') or one['top']}/".endswith(f"/{who.partition('@')[2]}/".replace("//", "/")) for one in open_)]
+    me.began = [who for who in me.began if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get('tree') or one['top']}/".endswith(f"/{who.partition('@')[2]}/".replace("//", "/")) for one in open_)]
   if full() or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin. Ask or retire one of {me.began}, or do it yourself")
   _new.append(name)
   try: got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)

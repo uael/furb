@@ -1,8 +1,7 @@
 //! The link of a command to the daemon, and what a person and a command say to each other while it waits.
 
-use furb_machine::{Fault, Result, now, takes};
+use furb_machine::{Fault, Result, here, now, takes};
 use furb_protocol::{Asked, Does, HANGS, Line, Mouth, Place, State, Stuck, Told, What, at, hangs, join, key};
-use rustix::system::uname;
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, env, fmt::Display, io::{self, IsTerminal as _}, mem, process::{self, Stdio}, sync::mpsc::{self, Receiver, Sender}, thread, time::{Duration, Instant}};
 
@@ -82,10 +81,10 @@ impl Link {
   /// Says a line, and waits for what it asks for. When the daemon ends meanwhile it says the same line to the next, which counts it once.
   pub(crate) fn asks(&mut self, session: &str, what: What) -> Result<Value> {
     // Another machine knows no session and no folder of this one, so an agent speaks there by its name and that of its machine.
-    let from = env::current_dir().and_then(|here| here.canonicalize()).ok().filter(|_| at().is_none());
+    let from = env::current_dir().and_then(|folder| folder.canonicalize()).ok().filter(|_| at().is_none());
     let mut by = env::var("FURB_SESSION").unwrap_or_default();
     if at().is_some() && !by.is_empty() {
-      by = format!("{}@{}", env::var("FURB_NAME").unwrap_or(by), uname().nodename().to_string_lossy());
+      by = format!("{}@{}", env::var("FURB_NAME").unwrap_or(by), here());
     }
     let line = Line { key: key(), session: session.to_owned(), by, from, what };
     let (person, mut waits) = (line.by.is_empty(), Waits { asks: matches!(line.what, What::Ask { .. }), ..Waits::default() });

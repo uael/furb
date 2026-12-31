@@ -1,12 +1,15 @@
 //! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened
 //! comes in, and what is to be done goes out.
 
+use self::fleet::Far;
 use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{FULL, Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{AWAY, Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
-use furb_machine::files::{Places, digest};
-use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
+use furb_machine::{files::{Places, digest}, here};
+use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Origin, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::Duration};
+
+pub(crate) mod fleet;
 
 /// A session that hears nothing for so many seconds lets its Python go, unless somebody looks at it.
 const STAYS: f64 = 10.0;
@@ -66,6 +69,8 @@ pub(crate) enum Happened {
   Due,
   Offers(Offers),
   Tick,
+  /// What a link to another machine says, or why it ended.
+  Linked { link: u64, told: Result<Box<Told>, String> },
 }
 
 pub(crate) struct Watched {
@@ -93,8 +98,14 @@ pub(crate) enum Act {
   Look { whom: Whom, line: Line, of: Box<Of> },
   /// Tells what came of a word by now, under the key with which it was said.
   Recall { whom: Whom, key: String, info: Info, row: i64 },
-  /// Finds the project of a new session, and copies the past of another one, which has this model, up to a row.
-  Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)> },
+  /// Finds the project of a new session, which `origin` brings when it is not here, and copies the past of another one, which has this model, up to a row.
+  Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)>, origin: Option<Origin> },
+  /// Finds from where another machine can bring the folder of a new session there, and gives the line again with it.
+  Origin { whom: Whom, line: Line },
+  /// Links with another machine after so many seconds.
+  Link { link: u64, at: String, after: f64 },
+  Unlink(u64),
+  Pass { link: u64, line: Line },
   Remove { info: Info, top: PathBuf, whom: Whom, key: String },
   /// Looks whether a file changed that these sessions read from, or one of these projects has another folder.
   Watch { all: Vec<Info>, projects: BTreeMap<String, PathBuf> },
@@ -189,6 +200,8 @@ pub(crate) struct Limits {
   /// Of the models whose names begin so.
   pub(crate) models: BTreeMap<String, u64>,
   pub(crate) names: BTreeMap<String, String>,
+  /// The other machines that he added.
+  pub(crate) machines: BTreeSet<String>,
   /// Whether the disk has no room for anything new.
   pub(crate) full: bool,
 }
@@ -223,6 +236,10 @@ pub(crate) struct Core {
   /// Which sessions a crash met at work that did not go on since.
   still: BTreeSet<String>,
   gone: BTreeMap<String, f64>,
+  /// The other machines by their names, and each link to one with the face for which it is, if for one.
+  far: BTreeMap<String, Far>,
+  links: BTreeMap<u64, (String, Option<u64>)>,
+  linked: u64,
   /// The program that a restart would take, when it is another one.
   newer: Option<String>,
   shown: Vec<Person>,
@@ -260,7 +277,7 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), by: self.info.by.clone(), does, why, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), by: self.info.by.clone(), does, why, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
@@ -425,6 +442,7 @@ impl Core {
           one.faces.remove(&face);
         }
         self.waits.retain(|_, one| one.whom != Whom::Face(face));
+        self.left(face);
         // A program that a command line ran ends with it. What a person began in a window goes on without that.
         if !seen {
           let cut: Vec<(String, String)> = self.sessions.iter().flat_map(|(id, one)| one.prints.iter().filter(|(_, (whom, _))| *whom == Whom::Face(face)).map(|(name, _)| (id.clone(), name.clone()))).collect();
@@ -481,7 +499,7 @@ impl Core {
       }
       Happened::Begun { whom, key, chosen, row, mut info, project } => {
         // Who began it was removed meanwhile, and one of nobody has the rights of the owner.
-        if whom != Whom::Nobody && !info.by.starts_with('@') && !self.sessions.contains_key(&info.by) {
+        if whom != Whom::Nobody && !info.by.contains('@') && !self.sessions.contains_key(&info.by) {
           return self.acts.push(Act::Remove { info, top: project, whom, key });
         }
         let id = info.id.clone();
@@ -520,6 +538,7 @@ impl Core {
           self.tells(&Told::Kits(news));
         }
         let was = mem::replace(&mut self.limits, limits);
+        self.machines();
         for id in self.those(|_| was.full) {
           self.begins(&id);
         }
@@ -539,6 +558,7 @@ impl Core {
         }
       }
       Happened::Tick => self.tick(now),
+      Happened::Linked { link, told } => self.linked(link, told, now),
     }
     self.tidies(now);
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
@@ -574,6 +594,7 @@ impl Core {
   fn warns(&mut self) {
     self.still.retain(|id| self.sessions.get(id).is_some_and(|one| !one.info.ended));
     let paused = (!self.still.is_empty()).then(|| wrong("paused", true, STILL.to_owned(), String::new()));
+    let paused: Vec<Wrong> = paused.into_iter().chain(self.silent().map(|why| wrong("machine", false, why, String::new()))).collect();
     for (id, face) in self.faces.iter_mut().filter(|(_, face)| face.who == self.hello.you) {
       let near: BTreeSet<&str> = self.sessions.values().filter(|one| one.faces.contains_key(id)).map(|one| one.info.project.as_str()).chain([""]).collect();
       let all: Vec<Wrong> = self.wrong.iter().filter(|(_, of)| of.iter().any(|one| near.contains(one.as_str()))).map(|(one, _)| one.clone()).chain(paused.clone()).collect();
@@ -924,6 +945,20 @@ impl Core {
         self.acts.push(Act::Start { info: one.info.clone(), name, model: model.clone(), his: !open.whose.is_empty() });
       } else if !open.asks_people() && open.to != one.info.name {
         let kind = open.form.get("type").and_then(Value::as_str).unwrap_or("str").to_owned();
+        match self.leads(&open.to) {
+          Ok(None) => {}
+          Ok(Some((at, there))) => {
+            let line = self.signs(id, &name, there, What::Ask { text: open.text, kind });
+            if let Err(why) = line.and_then(|line| self.asks(&at, Whom::Call(id.to_owned(), name.clone()), line)) {
+              self.comes(id, Came::fails(&name, why));
+            }
+            continue;
+          }
+          Err(why) => {
+            self.comes(id, Came::fails(&name, why));
+            continue;
+          }
+        }
         // Who has it already keeps it, whoever bears that name by now.
         let key = format!("{id} {name}");
         match self.asked(&key).map_or_else(|| self.meant(&self.person(id), id, None, &open.to), |(to, _)| Ok(to)) {
@@ -942,6 +977,13 @@ impl Core {
     let key = format!("{id} {}", call.row);
     match call.kind() {
       "say" => {
+        if let Ok(Some((at, there))) = self.leads(call.text(1)) {
+          let line = self.signs(id, &call.row.to_string(), there, What::Say { text: call.text(3).to_owned(), about: call.text(2).to_owned() });
+          if let Err(why) = line.and_then(|line| self.asks(&at, Whom::Nobody, line)) {
+            self.comes(id, Came::keyed(key, json!(["say", "furb", format!("Nobody heard your words: {why}")])));
+          }
+          return;
+        }
         match self.meant(&self.person(id), id, None, call.text(1)) {
           Ok(to) => {
             let from = self.called(id, &to);
@@ -966,6 +1008,15 @@ impl Core {
         self.heard(id, call.row);
       }
     }
+  }
+
+  /// A line of an agent for a session on another machine, where it stands by its name and that of this one.
+  fn signs(&self, id: &str, name: &str, session: String, what: What) -> Result<Line, String> {
+    if self.person(id) != self.hello.you {
+      return Err(format!("only {} and his agents reach his other machines", self.hello.you));
+    }
+    let own = self.sessions.get(id).map_or("", |one| &*one.info.name);
+    Ok(Line { key: format!("{id} {name}"), session, by: format!("{own}@{}", here()), from: None, what })
   }
 
   /// Ends the program of the last reply, which lives on to keep the past warm: nobody pays for one that rests or that no reply reads again.
@@ -1052,7 +1103,9 @@ impl Core {
       // Nobody begins it any more until it hears its end, which comes below.
       one.calls.insert(row, Goes::Runs(None));
     }
-    if open.kind == "ask" && !open.asks_people() {
+    if open.kind == "ask" && !open.asks_people() && let Ok(Some((at, _))) = self.leads(&open.to) {
+      self.holds_there(&at, &format!("{id} {name}"), kind);
+    } else if open.kind == "ask" && !open.asks_people() {
       // There it bears the name with which it came, whoever has another one by now. One that nobody heard yet is heard no more.
       let key = format!("{id} {name}");
       let there = self.asked(&key).or_else(|| self.meant(&self.person(id), id, None, &open.to).ok().map(|to| (to.clone(), format!("{}.{name}", self.called(id, &to)))));
@@ -1202,7 +1255,7 @@ impl Core {
   }
 
   #[expect(clippy::too_many_lines, reason = "each act of a face is one arm")]
-  fn does(&mut self, whom: &Whom, line: Line, now: f64) -> Result<(), String> {
+  fn does(&mut self, whom: &Whom, mut line: Line, now: f64) -> Result<(), String> {
     let face = match whom {
       Whom::Face(face) => self.faces.get(face).map_or_default(|face| face.who.clone()),
       _ => String::new(),
@@ -1219,6 +1272,36 @@ impl Core {
     let person = agent.as_ref().map_or(face, |id| self.person(id));
     let who = agent.as_ref().and_then(|id| self.sessions.get(id)).map(|one| one.info.name.clone()).or_else(|| afar.clone()).unwrap_or_else(|| person.clone());
     let near = agent.clone().or(afar).unwrap_or_default();
+    // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
+    let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
+    let begins = if let What::Begin { name, .. } = &line.what { name.rsplit_once('@') } else { None };
+    if let Some((_, at)) = begins && !self.far.contains_key(at) {
+      return Err(format!("no machine is named {at:?}. A person adds one to `machines` in /config. {}", if self.far.is_empty() { "None is there yet".to_owned() } else { format!("There are {}", Vec::from_iter(self.far.keys().cloned()).join(", ")) }));
+    }
+    let leads = begins.map_or_else(|| self.leads(&line.session), |(_, at)| Ok(Some((at.to_owned(), String::new()))))?;
+    if let Some((at, there)) = leads {
+      if person != self.hello.you {
+        return Err(format!("only {} and his agents reach his other machines", self.hello.you));
+      }
+      if let What::Begin { folder, copy, origin, .. } = &mut line.what {
+        if copy.is_some() {
+          return Err(format!("a copy lives on the machine of its source. Begin a new one at {at}, and tell it what it needs"));
+        }
+        if origin.is_none() {
+          *folder = self.folder(&near, mem::take(folder));
+          self.acts.push(Act::Origin { whom: whom.clone(), line });
+          return Ok(());
+        }
+      }
+      (line.by, line.session, line.from) = (if his { String::new() } else if agent.is_some() { format!("{who}@{}", here()) } else { near }, there, None);
+      if let Whom::Call(id, name) = whom {
+        line.key = format!("{id} {name}");
+      }
+      let What::Begin { folder, name, .. } = &mut line.what else { return self.passes(whom, &at, line) };
+      name.truncate(name.rfind('@').unwrap_or_default());
+      *folder = self.roots.short(folder).into();
+      return self.asks(&at, whom.clone(), line);
+    }
     // Behind a kill it comes again, by an id of 16 letters, and its session is gone.
     if matches!(line.what, What::Remove) && line.session.len() == 16 && !self.sessions.contains_key(&line.session) {
       self.took(whom, line.key);
@@ -1231,8 +1314,6 @@ impl Core {
       _ => session.as_ref().and_then(|id| self.sessions.get(id)).map_or_default(|one| one.info.project.clone()),
     };
     self.may(&person, &project, &line.what)?;
-    // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
-    let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
     let itself = !near.is_empty() && !his;
     if itself && (matches!(line.what, What::Allow { .. } | What::Answer { .. }) || matches!(&line.what, What::Set { name, .. } if name == "trust")) {
       return Err("only a person can say that, by a line of his own".to_owned());
@@ -1300,9 +1381,9 @@ impl Core {
         let error = if refused.is_empty() { Value::Null } else { Value::String(refused) };
         self.speaks(&id, (whom, key, full), json!(["done", name, value, error]), false, false);
       }
-      What::Begin { folder, name, model, copy } => {
+      What::Begin { folder, name, model, copy, origin } => {
         let folder = self.folder(&near, folder);
-        let mut info = Info { id: digest(full.as_bytes()).chars().take(16).collect(), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if self.sessions.contains_key(&near) { near } else { person.clone() }, born: now, ended: false };
+        let mut info = Info { id: digest(full.as_bytes()).chars().take(16).collect(), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if near.is_empty() { person.clone() } else { near }, born: now, ended: false };
         let copy = match copy {
           Some((name, row)) => {
             let of = self.meant(&person, &info.by, line.from.as_deref(), &name)?;
@@ -1317,7 +1398,7 @@ impl Core {
         if self.sessions.contains_key(&info.id) {
           self.begun(whom, key, &info.id);
         } else {
-          self.acts.push(Act::Begin { whom: whom.clone(), key, info, copy });
+          self.acts.push(Act::Begin { whom: whom.clone(), key, info, copy, origin });
         }
       }
       What::Name { name } => {
@@ -1391,6 +1472,7 @@ impl Core {
       What::Here => {
         if let Whom::Face(id) = whom && let Some(face) = self.faces.get_mut(id) {
           face.here = now;
+          self.looks_there(*id, &Line { key: key.clone(), session: String::new(), by: String::new(), from: None, what: What::Here });
           // What he looks at is awake when his next word comes.
           for id in self.those(|one| one.faces.contains_key(id) && !one.info.ended) {
             match self.sessions.get_mut(&id).map(|one| &mut one.phase) {
@@ -1443,7 +1525,7 @@ impl Core {
     // For a face it is the folder of a project already, or no project is there.
     let exact = |folder: &Path| self.projects.iter().find(|(_, top)| *top == folder).map(|(id, _)| id.as_str());
     let list = folder.map_or_default(|folder| if matches!(whom, Whom::Face(_)) { exact(folder) } else { self.place(folder).map(|(project, _)| project) }.unwrap_or("none").to_owned());
-    let all: Vec<Stands> = self.sessions.values().filter(|one| self.right(who, &one.info.project).is_some() && (list.is_empty() || one.info.project == list) && (ended || !one.away())).map(Session::stands).collect();
+    let all: Vec<Stands> = self.sessions.values().filter(|one| self.right(who, &one.info.project).is_some() && (list.is_empty() || one.info.project == list) && (ended || !one.away())).map(Session::stands).chain(self.elsewhere().filter(|one| who == self.hello.you && (list.is_empty() || one.project == list) && (ended || one.does != Does::Ended))).collect();
     if let Whom::Face(face) = whom && let Some(face) = self.faces.get_mut(face) {
       face.list = Some(list);
     }

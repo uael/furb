@@ -6578,6 +6578,32 @@ see no session is named "far"
 see only a person can say that
 see main@
 gone @owner: From an agent'''
+fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, ends what it does there, and reads at once what is missing there
+run print("it", "stands")
+see it stands
+$ $BOX; mkdir -p ../h/ways ../away ../u/app; git init -q --bare ../them.git; for at in box bare; do printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- %s "exec furb link"\n' "$P" "$P" $at > ../h/ways/$at; chmod +x ../h/ways/$at; done; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; git remote add origin "$P/../them.git"; git push -q origin main; furb begin lead; furb run lead 'print(await start_agent("judge@box"))'
+see no machine is named "box"
+set machines ["box", "bare"]
+holds cd ../u/app; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
+$ cat ../away/app/one.txt; cd ../u/app; furb sessions; furb run lead 'await start_agent("two@bare")'
+see one
+see judge@box
+see furb: command not found
+model pause 5\nanswer("over there", [*asks][-1])
+$ (cd ../u/app; furb run lead 'print("got", await ask(str, "Slow?", "judge@box"))' > ../a 2>&1 &) ; sleep 2; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' ')
+holds/60 grep "got over there" ../u/a
+model pause 5\nanswer("over here", [*asks][-1])
+$ cd ../u/app; furb run lead 'a = ask(str, "Slow again?", "judge@box")'; sleep 1; kill -9 $DAEMON
+holds/60 cd ../u/app; furb run lead 'print(await a)' | grep "over here"
+$ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; (cd ../u/app; furb run lead 'print("late", await ask(str, "Still there?", "judge@box"))' > ../b 2>&1 &)
+holds/30 cd ../u/app; furb log lead | grep "waits until box answers"
+$ rm ../u/bin/cut
+holds/60 grep "late heard: Still there?" ../u/b
+model await bash("sleep 4771")
+$ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until pgrep -f "sleep 4771"; do sleep 0.2; done; furb run lead 'stop(b)'
+holds ! pgrep -f "sleep 4771"
+$ cd ../u/app; furb run lead 'await fork("copy@box")'
+see a copy lives on the machine of its source'''
 by-a-way = '''core | Another machine is reached by the way that a kit put there, and with none by ssh
 run print("it", "stands")
 see it stands

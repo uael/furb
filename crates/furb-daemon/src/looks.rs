@@ -93,6 +93,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
     }
     // It says yes to nothing by itself.
     What::Set { name, value, .. } if of.itself && name == "outside" => set(site, info, name, &site.lent(info, value)?, Scope::Person),
+    What::Set { name, .. } if of.itself && name == "machines" => Err(Fault("only a person adds a machine: ask him to add it to `machines` in /config".to_owned())),
     What::Set { name, value, place } => set(site, info, name, value, *place),
     What::Paths { word, .. } | What::Bytes { path: word, .. } if of.guest && !within(site, info, &site.places(info).real(&from.to_string_lossy(), word)) => Err(Fault(format!("{word} lies outside of the project"))),
     What::Paths { word, folders } => Ok(json!(paths(&site.places(info), from, word, *folders))),

@@ -4,7 +4,7 @@ use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, s
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, aside, files::{self, Places, digest, there}, job};
-use furb_protocol::{Home, May, Model, Place, Setting, Wrong};
+use furb_protocol::{Home, May, Model, Origin, Place, Setting, Wrong};
 use rusqlite::{Connection, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -262,8 +262,44 @@ impl Site {
   pub(crate) fn private(&self, project: &str) -> PathBuf { self.home.0.join("projects").join(project) }
   pub(crate) fn index(&self) -> MutexGuard<'_, Index> { held(&self.index) }
 
+  /// The repository in which a folder lies, for another machine that lacks it.
+  pub(crate) fn origin(&self, folder: &Path) -> Origin {
+    let top = top(folder);
+    let git = |args: &[&str]| runs(Command::new("git").arg("-C").arg(top).args(args), "", Duration::from_secs(10)).unwrap_or_default().trim().to_owned();
+    Origin { top: self.roots().short(top), url: git(&["config", "--get", "remote.origin.url"]), branch: git(&["symbolic-ref", "--short", "-q", "HEAD"]), commit: git(&["rev-parse", "HEAD"]) }
+  }
+
+  /// Brings a repository here from where another machine of its person has it, on the branch and at the commit of there. It appears whole.
+  fn brings(&self, Origin { top, url, branch, commit }: &Origin, id: &str) -> Result<()> {
+    let to = self.roots().real(".", top);
+    if to.exists() {
+      return Ok(());
+    }
+    if url.is_empty() {
+      return Err(Fault(format!("{top} is not on this machine, and git names no `origin` there from which it could come. Bring the folder here, or give it an origin")));
+    }
+    let new = to.with_added_extension(id);
+    let (path, new_, wait) = (self.path(), new.to_string_lossy(), Duration::from_mins(60));
+    let git = |args: &[&str]| runs(Command::new("git").args(args).env("PATH", &path).envs([("GIT_TERMINAL_PROMPT", "0"), ("GIT_SSH_COMMAND", "ssh -oBatchMode=yes")]), "", wait);
+    // What a kill left of an earlier try.
+    there(fs::remove_dir_all(&new)).at(&new)?;
+    fs::create_dir_all(to.parent().unwrap_or(&to)).at(&to)?;
+    let came = git(&["clone", "-q", "--", url, &new_]).map_err(|why| Fault(format!("git could not bring {top} from {url} to this machine: {why}"))).and_then(|_| {
+      let at = if branch.is_empty() { vec!["checkout", "-q", "--detach", commit] } else { vec!["checkout", "-q", "-B", branch, commit] };
+      git(&[&["-C", &*new_], &*at].concat()).map_err(|why| Fault(format!("the commit {commit:.9} of {top} is not at {url}: {why}. Push it, then begin again")))
+    });
+    if let Err(why) = came {
+      there(fs::remove_dir_all(&new)).at(&new)?;
+      return Err(why);
+    }
+    fs::rename(&new, &to).at(&to)
+  }
+
   /// Finds the project of a new session, its model, and its past when it is a copy: that of another one up to the step of a row.
-  pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>, String)>) -> Result<PathBuf> {
+  pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>, String)>, origin: Option<&Origin>) -> Result<PathBuf> {
+    if let Some(origin) = origin.filter(|_| !info.folder.exists()) {
+      self.brings(origin, &info.id)?;
+    }
     if info.folder.as_os_str().is_empty() {
       info.folder = self.folder(&info.id).join("no-folder");
       // It is a project of its own, whatever lies above it.
@@ -576,7 +612,8 @@ impl Site {
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
-    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), full: false }
+    let machines = joined.get("machines").as_array().into_iter().flatten().filter_map(Value::as_str).filter(|at| !at.is_empty() && !at.contains(['/', '@'])).map(str::to_owned).collect();
+    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines, full: false }
   }
 
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }

@@ -5,6 +5,7 @@
 //!
 //! Nothing here knows what a session is or keeps a state in memory: what must outlive a kill stands in files, and the caller says where.
 
+use rustix::system::uname;
 use std::{env, error::Error, ffi::OsStr, fmt, fs::File, io, path::Path, process::Command, result, sync::mpsc, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
 
 pub mod files;
@@ -42,6 +43,9 @@ impl fmt::Display for Fault { fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::
 impl fmt::Debug for Fault { fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) } }
 
 pub fn now() -> f64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |since| since.as_secs_f64()) }
+
+/// The name of this machine, as others read it behind the `@` of an agent.
+pub fn here() -> String { uname().nodename().to_string_lossy().split('.').next().unwrap_or_default().to_owned() }
 
 /// How many seconds the clock on the wall is ahead of UTC at a moment.
 pub fn zone(at: f64) -> i32 { base::zone(at) }

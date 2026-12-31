@@ -140,7 +140,7 @@ prove("kits/agents", {
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("[*those][:3]", "those"),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  bounds: [("me.began + _new)", "me.began)"), (' if any(who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
+  bounds: [("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),
   seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],

@@ -130,6 +130,9 @@ pub enum What {
     model: String,
     /// The session of which it is a copy, with the row up to which it knows the past, or null for all of it.
     copy: Option<(String, Option<i64>)>,
+    /// From where another machine brings the folder when it lacks it. The daemon of who asks says it.
+    #[serde(default)]
+    origin: Option<Origin>,
   },
   /// Takes the agent back to before a row. Its later rows stay readable, and the same with the row that this gives undoes it.
   Back {
@@ -295,6 +298,17 @@ impl Told {
   pub fn refused(key: impl Into<String>, why: impl Into<String>) -> Self { Self::Refused { key: key.into(), why: why.into(), printed: String::new() } }
 }
 
+/// A repository of git as it stands on the machine of who asks.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Origin {
+  /// Its folder, from the home of its person, as `~/src/app`.
+  pub top: String,
+  /// Its remote `origin`, or an empty text.
+  pub url: String,
+  pub branch: String,
+  pub commit: String,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Hello {
   pub you: String,
@@ -335,8 +349,11 @@ pub enum Does {
 pub struct Stands {
   /// Its id, which never changes and is the same on each machine.
   pub id: String,
-  /// Its name, one alone in its worktree.
+  /// Its name, one alone in its worktree, with that of its machine behind an `@` where [`Self::at`] says one.
   pub name: String,
+  /// The other machine of its person on which it lives, as the setting `machines` names it.
+  #[serde(default, skip_serializing_if = "String::is_empty")]
+  pub at: String,
   pub project: String,
   pub folder: PathBuf,
   /// The folder of its project, which bears its name. For each worktree of a repository it is the folder of the repository.
@@ -872,7 +889,7 @@ pub fn at() -> Option<String> { env::var("FURB_AT").ok().filter(|at| !at.is_empt
 const LINK: &str = r#"exec sh -c 'PATH="$PATH:$HOME/.local/bin"; exec furb link'"#;
 
 /// Links a face with the daemon of another machine, by the program that a kit put into `ways` of the home under its name, or by all that `ssh` knows of it.
-fn far(home: &Home, at: &str, asks: bool) -> Result<(Mouth, Ears)> {
+pub fn far(home: &Home, at: &str, asks: bool) -> Result<(Mouth, Ears)> {
   // It asks at the terminal, whatever stands for stdin.
   let (quiet, (own, theirs)) = (!asks || File::open("/dev/tty").is_err(), UnixStream::pair()?);
   // `BatchMode` holds for this one alone. Who jumps over another machine has a second `ssh`, which asks at the terminal of the window.

@@ -24,7 +24,7 @@ A row of a log is never written again. So what each row must say of its author i
   Today `May` is one order, for one project or for each. Who may speak reaches all files of the owner through an agent, and who may read reads each agent of the project.
 - **Where a room above sessions lives.** It is a session, whose host orders the words, 80 [inferred]. The daemon of each other session says its lines there, as `ask()` does today, and hears only what the room says to it.
   A service of its own (50): a second log and second rights. A copy on each machine (35): two orders to merge.
-  Today `ask()` and `say()` reach the sessions of the same home. To another machine leads only `furb --at`, where an agent bears its name and that of its machine.
+  Today `ask()` and `say()` reach the sessions of the same home, and by `judge@box` those of a machine in the setting `machines`, which only a person adds. His daemon keeps one link to each (`crates/furb-daemon/src/core/fleet.rs`; 88): the log there alone is true, each word waits here by its key until it is answered there, and an agent bears its name and that of its machine. A link for each agent (60) would ask ssh each time, and a copy of what stands there (30) would be a second truth.
 - **One session stays on one machine**, 86. [Delta](https://delta.dev/docs/collaboration/collaborate-thread) copies the talk and runs each turn at its sender (45), and says that such state is not carried over. An agent of furb is a living Python, whose names and open calls stand in one memory.
 
 These can wait, each being one more field: the end of a right, the machine on which a command runs, an invitation by a link, a message that waits for a machine that sleeps.

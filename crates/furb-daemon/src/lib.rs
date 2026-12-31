@@ -6,7 +6,7 @@
 //! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work,
 //! and begins its open calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
-use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, caught}, site::{FULL, Info, Site}};
+use crate::{core::{Act, Core, Happened, MOST, Whom, fleet}, faces::Mouth, pool::{Pool, caught}, site::{FULL, Info, Site}};
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Line, Place, Told, What};
 use rustix::process::setsid;
@@ -39,6 +39,7 @@ const ENDS: Duration = Duration::from_secs(20);
 const LOOKS: f64 = 20.0;
 
 /// Serves until [`furb_protocol::What::Restart`] or a kill. It gives nothing back when another daemon serves this home already.
+#[expect(clippy::too_many_lines, reason = "each act that the loop itself does is one arm")]
 pub fn serve(place: Place) -> Result<()> {
   let Place { home, root, program, interpreter, .. } = place.clone();
   fs::set_permissions(&home.0, fs::Permissions::from_mode(0o700)).at(&home.0)?;
@@ -95,6 +96,7 @@ pub fn serve(place: Place) -> Result<()> {
   let one = |name| Pool::new(name, 1, 0);
   let shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), stops: one("stop"), starts: one("start"), logins: Arc::default() };
   let mut mouths = BTreeMap::<u64, Mouth>::new();
+  let mut ways = BTreeMap::<u64, Sender<Line>>::new();
   loop {
     for act in core.acts() {
       let (face, told) = match act {
@@ -103,6 +105,22 @@ pub fn serve(place: Place) -> Result<()> {
         Act::End { face } => {
           mouths.remove(&face).into_iter().for_each(Mouth::ends);
           return shell.site.ends();
+        }
+        Act::Link { link, at, after } => {
+          let (lines, rest) = mpsc::channel();
+          ways.insert(link, lines);
+          let (says, home) = (shell.says.clone(), shell.site.home.clone());
+          aside("far", move || fleet::links(&home, (link, &at, after), &rest, &says), |_| ());
+          continue;
+        }
+        Act::Unlink(link) => {
+          ways.remove(&link);
+          continue;
+        }
+        Act::Pass { link, line } => {
+          // When it is gone its end is on its way, and the line is said again behind it.
+          ways.get(&link).into_iter().for_each(|way| drop(way.send(line.clone())));
+          continue;
         }
         act => {
           // One that finds no room on the disk, or no thread, fails alone.
@@ -205,6 +223,7 @@ impl Shell {
     });
   }
 
+  #[expect(clippy::too_many_lines, reason = "each act is one arm")]
   fn does(&self, act: Act) -> Result<()> {
     let (site, says) = (Arc::clone(&self.site), self.says.clone());
     // With no loop left nobody hears it, and the next daemon asks the log.
@@ -259,9 +278,16 @@ impl Shell {
           job::hold(&folder, on).map(|()| steps.does(id, true, move || job::settle(&folder)))
         });
       }
-      Act::Begin { whom, key, mut info, copy } => {
-        self.there(&self.steps, info.clone(), true, move || {
-          let (own, made) = (!info.model.is_empty() || copy.is_some(), caught(|| site.begin(&mut info, copy)));
+      Act::Origin { whom, mut line } => self.there(&self.reads, Info::default(), true, move || {
+        if let What::Begin { folder, origin, .. } = &mut line.what {
+          *origin = Some(site.origin(folder));
+        }
+        say(Happened::Line { whom, line });
+      }),
+      Act::Begin { whom, key, mut info, copy, origin } => {
+        // One that comes from elsewhere can take minutes.
+        self.there(if origin.is_some() { &self.asks } else { &self.steps }, info.clone(), true, move || {
+          let (own, made) = (!info.model.is_empty() || copy.is_some(), caught(|| site.begin(&mut info, copy, origin.as_ref())));
           say(match made {
             Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, row: site.row(&info.id), info, project },
             Err(why) => {
@@ -305,7 +331,7 @@ impl Shell {
       Act::Put(info, born) => site.index().put(&info, born.as_deref())?,
       Act::Note { who, name, value } => site.index().note(&who, &name, &value)?,
       Act::Allow { who, project, may } => site.index().allow(&who, &project, may)?,
-      Act::Tell { .. } | Act::Notes { .. } | Act::End { .. } => {}
+      Act::Tell { .. } | Act::Notes { .. } | Act::End { .. } | Act::Link { .. } | Act::Unlink(_) | Act::Pass { .. } => {}
     }
     Ok(())
   }
