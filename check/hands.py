@@ -9,7 +9,7 @@ ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().
 Widgets = "crates/furb-client/widgets"
 Input, Views, Parts, Window, Work, Side, News, Stops, Rests, Context, Ways, Tips, App, Settings = (f"{Widgets}/{name}.py" for name in "input views widgets window work side news stops rests context ways tips parts settings".split())
 APP = {"opens": {"parts": True}}
-Choose, Images, Setup = (f"kits/{name}/window.py" for name in ("questions", "images", "setup"))
+Choose, Images, Setup, Providers = (f"kits/{name}/window.py" for name in ("questions", "images", "setup", "providers"))
 LAWS, compiles = [], builtins.compile
 def drawing(): return [*sorted((ROOT / Widgets).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))]  # each file that draws
 kept = functools.lru_cache(None)(compiles)  # all hands read the same texts
@@ -868,6 +868,16 @@ def reads_on(h):
   v.rows = lambda: [h.item("a", "A", below=[["t", {}, [["b" * 2900, ""]]]])]; v.asks("Paste it", print, text=""); h.rest()
   h.lays(0, [["under", 30], ["under high", 9]]).key("down", "down"); assert at() == 2 and at("most") == 9; h.step(["wheel", "wheeldown", "", 3]); assert at() == 5; h.key(*["pagedown"] * 9); assert at() == 22; h.key("up"); assert at() == 21; v.field = None; h.key("up"); assert not at()
   v.rows = lambda: [h.item("a", "A"), h.item("b", "B")]; h.types("a"); assert at("most") == 8; v.begins("codex"); assert not v.sought
+
+@law((Providers, '(one, "link", "link " + one)', '(one[:40] + "…", "link", "link " + one)'), (Providers, "me.height - me.around - tall(column(*head_, *foot), me.width - 4)", "99"), (Providers, 'read_on("under", self.past, by)\n', "0\n"), (Providers, '"clip " + one', '"clip x"'), kits=["providers"])
+def signs_in(hand):
+  """The address of a sign-in stands whole at each width, with its copy, and leaves the row of the code in sight."""
+  url = "https://a.example/" + "door/" * 60 + "end"
+  for wide, high in (45, 20), (55, 40), (70, 40):
+    h = hand(wide=wide, high=high).says("Go").rest(); h.show_view("Accounts"); h.rest(); v = h.one("Accounts"); v.doing = types.SimpleNamespace(at="openrouter", key="", page=f"Sign in on {url}", other="", offer="", says=""); v.asks("Its code", print, text=""); h.types("typed"); h.rest()
+    assert [url] == [p[0] for t in nodes(h.tree) for p in t[2] if p[1:2] == ["link"]] and h.finds("copy the address") == f"clip {url}"; h.sees("Its code", "typed", no=["…"])
+    under = lambda: next(o for _, o, _ in nodes(h.tree, "c") if o.get("named") == "under"); assert 3 <= under()["most"] <= high - 8, under()
+    h.lays(0, [["under", 30], ["under high", 9]]); h.key("down", "down"); assert under()["from"] == 2
 
 @law((Views, '(beside, "accent"), '), (Views, '[("effort ", "dim")] + '), (Views, ' * (not m.get("effort"))'), wide=70)
 def thinks(h):

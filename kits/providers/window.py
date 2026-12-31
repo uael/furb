@@ -27,9 +27,8 @@ draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *w
 draws("went on")(lambda below, a, b: (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1])
 
 def leads_to(said, **o):
-  """Words with their address: a long one stands short, since he presses it or copies it and never types it."""
-  short_ = lambda url: url if len(url) < 50 else url[8:].partition("/")[0] + "/…"
-  return [text(*[(short_(part), "link", "link " + part), ("   copy the address", "accent", "clip " + part)] if part[:8] == "https://" else [(part, "dim")], **o) for part in re.split(r"(https://\S+) ?", said) if part]
+  """Words with their address, which stands whole over its rows, since a phone opens what a tap finds there."""
+  return [text(part, **o) for one in re.split(r"(https://\S+) ?", said) if one for part in ([(one, "link", "link " + one), ("copy the address", "accent", "clip " + one)] if one[:8] == "https://" else [(one, "dim")])]
 class Accounts(Sheet):
   title, empty, doing, new = "Accounts, used in this order", "No account yet", None, False  # doing: the sign-in that runs, new: one came
   def rows(self):
@@ -59,7 +58,11 @@ class Accounts(Sheet):
   def lies(self):  # a sign-in is no list: its field stands right below what it asks for
     if not self.doing or self.doing.offer: return super().lies()
     self.here(self.all_())
-    return column(Page.head(self), "", self.leads(left=2), *(["", self.drawn_field()] if self.field else []), "", show("foot"))
+    head_, foot = [Page.head(self), ""], [*(["", self.drawn_field()] if self.field else []), "", show("foot")]
+    return column(*head_, box(column(self.leads(), most=max(3, me.height - me.around - tall(column(*head_, *foot), me.width - 4)), named="under", **{"from": self.past}), **BARE), *foot)
+  def moves(self, by, turns=False):
+    if not self.doing: return super().moves(by, turns)
+    self.past = read_on("under", self.past, by)
   def adds(self, service):
     if not serving(service) or service == "chatgpt": return self.begins(service)
     had = {a["name"].lower() for a in me.accounts}  # a Mac keeps the keys of Work and work in one file
