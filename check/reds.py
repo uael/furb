@@ -39,7 +39,14 @@ def ends(run):
 
 def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
-def whose(job): return "client" if "motion" in job else "dx"  # one with no story: its judge fell, or it broke before its plays
+LAWS = {r"motion|check/(hands|windows|lives)\.py": "client", r"check/engine\.py": "engine", r"kits/": "kits"}
+def whose(said): return next((who for form, who in LAWS.items() if re.search(form, said)), "dx")  # what has no story: its judge fell, or it broke before its plays
+
+def fell(rows):
+  """What a job with no story says of its end: each file whose law fell, with the law, else its last faults."""
+  said = [row for row in rows if re.search(FAULT, row) and "xargs" not in row]  # and not the step that prints them
+  laws = [f"{row}, {next((one for one in said[:n][::-1] if one[:4] == 'RED '), '')[:200]}" for n, row in enumerate(said) if row[:5] == "RED: "]
+  return laws or said[-5:] or ["it says no cause"]
 
 def reds(log, where):
   """The rows `9 core comes-back.build: why` of check/wall.py."""
@@ -49,7 +56,7 @@ def reds(log, where):
     jobs.setdefault(job, []).append(text)
   for job, rows in jobs.items():
     those = re.findall(r"(?m)^\d ([\w-]+|kits outside) ([\w-]+\.[^:\n]+: .+)$", "\n".join(rows))
-    if not those and (len(jobs) == 1 or any("##[error]" in row for row in rows)): those = [(whose(job), f"{job}: {row}".removeprefix(": ")) for row in [row for row in rows if re.search(FAULT, row)][-5:] or ["it says no cause"]]
+    if not those and (len(jobs) == 1 or any("##[error]" in row for row in rows)): those = [(whose(f"{job} {row}"), f"{job}: {row}".removeprefix(": ")) for row in fell(rows)]
     for who, row in those:
       if row not in mine.setdefault(who, [where]): mine[who].append(row)
   return mine
