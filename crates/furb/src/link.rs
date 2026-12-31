@@ -42,7 +42,7 @@ fn joined(place: &Place, says: &Sender<Comes>, again: Duration) -> Result<Mouth>
   let (mouth, mut ears) = got?;
   thread::spawn(move || {
     while let Some(told) = ears.hear() && says.send(Comes::Told(told)).is_ok() {}
-    says.send(Comes::Gone)
+    says.send(Comes::Gone).is_ok()
   });
   Ok(mouth)
 }
