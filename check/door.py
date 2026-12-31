@@ -85,7 +85,7 @@ def enters(*command):
   for one in "made", "kits-1": (HOME / ".cache/furb" / one).mkdir(parents=True, exist_ok=True)
   for one in LENT:
     if (HOME / one).exists() and not (to := pathlib.Path(at, one)).exists(): to.parent.mkdir(parents=True, exist_ok=True); to.symlink_to(HOME / one)
-  subprocess.Popen([sys.executable, "-B", __file__, "--closes", at, str(os.getpid())], cwd="/", stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
+  subprocess.Popen([sys.executable, "-B", __file__, "--closes", at, str(os.getpid())], cwd="/", env={name: value for name, value in os.environ.items() if name != "FURB_JOB"}, stdin=-3, stdout=-3, stderr=-3, start_new_session=True)  # it outlives its command, which is no fault to tell
   if (most := resource.getrlimit(resource.RLIMIT_NPROC))[0] > 0: resource.setrlimit(resource.RLIMIT_NPROC, (most[0] * 2 // 3, most[1]))  # a stand-in that began itself over and over took all 6,000 that this user has, and no other program could begin
   env = {"CARGO_HOME": str(HOME / ".cargo"), "RUSTUP_HOME": str(HOME / ".rustup")}  # by another path all that is compiled would be old
   env.update({name: os.path.expanduser(value) for name, value in os.environ.items() if re.fullmatch(TAKES, name)})
