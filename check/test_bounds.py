@@ -14,6 +14,7 @@ MAIN = {"main": ""}  # main reads the refusal, sets its word and commits again
 HOOK = {"hook": ""}  # git asks its hooks. Else the bounds of the last commit are asked in here, for the time
 BOUNDS = (here / "bounds.py").read_text()
 MOST = re.search(r"TOKENS, LINES = ([\d_]+), ([\d_]+)", BOUNDS)  # as main sets them
+NAMED = re.findall(r"\]\((?!http)([^)#]+\.md)", (here.parent / "README.md").read_text())
 REST = int(MOST[2]) - 2_400  # lines of all but the apps
 WIDER = BOUNDS.replace(MOST[0], "TOKENS, LINES = 3_000_000, 90_000")
 def kit(says, body="pass"): return {"kits/web/agent.py": f"'web'\ndef page():\n  '{says}'\n  {body}\n"}
@@ -41,6 +42,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("a kit whose bodies are long", [kit("Read.", words(1100))], ""),
   ("two kits that keep a thing under one name", [{"kits/web/agent.py": "'web'\nvars(me).update({'until': 0} | vars(me))\n", "kits/cup/agent.py": "'cup'\nvars(me).update({'until': {}} | vars(me))\n"} | HOOK], "both keep me.until"),
   ("what no agent reads: lists, the license, the pages for people and the website", [{"README.md": words(200000), "CONTRIBUTING.md": words(200000), "docs/a.md": words(200000), "Cargo.lock": words(200000), "LICENSE": words(200000), "crates/a/b.lock": words(200000), "docs/site/a.html": words(500000), "docs/site/a.py": words(500000)}], ""),
+  ("the page on the design, the one on kits and each other page that the README names", [{"docs/AGENTS.md": words(int(MOST[1]) - 200_000)} | dict.fromkeys(["docs/design.md", "kits/README.md", *NAMED], words(200_000))], ""),
   ("what agents read or run beside the pages", [{"docs/a.py": words(100000), ".agents/a.md": words(100000), "docs/AGENTS.md": words(int(MOST[1]) - 200_000)}], "all, tokens"),
   ("lines of kits", [{"kits/web/agent.py": "a = 1\n" * (int(MOST[2]) + 1)}], f"all, lines: {int(MOST[2]) + 1:,} of"),
   ("lines of the apps, which have their own bound", [{"apps/a.swift": rows(2401)}], "apps, lines: 2,401 of"),
