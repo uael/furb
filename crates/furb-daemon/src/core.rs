@@ -69,6 +69,10 @@ pub(crate) enum Happened {
   Due,
   Offers(Offers),
   Tick,
+  /// The files of who said a line went to another machine: the line as it goes there, and their commit.
+  Sent { at: String, key: String, told: Result<(Line, String), String> },
+  /// What an agent reads of the files that came back with an answer.
+  Fetched { at: String, key: String, told: String },
   /// What a link to another machine says, or why it ended.
   Linked { link: u64, told: Result<Box<Told>, String> },
 }
@@ -98,10 +102,12 @@ pub(crate) enum Act {
   Look { whom: Whom, line: Line, of: Box<Of> },
   /// Tells what came of a word by now, under the key with which it was said.
   Recall { whom: Whom, key: String, info: Info, row: i64 },
-  /// Finds the project of a new session, which `origin` brings when it is not here, and copies the past of another one, which has this model, up to a row.
+  /// Finds the project of a new session, makes the worktree for the files that came as `origin`, and copies the past of another one, which has this model, up to a row.
   Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)>, origin: Option<Origin> },
-  /// Finds from where another machine can bring the folder of a new session there, and gives the line again with it.
-  Origin { whom: Whom, line: Line },
+  /// Brings the files of a session to another machine, before the line of it that needs them there.
+  Sends { at: String, key: String, line: Line, info: Info },
+  /// Brings back what a session there made of them, by its id and its name.
+  Fetches { at: String, key: String, info: Info, id: String, name: String, value: Value },
   /// Links with another machine after so many seconds.
   Link { link: u64, at: String, after: f64 },
   Unlink(u64),
@@ -249,6 +255,9 @@ pub(crate) struct Core {
 /// Why a name reaches nobody.
 const SEVERAL: &str = "several sessions are meant by";
 
+/// The folder in which the name of a session is alone: its worktree, or that of its project, also where furb made one for it alone.
+fn alone<'a>(info: &'a Info, top: &'a Path) -> &'a Path { if info.tree.as_os_str().is_empty() || fleet::grown(&info.id, &info.tree) { top } else { &info.tree } }
+
 impl Session {
   fn works(&self, row: i64) -> bool { matches!(self.calls.get(&row), Some(Goes::Runs(_))) }
 
@@ -313,8 +322,7 @@ impl Session {
   /// When its agent wants to be woken. One that was put away is woken only for a program that runs, as for who asked it since.
   fn clock(&self) -> Option<f64> { self.stand.clock.filter(|_| !self.info.ended || !self.stand.running.is_empty()) }
 
-  /// The folder in which its name is alone: its worktree, or that of its project.
-  fn tree(&self) -> &Path { if self.info.tree.as_os_str().is_empty() { &self.top } else { &self.info.tree } }
+  fn tree(&self) -> &Path { alone(&self.info, &self.top) }
 
   /// Whether its folder is this one, by any end of its path.
   fn lies(&self, end: &str) -> bool { !end.is_empty() && self.tree().ends_with(end) }
@@ -504,7 +512,7 @@ impl Core {
         }
         let id = info.id.clone();
         self.moves(&info.project, &project);
-        info.name = self.free(&info.name, if info.tree.as_os_str().is_empty() { &project } else { &info.tree }, &id);
+        info.name = self.free(&info.name, alone(&info, &project), &id);
         let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, read: row, since: now, at: now, ..Stand::default() };
         if !self.sessions.contains_key(&id) {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
@@ -559,6 +567,8 @@ impl Core {
       }
       Happened::Tick => self.tick(now),
       Happened::Linked { link, told } => self.linked(link, told, now),
+      Happened::Sent { at, key, told } => self.sent(&at, &key, told),
+      Happened::Fetched { at, key, told } => self.fetched(&at, &key, &told),
     }
     self.tidies(now);
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
@@ -1103,7 +1113,7 @@ impl Core {
       // Nobody begins it any more until it hears its end, which comes below.
       one.calls.insert(row, Goes::Runs(None));
     }
-    if open.kind == "ask" && !open.asks_people() && let Ok(Some((at, _))) = self.leads(&open.to) {
+    if let Some(at) = self.said_there(&format!("{id} {name}")) {
       self.holds_there(&at, &format!("{id} {name}"), kind);
     } else if open.kind == "ask" && !open.asks_people() {
       // There it bears the name with which it came, whoever has another one by now. One that nobody heard yet is heard no more.
@@ -1283,23 +1293,17 @@ impl Core {
       if person != self.hello.you {
         return Err(format!("only {} and his agents reach his other machines", self.hello.you));
       }
-      if let What::Begin { folder, copy, origin, .. } = &mut line.what {
-        if copy.is_some() {
-          return Err(format!("a copy lives on the machine of its source. Begin a new one at {at}, and tell it what it needs"));
-        }
-        if origin.is_none() {
-          *folder = self.folder(&near, mem::take(folder));
-          self.acts.push(Act::Origin { whom: whom.clone(), line });
-          return Ok(());
-        }
+      if matches!(&line.what, What::Begin { copy: Some(_), .. }) {
+        return Err(format!("a copy lives on the machine of its source. Begin a new one at {at}, and tell it what it needs"));
       }
+      let from = agent.clone().unwrap_or_default();
       (line.by, line.session, line.from) = (if his { String::new() } else if agent.is_some() { format!("{who}@{}", here()) } else { near }, there, None);
       if let Whom::Call(id, name) = whom {
         line.key = format!("{id} {name}");
       }
       let What::Begin { folder, name, .. } = &mut line.what else { return self.passes(whom, &at, line) };
       name.truncate(name.rfind('@').unwrap_or_default());
-      *folder = self.roots.short(folder).into();
+      *folder = self.folder(&from, mem::take(folder));
       return self.asks(&at, whom.clone(), line);
     }
     // Behind a kill it comes again, by an id of 16 letters, and its session is gone.
@@ -1383,7 +1387,8 @@ impl Core {
       }
       What::Begin { folder, name, model, copy, origin } => {
         let folder = self.folder(&near, folder);
-        let mut info = Info { id: digest(full.as_bytes()).chars().take(16).collect(), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if near.is_empty() { person.clone() } else { near }, born: now, ended: false };
+        let id = origin.as_ref().map(|origin| origin.id.clone()).filter(|id| id.len() == 16 && id.bytes().all(|sign| sign.is_ascii_hexdigit()));
+        let mut info = Info { id: id.unwrap_or_else(|| digest(full.as_bytes()).chars().take(16).collect()), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if near.is_empty() { person.clone() } else { near }, born: now, ended: false };
         let copy = match copy {
           Some((name, row)) => {
             let of = self.meant(&person, &info.by, line.from.as_deref(), &name)?;

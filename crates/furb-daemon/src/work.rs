@@ -507,6 +507,7 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>, damage: Opt
     // It can be its saved memory that ends furb each time, and the log holds all of it.
     there(fs::remove_file(folder.join("heap"))).at(&folder)?;
   }
+  site.stands_again(info)?;
   let (known, log) = (gives.stand.row, folder.join("log"));
   // An empty file in its place is no better than none.
   let empty = Log::reads(&log).and_then(|log| log.last()).is_ok_and(|last| last == 0);

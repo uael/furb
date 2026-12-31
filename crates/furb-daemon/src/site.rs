@@ -144,6 +144,7 @@ pub(crate) struct Site {
   pub(crate) jobs: Mutex<()>,
   /// Who holds it alone writes a second copy or takes one away.
   copies: Mutex<()>,
+  pub(crate) trees: Mutex<()>,
   /// What is wrong with furb itself, each by a name whose first word is its kind, and whether a face can have all of them by now.
   faults: Mutex<(BTreeMap<String, Wrong>, bool)>,
 }
@@ -163,7 +164,7 @@ impl Site {
     let (index, faults) = (Mutex::new(index), Mutex::new((fault.map(|(says, why)| ("index".to_owned(), wrong("index", false, says, why))).into_iter().collect(), false)));
     let (interpreter, used) = (Arc::new(Interpreter::new(&interpreter, &cache)?), cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, owner, furb: Place::version(&root), own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::new(marks), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Arc::default() })
+    Ok(Self { home, owner, furb: Place::version(&root), own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::new(marks), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), trees: Mutex::default(), faults, asked: Arc::default() })
   }
 
   /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another, and of one that kept none.
@@ -262,43 +263,10 @@ impl Site {
   pub(crate) fn private(&self, project: &str) -> PathBuf { self.home.0.join("projects").join(project) }
   pub(crate) fn index(&self) -> MutexGuard<'_, Index> { held(&self.index) }
 
-  /// The repository in which a folder lies, for another machine that lacks it.
-  pub(crate) fn origin(&self, folder: &Path) -> Origin {
-    let top = top(folder);
-    let git = |args: &[&str]| runs(Command::new("git").arg("-C").arg(top).args(args), "", Duration::from_secs(10)).unwrap_or_default().trim().to_owned();
-    Origin { top: self.roots().short(top), url: git(&["config", "--get", "remote.origin.url"]), branch: git(&["symbolic-ref", "--short", "-q", "HEAD"]), commit: git(&["rev-parse", "HEAD"]) }
-  }
-
-  /// Brings a repository here from where another machine of its person has it, on the branch and at the commit of there. It appears whole.
-  fn brings(&self, Origin { top, url, branch, commit }: &Origin, id: &str) -> Result<()> {
-    let to = self.roots().real(".", top);
-    if to.exists() {
-      return Ok(());
-    }
-    if url.is_empty() {
-      return Err(Fault(format!("{top} is not on this machine, and git names no `origin` there from which it could come. Bring the folder here, or give it an origin")));
-    }
-    let new = to.with_added_extension(id);
-    let (path, new_, wait) = (self.path(), new.to_string_lossy(), Duration::from_mins(60));
-    let git = |args: &[&str]| runs(Command::new("git").args(args).env("PATH", &path).envs([("GIT_TERMINAL_PROMPT", "0"), ("GIT_SSH_COMMAND", "ssh -oBatchMode=yes")]), "", wait);
-    // What a kill left of an earlier try.
-    there(fs::remove_dir_all(&new)).at(&new)?;
-    fs::create_dir_all(to.parent().unwrap_or(&to)).at(&to)?;
-    let came = git(&["clone", "-q", "--", url, &new_]).map_err(|why| Fault(format!("git could not bring {top} from {url} to this machine: {why}"))).and_then(|_| {
-      let at = if branch.is_empty() { vec!["checkout", "-q", "--detach", commit] } else { vec!["checkout", "-q", "-B", branch, commit] };
-      git(&[&["-C", &*new_], &*at].concat()).map_err(|why| Fault(format!("the commit {commit:.9} of {top} is not at {url}: {why}. Push it, then begin again")))
-    });
-    if let Err(why) = came {
-      there(fs::remove_dir_all(&new)).at(&new)?;
-      return Err(why);
-    }
-    fs::rename(&new, &to).at(&to)
-  }
-
   /// Finds the project of a new session, its model, and its past when it is a copy: that of another one up to the step of a row.
   pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>, String)>, origin: Option<&Origin>) -> Result<PathBuf> {
-    if let Some(origin) = origin.filter(|_| !info.folder.exists()) {
-      self.brings(origin, &info.id)?;
+    if let Some(origin) = origin {
+      self.grows(info, origin)?;
     }
     if info.folder.as_os_str().is_empty() {
       info.folder = self.folder(&info.id).join("no-folder");

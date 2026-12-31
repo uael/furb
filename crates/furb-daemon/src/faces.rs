@@ -3,7 +3,7 @@
 use crate::{core::{Happened, Whom}, site::shared};
 use furb_machine::aside;
 use furb_protocol::{Line, Told, What};
-use std::{env, fs, io::{BufRead as _, BufReader, Read as _, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
+use std::{env, fs, io::{BufRead as _, BufReader, Read as _, Write as _}, mem, net::Shutdown, path::Path, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
 
 /// A face that leaves so many bytes unread is cut off, and comes back after its last row. A line that it says is no longer either.
 const UNREAD: usize = 16 << 20;
@@ -69,6 +69,9 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
         // A folder counts from his home, for who knows nothing else. One project has one name, also behind a link and for each worktree.
         if let What::Begin { folder, .. } | What::Sessions { folder: Some(folder), .. } = &mut line.what && !folder.as_os_str().is_empty() {
           *folder = home.join(folder.strip_prefix("~").unwrap_or(folder)).components().collect();
+        }
+        if let What::Begin { origin: Some(origin), .. } = &mut line.what {
+          origin.top = home.join(Path::new(&origin.top).strip_prefix("~").unwrap_or(Path::new(&origin.top))).to_string_lossy().into_owned();
         }
         if let What::Sessions { folder: Some(folder), .. } = &mut line.what && let Ok(real) = fs::canonicalize(&*folder) {
           *folder = shared(&real);

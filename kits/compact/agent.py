@@ -17,7 +17,7 @@ async def pinned(code):
       if got := eval(compile(ast.Module([node]), id, "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names): await got
 
 def compact(keep=""):
-  """Make your past shorter: you are asked what stays, and keep says what must. It begins by itself near the limit."""
+  """Shorten your past: you are asked what stays, keep says what must. It begins by itself near the limit."""
   _must.append(keep)
   if len(_must) == 1: start(_shrink)
 

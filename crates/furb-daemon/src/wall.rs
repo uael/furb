@@ -102,6 +102,12 @@ fn asks(what: &str) -> String {
 }
 
 impl Lets {
+  /// With one more place, which furb makes for a session.
+  pub(crate) fn takes(mut self, place: &Path) -> Self {
+    self.places.push(real(place).display().to_string());
+    self
+  }
+
   /// Why an agent may not write there.
   pub(crate) fn refuses(&self, path: &Path, name: &str) -> Option<String> {
     let real = real(path);

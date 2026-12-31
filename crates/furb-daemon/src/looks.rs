@@ -3,7 +3,7 @@
 use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, is_kit, led}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
 use furb_machine::{At as _, files::digest};
-use furb_protocol::{Bytes, Line, Page, Part, Scope, Setting, Settings, Spoken, Told, What};
+use furb_protocol::{Bytes, Line, Page, Part, Scope, Setting, Settings, Spoken, Told, What, base64};
 use serde_json::{Value, json};
 use std::{fs, path::{Path, PathBuf}};
 
@@ -82,6 +82,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
       }
       Ok(json!(parts.into_iter().enumerate().filter(|(n, _)| part.is_none_or(|part| part == *n)).map(|(_, (name, text))| Part { name, size: text.len() as u64, head: first(&text, 120), text: if part.is_some() { text } else { String::new() } }).collect::<Vec<_>>()))
     }
+    What::Commit => Ok(json!(site.gives(info)?)),
     What::Look { kit, name, words } => site.look(of, kit, name, words),
     What::Models => Ok(json!(site.models(info))),
     What::Settings => {
@@ -160,14 +161,6 @@ pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Sc
     site.trust(info, true)?;
   }
   Ok(json!(settings(site, info).keys.into_iter().find(|one| one.key == name)))
-}
-
-fn base64(data: &[u8]) -> String {
-  const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  data.chunks(3).flat_map(|three| {
-    let all = three.iter().fold(0_u32, |all, byte| all << 8 | u32::from(*byte)) << (8 * (3 - three.len()));
-    (0..4).map(move |at| if at > three.len() { '=' } else { SIGNS.get((all >> (18 - 6 * at)) as usize & 63).map_or('=', |sign| char::from(*sign)) })
-  }).collect()
 }
 
 /// The answer to an ask, nothing while it has none, or what a program of somebody printed. One that raised or was stopped is refused so.

@@ -25,6 +25,7 @@ mod settings;
 mod site;
 mod stand;
 mod tidy;
+mod trees;
 mod view;
 mod wall;
 mod work;
@@ -232,7 +233,7 @@ impl Shell {
       act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers(_)) => {
         let (pool, info, first) = match &act {
           Act::Look { of, line: Line { what: What::Set { .. } | What::Settings, .. }, .. } => (&self.sets, of.info.clone(), of.first),
-          Act::Look { of, line: Line { what: What::Models | What::Look { .. }, .. }, .. } => (&self.asks, of.info.clone(), of.first),
+          Act::Look { of, line: Line { what: What::Models | What::Look { .. } | What::Commit, .. }, .. } => (&self.asks, of.info.clone(), of.first),
           Act::Look { of, .. } => (&self.reads, of.info.clone(), of.first),
           Act::Offers(_) => (&self.asks, Info::default(), false),
           _ => (&self.reads, Info::default(), false),
@@ -278,11 +279,13 @@ impl Shell {
           job::hold(&folder, on).map(|()| steps.does(id, true, move || job::settle(&folder)))
         });
       }
-      Act::Origin { whom, mut line } => self.there(&self.reads, Info::default(), true, move || {
-        if let What::Begin { folder, origin, .. } = &mut line.what {
-          *origin = Some(site.origin(folder));
-        }
-        say(Happened::Line { whom, line });
+      Act::Sends { at, key, line, info } => self.there(&self.asks, info.clone(), true, move || {
+        let told = caught(|| site.sends(&at, &info, line)).map_err(|why| why.0);
+        say(Happened::Sent { at, key, told });
+      }),
+      Act::Fetches { at, key, info, id, name, value } => self.there(&self.asks, info.clone(), true, move || {
+        let told = caught(|| site.fetches(&at, &info, (&id, &name), &value)).unwrap_or_else(|why| format!("What {name} changed there did not come back: {why}. It stands in its folder there"));
+        say(Happened::Fetched { at, key, told });
       }),
       Act::Begin { whom, key, mut info, copy, origin } => {
         // One that comes from elsewhere can take minutes.

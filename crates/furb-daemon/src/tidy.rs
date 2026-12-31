@@ -53,6 +53,9 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
   }
   // What a write noted is of no use once its agent heard of it.
   inside(&own.join("writes")).iter().filter(|note| past(note.file_stem()).is_some()).try_for_each(|note| goes(note))?;
+  if over {
+    site.fells(info)?;
+  }
   if over { ["tmp", "heap", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name))).map(|()| Vec::new()) } else { unused(&own, SystemTime::now()) }
 }
 

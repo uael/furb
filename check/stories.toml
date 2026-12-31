@@ -6592,7 +6592,7 @@ gone @owner: From an agent'''
 fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, ends what it does there, and reads at once what is missing there
 run print("it", "stands")
 see it stands
-$ $BOX; mkdir -p ../h/ways ../away ../u/app; git init -q --bare ../them.git; for at in box bare; do printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- %s "exec furb link"\n' "$P" "$P" $at > ../h/ways/$at; chmod +x ../h/ways/$at; done; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; git remote add origin "$P/../them.git"; git push -q origin main; furb begin lead; furb run lead 'print(await start_agent("judge@box"))'
+$ $BOX; mkdir -p ../h/ways ../away ../u/app; for at in box bare; do printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- %s "exec furb link"\n' "$P" "$P" $at > ../h/ways/$at; chmod +x ../h/ways/$at; done; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; furb begin lead; furb run lead 'print(await start_agent("judge@box"))'
 see no machine is named "box"
 set machines ["box", "bare"]
 holds cd ../u/app; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
@@ -6615,6 +6615,42 @@ $ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ..
 holds ! pgrep -f "[s]leep 4771"
 $ cd ../u/app; furb run lead 'await fork("copy@box")'
 see a copy lives on the machine of its source'''
+fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, a command runs there on the files of now, and a stop ends it there
+run print("it", "stands")
+see it stands
+$ $BOX; mkdir -p ../h/ways ../away ../u/app/sub ../u/bare; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; cd ../u/app; $GIT init -q -b main .; echo one > sub/one.txt; $GIT add .; $GIT commit -qm one; echo open >> sub/one.txt; echo new > new.txt; furb begin lead --in sub; cd ../bare; furb begin plain
+set machines ["box"]
+holds cd ../u/app/sub; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
+$ cd ../u/app/sub; furb run lead 'print("At once", *sorted(await asyncio.gather(start_agent("judge@box"), start_agent("judge@box"))))'
+see At once judge2@box judge3@box
+model await bash("cat ../new.txt >> one.txt; echo more > more.txt"); answer("changed", [*asks][-1])
+model pass
+$ cd ../u/app/sub; furb run lead 'print("got", await ask(str, "Change it", "judge@box"))'; git status --short; furb log lead --json > ../../said
+see got changed
+see  M one.txt ?? ../new.txt
+gone more.txt
+holds grep "changed 2 files there: sub/more.txt, sub/one.txt" ../u/said
+$ cd ../u/app; sh -c "$(grep -o 'git diff --binary [0-9a-f]* [0-9a-f]* | git apply' ../said | head -1)"; cat sub/*
+see more one open new
+model answer(await bash("cat ../new.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " > ../../merged; cat ../new.txt"), [*asks][-1])
+$ cd ../u/app/sub; echo newer > ../new.txt; furb run lead 'print("got", await ask(str, "Read it", "judge2@box"))'
+see got new newer
+$ cd ../u/app/sub; echo made > ../out; furb run lead 'print(await bash_at("box", "cat ../new.txt ../out; pwd; echo kept > ../../kept")); print("It is", await bash_at("box", "cat ../../kept"))'; furb run lead 'await bash_at("box", "echo no; exit 4")'
+see newer made
+see /tree/app/sub
+see It is kept
+see exit 4 at box no
+$ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4773")' > ../../code; (furb run lead - < ../../code > ../../c 2>&1 &)
+holds pgrep -f "[s]leep 4773"
+$ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb"))'
+holds ! pgrep -f "[s]leep 4773"
+$ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
+see Your folder is no repository of git
+$ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'; sleep 11; kill -9 $(od -An -tu4 -N4 ../../../h2/lock | tr -d ' '); sqlite3 -cmd ".timeout 9000" ../../../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"
+holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 3
+model answer(await bash("cat more.txt"), [*asks][-1])
+$ cd ../u/app/sub; furb run lead 'print("again", await ask(str, "Still there?", "judge@box"))'
+see again more'''
 by-a-way = '''core | Another machine is reached by the way that a kit put there, and with none by ssh
 run print("it", "stands")
 see it stands

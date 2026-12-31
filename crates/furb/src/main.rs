@@ -5,10 +5,11 @@ use clap::{Args, Parser, Subcommand};
 use furb_machine::{At as _, Fault, Result, job, waited};
 use furb_protocol::{Did, Does, Home, Page, Place, Stands, What, at, hangs, join};
 use serde_json::{Value, json};
+mod git;
 mod link;
 mod page;
 use link::{Link, tells};
-use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, thread};
+use std::{env, ffi::OsString, fmt::Display, fs, io::{self, BufRead as _, BufReader, IsTerminal as _, Read as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, thread};
 
 /// A coding agent that replies in Python.
 #[derive(Parser)]
@@ -137,6 +138,9 @@ enum Command {
     #[arg(default_value = "")]
     name: String,
   },
+  /// Speak with the git of another machine, for the git of the daemon.
+  #[command(hide = true)]
+  Carries { to: String, words: String },
   /// Serve all sessions of this person. Each other command begins it when none serves.
   #[command(hide = true)]
   Serve,
@@ -170,11 +174,20 @@ fn run(code: &str) -> What { What::Run { code: code.to_owned(), did: String::new
 fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_owned()) } else { fs::canonicalize(folder).at(folder) } }
 
 /// Is a face for somebody whose furb runs elsewhere, until he or the daemon ends it.
+#[expect(clippy::exit, reason = "a git elsewhere has all, and the daemon goes on saying what no one reads")]
 fn passes() -> Result<()> {
   let (place, linked) = (Place::found()?, hangs());
   let (mut mouth, mut ears) = join(&place, true)?;
   drop(linked);
-  thread::spawn(move || mouth.passes(io::stdin()).and_then(|_| mouth.rests()));
+  thread::spawn(move || {
+    let (mut from, mut first) = (BufReader::new(io::stdin()), String::new());
+    from.read_line(&mut first)?;
+    if let Some(words) = git::asked(&first).filter(|_| at().is_none()) {
+      git::serves(&words, from);
+      process::exit(0);
+    }
+    mouth.passes(first.as_bytes().chain(from)).and_then(|_| mouth.rests())
+  });
   while let Some(line) = ears.line() {
     says(line.trim_end());
   }
@@ -218,6 +231,7 @@ fn does(furb: Furb) -> Result<()> {
   let Some(command) = furb.command else { return furb_tui::open(&Place::found()?, furb.name.as_deref().unwrap_or_default()) };
   match command {
     Command::Link => passes()?,
+    Command::Carries { to, words } => git::carries(&to, &words)?,
     Command::Serve => furb_daemon::serve(Place::found()?)?,
     Command::Page { name } => page::open(&Place::found()?, name)?,
     Command::Repair => {

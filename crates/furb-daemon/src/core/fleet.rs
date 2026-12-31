@@ -6,17 +6,19 @@
 //! here by its key and goes again once the machine is back, which counts it once, and a face follows on behind the last row that it has.
 
 use super::{Act, Core, Happened, Whom};
-use crate::work::Came;
+use crate::{site::Info, work::Came};
 use furb_machine::{aside, here};
 use furb_protocol::{Does, Home, Line, State, Stands, Told, What, far};
 use serde::Deserialize as _;
 use serde_json::json;
-use std::{collections::{BTreeMap, BTreeSet}, mem, path::PathBuf, sync::mpsc::{Receiver, Sender}, thread, time::Duration};
+use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, sync::mpsc::{Receiver, Sender}, thread, time::Duration};
 
 /// A link that held for so many seconds failed by chance, and the next one begins at once.
 const HELD: f64 = 10.0;
 /// The key of the line that asks for the list there.
 const LIST: &str = "list";
+/// What stands behind the key of a question where furb asks for the files that were changed for it.
+const BACK: &str = " back";
 
 #[derive(Default)]
 enum Is {
@@ -35,6 +37,10 @@ struct Said {
   row: i64,
   /// Nobody waits for it any more, so it is stopped there as soon as its row is known.
   over: bool,
+  /// The files of who says it go there first.
+  files: bool,
+  /// The answer, while the files that were changed for it come back.
+  answer: Option<Told>,
 }
 
 /// What a face has of a machine.
@@ -58,6 +64,8 @@ pub(super) struct Far {
   home: PathBuf,
   stands: BTreeMap<String, Stands>,
   said: BTreeMap<String, Said>,
+  /// Those with a worktree of their own, for files that came from another machine.
+  grown: BTreeSet<String>,
   /// Each face that speaks with a session there.
   faces: BTreeMap<u64, Looks>,
 }
@@ -95,6 +103,9 @@ impl Far {
     Some(stands)
   }
 }
+
+/// Whether this is the worktree that furb made for a session whose files came from another machine.
+pub(crate) fn grown(id: &str, tree: &Path) -> bool { tree.parent().is_some_and(|one| one.ends_with(Path::new(id).join("tree"))) }
 
 fn tries(why: &str) -> String { format!("{why}. furb tries again by itself") }
 
@@ -213,18 +224,77 @@ impl Core {
     let Some(far) = self.far.get_mut(at) else { return Err(format!("no machine is named {at:?}")) };
     let waits = matches!(line.what, What::Ask { .. } | What::Say { .. });
     let key = line.key.clone();
-    match &far.is {
-      Is::Lost(why) if !waits => return Err(tries(why)),
-      Is::Here => self.acts.push(Act::Pass { link: far.link, line: line.clone() }),
-      _ => {}
+    if let Is::Lost(why) = &far.is && !waits {
+      return Err(tries(why));
     }
-    let lost = matches!(far.is, Is::Lost(_));
-    far.said.insert(key.clone(), Said { whom, line, row: 0, over: false });
-    if lost {
-      self.late(at, &[key]);
+    let own = |id: &String| self.sessions.get(id).is_some_and(|one| far.grown.contains(&line.session) && far.stands.get(&line.session).is_some_and(|there| there.top == one.top));
+    let files = match (&line.what, &whom) {
+      (What::Begin { .. } | What::Send, _) => true,
+      (What::Ask { .. }, Whom::Call(id, _)) => own(id),
+      _ => false,
+    };
+    far.said.insert(key.clone(), Said { whom, line, row: 0, over: false, files, answer: None });
+    match far.is {
+      Is::Here => self.goes(at, &key),
+      Is::Lost(_) => self.late(at, &[key]),
+      Is::Asked => {}
     }
     Ok(())
   }
+
+  /// Says there what waits for it, behind the files that it needs.
+  fn goes(&mut self, at: &str, key: &str) {
+    let Some((way, said)) = self.far.get(at).and_then(|far| Some((far.link, far.said.get(key)?))) else { return };
+    let line = said.line.clone();
+    self.acts.push(if said.files {
+      let info = if let Whom::Call(id, _) = &said.whom { self.sessions.get(id) } else { None };
+      // Alone they go from where he works, which can be another repository than that of a question.
+      let info = info.map(|one| if matches!(line.what, What::Send) { Info { folder: one.real(&self.roots, "."), ..one.info.clone() } } else { one.info.clone() });
+      Act::Sends { at: at.to_owned(), key: key.to_owned(), line, info: info.unwrap_or_default() }
+    } else {
+      Act::Pass { link: way, line }
+    });
+  }
+
+  /// The files went, or did not. A question goes on without them, and nothing else does.
+  pub(super) fn sent(&mut self, at: &str, key: &str, told: Result<(Line, String), String>) {
+    let Some(far) = self.far.get_mut(at) else { return };
+    let Some(said) = far.said.get_mut(key) else { return };
+    let asks = matches!(said.line.what, What::Ask { .. });
+    match told {
+      Ok((line, _)) if asks || matches!(line.what, What::Begin { .. }) => (said.line, said.files) = (line, false),
+      // They go once it answers again.
+      Err(_) if asks && !matches!(far.is, Is::Here) => return,
+      Err(why) if asks => {
+        said.files = false;
+        if let Some((id, _)) = key.split_once(' ') {
+          self.comes(id, Came::new(json!(["say", "furb", format!("Your files did not go to {at} with your question: {why}")])));
+        }
+      }
+      told => {
+        let Some(said) = far.said.remove(key) else { return };
+        let told = told.map_or_else(|why| Told::refused(key, why), |(_, commit)| Told::Given { key: key.to_owned(), value: json!(commit) });
+        return self.ends_there(key, &said, told);
+      }
+    }
+    if self.far.get(at).is_some_and(|far| matches!(far.is, Is::Here)) {
+      self.goes(at, key);
+    }
+  }
+
+  /// What was changed there for a question came back, so its answer goes to who asked.
+  pub(super) fn fetched(&mut self, at: &str, key: &str, told: &str) {
+    let Some(said) = self.far.get_mut(at).and_then(|far| far.said.remove(key)) else { return };
+    if let Some((id, _)) = key.split_once(' ').filter(|_| !told.is_empty()) {
+      self.comes(id, Came::new(json!(["say", "furb", told])));
+    }
+    if let Some(answer) = said.answer.clone() {
+      self.ends_there(key, &said, answer);
+    }
+  }
+
+  /// The machine on which a call of an agent here is at work.
+  pub(super) fn said_there(&self, key: &str) -> Option<String> { self.far.iter().find(|(_, far)| far.said.contains_key(key)).map(|(at, _)| at.clone()) }
 
   /// Tells who asked there that he waits, and why.
   fn late(&mut self, at: &str, keys: &[String]) {
@@ -287,8 +357,11 @@ impl Core {
     let Some(far) = self.far.get_mut(at) else { return };
     (far.is, far.since, far.home) = (Is::Here, now, home);
     let (link, list) = (far.link, Line { key: LIST.to_owned(), session: String::new(), by: String::new(), from: None, what: What::Sessions { folder: None, ended: true } });
-    self.acts.extend([list].into_iter().chain(far.said.values().map(|said| said.line.clone())).map(|line| Act::Pass { link, line }));
-    let faces: Vec<u64> = far.faces.keys().copied().collect();
+    self.acts.push(Act::Pass { link, line: list });
+    let (said, faces): (Vec<String>, Vec<u64>) = (far.said.keys().cloned().collect(), far.faces.keys().copied().collect());
+    for key in said {
+      self.goes(at, &key);
+    }
     for face in faces {
       self.follows_on(at, face);
     }
@@ -326,8 +399,16 @@ impl Core {
 
   /// What an agent here said, or who begins one there, gets its answer.
   fn hears_back(&mut self, at: &str, key: &str, told: &Told) {
+    if let Some(of) = key.strip_suffix(BACK) {
+      return self.gives_back(at, of, told);
+    }
     let Some(far) = self.far.get_mut(at) else { return };
     let Some(said) = far.said.get_mut(key) else { return };
+    if let Told::Given { .. } = told && matches!(said.line.what, What::Ask { .. }) && matches!(said.whom, Whom::Call(..)) && far.grown.contains(&said.line.session) {
+      said.answer = Some(told.clone());
+      let line = Line { key: format!("{key}{BACK}"), what: What::Commit, ..said.line.clone() };
+      return self.acts.push(Act::Pass { link: far.link, line });
+    }
     if let Told::Kept { row, .. } = *told && matches!(said.line.what, What::Ask { .. } | What::Run { .. }) {
       said.row = row;
       if said.over {
@@ -346,9 +427,22 @@ impl Core {
         stands.by = by;
         Told::Given { key: key.to_owned(), value: json!(stands) }
       }
+      Told::Refused { why, .. } if matches!(said.line.what, What::Begin { origin: None, .. }) => Told::refused(key, format!("{why}. Your folder is no repository of git, and only the files of one go along to {at}")),
       told => told.clone(),
     };
     self.ends_there(key, &said, told);
+  }
+
+  /// The commit of what stands there now. Where nobody changed anything the answer is all.
+  fn gives_back(&mut self, at: &str, key: &str, told: &Told) {
+    let Some((far, said)) = self.far.get(at).and_then(|far| Some((far, far.said.get(key)?))) else { return };
+    let (id, name) = (said.line.session.clone(), far.stands.get(&said.line.session).map_or_default(|one| one.name.clone()));
+    let info = if let Whom::Call(id, _) = &said.whom { self.sessions.get(id).map(|one| one.info.clone()) } else { None };
+    match (told, info) {
+      (Told::Given { value, .. }, Some(info)) if value["commit"] != value["base"] => self.acts.push(Act::Fetches { at: at.to_owned(), key: key.to_owned(), info, id, name, value: value.clone() }),
+      (Told::Refused { why, .. }, _) => self.fetched(at, key, &format!("What {name} changed there did not come back: {why}")),
+      _ => self.fetched(at, key, ""),
+    }
   }
 
   fn ends_there(&mut self, key: &str, said: &Said, told: Told) {
@@ -369,13 +463,15 @@ impl Core {
     let Some(said) = far.said.get_mut(key) else { return };
     let (here, stops) = (matches!(far.is, Is::Here), kind == "stop");
     if here && said.row > 0 {
-      let code = format!("{kind}({}){}", json!(format!("{}.ask{}", said.line.by, said.row)), if stops { "\nif not asks: stop()" } else { "" });
+      let runs = matches!(said.line.what, What::Run { .. });
+      let name = if runs { format!("run{}", said.row + 1) } else { format!("{}.ask{}", said.line.by, said.row) };
+      let code = format!("{kind}({}){}", json!(name), if stops && !runs { "\nif not asks: stop()" } else { "" });
       let line = Line { key: format!("{key} {kind} {}", furb_protocol::key()), what: What::Run { code, did: String::new(), stays: true }, ..said.line.clone() };
       if stops {
         far.said.remove(key);
       }
       drop(self.asks(at, Whom::Nobody, line));
-    } else if stops && !here && said.row == 0 {
+    } else if stops && (!here || said.files) && said.row == 0 {
       // It never arrived, or it comes to nothing there by this word: an answer reaches nobody.
       far.said.remove(key);
     } else if stops {
@@ -389,8 +485,12 @@ impl Core {
     all.retain(|one| one.at.is_empty());
     let mut stuck = Vec::new();
     for one in &mut all {
+      let own = grown(&one.id, &one.tree);
       self.moves_here(at, one);
       let Some(far) = self.far.get_mut(at) else { return };
+      if own {
+        far.grown.insert(one.id.clone());
+      }
       let was = far.stands.insert(one.id.clone(), one.clone());
       // A missing account is said to who waits for the answer. A limit that ends by itself is not.
       if one.until.is_none() && !one.why.is_empty() && matches!(one.does, Does::Works | Does::Halted) && was.is_none_or(|was| was.why != one.why) {
@@ -427,6 +527,10 @@ impl Core {
     let Some(far) = self.far.get(at) else { return };
     one.name = format!("{}@{at}", one.name);
     at.clone_into(&mut one.at);
+    if grown(&one.id, &one.tree) {
+      // It stands for the folder of its project, which is what a person knows.
+      one.folder = one.top.join(one.folder.strip_prefix(mem::take(&mut one.tree)).unwrap_or(Path::new("")));
+    }
     for path in [&mut one.folder, &mut one.top, &mut one.tree] {
       if let Ok(rest) = path.strip_prefix(&far.home) {
         *path = self.hello.home.join(rest);

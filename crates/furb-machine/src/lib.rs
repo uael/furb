@@ -62,6 +62,15 @@ pub fn waited(program: impl AsRef<OsStr>) -> Command {
   waited
 }
 
+/// The words before each call of git by furb.
+///
+/// An agent writes into the repository, and this runs with all that its person may do, so nothing that a repository names begins a program:
+/// no hook, no watch, no signature, and no way to another machine but the one it gets.
+pub const GIT: [&str; 21] = [
+  "git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "core.alternateRefsCommand=true", "-c", "push.gpgSign=false", "-c", "gc.auto=0",
+  "-c", "maintenance.auto=false", "-c", "receive.autogc=false", "-c", "receive.shallowUpdate=true", "-c", "protocol.allow=never", "-c", "protocol.ssh.allow=always",
+];
+
 /// Does it on a thread of its own. While the system gives none, `lacks` hears why and it tries again: who waits for it would wait for ever.
 pub fn aside<F: FnOnce() + Send + 'static>(name: &str, does: F, lacks: impl Fn(&io::Error)) {
   let (mut gives, mut takes) = mpsc::channel::<F>(); // a thread that never began would take the work along

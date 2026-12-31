@@ -18,7 +18,7 @@ vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
-  """The rules that hold in me.cwd. Those of another folder come with your first write there, which waits for that."""
+  """The rules that hold in me.cwd. Those of another folder come with your first write there, which waits."""
   await _rules()
   for path, (text, *_) in me.read_rules.items(): print(f"{_short(path)}\n{text}")
 

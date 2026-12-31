@@ -65,6 +65,10 @@ pub enum What {
   Sent {
     most: usize,
   },
+  /// Brings the files of who asks to a session on another machine, as they stand, and gives their commit.
+  Send,
+  /// Gives the commit of all that stands in the folder of a session, and as `base` the one that its files came from.
+  Commit,
   /// Gives a [`Row`] with nothing left out.
   Whole {
     row: i64,
@@ -130,7 +134,7 @@ pub enum What {
     model: String,
     /// The session of which it is a copy, with the row up to which it knows the past, or null for all of it.
     copy: Option<(String, Option<i64>)>,
-    /// From where another machine brings the folder when it lacks it. The daemon of who asks says it.
+    /// The files with which it begins on another machine, in a worktree of its own. The daemon of who asks says it.
     #[serde(default)]
     origin: Option<Origin>,
   },
@@ -298,14 +302,19 @@ impl Told {
   pub fn refused(key: impl Into<String>, why: impl Into<String>) -> Self { Self::Refused { key: key.into(), why: why.into(), printed: String::new() } }
 }
 
-/// A repository of git as it stands on the machine of who asks.
+/// A repository of git as it stands on the machine of who asks, which brought it along.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Origin {
+  /// The session gets this id, and `refs/furb/in/<id>` holds the commit there.
+  pub id: String,
   /// Its folder, from the home of its person, as `~/src/app`.
   pub top: String,
-  /// Its remote `origin`, or an empty text.
+  /// Its remote `origin` and its branch, or empty texts.
   pub url: String,
   pub branch: String,
+  /// What it stands on, or an empty text.
+  pub head: String,
+  /// All that stands in it, with what is not committed yet.
   pub commit: String,
 }
 
@@ -791,7 +800,7 @@ impl What {
       Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
       | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
-      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } => Some(May::Command),
+      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit => Some(May::Command),
       Self::Allow { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,
     }
   }
@@ -1048,6 +1057,31 @@ impl Ears {
 
   /// Why the link to another machine ended, or nothing when the daemon there did. By 255 `ssh` says that it was itself.
   pub fn ends(mut self) -> String { self.said().filter(|out| out.status.code() == Some(255)).map_or_default(|out| cause(&String::from_utf8_lossy(&out.stderr)).to_owned()) }
+}
+
+/// Bytes as a word of a line.
+pub fn base64(data: &[u8]) -> String {
+  const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  data.chunks(3).flat_map(|three| {
+    let all = three.iter().fold(0_u32, |all, byte| all << 8 | u32::from(*byte)) << (8 * (3 - three.len()));
+    (0..4).map(move |at| if at > three.len() { '=' } else { SIGNS.get((all >> (18 - 6 * at)) as usize & 63).map_or('=', |sign| char::from(*sign)) })
+  }).collect()
+}
+
+/// The bytes of such a word, up to the first sign that is of none.
+pub fn bytes(word: &str) -> Vec<u8> {
+  let signs: Vec<u8> = word.bytes().map_while(|sign| Some(match sign {
+    b'A'..=b'Z' => sign - b'A',
+    b'a'..=b'z' => sign - b'a' + 26,
+    b'0'..=b'9' => sign - b'0' + 52,
+    b'+' => 62,
+    b'/' => 63,
+    _ => return None,
+  })).collect();
+  signs.chunks(4).flat_map(|four| {
+    let all = four.iter().fold(0_u32, |all, sign| all << 6 | u32::from(*sign)) << (6 * (4 - four.len()));
+    all.to_be_bytes().into_iter().skip(1).take(four.len() - 1)
+  }).collect()
 }
 
 /// A new key for a [`Line`], which no other one has.
