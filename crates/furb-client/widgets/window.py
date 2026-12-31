@@ -814,10 +814,11 @@ def open_parts(): return drawers.open if drawers.open is not None else ["context
 squeezed = []  # those of them for which there is no room now
 def is_open(name): return name in open_parts() and name not in squeezed
 def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None, down=False):
-  """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it. down: in the upper half they stand below, and its arrow folds it where the row leads elsewhere."""
+  """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it. down: in the upper half they stand below, and its arrow folds it where the row leads elsewhere, and is not there with nothing below."""
   open_ = is_open(name) if open_ is None else open_
-  rows, arrow = [*rows] * open_, icon(" open" if open_ else " folded")
-  head = text(*([(title, "bold" * open_)] if isinstance(title, str) else title), (*arrow, f"drawer {name}") if down else arrow, *facts[:-1], right=facts[-1] if facts else None, cut=True, on=on or f"drawer {name}")
+  rows, arrow = [*rows], icon(" open" if open_ else " folded")
+  way, rows = [(*arrow, f"drawer {name}")] * bool(rows) if down else [arrow], rows * open_
+  head = text(*([(title, "bold" * open_)] if isinstance(title, str) else title), *way, *facts[:-1], right=facts[-1] if facts else None, cut=True, on=on or f"drawer {name}")
   return column("", *[*rows, ""] * (bool(rows) and not down), *stays, head, *rows * down, *foot)
 
 class View:

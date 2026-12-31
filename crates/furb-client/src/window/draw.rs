@@ -313,10 +313,11 @@ impl Painter {
     usize::try_from(on).ok().and_then(|on| self.names.get_index(on)).map_or("", |name| name)
   }
 
-  pub(crate) fn at(&self, x: usize, y: usize) -> u32 {
+  pub(crate) fn at(&self, x: usize, y: usize) -> u32 { self.cell_at(x, y).map_or(0, |cell| cell.on) }
+
+  fn cell_at(&self, x: usize, y: usize) -> Option<&Cell> {
     let part = |row: &Row| self.base.get(row.from..row.to).unwrap_or_default();
-    let hit = self.rows.iter().rev().filter(|row| row.y == y && row.x <= x).find_map(|row| part(row).get(clip(part(row), x - row.x).len()));
-    hit.map_or(0, |cell| cell.on)
+    self.rows.iter().rev().filter(|row| row.y == y && row.x <= x).find_map(|row| part(row).get(clip(part(row), x - row.x).len()))
   }
 
   /// What a press here means, and for how long it stood here: where he had not seen this page yet, what stood before, if it is still there.
@@ -366,8 +367,10 @@ impl Painter {
       Some(((y, from, to.saturating_sub(span(last)).max(from)), first.clone(), last.clone()))
     });
     let place = found.map(|((y, from, to), first, last)| {
-      self.lay((from, y), first);
-      self.lay((to, y), last);
+      let ground = Style { paper: self.cell_at(from, y).map_or(0, |cell| cell.style.paper), ..Style::default() }; // that of a list which holds the row
+      let on = |cell: Cell| Cell { style: ground.with(cell.style), ..cell };
+      self.lay((from, y), first.into_iter().map(on));
+      self.lay((to, y), last.into_iter().map(on));
       (y, from, to)
     });
     self.stand();
@@ -1333,6 +1336,10 @@ mod tests {
     }
     assert!(painter.points(Some((3, 1))));
     assert_eq!(painter.named(painter.at(29, 0)), "near k");
+    let (mut painter, _) = drawn(&json!(["c", {"fill": "on:#222222"}, [row]]), 30, 2);
+    assert!(painter.points(Some((3, 0))));
+    let papers: Vec<_> = painter.line(0).iter().map(|cell| cell.style.paper).collect();
+    assert!(papers.iter().all(|paper| *paper != 0 && *paper == papers[10]), "in a list it stood on the ground of the page: {papers:?}");
   }
 
   /// Words on a ground that broke over two rows painted the blank at the end of the first one too.

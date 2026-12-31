@@ -362,7 +362,7 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1); h.show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or spot_of(s), [])', 'or top_of(s), [])'), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"), (Side, """.removesuffix(f"@{s.get('at')}")""", ""), (Side, """right=[(f"  {short(at, 16)}" * bool(at), "faint"), """, "right=["))
+@law((Side, 'or spot_of(s), [])', 'or top_of(s), [])'), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, '(" ", "") if not shut', '(" ", "") if 1'), (Side, """.removesuffix(f"@{s.get('at')}")""", ""), (Side, "min(14, max(5, left_))", "14"), (Side, "max(2, measured(right_) - 11)", "2"), (Side, """right_ = [(f"  {at}" * bool(at), "faint"), """, "right_ = ["))
 def each_place(h):
   """Each folder and each worktree is one heading over its sessions, none below another. The pointer anywhere on its line brings New session, and folded it says who asks."""
   h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
@@ -372,8 +372,10 @@ def each_place(h):
   assert any(row.startswith("? k5") for row in rows) and "more ▸" in h.page and " k0" not in h.page, h.page
   h.gives["begin"] = h.brief("main"); said, _, on = h.over("project /home/ada/side")[1][0]; h.clicks(on); assert said == "  New session" and h.of("begin")[-1]["folder"] == "/home/ada/side"
   h.clicks("project /home/ada/room"); h.shows("▪ room  k5 asks", no=["? k5"])
-  assert [one[0] for one in h.over("project /home/ada/room")[1]] == ["  New session"]  # beside it who asks would cover the name
+  assert "".join(one[0] for one in h.over("project /home/ada/room")[1]) == "  New session"  # beside it who asks would cover the name
   h.stands("far", name="far@mini", at="mini", folder="/home/ada/" + "long" * 30, top="/home/ada/" + "long" * 30).knows(1); assert h.page.count("mini") == 1 and re.search(r"  mini\n +far  ", h.page), h.page
+  h.stands("lone-of-the-other-room", does="asks", question="Which port?", folder="/home/ada/a-long-name", top="/home/ada/a-long-name").step(["size", 112, 40]).knows(1); h.clicks("project /home/ada/a-long-name"); h.shows("▪ a-long-name  lone-of-t… asks")
+  h.stands("lone", at="mac-studio", does="asks", question="Which port?", folder="/home/ada/a-long-name", top="/home/ada/a-long-name").knows(1); h.clicks(all_ := "project mac-studio/home/ada/a-long-name"); h.shows("▪ a-long-name  mac-s…  asks"); assert "".join(one[0] for one in h.over(all_)[1]) == "   New session"
 
 @law((Side, "not (up := stands.get(s[\"by\"])) or not awake(up)", "not (up := stands.get(s[\"by\"]))"), (Side, "filter(awake, stands.values()), key", "stands.values(), key"), (Views, " and awake(by_)", ""))
 def takes_its_place(hand):
@@ -1475,7 +1477,7 @@ def opens_what_an_agent_names(hand):
   h = hand(); assert [*map(h.opened, ("~/a.png", "$FURB_HOME/images/1.png:3", "$FURB_ROOT/kits", "$FURB_HOMES/a"))] == ["/home/ada/a.png", "/home/ada/.furb/home/images/1.png", "/furb/kits", "/home/ada/room/$FURB_HOMES/a"]
   h.links({"hello": {"you": "@ada", "owner": True, "build": "b", "root": "/furb", "home": "/home/ada", "furb_home": "/kept", "now": h.now, "zone": 0}}); assert h.opened("$FURB_HOME/a") == "/kept/a"
   assert h.opened("$TMPDIR/a.png") == f"/kept/sessions/{h.view.id}/tmp/a.png"; one = h.begin("write", "a.py", "x", "~/b"); assert h.own["file_of"](h.view.talk.acts[one]) == "/home/ada/b/a.py"
-@law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"), (Side, 'show("change of", path) or '), (Side, "wide - measured(all_)) or", "wide - measured(all_)) and"), (Window, '(*arrow, f"drawer {name}") if down else arrow', "arrow"), (Side, 'on="changes", down', "down"), (Side, "  aside.file += 1 if rows > 0 else -1", "  0"), (Side, "aside.file = int(at)", "0"), (Side, "aside.file + most if under else 0", "0"))
+@law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"), (Side, 'show("change of", path) or '), (Side, "wide - measured(all_)) or", "wide - measured(all_)) and"), (Window, '[(*arrow, f"drawer {name}")]', "[arrow]"), (Window, " * bool(rows) if down", " if down"), (Side, 'on="changes", down', "down"), (Side, "  aside.file += 1 if rows > 0 else -1", "  0"), (Side, "aside.file = int(at)", "0"), (Side, "aside.file + most if under else 0", "0"))
 def what_changed(h):
   """The side names each file of the project, no scratch, that a write changed and that still stands. A press opens the changed line."""
   h.brings(reader='@press("file")\ndef _(where): notice(f"at {where}")')
@@ -1487,6 +1489,7 @@ def what_changed(h):
   h.brings(git='@draws("change of")\ndef _(below, path): return f"shown {path}"\n@press("shown")\ndef _(path): notice(f"The change of {path}")\n@draws("change")\ndef _(below, room): return [icon("branch"), ("main", "")], [("  #12", "dim", "link x")], [text("Adds two")]').press("≡ a.py").shows("The change of ~/room/a.py", "⎇ main ▾  #12", "Adds two")
   h.press("▾  #12").sees("⎇ main ▸  #12", no=["Adds two", "far.py"]).press("main ▸").sees("No kit shows here what changed")
   h.key("esc"); h.gives["paths"] += [f"/home/ada/room/{n}.py" for n in range(30)]; [writes(f"{n}.py") for n in range(30)]; h.press("▸  #12").sees("≡ 29.py", "↓ 19 more", no=["≡ 0.py"]).step(["wheel", "wheeldown", "changed ~/room/29.py", 1]).sees("↓ 18 more", no=["≡ 29.py"]).press("↓ 18 more").press("↓ 5 more").sees("≡ 0.py").press("↑ 19 more").sees("≡ 29.py", "↓ 19 more")
+  h.brings(git='@draws("altered")\ndef _(below): return {}\n@draws("change")\ndef _(below, room): return [("main", "")], [("  2 open here", "dim")], []').rest().sees("main  2 open here", no=["▾  2", "▸  2"])
 
 @law((Window, "); waits("), (Window, "line in (me.waits or ())", "0"), (Window, "me.dirty: keeps_state()", '0: pass'))
 def draft_on_disk(hand):
@@ -1571,7 +1574,7 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3).rest(2).sees("Running 5s"); assert h.page.count("make()") == 1
 
-@law((Side, "if x not in mends"), (Side, " and (hour or not most[2])", ""), (Side, 'presses(name.partition("\\t")[2])', "0"), (Side, ", stays=under_(mends)"), (Side, "if left_() < 9 and made.get(name): squeezed.append(name); ", "if 0: "), (Side, "[n for n in open_parts() if n != name] + [name] * (not is_open(name))", "[] if is_open(name) else [*open_parts(), name]"), (Side, "wide >= 28 + len(name_[0][0])", "1"), (Side, "if lone:", "if 0:"), (Side, "if lone:", "if not those[1:]:"), (Side, ' if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]'), (Side, 'sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)', "len(those)"), (Side, " or min(filter(till, me.accounts), key=till, default=None)"), (Side, "a and till(a)", "a and not own and till(a)"), (Side, "a and till(a)", "0"), (Side, ' or a is not own and a.get("until")'), (Side, "a is not own and "), (Side, "each[1] >= 1 and each[2] or 0", "0"), (Side, "each[1] >= 1 and each[2] or 0", "each[2] or 0"), (Side, 'not mends_(show("account", a, wide)) and '), (Side, "not those[1:] and those[0][1]", "0 and those[0][1]"), (Side, "if mends and not those[1:]: return column(\"\", mends[0])", "0"), (Side, '[z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]', "x[2]"), (Side, " and (name != \"accounts\" or \"'orders \" not in str(made[name]))"), (Window, '["context"] * bool(kept.get("reads", {}).get("open"))', "[]"), kits=("providers",))
+@law((Side, "if x not in mends"), (Side, " and (hour or not most[2])", ""), (Side, 'presses(name.partition("\\t")[2])', "0"), (Side, ", stays=under_(mends)"), (Side, "if left_() < 9 and made.get(part := of_(name)): squeezed.append(name); ", "if part := 0: "), (Side, "if name in parts_ else next((part for part, node in made.items() if f\"'drawer {name}'\" in str(node)), \"\")", ""), (Side, "> 1800 and a[\"told\"]", "> 1e9 and a[\"told\"]"), (Side, "[n for n in open_parts() if n != name] + [name] * (not is_open(name))", "[] if is_open(name) else [*open_parts(), name]"), (Side, "wide >= 28 + len(name_[0][0])", "1"), (Side, "if lone:", "if 0:"), (Side, "if lone:", "if not those[1:]:"), (Side, ' if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]'), (Side, 'sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)', "len(those)"), (Side, " or min(filter(till, me.accounts), key=till, default=None)"), (Side, "a and till(a)", "a and not own and till(a)"), (Side, "a and till(a)", "0"), (Side, ' or a is not own and a.get("until")'), (Side, "a is not own and "), (Side, "each[1] >= 1 and each[2] or 0", "0"), (Side, "each[1] >= 1 and each[2] or 0", "each[2] or 0"), (Side, 'not mends_(show("account", a, wide)) and '), (Side, "not those[1:] and those[0][1]", "0 and those[0][1]"), (Side, "if mends and not those[1:]: return column(\"\", mends[0])", "0"), (Side, '[z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]', "x[2]"), (Side, " and (name != \"accounts\" or \"'orders \" not in str(made[name]))"), (Window, '["context"] * bool(kept.get("reads", {}).get("open"))', "[]"), kits=("providers",))
 def accounts_in_a_row(hand):
   """The account in use is one row, below each that he has to mend. A press opens all above that row, so one more folds them. Where two open parts have no room the older one folds."""
   for wide, high, says in (150, 40, r"Accounts ▸  ada  \S+ \d\d:\d\d   50%"), (112, 18, "Accounts ▸  ada   50%"):
@@ -1582,6 +1585,7 @@ def accounts_in_a_row(hand):
     ada[1] = 0.5; h.me.accounts[0]["until"] = h.now + 60; h.key("right").rest(); assert re.search(says, h.page), h.page
     del h.me.accounts[0]["until"]; h.me.accounts[0]["limits"][:] = ["5h", 0, None], ["free reset", 0, h.now + 9e6]; h.key("right").rest(); assert re.search(r"ada +0%", h.page), h.page
     h.me.accounts[0]["limits"][:] = [ada]; h.key("right").rest(); h.clicks("pace ada\tdrawer accounts"); h.sees("eve", "Accounts ▾"); assert re.search(r"ada\b.*\d\d:\d\d", h.page), h.page; assert below("no price") == was and below("bob") == 1 and h.page.count("bob") == 1
+    h.me.accounts[0]["told"] = h.now - 1900; h.key("right").rest(); assert "  as of " in h.page and "pace ada" not in str(h.tree), h.page; del h.me.accounts[0]["told"]
     h.press("Context").sees("Context ▾"); assert ("eve" in h.page) == (high == 40)
     h.press("Accounts"); assert ("Context ▾" in h.page) == (high == 40) == ("eve" not in h.page)
     h.press("Accounts"); h.step(["size", 112, 16]).sees("Context ▾", "not signed in") if high == 18 else h.press("Accounts")
@@ -1594,6 +1598,8 @@ def accounts_in_a_row(hand):
   has(one("bob", 1.0, why="/login claude", limits=[["week", 1.0, h.now + 60]]), one("ada", 1.0), one("eve", 0.5)).sees("bob", "Accounts ▸  ada")
   has(one("ada", 0.5), one("eve", who="", why="/login claude")).sees("Accounts  ada")
   has(one("bob", why="/login claude")).sees("bob", "not signed in", no=["Accounts"])
+  g = hand(wide=150); g.says("Go").rest().brings(jobs='@draws("work")\ndef _(below, wide): return column(drawer("jobs", "Jobs", [text(f"job {n}") for n in range(6)], [], down=True), below())\n'); g.rest().press("Jobs").press("Context").sees("job 5", "Context ▾")
+  g.step(["size", 150, 20]).sees("Jobs ▸", "Context ▾", no=["job 5"]).press("Context").sees("Jobs ▾")
   h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n'); h.rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
   h = hand(); h.says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Context ▾").press("Context").sees("Context ▸")
 
