@@ -165,6 +165,7 @@ def rule(w):
   w.settle()
   w.put("more.md", "Fifth rule")
   w.say("Three")
+  w.end(w.last("furb"))
   old = w.last("look")
   got, _ = w.do_look(old, *w.open[old][1:])
   w.put("more.md", "Sixth rule")
@@ -190,30 +191,31 @@ def rule(w):
   with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert not {*both} & {*look["now"](str(w.folder), [], ["more.md"], both, {})[0]}
 
 def one_model(w):
-  """A file of rules with the name of a model reaches that model alone, by each of its names and at any effort, and who asks an agent of another model reads the notes on that one, once, before his question goes"""
+  """A file of rules with the name of a model reaches that model alone, by each of its names and at any effort, and an agent of another one knows where it stands"""
   models = {"opus": "claude-opus-5-6", "best": "opus/high", "a/claude-opus-5-6": "", "codex/gpt-6-sol": ""}
-  w.furb = lambda line: [{"name": name, "version": of, "model": of or name + "/high"} for name, of in models.items()]
+  w.furb = lambda line: [{"name": name, "version": of} for name, of in models.items()]
   for path, text in {"home/.agents/AGENTS.opus.md": "Opus", "AGENTS.gpt-6.md": "Sol", "AGENTS.high.md": "High", "deep/low/AGENTS.opus.md": "Low"}.items(): w.put(path, text + " rule")
-  for model in "a/claude-opus-5-6", "opus/high", "best":
+  for model in "a/claude-opus-5-6", "b/opus-7/high", "opus/high", "best":
     w.step("set", f"me.model = {model!r}")
     w.go("forget()")
-    assert w.past().count("Opus rule") == 1 and "Sol rule" not in w.past() and "High rule" not in w.past()
+    assert w.past().count("Opus rule") == 1 and "Sol rule" not in w.past() and "High rule" not in w.past(), model
+    assert "other_models = ['./AGENTS.gpt-6.md', './AGENTS.high.md']" in w.past(), w.past()
   w.go("write('deep/low/a.txt', 'a')")
   assert "Deep rule" in w.past() and "Low rule" in w.past()
-  w.go("ask(str, 'One', 'best')")
-  assert len(w.asked) == 1 and "Sol rule" not in w.past()
-  w.go("ask(str, 'Two', 'codex/gpt-6-sol')")
-  assert len(w.asked) == 1 and "not for you:\nSol rule" in w.past()
+  w.step("set", "me.model = 'codex/gpt-6-sol'")
+  w.put("home/.agents/AGENTS.opus.md", "Opus other")
+  w.say("Go on")
   w.go("1")
-  w.go("ask(str, 'Three', 'codex/gpt-6-sol')")
-  assert len(w.asked) == 3 and w.past().count("Sol rule") == 1
+  assert "Opus other" not in w.past()
+  w.go("forget()")
+  assert "Sol rule" in w.past() and "other_models = ['./home/.agents/AGENTS.opus.md', './AGENTS.high.md']" in w.past(), w.past()
 
 prove("kits/rules", {
-  one_model: [(', *there(os.path.expanduser("~/.agents"))', ""), (", await _own(me.model)])", "])"), ('there(folder, "") or', "there(folder) or"), ('rows.pop(name, "")', '""'), ('f"{name}/".startswith(one + "/")', "name == one"), ("not in transcript: tell", "in transcript: tell"), ("if had not in transcript[:me.sent]: ", "")],
+  one_model: [(', *there(full("~/.agents"))', ""), (", await _own()])", "])"), ("if plain(folder) or", "if there(folder) or"), ('rows.pop(name, "")', '""'), ("if name not in rows: name =", "if None: name ="), (" if path not in others]", "]"), ("== his]: yield", "== 2]: yield")],
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
-  holds: [('for path in [*rules, "~/.agents/AGENTS.md"', 'for path in ["~/.agents/AGENTS.md", *list(rules) * 0'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and"), ("(text, os.path.realpath(os.path.dirname(path)))", '(text, "")'), ("had = any(", "had = 0 and any(")],
+  holds: [('for path in [*[path for path in rules if', 'for path in [*[path for path in () if'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and"), ("(text, os.path.realpath(os.path.dirname(path)))", '(text, "")'), ("had = any(", "had = 0 and any(")],
   stays: [("*sum(near.values(), [])]", "]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
