@@ -12,7 +12,7 @@
 """
 import ast, base64, codeop, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
-from common import CLASSES, CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
+from common import CLASSES, CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, their_models, tidy, touched
 
 FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
@@ -518,7 +518,7 @@ def models():
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
-  first = says("first") or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local")), able[0] if len(able) == 1 else None)  # of several that he pays by use he picks one
+  first = says("first") or next((name + "/%s" % effort * (effort in (told[name]["efforts"] or ())) for name, effort in their_models() if name in able), None) or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local")), able[0] if len(able) == 1 else None)  # of several that he pays by use he picks one
   cheap = says("cheap", able) or first
   say(first=first, names={"cheap": cheap} if cheap else {}, models=told, accounts=sorted(rows, key=lambda row: services.index(row["of"])))
 

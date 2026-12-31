@@ -257,6 +257,17 @@ def answers(question):
   return sys.stdin.readline().strip()
 
 
+CALLED = {"vercel-ai-gateway": "vercel", "fireworks": "fireworks-ai", "openai-codex": "codex"}  # what Pi names otherwise
+
+
+def their_models():
+  """The model that a person set in Pi and the one that he took last in OpenCode, each as furb can name it, with its effort. A plan of OpenAI is `openai` there."""
+  pi, last = load(os.path.expanduser("~/.pi/agent/settings.json")), load(os.path.expanduser("~/.local/state/opencode/model.json")).get("recent")
+  last = last[0] if isinstance(last, list) and last and isinstance(last[0], dict) else {}
+  for of, name, effort in (pi.get("defaultProvider"), pi.get("defaultModel"), pi.get("defaultThinkingLevel")), (last.get("providerID"), last.get("modelID"), None):
+    for service in [CALLED.get(of, of)] + ["codex", "chatgpt"] * (of == "openai"): yield "%s/%s" % (service, name), effort
+
+
 def theirs():
   """The keys that OpenCode and Pi keep on this machine, by service: whose, and the key as `keyed` takes it. What its program renews is left out, since two that renew one sign-in throw each other out."""
   found = {}
@@ -269,7 +280,7 @@ def theirs():
     for of, one in rows.items():
       if not isinstance(one, dict): continue
       key = one.get("key") if one.get("type") in ("api", "api_key", "key") else not one.get("refresh") and one.get("access")  # the one that OpenRouter gave Pi by its page ends never
-      if isinstance(key, str) and key[:1] not in ("", "$"): found[{"vercel-ai-gateway": "vercel", "fireworks": "fireworks-ai"}.get(of, of)] = whose, re.sub("^!", "$", key)
+      if isinstance(key, str) and key[:1] not in ("", "$"): found[CALLED.get(of, of)] = whose, re.sub("^!", "$", key)
   return found
 
 

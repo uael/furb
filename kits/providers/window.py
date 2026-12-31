@@ -12,7 +12,7 @@ def outside():
   return {of: (NAMES.get(of) or OUTSIDE.get(of, [of.capitalize()])[0], whose) for of, whose in (look("providers", "here", *OUTSIDE, every=60) or {}).items() if of in apart() or whose and of not in served()}
 def services():
   keys = {of: [of, name, f"Your key from {whose}" + ", billed by use" * (of in ("anthropic", "openrouter"))] for of, (name, whose) in outside().items() if whose}
-  return [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in [keys.pop(one[0], one) for one in KNOWN] + [*keys.values()] + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [of])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
+  return [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in [keys.pop(one[0], one) for one in KNOWN] + [*keys.values()] + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [NAMES.get(of, of)])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "Ollama or LM Studio", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
 def quiets(a):
@@ -56,7 +56,10 @@ class Accounts(Sheet):
         bar = [(f"{share:>4.0%} used  ", look_), ("━" * full, look_), ("━" * (WIDE - full), "line"), ("", "")]  # the last piece of a cut row stands below it, once lit, and there a bar says nothing
         if limit == "free reset": bar, until = [(f"until {clock(until)}", "good")], 0
         made.append(item(f"{name} {limit}", [cell(f"  {limit}  ", 14, "fills"), *bar], (f"new at {clock(until)}" if until else "", "faint"), does))
-    return [*[item("go", "Continue", does=[("enter", "continue", self.ends)])] * self.new, *made, item("", ("Add an account" if able else "Sign in", "bold")), *ways(self.adds)]
+    return [*[item("go", "Choose a model" if self.picks() else "Continue", does=[("enter", "choose" if self.picks() else "continue", lambda: show_view("Model") if self.picks() else self.ends())])] * self.new, *made, item("", ("Add an account" if able else "Sign in", "bold")), *ways(self.adds)]
+  def picks(self):
+    """Whether he has yet to say which model answers, as with a key that is billed by use."""
+    return bool(ables()) and not view.talk.state.get("model")
   def leads(self, **o):
     if not (d := self.doing): return super().leads(**o)
     return column(*leads_to(d.says, **o) * bool(d.page or not self.field), *leads_to(d.page, **o), *[""] * bool(d.page and d.other), *leads_to(d.other, **o))
@@ -136,6 +139,7 @@ def takes(kit, of="", name=""):
   run("await install({kit})", then=came, says=f"Add the kit {kit}", kit=kit)
 
 draws("outside")(lambda below: outside())
+draws("maker")(lambda below, name: NAMES.get(name) or below())
 @draws("begins")
 def _(below):  # False until it is known, so no row moves when they come
   if look("providers", "here", *OUTSIDE, every=60) is None: return False

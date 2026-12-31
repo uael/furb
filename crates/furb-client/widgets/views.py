@@ -201,6 +201,7 @@ def known_now():
   name, _ = model_now()
   return next((m for m in models() if m["name"] == name), {})
 draws("model now")(lambda below: known_now())  # for a kit
+draws("maker")(lambda below, name: name.capitalize())  # a kit knows how each writes itself
 def takes_model(name, level="", those=(), new=False, says=""):
   """The next reply takes it, at once after one that failed, and new sessions by new, or while he has set none."""
   whole_, k = name + f"/{level}" * bool(level), setting_("model") or {"key": "model", "value": None}
@@ -231,7 +232,7 @@ class Model(Finds):
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
     those = [*those, *({**a, "efforts": []} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
-    of_ = lambda m: "More models" if m.get("why") else (m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours").capitalize()
+    of_ = lambda m: "More models" if m.get("why") else show("maker", m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours")
     if self.sought.strip():
       seek = re.compile(".*?".join(map(re.escape, parts)))
       those = sorted((m for m in those if seek.search(f"{m['name']} {m.get('version') or ''}".lower())), key=lambda m: (not m["name"].lower().startswith(parts[0]), not basename(m["name"].lower()).startswith(parts[-1]), len(m["name"])))
@@ -248,7 +249,7 @@ class Model(Finds):
         shared = () if me.parts else set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       if me.parts: made.append(self.in_app(m)); continue
-      lit, name = m["name"] == at, m["name"].removeprefix(f"{(group or '').lower()}/")
+      lit, name = m["name"] == at, m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"]
       bar_ = self.bar(m, lit, room_ - len(name) - 2)
       wide = broad if len(name) + 2 <= broad else min(len(name) + 2, room_ - measured(bar_) - 2)
       told_ = ", ".join(facts_ := [f for f in facts_of(m) if f not in shared])

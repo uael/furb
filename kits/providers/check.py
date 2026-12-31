@@ -775,6 +775,11 @@ def models(world):
   for one, its in {"desk": {"openrouter/m": "low", "openrouter/n": None}, "codex": {small: "low"}}.get(w.of, {}).items(): holds(said["models"][one]["effort"] == its, "its usual effort:", said)
   holds(said["models"][small]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
   holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (None if w.of == "desk" else small), "of two that he pays by use one is taken, or the only one is not:", said)
+  theirs = {"codex": ("codex/gpt-6-terra", "/.local/state/opencode/model.json", {"recent": [{"providerID": "openai", "modelID": "gpt-6-terra"}, {"providerID": "openai", "modelID": "gpt-6-sol"}]}), "desk": ("openrouter/m/high", "/.pi/agent/settings.json", {"defaultProvider": "openrouter", "defaultModel": "m", "defaultThinkingLevel": "high"})}
+  if w.of in theirs:
+    first, path, held = theirs[w.of]
+    os.remove(w.at + "/codex/config.toml"); os.makedirs(os.path.dirname(w.at + path)); save(w.at + path, held)
+    holds((first_ := w.runs("models")[-1]["first"]) == first, "the model that he took in Pi or OpenCode is not the first:", first_)
 
 
 @play("codex")
@@ -939,6 +944,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "fallback": [('name if no.only != "all" else "all"', '"all"'), ('if one not in ("all", name)', "if False")],
     "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0")],
     "from_afar": [('self.headers["Tailscale-User-Login"] != self.server.him', "False"), (" & read _; kill 0'", "'"), (r'if re.fullmatch(r"[\w-]{36}", said)', "if False"), (" and server.shown.poll() is None", ""), (' or ways.put("")', "")],
+    "models": [(' + ["codex", "chatgpt"] * (of == "openai")', "")],
     "key_of_another": [('not one.get("refresh") and', ""), ('if one.get("type") in ("api", "api_key", "key") else', 'if "key" in one else'), (" ORDER BY active, time_created", ""), ('not in ("", "$")', "")],
     "login": [("if said[0] != \"/\"", "if False"), (' * ours(said)', "")],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
@@ -984,7 +990,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
       ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
-    "models": [('effort or own.get("effort")', "effort"), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
+    "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass")],
   },
