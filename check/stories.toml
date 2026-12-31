@@ -4414,9 +4414,9 @@ see our/needle-app/
 do {"do": "paths", "in": "two", "word": "needle", "folders": true}
 see any/needle-app/
 see old/needle-app/'''
-twins = '''client window 2 | A session of another project that bears the same name is offered with its project, and his message goes to that one
+twins = '''client window 2 | A session of another project that bears the same name is offered with its project, by as much of its folder as tells the two apart, and his message goes to that one
 begin loop
-$ mkdir -p ../Recipes ../Third && cd ../Recipes && git init -q . && furb begin loop && cd ../Third && git init -q . && furb begin only && for n in 1 2 3 4 5 6 7 8 9; do furb begin many$n; done
+$ mkdir -p ../x/p ../Third && cd ../x/p && git init -q . && furb begin loop && cd ../../Third && git init -q . && furb begin only && for n in 1 2 3 4 5 6 7 8 9; do furb begin many$n; done
 say First
 state heard: First
 open
@@ -4426,14 +4426,14 @@ see a.py
 see many
 key backspace
 type @loop
-see session of Recipes
-see session of p
-press session of Recipes
-see @loop of Recipes
+see session of x/p
+see/2 session of
+press session of x/p
+see @loop of x/p
 send is it done?
-see sent to loop, and not to main
+see sent to loop of x/p, and not to main
 type @loo
-press session of Recipes
+press session of x/p
 key enter
 see heard: ◇ loop is it done?'''
 offers = '''client window 3 | ctrl+p offers to stop only what runs, to go on only after a pause, and to put off or take back only a question that was there. /resume with nothing paused opens the sessions

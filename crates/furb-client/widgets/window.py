@@ -140,7 +140,7 @@ def tall(x, wide):
   return min(rows, x[1].get("most") or rows)
 def read_on(name, at, by=0):
   """From which row a named part shows once he read so many further. One row of what he saw stays."""
-  tall_, high = (me.laid.get(name + end, 0) for end in ("", " high")); step, last = max(1, high - 2), tall_ - high + 1 if tall_ > high else 0
+  tall_, high = (me.laid.get(name + x, 0) for x in ("", " high")); step, last = max(1, high - 2), tall_ - high + 1 if tall_ > high else 0
   return max(0, min(max(0, min(at, last)) + max(-step, min(by, step)), last))
 def table(rows, ends=()):
   """Rows of cells, each a list of pieces, the first as the head. ends: "right" or "middle"."""
@@ -1336,7 +1336,11 @@ removed = set()  # what the daemon still named while it took it away
 def drops(id):
   stands.pop(id, None); talks.pop(id, None); removed.add(id)
   view.was[:], view.ahead[:] = ([each for each in those if each.id != id] for those in (view.was, view.ahead))
-def session_of(name): return next((s for s in stands.values() if name in (s["id"], s["name"])), None)
+def sessions_named(name=None):
+  """The sessions that he can name, or of one name: of this project first, then the newest."""
+  own = in_view().get("project")
+  return sorted((s for s in stands.values() if s["name"] and name in (None, s["name"])), key=lambda s: (s.get("project") != own, s["does"] == "ended", -s.get("born", 0)))
+def session_of(name): return stands.get(name) or next(iter(sessions_named(name)), None)
 def goes_to(id, back=False):
   if id == view.id or not id: return
   first, words_ = not view.id, show("left") if is_removed() else ""

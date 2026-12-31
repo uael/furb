@@ -3,7 +3,6 @@ past_ = state("past", said=[])  # what he wrote here, the newest last, with what
 hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, again=("", "", 0.0), missed=0.0, down=None, whom=False)
 WIDTH = 6, 800  # so many lines, or letters, of a paste are one thing
 DROPS = re.compile(r"(~|/).*/?[^/]+\.\w{1,8}$|(~|/(Users|home|root|tmp|private|Volumes|mnt|media|opt|var|etc|srv|usr))/.*[^/]|(?i:[^\s:]+/[^/]+\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$)")  # so /api/v1/users stays the words that it is
-# The draft and the things in it.
 def thing_at(sign, of=draft): return of["things"][n] if 0 <= (n := ord(sign) - SIGN) < len(of["things"]) else None
 def words_in(kind, what, name): return f"@{what}".replace(" ", "\u00a0") if kind == "session" else label(kind, what, name)
 def puts_in(kind, what, name=""):
@@ -15,7 +14,7 @@ def whole(part=slice(None), of=draft):
   def said(sign):
     if not (t := thing_at(sign, of)): return sign
     kind, what, name = t
-    if kind == "session": return "@{0} (session {2} of {1})".format(*what.rsplit(" of ", 1), name)
+    if kind == "session": return "@{0} (session {2} of {1})".format(*re.sub("[()]", "", what).rsplit(" of ", 1), name).replace("\u00a0", " ")
     return f'<pasted lines="{what.count(chr(10)) + 1}">\n{what}\n</pasted>' if kind == "paste" else f"![{name}]({what})" if kind == "picture" else f'@"{what}"' if " " in what or not NAMED.fullmatch(f"@{what}") else f"@{what}"
   return "".join(map(said, of["text"][part]))
 def fills(said):
@@ -68,7 +67,7 @@ def meets(mine, other, kept_=True, after=0):
   return any(was[k] != mine[k] for k in ("born", "turn", "over", "put", "beside"))
 @on("open")
 def _(_):
-  """With no link the draft of each window waits as a line, of which the last one alone stands: it gets the others too."""
+  """With no link the draft of each window waits as a line, of which the last alone stands, with the others in it."""
   had = {}
   for line in on_way("note"):
     if (to := line["name"])[:7] == "window.": meets(mine := line["value"].setdefault("draft", {}), had.get(to, {}), False); had[to] = mine
@@ -114,7 +113,7 @@ draws("left")(lambda below: whole() or "".join(past_.said[-1:]).removeprefix("/r
 def keeps(said):
   if said.strip(): past_.said = [*(p for p in past_.said[-60:] if p != said), said]
 def sent_():
-  """What he wrote in this project, the newest last: Python or words, as he writes now, and after a slash both."""
+  """What he wrote in this project, the newest last: Python or words, as now, and after a slash both."""
   those = [*[p["text"] for p in reversed(given("sent", 60, most=500) or [])], *past_.said]
   those = [*dict.fromkeys(reversed(those))][::-1]
   return [p[5 * draft.python:] for p in those if draft.python == p.startswith("/run ") or draft.text[:1] == "/" and not draft.python]
@@ -170,7 +169,6 @@ press("prompt", tip="click to write to the agent")(lambda _: switch() if draft.p
 press("aside", tip="click to bring it back")(lambda _: swaps("aside"))
 press("writes", tip="click to write it")(puts_here)
 
-# Names behind / @ $, and words of a command.
 
 OLDER = dict(discussions="threads", pin="sessions", group="sessions", later="help", begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
   exit="quit", install="kits", uninstall="kits", publish="kits", store="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="undo", autocompact="config", first_account="usage", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
@@ -203,15 +201,11 @@ def values(w, low):
   return [pair for kit_, f, _ in doors.get(("completes", kind), []) for pair in guarded(kit_, kind, f, low) or []]
 def efforts(): return ["default", *those] if (those := known_now().get("efforts")) else []
 
-def sessions_named(name=None):
-  """The sessions that he can name, or those of one name: of this project first, then the newest."""
-  own = in_view().get("project")
-  return sorted((s for s in stands.values() if s["name"] and name in (None, s["name"])), key=lambda s: (s.get("project") != own, s["does"] == "ended", -s.get("born", 0)))
 def addressed(said):
   """The sessions with whose names his words begin, as "@judge stop that", and what follows."""
   those = []
   while (first := named_first(said))[0]: those.append((first[0], said[:len(said) - len(first[1])])); said = first[1]
-  return {"name": " and ".join(s["name"] for s, _ in those), "says": {s["id"]: name + "".join(each for _, each in those if each != name) + said for s, name in those}} if those else None, said
+  return {"name": " and ".join(name_of(s["id"]) if s["id"] in stands else s["name"] for s, _ in those), "says": {s["id"]: name + "".join(each for _, each in those if each != name) + said for s, name in those}} if those else None, said
 def named_first(said):
   if m := re.match(r"@([^()\n]+) \(session (\w+) of [^()]+\)[\s,:]*", said): return {"name": m[1], "id": m[2]}, said[m.end():]
   if is_name(said) and re.split(r"[\s,:]", said)[0] not in [p["name"] for p in me.people]:
@@ -220,13 +214,13 @@ def named_first(said):
       if m := re.match(rf"@{re.escape(s['name'])}(?:{ends_}|$)", said): return s, said[m.end():]
   return None, said
 def callable_():
-  """Each session behind @, as [its name, what it is, its id], with its project where two have one name."""
+  """Each session behind @, as [name, what it is, id], with its project where two have one name."""
   those = sessions_named()
   names_ = collections.Counter(s["name"] for s in those)
-  return [[s["name"], f"session of {top_of(s).rpartition('/')[2]}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if not is_here(s)]
+  return [[s["name"], f"session of {project_name(s)}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if not is_here(s)]
 def rows_(): return max(3, min(8, me.height // 2 - (9 if is_first() else 4)))  # of the list over the input: eight keep the talk in sight
 def word():
-  """What he writes now that can be completed: a sign or a word of a command, its letters and where they begin."""
+  """What he writes now that can be completed: a sign or a word of a command, its letters and their begin."""
   said = draft.text[:draft.caret]
   if draft.python: return (m := re.match(r"@(\S*)$", said)) and ("@", m[1], 1)
   if m := re.search(r"(?:^|(?<=\s))([@$])(\S*)$", said): return m[1], m[2], m.start(2)
@@ -250,7 +244,7 @@ def files_for(low):
   named_so.of, named_so.got = view.id, got
   return got
 def found(whole_=False):
-  """What this word can become, each as [name, what it is], the best first. whole_: whether it is one already."""
+  """What this word can become, as [name, what it is], the best first. whole_: whether it is one."""
   if hand.shut or not (at := word()): return []
   sign, low, _ = at
   low, of_rows = low.lower(), False
@@ -284,7 +278,7 @@ def takes(to=None):
   name, sort, *id_ = next((w for w in got if to in (w[0], f"{w[0]} {w[1]}")), got[max(lit_name(), 0) % len(got)])
   draft.caret = next((n for n in range(draft.caret, len(draft.text)) if draft.text[n].isspace() or ord(draft.text[n]) >= SIGN), len(draft.text))  # all of the name around the caret goes
   gap = " " * (not draft.text[draft.caret:draft.caret + 1].isspace() and name[-1:] not in "/:")
-  thing = puts_in("session", f"{name} of {sort[11:]}", id_[0]) if id_ and sessions_named(name)[0]["id"] != id_[0] else puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) if at[0] == "@" and sort == "file" else ""
+  thing = puts_in("session", f"{name} of {sort[11:].replace(' ', chr(160))}", id_[0]) if id_ and sessions_named(name)[0]["id"] != id_[0] else puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) if at[0] == "@" and sort == "file" else ""
   change(at[2] - bool(thing), draft.caret, (thing or name) + gap)  # a thing takes the place of its @ too
 press("take", tip="click to use this one")(takes)
 @wheel("take")
@@ -415,7 +409,7 @@ def goes_on(_=""):
 press("goeson", tip="click to go on", acts=True)(goes_on)
 press("speaks", acts=True)(lambda said: send("say", text=said))
 def meant(q, said):
-  """The value that his words are for this question, in a list, or none. What cannot be one raises why."""
+  """What his words are for this question, in a list, or none. What cannot be a value raises why."""
   kind, those = q.form.get("kind", "text"), picks(q)
   if kind == "text": return [said]
   got = those and not his_own(q) and [those[n]["value"] for n in ways_named(q, said)] or [said] * bool(q.form.get("free"))
@@ -528,7 +522,7 @@ def _(rest_):
 
 
 def sends(took=False):
-  """Enter does what aims() says. The one right behind one that ran a choice of the list was meant for that too."""
+  """Enter does what aims() says. One right behind one that ran a choice of the list was meant for that."""
   (left_, at), hand.ran = hand.ran or ("", 0.0), None
   if draft.text == left_ and me.now < at + 1.5: return
   got, at, q, said = found(), word(), asked_here(), whole().strip()
@@ -605,12 +599,12 @@ def at_work():
   """Whether esc stops something. A message is work from his enter on."""
   return bool(goes_now()) or now_of(in_view())[0] == "works"
 def twice_so(key_, does, most=2):
-  """Whether he presses it again within so many seconds. After the first the foot says what the next one does."""
+  """Whether he presses it again within so many seconds. The foot says what the second does."""
   twice_ = hand.again[:2] == (key_, does) and hand.again[2] > me.now
   hand.again = ("", "", 0.0) if twice_ else (key_, does, me.now + most)
   return twice_
 def leaves_off():
-  """Esc: the nearest thing that he can take back, and with nothing left the work, at the second press."""
+  """Esc: the nearest thing that he can take back, else the work, at the second press."""
   held_ = not me.linked and next((k for k, s in reversed(sent.items()) if s.line["do"] == "say" and not s.got), None)
   if found():
     hand.shut, at = True, word()
@@ -626,7 +620,7 @@ def leaves_off():
   elif place.key: to_new()
   else: comes_twice()
 def lets_go():
-  """ctrl+c copies the mark, takes a draft away, refuses an open question, else closes the window at the second press."""
+  """ctrl+c copies the mark, takes a draft away, refuses a question, else closes the window at the second press."""
   if p := picked(): return copy(whole(slice(*p)))
   if draft.text: keeps("/run " * bool(draft.python) + whole()); draft.back = 0; return fills("")
   if (q := asked_here()) and not hasty(q): return refuses(q)
@@ -640,7 +634,7 @@ def next_way(q, step):
   n = nth(rows_, at, -1)
   choice.at, choice.by = rows_[(n + step + (n < 0 and step < 0)) % len(rows_)], draft.text
 def moves(step):
-  """Up and down: in the list, the choices of a question, the rows of the draft, and at its ends through what he sent."""
+  """Up and down: in the list, the choices, the rows of the draft, and at its ends what he sent."""
   if got := found(): hand.pick = (max(lit_name(), -(step > 0 and got[0][0] != word()[1])) + step) % len(got); return
   if not (q := asked_here()) and (q := far_one()) and not draft.text:  # the card stands over the input, whichever session asks
     takes_keys(q.key)
@@ -656,7 +650,7 @@ def moves(step):
 
 def sign_at(n): return max(k for k, x in enumerate(laid_out()[2]) if x <= n)
 def at_place(at_):
-  """The thing, skill or session at a place of the drawn draft: its begin, its end, its kind, and what it holds."""
+  """The thing, skill or session at a place of the drawn draft: its begin, end, kind and what it holds."""
   if " " in str(at_): return None  # in the field of a view
   to = sign_at(int(at_))
   if t := thing_at(draft.text[to:to + 1] or " "): return to, to + 1, t[0], t[2] if t[0] == "session" else t[1]
@@ -826,7 +820,7 @@ def hints(those, stands_=()):
   return row(text(*left, w=measured(left), cut=True), *[text((keyed(name), ""), (f" {what}   ", "dim"), on=on_[0] if on_ else f"key {name}") for name, what, *on_ in [*shown_, *ends]], text(""))
 @draws("hints")
 def offered(below):
-  """The foot while the input has the keys, as (key, what it does, its press). What a kit adds goes first."""
+  """The foot while the input has the keys, as (key, what it does, press). What a kit adds goes first."""
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   if got := found(): return [*[("enter", "select" if takes_it() else own["enter"])] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
@@ -846,7 +840,7 @@ def foot(below):
   kit, tip_ = next(((kit, more_["tip"]) for kit, _, more_ in doors.get(("press", what), []) if more_.get("tip")), ("", ""))
   if callable(tip_): tip_ = guarded(kit, f"what a press on {what} does", tip_, rest)
   v = holder()
-  if tip_: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)  # what it does now keeps its place
+  if tip_: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)
   if v.name == "Input": return hints(show("hints"), show("standing"))
   those = [(name, what) for name, what, _ in v.keys() if what]
   moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < within() - 12  # goes first

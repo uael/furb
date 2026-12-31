@@ -411,9 +411,8 @@ def dressed(node, things, key_):
     for m in STANDS.finditer(said) if not on_ else ():
       n, end = ord(m[0][0]) - SIGN, m.end()
       if 0 <= n < len(things): word_ = [label(*things[n]), f"chip-{things[n][0]}", f"pasted {n} {key_}" if things[n][0] == "paste" else f"file {things[n][1]}"]
-      elif m[0][0] == "@" and (to := session_of(m[0][1:])):
-        word_ = [f"{icon('agent')[0]}{to['name']}", "chip-agent", f"goes {to['id']}"]
-        end += len((re.match(r" \(session \S+ of [^)\n]*\)", said[end:]) or [""])[0])
+      elif m[0][0] == "@" and (to := session_of(its[1] if (its := re.match(r" \(session (\S+) of [^)\n]*\)", said[end:])) else m[0][1:])):
+        word_, end = [f"{icon('agent')[0]}{name_of(to['id'])}", "chip-agent", f"goes {to['id']}"], end + len(its[0] if its else "")
       elif "/" in m[0] or "." in m[0] or m[0][0] == "$": word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
       else: continue
       made_ += [[said[at:m.start()], look_], word_]; at = end
