@@ -4,7 +4,7 @@ description: Use before you change or judge the socket and its lines, who may do
 ---
 # Decisions: people, the socket and what each can do
 
-What a line may hold stands at the head of `crates/furb-protocol/src/lib.rs`. How a decision is taken stands in `design`.
+What a line may hold stands at the head of `crates/furb-protocol/src/lib.rs`.
 
 ## The room
 
@@ -20,8 +20,7 @@ The log holds a key with the name of the person, since two people can use the sa
 
 ## One action, two doors
 
-What a person can do, an agent can do, and the other way round. With verbs for the model, slash commands for the person, and keys and
-clicks for the window, each list lacks something of the others.
+What a person can do, an agent can do, and the other way round. Of three lists, verbs, slash commands and keys, each lacks something.
 
 | Option | Weight | Why |
 |---|---|---|
@@ -99,8 +98,6 @@ A right to speak is worth the account of the owner, since an agent does what it 
 
 ## The list of all sessions
 
-What is asked and what comes back stands in `What::Sessions` and `Stands` of `crates/furb-protocol/src/lib.rs`.
-
 | Question | Taken | Weight, and the strongest other |
 |---|---|---|
 | Where the state comes from | The daemon has it at hand, from the index and the log of what was at work at its start | A file with the state that the daemon writes (60): a second truth, which a kill leaves wrong. The logs, read only, take 0.09 to 0.18 s for 321 agents at each question |
@@ -118,4 +115,4 @@ What is asked and what comes back stands in `What::Sessions` and `Stands` of `cr
 | Somebody opens it while it is removed | It is taken away once no thread has it (`leaves` in `crates/furb-daemon/src/core.rs`), and each face hears `Told::Removed`. For a lock on a file that can go: who takes it compares its number on the disk with that of its path, and tries anew when they differ |
 | `pause` of an ended or silent one | It is refused: its work would go on at the next opening, and he believes that it is paused |
 | A daemon hangs | `furb repair` ends it by its process, since that asks no socket (`takes` of `furb-machine`), and commands and replies go on |
-| A name that two sessions have | In one project the second gets a number. In two projects it is allowed, and the list and the window show the project behind it |
+| A name that two sessions have | In one project the second gets a number. In two projects it is allowed, and the list and the window show the project behind it. `kits@old/app` has as much of its path as tells two alike apart. A name that fits both reaches nobody, and who said it reads these two (90; the newest one 0: words went to the other project in silence) |

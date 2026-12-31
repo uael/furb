@@ -4708,7 +4708,7 @@ $ furb say apps "From the shell"
 log main@apps "heard: From the shell"
 $ cd ../apps; furb begin kid
 run say("And you", "apps")
-see Nobody heard your words: the project apps has several sessions. Say whom you mean: kid@apps, main@apps
+see Nobody heard your words: several sessions are meant by "apps". Say whom you mean: kid@apps, main@apps
 $ furb log apps
 see several sessions'''
 renamed = '''engine | One that was asked once reads its question alone, and ends with its answer also when the session that asked got another name meanwhile, and a copy of that one ends nobody
@@ -6358,16 +6358,31 @@ see answers two
 wait
 press 2  blue
 holds grep 'far says blue' ../got'''
-names = '''core 7 | A name means a session of the project in whose folder he types it, and one of another project is named with its folder behind an @. Two folders with no repository are two, also below the home of furb
+names = '''core 7 | A name means a session of the project in whose folder he types it, and one of another project is named with its folder behind an @, and as much of its path as tells two of one name apart. Two folders with no repository are two, also below the home of furb
 said Hello
 $ mkdir -p ../.furb/home ../other ../red; cd ../other; furb say main "Meant for here"
-see no session of this project is named
 see main@
-$ here=$(basename "$P"); cd ../other; furb begin main; furb say main "Meant for here"; furb say "main@$here" "Meant for there"; cd ../red; furb say main Hi
+model pause 6\nask(str, "Which?", "@people")\npause 3\nanswer("far", [*asks][-1])
+$ cd ../red; furb begin judge; (furb run judge 'await ask(str, "How?", "main")' > ../seen 2>&1 &); until furb log main@p | grep How; $WAITS; cd ../other; furb begin main
+$ kill -9 $DAEMON
+holds/40 grep Which ../seen
+log judge@red "ended: far"
+$ cd ../other; furb say main "Meant for here"; furb say main@p "Meant for there"; cd ../red; furb say main Hi
 see no session of this project is named
 log main "heard: Meant for there"
 $ furb log main
-gone Meant for here'''
+gone Meant for here
+$ mkdir -p ../@x/other; cd ../@x/other; furb begin main; furb say main@other "Meant for one"; furb say main@@x/other "Meant for x"; FURB_SESSION=main furb say judge@red Whose
+see main@@x/other
+see meant by "main"
+log main@@x/other "heard: Meant for x"
+run say("From afar", "main@@x/other")
+log main@@x/other "main@.*From afar"
+$ furb run judge@red 'rename("wise")'; cd ../other; furb begin judge; furb run wise@red 'say("Over", "judge")'
+log judge@other Over
+$ furb begin judge
+run me.cwd = "../red"; say("Mine", await start_agent("judge"))
+log judge@red Mine'''
 ends = '''core | Who loses his right loses what he began by it: what he ran, what his words began, and what his own sessions do. Each agent there reads it once, and a kill right behind it changes nothing
 allow @bob "command"
 $NAPS 4321")
