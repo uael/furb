@@ -2,7 +2,7 @@
 
 python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
-With --times each plays so often at once on one core of its own, where one falls that waits for nothing, but not one whose two sides can change places. With --alone one after the other on all cores, for a play with a browser or a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
+With --times each plays so often at once on one core of its own, where one falls that waits for nothing, and on Linux sixteen times with --held, where one side alone stands still, so one falls whose two sides can change places. With --alone one after the other on all cores, for a play with a browser or a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named.
 python3 -B check/github.py --all -- PATH ..     all that check/needs.py says a PATH can turn red, for a change of what all stand on. What main has red already is not yours, nor what falls by chance there and then holds alone with your files.
 With --kills the daemon dies at moments of chance, as each night.
@@ -144,9 +144,9 @@ def main(words):
       said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" or "interpreter.lock" in str(asked) else {})  # a Mac alone builds one
       said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked))}
     else:
-      often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and not mac and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
+      often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "2 --process-slot-var=SLOT") if times and not mac and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
       shares = 1 if mac else min(5, -(-len(names) // int(side[0])))
-      deaf = "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow)" if times and not kills else "true"
+      deaf = "(uv run -q --with pyte python -B check/wall.py $1 --deaf && uv run -q --with pyte python -B check/play.py $1 --slow" + " && uv run -q --with pyte python -B check/times.py 16/2 python -B check/play.py $1 --held" * (not mac) + ")" if times and not kills else "true"
       said = {"mac" if mac else "linux": [" ".join(names[n::shares]) for n in range(shares)], "plays": PLAYS.replace("play.py $1 ", f"play.py $1{kills} ").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", deaf)}
   run = begins(said, tree, head)
   print(f"run {run}, on {head[:9]}", flush=True)
@@ -165,6 +165,6 @@ def main(words):
   red = {row.split()[1] for row in told if row.startswith("RED ")}
   for one in {*names} & {*marks} - red if came and not kills else (): keeps(play=marks[one], times=int(times or 1), name=one, beside=own)
   if idle := {row.split()[2] for row in rows if row.startswith("### without ")} & {*names}: print(f"Green without your {' '.join(back)} too, so it shows nothing of that change: {' '.join(sorted(idle))}")
-  sys.exit(bool(red) or not came)
+  if red or not came: sys.exit(f"Run {run} is red: {' '.join(one for one in names if one in red) or 'a machine of it said nothing'}")
 
 if __name__ == "__main__": main(sys.argv[1:])
