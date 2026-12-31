@@ -1,22 +1,20 @@
 """The inks of code as the window of furb draws them, and the fields that one copies, for the first page and for each page of words."""
 import html, re
-QUOTED = r'\b[rf]{0,2}"(?:\\.|[^"\\])*"|\b[rf]?\'(?:\\.|[^\'\\])*\'|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+QUOTED = r'(?:\b[rf]{1,2})?"""[\s\S]*?"""|(?:\b[rf]{1,2})?"(?:\\.|[^"\\\n])*"|(?:\b[rf]{1,2})?\'(?:\\.|[^\'\\\n])*\''
 WORDS = "async await def class for in if elif else return raise not and or import from as with while None True False lambda".split()
 FORMS = {
   "python": [("c", r"#.*"), ("s", QUOTED), ("k", rf"\b(?:{'|'.join(WORDS)})\b"), ("n", r"\b\d[\d.]*\b"), ("f", r"\b\w+(?=\()")],
   "sh": [("c", r"(?:^|(?<=\s))#.*"), ("s", QUOTED), ("f", r"^[\w./~-]+|(?<=&& )[\w./~-]+|(?<=\| )[\w./~-]+")],
-  "markdown": [("k", r"^\s*[\w-]+(?=:)"), ("s", r"`[^`]*`"), ("c", r"^---$")],
+  "markdown": [("k", r"^[ \t]*[\w-]+(?=:)"), ("s", r"`[^`]*`"), ("c", r"^---$")],
 }
 def code(text, of="python"):
   "Code with its inks, line for line. Of another language it stays plain"
   if of not in FORMS: return html.escape(text, quote=False)
-  form = re.compile("|".join(f"(?P<{name}>{one})" for name, one in FORMS[of]))
-  def inked(line):
-    out, last = [], 0
-    for m in form.finditer(line):
-      out += [html.escape(line[last:m.start()], quote=False), f'<i class="{m.lastgroup}">{html.escape(m[0], quote=False)}</i>']; last = m.end()
-    return "".join(out) + html.escape(line[last:], quote=False)
-  return "\n".join(map(inked, text.split("\n")))
+  form = re.compile("|".join(f"(?P<{name}>{one})" for name, one in FORMS[of]), re.M)
+  out, last = [], 0
+  for m in form.finditer(text):
+    out += [html.escape(text[last:m.start()], quote=False), "\n".join(f'<i class="{m.lastgroup}">{html.escape(row, quote=False)}</i>' for row in m[0].split("\n"))]; last = m.end()  # a text over several lines keeps its ink on each
+  return "".join(out) + html.escape(text[last:], quote=False)
 def hung(rows):
   "Each row, which goes on below its own beginning where it is too long"
   plain = lambda row: re.sub("<.*?>", "", row)
