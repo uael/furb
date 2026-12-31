@@ -69,7 +69,10 @@ impl Tree<'_> {
     let env = [("GIT_SSH_COMMAND", &*ssh), ("GIT_SSH_VARIANT", "simple"), ("GIT_TERMINAL_PROMPT", "0"), ("FURB_HOME", &home)];
     // What git says behind a link that ended helps nobody.
     let why = |Fault(why): Fault| Fault(why.lines().find_map(|line| line.strip_prefix("furb: ")).map_or_else(|| why.clone(), str::to_owned));
-    free.does(&env, &[words, &[&format!("{at}:{there}"), refs]].concat()).map(drop).map_err(why)
+    let to = format!("{at}:{there}");
+    let tries = || free.does(&env, &[words, &[&to, refs]].concat());
+    // The git of a daemon that was killed goes on, and the same one of the next fails as that arrives. A second try finds what is there.
+    tries().or_else(|_| tries()).map(drop).map_err(why)
   }
 }
 

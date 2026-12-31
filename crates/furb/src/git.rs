@@ -11,7 +11,8 @@ use std::{env, fs, io::{self, BufRead, Read, Write as _}, process::{Command, Std
 /// So many bytes go in one line.
 const PART: usize = 48 << 10;
 
-/// The first line of who asks, with the words that git gives to `ssh`, and the last one of who answers, with why it failed.
+/// The first line of who asks, with the words that git gives to `ssh`, and the last one of who answers, with why it failed, or nothing. A cut
+/// between two parts looks whole, so what ends without that last one is no end.
 #[derive(Serialize, Deserialize)]
 struct Says { git: String }
 
@@ -24,7 +25,7 @@ pub(crate) fn carries(at: &str, words: &str) -> Result<()> {
   while let Some(line) = ears.line() {
     if line.starts_with('{') {
       if let Ok(Says { git }) = serde_json::from_str(&line) {
-        return Err(Fault(git));
+        return if git.is_empty() { Ok(()) } else { Err(Fault(format!("{at} says: {git}"))) };
       }
       // Its daemon got the first line, and knows no such word.
       if line.starts_with("{\"refused\"") {
@@ -34,17 +35,16 @@ pub(crate) fn carries(at: &str, words: &str) -> Result<()> {
     }
     out.write_all(&bytes(&line)).and_then(|()| out.flush())?;
   }
-  Some(ears.ends()).filter(|why| !why.is_empty()).map_or(Ok(()), |why| Err(Fault(format!("the link to {at} is lost: {why}"))))
+  let why = Some(ears.ends()).filter(|why| !why.is_empty()).map_or_default(|why| format!(": {why}"));
+  Err(Fault(format!("the link to {at} ended before all files had arrived, so try it again{why}")))
 }
 
 /// The words of a git elsewhere, when a line asks for one here.
 pub(crate) fn asked(line: &str) -> Option<String> { serde_json::from_str(line).ok().map(|Says { git }| git) }
 
-/// Runs a git here for one elsewhere, to its end. It says itself why it fails.
+/// Runs a git here for one elsewhere, and says how it ended.
 pub(crate) fn serves(words: &str, from: impl BufRead + Send + 'static) {
-  if let Err(why) = runs(words, from) {
-    says(json!(Says { git: why.0 }));
-  }
+  says(json!(Says { git: runs(words, from).err().map_or_default(|Fault(why)| why) }));
 }
 
 fn runs(words: &str, from: impl BufRead + Send + 'static) -> Result<()> {
