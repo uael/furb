@@ -1,38 +1,23 @@
 // The page opens at the end of the recorded run, with the new names, and the button plays it from its start. That end stands in the page itself, so it is there with no script
-const wall = document.querySelector(".wall"), told = document.querySelector(".told span"), clock = document.querySelector(".clock"), again = document.querySelector(".again")
-const prog = document.querySelector(".prog"), whole = prog.innerHTML, narrow = matchMedia("(max-width: 1079.98px)")
-const end = document.querySelector(".ending p"), renamed = document.querySelector(".renamed"), all = [...wall.children], names = all.map(one => one.lastElementChild.innerHTML), words = told.innerHTML
-const inked = (codes, count) => codes.forEach((one, n) => one.classList.toggle("yet", n >= count))
-const rest = () => {
-  all.forEach((one, n) => { one.className = ""; one.style.height = ""; one.lastElementChild.innerHTML = names[n] })
-  prog.innerHTML = whole; prog.style.height = ""; end.classList.remove("yet"); renamed.classList.remove("yet"); told.innerHTML = words; told.className = ""; clock.hidden = true; again.hidden = false; told.parentElement.style.height = ""
-}
+const all = [...document.querySelector(".wall").children], clock = document.querySelector(".clock"), again = document.querySelector(".again")
+const prog = document.querySelector(".prog"), whole = prog.innerHTML
+const rest = () => { all.forEach(one => { one.className = "" }); prog.innerHTML = whole; prog.style.height = ""; clock.hidden = true; again.hidden = false }
 async function play() {
   const run = await (await fetch("play/wall.json")).json()
-  await document.fonts.ready  // or the names are measured in the letters that stand in for ours
   const last = run.programs.length - 1, long = run.fast.reduce((sum, [one, other]) => sum + (other - one) * 7, run.over)
-  all.map(one => one.offsetHeight).forEach((high, n) => { all[n].style.height = high ? high + "px" : "" })  // so nothing below moves when the names come
-  all.forEach(one => { one.className = "was"; one.lastElementChild.innerHTML = one.dataset.old.replace(/\S+/g, "<i>$&</i>") })  // a line breaks between words, and never in a date
-  prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = "<code class=c>Thinking</code>"; end.classList.add("yet"); renamed.classList.add("yet")
-  told.parentElement.style.height = told.parentElement.offsetHeight + "px"
-  if (narrow.matches) { told.innerHTML = ""; told.className = "line-now" }  // beside the pictures there is room for the program itself
+  prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = "<code class=c>Thinking</code>"  // so nothing below moves while it is written
   clock.hidden = false; again.hidden = true
   const begun = performance.now(), wide = innerWidth
-  let next = 0, step = 0
+  let step = 0
   const draw = () => {
     const at = performance.now() - begun
-    if (at >= run.over + 200 || innerWidth != wide) return rest()  // each height above was measured in this width
+    if (at >= run.over + 200 || innerWidth != wide) return rest()  // the height above was measured in this width
     let real = at, fast = false
     for (const [from, to] of run.fast) { real += Math.max(0, Math.min(at, to) - from) * 7; fast ||= at > from && at < to }
     all.forEach((one, n) => {
-      const [begins, ends] = run.looked[n], is = at >= run.named[n] ? "new" : at >= run.wrote[n] ? "wrote" : at >= begins && at < ends ? "looks" : "was"
-      if (one.className == is) return
-      one.className = is
-      if (is == "new") one.lastElementChild.innerHTML = names[n]
+      const [begins, ends] = run.looked[n]
+      one.className = at >= run.named[n] ? "new" : at >= run.wrote[n] ? "wrote" : at >= begins && at < ends ? "looks" : "was"
     })
-    const before = next
-    while (next < run.lines.length && run.lines[next][0] <= at) next++
-    if (next > before && narrow.matches) told.innerHTML = run.lines[next - 1][1]
     const had = step
     while (step < run.steps.length && run.steps[step][0] <= at) step++
     if (step > had) {
@@ -41,7 +26,8 @@ async function play() {
       else {
         if (!prog.querySelector(".fold")) prog.innerHTML = whole
         const fold = prog.querySelector(".fold"), codes = [...prog.querySelectorAll("code:not(.fold)")]
-        inked(codes, count); fold.classList.toggle("yet", codes[codes.findIndex(one => one.closest(".folded")) + prog.querySelectorAll(".folded code").length - 1].classList.contains("yet"))
+        codes.forEach((one, n) => one.classList.toggle("yet", n >= count))  // what is not written yet stands there faint
+        fold.classList.toggle("yet", codes[codes.findIndex(one => one.closest(".folded")) + prog.querySelectorAll(".folded code").length - 1].classList.contains("yet"))
       }
     }
     clock.textContent = `${fast ? "8x speed  " : ""}${Math.floor(real / 1000)} of ${Math.round(long / 1000)} s`
@@ -49,12 +35,9 @@ async function play() {
   }
   draw()
 }
-for (const both of document.querySelectorAll(".both")) {  // twelve pictures and the program without most of its names, and all with no script
-  const more = both.parentElement.querySelector(".more")
-  both.classList.add("cut"); more.hidden = false
-  more.onclick = () => { both.classList.remove("cut"); more.hidden = true }
-}
-const both = document.querySelector(".both")
+const both = document.querySelector(".both"), more = both.parentElement.querySelector(".more")
+both.classList.add("cut"); more.hidden = false
+more.onclick = () => { both.classList.remove("cut"); prog.style.height = ""; more.hidden = true; both.parentElement.classList.add("open"); both.parentElement.scrollIntoView() }
 both.onpointerover = both.onpointerleave = event => {  // a picture and the line that names it light together
   for (const old of both.querySelectorAll(".at")) old.classList.remove("at")
   const one = event.target.closest(".wall li, .prog [data-n]"), n = one && (one.dataset.n ?? all.indexOf(one))

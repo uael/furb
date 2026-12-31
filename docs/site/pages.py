@@ -93,5 +93,5 @@ for one in sorted(out.glob("*.html")):  # a window and what a program said are l
 # Whose pages the pictures of the first page show, as their licenses ask
 linked = lambda title, to: f'<a href="{html.escape(to)}">{html.escape(title)}</a>'
 sources = json.loads(pathlib.Path(__file__).with_name("pictures.json").read_text())
-lay("pictures", "The screenshots on the first page", "The 32 public web pages that the screenshots on the first page show, with their licenses.", '<article><h1>The screenshots on the first page</h1>\n<p>They show 32 public web pages, as they stood on 31 December 2026.</p>\n<ul class="kits">' + "\n".join(
+lay("pictures", "The screenshots on the first page", "The 32 public web pages that the screenshots on the first page show, with their licenses.", '<article><h1>The screenshots on the first page</h1>\n<p>They show 32 public web pages, as they stood on 31 December 2026. The run was recorded six times. An early one found no files and stopped, which is fixed since. The others took 23 to 78 seconds.</p>\n<ul class="kits">' + "\n".join(
   f"<li><h3>{html.escape(whose)}</h3><p>{', '.join(linked(*one) for one in shown)}.{' ' + (linked(terms, at) if at else terms.capitalize()) + '.' if terms else ''}</p></li>" for whose, terms, at, shown in sources) + "</ul>\n</article>")
