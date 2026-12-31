@@ -31,6 +31,21 @@ jobs:
           sh line.sh
           ~/.local/bin/furb begin new
           ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
+      - run: |  # the short way in, which fetches the release and runs it with the same words. Until a page names it, it may be missing
+          code=$(curl -sSL -o short.sh -w '%{http_code}' "$SITE/install.sh")
+          if [ "$code" = 404 ] && ! grep -q 'furb/install[.]sh' page; then echo "no page names a short way yet"; exit 0; fi
+          [ "$code" = 200 ]
+          HOME=$(mktemp -d "${TMPDIR:-/tmp}/h.XXXX")
+          sh < short.sh
+          ~/.local/bin/furb begin new
+          ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
+          sh -s -- --remove < short.sh
+          [ ! -e ~/.local/bin/furb ] && [ ! -e ~/.local/share/furb ]
+          mkdir none; printf '#!/bin/sh\necho "curl: (6) no way out" >&2\nexit 6\n' | tee none/curl > none/wget; chmod +x none/*
+          if PATH=$PWD/none:$PATH sh < short.sh > said 2>&1; then echo "red: a fetch that fails ends well"; cat said; exit 1; fi
+          grep . said  # with its reason
+          [ ! -e ~/.local/bin/furb ]
+        env: { SITE: "https://uael.github.io/furb" }
       - if: runner.os == 'Linux'  # what the page Start has for a container, with no terminal
         run: |
           curl -fsSL https://uael.github.io/furb/start.html > page
