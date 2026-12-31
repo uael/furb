@@ -13,7 +13,7 @@ use std::{collections::{BTreeMap, BTreeSet}, fmt::Display, mem, path::PathBuf};
 pub(crate) struct Stand {
   pub(crate) row: i64,
   pub(crate) at: f64,
-  /// When somebody spoke or something ended last. What its clock and its settings do counts for nobody.
+  /// When somebody spoke or something ended last. What its clock, its settings, a start and a kit do by themselves counts for nobody.
   pub(crate) last: f64,
   pub(crate) read: i64,
   pub(crate) name: String,
@@ -150,8 +150,8 @@ impl Stand {
     let was = self.does();
     let event = &step.event;
     self.at = event.at;
-    let born = |row| self.open.get(&row).is_some_and(|open| open.by.starts_with("first")); // asked at a start, as of an update: no work
-    if matches!(event.kind(), "say" | "run") || self.last == 0.0 || event.kind() == "done" && !self.named(event.text(1)).is_some_and(born) {
+    let own = |row| self.open.get(&row).is_some_and(|one| one.by.starts_with("first") || one.by.is_empty() && one.kind != "reply");
+    if matches!(event.kind(), "say" | "run") || self.last == 0.0 || event.kind() == "done" && !self.named(event.text(1)).is_some_and(own) {
       self.last = event.at;
     }
     self.row = step.calls.last().unwrap_or(event).row;
