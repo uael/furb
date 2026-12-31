@@ -139,6 +139,7 @@ def tall(x, wide):
     case ["c", _, those]: rows = sum(tall(y, wide) for y in those)
     case ["r", _, those]: rows = max((tall(y, wide) for y in those), default=0)
     case ["b", _, y]: rows = tall(y, wide)
+    case ["e", o, said, *_]: rows = sum(max(1, len(wraps(line, wide - measured(o.get("lead") or [])))) for line in said.split("\n"))
   return min(rows, x[1].get("most") or rows)
 def read_on(name, at, by=0):
   """From which row a named part shows once he read so many further. One row of what he saw stays."""

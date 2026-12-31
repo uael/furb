@@ -4555,7 +4555,7 @@ wait 0.5
 holds $COUNTS 'began bash.*docs') = 1'''
 fits = '''client window 5 | Behind a command stands what fits there and what each choice gives, and a folder by itself shows what it holds
 $ mkdir ../beside
-open 100x40
+open 100x55
 type @..
 see ../beside/
 kill daemon
