@@ -2,84 +2,71 @@
 
 <h1 align="center">furb</h1>
 
-<p align="center"><b>The coding agent that answers with a program.</b></p>
-
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-furb is an open-source coding agent for the terminal. It works by writing Python: each answer is a program that reads your code, edits it and runs your tests, with a loop or a condition wherever the task needs one. What it finds out stays in variables for the next answer.
+An open-source coding agent for the terminal that does its work by writing Python.
 
-Use it with your **Claude or ChatGPT subscription**, an API key, OpenRouter or a local model. Anthropic hasn't approved the use with a Claude plan, so read [what that means](#claude) first.
+It runs on your **Claude or ChatGPT subscription**, an API key, OpenRouter, or whatever you have in Ollama. Anthropic hasn't approved furb, though, so please read [the part about Claude](#claude) before you connect that one.
+
+## Install
+
+For Linux, Macs with Apple silicon, and WSL 2:
 
 ```sh
 curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
-To see it at work without an account, start `furb` and type `/demo`. furb runs commands without asking you first, so read [Safety](#safety) before you use it on a real project.
+No root needed, everything goes into your home folder. The same command updates furb later.
+
+```sh
+cd my-project
+furb
+```
+
+The first start asks for an account, and `/onboard` goes through models and kits as well. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb updates the eight dependencies of a blog one at a time and runs the tests after each. A table shows the old and the new version of each package, and why express 5, js-yaml 5 and marked 18 were left out."></picture>
 
 <p align="center"><sub>One run with Claude Sonnet. It took 96 seconds, and the work is shown at 4 times its speed.</sub></p>
 
-## Highlights
+## Features
 
-- **[Skills as functions](#skills-as-functions).** Write a review, a release or TDD as a Python function. Its steps run in the same order every time, and the model is asked only where judgment is needed.
-- **Lower cost.** On ten feature requests, furb cost 43% less than Codex and also less than Claude Code, and solved as many. Pi cost about the same as furb and solved one more. See the [numbers and their limits](#benchmark).
-- **Results stay in memory.** A log or a file that was read once is still there in the next answer. The model can search it again without sending it through the context a second time.
-- **Sessions survive a crash.** Kill furb or update it in the middle of a test run. The tests keep running, and the session comes back with its variables.
-- **An interface you change by asking.** Ask for a panel, a command or another layout, and it appears in the window you have open.
-- **Your sessions on your phone.** `/remote` opens them in its browser. Both devices need Tailscale.
+- `/remote` to follow a session from your phone, over Tailscale
+- Tests and builds keep running if furb is closed, updated or crashes
+- [Skills written in Python](#skills-as-functions), next to the usual Markdown ones
+- 43% cheaper than Codex in [the benchmark](#benchmark), about level with Pi
+- `/import` if you're coming from Claude Code, Codex or Pi (hooks and permission rules don't come along)
+- [Kits](docs/kits.md) for MCP, a browser, voice input
+- New panels and commands on request, written by furb and loaded into the open window
 
-## How it works
+## Why Python
 
-In the recording above, furb is asked to update the dependencies of a small blog one at a time, and to leave out what breaks the tests. Most of the work is done by one program. This is how Claude Sonnet wrote it, with the long lines wrapped and without the two checks at its end:
+Say you ask it to update your dependencies one at a time and to skip whatever breaks the tests. What the model sends back, and what furb starts running before the last line has arrived, is more or less this:
 
 ```python
-names_ = ["compression", "date-fns", "dotenv", "express", "js-yaml",
-          "marked", "mime-types", "nanoid"]
-results = {}
-
-async def attempt(n, v):
-    await bash('mkdir -p "$TMPDIR/keep" && '
-               'cp package.json package-lock.json "$TMPDIR/keep/"')
-    r = await bash(f"npm install --save-exact {n}@{v} 2>&1 && "
-                   "npm test 2>&1", ok=None)
+held_back = {}
+package = json.loads(await bash("cat package.json"))
+for name, version in package["dependencies"].items():
+    r = await bash(f"npm install {name}@latest && npm test", ok=None)
     if r.code:
-        await bash('cp "$TMPDIR/keep/package.json" '
-                   '"$TMPDIR/keep/package-lock.json" . && npm ci 2>&1')
-    return r
-
-for n in names_:
-    old = json.loads(await bash("cat package.json"))["dependencies"][n]
-    new = (await bash(f"npm view {n} version")).strip()
-    r = await attempt(n, new)
-    results[n] = [old, new, r.code]
-    print(n, old, "->", new, "exit", r.code)
-    if r.code:
-        print("\n".join([l for l in r.lines
-            if re.search(r"✖|Error|ERR|not ok|rror:", l)][:12]))
-        major = old.split('.')[0]
-        got = json.loads(await bash(f"npm view {n}@^{major} version --json"))
-        best = max([got] if isinstance(got, str) else got,
-            key=lambda s: [int(x) for x in re.findall(r"\d+", s)[:3]])
-        if best != old:
-            r2 = await attempt(n, best)
-            results[n] += [best, r2.code]
-            print("  within", major, "->", best, "exit", r2.code)
+        await bash(f"npm install {name}@{version}")
+        held_back[name] = r
 ```
 
-`bash` runs a command, and `ok=None` accepts any exit code. If an install or a test fails, the old files come back and the program tries the newest version with the same major. That way `express` and `js-yaml` still got an update, and only `marked` stayed where it was. All in all the program ran 44 commands, and the model didn't have to come back between them.
+In the recording above, which is a small blog, that left out express 5, js-yaml 5 and marked 18. (The program there also gave each of them a second try with an older version, which is cut here.) `held_back` still has the npm output of all three in it when you ask for an issue about each of them, even if you restarted furb in between.
 
-The same request was recorded six times. The updates were right each time, but one run ended without a summary and one summary miscounted.
+`ask` puts a question to a model and returns the type you pass in. With a changelog at hand, the loop above could also do this:
 
-Any agent with a shell can write such a loop as a script. In furb it's how every answer works, and two things come with it. The variables stay: ask for an issue for each package that was held back, and `results` is still there. And with `ask`, a program can put a question to the model in the middle of a loop.
+```python
+    if await ask(bool, f"Does this affect how we use {name}?\n{changelog}"):
+        held_back[name] = changelog
+```
 
-Each statement runs as soon as it's complete, while the model writes the rest. If one fails, the program stops, the model gets the error, and what has already run stays done. With ChatGPT and OpenRouter the program travels inside a single tool call, because their models write it more reliably that way.
+Each statement runs as soon as it's complete. If one fails, the rest of the program is dropped and the model gets the error. With ChatGPT and OpenRouter the program travels inside a single tool call, because their models write it more reliably that way.
 
 ## Skills as functions
 
-A skill tells an agent how to do a recurring task, and usually it's a text: do step one, then step two, and go back if the tests are still red. The model decides how closely it follows that. In furb a skill can also be a function. The order, the loop and the limit are code, and `ask` gives single steps to the model.
-
-This is test-driven development:
+A skill is usually a page of text: write a failing test, then the code, go back if it's still red. Whether the model sticks to that is up to the model. furb reads such skills too, but you can also write one as a function. Here is test-driven development:
 
 ```python
 async def tdd(want, test="", most=5):
@@ -104,7 +91,7 @@ async def tdd(want, test="", most=5):
     raise Refused(f"Still red after {most} tries:\n{red}")
 ```
 
-The new test has to fail first, and if the test file is changed afterwards, `tdd` stops. The model calls `tdd` like any other function, and a request is all it takes:
+The model calls it like any other function:
 
 ```python
 await tdd("A discount never brings a price below zero")
@@ -120,37 +107,10 @@ furb run shop "$(cat ~/.agents/skills/tdd/tdd.py)"
 furb run shop 'await tdd("A discount never brings a price below zero")'
 ```
 
-## Install
-
-furb runs on Linux, on Macs with Apple silicon and in WSL 2. It installs into your home folder and doesn't need root:
-
-```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
-```
-
-Then start it in your project:
-
-```sh
-cd my-project
-furb
-```
-
-`/onboard` sets up your accounts, models and kits step by step. Run the install command again to update. You can [read the script](release/install.sh) first, or [verify that GitHub built it](docs/start.md#check-the-install-script).
-
-To uninstall:
-
-```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh -s -- --remove
-```
-
-Your sessions stay. To delete them as well, along with your settings and sign-ins, use `--remove-all` instead. It lists everything and asks first.
-
-furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). If something doesn't work, please [open an issue](https://github.com/uael/furb/issues).
-
 ## Safety
 
 > [!WARNING]
-> furb runs what the model writes with your permissions, and it doesn't ask first. Commit your work before you start.
+> furb runs what the model writes and doesn't ask first. Commit your work before you start.
 
 A container gives it a single folder and nothing else of your computer:
 
@@ -242,6 +202,18 @@ Ten feature requests in ten open-source repositories, one try each. The agents u
 - Earlier builds of furb were tried on the same ten requests, and what went wrong there was fixed. That may favor it.
 
 [furb-bench](https://github.com/uael/furb-bench) has every run, the versions and the commands to repeat them.
+
+## Updating and uninstalling
+
+furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). Run the install command again to get the latest version. You can [read the script](release/install.sh) first, or [verify that GitHub built it](docs/start.md#check-the-install-script).
+
+```sh
+curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh -s -- --remove
+```
+
+This removes furb and leaves your sessions. `--remove-all` takes those too, along with your settings and sign-ins. It lists everything and asks first.
+
+If something doesn't work, please [open an issue](https://github.com/uael/furb/issues).
 
 ## Documentation
 
