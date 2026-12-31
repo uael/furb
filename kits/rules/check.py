@@ -63,9 +63,13 @@ def holds(w):
   w.go("@On")
   (one := w.folder / "first/CLAUDE.md").unlink()
   one.symlink_to("AGENTS.md")  # both files are one now, whose words it knows
-  w.go(f"me.cwd = {str(w.folder)!r}\nawait write('first/y', 'y')")  # and by the other path of the folder
   w.go("@Go on")
   assert [w.past().count(one) for one in ("Nine.", "Old.")] == [1, 2]
+  w.put("first/AGENTS.md", "Two.\nThree.\nOld.\nTen.")  # only this row of it is told, so no text there is the whole file
+  w.go("@On")
+  w.go(f"me.cwd = {str(w.folder / 'first')!r}\nawait write('y', 'y')")  # and it works in the other path of the folder
+  w.go("@Go on")
+  assert [w.past().count(one) for one in ("Ten.", "but for this:")] == [1, 1]
 
 def stays(w):
   """After a compact the rules stand there once and as they are now, also of the two folders where the agent wrote last and where it works. A program that writes on behind the cut waits for them once"""
