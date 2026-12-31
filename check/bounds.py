@@ -1,8 +1,8 @@
 """The bounds of furb, and how each is counted. main alone moves what stands here, by the word of the owner of furb, and within it weighs a size again in given.toml.
 So git takes a change of what judges, ALONE, only by itself and only once `git config furb.bounds` holds its word(), which main sets by hand. GitHub names each bound that moved, however it came in.
-What is counted is what git holds, so a file that is moved, renamed or split is counted where it lands, and one that fits no area takes from the reserve.
+What is counted is what git holds, so a file that is moved, renamed or split is counted where it lands. An area has no bound of its own: what is free belongs to whoever commits first.
 
-bounds.py                what each area holds now, with the files that are not committed yet
+bounds.py                what each bound and each area holds now, with the files that are not committed yet
 bounds.py --commit       what is about to be committed, as check/hooks/pre-commit asks: a commit that adds above a bound is refused, one that takes away never
 bounds.py --range A..B   each commit of a push, as GitHub asks
 bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same count: those beside this tree, or these. Its license and its README are left out"""
@@ -10,22 +10,23 @@ bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same co
 # requires-python = ">=3.11"
 # dependencies = ["tiktoken", "python-minifier==3.4.0"]
 # ///
-import ast, collections, functools, hashlib, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
+import ast, collections, functools, hashlib, math, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
 
 TOKENS, LINES = 1_043_285, 27_555  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,400 for the apps alone
 UNREAD = r"(.*/)?[^/]+\.lock$|(LICENSE|README\.md|CONTRIBUTING\.md)$|docs/(?!(.*/)?AGENTS\.md$|design\.md$|(?!site/).*\.py$)"  # lists that a program writes, and what people read, with the program that makes their site: the owner of furb wants no page of it short for a bound
 ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
-AREAS = {  # tokens of all files with their tests, lines that ship, and whose files these are: the first pattern that fits takes a file
-  "texts": (300_000, 0, r"(.*/)?(AGENTS|CLAUDE)\.md$|docs/|\.agents/|kits/[^/]+/skills/"),
-  "proofs": (200_000, 0, r"check/|\.github/"),
-  "models": (30_000, 0, r"kits/(providers|claude|codex|openai)/|kits/PROVIDER\.md$"),
-  "tui": (130_000, 7_500, r"crates/furb-(client|tui)/|kits/[^/]+/window\.py$"),
-  "engine": (25_000, 450, r"crates/furb-agent/(text/|interpreter/|needs\.md$|check\.py$)|kits/(agents|compact|rules|skills)/|kits/README\.md$"),
-  "apps": (0, 2_300, r"apps/"),
-  "daemon": (160_000, 9_000, r"crates/|Cargo\.|\.cargo/|rust"),
+APPS = 46_500, 2_400  # tokens and lines of the apps, which the owner of furb gave them alone: no other area takes what they leave
+AREAS = {  # whose files these are, to show what each holds: the first pattern that fits takes a file
+  "texts": r"(.*/)?(AGENTS|CLAUDE)\.md$|docs/|\.agents/|kits/[^/]+/skills/",
+  "proofs": r"check/|\.github/",
+  "models": r"kits/(providers|claude|codex|openai)/|kits/PROVIDER\.md$",
+  "tui": r"crates/furb-(client|tui)/|kits/[^/]+/window\.py$",
+  "engine": r"crates/furb-agent/(text/|interpreter/|needs\.md$|check\.py$)|kits/(agents|compact|rules|skills)/|kits/README\.md$",
+  "apps": r"apps/",
+  "daemon": r"crates/|Cargo\.|\.cargo/|rust",
+  "other kits": r"",
 }
 OWN = 10_000  # tokens of a kit in a repository of its own. Only a person gives one more, in its kit.toml: size = { tokens = 12000, why = ".." }
-REST = "reserve"  # what no area has: main gives of it in check/given.toml, and the wholes stay
 ALONE = r"check/(bounds\.py$|hooks/|given\.toml$)"
 CODE, TEST, WIDE = r".*\.(rs|py|js|ts|tsx|swift|kt|c|h|sh|html|css|sql)$", r"(.*/)?(check|tests|benches|skills)/(?!agent\.py|window\.py)|(.*/)?check\.py$", 140
 
@@ -96,9 +97,10 @@ def held(files):
     if re.match(UNREAD, path): continue
     tokens, lines, read, least = measured(path, raw)
     if path.endswith(".min.py") and raw.decode().strip() == small(files.get(path[:-7] + ".py", b"").decode()): lines = least = 0  # made from the file beside it, which counts
-    area = next((name for name, (*_, those) in AREAS.items() if re.match(those, path)), REST)
-    all_["all, tokens"][path] = all_[f"{area}, tokens"][path] = tokens
-    if lines: all_["all, lines"][path] = all_[f"{area if area in AREAS and AREAS[area][1] else REST}, lines"][path] = lines
+    area = next(name for name, those in AREAS.items() if re.match(those, path))
+    for name in "all", area, *["all but the apps"] * (area != "apps"):
+      all_[f"{name}, tokens"][path] = tokens
+      if lines: all_[f"{name}, lines"][path] = lines
     if read: all_[f"kit {path.split('/')[1]}, tokens that an agent reads"][path] = read
     if re.match(r"crates/furb-agent/text/(?!AGENTS\.md$)", path): all_["engine whole, tokens"][path] = least
     elif re.match(r"crates/furb-agent/.*\.py$", path) and not re.match(TEST, path): all_["kernel whole, tokens"][path] = least
@@ -109,11 +111,9 @@ def bounds(files):
   size = {"engine": ENGINE, "kernel": KERNEL, "kit": KIT} | (moved := given.pop("sizes", {}))
   if moved and not moved.get("why") or size["engine"] > OUTER: sys.exit(f"REFUSED: [sizes] of check/given.toml says why, and the engine has at most {OUTER:,} tokens")
   most = collections.defaultdict(lambda: size["kit"], {"all, tokens": TOKENS, "all, lines": LINES, "engine whole, tokens": size["engine"], "kernel whole, tokens": size["kernel"]})
-  if strange := given.keys() - AREAS.keys(): sys.exit(f"REFUSED: check/given.toml names {strange}, and the areas are {[*AREAS]}")
-  for at, (kind, whole) in enumerate((("tokens", TOKENS), ("lines", LINES))):
-    for area, numbers in AREAS.items():
-      if numbers[at] or kind in given.get(area, {}): most[f"{area}, {kind}"] = numbers[at] + given.get(area, {}).get(kind, 0)
-    most[f"{REST}, {kind}"] = whole - sum(most[f"{area}, {kind}"] for area in AREAS if f"{area}, {kind}" in most)
+  if given: sys.exit(f"REFUSED: check/given.toml holds [sizes] alone, and no {[*given]}")
+  for kind, whole, apps in zip(("tokens", "lines"), (TOKENS, LINES), APPS):
+    most |= {f"{area}, {kind}": math.inf for area in AREAS} | {f"apps, {kind}": apps, f"all but the apps, {kind}": whole - apps}
   return most
 
 def kits(folders):
@@ -183,6 +183,6 @@ if __name__ == "__main__":
       most, faults = bounds(files), []
       for name, parts in sorted(held(files).items()):
         total = sum(parts.values())
-        print(f"{total:>9,} of {most[name]:>7,}  {name}" + "  ABOVE" * (total > most[name]))
+        print(f"{total:>9,} " + (f"of {most[name]:>9,}" if most[name] < math.inf else " " * 12) + f"  {name}" + "  ABOVE" * (total > most[name]))
         faults += [name] * (total > most[name])
   if faults: sys.exit("REFUSED: " + "\nREFUSED: ".join(faults))

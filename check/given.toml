@@ -1,36 +1,4 @@
-# What main gives of the reserve, and which size it weighed again. The wholes stay: check/bounds.py.
-# An area begins with some 3 % of room, which its owner spends without asking. Whose area is full takes something out first: none goes up without a word of the owner of furb that knows what it is for.
-# A why says what no pattern of an area says. `git log -p check/given.toml` tells how each size came.
-[models]
-tokens = 23690
-
-[engine]
-tokens = 32571
-lines = 963
-why = "With engine.min.py, which is made from the engine, and 2,200 for the half of kits/README.md on the window, which comes from tui"
-
-[tui]
-tokens = 89670
-lines = 2866
-why = "The owner of furb gave 5,000 lines more for the best of the window before. What is not needed for that goes back to the reserve"
-
-[texts]
-tokens = -142848
-why = "They are to become shorter and not longer"
-
-[proofs]
-tokens = 71900
-why = "With the many plays that the owner of furb wants for sessions that never end"
-
-[apps]
-tokens = 46500
-lines = 100
-why = "The owner of furb gave 46,500 and 2,400 lines for the Mac app and what it shares with the one of the iPhone, which stands in a repository of its own"
-
-[daemon]
-tokens = 3832
-lines = 882
-
+# Which size main weighed again, within the wholes of check/bounds.py. An area has none: what is free belongs to whoever commits first.
 [sizes]
 engine = 4790
 kernel = 7252
