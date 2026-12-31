@@ -40,7 +40,8 @@ pub struct Line {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum What {
-  /// Follows a session: its state, the rows after `after` or else the last `most`, then all that comes. A face can follow several.
+  /// Follows a session: its state, the rows after `after` or else the last `most` and those before them back to where the first of their programs began,
+  /// then all that comes. A face can follow several.
   Open {
     after: Option<i64>,
     #[serde(default)]

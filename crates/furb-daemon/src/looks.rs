@@ -16,8 +16,7 @@ fn log(site: &Site, info: &Info) -> Result<Log> { Log::reads(&site.folder(&info.
 pub(crate) fn opened(site: &Site, info: &Info, after: Option<i64>, most: usize, row: i64, commands: i64) -> (Page, Option<Value>) {
   let read = || -> Result<_> {
     let log = log(site, info)?;
-    let (most, until) = after.map_or((most, i64::MAX), |after| (0, after + 1));
-    let (rows, first) = view::page(&log, row + 1, most, until)?;
+    let (rows, first) = after.map_or_else(|| view::last(&log, row + 1, most), |after| view::page(&log, row + 1, 0, after + 1))?;
     Ok((Page { session: info.id.clone(), rows, first: first && after.is_none() }, log.entry(commands)?.and_then(|one| one.said.get(1).cloned())))
   };
   // A session that is being born has no log yet.

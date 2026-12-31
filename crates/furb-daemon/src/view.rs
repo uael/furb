@@ -3,6 +3,7 @@ use furb_log::{Entry, Log, Result, number, row_of};
 use furb_protocol::{Did, Failed, Row};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::mem;
 
 /// So much of a text a face gets with its row, in bytes.
 const MOST: usize = 8 << 10;
@@ -105,7 +106,7 @@ fn differ(old: &str, new: &str) -> (u64, u64) {
   count.values().fold((0, 0), |(came, went), n| (came + n.max(&0).unsigned_abs(), went + n.min(&0).unsigned_abs()))
 }
 
-/// So many rows more a page gets at most, to begin where its first program does. Of 100 replies on real logs 99 have fewer than 600.
+/// So many rows more the first page of a face gets at most, to begin where its first program does. Of 100 replies on real logs 99 have fewer than 600.
 const WHOLE: i64 = 1000;
 
 /// The row at which the program began of which this row tells.
@@ -114,22 +115,37 @@ fn began(row: &Row) -> Option<i64> {
   if name.starts_with("reply") || name.starts_with("run") { row_of(name) } else { None }
 }
 
-/// A page of a log for a face: at most `most` rows before one, down to `until` in any case, and on to where its first program began.
+/// A page of a log for a face: at most `most` rows before one, down to `until` in any case.
+/// `size` is what the face has already of the 1 MB at which a page ends, and grows by what this one holds.
+fn page_on(log: &Log, before: i64, most: usize, until: i64, size: &mut usize) -> Result<(Vec<Row>, bool)> {
+  let mut had = *size;
+  log.before(before, most, until, |entry| {
+    let row = row(&entry, false, log)?;
+    let takes = entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum::<usize>();
+    *size += takes;
+    Some((row, takes + mem::take(&mut had)))
+  })
+}
+
+pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64) -> Result<(Vec<Row>, bool)> { page_on(log, before, most, until, &mut 0) }
+
+/// The page with which a face opens a session: its last rows, and on to where the first of their programs began, while the page has room for that.
 /// A face gives the work of a program its place and its title by the row that began it, so one with no such row draws them otherwise than one that saw it.
-/// With no `most` it holds what a face that comes back lacks, and not one row more: that face has the others.
-pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64) -> Result<(Vec<Row>, bool)> {
-  let read = |before, most, until| {
-    log.before(before, most, until, |entry| {
-      Some((row(&entry, false, log)?, entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum()))
-    })
-  };
-  let (mut rows, mut first) = read(before, most, until)?;
-  let Some(mut top) = rows.first().map(|one| one.row).filter(|_| most > 0) else { return Ok((rows, first)) };
+pub(crate) fn last(log: &Log, before: i64, most: usize) -> Result<(Vec<Row>, bool)> {
+  let mut size = 0;
+  let (mut rows, mut first) = page_on(log, before, most, i64::MAX, &mut size)?;
+  let Some(mut top) = rows.first().map(|one| one.row) else { return Ok((rows, first)) };
   let least = top - WHOLE;
   while let Some(from) = rows.iter().filter_map(began).filter(|from| (least..top).contains(from)).min() {
-    let (mut more, all) = read(top, 0, from)?;
+    let (mut more, all) = page_on(log, top, usize::try_from(top - from).unwrap_or_default(), i64::MAX, &mut size)?;
+    let came = more.len();
+    more.retain(|one| one.row >= from);
+    if more.first().is_none_or(|one| one.row > from) {
+      break;
+    }
+    first = all && more.len() == came;
     more.append(&mut rows);
-    (rows, first, top) = (more, all, from);
+    (rows, top) = (more, from);
   }
   Ok((rows, first))
 }
