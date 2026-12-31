@@ -8,6 +8,7 @@
 //! | `alive` | Each process of the command holds its lock, unless it closed what it inherited. So a held one says that a part runs |
 //! | `stop` | The job must end. It is empty |
 //! | `ending` | Why furb began to end it: whoever guards it after a kill finishes that |
+//! | `still` | Which processes a look at a crowd halted, each by its number and its birth, until they go on |
 //! | `supervisor` | What a supervisor wrote to stderr |
 //! | `end` | An `End`: the job is over. A free `lock` with no `end` says that the supervisor was killed |
 //!
@@ -30,11 +31,17 @@ pub(crate) const PEAK: u64 = 16;
 /// The number of the file itself on its disk, which no copy has.
 pub(crate) const OWN: u64 = 32;
 
+pub(crate) const STILL: &str = "still";
+
 /// What still runs of a command that ended, in its group or elsewhere, each by its name and number.
 pub(crate) fn left(folder: &Path) -> io::Result<Option<String>> {
   let group = named(folder, GROUP);
-  let kin = group.and_then(|one| Kin::left(folder, one));
-  Ok(if kin.is_none() && runs(folder, group)? { Some("one that hides its name".to_owned()) } else { kin })
+  known(folder, group, group.map_or_default(|one| Kin::left(folder, one)))
+}
+
+/// The same by what a look found.
+pub(crate) fn known(folder: &Path, leader: Option<Leader>, names: String) -> io::Result<Option<String>> {
+  Ok(if names.is_empty() { runs(folder, leader)?.then(|| "one that hides its name".to_owned()) } else { Some(names) })
 }
 
 fn named(folder: &Path, place: u64) -> Option<Leader> { Leader::read(&File::open(folder.join("claim")).ok()?, place) }
@@ -87,9 +94,17 @@ pub(crate) fn hold(folder: &Path, on: bool) -> io::Result<()> {
 pub(crate) fn halts(folder: &Path) -> bool { folder.with_added_extension("held").exists() && !folder.join("stop").exists() }
 
 pub(crate) fn settle(folder: &Path) {
-  if let Some(leader) = named(folder, GROUP).filter(|one| one.lives()) {
+  if let Some(leader) = named(folder, GROUP).filter(|one| !one.replaced()) {
     Kin::settle(folder, leader, || halts(folder));
   }
+}
+
+/// Lets go on what a look halted that a kill met there: each by its number and birth, since one that left its parent may bear no other sign.
+/// What its person halted himself stays so.
+pub(crate) fn goes_on(folder: &Path) {
+  let Ok(rows) = fs::read(folder.join(STILL)) else { return };
+  rows.chunks(12).filter_map(Leader::told).filter(|one| one.signed()).for_each(|one| kill_process(one.id, Signal::CONT).unwrap_or_default());
+  settle(folder);
 }
 
 /// What another thread cleared meanwhile is gone, as asked.

@@ -2801,10 +2801,25 @@ $ sleep 1; touch go
 # It dies before it wrote why
 $ until ps -axo stat=,command= | grep -q "^T.*[s]leep.77.4.* $P"; do sleep 0.1; done; kill -9 $DAEMON; rm $JOBS/bash*/ending; furb sessions
 holds ! pgrep -f "[s]leep.77.4.* $P"
-run print(await bash("(sleep 1; $HEAVY77.4)' $P; echo over) $MUTE & echo on"))
+run print(await bash("(sleep 3; $HEAVY77.4)' $P; echo over) $MUTE & echo on"))
 $ rm $JOBS/bash*/ending; until test -e $JOBS/bash*/ending; do :; done; $AGAIN
 holds ! pgrep -f "[s]leep.77.4.* $P"
 holds furb log main | grep -c "left running: furb ended" | grep 2'''
+forks = '''core | A command that begins processes over and over ends before nothing else of its person can begin, and its agent reads why
+run await bash("for n in $(seq 1300); do sleep 4347 & done; wait")
+see of its person on this machine, and may be
+run print("be" + "hind", (await asyncio.gather(bash("for n in $(seq 1300); do sleep 4347 & done"), return_exceptions=True))[0])
+see behind it was ended
+holds ! $ASLEEP 4347'''
+crowd = '''core | A command that begins a crowd of busy processes at once is not taken for one that never stops: all of it goes on, but for what its person halted himself
+run print(await bash("(env -i perl -MPOSIX -e 'setsid; exec qw(sleep 4352)' & sleep 2); sleep 4353 & python3 -c 'import os, sys, time; at = time.time() + 8; all = range(120 if sys.platform == \"darwin\" else 300); [os.fork() or any(0 for _ in iter(lambda: time.time() < at, False)) or os._exit(0) for _ in all]; [os.wait() for _ in all]'; echo went''on"))
+see/60 wenton
+$ ps -o stat= -p $(pgrep -f "^sleep 4352") > ../was
+holds grep S ../was
+$ kill -STOP $(pgrep -f "^sleep 4353")
+kill daemon
+$ furb sessions; sleep 4
+holds ps -o stat= -p $(pgrep -f "^sleep 4353") | grep T'''
 floods = '''core | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
 see/60 wrote more than 1 GB

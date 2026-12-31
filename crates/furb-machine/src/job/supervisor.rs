@@ -1,7 +1,7 @@
 //! The supervisor: the whole life of the process that runs one command and writes down how it ended.
 
-use crate::{aside, base::{goes_first, opened}, files::{replace, room, there}, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}, waited};
-use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Signal, kill_process_group, setsid}};
+use crate::{aside, base::{goes_first, opened}, files::{replace, room, there}, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, goes_on, halts, left, open, runs, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}, waited};
+use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Resource, Signal, kill_process_group, setrlimit, setsid}};
 use std::{collections::BTreeMap, fs::{self, File}, io::{self, Write as _}, os::unix::{fs::{FileExt as _, MetadataExt as _}, process::{CommandExt as _, ExitStatusExt as _}}};
 use std::{path::{Path, PathBuf}, process::{self, Child, Command, Stdio}, sync::mpsc::{self, Receiver, RecvTimeoutError}, thread::{self, JoinHandle, sleep}, time::{Duration, Instant, SystemTime}};
 
@@ -10,7 +10,7 @@ const GRACE: Duration = Duration::from_secs(2);
 /// How often a supervisor looks whether a command lives that is no child of its own.
 const LOOK: Duration = Duration::from_millis(50);
 /// So many of these looks a command gets that seems to leave something behind, and so many times KILL.
-const SETTLES: u8 = 24;
+const SETTLES: u32 = 24;
 /// How often it looks at the folder of its job and at what the command wrote there.
 const WATCH: Duration = Duration::from_millis(250);
 /// Less memory than this is not written down, so most commands cost the disk nothing.
@@ -35,15 +35,11 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
   if !began {
     roomy(|| claim.write_all_at(&claim.metadata()?.ino().to_le_bytes(), OWN))?;
   }
-  let (how, code) = if began {
-    adopted(folder, &claim, &spec)?
-  } else {
-    started(folder, &claim, &spec)?
-  };
+  let (how, code) = if began { adopted(folder, &claim, &spec)? } else { started(folder, &claim, &spec)? };
   if how == How::Full {
     cut(folder)?;
   }
-  let left = stays(folder)?;
+  let (left, how) = stays(folder, &claim, &spec, how)?;
   if let Some(names) = left.as_ref().filter(|_| !spec.apart) {
     told(folder, &spec, &format!("[A part of it still runs after its end: {names}]"))?;
   }
@@ -87,9 +83,10 @@ impl Load {
     if let Some((path, _)) = &spec.together && self.all.is_none() {
       self.all = Together::open(path).ok();
     }
-    let others = self.all.as_mut().and_then(|all| all.says(weight.sum).ok()).zip(spec.together.as_ref()).map(|(others, (_, share))| (*share, others));
+    let others = self.all.as_mut().zip(spec.together.as_ref()).and_then(|(all, (_, share))| Some((*share, all.says(weight.sum).ok()?)));
     Ok(match weight.fits(spec.memory, others) {
       Ok(wait) => {
+        if weight.halted { self.kin.settles(self.leader, || halts(folder)); }
         // One look that takes long, as at many pages, is no reason to do nothing else.
         self.next = began + Duration::from_secs_f64(wait).max(began.elapsed() * 2);
         Ok(weight)
@@ -115,6 +112,7 @@ impl Left {
     let (path, claim) = (folder.join("end"), File::open(folder.join("claim")).ok()?);
     let (ended, end) = (fs::metadata(&path).and_then(|one| one.modified()).ok()?, *puns::from_bytes::<End>(&fs::read(path).ok()?).ok()?);
     (end.left || young(ended)).then_some(())?;
+    goes_on(folder); // the daemon before this one can have died in a look
     Some(Self { ended, end, load: Load::of(folder, Leader::read(&claim, GROUP)?), claim, spec: serde_json::from_slice(&fs::read(folder.join("job.json")).ok()?).ok()? })
   }
 
@@ -207,7 +205,7 @@ fn gone(folder: &Path, claim: &File) -> io::Result<bool> {
 
 fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   // It can wait long for room, so each try looks for a stop first.
-  let mut child = match roomy(|| if folder.join("stop").exists() { Ok(None) } else { spawned(folder, spec, claim.try_clone()?).map(Some) }) {
+  let mut child = match roomy(|| (!folder.join("stop").exists()).then(|| spawned(folder, spec, claim.try_clone()?)).transpose()) {
     Ok(Some(child)) => child,
     Ok(None) => return Ok((How::Stopped, 0)),
     Err(why) => {
@@ -241,6 +239,7 @@ fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
     claim.set_len(GROUP)?;
   }
   let leader = known(claim)?;
+  goes_on(folder); // so can the one before
   let ran = fs::metadata(&alive).and_then(|one| one.modified()).map_or(0.0, |at| at.elapsed().unwrap_or_default().as_secs_f64());
   let over = ends(move || {
     // A command can close what it inherited, so a free `alive` says nothing of one whose number is known.
@@ -253,15 +252,27 @@ fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   Ok((if how == How::Ended { How::Lost } else { how }, 0))
 }
 
-fn stays(folder: &Path) -> io::Result<Option<String>> {
-  // macOS can tell its end before a process frees its locks, and one that got KILL still stands in its group for a moment.
-  for _ in 0..SETTLES {
-    if left(folder)?.is_none() {
-      return Ok(None);
+/// What still runs of a command that ended, and how that was. Its bounds hold it here too, since what it left can begin itself over and over.
+fn stays(folder: &Path, claim: &File, spec: &Spec, mut how: How) -> io::Result<(Option<String>, How)> {
+  // macOS can tell its end before a process frees its locks, and one that got KILL still stands in its group for a moment. This goes by the
+  // clock, since a look at what begins itself over and over takes seconds, and until its end is told nobody holds it to a bound.
+  let (leader, mut until) = (Leader::read(claim, GROUP), Instant::now() + LOOK * SETTLES);
+  let mut load = leader.map(|one| Load::of(folder, one));
+  loop {
+    if let Some(Err(why)) = load.as_mut().map(|one| one.look(folder, spec)).transpose()? {
+      told(folder, spec, &why)?;
+      there(fs::remove_file(folder.join("ending")))?;
+      // Its shell ended well, and nobody may take that for the end of what it began.
+      if how == How::Ended { how = How::Memory; }
+      // What got KILL here needs its moment too.
+      (load, until) = (None, Instant::now() + LOOK * SETTLES);
+    }
+    let names = load.as_ref().map_or_else(|| left(folder), |one| super::folder::known(folder, leader, one.kin.names()))?;
+    if names.is_none() || Instant::now() > until {
+      return Ok((names, how));
     }
     sleep(LOOK);
   }
-  left(folder)
 }
 
 /// The command by its number and its birth. Who finds no birth beside the number, after a kill, writes that of now.
@@ -376,9 +387,13 @@ fn spawned(folder: &Path, spec: &Spec, claim: File) -> io::Result<Child> {
   let said = if spec.apart { open(folder, "err")? } else { out.try_clone()? };
   let given = there(File::open(folder.join("stdin")))?.map_or_else(Stdio::null, Into::into);
   command.stdin(given).stdout(out).stderr(said);
-  let own = move || claim.write_all_at(&process::id().to_le_bytes(), GROUP).map(|()| drop(fs::write(FIRST.0, FIRST.1)));
+  let limit = super::processes::permitted();
+  let own = move || {
+    setrlimit(Resource::Nproc, limit)?;
+    claim.write_all_at(&process::id().to_le_bytes(), GROUP).map(|()| drop(fs::write(FIRST.0, FIRST.1)))
+  };
   #[expect(unsafe_code, reason = "no safe call does anything between the birth of a process and its program")]
-  // SAFETY: it asks for its id and writes some bytes into two files, by system calls alone that take no lock and no memory.
+  // SAFETY: it sets a limit, asks for its id and writes some bytes into two files, by system calls alone that take no lock and no memory.
   unsafe { command.pre_exec(own) };
   // The command alone holds this lock from now on, with each process that it starts and that closes nothing.
   let alive = open(folder, "alive")?;
