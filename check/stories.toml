@@ -1945,7 +1945,7 @@ renamed = '''core | A session that gets another name while it begins has it, and
 run for n in range(12):\n  one = $DOES "begin", "folder": me.cwd, "name": f"helper{n}"})\n  $DOES "name", "in": one["name"], "name": f"door{n}"})\nprint("all " + "over")
 kills 8
 holds/60 furb log main | grep -q 'all over'
-holds test $(furb sessions --json | grep -o '"door' | wc -l) = 12'''
+holds test $(furb sessions --json | grep -o '"door' $COUNT_IS 12'''
 later = '''dx | A session of a newer furb stays as it is, and the furb of before says why it does not open
 $ furb begin one; furb ask one Hello
 see heard: Hello
@@ -2607,8 +2607,7 @@ hung = '''core | A project, a worktree or a kit on a disk that answers no more h
 said Hello
 $ git init -q && $GIT.c commit -q --allow-empty -m a && mkdir -p ../h2/shop/.furb && git worktree add -q ../h2/tree; cd ../h2; for n in mine link its late; do mkdir $n; echo 'default = true' > $n/kit.toml; echo "def $n(): return 'it is on'" > $n/agent.py; touch -t 202601010000 $n; done; mv late ..; echo 'name = "other"' >> link/kit.toml; mkdir -p ../q/.furb; cd shop; furb begin shop; furb begin tree --in ../tree; furb begin q --in ../../q
 $ printf '[kits.mine]\nfrom = "../h2/mine"\n' >> ../h/furb.toml; ln -s $(realpath ../h2/link) ../h/kits/link; printf '[kits.its]\nfrom = "../h2/its"\n' > ../q/.furb/furb.toml; furb run q@q '$DOES $YES "project"})'
-holds furb run main 'print(mine(), link())' | grep on.*on
-holds furb run q@q 'print(its())' | grep on
+$BOTH_ON
 $ for one in shop@shop tree; do (furb run $one "await bash('sleep 600')" $MUTE &); done; (cd ../h2/link; until [ -e $P/../back ]; $WAITS; echo "def link(): return 'it is back'" > agent.py) $MUTE & sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; for n in $(seq 4500); do [ -e ../free ] && exec 3>&- && umount -l ../h2 && exit; sleep 0.2; done' > ../hang 2>&1 &
 holds test $(uname) = Darwin || grep h2 /proc/mounts
 $ for n in $(seq 9); do $WITHIN 60 furb run shop@shop "print($n)" $MUTE & done; sleep 3; $WITHIN 9 furb say main One
@@ -2619,8 +2618,7 @@ holds (echo '{"key": "k", "do": "settings", "in": "main"}'; sleep 2) | furb link
 kill daemon
 $ $WITHIN 9 furb say main Two
 log main 'heard: Two'
-holds furb run main 'print(mine(), link())' | grep on.*on
-holds furb run q@q 'print(its())' | grep on
+$BOTH_ON
 $ touch ../back; sleep 3; touch ../free; $WITHIN 20 sh -c 'until furb run main "print(link())" | grep back; $WAITS'
 see it is back'''
 hung-path = '''core | Who asks for a path that never answers, as on a disk that is away, holds up no other question
@@ -2665,7 +2663,7 @@ $ cd ../u/.cache/furb/made && touch -t 203001010000 $(seq -f ".%g.$(shasum -a 25
 holds/60 sqlite3 ../h/index "select 1 from session where name = 'two' and stand -> '$.row' > 80 and stand ->> '$.running' = '{}'" | grep 1
 kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
-holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
+holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* $COUNT_IS 16
 log two "for 7 days: old. Delete"'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
 $ mkdir ../h2 && if test "$(uname)" = Darwin; then D=$(hdiutil attach -nomount ram://1024000); newfs_apfs $D; until diskutil mount nobrowse -mountPoint "$PWD/../h2" $(diskutil info $D | awk '/APFS Container/ {print $NF}')s1; $WAITS; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; $WITHIN 20 sh -c 'until df ../h2 | grep -q h2; $WAITS' || exit; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; perl $T/check/fills.pl ../h2/fill; until n=$(furb sessions 2>&1 | grep -c "than 64 MiB"); $WAITS; echo C $n; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; $AGAIN; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rls Afterwards ../h2/.Tr*; $WAITS'
@@ -3450,8 +3448,7 @@ type moon
 key ctrl+n
 see What should we work on in far'''
 ends = '''core 5 | A session that he ends leaves no command, also none of a kit, and nobody who waits for it, and a word opens it again with all that it knew
-kit hums It hums
-kit hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 65", timeout=1e9)\n
+$HUMS 65", timeout=1e9)\n
 begin two
 in two: run kept = 41\nbash('touch b; sleep 77')
 model await bash("touch c; sleep 88")
@@ -4047,7 +4044,7 @@ twenty = '''core window | While twenty agents work and compact, what he types an
 open
 sent Hello
 $ for n in $(seq 20); do (furb begin a$n; for i in $(seq 99); do furb say a$n $i; furb run a$n 'await bash("sleep 1; seq 3000", show=span()); x = [str(n) * 9 for n in range(20000)]; forget([], "short")'; done) > ../a$n 2>&1 & done
-holds/60 test $(for one in $LOGS; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 1"; done | wc -l) = 20
+holds/60 test $(for one in $LOGS; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 1"; done $COUNT_IS 20
 window 1
 type first
 see/1 first
@@ -4869,7 +4866,7 @@ kit low/agent.py async def FIRST():\n  tell("low", "It is late")\n  await bash("
 $ mkfifo in; copy='{"key": "x", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; furb link < in | (echo '{"key": "o", "do": "begin", "name": "one", "folder": "'$PWD'"}' >&3; grep -m1 '{"given"'; echo $copy >&3; sleep 1; echo $copy | sed s/x/y/ >&3; sleep 1) 3> in; for one in one one2 one3; do furb ask $one "To $one"; furb run $one 'import random; print("draws", random.random())'; done | tee ../all
 see heard: To one2
 see heard: To one3
-holds test $(grep draws ../all | sort -u | wc -l) = 3
+holds test $(grep draws ../all | sort -u $COUNT_IS 3
 holds furb log one3 > ../log; grep whisper ../log && grep '[0-9] low told' ../log'''
 graph = '''engine window 5 | /agents opens the list of all who work, each with what it does, and a press goes there
 open
@@ -4980,12 +4977,12 @@ window 1
 see/60 Sessions
 window 5
 see/60 Sessions
-holds test $(lsof -t ../h/lock | sort -u | wc -l) = 1
+holds test $(lsof -t ../h/lock | sort -u $COUNT_IS 1
 log two "began say.*it came back"
 log/30 three "began say.*It goes on"
 log four "began say.*It goes on"
 holds $ASLEEP 4344 && ! furb log four | grep "still runs"
-holds test $(cat ../ran | wc -l) = 1'''
+holds test $(cat ../ran $COUNT_IS 1'''
 denied = '''core 2 | What the disk refuses a stop, a command or a file is told with its reason, but not what a reply left, or its model is asked for ever. A name that no file can bear ends nothing
 said Hello
 $ furb run main 'await bash("true")'; chmod 0 $JOBS/*/alive
@@ -5060,7 +5057,7 @@ say Go
 log twin "You are twin, a copy of main"
 wait 3
 holds test $(furb log twin | grep -c "began reply") = 1
-holds test $(furb sessions --json | grep -o '"first":"Go' | wc -l) = 1
+holds test $(furb sessions --json | grep -o '"first":"Go' $COUNT_IS 1
 in twin: say Hi
 log/9 twin "began say.*heard: Hi"
 holds test $(furb log twin | grep -c '"""skills: ') = 1
@@ -5070,7 +5067,7 @@ $ $ALONE; $ONE 'b = bash("echo ran >> f; sleep 9")'; furb pause one; $SQL ../h2/
 see heard: After
 gone two waits
 holds test $(wc -l < f) = 1
-holds test $(ls ../h2/sessions/*/log | xargs -I@ sqlite3 @ "select 1 from log where said like '%.ask' || row || '\"%'" | wc -l) = 2'''
+holds test $(ls ../h2/sessions/*/log | xargs -I@ sqlite3 @ "select 1 from log where said like '%.ask' || row || '\"%'" $COUNT_IS 2'''
 
 [any-model]
 changes = '''client window 2 | He changes model and effort of any agent by a press or /model, its next reply takes it, and new sessions the first one
@@ -5851,8 +5848,7 @@ send 90k
 see 90k tokens
 holds grep -q 90000 "$FURB_HOME"/projects/*/furb.toml'''
 hums = '''core | What a kit keeps running ends once he turns that kit off, also when furb began anew and nobody looked at the session since
-kit hums It hums
-kit hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 64", timeout=1e9)\n
+$HUMS 64", timeout=1e9)\n
 $PAIR
 holds ls a
 log two "heard: Hello"
@@ -6337,7 +6333,7 @@ $ a() { sleep 1; (furb $1 two "$2" > ../$3 2>&1 &); }; a run "await bash('sleep 
 run print("so", await ask(str, "Anybody?", "two"))
 see two str Anybody?
 do {"do": "remove", "in": "two"}
-holds/30 test $(grep -l "session was removed" ../said ../ran | wc -l) = 2
+holds/30 test $(grep -l "session was removed" ../said ../ran $COUNT_IS 2
 see two did not hear it: its session was removed'''
 judged = '''core | Two agents of one name in two projects ask the same one, and each has its own answer
 begin judge
@@ -6374,7 +6370,7 @@ $ rm ../u/bin/asks
 window 2
 see/30 heard: Again
 see The session is back
-holds test $(ls ../h2/sessions | wc -l) = 1 -a ! -e ../h/sessions'''
+holds test $(ls ../h2/sessions $COUNT_IS 1 -a ! -e ../h/sessions'''
 far-asks = '''core window 2 | What an agent on another machine asks of a second one there, and that one of him, reaches him in the window that he looks at and the script that began it, also when the link is lost meanwhile
 $INBOX; ../furb begin far --in "$P"; ../furb begin two --in "$P"
 model a = await ask(str, "Which color?", "two"); [answer("far says " + a, one) for one in [*asks]]

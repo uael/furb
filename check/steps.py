@@ -53,6 +53,9 @@ LONG = {  # what several stories say in the same words
   "$LISTS": 'holds furb sessions | grep',
   "$YES": '"set", "name": "trust", "value": True, "place":',
   "$AGAIN": 'kill -9 $DAEMON; furb sessions',
+  "$HUMS": 'kit hums It hums\nkit hums/agent.py @on("say")\\nasync def _hums(*_): await bash("touch a; sleep',
+  "$BOTH_ON": "holds furb run main 'print(mine(), link())' | grep on.*on\nholds furb run q@q 'print(its())' | grep on",
+  "$COUNT_IS": '| wc -l) =',
 }
 
 def steps_of(text):

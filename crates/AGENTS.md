@@ -8,14 +8,14 @@ Load the skill `rust` before the first edit of any Rust.
 
 A crate is for a person who reads: each is one subject, and there are few.
 
-**One for each subject that a reader looks for** (90): the name says the subject, and a crate reaches only what the contract of another one offers. One for each job (68) parts files from commands, which are one subject to a reader. Four by layer (60) have names that say nothing, and one crate with modules (42) stops none from reaching into another.
+**One for each subject that a reader looks for** (90): the name says the subject, and a crate reaches only what the contract of another one offers. One for each job (68) parts files from commands, which are one subject to a reader.
 
 The `AGENTS.md` of the root says the subject of each. In the order in which to read them: `furb-machine`, `furb-log`, `furb-agent`, `furb-protocol`, `furb-daemon`, `furb-client`, `furb-tui`, `furb`. Each one uses only those above it. A crate with two parts has a public module for each, with a contract of its own. The window as lines for an app stands in `crates/furb/src/page.rs`.
 
 - Where two crates would need each other, the lower one takes a value: a job gets the program of its supervisor, and the window the place of its daemon (84 to 88). One more crate for the words that both use (50 to 66) has no subject of its own.
 - One `Fault` of `furb-machine` serves each crate: words for a person, with the name of the crate that failed. Where a caller reacts, the case has a
   type of its own, as `Stopped` of `furb-agent`. A small error of its own for each crate (82) takes
-  seven files more, and one type for all errors at the bottom (58) brings SQLite into each crate.
+  seven files more.
 
 - Others have open edits in the same tree, and a warning in one of their crates ends your build. `CARGO_BUILD_WARNINGS=warn cargo build -q -p furb` builds all the same, for a try alone. Play clippy on your own crates by `--no-deps -p`: without the first word a warning of another one in a crate below yours ends it too.
 - A change over several crates: `CARGO_BUILD_WARNINGS=warn cargo clippy -p <each>` names the faults of all in one run. With warnings refused it stops at the first crate that has one, and each further run waited two minutes for its place. Once it is silent, play it with them refused.

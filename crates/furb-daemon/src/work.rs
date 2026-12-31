@@ -235,7 +235,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
     if came.kind() == "begin" {
       (body.room, before) = (room(&body.sandbox), None);
     }
-    let event = Entry { row, at: body.now, cause: row, key: came.key.clone().filter(|key| key != "blamed"), by: None, line: None, said: came.said };
+    let event = Entry { row, at: body.now, cause: row, key: came.key.filter(|key| key != "blamed"), by: None, line: None, said: came.said };
     let calls: Vec<Entry> = (row + 1..).zip(&said.calls).map(|(n, call)| entry(n, row, body.now, call)).collect();
     let step = Step { event, calls };
     stand.hears(&step, &said);
@@ -488,7 +488,7 @@ fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, 
     return;
   }
   // By no program: that would wait for the end of a start, which can hang on this very one.
-  let next = stops.map(|name| name.strip_prefix('@').map_or(("stop", name), |kit| ("load", kit))).map(|(ends, name)| Came::set(format!("program.set('furb'); {ends}({}); program.set('')", json!(name)))).or_else(|| (came.kind() == "done").then(|| Came::fails(came.text(1), why.as_str())));
+  let next = stops.map(|name| name.strip_prefix('@').map_or(("stop", name), |kit| ("load", kit))).map(|(ends, name)| Came::set(format!("program.set('furb'); {ends}({}); program.set('')", json!(name)))).or_else(|| (came.kind() == "done").then(|| Came::fails(came.text(1), &*why)));
   if runs.is_some() {
     let own = off.filter(|name| !stand.loaded.contains_key(*name)).map(|name| json!(name)); // no kit: what begins by that name later runs
     let later = own.map(|name| Came::set(format!("kits.pop({name}, 0); __import__('linecache').cache.pop({name}, 0)")));
@@ -685,8 +685,8 @@ fn again(on: On<'_>, body: &mut Body, events: Vec<Entry>, mut heard: impl FnMut(
     }
     let row = event.row;
     let (step, said) = plays(body, event).map_err(|Fault(why)| {
-      let copy = json!({"do": "begin", "folder": on.info.folder, "name": format!("{}-before", on.info.name), "copy": [on.info.name, row - 1]});
-      Fault(format!("{why}. A copy goes on from before it with all that it knew: furb run ANOTHER 'await call(\"furb\", {copy})'"))
+      let new = json!({"do": "begin", "folder": on.info.folder, "name": on.info.name.clone() + "-before", "copy": [on.info.name, row - 1]});
+      Fault(format!("{why}. A copy goes on from before it with all that it knew: furb run ANOTHER 'await call(\"furb\", {new})'"))
     })?;
     heard(&step, &said);
   }
@@ -700,7 +700,7 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   for one in [&mut event].into_iter().chain(&mut calls).filter(|one| one.kind() == "begin") {
     one.said = body.log.whole(mem::take(&mut one.said))?;
   }
-  let said = body.sandbox.step(event.at, row, heard(&event.said), true).map_err(|why| Fault(format!("row {row} of its past does not play: {why}")))?;
+  let said = body.sandbox.step(event.at, row, heard(&event.said), true).at(format!("row {row} of its past does not play"))?;
   if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));
   }
@@ -773,7 +773,7 @@ mod tests {
     let folder = PathBuf::from(env::var_os("YEAR").unwrap());
     let mut place = Place::found()?;
     place.home.0.clone_from(&folder);
-    let info = Info { id: "0123456789abcdef".to_owned(), name: "main".to_owned(), model: "scripted/echo".to_owned(), folder, ..Info::default() };
+    let info = Info { id: "0123456789abcdef".into(), name: "main".into(), model: "scripted/echo".into(), folder, ..Info::default() };
     let (site, mut stand, mut body) = (Site::new(place)?, Stand::default(), None);
     for line in stdin().lines() {
       let (now, event) = serde_json::from_str(&line?)?;
