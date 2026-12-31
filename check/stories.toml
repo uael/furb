@@ -6637,24 +6637,18 @@ see exit 0
 $ cd $FURB_HOME/t && echo 'version = "2.0.0"' >> Cargo.toml && git add . && git reset -q Cargo.lock && python3 -B check/builds.py
 see Cargo.lock
 see exit 1'''
-refused = '''dx | A commit that would turn main red is refused before it is made, with what is missing and the command that helps
+refused = '''dx | A commit waits for checks of seconds alone, and what they find red is refused with what is missing. A changed play goes twelve times behind the push, unless it did before
 file c.sh cd $FURB_HOME/g && PATH=$PWD/b:$PATH $GIT commit -q "$@" 2>&1\n
 $ git clone -q --shared $R $FURB_HOME/g && cd $FURB_HOME/g && git config core.hooksPath check/hooks && mkdir b && ln -s /usr/bin/true b/uv && ln -s /usr/bin/true b/cargo && git mv check/look.py check/seen.py
 $ sh c.sh -m 'A page still names it'
 see check/look.py
 see exit 1
-$ cd $FURB_HOME/g && git reset -q --hard && sed -i.old '1s/$/ too/' release/try.sh && sed -i.old '/^walk = /,/^$/s/^see.9 One$/see\/8 One/' check/stories.toml && sed -i.old '1s/$/ too/' $FURB_HOME/g/kits/providers/ask.py
-$ sh c.sh -m 'A changed play, what another runs and what every story asks' -- check/stories.toml release/try.sh kits/providers/ask.py
-see --times=12 first-minutes.install
-see python3 -B check/github.py --all -- check/stories.toml:gets-better.walk kits/providers/ask.py release/try.sh
-see exit 1
-$ cd $FURB_HOME/g && git checkout -q kits release && git add check/stories.toml && cd check && python3 -B -c 'import github; [github.keeps(play=one, times=12) for one in github.marked().values()]'
-$ sh c.sh -m 'It was played there'
+$ cd $FURB_HOME/g && git reset -q --hard && sed -i.old '/^walk = /,/^$/s/^see.9 One$/see\/8 One/' check/stories.toml
+$ sh c.sh -m 'A changed play goes in at once' -- check/stories.toml
 see exit 0
-$ : > $FURB_HOME/g/crates/furb-daemon/src/settings.rs
-$ sh c.sh -m 'Words for which a story waits are gone' -- crates/furb-daemon/src/settings.rs
-see days.lists
-see exit 1'''
+$ cd $FURB_HOME/g/check && python3 -B -c 'import github; print("then", github.new("HEAD")); [github.keeps(play=one, times=12) for one in github.marked("HEAD").values()]; print("behind them", github.new("HEAD"))'
+see then [['gets-better.walk']]
+see behind them []'''
 names = '''dx | A wall of a name that nobody has ends red and says so, and never as if nothing were wrong
 $ cd $R && $UV check/wall.py nobody-has-this work-day 2>&1
 see nothing plays for nobody-has-this.
