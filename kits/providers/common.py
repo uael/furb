@@ -262,11 +262,11 @@ CALLED = {"vercel-ai-gateway": "vercel", "fireworks": "fireworks-ai", "openai-co
 
 
 def their_models():
-  """The model that a person set in Pi and the one that he took last in OpenCode, each as furb can name it, with its effort. A plan of OpenAI is `openai` there."""
+  """The model that a person set in Pi and the one that he took last in OpenCode, each as furb can name it, with its effort. A plan of OpenAI is `openai` there too, and goes before a key billed by use."""
   pi, last = load(os.path.expanduser("~/.pi/agent/settings.json")), load(os.path.expanduser("~/.local/state/opencode/model.json")).get("recent")
   last = last[0] if isinstance(last, list) and last and isinstance(last[0], dict) else {}
   for of, name, effort in (pi.get("defaultProvider"), pi.get("defaultModel"), pi.get("defaultThinkingLevel")), (last.get("providerID"), last.get("modelID"), None):
-    for service in [CALLED.get(of, of)] + ["codex", "chatgpt"] * (of == "openai"): yield "%s/%s" % (service, name), effort
+    for service in ["codex", "chatgpt"] * (of == "openai") + [CALLED.get(of, of)]: yield "%s/%s" % (service, name), effort
 
 
 def theirs():

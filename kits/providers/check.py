@@ -800,6 +800,8 @@ def models(world):
     first, path, held = theirs[w.of]
     os.remove(w.at + "/codex/config.toml"); os.makedirs(os.path.dirname(w.at + path)); save(w.at + path, held)
     holds((first_ := w.runs("models")[-1]["first"]) == first, "the model that he took in Pi or OpenCode is not the first:", first_)
+    named_ = [one for one, _ in w.prints("", "-c", "import json, common; print(json.dumps([*common.their_models()]))")[0]]
+    holds(w.of != "codex" or named_[-3:] == [first, "chatgpt/gpt-6-terra", "openai/gpt-6-terra"], "a key billed by use goes before the plan:", named_)
 
 
 @play("codex")
@@ -965,7 +967,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "fallback": [('name if no.only != "all" else "all"', '"all"'), ('if one not in ("all", name)', "if False")],
     "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0")],
     "from_afar": [('self.headers["Tailscale-User-Login"] != self.server.him', "False"), (" & read _; kill 0'", "'"), (r'if re.fullmatch(r"[\w-]{36}", said)', "if False"), (" and server.shown.poll() is None", ""), (' or ways.put("")', "")],
-    "models": [(' + ["codex", "chatgpt"] * (of == "openai")', "")],
+    "models": [('["codex", "chatgpt"] * (of == "openai") + ', ""), ('["codex", "chatgpt"] * (of == "openai") + [CALLED.get(of, of)]', '[CALLED.get(of, of)] + ["codex", "chatgpt"] * (of == "openai")')],
     "key_of_another": [('not one.get("refresh") and', ""), ('if one.get("type") in ("api", "api_key", "key") else', 'if "key" in one else'), (" ORDER BY active, time_created", ""), ('not in ("", "$")', "")],
     "login": [("if said[0] != \"/\"", "if False"), (' * ours(said)', "")],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
