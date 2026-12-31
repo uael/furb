@@ -2,9 +2,9 @@
 
 # furb
 
-furb is a coding agent for the terminal, like Claude Code or Codex. Its model writes Python programs to read your files and run your tests, and furb starts running them while the model is still writing. You can also write your skills as real functions instead of text ([why](#why)).
+A coding agent for the terminal, like Claude Code or Codex. The model answers in Python, and furb is already running the first lines while the rest of the program is still coming in. Your skills can be functions too, not just text ([why](#why)).
 
-You can use it with your ChatGPT plan, an API key, OpenRouter or a local model. In my [benchmark](#benchmark) it needed 44% fewer ChatGPT credits than Codex for the same ten feature requests.
+Works with a ChatGPT plan, an API key, OpenRouter or a local model. My [benchmark](#benchmark) of ten feature requests took 44% fewer ChatGPT credits than with Codex.
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb fixes a test that fails now and then, adds a row with the test results to its own window, and changes a price limit: the row turns red, then green."></picture>
 
@@ -27,8 +27,6 @@ print("failing seeds of 50, before:", before.strip(), "after:", after.strip())
 ```
 failing seeds of 50, before: 22 after: 0
 ```
-
-The first 50 runs started while the model was still writing the fix. If a line fails, for example because `cart.replace` finds nothing to replace, the program stops there and the model gets the error. What ran before that isn't undone.
 
 ## Why?
 
@@ -67,7 +65,7 @@ Claude Code has [workflows](https://code.claude.com/docs/en/workflows) for that 
 
 ## Install
 
-> **Warning**: furb runs commands without asking you first. Everything the model writes runs as your user, and unless you [set a limit on your Mac](#good-to-know), an `rm` of your home folder is the only thing furb stops. A program that breaks in the middle has already done its first half, so commit your work before you try it.
+> **Warning**: furb runs commands without asking you first. Everything the model writes runs as your user, and unless you [set a limit on your Mac](#good-to-know), an `rm` of your home folder is the only thing furb stops. If a line fails, the program stops there and the model gets the error, but the lines before it have already run, so commit your work before you try it.
 
 I recommend running it in a container, where it only gets the folder you start it in:
 
