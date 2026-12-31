@@ -143,12 +143,15 @@ def read_on(name, at, by=0):
   """From which row a named part shows once he read so many further. One row of what he saw stays."""
   tall_, high = (me.laid.get(name + x, 0) for x in ("", " high")); step, last = max(1, high - 2), tall_ - high + 1 if tall_ > high else 0
   return max(0, min(max(0, min(at, last)) + max(-step, min(by, step)), last))
-def table(rows, ends=()):
-  """Rows of cells, each a list of pieces, the first as the head. ends: "right" or "middle"."""
+def table(rows, ends=(), room=0):
+  """Rows of cells, each a list of pieces, the first as the head. ends: "right" or "middle". With a room, a column of sentences that would get fewer than 24 cells of it stands below each row."""
   if me.parts: return ["table", {"ends": [*ends]}, rows]
-  wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; rule = row(parted(w=sum(wide) - 2))
-  head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cell), w=w, inset=2, end=end) for cell, w, end in zip(cells, wide, [*ends, *[""] * len(wide)])]) for n, cells in enumerate(rows)]
-  return column(head, *([y for x in rest for y in (rule, x)] if sum(wide) > 66 else [rule, *rest]))  # long cells wrap
+  wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; stay = [*range(len(wide))]; long = sum(wide) > 66
+  while room and (over := sum(wide[n] for n in stay) - 2 - room) > 0 and stay[1:] and wide[widest := max(stay[1:], key=wide.__getitem__)] > 26 > wide[widest] - over: stay.remove(widest)
+  below = [n for n in range(len(wide)) if n not in stay]; rule = parted() if below else row(parted(w=sum(wide) - 2))
+  head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cells[at]), w=wide[at], inset=2, end=[*ends, *[""] * len(wide)][at]) for at in stay]) for n, cells in enumerate(rows)]
+  if below: rest = [column(x, *[text((letters(rows[0][at]) + "  ", "dim"), *cells[at], lead="  ") for at in below if letters(cells[at]).strip()]) for x, cells in zip(rest, rows[1:])]
+  return column(head, *([y for x in rest for y in (rule, x)] if long else [rule, *rest]))  # long cells wrap
 def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" if on_ else "dim")
 def writes_now(): return bool(state("draft").text or show("speaks"))  # a kit that hears him says so
 def hasty(q):
@@ -423,7 +426,7 @@ def markdown(said, wide=0, base="", deep=0):
   return [*made[:2], [late[x[0]](*x[1:], wide, deep + 1) if x[0] in late else x for x in beside_(made[2], wide or within() - 6)]]
 def by_kit(name, said, below, above, more, wide, deep):  # a kit draws a fence of its name, and "rows" is each table. All words are given
   if made := show(f"fence {name}", said, wide): return column(*[""] * above, made, *[""] * more)
-  return below if name == "rows" else aired(fenced(said, name, below, (wide or within() - 6) - 4), "quiet", edge="none", pad=2)
+  return table(*below, wide or within() - 6) if name == "rows" else aired(fenced(said, name, below, (wide or within() - 6) - 4), "quiet", edge="none", pad=2)
 def beside_(those, wide):
   """Pictures with nothing but empty rows between them stand side by side, while each of them has 24 columns."""
   made, held = [], []
@@ -487,7 +490,7 @@ def marked(said, base=""):
       ends = [("middle" if c[0] == ":" else "right") if c[-1:] == ":" else "" for c in rows[1]] if rows[1:] and all(re.fullmatch(":?-+:?", c) for c in rows[1]) else []
       rows = [r for r in rows if not all(re.fullmatch(":?-*:?", c) for c in r)]
       wide = max(map(len, rows)) if rows else 0
-      if rows: made.append(["drawn", "rows", raw, table([[inline(c, base) for c in r + [""] * (wide - len(r))] for r in rows], ends), 0, 0])
+      if rows: made.append(["drawn", "rows", raw, [[[inline(c, base) for c in r + [""] * (wide - len(r))] for r in rows], ends], 0, 0])
     elif re.match(r"\s*([-*_])(\s*\1){2,}\s*$", line): made.append(parted())
     else: made.append(text(*inline(line.lstrip(), base), lead=re.match(" *", line)[0]))
   return column(*made)
