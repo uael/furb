@@ -108,7 +108,7 @@ furb begin review
 git diff | furb ask review "Find the worst problem in this change." -
 ```
 
-`furb ask` prints only the answer, so it fits into a script or a CI job. There are [clients for Python, TypeScript and Rust](docs/drive.md), and `furb --at my-server` opens your sessions on another machine over SSH.
+`furb ask` prints only the answer, so it fits into a script or a CI job. There are [clients for Python, TypeScript and Rust](docs/drive.md), and `furb --at my-server` opens your sessions on another machine over SSH. If that machine is a Mac, turn on Remote Login in its settings first.
 
 ## Claude
 
