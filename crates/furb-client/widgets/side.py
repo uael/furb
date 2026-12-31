@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. file: the first of the files that show
+aside = types.SimpleNamespace(first=0, seen="", under=0, file=0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. file: the first of the files that show
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden() and not aside.none) else 0
@@ -150,14 +150,9 @@ draws("logo")(lambda below, top: None)  # a kit gives the logo of a project here
 def mark_of(title, top=""):
   return show("logo", top) or ("▪ ", "faint")
 def pointed():
-  """The session under the pointer. The end of its row stays a moment, so he gets there."""
+  """The session under the pointer, wherever in its row."""
   word_, _, id = me.rests.partition(" ")
-  if word_ in ("near", "renames", "archives"): aside.id, aside.left = id, 0.0
-  elif aside.id:
-    aside.left = aside.left or me.now
-    if me.now - aside.left >= 0.3: aside.id = ""
-    else: again(0.3 - me.now + aside.left)
-  return aside.id
+  return id * (word_ in ("near", "renames", "archives"))
 def says_of(s):
   return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
 def session_row(s, wide, names):
