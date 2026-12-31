@@ -41,7 +41,10 @@ else:
 SYSTEMCTL = """#!/usr/bin/env python3
 import os, pathlib, shlex, signal, subprocess, sys, time
 job = pathlib.Path(__file__).with_name("job")
-if sys.argv[2] == "enable": job.with_name("unit").write_text(sys.argv[3])  # a whole path, wherever that is
+if sys.argv[2] == "enable":
+  own = pathlib.Path.home() / ".config/systemd/user" / os.path.basename(sys.argv[-1])
+  if own.exists() and not own.is_symlink(): sys.exit(1)  # as systemd, which writes over no file of his
+  job.with_name("unit").write_text(sys.argv[-1])  # a whole path, wherever that is
 if sys.argv[2] != "restart": sys.exit()
 for one in job.read_text().split() if job.exists() else ():  # the loop first, so it begins no other door meanwhile
   try: os.kill(int(one), signal.SIGKILL)
@@ -374,7 +377,7 @@ def closed(w):
 @law('"ProcessType": "Interactive", ', "", "look.py", MAC)
 @law("[ -e {on} ] && [ -e {door} ] && ", "", "look.py", not MAC)
 @law('b"bootout" not in', 'b"" not in', "door.py", MAC)
-@law('not (KEPT / "stays").exists()', "0", "door.py", not MAC)
+@law('kept("unit") != unit()', "0", "door.py", not MAC)
 def gone(w):
   """The way in that an older furb began is taken over by what holds it now: no Mac holds it back, and Linux begins it again. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
   w.kill("window")  # one that stands, here or for a phone, begins furb again
@@ -387,7 +390,10 @@ def gone(w):
   else:
     subprocess.run(["pkill", "-f", f"{w.at}/systemctl"])
     w.dies()
-    (w.home / "remote/stays").unlink()
+    (w.home / "remote/unit").write_text('"older"')
+    old = w.at / "u/.config/systemd/user" / next((w.home / "remote").glob("*.service")).name
+    old.parent.mkdir(parents=True, exist_ok=True)
+    old.write_text("[Service]")
     subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
     w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, "nothing begins the way in of an older furb again")
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")

@@ -5,7 +5,7 @@ An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SES
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
 import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
-from look import AGENT, KEPT, asks, begins, kept, needs, place, points, puts, tailscale
+from look import AGENT, KEPT, asks, kept, needs, place, points, puts, tailscale, unit
 
 ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
@@ -233,9 +233,9 @@ def text():
 if __name__ == "__main__" and ON:
   alone = open(KEPT / "lock", "w")
   fcntl.flock(alone, fcntl.LOCK_EX)
-  if AGENT.exists() and b"bootout" not in AGENT.read_bytes():  # an older furb began it, held back or with no end, and a daemon that it begins stays so
+  if kept("unit") != unit() if sys.platform != "darwin" else AGENT.exists() and b"bootout" not in AGENT.read_bytes():  # an older furb began it: held back, with no end, or so that no restart does
     subprocess.run([sys.executable, "-B", "-c", "import look; look.begins()"], cwd=HERE, start_new_session=True)  # it ends this door
-  if sys.platform != "darwin" and not (KEPT / "stays").exists(): begins(); sys.exit()  # an older furb began it, and no restart would. The new one waits for this lock
+    if sys.platform != "darwin": sys.exit()  # one that no systemd holds: the new one waits for this lock
   threading.Thread(target=serves, daemon=True).start()
   for name in "bin", "notices": (KEPT / name).mkdir(exist_ok=True)
   for name in "open", "xdg-open":

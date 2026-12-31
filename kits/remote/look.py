@@ -97,20 +97,24 @@ def points():
   return words
 def begins():
   points()
-  if sys.platform != "darwin": puts("stays", ""); return puts("stays", stays())  # so the door that this begins does not begin another
+  if sys.platform != "darwin": puts("unit", unit()); return puts("stays", stays())  # first, so the door that this begins does not begin another
   boots("launchctl", "bootout", f"{HIS}/{LABEL}")
   for _ in range(20):  # the one before may still end
     if not (got := boots("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
     time.sleep(0.3)
   raise OSError(got.stderr)
-def stays():
-  """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
+def unit():
+  """What systemd holds the door by. The door compares it with what it was begun by, so an older one gives way whatever it lacks."""
   door, on, unit, begin = (shlex.quote(str(one)) for one in (KEPT / "kit/door.py", KEPT / "on", UNIT, KEPT / "begin"))
   way = f'''for n in 1 2 3; do [ -e {on} ] && [ -e {door} ] && exec {begin}; sleep 1; done; rm -f {unit} "\0/{UNIT.name}" "\0/default.target.wants/{UNIT.name}"'''
   for old, new in ("\\", "\\\\"), ('"', '\\"'), ("%", "%%"), ("$", "$$"), ("\0", "%E/systemd/user"): way = way.replace(old, new)
   # By its whole path systemd links it into the folder that it reads itself, %E. KillMode: the furb that a window began, and all its work, outlive the door. A SIGTERM counts as no failure by itself
-  UNIT.write_text(f'[Unit]\nDescription=furb for your other devices\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sh -c "{way}"\nRestart=on-failure\nRestartForceExitStatus=SIGTERM SIGHUP SIGINT\nRestartSec=3\nKillMode=process\n[Install]\nWantedBy=default.target\n')
-  if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", str(UNIT)], ["restart", UNIT.name])):
+  return f'[Unit]\nDescription=furb for your other devices\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sh -c "{way}"\nRestart=on-failure\nRestartForceExitStatus=SIGTERM SIGHUP SIGINT\nRestartSec=3\nKillMode=process\n[Install]\nWantedBy=default.target\n'
+def stays():
+  """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
+  UNIT.write_text(unit())
+  (pathlib.Path.home() / ".config/systemd/user" / UNIT.name).unlink(missing_ok=True)  # a furb of 31 December wrote it there itself, and systemd links no other beside it
+  if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", "--force", str(UNIT)], ["restart", UNIT.name])):
     UNIT.unlink()
     subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
     return f"until furb runs here again. In a container let its start run `{KEPT / 'begin'}`"
