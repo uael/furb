@@ -701,6 +701,8 @@ def fleet(w):
       got = subprocess.run(["sh", "-c", far], env={**w.env, "FURB": env["FURB"]}, cwd=w.folder, capture_output=True, text=True, timeout=120)
       if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
       w.steps("key esc", "send /new @mini", "see/30 main@mini", "wait 2", "see Machines", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key enter", "see/30 back to your own", "press back to your own", "see/30 main@mini", "key esc", "key esc")
+      began = json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)
+      if [one["folder"] for one in began if one["name"] == "main"] != [str(w.folder.resolve())]: raise Red(f"it began elsewhere: {began}")
       w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
       w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "key ctrl+e")
       w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
