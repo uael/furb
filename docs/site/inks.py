@@ -1,4 +1,4 @@
-"""The inks of code as the window of furb draws them, for the first page and for each page of words."""
+"""The inks of code as the window of furb draws them, and the fields that one copies, for the first page and for each page of words."""
 import html, re
 QUOTED = r'\b[rf]{0,2}"(?:\\.|[^"\\])*"|\b[rf]?\'(?:\\.|[^\'\\])*\'|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
 WORDS = "async await def class for in if elif else return raise not and or import from as with while None True False lambda".split()
@@ -17,6 +17,11 @@ def code(text, of="python"):
       out += [html.escape(line[last:m.start()], quote=False), f'<i class="{m.lastgroup}">{html.escape(m[0], quote=False)}</i>']; last = m.end()
     return "".join(out) + html.escape(line[last:], quote=False)
   return "\n".join(map(inked, text.split("\n")))
+def field(text, of="sh", mark=""):
+  "What one types, on a plate, or saves, on a panel, with its Copy. Each page makes every such field here, and pages.py refuses a site with another"
+  inside = html.escape(text, quote=False) if of == "sh" else code(text, of)
+  on, named = "plate" if of == "sh" else "panel", mark and f' class="{mark}"'
+  return f'<div class="{on} line"><pre{named}><code>{inside}</code></pre><button type="button" class="copy">Copy</button></div>'
 def shown(text):
   "What the window of furb says, with the inks of its rows: the code of a change, and how many lines came and went"
   def inked(line):

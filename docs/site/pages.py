@@ -1,7 +1,7 @@
 """The pages Start and Kits of the website, made from start.md and kits.md, and its blog, made from blog/, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
 import datetime, html, pathlib, re, shutil, sys
 import markdown
-from inks import code, shown
+from inks import code, field, shown
 docs, out = map(pathlib.Path, sys.argv[1:3])
 first = (pathlib.Path(__file__).resolve().parent / "index.html").read_text()
 frame = lambda name: re.search(rf"<{name}>.*?</{name}>", first, re.S)[0]
@@ -21,7 +21,7 @@ def kit(row):
   at = re.match(r"\[(.+)\]\(https://github.com/(.+)\)", name)
   line = "/install " + at[2].removeprefix("uael/furb-") if at else ""
   title = f'<a href="https://github.com/{at[2]}">{html.escape(at[1])}</a>' if at else html.escape(name)
-  return f'<li><h3>{title}</h3><p>{html.escape(says, False)}</p>' + (f'<button type="button" class="copy" data-line="{line}"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
+  return f'<li><h3>{title}</h3><p>{html.escape(says, False)}</p>' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
 
 def lay(name, title, about, inner, image="share.png"):
   """One page in the frame of the first one, with what a shared link of it shows."""
@@ -32,13 +32,17 @@ def lay(name, title, about, inner, image="share.png"):
   top = header.replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
   (out / f"{name}.html").write_text(f"{head}{top}\n<main class=\"doc\">\n{inner}\n</main>\n{frame('footer')}\n<script src=\"copy.js\"></script>\n</html>\n")
 
+def block(found):
+  of, text = found[1], html.unescape(found[2]).rstrip("\n")
+  if not of and text.startswith("/"): of = "sh"  # what one types in furb stands on a plate, as in a shell
+  return field(text, of) if of else f'<pre class="said"><code>{shown(text)}</code></pre>'
+
 def drawn(text):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
   made = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
-  made = re.sub("<pre><code>(?=/)", '<pre><code class="language-sh">', made)  # what one types in furb stands on a plate, as in a shell
-  made = re.sub("(<pre><code>)(.*?)(?=</code>)", lambda found: found[1] + shown(html.unescape(found[2])), made, flags=re.S)
+  made = re.sub(r'<pre><code(?: class="language-(\w+)")?>(.*?)</code></pre>', block, made, flags=re.S)
   made = re.sub(r"<blockquote>(?=\s*<p>(?:<[^>]+>\s*)*Warning)", '<blockquote class="warning">', made)
-  return re.sub(r'(<code class="language-(python|md)">)(.*?)(?=</code>)', lambda found: found[1] + code(html.unescape(found[3]), found[2]), made, flags=re.S)
+  return re.sub("<blockquote>(.*?)</blockquote>", lambda found: field("\n\n".join(html.unescape(re.sub("<.*?>", "", one)) for one in re.findall("<p>(.*?)</p>", found[1], re.S))), made, flags=re.S)  # a message to furb is typed too
 
 def page(name, title, about, extra=""):
   text = re.sub(r"\]\(([^)]+)\)", link, (docs / f"{name}.md").read_text())
@@ -77,3 +81,6 @@ header = frame("header")
 if posts: blog(posts)
 page("start", "Getting started with furb", "A first session with furb: connect a model, give it a real task, step in while it works, leave and come back.")
 page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a page in the window, or something that your agents can do.", '\n<input type="search" id="find" placeholder="Find a kit" aria-label="Find a kit"><p id="none" hidden>No kit here does that. Type <code>/store</code> in furb to find those that others made, or ask your agent to make one.</p>')
+for one in sorted(out.glob("*.html")):  # a window and what a program said are looked at, and all else that stands alone is there to take
+  for found in re.finditer(r'<pre(?! class="(?:w |said"))[^>]*>.*?</pre>(<button type="button" class="copy">)?|\bline"><(?!pre)|<blockquote>', one.read_text(), re.S):
+    if not found[1]: sys.exit(f"{one.name}: nobody can copy {found[0][:90]!r}. Make it by field() of inks.py")
