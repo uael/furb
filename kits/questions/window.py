@@ -1,5 +1,6 @@
 """questions in the window: what speaks for each answer, its weight and look, the questions put off, and what was decided without him."""
 card = state("card", anew="")  # the question whose answer he changes
+turn = types.SimpleNamespace(at=0, those=[])  # when the wheel moved last over the head of the card, and the part that it turns
 parts, went = {}, {}  # what of the card can be longer than its place, by name from the top, with its first row. went: to which one he read
 
 def ways(b): return b.kind == "ask" and b.words[3:] and isinstance(b.words[3], dict) and b.words[3].get("options") or []
@@ -52,10 +53,10 @@ key("pagedown")(lambda: reads(1 << 9) or bool(on_card()) and any(hidden[2:]) and
 press("reads", tip="click to see the others")(lambda _: reads(1 << 9, [*parts][1:]) or went.update(dict.fromkeys([*parts][1:], 0)))
 @wheel("card", "preview", "answer", "reads", "turns")
 def _(rows):
-  """What stands under the pointer turns, else the first that is longer than its place. No pick changes, and a turn ends with its part: over the head the next one goes on with what is below."""
-  head = me.over in ("tell card", "preview question")
-  longer = [name for name in parts if (read_to(name, rows) != read_to(name) if head else read_to(name, 1))]
-  reads(rows, longer[:1] if head else longer[-1:])
+  """What stands under the pointer turns, else the first that is longer than its place. No pick changes, and a turn ends with its part: over the head the next one, half a second later, goes on with what is below."""
+  if me.over not in ("tell card", "preview question"): return reads(rows, [name for name in parts if read_to(name, 1)][-1:]) and None
+  if me.now - turn.at > 0.5: turn.those = [name for name in parts if read_to(name, rows) != read_to(name)][:1]
+  turn.at = me.now; reads(rows, turn.those)
 def long_(name, node, high, first=0, **o):
   """What is longer than its place in the card shows from the row to which he read."""
   parts[name] = first

@@ -1883,7 +1883,7 @@ def for_the_one_in_view(hand):
   h = hand(); one = h.asks(*drop, final="All goes"); h.rest(3).types("half").key("down"); over()
   h = hand(**APP); one = h.asks("Which name?"); h.rest(3).step(["draft", "Neither", 7, 1]).rest().ends(one, "no").enter(); assert not h.of("say")
 
-@law((Choose, '[went.pop(name) for name in [*went] if name[:6] == "names " and name != f"names {q.key} {at}"]; '), (Choose, 'went.update(dict.fromkeys([*parts][1:], 0)', 'reads(-1 << 9, [*parts][1:]'), (Choose, 'any(hidden[2:])', '"preview" in hidden[2:]'), (Choose, ' and not state("place").key'), (Choose, ', "reads"'), (Choose, " != read_to(name) if head", " if head"), kits=("questions",))
+@law((Choose, '[went.pop(name) for name in [*went] if name[:6] == "names " and name != f"names {q.key} {at}"]; '), (Choose, 'went.update(dict.fromkeys([*parts][1:], 0)', 'reads(-1 << 9, [*parts][1:]'), (Choose, 'any(hidden[2:])', '"preview" in hidden[2:]'), (Choose, ' and not state("place").key'), (Choose, ', "reads"'), (Choose, ", rows) != read_to(name)][:1]", ", 1)][:1]"), (Choose, "if me.now - turn.at > 0.5: "), kits=("questions",))
 def reads_all(hand):
   """What a card in a low window hides comes by the wheel and a tap. With no room for a reason pgdn opens it."""
   way = lambda n: {"value": f"c{n}", "label": f"c{n}", "weight": 90 - n, "said": f"why{n} " * 60}
@@ -1894,8 +1894,11 @@ def reads_all(hand):
   def tap(): laid(); h.clicks("reads"); return at()
   assert [tap() for _ in range(5)] == [3, 6, 9, 10, 0]
   laid(); h.step(["wheel", "wheeldown", "reads", 1]); assert at() == 1
-  for _ in range(8): laid(); h.lays(0, [[one.replace("names", "asked").strip() + end, tall] for end, tall in (("", 9), (" high", 4))], 0.12); h.step(["wheel", "wheeldown", "tell card", 9])
-  assert at() == 10; h.key("down", "up"); assert at() < 0
+  for to in 1, 10:  # a turn ends with the question, and the next one goes on
+    h.rest()
+    for _ in range(8): laid(); h.lays(0, [[one.replace("names", "asked").strip() + end, tall] for end, tall in (("", 9), (" high", 4))], 0.12); h.step(["wheel", "wheeldown", "tell card", 9])
+    assert at() == to, at()
+  h.key("down", "up"); assert at() < 0
 
 @law((Work, 't[4] == "yet" or awaits(a, t)', 'awaits(a, t)'), (Work, ') + 1 or t[0]]', ') * 0 or t[0]]'), (Work, 'bare(a.code).rfind("say(", t[1], t[5])', 't[5]'), (Work, ':t[5]].split', ':t[0]].split'), (Work, "or awaits(a, t)"), (Work, ', is_late(a, t)) for', ', 0) for'), (Work, 'each[1] == one[1] <', 'one[1] >'), (Work, ' and each[0] in said'), (Work, r"(?<!\blen\()"), (Work, ' and t[4] != "yet"'), (Work, " and not deep_"), (Work, '"[^\\n]', '"\\Z'), (Work, 'm["f"]', '0'), (Work, 'bare_[c.', 'code_[c.'), (Work, '?)?', '?)'), (Work, 'or len(code_)', 'or at'), (Work, "(?:[^{}]|\\{[^{}]*\\})*+", "[^{}]*"), (Work, "not bare_[m.start():at].strip()", '0'))
 def said_later(hand):
