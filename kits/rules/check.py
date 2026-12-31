@@ -17,6 +17,21 @@ def whole(w):
   past = w.past()
   assert [text.count(f"The end of {name}") for text in (past, w.past("first")) for name in ("AGENTS.md", "CLAUDE.md")] == [1] * 4 and "more characters]" not in past and "It stands in" not in past
 
+def odd(w):
+  """A rule file that is no UTF-8 is read, whatever its name, an image that a rule names is none, and a short rule that somebody quotes is read too"""
+  w.put("AGENTS.md", "Root rule @old.md and @a.png")
+  w.put(name := ".claude/rules/$(touch ran).md", "")
+  w.put(".claude/rules/two.md", "---\npaths: b\n--- \nNever here")
+  for path, held in ("old.md", b"R\xe8gle"), ("a.png", b"\x89PNG\0"), (name, b"---\npaths: a\n---\nR\xe8gle two"): (w.folder / path).write_bytes(held)
+  w.go("forget()")
+  past = w.past("first-here")
+  assert all(one in past for one in ("Root rule", "R\ufffdgle---", "R\ufffdgle two", "paths: b")) and "/a.png" not in past and "Never" not in past and not (w.folder / "ran").exists()
+  w.go("@Deep rule stands in my way")
+  w.go(f"me.cwd = {str(w.folder / 'deep')!r}\nsay('Hi')")
+  w.step("set", "me.anew = 1")
+  w.settle()
+  assert w.past("first-here").count("Deep rule") == 1
+
 def holds(w):
   """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits"""
   for n in range(120): w.put(f"own/p{n:03}/AGENTS.md", f"Rule {n}.")
@@ -25,7 +40,7 @@ def holds(w):
   look, looks, there = w.do_look, [], lambda: {one.parent.name for one in w.folder.rglob("x")}
   w.do_look = lambda *words: looks.append(1) or look(*words)
   got = w.go("for at in '.', 'deep': await write(at + '/x', 'x')\nawait asyncio.gather(*[write(at + '/x', 'x') for at in ('deep/er', *(f'own/p{n}/a/b/c' for n in range(100, 120)))])\nprint('written', 'now')")
-  assert there() == {w.folder.name, "deep"} and "Rule 119." in got and "Deeper rule" in got and "own/" not in w.past("first") and len(looks) == 2 and w.replies()
+  assert there() == {w.folder.name, "deep"} and "Rule 119." in got and "Deeper rule" in got and "own/p" not in w.past("first-here") and len(looks) == 2 and w.replies()
   w.go("later = 1")
   assert "written now" in w.past()
   w.go("await write('own/p119/a/x', 'x')\nme.cwd = 'own/p000'\nawait write('x', 'x')")
@@ -96,7 +111,7 @@ def beside(w):
 def rule(w):
   """A rule that somebody changes or takes away comes with the next word, or within a minute of work, and only that once. A change of the agent itself does not"""
   past = w.past("first")
-  assert past.count("Root rule") == past.count("Imported rule") == 1 and "eep" not in past and "---\nRead" in past
+  assert past.count("Root rule") == past.count("Imported rule") == 1 and "eep" not in past and "# These hold for some paths" in past
   w.go(f"me.cwd = {str(w.folder)!r}\nforget()")
   w.put("more.md", "Other rule")
   assert "Other rule" not in w.go("await bash('true')")
@@ -138,10 +153,11 @@ def rule(w):
 
 prove("kits/rules", {
   whole: ('if "first" in running: return', "pass"),
+  odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [one for _, one in transcript]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   holds: [("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
-  stays: [("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
+  stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
-  rule: [("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files")],
+  rule: [("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before if", "else {} if"), ("more <= {*files", "{parts[0]} <= {*files")],
 }, files=FILES)

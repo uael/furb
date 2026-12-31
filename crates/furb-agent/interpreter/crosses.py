@@ -1,12 +1,12 @@
 """crosses: what brings the names of an agent from one memory into the next, with no line of his run again.
 
-The host runs it in both, so it takes only what each kernel since 0.5.0 has."""
+The host runs it in both, so it takes only what each kernel and engine since 0.5.0 has."""
 import abc, ast, asyncio, base64, copyreg, enum, functools, gc, importlib, inspect, io, itertools, linecache, marshal, pickle, re, sys, types, typing, weakref
 import _furb, furb
 from kernel import literal, names, python, share, source
 
 MARK = sys._getframe().f_code.co_filename
-PLACES = "__builtins__", "names", "verbs", "transcript", "history", "seen", "running", "kits", "more_kits", "texts", "hooks", "asks", "news", "held", "calls"  # the last four cross
+PLACES = "__builtins__", "names", "verbs", "transcript", "history", "running", "kits", "texts", "hooks", "asks", "news", "held", "calls"  # the last four cross
 
 def place(at, name="__name__"): return kit if name in (kit := furb.kits.get(at, ())) else vars(importlib.import_module(at))
 
@@ -86,7 +86,7 @@ class Place:
   def __init__(self, name): self.name = name
   def __reduce__(self): return found, ("furb", self.name)
 
-def of_module(x): return (importlib.import_module, (name,)) if sys.modules.get(name := x.__name__) is x else (types.ModuleType, (name,), vars(x))
+def of_module(x): return (importlib.import_module, (n,)) if sys.modules.get(n := x.__name__) is x else (types.ModuleType, (n,), vars(x))
 
 def of_def(x):
   if at := stands(x): return found, at
@@ -99,7 +99,7 @@ def of_def(x):
 
 def of_code(x):
   file, first = x.co_filename, x.co_firstlineno
-  try: text = "" if file == "furb" or file in furb.kits else "".join(inspect.getblock(linecache.getlines(file)[first - 1:]))
+  try: text = "" if file[:5] in ("furb", "first") or file in furb.kits else "".join(inspect.getblock(linecache.getlines(file)[first - 1:]))
   except Exception: text = ""
   return coded, (marshal.dumps(x), file, first, text)
 
@@ -146,7 +146,7 @@ class Pickler(pickle.Pickler):
     self.name, self.lost, self.known, all = "", {}, {"__main__": {}}, [object]
     for one in all: all += type.__subclasses__(one)
     DICTS.update({id(within(one)): one for one in all if not stands(one)})
-    all = {id(one := Place(k)): (one, vars(furb)[k]) for k in PLACES if k in vars(furb)}
+    all = {id(one := Place(k)): (one, vars(furb)[k]) for k in {id(vars(furb)[k]): k for k in PLACES if k in vars(furb)}.values()}  # one that stands there twice would shift the numbers of all behind it
     self.dump([one for one, _ in all.values()])
     self.memo = {id(one): (n, one) for k, (n, was) in self.memo.copy().items() for one in [all.get(k, (0, was))[1]]}
 
@@ -204,6 +204,8 @@ def tells(k, v):
     return f"{k}: {type(v).__name__}  # {len(v)} long"
   except Exception: return f"{k}: {type(v).__name__}"
 
+sets_up = getattr(furb, "sets_up", lambda t: t[0] == "first")  # an older memory has none
+
 def pack():
   """All names as one graph: its head, and the part of each, all empty when one cannot cross."""
   _furb.library(" ")  # no program is at fault here
@@ -221,7 +223,7 @@ def pack():
   lines = [tells(k, own[k]) for k in told if k in read]
   if n := len(told) - len(lines): lines[:0] = [f"# {n} more names are in globals()"]
   head, *parts = ("" if p.lost else base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
-  return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or t[0] != "first"])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK  # kits read it
+  return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or not sets_up(t)])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK  # kits read it
 
 def unpack(state, rows):
   share()

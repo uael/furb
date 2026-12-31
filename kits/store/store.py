@@ -90,8 +90,8 @@ def asks(repository):
   whose, url, closed = owned(address(repository))
   if alone and not ours(whose): whose, url, closed = owned(address(repository := named(alone[1])))
   name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.lower().rstrip("/"))[-1])
-  if not re.fullmatch(r"[\w-]+", name): raise Fault(f"{repository} is not a kit. Give the name of an official one, owner/furb-name or a git URL")
-  if closed and ours(whose): raise Fault(f"{name} is a kit of an older furb, which this one does not run. Those that it runs stand in /kits")
+  if not re.fullmatch(r"[\w-]+", name): raise Fault(f"{repository} is not a kit. Give an official name, owner/furb-name or a git URL")
+  if closed and ours(whose): raise Fault(f"{name} is a kit of an older furb, which this one does not run. Those it runs stand in /kits")
   has = next((one.name for one in clones() if whose and kept(one, "furb", "owner") == whose), name)
   there(has, not ours(whose))
   at = COMING / f"{name}.{time.time_ns()}"
@@ -146,7 +146,7 @@ def clones(name=""):
 def news(name=""):
   """What is newer in each clone, to read before it runs. What is `free` a person takes unread: furb, and each official kit with it."""
   found = []
-  if name == "furb" and not number(ROOT): raise Fault(f"this furb was not installed by the installer, so update it where you got it: {ROOT}")
+  if name == "furb" and not number(ROOT): raise Fault(f"this furb did not come by the installer, so update it where you got it: {ROOT}")
   if name in ("", "furb") and (one := newest(most=0)):
     found.append({"name": "furb", "verbs": False, "free": True, "commit": one, "said": "**furb %s** is out: %s\n\nRunning work and what you've typed are kept." % (one.rpartition("/v")[2], one)})
   for at in clones(name) if name != "furb" else filter(official, clones()):

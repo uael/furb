@@ -91,5 +91,5 @@ if __name__ == "__main__":
     once: (": old.cancel()", ": pass"),
     apart: ("{why}\", by)", "{why}\", 'reply1')"),
     itself: ("not (by := calls[id].program)", "(by := calls[id].program) is None"),
-    lasts: ('FIRST = {"kept_state": lambda: kept()}', "FIRST = {}"),
+    lasts: ("async def MINE()", "async def _none()"),
     bounded: ('settings["minutes"]', "10")})

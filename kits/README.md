@@ -56,7 +56,8 @@ def watch(command: str, every: int = 0):
   start(_go, name)
   return name
 
-FIRST = {"watched_now": lambda: me.watch}
+async def MINE():
+  if me.watch: yield "me.watch"
 
 async def _go(name):
   last = None
@@ -82,7 +83,7 @@ _again()
 
 ## What the agent reads
 
-At its start an agent reads the docstring of the module, `more_kits = {'watch': 'runs a command ..'}`: one line that says when it wants the kit. `await kit("watch")` shows the signature and docstring of each def and class that has one. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
+At its start an agent reads the docstring of the module, `watch: runs a command ..`: one line that says when it wants the kit. `await kit("watch")` shows the signature and docstring of each def and class that has one. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
 
 Say what a verb returns and what its name doesn't tell, in about 100 tokens for the kit, 1,000 at most. A name that begins with `_` stays private to your kit.
 
@@ -92,8 +93,8 @@ Say what a verb returns and what its name doesn't tell, in about 100 tokens for 
 |---|---|
 | a def | becomes a verb for the agent and for every other kit |
 | `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py` |
-| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote |
-| `HERE = "watched_now"` | a pattern for the lines of `FIRST` that differ between sessions on this machine. They go last, so that the rest stays in the cache |
+| `async def FIRST(): yield "(sizes := await sizes_of())"` | sets a session up, at its start and after each compact, before the model is asked. Each text that it yields is a step of a program that the agent could write itself: it runs as one of its own, stands in its past with what it read, and one that raises stops no other. A name, or an assignment in brackets, on a line of its own shows the value as `sizes = [..]`, which a later program can use. Each is asked for once those before it ran. FIRST is for what every session on this machine has in common |
+| `HERE`, `MINE`, `NOW` | the same for what the folder brings, for what this agent alone holds, and for what is another at each start. They stand in this order behind FIRST, so that most of it stays in the cache |
 | `BEFORE` | a def without arguments, whose text the Compact kit adds to its question of what to keep |
 | a def named like one in `engine.py`, such as `write` | replaces it for programs. `return below["write"](path, text)` calls the one before it, and `raise Refused(why)` forbids the call. A def `call(kind, *words, **k)` gets everything before it begins, including `bash()` and replies. The name of another kit's verb is refused |
 

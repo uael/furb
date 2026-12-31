@@ -236,7 +236,7 @@ def furbs(w):
   (theirs / "install.sh").write_text("echo full >&2; exit 1")
   assert "full" in (got := w.go("/# @ada\nupdate('furb')")), got
   w.env["FURB_ROOT"] = "/src/furb"
-  assert "not installed by" in (got := w.go("/update('furb')")), got
+  assert "did not come by" in (got := w.go("/update('furb')")), got
 
 (theirs / "bin").mkdir()
 (theirs / "bin/curl").write_text(f"""#!/bin/sh

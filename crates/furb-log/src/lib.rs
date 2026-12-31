@@ -226,7 +226,7 @@ impl Log {
         let one = self.entry_at(row)?;
         if one.kind() == "begin" {
           let Some(past) = one.said.get(2).and_then(|names| names.get(PAST)?.get(1)).filter(|_| asked.is_empty()) else { continue };
-          let begins = self.all("kind = 'told' and by = 'first' and row between ? and ? order by row", params![one.row, span.end()])?;
+          let begins = self.all("kind = 'told' and by glob 'first*' and row between ? and ? order by row", params![one.row, span.end()])?;
           let stays: Vec<Vec<(String, String)>> = serde_json::from_value(self.whole(vec![past.clone()])?.into())?;
           return Ok(begins.iter().map(|one| (one.text(1).to_owned(), one.text(2).to_owned())).chain(stays.into_iter().flatten()).collect());
         }

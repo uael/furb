@@ -21,7 +21,7 @@ For each reply furb makes a folder, writes `ask.json` into it and starts the pro
 | `settings` | the table `kits.<name>` of now, with the defaults of `kit.toml` |
 | `images` | the folder with the file of each `[image NAME]` in a row |
 
-The program keeps its files in `$FURB_HOME/<name of the kit>`. `$FURB_OWNER` says whose furb it is, such as `@ada`.
+The program keeps its files in `$FURB_HOME/<name of the kit>`. A kit that one session alone has writes there only once its person let that folder in by the setting `outside`, unless it is a copy of a provider that he has already. `$FURB_OWNER` says whose furb it is, such as `@ada`.
 
 It prints one JSON object per line:
 
@@ -54,7 +54,7 @@ The process:
 
 ## From rows to messages
 
-To the model the whole context is one Python program: each row is Python, and you add no word. Between two `turn` rows, all `program ..` rows joined are what the model wrote, and all others are what it reads next, with a newline between them. An image goes right after the row that names it. All agents on a machine begin with the same `first` rows, up to and including the one that is only a comment, and those in one folder share all but the last: set a mark for the cache after both. furb never changes a row that it sent, and the same rows must always give the same bytes, or nothing comes from the cache.
+To the model the whole context is one Python program: each row is Python, and you add no word. Between two `turn` rows, all `program ..` rows joined are what the model wrote, and all others are what it reads next, with a newline between them. An image goes right after the row that names it. All agents on a machine begin with the same rows, up to the last one of `first-first`, and those in one folder share all up to the last one of `first-here`: set a mark for the cache after both. furb never changes a row that it sent, and the same rows must always give the same bytes, or nothing comes from the cache.
 
 ## Which models there are
 

@@ -1,6 +1,6 @@
 ---
 name: import-project
-description: Use when a person wants a whole project made ready for furb, as /import asks, or the hooks, agents or commands of Claude Code, Cursor or another tool to work in furb too.
+description: Use when a person wants a whole project made ready for furb, as /import asks, or hooks, agents or commands of another tool, as Claude Code, to work here too.
 ---
 
 Change nothing before he picked, and never a file of the other program.

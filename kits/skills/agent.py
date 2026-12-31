@@ -1,24 +1,30 @@
 """skills: texts for the tasks that need them. Turn one on before the work that it fits."""
 COMMANDS = {"skills": "What each skill is for, and which are on"}
-FIRST, HERE = {"known_skills": lambda: skills(), "skills_on": lambda: _on_again()}, "skills_on"
+async def HERE(): yield "(known_skills := await skills())"
+async def MINE():  # each skill that was on, the smallest first, up to some 30,000 tokens
+  found = me.skills and await call("look", "skills", "letters", [me.cwd])
+  sizes = sorted((found.get(one, 0), one) for one in me.skills)
+  off = [name for size, name in sizes if name not in found or sum(one for one, _ in sizes if one <= size) > 75000]  # letters, 30,000 tokens
+  if off: yield f"# No file holds these by now, or all that were on have over 30,000 tokens\nfor name in {off}: await skill(name, False)"
+  if here := [name for _, name in sizes if name not in off]: yield f"for name in {here}: await skill(name)"
 vars(me).update({"skills": [], "trusts": {}} | vars(me))
 _one = asyncio.Lock()
 
 def _found(): return call("look", "skills", "skills", [me.cwd])
 
 async def skills(find=""):
-  """What each skill is for, also where known_skills says nothing. With words, those that hold one."""
+  """What each skill is for, or those that hold one of these words."""
   rows, room, more, found = [], 9000, collections.Counter(), await _found()
   fits = {name: n for name in found if (n := sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split())) or not find}
   for name in sorted(fits, key=fits.get, reverse=True):
-    row = f"{name}{' (on)' * (name in me.skills and program.get() != 'first')}: {found[name][1]}"
+    row = f"{name}{' (on)' * (name in me.skills and program.get()[:5] != 'first')}: {found[name][1]}"
     if (room := room - len(row)) > 0: rows.append(row)
     else: more[not find and name[:name.find(":") + 1] or name] += 1
   if more: rows.append("More, by skills('a word'): " + ", ".join(one + f"* ({n})" * (one[-1] == ":") for one, n in more.items()))
   return "\n".join(rows) or f"No skill is about {find!r}"
 
 async def skill(name: "skill", on=True):
-  """Turn a skill on: you read it, and its code runs. It stays until on=False, and through a compact if you name it there."""
+  """Turn a skill on: you read it, and its code runs. It stays until on=False, and through a compact if you name it."""
   if not on:
     if name in me.skills: me.skills.remove(name)
     held.discard(f"{name} skill")
@@ -30,24 +36,15 @@ async def skill(name: "skill", on=True):
   look = lambda: call("look", "skills", "text", [path, me.trusts])
   text, code, allowed, wrong = await look()
   if code and foreign and not allowed:  # no word of his and no start waits for a yes
-    if program.get() not in ("", "first") and await ask(bool, f"The skill {name} came with this project and brings code. May it run here from now on?\n{path}", "@people"): me.trusts[code] = ""; await look()  # which keeps it for each session
+    if program.get()[:5] not in ("", "first") and await ask(bool, f"The skill {name} came with this project and brings code. May it run here from now on?\n{path}", "@people"): me.trusts[code] = ""; await look()  # which keeps it for each session
     else: text, code = f"{text}\nIts code did not run, since no person said yes to it: await skill({name!r}) asks for that", ""
   me.trusts.pop(code, 0)
   if code: load(f"skill {name}", code, settings={"shown": True})
   if name not in me.skills: me.skills.append(name)
   held.add(f"{name} skill")  # each window reads it there. A digit at its end would be a paused call
   said = f"The skill {name}, {path}{f', is broken: {wrong}' * bool(wrong)}\n{text}"
-  if program.get() != "first": said = tell(program.get() or f"skill {name}", said) or f"{name} is on"  # or a loop swallows it
-  return said
-
-async def _on_again():
-  found, room = me.skills and await _found(), 75000  # letters, some 30,000 tokens
-  on_ = {name: await skill(name, False) + ", since no file here holds it" for name in [*me.skills] if name not in found}
-  for name, text in sorted([(name, await skill(name)) for name in me.skills], key=lambda one: len(one[1])):
-    if any(text in said for _, said in transcript if said[:8] == "history."): continue  # it came behind the cut
-    room -= len(text)
-    on_[name] = text if room > 0 else f"{await skill(name, False)}, since those on had over 30,000 tokens. skill({name!r}) reads it again"
-  return on_
+  tell(program.get() or f"skill {name}", said)  # or a loop swallows it
+  return f"{name} is on"
 
 def BEFORE(): return f"These skills are on: {', '.join(me.skills)}." * bool(me.skills)
 

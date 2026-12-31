@@ -58,9 +58,9 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
     (Some(_), "told") if entry.text(1) == "past" && call(entry.cause).is_some_and(|event| event.kind() != "begin") => Did::Cut { text: cut(entry.text(2), false, &mut left, most.max(PAST)), clear: entry.said.get(3) == Some(&Value::Bool(true)) },
     // Words that came stand there already, as the event that brought them.
     (Some(_), "told") if call(entry.cause).is_some_and(|event| event.kind() == "say" && event.text(1) == entry.text(1)) => return None,
-    (Some(_), "told") => {
-      let text = entry.text(2);
-      Did::Told { name: owned(1), text: cut(text, true, &mut left, most), fault: (entry.text(3) == "raised").then(|| failed(text)) }
+    (Some(by), "told") => {
+      let name = if by == "first" && entry.text(1).trim_start_matches("program ").starts_with("first") { by.clone() } else { owned(1) };
+      Did::Told { name, text: cut(entry.text(2), true, &mut left, most), fault: (entry.text(3) == "raised").then(|| failed(entry.text(2))) }
     }
     (Some(by), kind) => {
       let words = entry.said.get(1..).unwrap_or_default();

@@ -17,19 +17,28 @@ def lists(w):
   assert "Another" not in past
 
 def stands(w):
-  """A skill that came behind a cut while a program ran stands there once when the new start comes"""
+  """A skill that came behind a cut while a program ran, or by the first words of a session, stands there once when the new start comes, and its code runs. So does one of which a new memory hears with no cut"""
+  w.put(".agents/skills/tone/SKILL.md", skill("tone", "How to speak", "Speak low" + ", and softly" * 60, CODE))
   w.do_bash = lambda *_: None
   for step in "await bash('sleep 9')", "forget()", "await skill('tone')", "=true", "stop()", "@Go on": w.go(step)
   assert w.log.count(None) == 2 and w.past().count("Speak low") == 1
+  w.step("set", "me.anew = 1")
+  w.go("say(low('ONE'))")
+  assert w.log.count(None) == 3 and w.said[-1] == "one" and w.past().count("Speak low") == 1
+  w.log.clear()
+  w.born()
+  w.say("Take $tone for it")
+  while ids := [id for id in w.open if id[:5] != "reply"]: w.end(ids[-1])
+  assert w.past().count("Speak low") == 1 and "It stands in" in w.past()
 
 def asks(w):
   """Code of a project runs after a yes, which counts in each session and for what an agent makes of that code. Changed by others it needs another yes, for which no start waits. What an agent wrote needs none"""
   own, change = ".agents/skills/own/", "await write((await read('.agents/skills/tone/tone.py')).replace('{}', '{}'))\nawait skill('tone')\nprint('now', low('aB c'))"
   w.put(own + "SKILL.md", skill("own", "Mine", "Mine", CODE.replace("tone", "own")))
   w.go(f"await write('{own}own.py', 'def own(): return 40')\nawait write((await read('{own}own.py')).replace('40', '41'))\nawait skill('own')\nprint('now', own())")
-  assert "now 41" in w.past() and not w.asked, w.asked
+  assert "now 41" in w.past() and not w.asked
   for step in change.format("lower", "upper"), "=true", "me.trusts.clear()\n" + change.format("upper", "title"): w.go(step)
-  assert "now AB C" in w.past() and "now Ab C" in w.past() and len(w.asked) == 1, w.asked
+  assert "now AB C" in w.past() and "now Ab C" in w.past() and len(w.asked) == 1
   w.put(".agents/skills/tone/tone.py", "def high(text): return text.upper()\n")
   w.put(".agents/skills/tone/SKILL.md", skill("tone", "How to speak", "Speak high", CODE))
   w.go("forget()")
@@ -40,11 +49,11 @@ def asks(w):
 def heavy(w):
   """Skills that take over 30,000 tokens together go off at the next start, the largest first, and so does one whose file is gone. The agent reads which"""
   for name, size in ("one", 60000), ("two", 30000), ("three", 100): w.put(f"home/.claude/skills/{name}/SKILL.md", skill(name, "Long", f"{name} " * (size // len(name))))
-  for name in "one", "two", "three", "red": w.go(f"_ = await skill('{name}')")
+  for name in "three", "one", "two", "red": w.go(f"_ = await skill('{name}')")
   (w.folder / "home/.claude/skills/red/SKILL.md").unlink()
   w.go("forget()")
   past = w.past("first")
-  assert w.heap.furb.me.skills == ["two", "three"] and "one is off, since" in past and "red is off, since no file" in past and "two two" in past and "one one" not in past
+  assert w.heap.furb.me.skills == ["three", "two"] and "for name in ['red', 'one']: await skill(name, False)" in w.past("program") and "two two" in past and "one one" not in past
 
 def says(w):
   """One that a person names stands there before the model is asked, and the words of an agent turn none on"""
@@ -84,7 +93,7 @@ def bound(w):
   for n in range(150): w.put(f"home/.claude/skills/far{n}/SKILL.md", skill(f"far{n}", "Far " * 60, "x"))
   for name in "ab": w.put(f"home/plug/skills/{name}/SKILL.md", skill(name, "Far", "x"))
   w.go("forget()")
-  past = w.past("first")
+  past = w.past("first-here")
   assert ", far149," in past and "plug:* (2)" in past and len(past) < 12500 and "far149: Far Far" in w.go("print(await skills('far149'))")
 
 prove("kits/skills", {
@@ -93,9 +102,9 @@ prove("kits/skills", {
   bound: [("if (room := room - len(row)) > 0", "if 1")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}")],
   lists: [('.replace("/", ":")', "")],
-  stands: ("if any(text in said", "if 0 and any(text in said"),
+  stands: ("tell(program.get() or", "print(program.get() or"),
   asks: [('("", "first")', '("",)'), ("sign(first) in load(ALLOWED)", "load(ALLOWED)"), ('for that", ""', 'for that", code'), ("me.trusts.pop(old, old)", "old"), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
-  heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass"), ("if name not in found}", "if 0}")],
+  heavy: [("> 75000]", "> 9e9]"), ("me.skills.remove(name)", "pass"), ("if name not in found or", "if 0 or"), ("sizes = sorted((", "sizes = [*reversed(sorted((")],
 }, files=FILES)

@@ -124,7 +124,7 @@ class Link:
     if kind == "refused": raise Red(f"{do} is refused: {value}")
     self.last = value
     return value
-  def text(self): return flat([[row for row in [*self.rows.values()] if row.get("name") != "first" and row["did"] != "wrote"], self.state, getattr(self, "last", "")])  # what an agent reads at its start holds nearly each word, and the code of a reply what it will say before it ran
+  def text(self): return flat([[row for row in [*self.rows.values()] if (row.get("name") or "").split("-")[0] != "first" and row["did"] != "wrote"], self.state, getattr(self, "last", "")])  # a start holds nearly each word, and the code of a reply what it will say
   def now(self): return flat(self.state)
   def brief(self): return "\n".join([*(flat([row["row"], row["did"], row.get("name", ""), row.get("text") or row.get("words") or row.get("error") or ""])[:240].replace("\n", " ") for row in [*self.rows.values()][-16:]), f"so it stands: {self.now()[:300]}", f"the last answer: {flat(getattr(self, 'last', ''))[-600:]}"])
   def once(self, text): return sum(text in flat([row.get("text"), row.get("words")]) for row in [*self.rows.values()] if row["did"] == "said" or row["did"] == "call" and row["kind"] != "say")
@@ -302,7 +302,7 @@ class World:
     """The newest rows of each log behind a window, since no page says what came between two of its rows."""
     for log in self.home.glob("sessions/*/log") if self.windows else ():
       try:
-        with contextlib.closing(sqlite3.connect(log, timeout=2)) as db: rows = db.execute("""select row, at - (select max(at) from log), substr(said, 1, 120) from log where kind not in ('set', 'clock', 'commands') and said not like '["told","first"%' order by row desc limit 24""").fetchall()
+        with contextlib.closing(sqlite3.connect(log, timeout=2)) as db: rows = db.execute("""select row, at - (select max(at) from log), substr(said, 1, 120) from log where kind not in ('set', 'clock', 'commands') and said not like '["told","first%' order by row desc limit 24""").fetchall()
       except sqlite3.Error as why: rows = [(0, 0, why)]
       yield "\n".join([f"the log of {log.parent.name}, in seconds before its last row:", *(f"{row} {at:.1f} {said}" for row, at, said in rows[::-1])])
     if self.windows and (asked := self.home / "plays/asked").exists():

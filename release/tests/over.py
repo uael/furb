@@ -12,6 +12,7 @@ $ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run
 see/1 it kept 82 AGENTS.md {2: 3} 43
 see heard: What is it?
 gone Traceback
+gone You go on in the memory of before
 $ old="env -u FURB_ROOT OLD"; furb run one 'late = twice(4)'; furb restart; $old run one 'print("back", twice(kept), late)'; $old ask one "And here?"; $old restart; furb run one 'print("forth", twice(kept), late)'
 see back 82 8
 see heard: And here?

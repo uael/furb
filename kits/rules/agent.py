@@ -1,17 +1,26 @@
-"""rules: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read. When a person says what holds for later work too, write it at once into the nearest of them, or into ~/.agents/AGENTS.md when it is about himself, so that he says it once."""
-import hashlib, posixpath
-FIRST, HERE = {"known_rules": lambda: _first()}, r"known_rules(?! = {}|\['~/\.(agents|claude|codex))"
+"""rules: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in files that you read. What a person says for later work too you write at once into the nearest of them, or into ~/.agents/AGENTS.md when it is about himself."""
+import hashlib, posixpath, shlex
+def FIRST(): return _reads(True)  # the files of rules that hold in all folders
+def HERE(): return _reads(False)  # those of this folder and the ones above
+async def _reads(his):
+  await _rules()
+  whole, heads, odd = [], [], []
+  for path, (text, _, parts) in me.read_rules.items():
+    if line(_short(path), text) in [one for _, one in transcript]: continue  # it came behind the cut
+    for file, lines in parts.values():
+      if file and (at := _short(_full(file))).startswith("~/.") == his: (whole if not lines else heads if lines > 0 else odd).append(at)
+  shows = lambda why, of, how="span()": f"# {why}\nfor text in await asyncio.gather(*map(read, {of})): print(text.show({how}))"
+  if whole: yield shows(f"The rules {'of all my work' if his else 'of this folder'}", whole)
+  if heads: yield shows("These hold for some paths alone, so I see their heads now, and read one whole before I work there", heads, "lambda rows: range(1, [row.rstrip() for row in rows].index('---', 1) + 2)")
+  if odd: yield f"# read() takes UTF-8 alone, and these hold other letters\nprint(await bash({'cat ' + shlex.join(map(_full, odd))!r}))"
+
 vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
-  """The rules that hold in me.cwd. Those of another folder come with your first write there, which waits until you read them."""
+  """The rules that hold in me.cwd. Those of another folder come with your first write there, which waits for that."""
   await _rules()
   for path, (text, *_) in me.read_rules.items(): print(f"{_short(path)}\n{text}")
-
-async def _first():  # one that came behind the cut stays
-  await _rules()
-  return {at: text for path, (text, *_) in me.read_rules.items() if line(at := _short(path), text) not in [one for _, one in transcript]}
 
 async def _rules():
   me.near = dict([*me.near.items()][-2:])  # their rules come with these after a cut
@@ -51,13 +60,13 @@ async def _after(id, at, reply):
   finally:
     if _unread(at, reply):
       me.waits[id] = at
-      tell("rules", f"{id} waits for the rules of its folder. It goes by itself once your next reply has run, unless that says stop({id!r})", "reply")
+      tell("rules", f"{id} waits for the rules of its folder. It goes once your next reply has run, unless that says stop({id!r})", "reply")
     elif id in held: resume(id)
 
 @on("done")
 async def _ended(id, value, error, *_):
   a = calls.get(id)
-  if value and getattr(a, "made", 0) is Text and a.show:
+  if value and getattr(a, "made", 0) is Text and a.show and a.program[:5] != "first":
     me.files.pop(path := _full(value[0]), None)
     me.files = dict([*me.files.items(), (path, (value[-1], a.program or id))][-50:])
     if value[2:]: start(_changed)  # somebody else wrote there too

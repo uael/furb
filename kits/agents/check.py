@@ -135,7 +135,7 @@ prove("kits/agents", {
   waits: [('kind in ("pause", "stop")', 'kind == "pause"'), ('if "" in held else', 'if "" not in held else')],
   others: [(' if on or one["id"] in me.paused', ""), ('one["id"] != own', "1")],
   copied: ('vars(me).get("of") == of and ', ""),
-  knows: ("itertools.islice(those, 3)", "those"),
+  knows: ("[*those][:3]", "those"),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
   bounds: [("me.began + _new)", "me.began)"), (' if one["name"] in me.began', "")],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by")],

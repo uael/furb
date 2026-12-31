@@ -59,25 +59,33 @@ def finds(w):
   w.go("later = 2")
   w.go("await past('Blue')")
   assert asked[0] is None and 0 < (asked[-1] or 0) <= row
+  w.step("set", "load('slow', 'async def FIRST(): yield (await bash(\"true\")) and None')")
+  w.kits["slow"], engine.KITS["slow"] = w.folder / "slow", "async def FIRST(): yield (await bash('true'))[:0]"
+  w.put("slow/kit.toml", "")
+  for later in 1, 0:  # what he does in a start waits for its end
+    w.go("say('Good')")
+    w.step("set", "me.anew = 1")
+    w.say("Green it is")
+    w.step("run", "clear()", "@ada")
+    if later: w.say("Red it is")
+    w.settle()
+    assert ["Green it is" in w.past(), "Red it is" in w.past(), w.replies()] == [0, later, later]
 
 def heavy(w):
-  """The names that cross stand in the past after a cut. A large one ends and is told once nothing named it at two cuts: no text that stays, no class and no program since the last one. Bound anew it counts from new"""
-  w.go("suite = bash('printf %30000s q')\nawait suite")
-  w.go("price = 4\nfar, near, big, data = ('x' * 30000 for _ in range(4))\nclass cut: at = lambda: [*(big[n] for n in (0, 1))] + ['" + "z" * 30000 + "']\nforget()")
-  assert "price = 4\nfar: str  # 30000 long" in w.past("first")
+  """The names that cross stand in the past after a cut. Once all together are large, the largest end and are told when nothing named them at two cuts: no text that stays, no class and no program since the last one. Used or bound anew one counts from new, and a small one stays"""
+  w.go("suite = bash('printf %1600000s q')\nawait suite")
+  w.go("price = 4\nfar, near, big, data = ('x' * 1600000 for _ in range(4))\nsmall = 'y' * 3000\nclass cut: at = lambda: [*(big[n] for n in (0, 1))] + ['" + "z" * 30000 + "']\nforget()")
+  assert "price = 4\nfar: str  # 1600000 long" in w.past("first")
   for n in range(2): w.go("print(data[0])\nforget((), 'The rest stands in near')")
-  assert "are ended: ['far']" in w.past("past") and "False x" in w.go("print('far' in globals(), cut.at()[0])")
+  assert "Nothing named 1 names at two cuts, so they are ended: far" in w.past("past") and "False x x" in w.go("print('far' in globals(), near[0], cut.at()[0])")
   assert "q stands" in w.go("print(suite.result()[-1:], 'stands')")
-  w.go("far = 'z' * 30000")
-  for n in range(21): w.go(f"print({n})")
-  w.go("forget()")
-  assert "z" in w.go("print(far[0])")
-  w.do_bash = lambda *_: None
-  for _ in range(2):
-    for one in "print(data[0])", "await bash('long')", "/forget((), 'So far')", "@Go on": w.go(one)
-    w.end(w.last("bash"), ["$ long", "", 0])
-    w.go("later = 1")
-  assert "x" in w.go("print(data[0])")
+  w.go("far = 'z' * 1600000")
+  w.go("@Go on with data")
+  for at in "ab":
+    for n in range(21): w.go(f"print({at!r}, {n})")
+    w.go("forget()")
+    assert "z" in w.go("await bash('true')\nprint(far[0])")
+  assert "xy" in w.go("print(data[0] + small[0])")
 
 def keeps(w):
   """What it names stays word for word or is named where it finds no room, what a person wants kept is in the question, and a kit that fails there is told"""
@@ -159,8 +167,7 @@ def newest(w):
   w.go("/compact()")
   chosen(w, text="The key is sk-" "ant-1234567890abcdef")
   assert "[a key]" in w.past("past") and "1234567890abcdef" not in w.past()
-  rows = [who for who, text in w.heap.furb.history if "fresh" in text]
-  assert "fresh work" in w.past() and rows and not any(who.startswith("program") for who in rows) and "is cut now" not in w.past()
+  assert "fresh work" in w.past() and any(who[:13] == "program reply" and text[:14] == "print('fresh'," for who, text in w.heap.furb.transcript) and "is cut now" not in w.past()
 
 def small(w):
   """A model that reads less than the limit is asked at 0.6 of that, a past begins with half of what it may have, less work where rules and skills fill it, and the longest name in the limits counts. One that begins over it is cut once it grew by a sixth"""
@@ -178,13 +185,18 @@ def small(w):
   assert "newest 17 tokens" in w.past("ask")
 
 def stays(w):
-  """While a program holds the new start back, the rules and the skills that come with it stay as they stand, and one that the cut does not name is off and gone"""
+  """While a program holds the new start back, the rules and the skills that come with it stay as they stand. One that the cut does not name is off and gone, and older words of one go with the next cut"""
   w.do_bash = lambda *_: None
-  for one in "await write('deep/b.txt', 'x')", "later = 1", "await bash('sleep 9000')": w.go(one)
-  w.go("print(await skill('tone'))")
-  used(w, 260000, work="_ = await skill('red')")
-  chosen(w, text="on: red")
-  assert w.replies() and "Speak low" not in w.past() and w.past().count("Red is warm") == 1800 and w.past().count("Root rule") == w.past().count("Deep rule") == 200 and w.log.count(None) == 1
+  for one in "await write('deep/b.txt', 'x')", "later = 1", "print(await skill('tone'))\n_ = await skill('red')": w.go(one)
+  there = lambda: [*map(w.past().count, ("Speak low", "Red is", "Root", "Deep")), w.log.count(None)]
+  for n, red in (1, 1800), (2, 1800), (3, 0):
+    for one in "await bash('sleep 9000')", "/compact()": w.go(one)
+    chosen(w, text="on: red")
+    w.go("@Go on")
+    assert w.replies() and there() == [0, red, 200, 200, n]
+    for one in "stop()", "later = 1": w.go(one)
+    assert there() == [0, red, 200, 200, n + 1]
+    w.put(".agents/skills/red/SKILL.md", skill("red", "Blue"))
 
 def walks(w):
   """However compacts, /clear and work follow each other, a start is under its bound, holds no long text twice, and loses no word of a person and no debt"""
@@ -206,7 +218,7 @@ def walks(w):
     now, starts = starts, w.log.count(None)
     if starts > now and did in ("compact", "clear", "forget"):  # what it read between a cut and the start behind it can stand there twice
       seen, rows = seen + 1, w.rows()
-      long = [text for who, text in rows if len(text) > 1000 and who[-5:] != "first"]
+      long = [text for who, text in rows if len(text) > 1000 and not who.split()[-1].startswith("first")]
       past = w.past()
       holds = {"bound": sum(map(len, past)) / 2.5 < 99000, "twice": len(long) == len({*long}), "skill": past.count("Red is warm") == 1800, "rule": past.count("Root rule") == 200, "word": word in past, "same": [tuple(t) for t in w.heap.furb.kits["compact"]["_rows"]()] == [*map(tuple, rows)], "owed": "judge.ask7" in w.state["asks"] and "Tell me the color" in past}
       assert all(holds.values()), (n, word, holds)
@@ -216,17 +228,17 @@ prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
   once: ("int(id[5:]) < me.anew", "me.anew"),
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
-  finds: [(" - around", ""), (', "", "", True)', ")")],
-  heavy: [("me.unused & {*was}", "{*me.unused}"), (" and not isinstance(names[k], Call)", ""), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}"), (", me.unused.remove(k)", ""), (' and rows["me.sent"][0] == "me.sent = 0"', "")],
+  finds: [(" - around", ""), (' or rows["me.anew"][0] == "me.anew = 1"', ""), ("if n > at or sets_up(t) or t[0].split()[-1] in asks]", "]"), ("n > at or", ""), ("news.intersection_update(", "list("), ("or sets_up(t) or t[0]", "or t[0]"), (', "", "", True)', ")")],
+  heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ("== (name,)", "== name"), ('who[0] != "@" and _name', "_name"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
-  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ('"^program "', '"^program"'), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
+  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n"), ("return start(_due)", "return")],
-  newest: [('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
+  newest: [(" if _ROW.match(old[1]) else python(t[1])", ""), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
   small: [("(one)), key=len, ", "(one)), key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9"), ("start * 0.6 - sum", "start * 0.6 - 0 * sum")],
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
-  stays: [("if on_ and one not in on_]", "if 0]"), ('t[0] = "first" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"')],
+  stays: [('t[0] if sets_up(t) else "first"', '"first"'), ("first-mine", "first"), ("if on_ and one not in on_]", "if 0]"), (' and t[0] != "gone"', ""), ('t[0] = "first-mine" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"')],
   walks: ("if on_ and one", "if one"),
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})

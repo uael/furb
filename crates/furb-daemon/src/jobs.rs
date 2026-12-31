@@ -221,7 +221,7 @@ impl Job {
       } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
         let log = self.log()?;
         let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
-        let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")}).to_string();
+        let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?.split("\n# My setup").next(), "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")}).to_string();
         let (wall, env) = self.site.behind(&self.info, &by, &settings.to_string(), self.site.lets(&self.info, false), "", false);
         let program = ["python3", "-BS", &program.display().to_string()].map(str::to_owned);
         let spec = Spec { program: [&wall[..], &program].concat(), cwd: folder.to_owned(), env, memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };

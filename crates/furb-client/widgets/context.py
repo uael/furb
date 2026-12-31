@@ -30,22 +30,23 @@ def text_at(n, size_, head_=""):
   return texts[key_] if isinstance(texts[key_], str) else None
 
 FILE = re.compile(r"(?!\$ |https?:)([^\s,]*[./][^\s,]*), (\d+ of )?\d+ lines")
-ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as Python: what stands before its words, with the name that it gives them, the quotes, and they
+ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = |forget\(\[.*?\], )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as Python: what stands before its words, with the name that it gives them, the quotes, and they
 def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of its Python
 def told_as(name, head):
   """The kind of a part, its name for a person, what it did and its language: None for Python to its end."""
   first, at = name.split(" ")[0], lambda each: f"  {clock(view.talk.acts[each].at)}" if each in view.talk.acts else ""
-  if name == "first" and (of_ := re.match(r'"""([\w-]+):', head)) or first == "kit": return "Tools", f"Tools of the kit {of_[1] if name == 'first' else name[4:]}", "", None
-  if name == "first":  # what a kit bound at the start: a name, or one thing in it
-    what, key_ = re.match(r"([\w., ]*)(?:\[['\"](.*?)['\"]\])?", head).groups()
-    if "/" in (path := key_ or what or head.partition("\n")[0]): return "Memory files", homed(path), "", "md"
-    if key_ and "skill" in what: return "Skills", f"The skill {key_}", "", "md"
-    return "Skills" if "skill" in what else "System prompt", "Its variables" if what[:3] == "me." else (what.strip() or head[2:]).replace("_", " ").capitalize(), "", None
+  if of_ := re.match(r'"""([\w-]+):', head) or re.fullmatch("kit (.+)", name): return "Tools", f"Tools of the kit {of_[1]}", "", None
+  if name[:13] == "program first": return "System prompt", re.match(r"[^\n:]*", head[2:])[0].replace("My ", "Its ") if head[:2] == "# " else "Program", "", None  # by what it says of itself
+  if re.fullmatch("first(-(text|first|here|mine|now))?", name):
+    what, said = re.match(r"[\w., ]*", head)[0].strip(), says_in(head)
+    if of_ := FILE.match(said): return "Memory files" if of_[1].endswith(".md") else "Files", homed(of_[1]), "", of_[1].rpartition(".")[2]
+    if what == "history.append": return ("Skills", said.partition(",")[0], "", "md") if said[:10] == "The skill " else ("Results", said.partition("\n")[0], "", "")
+    return "Skills" if "skill" in what else "System prompt", "Its variables" if what[:3] == "me." else (what or head[2:]).replace("_", " ").capitalize(), "", None
   if first in ("skill", "skills"): return "Skills", f"The skill {name[6:]}", "", "md"
   if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Messages", f"{by_[1]} ran", "", None
-  if first == "program" or name[:8] == "you ran ": return "Messages", "Program", at(name[8:]), None
+  if of_ := {"turn": "Whose turn it is", "names": "Its variables", "past": "Summary of the earlier past"}.get(name.removeprefix("program ")): return "Messages", of_, "", "md" if of_[0] == "S" else None
+  if first == "program": return "Messages", "Program", at(name[8:]), None
   if re.match(r"[^/]*@", first) or re.sub(r"\.ask\d+$", "", first) in [s["name"] for s in stands.values()]: return "Messages", first, "", "md"  # somebody, one of another project as core@~/shop, or his question
-  if name in ("turn", "past", "names"): return "Messages", {"turn": "Whose turn it is", "past": "Summary of the earlier past", "names": "Its variables"}[name], "", "md" if name == "past" else None
   if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", output_of(first, says_in(head).partition("\n")[0]), at(first), "")
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "System prompt", name, "", None
@@ -86,7 +87,7 @@ def parts_read():
   how_ = (text_at(0, got[0]["size"], got[0].get("head", "")) or "").partition("\n")[0] if got else ""  # the instructions and the engine
   of = *now_, len(view.talk.log), len(how_)
   if known.got is got and known.of == of: return known.parts
-  made_, met, empty_ = [], collections.Counter(), []
+  made_, met = [], collections.Counter()
   for n, each in enumerate(got):
     name, head, size_ = each["name"], each.get("head", ""), each["size"]
     at_ = n, size_, head  # behind a cut another text can have the place and the size of an older one
@@ -95,15 +96,13 @@ def parts_read():
       if own_: made_.append(part_of("System prompt", "How to work in furb", "", None, '"""%s"""' % ast.literal_eval(own_) if own_[:1] in "'\"" else own_))
       made_ += part_of("Tools", "Built-in tools", "", None, text_at(*at_).partition("\n")[2] if own_ else None, size_ - len(own_), [at_]),
       continue
-    if name == "first" and (kept_ := re.match(r"history\.append\(\[(['\"])(.*?)\1, ", head)): name = kept_[2]  # it stayed through a cut
-    if re.fullmatch(r"\w+ = \{\}", head): empty_ = [at_]; continue  # it stands with the first thing that comes into it
     kind, title, how, lang = told_as(name, head)
     last = made_[-1] if made_ and made_[-1].name == name else None
-    if last and (kind == "Results" == last.kind or kind == "Files" == last.kind and last.title == title and not (FILE.match(says_in(head)) or {2: 0})[2]): last.nums.append(at_); last.size += size_; continue
+    if last and (name[:13] == "program first" and head[:2] != "# " or kind == "Results" == last.kind or kind == "Files" == last.kind and last.title == title and not (FILE.match(says_in(head)) or {2: 0})[2]): last.nums.append(at_); last.size += size_; continue
     if kind == "Files" and name in view.talk.acts:
       acts_ = [b.kind for b in view.talk.acts[name].acts if b.kind in ("read", "write") and b.what.endswith(title)]
       how = ("  changed" if "write" in acts_[met[name, title]:met[name, title] + 1] else "  read") + how; met[name, title] += 1
-    made_.append(part_of(kind, title, how, lang, None, size_, [*empty_, at_], name)); empty_ = []
+    made_.append(part_of(kind, title, how, lang, None, size_, [at_], name))
   used, whole_ = 0 if cut_ else s.get("used", 0), sum(p.size for p in made_)
   if used and whole_: known.rate = used / whole_
   for x in view.talk.log if not past_ else ():

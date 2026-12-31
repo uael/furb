@@ -491,7 +491,7 @@ fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, 
   let next = stops.map(|name| name.strip_prefix('@').map_or(("stop", name), |kit| ("load", kit))).map(|(ends, name)| Came::set(format!("program.set('furb'); {ends}({}); program.set('')", json!(name)))).or_else(|| (came.kind() == "done").then(|| Came::fails(came.text(1), why.as_str())));
   if runs.is_some() {
     let own = off.filter(|name| !stand.loaded.contains_key(*name)).map(|name| json!(name)); // no kit: what begins by that name later runs
-    let later = own.map(|name| Came::set(format!("kits.pop({name}, 0); linecache.cache.pop({name}, 0)")));
+    let later = own.map(|name| Came::set(format!("kits.pop({name}, 0); __import__('linecache').cache.pop({name}, 0)")));
     ahead(queue, [came].into_iter().chain(later).collect());
   } else {
     gives.refused.extend(came.key.map(|key| (key, why.clone())));

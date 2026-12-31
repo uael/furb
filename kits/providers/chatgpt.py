@@ -88,7 +88,7 @@ def begin(t, held=None):
   said = [name for _, read in t.turns for name, _ in read if name[:1] == "@"]
   if t.held.get("client") and said and said[-1] != HIM: raise Fault("refused", "%s said the last word, and OpenAI lets this plan answer %s alone. He can say it himself" % (said[-1], HIM))
   parts = lambda rows: [{"type": "input_text", "text": one} if isinstance(one, str) else {"type": "input_image", "image_url": "data:image/%s;base64,%s" % one} for one in t.pieces(rows)]
-  said = [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": t.system}]}]
+  said, heard = [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": t.system}]}], []
   for n, (words, read) in enumerate(t.turns):
     data, spoken = parted(read) if words else ([], read)
     if words:
@@ -96,9 +96,9 @@ def begin(t, held=None):
       said.append({"type": "custom_tool_call", "call_id": "call_%d" % n, "name": TOOL["name"], "input": words})
       said.append({"type": "custom_tool_call_output", "call_id": "call_%d" % n, "output": parts(data)})
     if spoken: said.append({"type": "message", "role": "user", "content": parts(spoken)})
+    heard.append(said[-1].get("output") or said[-1]["content"])
   if held and "marks" not in t.without:  # by a key its cache finds only what ends at a mark or with a last message
-    spoken = [one["content"] for one in said if "role" in one]
-    for turn, at in [(0, 0), *[(1, n - 1) for n in t.heads.values()]]: spoken[turn][at]["prompt_cache_breakpoint"] = {"mode": "explicit"}
+    for one in said[0]["content"], *map(heard.__getitem__, t.heads.values()): one[-1]["prompt_cache_breakpoint"] = {"mode": "explicit"}
   body = {"model": t.name, "input": said, "tools": [TOOL], "tool_choice": "auto", "parallel_tool_calls": False, "store": False, "stream": True, "include": ["reasoning.encrypted_content"], "prompt_cache_key": session,
     "reasoning": dict({} if "summary" in t.without else {"summary": "auto"}, **{"effort": t.effort} if t.effort else {}), "text": {"format": {"type": "text"}, "verbosity": "low"}}
   more = {"session-id": session, "x-client-request-id": session, **({"session_id": session} if "client" in t.held else {"openai-beta": "responses=experimental"}), "Accept": "text/event-stream"}

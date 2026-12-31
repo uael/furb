@@ -110,7 +110,7 @@ Ask three things at each hook:
 | Off | hooks, verbs, jobs and the calls that they await go. `me` stays | nothing to do |
 | On again | `agent.py` runs again, over the state that is there | the last line tells what is still kept |
 | A copy of the session | state comes along, and jobs begin there too. What only one of both may do asks for `getattr(me, "of", "")`, which in a copy names its source: no event says it | what is kept runs again after the next write of each |
-| A compaction | the agent goes on in a new memory: turns go, and with them all that you told. A value on `me` crosses, a job ends, and `"begin"` comes | `FIRST` binds what is kept |
+| A compaction | the agent goes on in a new memory: turns go, and with them all that you told. A value on `me` crosses, a job ends, and `"begin"` comes | `MINE` shows what is kept |
 | A stop | the program and its calls end by `CancelledError` | `_again` catches `Refused` alone |
 | A step back of the talk | what came after the moment goes from `me` too, and `"went"` comes | `_wrote` begins anew at the next event |
 

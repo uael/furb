@@ -1,6 +1,6 @@
 ---
 name: programs
-description: Use when the same step repeats for many files, items or rounds, or when several agents can share the work. One feature, one repair or a wait needs none of it, however large.
+description: Use when a step repeats for many files, items or rounds, or several agents can share the work. One feature, repair or wait needs none of it.
 ---
 
 # Turn a task into a program

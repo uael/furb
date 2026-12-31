@@ -42,7 +42,7 @@ class Kit(engine.World):
     if program:  # as furb does
       if not any(program[0].startswith(f"{one}/") for one in self.kits.values()) or open(program[0], "rb").read(2) != b"#!": return None, f"{program[0]} is no program of a kit that begins with `#!`, so no command goes to it"
       os.chmod(program[0], 0o755)
-    one = subprocess.Popen([*(program or ("bash", "-o", "pipefail", "-c")), command], cwd=self.at(cwd), stdin=-1, stdout=-1, stderr=-2, text=True, start_new_session=True, env=self.env)
+    one = subprocess.Popen([*(program or ("bash", "-o", "pipefail", "-c")), command], cwd=self.at(cwd), stdin=-1, stdout=-1, stderr=-2, errors="replace", start_new_session=True, env=self.env)
     try: text, _ = one.communicate(stdin, timeout=self.most)
     except subprocess.TimeoutExpired:
       try: return os.killpg(one.pid, signal.SIGKILL)
@@ -91,10 +91,8 @@ class Kit(engine.World):
 
 def reads_wrong(w):
   """What an agent reads at its start of these kits in a form that is not that of a start."""
-  for name, kit in w.heap.furb.kits.items():
-    if "\n" in w.heap.furb.more_kits.get(name, ""): return f"{name}: its docstring is its entry in more_kits, so it has one line"
-    for k in kit.get("FIRST", {}):
-      if isinstance(v := vars(w.heap.furb).get(k), str) and re.match(r"([^,:\n]*: )?[\w./@-]+(, [\w./@-]+){2,}", v): return f"{name}: {k} is a text with names between commas. A list or a dict holds them: {v[:80]}"
+  for who, said in w.heap.furb.transcript:
+    if who[:5] == "first" and (own := re.match(r"(\w+) = ", said)) and isinstance(v := vars(w.heap.furb).get(own[1]), str) and re.match(r"([^,:\n]*: )?[\w./@-]+(, [\w./@-]+){2,}", v): return f"{own[1]} is a text with names between commas. A list or a dict holds them: {v[:80]}"
 
 def prove(kits, laws, **words):
   """Each law holds on the kit as it stands, and breaks with its planted fault: (old, new) in a file of that kit, or with each of a list. Neither the engine nor another kit of furb keeps a thing under the same name of `me`."""

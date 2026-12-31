@@ -47,8 +47,10 @@ def literal(v):  # the check of a provider calls it with no furb, so it reads no
   text = str(v)
   if repr(text)[1:-1] == text: return repr(text)
   q = "'''" if '"""' in text or text[-1:] == '"' else '"""'
-  if "\\" in text and not re.search(rf"[\0\r\ud800-\udfff]|{q}|[\\{q[0]}]\Z", text): return f"r{q}{text}{q}"
-  return q + re.sub(rf"{q}|{q[0]}\Z|[\\\0\r\ud800-\udfff]", lambda m: "".join("\\" + c if c == q[0] else repr(c)[1:-1] for c in m[0]), text) + q
+  if "\\" in text and not re.search(rf"[\0\r\ud800-\udfff]|{q}|[\\{q}]\Z", text): return f"r{q}{text}{q}"
+  return q + re.sub(rf"{q}|[{q}]\Z|[\\\0\r\ud800-\udfff]", lambda m: "".join("\\" + c if c in q else repr(c)[1:-1] for c in m[0]), text) + q
+
+class Code(str): "What is Python already, so that it stands in the past as it is."
 
 def bound(k, v):
   """The lines that name a value, for files one for each key."""
@@ -63,23 +65,34 @@ def python(text, ran=True):
   except Exception: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
   return text
 
+SETS_UP = "FIRST", "HERE", "MINE", "NOW"  # where the next programs of a setup come from
+
 def face(name, words=True):
-  """The verbs of a kit as a model reads them."""
+  """The verbs of a kit as a model reads them, or with no words only what it can call. Of one that is not shown it reads what it is for."""
   node = shown(ast.parse(source(name)))
-  node.body = [one for one in node.body if words or hasattr(one, "name")]
-  return ast.unparse(node)
+  can = [one for one in node.body if getattr(one, "name", "FIRST") not in SETS_UP]
+  if can and not furb.kits[name]["settings"]["shown"]: can = node.body = node.body[:1]
+  if not words or len(node.body) < 2: node.body = can  # its words alone give nobody a thing to do
+  return Code(ast.unparse(node))
 
 def shown(node):
   """A kit, a class or a def with its words, and all in it that has some."""
   words = node.body[:ast.get_docstring(node) is not None]
-  node.body = words or [ast.Expr(ast.Constant(...))] if "args" in node._fields else words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and one.name[0] != "_" and ast.get_docstring(one)]
+  if "args" in node._fields: node.body = words or [ast.Expr(ast.Constant(...))]
+  else: node.body = words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and (one.name in SETS_UP or one.name[0] != "_" and ast.get_docstring(one))]
   return node
+
+async def steps_of(first):
+  """The steps of a FIRST for furb 0.5, names with what gives each."""
+  for k, f in first.items():
+    if v := await came(f()): yield "\n".join(bound(k, v))
 
 def share():
   """Where Python looks for a name that nobody binds."""
   verbs.clear()
   verbs.update(vars(builtins) | vars(furb) | {"call": own, "exec": runs, "shows ": shows})  # with a space no program can bind it
   for kit in furb.kits.values():
+    if type(first := kit.get("FIRST")) is dict: kit["FIRST"], _ = lambda first=first: steps_of(first), kit.pop("HERE", 0)
     kit["below"] = {**verbs}
     verbs.update(kit)
   furb.call = verbs["call"]
@@ -115,19 +128,42 @@ def fault(x): return "".join(t for t in traceback.format_exception(x) if not re.
 
 async def came(value): return await value if inspect.iscoroutine(value) else value
 
-async def shows(value): isinstance(value := await came(value), furb.Call | None) or furb.tell(furb.program.get(), value)
+async def shows(value, name):
+  """A value that stood alone, under its name if it has one."""
+  if isinstance(value := await came(value), furb.Call | None): return
+  if (own := re.fullmatch(r"\(?([\w., ]+)\)?", name)) and not isinstance(value, Code | furb.Text):
+    try: ast.parse(said := "\n".join(bound(own[1], value))); value = Code(said)
+    except SyntaxError: pass  # a value that Python does not write, or no name
+  furb.tell(furb.program.get(), value)
 
 def statements(text, id):
   """Its statements, each bare value at the top shown."""
   for node in ast.parse(text, id).body:
     names["__builtins__"] = verbs  # an agent that clears its names took it too
-    if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("shows "), [node.value]))
+    if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("shows "), [node.value, ast.Constant(ast.unparse(getattr(node.value, "target", node.value)))]))
     yield ast.fix_missing_locations(node)
 
 def turn(self):
   """One order for a set of what can be awaited."""
   if not hasattr(self, "turn"): self.turn = next(turns)
   return self.turn
+
+seen = set()  # each program and each text that came
+def stuck():
+  """Whether the agent rests now, since four replies brought nothing new or no model answers. Then who gave the task hears it, and the people are asked."""
+  me, (who, last), code = furb.me, furb.history[-1], source(furb.me.reply)
+  for a in [*furb.calls.values()]: a.program == "reply" and a.cancel()  # the question of before
+  new = {re.sub(r"  File .*\n(    .*\n)*|\d", "", one) for name, one in furb.transcript[me.sent:] if name != "turn" and name[:8] != "program "}  # a number that grows is nothing new, and no other text with the same fault
+  fails = {"cut": 0.2, "sto": 0, "too": 2, "ref": 2}.get(last[:3], 4 * (who == me.reply and not code))  # most refusals pass at the next
+  me.idle = me.idle * (new <= seen) + (fails or (code in seen or last[:3] == "Tra") + 0.25)  # a new try counts a quarter, a known one whole
+  seen.update(new, [code])
+  if me.idle < 4: return False
+  me.idle, why = 0, f"No model answers: {last}" if fails else "My replies bring nothing new"
+  furb.program.set("reply")  # which is who asks
+  for id in [*furb.asks]: id[0] == "@" or id in furb.calls or furb.answer(furb.Refused(why), id)  # who asked can go another way
+  furb.ask(str, f'{why}. How do I go on with "{me.about}"? Another /model may help', "@people")
+  furb.program.set("")
+  return True
 
 class Future(asyncio.futures._PyFuture): __hash__ = turn
 class Task(asyncio.Task): __hash__ = turn
@@ -137,7 +173,7 @@ asyncio.tasks._GatheringFuture.__hash__ = turn
 def paused(name):
   """A pause of the agent holds each reply that nobody stopped."""
   one = furb.running.get(name)  # a start goes on, since what would resume it waits for its end
-  return name in furb.held - {"first"} or "" in furb.held and str(name)[:5] == "reply" and not (one and one.cancelling())
+  return name in furb.held and str(name)[:5] != "first" or "" in furb.held and str(name)[:5] == "reply" and not (one and one.cancelling())
 
 class Loop(asyncio.BaseEventLoop):
   row, waits, create_future = 0, (), Future  # now comes with the first event
@@ -171,6 +207,7 @@ def sleeps(kits=False):
 
 def step(data):
   loop.now, loop.row, event = json.loads(data)
+  if event[0] == "say": furb.me.idle, furb.me.about = 0, " ".join(event[2][:99].split())  # until a kit names the work
   exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
   text = f'{{"calls": [{", ".join(out)}], ' + json.dumps({"clock": sleeps(True), "sleeps": sleeps(), "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})[1:]
@@ -182,6 +219,8 @@ def begin(engine, kits, *_):
   source("kernel", sys._getframe(1).f_locals.get("text", ""))  # boot() of interpreter.c holds it, so read() finds each def of it
   furb = sys.modules["furb"] = types.ModuleType("furb")
   define("furb", engine, vars(furb))
+  furb.me.idle, furb.me.about = 0, "it"
+  vars(furb)["__builtins__"] = verbs  # a program of the setup runs there, and finds what a kit offers
   own = furb.call
   share()
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises

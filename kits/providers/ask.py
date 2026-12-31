@@ -101,14 +101,14 @@ def instead(ask, asked):
 
 
 def turns(history):
-  """The past as [what the model wrote, what it read then] for each row `turn`. What a cut left of its programs stands behind its start."""
-  made, words, read = [], {}, []
+  """The past as [what the model wrote, what it read then]: a pair for each row `turn`, and before the first one for each program, of its setup or left by a cut."""
+  made, words, read, asked = [("", [("first", "#start")])] * history[0][0].startswith("program "), {}, [], False  # a maker wants somebody else to speak first
   for name, code in history:
     wrote = name.startswith("program ")
     if not wrote: read.append((name, code))
-    if name == "turn" or wrote and read and not made:
+    if name == "turn" or wrote and read and name not in words and (not asked or any(one[:13] == "program first" for one in (name, *words))):
       made.append(("".join(words.values()) or "pass\n" * bool(made), read))
-      words, read = {}, []
+      words, read, asked = {}, [], asked or name == "turn"
     if wrote: words[name] = words.get(name, "") + (code if code.endswith("\n") else code + "\n")  # two can be written side by side
   return made
 
@@ -126,15 +126,16 @@ class Try:
   """One ask of one account, with all that its maker needs."""
   def __init__(self, ask, way):
     vars(self).update(vars(way), way=way, **ask)
-    self.turns, self.places, sofar = turns(ask["history"]), [], digest(4, way.service, way.name, ask["system"])  # 4 is the form of a past: with another one no thought holds
-    alike = [*itertools.takewhile(lambda row: row[0] == "first", self.turns[0][1])]
-    self.leads = len(alike)
-    self.heads = {stands("said", digest(self.account.name, sofar, self.turns[0][0], alike[:n])): n for n, (_, code) in enumerate(alike) if n and (code[:1] == "#" or n == self.leads - 1)}  # what agents of this machine begin with, and those of a folder. The last row is its own
+    self.turns, self.places, sofar = turns(ask["history"]), [], digest(5, way.service, way.name, ask["system"])  # 5 is the form of a past: with another one no thought holds
     for pair in self.turns:
       sofar = digest(sofar, pair)
       self.places.append(stands("said", sofar))  # where stands what followed on this very past: who has it in the cache, and the thought
-    self.marked = sorted(self.heads, key=touched)[:1 if self.turns[1:] else 2]  # four marks at most, so a later reply renews the older one
-    self.shared = self.places[-2:-1] or self.marked  # what others begin with too: forks all but the last turn
+    setup = [read[0][0] for _, read in itertools.takewhile(lambda pair: all(name.startswith("first") for name, _ in pair[1]), self.turns)]
+    ends = {name: n for n, name in enumerate(setup)}
+    self.heads = {stands("said", digest(self.account.name, self.places[ends[name]])): ends[name] for name in ("first-first", "first-here") if name in ends}  # what agents of this machine begin with, and those of a folder
+    self.ended = [n for n, (_, read) in enumerate(self.turns[:-1]) if read[-1][0] == "turn"][-1:]  # where the ask before this one ended
+    self.marked = sorted(self.heads, key=touched)[:1 if self.ended else 2]  # four marks at most, so a later reply renews the older one
+    self.shared = [self.places[n] for n in self.ended] or self.marked  # what others begin with too: forks all but the last turn
     warm = self.warm()
     self.model = warm.get("model") if warm.get("account") == self.account.name else None  # whole, as a newer model reads none of the cache
     self.used, self.thought, self.kept, self.since, self.first, self.shown, self.stop = {}, [], 0, time.time(), None, set(), lambda: None
@@ -183,20 +184,19 @@ class Try:
 
   def marks(self):
     """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and what others begin with. A mark finds what was marked up to 20 pieces before it, and lets that live on, so many images in one turn lose no past."""
-    end = len(self.turns) - 1
-    return [(end, -1), *[(end - 1, -1)] * bool(end), *[(0, self.heads[one] - 1) for one in self.marked]]
+    return [(n, -1) for n in (len(self.turns) - 1, *self.ended, *[self.heads[one] for one in self.marked])]
 
   def beside(self, n, *more):
     return digest([name for name in named_in(self.turns[:n]) if name in self.pictures], *more)
 
   def pieces(self, rows):
-    """What the model reads, as Python and (kind, base64) of each image, right behind the row that names it first: a maker asks once for each row. Each row `first` in front is a piece, where a mark can stand."""
-    text, first = "", self.leads * (rows is self.turns[0][1])
+    """What the model reads, as Python and (kind, base64) of each image, right behind the row that names it first: a maker asks once for each row."""
+    text = ""
     for at, (_, code) in enumerate(rows):
       names = dict.fromkeys(IMAGE.findall(code))
       shows = [one for one in names if one in self.pictures and one not in self.shown]
       text += "\n" * bool(at) + code + "".join("\n# You do not see %s: %s" % (one, self.left[one]) for one in names if one in self.left)
-      if shows or at < first or at + 1 == len(rows):
+      if shows or at + 1 == len(rows):
         yield text
         text = ""
       for one in shows:

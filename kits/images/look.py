@@ -11,7 +11,7 @@ FILM, FRAMES, WIDE = re.compile(r"\.(gif|mp4|m4v|mov|webm|mkv|avi)$", re.I), 64,
 def ran(*words, seconds=9):
   """What a program wrote, or nothing when it is not here or fails."""
   if not shutil.which(words[0]): return b""
-  got = subprocess.run([str(word) for word in words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=seconds)
+  got = subprocess.run([*map(str, words)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=seconds)
   return b"" if got.returncode else got.stdout
 
 def whole(path, cwd="."): return os.path.abspath(os.path.join(os.path.expanduser(cwd), os.path.expanduser(os.path.expandvars(path))))
@@ -63,7 +63,7 @@ def light(path, crop=()):
 def see(path, cwd=".", crop=""):
   """[a name, the size and the line by which a model sees it]. The name is no path, or others take these words for the text of the file."""
   at, end = whole(path, cwd), time.time() + 8
-  if crop and not re.match(r"\d+x\d+\+\d+\+\d+$", crop): raise ValueError("crop is WIDTHxHEIGHT+RIGHT+DOWN, as 800x600+0+200, and not " + crop)
+  if crop and not re.match(r"\d+x\d+\+\d+\+\d+$", crop): raise ValueError("crop is WIDTHxHEIGHT+RIGHT+DOWN, as 800x600+0+200, not " + crop)
   while at.startswith(KEPT) and not os.path.exists(at) and time.time() < end: time.sleep(0.05)  # clip() still writes it
   data, kind = light(at, [int(n) for n in re.findall(r"\d+", crop)])
   name = "%s.%s" % (hashlib.sha256(data).hexdigest(), kind)

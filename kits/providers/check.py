@@ -19,9 +19,14 @@ from common import load, proved, save, serves
 
 def row(name, text):
   """A row of the past as the engine sends it, by the very def of the kernel."""
-  if name.startswith("program ") or text == "# Here": return [name, text]
+  if name.startswith("program "): return [name, text]
   with open(KIT + "/../../crates/furb-agent/interpreter/kernel.py") as file: exec(re.search(r"(?ms)^def literal\(.*?(?=^\S)", file.read())[0], {"re": re}, made := {})
-  return [name, ("%s = %s" if name == "first" else "history.append([%r, %s])") % (name, made["literal"](text))]
+  return [name, "found = " + made["literal"](text) if name.startswith("first") else "history.append([%r, %s])" % (name, made["literal"](text))]
+
+
+def begins(machine="A", folder="B", own="me.name"):
+  """The rows of a setup, of the machine, its folder and its own, each program with what it gave."""
+  return [["program first-first", "# My setup\n"], ["first-first", machine], ["program first-here", "# My folder\n"], ["first-here", folder], ["program first-mine", own + "\n"], ["first-mine", "ada"]]
 
 
 def texts(said):
@@ -101,6 +106,7 @@ class Service(http.server.BaseHTTPRequestHandler):
     if self.path[-6:] != "/token":
       if {"/v1/responses": "session_id", "/v1/messages": "anthropic-version"}.get(self.path, "Host") not in self.headers: return self.gives(404, None)  # the cache of the first needs it
       self.body, plays, who = json.loads(self.body), self.plays, self.headers["chatgpt-account-id"]
+      if next(one.get("role") for one in self.body.get("input") or self.body["messages"] if one.get("role") not in ("system", "developer")) != "user": return self.gives(400, {"error": {"message": "the first message has to be one of the user"}})
       if self.path[-10:] == "/responses": self.__class__ = ChatGPT
       if self.path[-9:] == "/messages": self.__class__ = Claude
       return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], [{"role": "system", "content": self.body.get("system")}] + (self.body.get("input") or self.body["messages"]) + [self.body.get("reasoning") or self.body.get("reasoning_effort") or self.body.get("output_config"), self.body.get("tools") or self.body.get("thinking")], self.body["model"])
@@ -572,9 +578,9 @@ def together(world):
   w.goes_on(w.done(), ["ask1", "Look. " * 3000])
   w.goes_on(w.done(), ["reply1", "129"])
   ends = lambda: shutil.rmtree(w.at + "/home/providers/said")
-  begins, model = [["first", "A rule. " * 2000], ["first", "# Here"], ["first", "A verb. " * 1000], ["first", "found"]], "desk/anthropic/m" if w.of == "desk" else ""
+  setup, model = begins("A rule. " * 2000, "A verb. " * 1000), "desk/anthropic/m" if w.of == "desk" else ""
   wrote = lambda one: sum(one.done().last("used")[word] for word in ("written", "new"))
-  for shared in w.history[:-1], begins:
+  for shared in w.history[:-1], setup:
     ends()
     before = len(w.asked())
     w.puts("a", "pause 1 | text x\\n")
@@ -584,17 +590,18 @@ def together(world):
     each = sorted(map(wrote, w.replies[-3:]))
     first, *more = w.asked()[before:]
     holds(len(more) == 2 and min(one["at"] for one in more) > first["at"] + 0.9 and each[1] < 300, "each wrote what they share:", each)
-  w.history = [*begins, ["@ada", "Go"], ["program reply7", "x = 1\n"], ["past", "It went well"], ["turn", "10"]]
-  holds(wrote(w.ask("e", model)) < 300, "after a cut an agent writes what each one begins with")
-  begins[0], newer = ["first", "Another rule. " * 2000], ["first", "A newer verb. " * 100]
-  for w.history in [*begins, ["@ada", "Go"], newer, ["turn", "11"]], [*begins[:3], newer, begins[3], ["past", "It went on"], ["turn", "12"]]: each = wrote(w.ask("e", model))
-  holds(each < 700, "after a cut what is new in the start takes all of it out of the cache")
-  begins[2] = newer
+  kept_ = [["@ada", "Go"], ["program reply7", "x = 1\n"], ["reply7", "one"], ["program reply7", "y = 2\n"], ["program past", "forget([], 'It went well')\n"], ["turn", "10"]]
+  for w.history in kept_, [*setup, *kept_]: each = wrote(w.ask("e", model))
+  holds(each < 300, "after a cut an agent writes what each one begins with")
+  holds(all((at := [said.index(one) for one in ("Go", "x = 1", "y = 2", "one", "It went well")]) == sorted(at) for said in ("\n".join(texts(one["body"])) for one in w.asked()[-2:])), "a program that a cut left does not stand between what it read and what it gave")
+  setup, newer = begins("Another rule. " * 2000, "A verb. " * 1000), [["program first-here", "more\n"], ["first-here", "A newer verb. " * 100]]
+  each = [wrote(w.ask("e", model)) for w.history in ([*setup, ["@ada", "Go"], ["turn", "11"]], [*setup, ["@ada", "Go"], *newer, ["turn", "12"]], [*setup, *newer, ["past", "It went on"], ["turn", "13"]])]
+  holds(max(each[1:]) < 700, "after a cut what is new in the setup takes all of it out of the cache:", each)
   ends()
-  w.history = [*begins, ["turn", "13"]]
+  w.history = [*setup[:2], *newer, *setup[4:], ["turn", "14"]]
   holds(wrote(w.ask("e", model)) < 5000, "another folder writes what all begin with")
   told = {at: os.path.getmtime(at) for at in os.scandir(w.at + "/home/providers/said") if at.name[-2:] == "on"}
-  for _ in "12": w.goes_on(w.replies[-1], ["reply1", "129"]), w.done("e", model)
+  for _ in "12": w.goes_on(w.replies[-1], *newer, *setup[4:], ["reply1", "129"]), w.done("e", model)
   holds(all(os.path.getmtime(at) > was for at, was in told.items()), "what others begin with ends while an agent works")
 
 
@@ -703,7 +710,7 @@ def renews(world):
 
 
 def goes_on_without(w, model):
-  w.history[:0] = [["first", one] for one in ("A", "# Here", "B")]
+  w.history[:0] = begins()
   for text in "x\n", "y\n": holds(w.done(model=model + "/high").text == text, "it does not go on to", text)
 
 
@@ -863,7 +870,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       (' and not over.is_set() and load(agent).get("ask") == START', ""),
       ('not over.is_set() and load(agent).get("ask") == START', '(time.time() >= t.read + t.maker.KEEPS - 50 or not over.is_set() and load(agent).get("ask") == START)'),
       ("t.kept = 0", "pass")],
-    "fallback": [("digest(4, way.service, way.name, ", "digest(4, way.service, ")],
+    "fallback": [("digest(5, way.service, way.name, ", "digest(5, way.service, ")],
     "steps_in": [("if stops > 1 and way in", "if stops and way in"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('not one.account.billed or', "True or"), ('if not settings.get("steps_in")', "if False"),
       (" and way in all_", ""), (' or "flagged"', ' and "flagged"'), (' or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")', ""), ("all_ = others", 'all_, lost = others, ""'), ('.get(ask["model"], (0, ""))', '.get(small := "quill-small", (0, ""))')],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
@@ -874,10 +881,10 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("if self.begun else", "if self.text else"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
-    "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
+    "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
-    "together": [("if self.first or", "if True or"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
-      ("*[(end - 1, -1)] * bool(end), ", ""), ('code[:1] == "#" or ', ""), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
+    "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
+      ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
     "models": [('effort or own.get("effort")', "effort"), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass")],

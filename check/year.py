@@ -5,7 +5,6 @@ uv run -q --no-project -p 3.14 python -B check/year.py [--disk] [days] [seed]
 --disk plays it in the closed Python of furb, with its log on the disk, and kills it each ten days."""
 import collections, contextlib, ctypes, gc, json, os, pathlib, random, re, resource, sqlite3, subprocess, sys, tempfile, time, tomllib, types
 import door, engine
-from scripted import words  # where engine.py finds it
 
 DAY, KIT = 86400, engine.HOME.parent.parent / "kits/compact"
 SETTINGS = {name: one["default"] for name, one in tomllib.loads((KIT / "kit.toml").read_text())["settings"].items()}
@@ -68,9 +67,7 @@ class Year(engine.World):
     n = self.count
     self.step("set", f"me.used, me.window = {self.long() * 2 // 5}, 1000000")
     text = f"Until day {self.day}: {'what was decided. ' * 200}"
-    told = " ".join(words(text) for who, text in self.heap.furb.transcript if who == "past")
-    owed = "".join(f"names.pop({name!r}, None) and None\n" for name in re.findall(r"\('(\w+)', \d+\)", told.rpartition("largest first: ")[2]))
-    owed += "".join(f"answer({text if 'str' in str(self.heap.furb.asks[id]) else True!r}, {id!r})\n" for id in self.state["asks"])
+    owed = "".join(f"answer({text if 'str' in str(self.heap.furb.asks[id]) else True!r}, {id!r})\n" for id in self.state["asks"])
     return owed + self.chance.choice([
       f"out{n} = await bash('make part{n}')\nprint(out{n})\n",
       f"out = await bash('make part{n}')\nprint(out[-2000:])\nsay('Part {n} is made')\n",

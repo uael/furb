@@ -53,12 +53,12 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| What a fresh agent begins with | The Python that furb ran: the face of each kit and each value of its `FIRST` under a name, first what all sessions of the machine have alike, behind the row `# This folder` what the `HERE` of a kit names, and last what is of this agent alone | 82 as it stands, and it changes: the owner decided that programs of the agent do the setup in steps, each from what the one before gave, and bring all as Python under its name |
+| What a fresh agent begins with | Programs of its own, each run by the door of a reply, with what they gave behind them: first the rest of the engine with `set_up()`, then each program that this yields | 93, by the owner: nothing comes from nowhere, and it shows how one works here. Python with no program before it (40): nobody saw who chose the setup |
 | Who waits for it | A person too, for some milliseconds: he waited for the same looks before | 86. He is asked first (0): then his agent has another past than all others |
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
-| A kit that has a step for each beginning | Its `FIRST` names each value and the def that gives it | 84. A setting (50): each agent then has to be told |
+| A kit that has a step for each beginning | It yields programs in `FIRST`, `HERE`, `MINE` or `NOW`, by how often they change, each asked for once the one before it ran | 82. All side by side (70): no faster, and none can rest on the one before |
 
-It stands there for the cache, for the origin of each text and for the form of a reply: a solved task in front changed nothing, and two turns that define a function and use it again saved a tenth in 20 pairs of tasks. A comment says what a step does: while the engine asked for the thought itself there, Claude stopped 48 of 5,659 replies that began with one.
+A solved task in front changed nothing, and two turns that define a function and use it again saved a tenth in 20 pairs of tasks. A comment says what a step does: while the engine asked for the thought itself there, Claude stopped 48 of 5,659 replies that began with one.
 
 ## Compaction
 
@@ -87,7 +87,7 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | `x = await ..` that fails | The name stays unbound, and the error bears both ends of the output | The name takes what came, and the program ends there (88) |
 | A reply in words alone | `ask.py` makes it a `say()` | A fault (60): a plain question is paid twice |
 | What tells the date and the time that passed | The line of each turn, and the kit rules after an hour in which nobody spoke | The system text (0): the cache is lost |
-| Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one |
+| Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90. By `stuck()` of the kernel, 86 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one. In the engine (60): 230 tokens for each agent |
 
 The kit rules keeps a text only to compare the next change with it, beside the row of the past that has it, and what stands there at a new start is not told again.
 

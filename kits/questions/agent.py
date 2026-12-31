@@ -1,7 +1,8 @@
 """questions: a person decides on a card with your weights."""
 import furb
 COMMANDS = {"away": "Work on without asking me, until I write again. Each choice takes its best answer"}
-FIRST, HERE = {"away_now": lambda: me.away and f"{me.away} wants to be asked nothing now"}, "away_now"
+async def MINE():
+  if me.away: yield "# Who wants to be asked nothing now\nme.away"
 vars(me).update({"away": "", "took": []} | vars(me))
 
 def choose(question, options: dict, many=False, his="", within=0, to="@people"):

@@ -1,5 +1,6 @@
 """green: a command that must stay true while you work."""
-FIRST = {"kept_state": lambda: kept()}  # it goes on after a compact, so it is told again then
+async def MINE():  # it goes on after a compact, so it is told again then
+  if me.green: yield "# What I keep true, and how each stands now\nkept()"
 vars(me).update({"green": {}} | vars(me))  # each command, with why it broke, or "" while it holds
 
 async def green(command: str, keep: bool = True) -> str:

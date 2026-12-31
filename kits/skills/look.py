@@ -48,6 +48,8 @@ def skills(cwd):
       found.setdefault(prefix + name, [path, about + f" (broken: {wrong})" * (bool(wrong) and path.endswith("/SKILL.md")), foreign])
   return found
 
+def letters(cwd): return {name: len(load(path)) + len(load(path[:-3] + ".local.md")) for name, (path, *_) in skills(cwd).items()}
+
 def text(path, was):
   """The text of a skill with what stands beside it for this machine alone, the code that it brings, whether that may run, and what is wrong with it.
   A person allows each text of that code once. For what an agent wrote here was gives what stood there before, and that decides."""

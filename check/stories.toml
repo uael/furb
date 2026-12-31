@@ -481,9 +481,9 @@ see How to work in furb
 press Tools
 see def start_agent(
 key ctrl+f
-type more kits
-see tokens   more kits
-see More kits
+type login signs
+see tokens   login signs
+see Tools of the kit providers
 key esc
 press Messages
 see Whose turn it is
@@ -1538,7 +1538,7 @@ file .claude/rules/c.md ---\npaths: "*.c"\n---\nOnly for c.\n
 file sub/b.py b = 1\n
 said Hi
 read Always whisper.
-read work on such paths
+read .claude/rules/c.md, 3 of 4 lines
 unread Only for c.
 model for at in "abc": await write(f"sub/{at}/b.py", "b = 2")\nsay("it is" + " written")
 say Go
@@ -1627,14 +1627,15 @@ send /context
 see Earlier contexts kept for you
 see $1'''
 opens-the-cut = '''core 6 | After a cut the context lists what stayed, which is what the next request sends. What the model read before can still be opened, and a session says what its last request wrote into the cache
-file cut.py import json, subprocess\ndef told(do, **line):\n  link = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True)\n  print(json.dumps({"key": "k", "in": "main", "do": do, **line}), file=link.stdin, flush=True)\n  return next(one["given"]["value"] for one in map(json.loads, link.stdout) if "given" in one)\nparts = lambda **line: told("context", **line)\nnow, blue = parts(), "a blue door"\nprint((sum(part["name"] == "furb" for part in now), *[sum(text in part["head"] for part in now) for text in ("skills: texts", "'Remember it'", blue, "'What stays'")]), any(blue in part["head"] for row in range(1, 90) for part in parts(upto=row)), told("sessions")[0]["written"] > 0)\n
+file cut.py import json, subprocess\ndef told(do, **line):\n  link = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True)\n  print(json.dumps({"key": "k", "in": "main", "do": do, **line}), file=link.stdin, flush=True)\n  return next(one["given"]["value"] for one in map(json.loads, link.stdout) if "given" in one)\nparts = lambda **line: told("context", **line)\nnow, blue = parts(), "a blue door"\nprint((sum(part["name"] in ("furb", "kit skill red") for part in now), *[sum(text in part["head"] for part in now) for text in ("skills: texts", "'Remember it'", blue, "'What stays'")]), any(blue in part["head"] for row in range(1, 90) for part in parts(upto=row)), told("sessions")[0]["written"] > 0)\n
+$ mkdir -p ~/.agents/skills/red; cd ~/.agents/skills/red; printf -- '---\ndescription: Red\nmetadata:\n  furb: red.py\n---' > SKILL.md; echo 'def red(): "Red."' > red.py
 run print("a blue", "door")
 said Remember it
 holds python3 cut.py | grep "(1, 1, 1, 1, 0)"
-run forget((), "short")\nawait bash("sleep 1")\nforget((), "What stays")\nawait bash("sleep 1")
-holds python3 cut.py | grep "(1, 1, 1, 0, 1) True"
+run await skill("red")\nforget((), "short")\nawait bash("sleep 1")\nforget((), "What stays")\nawait bash("sleep 1")
+holds python3 cut.py | grep "(2, 1, 1, 0, 1) True"
 said Again
-holds python3 cut.py | grep "(1, 1, 1, 0, 1) True True"'''
+holds python3 cut.py | grep "(2, 1, 1, 0, 1) True True"'''
 kept = '''client window 3 | Each cut shows at once what it kept, also while its program goes on, and the past that it closed can still be read
 open
 sent Hello
@@ -1655,7 +1656,7 @@ holds furb sessions | grep 'main *rests'
 run del slow
 model answer("Kept " + "two", [*asks][0])
 run compact()
-holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True
+holds/30 furb run main 'print("Kept " + "two" in str(transcript))' | grep True
 holds ! furb log main --last 9999 | grep '[0-9] was stopped\|broke a module''''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
 open
@@ -4725,14 +4726,14 @@ see kid-39
 wheel down 30 kid-39
 gone kid-39
 see kid-00'''
-alike = '''engine | Agents of one folder read the same up to their name, and those of two folders all that is alike, so each beginning is billed once
+alike = '''engine | A session begins with programs of its own, alike in one folder up to its name, and in two up to what differs, so each beginning is billed once
 $ mkdir -p ~/.agents ../far && printf "Red is\\nwarm" > ~/.agents/AGENTS.md && echo Blue > ../far/AGENTS.md
 begin two
 said Hello
 in two: say Hello
 log two "heard: Hello"
 $ cd ../far && furb begin far && furb say far Hello
-holds python3 -c 'import glob, json, os; a, b, c = [[one["system"], *[text for _, text in one["history"]]] for one in (json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-3:])]; n, k = [len(os.path.commonprefix([a, x])) for x in (b, c)]; assert a[n][:7] == "me.name" and c[k - 1] == "# This folder" and "Red is" in str(c[:k])'
+holds python3 -c 'import glob, json, os; a, b, c = [[one["system"], *map(" ".join, one["history"])] for one in (json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-3:])]; n, k = [len(os.path.commonprefix([a, x])) for x in (b, c)]; assert "\n# My setup" not in a[0] and "first-text # My setup" in a[1][:30] and "me.name" in a[n][:20] and "# My folder" in c[k][:35] and "Red is" in str(c[:k])'
 '''
 free = '''engine 5 | Long work goes to another agent, and the one that he talks with stays free
 model bash("sleep 0")\nv = await ask(str, "A long work", await start_agent("long"))\nsay("it came: " + v)
@@ -4839,12 +4840,12 @@ sent And now'''
 copy-born = '''core 8 | A copy made while its source still begins has the rules too, answers at once, and draws its own numbers
 file AGENTS.md Always whisper.\n
 kit low It waits
-kit low/agent.py async def slow(): await bash("sleep 3")\nFIRST = {"slow": slow}\n
+kit low/agent.py async def FIRST():\n  tell("low", "It is late")\n  await bash("sleep 3")\n  yield "0"\n
 $ mkfifo in; copy='{"key": "x", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; furb link < in | (echo '{"key": "o", "do": "begin", "name": "one", "folder": "'$PWD'"}' >&3; grep -m1 '{"given"'; echo $copy >&3; sleep 1; echo $copy | sed s/x/y/ >&3; sleep 1) 3> in; for one in one one2 one3; do furb ask $one "To $one"; furb run $one 'import random; print("draws", random.random())'; done | tee ../all
 see heard: To one2
 see heard: To one3
 holds test $(grep draws ../all | sort -u | wc -l) = 3
-holds furb log one3 | grep whisper'''
+holds furb log one3 > ../log; grep whisper ../log && grep '[0-9] low told' ../log'''
 graph = '''engine window 5 | /agents opens the list of all who work, each with what it does, and a press goes there
 open
 see kits ▾
@@ -5438,7 +5439,7 @@ see There are 9 doors
 grows
 log main "The kit is new"
 kill link
-$ printf '\ndef newer(): return "The engine is new"\n' >> ../new/crates/furb-agent/text/engine.min.py && sh go.sh
+$ e=../new/crates/furb-agent/text/engine.min.py; { echo 'def newer(): return "The engine is new"'; cat $e; } > ../e && mv ../e $e && sh go.sh
 see main
 $EIGHT
 grows
@@ -6046,8 +6047,8 @@ entry = '''engine 3 | A kit that is not shown stands as one entry. An agent read
 kit inspect It waits
 kit inspect/agent.py "inspect: rests a while."\ndef rests():\n  "It dozes."\n  return 41\n
 said Hello
-run from inspect import signature\ndef told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", more_kits["inspect"], told(), rests())
-see entry rests a while. 0 41
+run from inspect import signature\ndef told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", sum("rests " "a while" in text for _, text in transcript), told(), rests())
+see entry 1 0 41
 run await kit("inspect"); print("asked", told())
 see asked 1
 $ sed -i.old 's/rests()/naps()/; s/dozes/dozes softly/' ../h/kits/inspect/agent.py
@@ -6057,8 +6058,8 @@ see rows 2 41
 run forget([], "A cut")
 said Still there?
 unread memory of before
-run print("kept", told(), "inspect" in more_kits)
-see kept 1 False
+run print("kept", told())
+see kept 1
 kill daemon
 run print("again", told(), naps())
 see again 1 41'''
@@ -6265,7 +6266,7 @@ holds ! $ASLEEP 4325'''
 asleep = '''core | A session that he put away works on for an agent that asks it, by its clock too, and stays away
 run 1
 kit slow Its start takes a while
-kit slow/agent.py FIRST = {"slow": lambda: asyncio.sleep(2)}\n
+kit slow/agent.py async def FIRST():\n  await asyncio.sleep(2)\n  yield "0"\n
 begin two
 do {"do": "end", "in": "two"}
 model await asyncio.sleep(2)\nanswer("woke up", [*asks][0])
@@ -6980,7 +6981,7 @@ see ■ Everything
 see ■ Files 2
 see ■ Results
 press Results
-see Results of main 1 part
+see Results of main 2 parts
 see Ran seq 1200
 see 1 history.append(['reply
 press Files
@@ -7036,7 +7037,7 @@ sent A new day
 gone Read all
 unread Read all
 # In a narrow window the page begins with what the side of a wide one shows
-size 70x55
+size 70x58
 key f4
 see ■ Everything
 see How to work in furb
@@ -7825,7 +7826,7 @@ press ■ Everything
 see You reach the world by calls alone
 key end
 see ■ Its variables
-see history.append(['past', 'It keeps the plan'])
+see forget([], 'It keeps the plan')
 see say("Shorter")
 gone You reach the world by calls alone
 key home
@@ -7847,7 +7848,7 @@ see heard: And now
 press ■ Everything
 see You reach the world by calls alone
 key end
-see history.append(['past', 'It keeps the door'])
+see forget([], 'It keeps the door')
 gone It keeps the plan
 key esc esc
 name (\d\d)k to \d\.\dk tokens

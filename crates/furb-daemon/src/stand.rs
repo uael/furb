@@ -334,7 +334,7 @@ impl Stand {
       Does::Paused
     } else if self.waits().is_some() || self.running.keys().any(|name| !name.starts_with("first")) {
       Does::Waits
-    } else if self.running.keys().any(|name| name != "first") {
+    } else if self.running.keys().any(|name| name.split('-').next() != Some("first")) {
       Does::Works // a kit reads what the next reply needs, as `first memory1`
     } else {
       Does::Rests

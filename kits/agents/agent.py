@@ -1,6 +1,6 @@
-"""agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person wants it: rename(name), await recap("2h"), and await pause_others() until pause_others(False)."""
+"""agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one knows only what you tell it, so it judges well, a copy all that you know. Share a long list among a few: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person asks: rename(name), recap("2h"), pause_others(on)."""
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
-FIRST = {"machine": lambda: _machine(), "known_models": lambda: models()}
+async def FIRST(): yield "# The machine, and the models that can take work, at once\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
 vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": []} | vars(me))
 
 def _furb(do, who="", **words):
@@ -9,12 +9,10 @@ def _furb(do, who="", **words):
   return a
 
 async def models(find=""):
-  """The names that start_agent() can take, the newest first: three of each account, or up to 60 that hold a word."""
+  """What start_agent() can take, the newest first: three of each account, or up to 60 that hold a word."""
   rows = [one for one in reversed(await _furb("models")) if not one.get("why") and find in one["name"]]
-  few = rows[:60] if find else [one for _, those in itertools.groupby(rows, key=lambda one: one.get("by")) for one in itertools.islice(those, 3)]
+  few = rows[:60] if find else [one for _, those in itertools.groupby(rows, key=lambda one: one.get("by")) for one in [*those][:3]]
   return [one["name"] for one in few]
-
-async def _machine(): return (await bash("uname -srm")).strip()
 
 _new = []  # those that just begin, which no list has yet
 
@@ -22,7 +20,7 @@ async def start_agent(name, model="", first="", copy=False):
   """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. It stays until retire(name)."""
   full = lambda: len(me.began + _new) >= settings["most"]
   if full(): me.began = [*dict.fromkeys(one["name"] for one in await _furb("sessions") if one["name"] in me.began)]
-  if full() or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin here. Ask or retire one of {me.began}, or do it yourself")
+  if full() or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin. Ask or retire one of {me.began}, or do it yourself")
   _new.append(name)
   try: got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)
   finally: _new.remove(name)
@@ -49,8 +47,8 @@ def retire(name):
   if name in me.began: me.began.remove(name)
   return _furb("end", name)
 
-def give(who, **values):
-  return _furb("run", who, code="\n".join(inspect.getsource(v) if inspect.isfunction(v) else f"{k} = {v!r}" for k, v in values.items()) + "\n")
+def give(who, **new):
+  return _furb("run", who, code="\n".join(inspect.getsource(v) if inspect.isfunction(v) else f"{k} = {v!r}" for k, v in new.items()) + "\n")
 
 def _ago(at):
   n = max(0, loop.time() - at) / 60
@@ -96,7 +94,7 @@ async def btw(question: str):
 def _held(who, text, *wants):
   if who[0] == "@":
     me.wish, me.spoke = text, me.spoke + 1
-    if unnamed() and me.spoke in (1, 4, 12): tell("agents", 'This session has no name yet. Once its person names some work, begin your program with `if unnamed(): rename("Repair the tracker login")`: two to four words for what he wants, in his language. A greeting or a test names no work.')
+    if unnamed() and me.spoke in (1, 4, 12): tell("agents", 'This session has no name yet. Once its person names some work, begin with `if unnamed(): rename("Repair the tracker login")`: two to four words for what he wants, in his language. A greeting or a test names no work.')
   elif wants: _waits(who)
 
 _said = set()
