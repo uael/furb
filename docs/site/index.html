@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/jetbrains-mono-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="page.css">
-<header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><g id="mark" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></g></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">GitHub</a><a class="go" href="./#install">Install</a></header>
+<header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><g id="mark" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></g></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Extensions</a><a href="https://github.com/uael/furb">GitHub</a><a class="go" href="./#install">Install</a></header>
 <section class="part first">
 <div class="pitch">
 <h1>An open-source coding agent for the terminal that does its work by writing Python.</h1>
@@ -29,8 +29,8 @@
 <div class="frame">
 <p class="plate ask">Update our dependencies one at a time. Run the tests after each, and leave out what breaks them.</p>
 <div class="brief">
-<p class="won">7 of 8 updated <span>in 96 seconds, and all 6 tests pass</span></p>
-<ul class="tries"><li><b>express</b><i>4.18.2</i><s>5.3.0</s><em class=bad>✖ tests fail, put back</em></li><li><b></b><i></i><b>4.22.3</b><em class=good>✔ 6 tests pass</em></li><li><b>js-yaml</b><i>3.14.1</i><s>5.6.2</s><em class=bad>✖ tests fail, put back</em></li><li><b></b><i></i><b>3.15.3</b><em class=good>✔ 6 tests pass</em></li><li><b>marked</b><i>4.3.0</i><s>18.4.5</s><em class=bad>✖ tests fail, put back</em></li><li class="rest"><span><span>compression</span>, <span>date-fns</span>, <span>dotenv</span>, <span>mime-types</span> and <span>nanoid</span></span><em class=good>✔ newest version</em></li></ul>
+<p class="won">7 of 8 updated <span>in 96 seconds, and the tests pass</span></p>
+<ul class="tries"><li><b>express</b><i>4.18.2</i><s>5.3.0</s><em class=bad>✖ tests failed, put back</em></li><li><b></b><i></i><b>4.22.3</b><em class=good>✔ tests passed</em></li><li><b>js-yaml</b><i>3.14.1</i><s>5.6.2</s><em class=bad>✖ tests failed, put back</em></li><li><b></b><i></i><b>3.15.3</b><em class=good>✔ tests passed</em></li><li><b>marked</b><i>4.3.0</i><s>18.4.5</s><em class=bad>✖ tests failed, put back</em></li><li><b></b><i></i><b>4.3.0</b><em>stays, newest 4.x</em></li><li class="rest"><span><span>compression</span>, <span>date-fns</span>, <span>dotenv</span>, <span>mime-types</span> and <span>nanoid</span></span><em class=good>✔ newest version</em></li></ul>
 <p class="by">Claude Sonnet 5.6 wrote one program for all of it. This function in it tries a version, and puts the files back when the tests fail:</p>
 <div class="prog"><code style="--i:0"><i class="k">async</i> <i class="k">def</i> <i class="f">attempt</i>(n, v):</code><code style="--i:4"><i class="k">await</i> <i class="f">bash</i>(<i class="s">'mkdir -p "$TMPDIR/keep" &amp;&amp; cp package.json package-lock.json "$TMPDIR/keep/"'</i>)</code><code style="--i:4">r = <i class="k">await</i> <i class="f">bash</i>(<i class="s">f"npm install --save-exact {n}@{v} 2&gt;&amp;1 &amp;&amp; npm test 2&gt;&amp;1"</i>, ok=<i class="k">None</i>)</code><code style="--i:4"><i class="k">if</i> r.code:</code><code style="--i:8"><i class="k">await</i> <i class="f">bash</i>(<i class="s">'cp "$TMPDIR/keep/package.json" "$TMPDIR/keep/package-lock.json" . &amp;&amp; npm ci 2&gt;&amp;1'</i>)</code><code style="--i:4"><i class="k">return</i> r</code></div>
 <div class="told"><button type="button" hidden>Show the whole session</button><button type="button" hidden>Play it from the start</button></div>
@@ -679,7 +679,7 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 </ol>
 </section>
 <footer><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><use href="#mark"/></svg>furb</a>
-<nav aria-label="Docs"><a href="start.html">Getting started</a><a href="functions.html">Functions</a><a href="kits.html">Kits</a><a href="pictures.html">Pictures</a></nav>
+<nav aria-label="Docs"><a href="start.html">Getting started</a><a href="functions.html">Functions</a><a href="kits.html">Extensions</a><a href="pictures.html">Pictures</a></nav>
 <nav aria-label="Project"><a href="https://github.com/uael/furb">Source</a><a href="https://github.com/uael/furb/releases">Releases</a><a href="https://github.com/uael/furb/issues">Issues</a><a href="https://github.com/uael/furb/blob/main/LICENSE">License</a></nav></footer>
 <script src="copy.js"></script>
 <script src="wall.js"></script>
