@@ -1,17 +1,17 @@
 // A recorded session of the window plays once when a reader comes to it, and again by its button. Its end stands in the page itself, so it is there with no script and with reduced motion
-{
-  const part = document.querySelector(".run"), clock = part.querySelector(".clock"), again = part.querySelector(".again")
+for (const part of document.querySelectorAll(".run, .game")) {
+  const game = part.classList.contains("game"), clock = part.querySelector(".clock"), again = part.querySelector(".again")
   const prog = part.querySelector(".prog"), whole = prog.innerHTML
   const seen = margin => new Promise(done => new IntersectionObserver((all, one) => { if (all.some(it => it.isIntersecting)) { one.disconnect(); done() } }, { rootMargin: margin }).observe(part.querySelector(".window")))
   async function play(begins) {
     const pre = [...part.querySelectorAll(".w")].find(one => one.offsetWidth), end = pre.innerHTML
-    const rest = () => { pre.innerHTML = end; pre.style.height = prog.style.height = ""; prog.innerHTML = whole; clock.hidden = true; again.hidden = false }
+    const rest = () => { pre.innerHTML = end; pre.style.height = prog.style.height = ""; if (!game) { prog.innerHTML = whole; clock.hidden = true } again.hidden = false }
     try {
-      const { rows, frames, speed, fast, over } = await (await fetch(`play/${pre.classList[1]}-${pre.classList[2]}.json`)).json(), loop = await (await fetch("play/loop.json")).json()
+      const { rows, frames, speed, fast, over } = await (await fetch(`play/${game ? "game-" : ""}${pre.classList[1]}-${pre.classList[2]}.json`)).json(), loop = game || await (await fetch("play/loop.json")).json()
       const show = n => { pre.innerHTML = frames[n][1].map(row => rows[row]).join("\n") }
-      pre.style.height = pre.offsetHeight + "px"; prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = ""; again.hidden = true; show(0)
+      pre.style.height = pre.offsetHeight + "px"; if (!game) { prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = "" } again.hidden = true; show(0)
       await begins
-      clock.hidden = false
+      if (!game) clock.hidden = false
       const begun = performance.now()
       let next = 1, written = 0
       const draw = () => {
@@ -19,14 +19,20 @@
         if (at >= over) return rest()
         while (next < frames.length && frames[next][0] <= at) next++
         if (next > before) show(next - 1)
+        requestAnimationFrame(draw)
+        if (game) return
         const real = at + Math.max(0, at - fast) * (speed - 1), had = written
         while (written < loop.steps.length && loop.steps[written][0] <= real) written++
         if (written > had) prog.innerHTML = loop.rows.slice(0, loop.steps[written - 1][1]).join("")
         clock.textContent = `${at > fast ? `${speed}x speed  ` : ""}${Math.floor(real / 1000)} s`
-        requestAnimationFrame(draw)
       }
       draw()
     } catch { rest() }
+  }
+  if (game) {
+    const both = part.querySelector(".both"), more = part.querySelector(".more")
+    both.classList.add("cut"); more.hidden = false
+    more.onclick = () => { both.classList.remove("cut"); more.hidden = true }
   }
   again.hidden = false
   again.onclick = () => play()
