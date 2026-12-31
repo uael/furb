@@ -671,13 +671,13 @@ def is_past(of): keeps_notices(lambda n: n[3] != of)
 def side_at(): return show("side at") or setting("sidebar")  # a kit can show it at a side for a while
 def setting(key_, usual_=None):
   return next((k["value"] for k in me.settings if k["key"] == key_), usual_)
-OPENER = """case $1 in http*) [ "$BROWSER" ] && "$BROWSER" "$1" && exit;; *) [ -e "$1" ] || { echo "there is no $1" >&2; exit 1; };; esac
+OPENER = """case $1 in http://*|https://*) [ "$BROWSER" ] && "$BROWSER" "$1" && exit;; *) [ -e "$1" ] || { echo "there is no $1" >&2; exit 1; };; esac
 [ "$(uname)" = Darwin ] && by=open || by=xdg-open; $by "$1" >/dev/null 2>&1 || { echo "nothing here opens $1" >&2; exit 1; }"""  # BROWSER goes first: a terminal used from elsewhere names one there that opens it where he sits
 def do(kind, *x):
   """Ask the window for an act. "open" brings an address, or a file of this machine, up beside it."""
   if kind != "open": return out.append([kind, *x, None, None][:3])
   what = opened(x[0])
-  if me.at and what[:4] != "http": return notice(f"{what} is on {me.at}, and only files on this machine open here", "bad")
+  if me.at and not re.match("https?://", what): return notice(f"{what} is on {me.at}, and only files on this machine open here", "bad")
   def finds(got, _):
     those = [path for path in got or [] if f"/{path}".endswith(name)]
     if len(those) == 1: return do("open", whole_path(those[0], rooted()))

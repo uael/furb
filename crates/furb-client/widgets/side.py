@@ -156,7 +156,7 @@ def session_row(s, wide, names):
   """How it stands, its name, what it does and how long."""
   here, id, ago_ = is_here(s), s["id"], aged(s)
   room_, pin = wide - max(3, len(ago_)) - 2, [(" ", ""), icon("rises", "faint")] if id in pinned() else []  # its time stands whole
-  name, look_ = short(told_apart(s) if in_groups().get(id) else called(s), max(8, room_ - 2 - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
+  name, look_ = short(told_apart(s) if in_groups().get(id) else called(s).removesuffix(f"@{s.get('at')}"), max(8, room_ - 2 - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
   first, says = min(max(names, measured([(name, look_), *pin]) + 2) + 2, room_), "" if here else says_of(s)  # the talk says that
   if first + measured([(says, "")]) > room_: says = says.removeprefix("until ")  # a narrow list has the whole hour
   more_ = [(says, "faint")] * bool(says) + pieces(show("session", s))
@@ -168,7 +168,8 @@ def heading(key_, those, shut):
   title, top, at = (stands_in(those[0]), key_, those[0].get("at", "")) if key_ == spot_of(those[0]) else (key_, "", "")
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
   says = (" ", "") if not shut else (f"  {short(called(him), 14)} {'asks' if asks_now(him) else 'is stuck'}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
-  return text((title, "" if any(map(is_here, those)) else "dim"), (f"  {at}" * bool(at), "faint"), lead=mark_of(title, where(those[0]) if top else ""), right=[says], cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [("  New session", "accent", f"begins {top}")] * bool(top)])
+  return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, where(those[0]) if top else ""), right=[(f"  {short(at, 16)}" * bool(at), "faint"), *[says] * bool(shut or not at)],  # a long folder cuts no machine away
+     cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [("  New session", "accent", f"begins {top}")] * bool(top)])
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
   if len(those) <= 5: return those
@@ -330,13 +331,13 @@ def _(below, wide):
   first = min(max(len(name) for name, *_ in those), wide // 3)
   line_ = lambda hours: wide - first - 2 - max((measured(ends_(most[1], hours and most[2])) for _, a, _ in those if a and (most := fullest(a))), default=0)
   both = line_(True) >= 3
-  opens_ = lambda most: most and most[2] and (both or most[1] > 0.8)
+  opens_ = lambda a, most: most and most[2] and (both or most[1] > 0.8 or a["name"] == own)  # the bar of that one stands below
   def left_(a, says):
     if not a: return [says]
-    share, hour = (most := fullest(a))[1], opens_(most)
+    share, hour = (most := fullest(a))[1], opens_(a, most)
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
     return text(*limit_bar(a, line, f"account {a['name']}"), w=line), text(*ends_(share, hour and most[2]), end="right", grow=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if any(a and opens_(fullest(a)) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(a and opens_(a, fullest(a)) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
 def accounts_part(wide):
   """The account in use as one row over its bar, else the one at its limit that begins anew first, and above it each that he has to mend. A press opens the others."""
   rows_ = lambda x: [z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]

@@ -139,7 +139,7 @@ fn codes(style: Style, pen: Option<Style>, few: bool, to: &mut String) {
 
 /// The address that a name leads to. Terminals drop one of more than 2,000 signs, and go on with the link before it.
 fn address(names: &Signs, on: u32) -> Option<&str> {
-  names.get_index(usize::try_from(on).ok()?)?.strip_prefix("link ").filter(|url| url.starts_with("http") && url.len() < 2000)
+  names.get_index(usize::try_from(on).ok()?)?.strip_prefix("link ").filter(|url| ["http://", "https://"].iter().any(|kind| url.starts_with(kind)) && url.len() < 2000)
 }
 
 /// Begin a link of OSC 8, or end the one before. All cells of one number are one link, over rows too.

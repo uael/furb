@@ -362,7 +362,7 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1); h.show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or spot_of(s), [])', 'or top_of(s), [])'), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"))
+@law((Side, 'or spot_of(s), [])', 'or top_of(s), [])'), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"), (Side, """.removesuffix(f"@{s.get('at')}")""", ""), (Side, """right=[(f"  {short(at, 16)}" * bool(at), "faint"), """, "right=["))
 def each_place(h):
   """Each folder and each worktree is one heading over its sessions, none below another. The pointer anywhere on its line brings New session, and folded it says who asks."""
   h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
@@ -373,6 +373,7 @@ def each_place(h):
   h.gives["begin"] = h.brief("main"); said, _, on = h.over("project /home/ada/side")[1][0]; h.clicks(on); assert said == "  New session" and h.of("begin")[-1]["folder"] == "/home/ada/side"
   h.clicks("project /home/ada/room"); h.shows("▪ room  k5 asks", no=["? k5"])
   assert [one[0] for one in h.over("project /home/ada/room")[1]] == ["  New session"]  # beside it who asks would cover the name
+  h.stands("far", name="far@mini", at="mini", folder="/home/ada/" + "long" * 30, top="/home/ada/" + "long" * 30).knows(1); assert h.page.count("mini") == 1 and re.search(r"  mini\n +far  ", h.page), h.page
 
 @law((Side, "not (up := stands.get(s[\"by\"])) or not awake(up)", "not (up := stands.get(s[\"by\"]))"), (Side, "filter(awake, stands.values()), key", "stands.values(), key"), (Views, " and awake(by_)", ""))
 def takes_its_place(hand):
@@ -1544,6 +1545,7 @@ def accounts_in_a_row(hand):
     h.press("Accounts"); assert ("Context ▾" in h.page) == (high == 40) == ("eve" not in h.page)
     h.press("Accounts"); h.step(["size", 112, 16]).sees("Context ▾", "not signed in") if high == 18 else h.press("Accounts")
   def has(*those): h.me.accounts = [*those]; return h.key("right").rest()
+  long_ = "ada-of-the-office"; g = hand(wide=112, high=30); [m.update(by=long_) for m in g.gives["models"]]; g.me.accounts = [one(long_, 0.5), one("eve", 0.25)]; g.says("Go").rest(61).press("Accounts"); assert len(re.findall(r"\d\d:\d\d", g.page)) == 1, g.page
   h.step(["size", 112, 22]).press("Context"); h.state(model="far/away").rest().sees("Accounts ▸3")
   has(one("ada", 1.0), *h.me.accounts[1:]); assert re.search(r"Accounts ▸  ada +\S+ \d\d:\d\d *\n", h.page), h.page
   has(one("ada"), one("eve"), one("bob", who="", why="/login claude")).sees("Accounts ▸2").press("Accounts").sees("Accounts ▾").press("Accounts")
