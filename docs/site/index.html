@@ -20,12 +20,12 @@
 <section class="part first">
 <h1>furb is a coding agent that answers with a program.</h1>
 <div class="head">
-<div><p class="text">The model writes Python, and each line runs while it is still writing the rest.</p>
-<p class="text">Use it with your <b>Claude or ChatGPT subscription</b>, an API key, OpenRouter or a local model. <span>Anthropic hasn’t approved the use with a Claude plan, so read <a href="#claude">what that means</a> first.</span></p></div>
+<p class="text what">The model writes Python that runs while it is still being written, so loops, checks and retries happen in code. When a step has to happen every time, you keep it as a function.</p>
+<p class="text use">Use it with your <b>Claude or ChatGPT subscription</b>, an API key, OpenRouter or a local model. <span>Anthropic hasn’t approved the use with a Claude plan, so read <a href="#claude">what that means</a> first.</span></p>
 <div class="get" id="install">
 <div class="plate line"><pre class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code></pre><button type="button" class="copy">Copy</button></div>
-<p class="small">furb runs commands without asking you first. To let it see one folder only, install it in <a href="#container">a container</a>.</p>
 </div>
+<p class="small note">furb runs commands without asking you first. To let it see one folder only, install it in <a href="#container">a container</a>.</p>
 </div>
 <div class="frame">
 <p class="plate ask">Name my screenshots by what they show.</p>
@@ -292,7 +292,7 @@ const app=<i class="f">require</i>(<i class="s">"./server"</i>);const s=app.<i c
 </section>
 
 <section class="part skill">
-<div class="head"><h2>Keep a procedure as a function</h2>
+<div class="head"><h2>Turn a skill into a function</h2>
 <p class="text">Most skills are a page of text, and the model decides whether step three happens. In furb a skill can hold a function too. This one asks the model for the test and for the fix, and runs the rest itself. <a href="functions.html">A guide</a> builds another one, from its first line to a weekly run.</p></div>
 <table>
 <thead><tr><th>As text</th><td><code style="--i:0"><i class="k">async</i> <i class="k">def</i> <i class="f">tdd</i>(want, test=<i class="s">""</i>, most=<i class="n">5</i>):</code><code style="--i:1"><i class="s">"""Test first: the test has to fail before the code is written,</i></code><code style="--i:1"><i class="s">and stays as it was until it passes."""</i></code></td><td class="did"><button type="button" class="copy" data-line="async def tdd(want, test=&quot;&quot;, most=5):
@@ -395,7 +395,7 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 </section>
 
 <section class="part from">
-<h2>If you come from another agent</h2>
+<h2>Switch from Codex, Claude Code or Pi</h2>
 <div class="sheet">
 <article><h3>Codex</h3>
 <h4>furb takes over</h4><p>AGENTS.md, your skills and prompts, and the model you chose.</p>
@@ -416,7 +416,7 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 </section>
 
 <section class="part bad-part">
-<h2>What is bad about it</h2>
+<h2>What to know before you install</h2>
 <ul class="bad-list">
 <li><b>It doesn’t ask for approval.</b><span>Every command runs as your user. <code>/install guard</code> adds a question before risky ones, such as <code>git push</code>, but it isn’t a sandbox.</span></li>
 <li><b>It is young and changes often.</b><span>The first commit is from September 2026.</span></li>
