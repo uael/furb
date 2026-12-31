@@ -15,11 +15,11 @@ lines = 2829
 why = "The owner of furb gave 5,000 lines more for the best of the window before. What is not needed for that goes back to the reserve"
 
 [texts]
-tokens = -132642
+tokens = -132542
 why = "They are to become shorter and not longer"
 
 [proofs]
-tokens = 66506
+tokens = 66806
 why = "With the many plays that the owner of furb wants for sessions that never end"
 
 [apps]
@@ -28,7 +28,7 @@ lines = 100
 why = "The owner of furb gave 46,500 and 2,400 lines for the Mac app and what it shares with the one of the iPhone, which stands in a repository of its own"
 
 [daemon]
-tokens = 2037
+tokens = 2537
 lines = 882
 
 [sizes]
