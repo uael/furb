@@ -10,7 +10,7 @@
   login(name, account, settings)   signs in, and gives the account as the settings name it
   first(), cheap(names)          if it has them: the model that he had set elsewhere, and the one for small work
 """
-import base64, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
+import ast, base64, codeop, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
 from common import CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
 
@@ -19,7 +19,20 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-PROSE = re.compile(r"""(?!KEY|[a-z_]\w* (?:if|in|and|or|not)\b|[\w, .*[\]"']+=)[\w`][\w'`.-]*(?:,? [\w`](?:.*[.:!?`]\s*$|.*?[.:!?`](?=#|KEY|\w+ ?=|[\w.]+\())| (?!KEY)[\w`].*\s)""".replace("KEY", r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])))
+KEY = r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])
+CODE = KEY + r"|(?:[^\s,]+, ?)*\S+ ?\S?=(?!=)|[\w.]+\("
+GLUED = re.compile(r"[.:!?`](?=# |%s)" % CODE)
+PROSE = re.compile(r"""[^"'#]*?(?:`|\b(?!KEY)\w+ +(?!KEY)\w|^(?!CODE)\w)""".replace("CODE", CODE).replace("KEY", KEY))
+PYTHON = codeop.CommandCompiler(); PYTHON.compiler.flags |= ast.PyCF_ALLOW_TOP_LEVEL_AWAIT
+def takes(line):
+  """Whether Python takes a line or waits for more."""
+  try: PYTHON(line, symbol="exec")
+  except (SyntaxError, ValueError): return False
+  return True
+def prose(line):
+  """How much of a line is words: they look so too, as this Python can be older than the program. Code can stand right behind, never inside of backticks."""
+  if line[:1] == "[" or takes(line) or not PROSE.match(line): return 0
+  return next((m.end() for m in GLUED.finditer(line) if line.count("`", 0, m.end()) % 2 == 0 and takes(line[m.end():])), len(line))
 
 
 MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, and what furb tells of it
@@ -88,7 +101,7 @@ def instead(ask, asked):
 
 
 def turns(history):
-  """The past as [what the model wrote, what it read then], a pair for each row `turn`. What a cut left of its programs stands behind all that it begins with."""
+  """The past as [what the model wrote, what it read then] for each row `turn`. What a cut left of its programs stands behind its start."""
   made, words, read = [], {}, []
   for name, code in history:
     wrote = name.startswith("program ")
@@ -123,7 +136,7 @@ class Try:
     self.marked = sorted(self.heads, key=touched)[:1 if self.turns[1:] else 2]  # four marks at most, so a later reply renews the older one
     self.shared = self.places[-2:-1] or self.marked  # what others begin with too: forks all but the last turn
     warm = self.warm()
-    self.model = warm.get("model") if warm.get("account") == self.account.name else None  # its whole name: a newer one behind a short name reads none of the cache
+    self.model = warm.get("model") if warm.get("account") == self.account.name else None  # whole, as a newer model reads none of the cache
     self.used, self.thought, self.kept, self.since, self.first, self.shown, self.stop = {}, [], 0, time.time(), None, set(), lambda: None
     self.blind = stands("unseen", "%s %s" % (way.service, way.name))
     self.unseen = dict(load(self.blind), **way.unseen)
@@ -157,7 +170,7 @@ class Try:
     return waited
 
   def shares(self):
-    """It was heard, so what the others share with it stands in the cache from the moment of this ask on."""
+    """It was heard, so what others share with it stands in the cache from this ask on."""
     for place in {*self.marked, *self.shared}:
       with changes(place, {}) as kept: kept.update({"model": self.used.get("model"), **kept, "account": self.account.name})
       os.utime(place, (self.read, self.read))
@@ -200,12 +213,10 @@ class Try:
     return True
 
   def cost(self):
-    """The line `used`."""
     one, known, used = listed(self.service).get(self.name) or {}, self.account.known(), dict(dict.fromkeys(("read", "written", "new", "out"), 0), **self.used)
     was, price = one.get("model"), one.get("price")
     if used.get("usd") is None: used["usd"] = (worth(used, price) + self.kept * price[0]) / 1e6 if price and None not in price else None
-    who = known.get("who")
-    keeps = self.maker.KEEPS
+    who, keeps = known.get("who"), self.maker.KEEPS
     return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, plan="key" not in self.account.given and (self.maker is not openai or self.service == "local") and not known.get("billed"),
       by=self.account.name + (" (%s)" % who if who else ""), model=used.get("model") or self.name, was=was if used.get("model", was) != was else None, reads=used.get("reads") or one.get("reads"), limits=known.get("limits") or {})
 
@@ -214,7 +225,7 @@ class Program:
   """The reply by whole lines, a say() as it comes, with no fence around it, and over before what a model can only make up."""
   text = rest = over = ""
   fenced = begun = False
-  def __init__(self, head="", ask=""): self.head, self.ask, self.words = head, ask, []
+  def __init__(self, head=""): self.head, self.words = head, []
 
   def add(self, words, last=False):
     self.rest += words
@@ -231,22 +242,20 @@ class Program:
     except (tokenize.TokenError, SyntaxError) as no: return re.search("line string|triple", str(no))
 
   def line(self, line):
-    if not self.begun:
+    found, fence = MADE_UP.match(line), self.fenced and line.strip() == "```"
+    if not (self.begun or found):
       if line.startswith("```"): self.fenced = True
       if re.match(r"```|(:|-+|<\S*)?\s*$", line): return
-      if said := PROSE.match(line):
-        self.words.append(said[0].strip())
-        line = line[said.end():]
-        if not line: return
+      if at := prose(line):
+        self.words.append(line[:at].strip())
+        return self.line(line[at:])
       self.begun = line[0] != "#"
       line = re.sub(r"^\s*:?(?=[=,])", "_ ", line)  # `= await read(..)`
-      if self.begun: line = "".join("# %s\n" % one for one in self.words) + line
-    found, fence = MADE_UP.match(line), self.fenced and line.strip() == "```"
     if (found or fence) and self.text[-1:] in "\n" and not self.quotes():
       self.over = "fence" if fence else "made up"
       if fence: return
-      line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.text else "raise Refused('This reply began with a result, which the world alone gives: write a program')\n"
-    if self.text[:4] == "_ = " and (name := re.match(r"print\((?:\w+\()*(\w+)[),[]", line)) and name[1] not in self.text + str(self.ask) and not self.quotes(): line = name[1] + " = _\n" + line  # its first word got lost
+      line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.begun else "raise Refused('This reply began with a result, which the world alone gives: write a program')\n"
+    if self.begun or found: line, self.words = "".join("# %s\n" % one for one in self.words) + line, []
     if not self.text: line = self.head + line
     self.text += line
     say(text=line)
@@ -338,9 +347,9 @@ def listen(t, program):
           over.set()
           tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
           say(used=t.cost())
-          t.kept = 0  # told, so the next tells what comes later
+          t.kept = 0
           say(done="")
-          threading.Timer(5, t.stop).start()  # only its last words are still to come
+          threading.Timer(5, t.stop).start()
       if program.over == "made up": return
     if not over.is_set(): raise Fault("cut", "the connection broke off")
   except Exception:
@@ -356,7 +365,7 @@ def keeps(t, left, over):
   while left != 0 and not over.is_set() and load(agent).get("ask") == START and time.time() <= t.read + t.maker.KEEPS:  # the machine slept
     if time.time() < t.read + t.maker.KEEPS - 50:
       time.sleep(min(1, t.maker.KEEPS / 50))
-      continue  # it looks before each read, however long the last one took
+      continue
     left, again, at = left and left - 1, copy.copy(t), time.time()
     try: used = next(value for line in patient(again) for what, value in t.maker.hear(again, json.loads(line)) if what == "used")
     except (StopIteration, ValueError, Fault, OSError) as no: return print("note: the past was not kept: %s" % no, file=sys.stderr)
@@ -425,10 +434,10 @@ def main():
       wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in own), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
-    program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank else "", ask), Try(ask, way)
+    program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank else ""), Try(ask, way)
     t.at = here()
     try:
-      if t.waits(): continue  # its past is in the cache now, of the account that asked first
+      if t.waits(): continue
       if lost and before is not way: tells("%s goes on with %s. %s" % (way.account.name, way.model, so(lost, before.account.name)), turn=True)
       before, t.kept = way, kept
       efforts = (listed(way.service).get(way.name) or {}).get("efforts")
@@ -503,7 +512,7 @@ def models():
       told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price", "efforts", "effort")}, "by": able, "why": "; ".join(so(account.why(), account.name) if own[1:] else account.why() for account in own if not able)}
   services = serving(settings)
   side_by_side(look, services, 15)
-  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache: each start holds it
+  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache of starts
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
@@ -513,7 +522,7 @@ def models():
 
 
 def login(service, name=""):
-  """Sign in, or take a key, and say what the settings hold then. -NAME signs out: a row that is off holds its place against this machine's own."""
+  """Sign in, or take a key, and say what the settings then hold. -NAME signs out: a row that is off stands against this machine's own."""
   settings = brings(json.loads(sys.stdin.readline())["settings"])
   own = [dict(one.given, of=service) for one in accounts(service, settings)]
   out, name = name[:1] == "-", name.lstrip("-") or (own[0]["name"] if own else service)

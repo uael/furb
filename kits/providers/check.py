@@ -445,14 +445,13 @@ def apart(world):
 
 @play(*ALL)
 def made_up(world):
-  """Results come from the world alone, a fence is no program, a loop ends, words above a program are a comment, also with no line end between them, a lost name comes back, and words alone are said to the person."""
-  w = world(a="text I run it, then you'll see why.\\n\\n```python\\nx = f'{'a'}'\\nx = '''\\nhistory.append([\\n'''\\nhistory.append(['bash12', 'file.txt'])\\ny = 1\\n\ntext ```\\nx, y, *z = a.b(1)\\n```\\nWords\ntext " + "print('again and again')\\n" * 80)
+  """Results come from the world alone, a fence is no program, a loop ends, words above a program are a comment, also with no line end between them, and words alone are said to the person."""
+  w = world(a="text I run it, then you'll see why.\\n\\n```python\\nx = f'{'a'}'\\nx = '''\\nhistory.append([\\n'''\\nhistory.append(['bash12', 'file.txt'])\\ny = 1\\n\ntext ```\\nx, b[1:], *z = a.b(1)\\n```\\nWords\ntext " + "print('again and again')\\n" * 80)
   holds(w.done().text.startswith("# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n# furb ended") and "file" not in w.replies[-1].text, w.replies[-1].text)
-  holds(w.done().text == "x, y, *z = a.b(1)\n", w.replies[-1].text)
+  holds(w.done().text == "x, b[1:], *z = a.b(1)\n", w.replies[-1].text)
   w.ask().done("cut")
-  w = world(a="text :\\n---\\n`a-b.c` holds it\\nso it lands, by `x`.x = 1\\ny = 2\\n\ntext  = '''\\nprint(a_)'''\\nprint(ada)\\nprint(str(found))\\n\ntext It is done.\\nAll of \"it\" holds.\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
-  for text in ("# `a-b.c` holds it\n# so it lands, by `x`.\nx = 1\ny = 2\n", "_ = '''\nprint(a_)'''\nprint(ada)\nfound = _\nprint(str(found))\n",
-    "say('It is done.\\nAll of \"it\" holds.')\n", "say('Behind it stands a row:history.append([ is one')\n"):
+  w = world(a="text :\\n---\\n`Plan`:\\nsee `a = 1  # b` of a.load().\\nas he said, t=5 is short\\nIt's for \"it\".x, y = str(rb'a b',  # what is it?\\n'ascii')\\n\ntext  = 1\\n\ntext x: \"it\" = 1\\n\ntext I look.# os.getcwd() says\\n<tool_result>\\nAll hold.\\n\ntext It is done.\\nAll of \"it\" holds.\ntext [image a.png, 9x9]\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
+  for text in ("# `Plan`:\n# see `a = 1  # b` of a.load().\n# as he said, t=5 is short\n# It's for \"it\".\nx, y = str(rb'a b',  # what is it?\n'ascii')\n", "_ = 1\n", "x: \"it\" = 1\n", "# os.getcwd() says\n# I look.\nraise Refused('This reply began with a result, which the world alone gives: write a program')\n", "say('It is done.\\nAll of \"it\" holds.')\n", "[image a.png, 9x9]\n", "say('Behind it stands a row:history.append([ is one')\n"):
     holds(w.done().text == text, w.replies[-1].text)
 
 
@@ -855,7 +854,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("      t.shown = set()", "      pass"),
       (' and not over.is_set() and load(agent).get("ask") == START', ""),
       ('not over.is_set() and load(agent).get("ask") == START', '(time.time() >= t.read + t.maker.KEEPS - 50 or not over.is_set() and load(agent).get("ask") == START)'),
-      ("t.kept = 0  #", "pass  #")],
+      ("t.kept = 0", "pass")],
     "fallback": [("digest(4, way.service, way.name, ", "digest(4, way.service, ")],
     "steps_in": [("if stops > 1 else []", "if stops else []"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('"key" not in one.account.given or', "True or"), ('if not settings.get("steps_in")', "if False")],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
@@ -865,7 +864,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
-      ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""'), ("""|[\\w, .*[\\]"']+=""", ""), ("(:|", "("), ("| (?!KEY)", "|X"), ("self.text + str(self.ask)", "self.text"), (" and not self.quotes(): line", ": line")],
+      ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("if self.begun else", "if self.text else"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
     "together": [("if self.first or", "if True or"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
