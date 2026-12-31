@@ -844,9 +844,9 @@ def whole_links(hand):
 
 @law((Window, ' self.field: self.past = read_on("under", self.past, by)\n    elif'), (Window, '**{"from": self.past}'), (Window, "self.past *= bool(field)", "pass"), (Window, " else self.moves(by)", " else 0"), (Window, " if lines[1:] or self.sought else me.height - 15"), (Window, " or self.sought else", " else"), ("kits/providers/window.py", '; self.sought = ""'), kits=["providers"], wide=55, high=24)
 def reads_on(h):
-  """The arrows and the wheel show what of a sign-in's address has no room."""
+  """The arrows and the wheel show what has no room under a row whose field is open."""
   h.show_view("Accounts"); h.rest(); v = h.one("Accounts"); at = lambda name="from": max(node[1].get(name, 0) for node in nodes(h.tree, "c"))
-  v.doing = types.SimpleNamespace(at="codex", key="", offer="", page="https://a.example/" + "b" * 2900, other="", says=""); v.asks("Paste it", print, text=""); h.rest()
+  v.rows = lambda: [h.item("a", "A", below=[["t", {}, [["b" * 2900, ""]]]])]; v.asks("Paste it", print, text=""); h.rest()
   h.lays(0, [["under", 30], ["under high", 9]]).key("down", "down"); assert at() == 2 and at("most") == 9; h.step(["wheel", "wheeldown", "", 3]); assert at() == 5; h.key(*["pagedown"] * 9); assert at() == 22; h.key("up"); assert at() == 21; v.field = None; h.key("up"); assert not at()
   v.rows = lambda: [h.item("a", "A"), h.item("b", "B")]; h.types("a"); assert at("most") == 8; v.begins("codex"); assert not v.sought
 
