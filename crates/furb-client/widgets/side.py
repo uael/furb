@@ -423,7 +423,7 @@ class Beside(Sheet):  # the same column over the page
     return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), *self.turning(up=-1, down=1, pageup=-99, pagedown=99) * (self.about != "Sessions"), ("tab", other.lower(), lambda: self.shows(other)), *self.closing("")]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
-  def shows(self, about): self.about, self.past = about, 0
+  def shows(self, about): self.past *= about == self.about; self.about = about
   def ends(self): keys.on = ""
 def strikes_at(on_):
   if on_[:5] == "near ": keys.on = ""

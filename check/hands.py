@@ -1363,14 +1363,14 @@ def over_talk(hand):
     assert ("2 on" in h.page) == (wide > 44) and ("↑ ↓ move" in h.page) == (wide > 44)
     h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 5" in str(h.tree)) == (wide == 90)
 
-@law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, 'read_on("usage", self.past, by)', "0"), (Side, "self.about, self.past = about, 0", "self.about = about"), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
+@law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, 'read_on("usage", self.past, by)', "0"), (Side, "self.past *= about == self.about", "self.past = 0"), (Side, "self.past *= about == self.about; "), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
 def in_reach(hand):
   """The arrows bring each session of a narrow list into sight. What he sent opens as high as it is, the lit one whole."""
   h = hand(wide=70, high=24); [h.stands(f"s{n}.") for n in range(20)]; h.knows(1).key("ctrl+b"); beside = h.holder()
   for _ in range(20): h.key("up").sees(beside.at.split()[-1])
   assert "'mark'" in str(h.tree) and h.tall(beside.draw(), 70) < 21
   h.menu(beside.at).sees("s3.").key("esc").clicks("tell ground"); assert "s0" in beside.at and "tell ground" in str(h.tree)
-  h.key("tab").sees("Everything").me.laid.update({"usage": 40, "usage high": 10}); h.key("pagedown"); assert beside.past == 8 and "'from': 8" in str(h.tree); h.key("up"); assert beside.past == 7; h.key("tab", "tab"); assert not beside.past; h.key("down").clicks("about Sessions").clicks("about Usage"); assert not beside.past  # what has no room there scrolls
+  h.key("tab").sees("Everything").me.laid.update({"usage": 40, "usage high": 10}); h.key("pagedown"); assert beside.past == 8 and "'from': 8" in str(h.tree); h.key("up"); assert beside.past == 7; h.key("tab", "tab"); assert not beside.past; h.key("down").clicks("about Usage"); assert beside.past == 1; h.clicks("about Sessions").clicks("about Usage"); assert not beside.past  # what has no room there scrolls
   h = hand(); h.gives["sent"] = None; h.types("fix 0").key("ctrl+r"); h.gives["sent"] = [{"text": f"fix {n}." + " more" * 20 * (n < 1) + " end", "at": n, "in": "main"} for n in range(9)]; h.rest(24)
   h.key("backspace", "backspace"); assert h.page.count("fix 0.") == 2 and "fix 8." in h.page; h.key("down"); assert h.page.count("fix 1.") == 1
 
