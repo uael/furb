@@ -87,9 +87,9 @@ def _parts(names, mine=""):
   for n, t in [*enumerate(rows)][::-1]:
     one = transcript[n][1]
     if t[0][0] == "@" and (*_name(one), "")[0] in names: t[1] = shorten(_name(one)[1])
-    elif t[0][0] == "@":
+    elif t[0][0] == "@" and t[0] not in asks:
       t[1] = shorten(t[1], 8000)
-      if n < since and t[0] not in asks and (his := his - len(t[1])) < 0: t[0] = "gone"
+      if n < since and (his := his - len(t[1])) < 0: t[0] = "gone"
     elif (who := _key(t[0])) in stay: t[1] = _KEY.sub("[a key]", t[1] if who in names else shorten(t[1], [3000, 20000][sizes[who] < 8000]))
     else: continue
     t[1] = _IMAGE.sub(lambda m: m[0] if next(six) < 6 else f"({m[1]})", t[1])
