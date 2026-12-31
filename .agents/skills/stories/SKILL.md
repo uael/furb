@@ -46,7 +46,7 @@ lines = "At a limit the next account answers the same request, and nothing runs 
 Keep three groups: now, next and later. What a person asked for stands in now or next, and only he puts it into later, a date or a release. Take them in this order, and the first answer that differs decides:
 
 1. What stops a person who uses it today, and a fault that costs tokens at each reply.
-2. What he asked to have now. It goes to the top at once, before all that is planned. It is in use within 24 hours, or its line says what holds it up. What he had to repeat goes first.
+2. What he asked to have now. It goes to the top at once, before all that is planned. What he asks for in the window is there within minutes, nearer to one than to thirty, and all else within 24 hours, or its line says what holds it up. A commit is not in use yet: while `main` is red nothing reaches him, so ask first which furb he runs. What he had to repeat goes first.
 3. What makes a whole way work for the first time, before what makes three ways half work.
 4. What others stand on, and what is hardest or most likely to be wrong.
 5. What he meets often, before what he meets once.

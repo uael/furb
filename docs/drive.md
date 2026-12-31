@@ -1,6 +1,13 @@
 # Scripts and CI
 
-The `furb` command works with the same sessions as the window, so you can start something from a script and open it there later. You need furb [installed](../README.md#install) and an account, for example with `furb login codex`. The [other services](start.md#connect-a-model) work the same way.
+The `furb` command works with the same sessions as the window, so you can start something from a script and open it there later.
+
+```sh
+curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+furb login codex
+```
+
+`furb login codex` signs in with a ChatGPT plan. The [other services](start.md#connect-a-model) work the same way.
 
 ## Shell
 
