@@ -10,6 +10,9 @@ services = lambda: [[of, title, "Another account beside yours" if serving(of) an
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
 serving = lambda of: any(a["of"] == of for a in ables())  # one at its limit is his too
 
+def called(at):
+  of, _, name = at.partition(" ")
+  return next((title for one, title, _ in services() if one == of), of) + f", as {name}" * (name not in ("", of))
 def ways(begins):
   return [item("at " + name, [cell(title, 21, "fills"), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, title, about in sorted(services(), key=lambda one: not serving(one[0])) if name != "chatgpt" or not serving(name)]  # OpenAI lets one account come that way
 draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))])
@@ -20,7 +23,7 @@ def leads(said): return [text((part, "link", "link " + part) if part[:8] == "htt
 class Accounts(Sheet):
   title, empty, doing, new = "Accounts, used in this order", "No account yet", None, False  # doing: the sign-in that runs, new: one came
   def rows(self):
-    if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*leads(d.says) * bool(d.page or not self.field), *leads(d.page) * bool(d.page), *leads("\n".join(["", d.other][not d.page:]))])]
+    if d := self.doing: return [item("doing", ("Sign in to " + called(d.at), "bold"), below=[*leads(d.says) * bool(d.page or not self.field), *leads(d.page) * bool(d.page), *leads("\n".join(["", d.other][not d.page:]))])]
     given("models", 10)  # the daemon then tells how they stand
     made, own, able = [], serves(), ables()
     then_ = next((a["name"] for a in able if a["name"] != own and not a.get("why") and any(b["name"] == own and b["of"] == a["of"] for b in able)), "")
@@ -61,16 +64,19 @@ class Accounts(Sheet):
     self.doing = self.field = None
     seen.clear()
     its = d and d.at in [f"{a['of']} {a['name']}" for a in his()]  # the row of that account, where it has one
-    self.at, self.new = "" if not d else (d.at if its else "at " + d.at.split()[0]) if why else "go", bool(d and value)  # enter retries, or goes on
+    self.at, self.new = "" if not d else (d.at if its else "at " + d.at.split()[0]) if why else "go", self.new or bool(d and value)  # enter retries, or goes on
     notice(value or f"not signed in: {why}", "good" if value else "bad", 30)
   def types(self, said):
     if not said.strip(): raise ValueError("nothing is typed, and esc gives the sign-in up")
     self.doing.says = "One moment"
     send("types", "", of=self.doing.key, text=said)
   def leaves(self):
-    d, self.doing, self.field = self.doing, None, None
+    d, self.doing, self.field, self.at = self.doing, None, None, "go" * self.new  # what he has already stands in sight
     if d and d.key: send("types", "", then=lambda *_: None, of=d.key, text="")  # it can be over by now
-  def ends(self): self.leaves() if self.doing else super().ends()
+  def ends(self):
+    if self.doing: return self.leaves()
+    self.new = False
+    super().ends()
 
 def first(name, free=""): run("await first_account({name}, {free})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Free reset of {name}: {free}" if free else f"Use {name} first", name=name, free=free)
 draws("way")(lambda below, line: (f"Sign in{' again' * (line.count(' ') > 2)}", line[14:]) if line[:13] == "orders /login" else None)  # an order as a choice of the card
@@ -125,6 +131,7 @@ def _(x):
   if x["open"]: d.page = x["open"]; do("open", x["open"])
   if x["asks"]:
     d.other, said = re.fullmatch(r"(?:(.*https://\S+) (?:and )?)?(.*)", x["asks"]).groups("")  # the address for another device, its field
+    if d.page and d.page in d.other: d.other = ""
     v.asks(said[:1].upper() + said[1:], v.types, text="")
 @command
 def usage():

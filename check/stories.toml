@@ -3525,7 +3525,7 @@ see quill-small current effort
 see quill-small-5, 200k context, $1 in, $5 out per million tokens at list price
 see not ready: not signed in to ChatGPT. /login codex
 send codex
-see Sign in at codex'''
+see Sign in to ChatGPT'''
 version = '''engine | An answer says once when a name stands for another version
 try home login= && mkdir -p ../h/providers/lists && echo '{"quill-small": {"model": "quill-small-4", "price": [1, 5, 0.1, 1.25]}}' > ../h/providers/lists/quill.json
 go
@@ -7530,7 +7530,7 @@ see /login quill a
 see a not signed in /login
 # The name of the service alone signs that one in, though b is there too
 send /login quill
-see Sign in at quill a'''
+see Sign in to quill, as a'''
 trouble = '''dx window 4 | What he types wrongly is refused with what would be right and stays in his field, and a model that nobody answers for says what to do
 try home 'a=text say("a one")\ntext say("a two")\ntext say("a three")\ntext say("a four")\n'
 open 150x60
