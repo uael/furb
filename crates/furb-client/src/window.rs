@@ -428,7 +428,10 @@ impl Window<'_> {
       "waits" => self.keeps(one)?,
       "keeps" => one.clone_into(&mut self.kept),
       "off" => self.off = serde_json::from_str(one)?,
-      "session" => text()?.clone_into(&mut self.session),
+      "session" => {
+        text()?.clone_into(&mut self.session);
+        self.painter.leaves();
+      }
       "pace" => self.pace = serde_json::from_str(one)?,
       "theme" => self.painter.dress(Tree::of(one, arena)?),
       "act" => self.face.does(serde_json::from_str(one)?)?,

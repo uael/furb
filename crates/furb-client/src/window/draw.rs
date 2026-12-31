@@ -512,6 +512,13 @@ impl Painter {
     words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
   }
 
+  /// Another session comes: what stood here is none of its rows, though it can have the same words.
+  pub(super) fn leaves(&mut self) {
+    (self.rest, self.falls) = (0, None);
+    self.ids.clear();
+    self.words.clear();
+  }
+
   /// Lays a tree out in a room. Where the end or what stands `above` came into sight, or the end left it, it gives a page only by `again`:
   /// the widgets hear of it first, so what they say of it is right.
   pub(crate) fn frame(&mut self, tree: Tree<'_>, room: Room, again: bool, arena: &Bump) -> serde_json::Result<Option<Page<'_>>> {
@@ -1454,6 +1461,17 @@ mod tests {
     assert!(painter.tells.is_none(), "a page with no list drew itself again and again");
     framed(&mut painter, &json!(["f", {"first": "b"}, [["b", ["t", {}, [["\nb".repeat(20), ""]]]]]]), 9, 9);
     assert_eq!(shown(&painter)[0], "");
+  }
+
+  /// A session to which he came opened with its last words lifted, since those of the one before had ended with the same ones higher up.
+  #[test]
+  fn a_session_that_comes_stands_at_its_end_whatever_words_stood_there_before() {
+    let mut painter = Painter::default();
+    let page = |rows: &str| json!(["f", {}, [["a", ["t", {}, [[format!("{}Done{rows}", "a\n".repeat(9)), ""]]]]]]);
+    framed(&mut painter, &page("\nb\nb"), 9, 9);
+    painter.leaves();
+    framed(&mut painter, &page(""), 9, 9);
+    assert_eq!(shown(&painter)[8], "Done");
   }
 
   #[test]

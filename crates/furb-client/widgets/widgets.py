@@ -350,7 +350,7 @@ def scroll(rows):
   at, skip = walks(nth(keys, place.key, 0), skip, len(keys) - 1, lambda n, guess=sure: me.laid.get(keys[n], guess), me.room)
   ends_ = not at and skip <= 0
   if ends_ and (rows <= 0 or not running()): to_end()
-  else: place.key, place.skip, sight.up = keys[at], max(skip, 0), ends_  # a turn up holds what is written, also with nothing above
+  else: place.key, place.skip, sight.up = keys[at], max(skip, 0), ends_ or rows > 0 and me.falls  # a turn up holds what is written, also with nothing above or while the page closes
 key("wheelup")(lambda: scroll(me.turned))
 key("wheeldown")(lambda: scroll(-me.turned))
 key("pageup")(lambda: scroll(me.room // 2))

@@ -1207,6 +1207,13 @@ def closes_over(hand):
   assert not lays(False) and lays(True) and lays(True) and not lays(False) and not h.feed["calm"]
   h.me.settings[:] = [{"key": "motion", "value": False}]; lays(True); assert h.feed["calm"]
 
+@law((Parts, "ends_ or rows > 0 and me.falls", "ends_"))
+def holds_as_it_closes(h):
+  """A turn of the wheel up while the page closes over empty rows holds it where he reads, though it was shorter than they are."""
+  h.says("Go", "@ada"); one = h.replies("say(it)"); h.speaks("\n\n".join(f"Part {n}" for n in range(60)), by=one); h.tells().done(one)
+  laid_ = lambda falls: h.step(["laid", [*h.laid.items()], 0, [0], 0, 34, falls], far=0.016)
+  h.lies(3); h.key("ctrl+end"); laid_(True); assert not h.feed["stay"]; h.step(["wheel", "wheelup", ""]); laid_(True); laid_(False); assert h.feed["stay"]
+
 @law((News, "sight.up = None, False", "_ = None, 0"))
 def holds_none(h):
   """A session to which he comes follows what is said, though he turned the wheel up in the one before."""
