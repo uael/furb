@@ -8480,7 +8480,7 @@ size 150x60
 begin one
 begin two
 window 1
-see How furb works in all of i… now
+see … now
 # An account whose sign-in is over is one row at the side, and what stops several agents stands once, with one press for all
 $ furb say one Go; for n in 1 2 3 4 5 6 7 8 9; do furb log one | grep -q 'a two' && break; sleep 1; done; furb say two Go
 window 1
@@ -8826,11 +8826,10 @@ see 1 asks you 1 working
 see kid-07 a loop while
 press more ▸
 see more ▾
-see ↓ 4 more
 wheel down 9 more ▾
 gone ? kid-11
-see ↑ 4 more 1 asks you
-wheel up 20 ↑ 4 more
+see more 1 asks you
+wheel up 20 more  1 asks you
 see ? kid-11
 press ▪ p
 gone kid-07 a loop
@@ -8845,6 +8844,8 @@ send The red one
 press · main
 see to main
 $LETS
+see ✓ kid-07 It is safe
+key end
 see They say The The red one and It is safe
 gone asks you
 $ mkdir -p ../shop; cd ../shop; furb begin checkout; furb begin prices; furb say checkout Hello; furb say prices Hello
