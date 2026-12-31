@@ -52,7 +52,7 @@ def reply(ask):
   if took.exists():
     for row in took.read_text().splitlines(True):
       word, _, rest = row.strip().partition(" ")
-      yield float(rest) if word == "pause" else {word: rest} if word in ("done", "thinks", "waits") else row
+      yield float(rest) if word == "pause" else {word: rest} if word in ("done", "thinks", "waits") and rest else row  # a bare `done` ends a loop of the shell
     return
   asked = {text.split(",")[0]: n for n, (name, text) in enumerate(ask["history"]) if name == "turn"}
   since = max((asked.get(name[8:], 0) for name, _ in ask["history"] if name[:8] == "program "), default=0)  # what the last reply that ran was asked with is answered, and one that was let go has answered nothing
