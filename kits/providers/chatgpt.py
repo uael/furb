@@ -1,7 +1,7 @@
 """ChatGPT by a subscription: codex/<model>, or chatgpt/<model> with a `client` in its sign-in. AGENTS.md names the source of each field."""
 import base64, contextlib, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, uuid
 from openai import priced, provider, spent
-from common import HOME, LONG, Fault, answers, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream, tidy
+from common import HOME, LONG, Fault, answers, broken, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream, tidy
 
 KEEPS, STAND_IN = 0, os.environ.get("FURB_OPENAI_URL")
 API, AUTH = (STAND_IN or "https://chatgpt.com") + "/backend-api", STAND_IN or "https://auth.openai.com"
@@ -29,7 +29,7 @@ def signed(path):
   try:
     access = held["tokens"]["access_token"]
     return {"access": access, "expires": claims(access)["exp"] * 1000, "account": whose(access)}
-  except (KeyError, IndexError, TypeError, ValueError): return held if "access" in held else {}
+  except (KeyError, IndexError, TypeError, ValueError): return held if held.get("access") and isinstance(held.get("expires"), (int, float)) and {"client", "account"} & held.keys() else {}
 
 
 def place(account): return (account.given.get("login") or {}).get("file") or os.path.join(HOME, "keys", "plan" if account.of == "chatgpt" else "", account.name + ".json")
@@ -41,7 +41,11 @@ def credential(account, refused=None):
   if "login" in account.given and "file" not in account.given["login"]: raise Fault("person", "the login of %s needs a file, as { file = \"~/.codex/auth.json\" }" % account.name)
   serves = lambda one: one and one["expires"] / 1000 > time.time() + 60 and one["access"] != refused
   if serves(held := signed(path)): return held
-  if not held: raise Fault("person", ("%s is there, and no sign-in to ChatGPT can be read in it. Mend it, or sign in anew: " % path if os.path.exists(path) else "not signed in to ChatGPT. ") + way)
+  if not held:
+    try: why = os.stat(path) and "%s is there, and no sign-in to ChatGPT can be read in it. Mend it, or sign in anew: " % path
+    except (FileNotFoundError, NotADirectoryError): why = "not signed in to ChatGPT. "
+    except OSError as no: why = "furb may not read %s: %s. Mend it, or sign in anew: " % (path, no.strerror)
+    raise Fault("person", why + way)
   with locked(os.path.splitext(path)[0]):
     if serves(held := signed(path)): return held
     if not held.get("refresh"): raise Fault("person", "the sign-in to ChatGPT has ended. " + way)
@@ -111,7 +115,7 @@ def hear(t, event):
   elif kind == "response.output_text.delta" and t.beside_it is not None: t.beside_it += event["delta"]  # words beside a call are no program
   elif kind == "response.output_item.done" and event["item"].get("type") == "reasoning" and event["item"].get("encrypted_content"): yield "thought", {key: event["item"][key] for key in ("type", "summary", "encrypted_content") if key in event["item"]}
   elif kind.startswith("response.reasoning"): yield "thinks", event.get("delta") if kind.endswith("_text.delta") else "\n\n" if kind.endswith("_summary_part.added") and event.get("summary_index") else ""
-  elif kind in ("response.failed", "error"): raise refusal(500, json.dumps({"error": answer.get("error") or event.get("error") or event}))
+  elif kind in ("response.failed", "error"): raise broken({"error": answer.get("error") or event.get("error") or event})
   elif kind == "response.incomplete":
     why = (answer.get("incomplete_details") or {}).get("reason")
     raise Fault("too much", LONG) if why == "max_output_tokens" else Fault("refused", "it stopped: %s" % why)

@@ -77,7 +77,7 @@ def steps(plays, who, body, *more):
       if not begun: yield "begins", read, len(text) // 4 - read
       begun = True
       yield step, words.replace("\\n", "\n")
-      if step == "refused": return
+      if step in ("refused", "breaks"): return
 
 
 def replies(maker, *asked):
@@ -126,6 +126,7 @@ class Service(http.server.BaseHTTPRequestHandler):
   def delta(self, delta, why=None): self.tell(model=self.body["model"], choices=[{"delta": delta, "finish_reason": why}])
   def call(self, piece): self.delta({"tool_calls": [{"index": 0, "id": "c1", "function": {"arguments": piece}}]})
   def limit(self, end, _): self.gives(429, {"error": {"type": "usage_limit_reached", "message": "The usage limit has been reached", "resets_at": end}})
+  def breaks(self, why): self.tell(type="error", error={"message": why})  # inside the answer, which has begun
   def status(self, code, why): code and self.gives(code, {"error": {"message": why}})
   def begins(self, read, new):
     self.used = read, new
@@ -497,11 +498,31 @@ def cache(world):
 
 @play("desk")
 def aloud(world):
-  """A model that gives its thought as reasoning_content gets it back with each later request until its server refuses that, and one that gives none gets none."""
-  w = world(a="aloud one | aloud  more | text x = 1\\n\ntext x = 2\\n\nstatus 400 reasoning_content is not permitted\ntext x = 3\\n")
-  for _ in "123": w.goes_on(w.done())
-  sent = [[row.get("reasoning_content") for row in one["body"] if isinstance(row, dict) and row.get("role") == "assistant"] for one in w.asked()]
-  holds(sent == [[], ["one more"], ["one more", None], [None, None]], sent)
+  """A model that gives its thought in one form or in both gets it back so with each later request until its server refuses that, also once the answer has begun, and one that gives none gets none. A failure that passes takes nothing away."""
+  w = world(a="thinks y | aloud one | aloud  more | text x = 1\\n\naloud two | text x = 2\\n\ntext x = 3\\n\nbreaks overloaded\nbreaks reasoning_content is not permitted\ntext x = 4\\n")
+  for _ in "1234": w.goes_on(w.done())
+  sent = [[(row.get("reasoning_content"), "reasoning_details" in row) for row in one["body"] if isinstance(row, dict) and row.get("role") == "assistant"] for one in w.asked()]
+  both, one, none = ("one more", True), ("two", False), (None, False)
+  holds(sent == [[], [both], [both, one], [both, one, none], [both, one, none], [none] * 3], sent)
+
+
+@play("desk")
+def used(world):
+  """A thought that goes along with each reply stays, however old it is, and what no reply used for a month goes."""
+  w = world(a="aloud one | text x = 1\\n\ntext x = 2\\n\ntext x = 3\\n")
+  w.goes_on(w.done())
+  first = w.done()  # behind a second one, since what others share is written anew with each
+  w.goes_on(first.until(lambda _: first.process.poll() is not None))  # its own sweep is over
+  said = w.at + "/home/providers/said/"
+  w.puts(said + "old.json", "{}")
+  for name in os.listdir(said): os.utime(said + name, (9, 9))
+  w.puts(said + "../swept.json", "{}")
+  os.utime(said + "../swept.json", (9, 9))
+  one = w.done()
+  one.until(lambda _: one.process.poll() is not None)
+  w.goes_on(one)
+  w.done()
+  holds('"reasoning_content": "one"' in w.sent() and not os.path.exists(said + "old.json"), w.sent()[-300:], os.listdir(said))
 
 
 @play("codex", "desk")
@@ -509,9 +530,16 @@ def unread(world):
   """A sign-in that is there and cannot be read is named by its file, and a keychain that this system lacks is said with the other ways to give a key."""
   w = world(a="")
   w.env["PATH"], w.settings["accounts"][0]["key"] = w.at, {"keychain": "furb"}
-  w.puts("a.json", '{"tok')
+  for text in ['{"tok', '{"access": "a"}'][:1 + (w.of == "codex")]:
+    w.puts("a.json", text)
+    said = w.ask().comes("waits").waits
+    holds((w.at + "/a.json is there" if w.of == "codex" else "{ file = .. }") in said and "answer" not in said, said)
+  if w.of != "codex": return
+  os.mkdir(w.at + "/none", 0)
+  w.settings["accounts"][0]["login"] = {"file": w.at + "/none/a.json"}
   said = w.ask().comes("waits").waits
-  holds((w.at + "/a.json is there" if w.of == "codex" else "{ file = .. }") in said and "answer" not in said, said)
+  os.rmdir(w.at + "/none")
+  holds("may not read " + w.at + "/none/a.json" in said, said)
 
 
 @play()
@@ -1011,6 +1039,8 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("if self.begun else", "if self.text else"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
+    "aloud": [('getattr(no, "body", "")', '""')],
+    "used": [("> 86400: tidy(lambda: os.utime(at", "> 9e99: tidy(lambda: os.utime(at"), ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
       ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
     "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
@@ -1018,7 +1048,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("if named(full)[0] != service: continue", "pass")],
   },
   "chatgpt.py": {
-    "unread.codex": [("if os.path.exists(path)", "if False")],
+    "unread.codex": [("except (FileNotFoundError, NotADirectoryError):", "except OSError:")],
     "from_afar": [("contextlib.suppress(OSError, ValueError):  # until", "contextlib.suppress(urllib.error.HTTPError):  # until")],
     "renews": [('if "login" in account.given and "file" not in account.given["login"]', "if False"), (' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
     "models": [('one.get("default_reasoning_level")', "None"), ('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
@@ -1038,7 +1068,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "hangs.desk": [("if not router: yield", "if router: yield")],
     "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
-    "aloud": [(" or t.aloud", ""), ('{"reasoning_content": kept["aloud"]}', "{}")],
+    "aloud": [(" or t.aloud", ""), ("if kept.get(own)}", "if kept.get(own) and own != 'aloud'}"), ('raise broken(event)', 'raise refusal(500, json.dumps(event))')],
     "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.without', "False"), ('("summary", "summar"), ', "")],
   },
   "look.py": {

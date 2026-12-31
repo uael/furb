@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine."""
 import hashlib, json, os, re, time, urllib.parse
-from common import Fault, LONG, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream, theirs
+from common import Fault, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -102,7 +102,7 @@ def begin(t):
     if words:
       kept = (t.before(n).get("thought") or [{}])[0]
       id = kept.get("id") or "call_%d" % n
-      said.append(dict({"role": "assistant"}, **{"content": None, "tool_calls": [{"id": id, "type": "function", "function": {"name": "python", "arguments": json.dumps({"program": words})}}]} if calls else {"content": words}, **{"reasoning_details": kept["details"]} if kept.get("details") else {"reasoning_content": kept["aloud"]} if kept.get("aloud") else {}))
+      said.append(dict({"role": "assistant"}, **{"content": None, "tool_calls": [{"id": id, "type": "function", "function": {"name": "python", "arguments": json.dumps({"program": words})}}]} if calls else {"content": words}, **{word: kept[own] for word, own in (("reasoning_details", "details"), ("reasoning_content", "aloud")) if kept.get(own)}))
     looks = parts(data)
     if words and calls: said.append({"role": "tool", "tool_call_id": id, "content": "".join(one["text"] for one in looks if one["type"] == "text")})  # a result takes text alone
     more = [one for one in looks if one["type"] != "text"] + (parts(spoken) if spoken else [])
@@ -128,7 +128,7 @@ def spent(used, read, wrote):
 
 def hear(t, event):
   if t.hears: return (yield from t.hears(t, event))
-  if event.get("error"): raise refusal(500, json.dumps(event))
+  if event.get("error"): raise broken(event)
   if event.get("over"):
     if t.why == "length": raise Fault("too much", LONG)
     if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the connection broke off" if t.why is None else "it stopped: %s" % t.why)

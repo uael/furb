@@ -146,9 +146,10 @@ def _(below):  # False until it is known, so no row moves when they come
   return [*(below() or []), *[text((f"Use your {title} key from {whose}" if whose else f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {of}") for of, (title, whose) in [*outside().items()][:2]]]
 
 def serves(): return show("model now").get("by")  # the account that answers here
+unread = lambda a: re.search("Mend it, or|keychain", a.get("why") or "")  # a sign-in that is there and fails
 def his():
   named = [one["name"] for one in setting("kits.providers.accounts") or []]
-  return [a for a in me.accounts if not a.get("why") or a.get("who") or a["name"] in named]
+  return [a for a in me.accounts if not a.get("why") or a.get("who") or a["name"] in named or unread(a)]
 @draws("accounts")
 def _(below, wide):
   if (made := below()) or serves() or not me.accounts: return made
@@ -158,7 +159,7 @@ def _(below, a, wide):
   """What stands at one with no limits: a press to sign in, or why it does not answer."""
   if a not in his(): return
   why = a.get("why") or ""
-  if "/login" in why: return text(("not signed in", "warn"), right=("  /login", "accent") if wide >= 21 else None, on=f"orders /login {a['of']} {a['name']}", cut=True)
+  if "/login" in why: return text(("cannot be read" if unread(a) else "not signed in", "warn"), right=("  /login", "accent") if wide >= 21 else None, on=f"orders /login {a['of']} {a['name']}", cut=True)
   if not a["limits"] and (why or a.get("twin") or a.get("who") and a["name"] != serves()): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else (a["who"] if a["who"] in QUIET else f"limits of {a['twin']}" if a.get("twin") else "limits unknown", "faint"), cut=True)
 
 @on("signs")

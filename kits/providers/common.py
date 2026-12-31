@@ -19,6 +19,7 @@ STATUS = {**dict.fromkeys((401, 402, 403, 404), "person"), 413: "too long", **di
 
 class Fault(Exception):
   """Why a try gave no whole reply: its class, words for a person, when it is over, for which model alone, and what the service said."""
+  body = ""  # of a refusal inside a stream, which has no status of its own
   def __init__(self, kind, why, until=0, only="all", said=""):
     super().__init__(why)
     self.kind, self.until, self.only, self.said = kind, until, only, said
@@ -111,6 +112,13 @@ def refusal(status, body, headers={}):
   wait = error.get("resets_in_seconds") or (int(after) if after.isdigit() else 0)
   why = "%s%s (%s)" % (error.get("message") or "no reason", ": %s says %s" % (behind.get("provider_name"), str(behind["raw"])[:300]) if behind.get("raw") else "", error.get("code") or error.get("type") or status)
   return classed(why, status, 0 if behind.get("raw") else until or wait and time.time() + wait)  # a full host is no limit of the account
+
+
+def broken(event):
+  """An error that comes once the answer has begun. Its maker may take it for one of the request, as `refuses` does."""
+  no = refusal(500, json.dumps(event))
+  no.body = json.dumps(event)
+  return no
 
 
 @contextlib.contextmanager

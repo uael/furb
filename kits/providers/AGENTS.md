@@ -7,7 +7,7 @@ What holds for each provider of models stands in the skill `design-providers`, w
 - An ask holds 8.9 MB, by `footprint`: `start.py` takes the code that Python keeps compiled (84, against a folder of furb for it, 75), and `opened` alone imports the network. Start one with the `MallocSpaceEfficient=1` of the daemon, or it holds twice that.
 - Each furb of a person shares the files below `$FURB_HOME/providers`, that of a newer build too. So a new form gets a file of a new name.
 - A field that `ask.py models` newly tells reaches the window only once `Account` or `Model` of `crates/furb-protocol` has it too, and `offered` in the daemon reads it: else it is dropped with no word.
-- A file that several asks share can be gone between two looks, since `sweep` removes each old one: look by `touched`, or by `os.fstat` of the open file.
+- A file that several asks share can be gone between two looks, since `sweep` removes each old one: look by `touched`, or by `os.fstat` of the open file. A play that makes files old waits for the end of the ask before it, whose sweep takes them, and judges a turn two back, since what others share is written anew at each ask. An error inside a stream is raised by `broken()`, so that `refuses` of the maker hears it too.
 
 ## Accounts and the cache
 

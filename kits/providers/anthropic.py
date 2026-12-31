@@ -1,6 +1,6 @@
 """Claude by a key, in the form Messages of Anthropic. The key, the address and the models are those of openai.py."""
 import json
-from common import Fault, LONG, refusal, stream
+from common import Fault, LONG, broken, stream
 from openai import accounts, login, models, refuses, tends, where
 
 KEEPS = 300
@@ -22,7 +22,7 @@ def begin(t):
 
 def hear(t, event):
   kind, delta = event["type"], event.get("delta") or {}
-  if kind == "error": raise refusal(500, json.dumps(event))
+  if kind == "error": raise broken(event)
   if kind == "message_start": yield "used", dict(counted(event["message"]), model=event["message"]["model"])
   elif kind == "content_block_start":
     t.block = event["content_block"]
