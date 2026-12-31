@@ -829,12 +829,15 @@ def standing(below):
   word_ = ("Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working") if goes_ else "Preparing"
   return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
 
+def foot_words(stands_):
+  """The words at the left of the foot, in one place with a tip behind them and without. What is a button of its own has room before it."""
+  return [("  ", ""), *[p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]]
 def hints(those, stands_=()):
   """The keys that do something now, as many as fit, and always the way out."""
   size = lambda k: len(keyed(k[0])) + len(k[1]) + 4
-  parted = [p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]  # what is a button of its own has room before it
+  parted = foot_words(stands_)
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
-  left, ends = [("  ", ""), *[*parted, (" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]
+  left, ends = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]
   room_, those = within() - sum(map(size, ends)) + 1, those[:len(those) - len(ends)]
   if me.width < 80 and sum(map(size, those[:1])) > room_ - measured(left): left = left[:1]  # what he can do goes first
   far = [*itertools.accumulate(map(size, those), initial=measured(left))]
@@ -863,7 +866,7 @@ def foot(below):
   if callable(tip_): tip_ = guarded(kit, f"what a press on {what} does", tip_, rest)
   v = holder(); keys_, stands_ = (show("hints"), pieces(show("standing"))) if v.name == "Input" else ([], [])
   at_ = lambda those: any(me.rests in each[2:] for each in those)  # a tip never takes the word at which he points
-  if tip_ and not at_(keys_): stays_ = [*stands_, ["   ", ""]] if stands_ and (at_work() or at_(stands_)) else []; return text(*stays_, *tipped(tip_, within() - 4 - measured(stays_)), lead="  ", cut=True)
+  if tip_ and not at_(keys_): stays_ = [*foot_words(stands_), ("   ", "")] if stands_ and (at_work() or at_(stands_)) else foot_words([]); return text(*stays_, *tipped(tip_, within() - 2 - measured(stays_)), cut=True)
   if v.name == "Input": return hints(keys_, stands_)
   those = [(name, what) for name, what, _ in v.keys() if what]
   moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < within() - 12  # goes first

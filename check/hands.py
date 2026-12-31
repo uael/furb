@@ -815,6 +815,13 @@ def tells(h):
   long = foot("file " + "a_folder/" * 9 + "plan.md"); assert long.startswith("…") and long.endswith("/plan.md") and "click" not in long
   h.brings(way='@draws("standing")\ndef _(below): return [("Go on", "accent", "view model")]\n'); assert foot("view model").startswith("Go on   opus   ")
   h.brings(way='@draws("hints")\ndef _(below): return [("ctrl+x", "models", "view model")]\n'); assert "click" not in foot("view model")
+@law((Input, "[*foot_words(stands_), (", '[("  ", ""), *stands_, ('))
+def foot_keeps(hand):
+  """A word of the foot under the pointer, and all before it, stays in its column, and what a press does stands behind."""
+  for wide in (150, 70):
+    h = hand(wide=wide).says("Go").rest(); h.brings(way='@draws("standing")\ndef _(below): return [("Waiting", "dim"), (" 7m", "faint"), ("  8 to review", "warn", "view model"), ("Go on", "accent", "file plan.md")]\n')
+    bare = h.foot; upto = bare[:bare.index("Go on") + 5]; assert "7m  " in upto and "review  " in upto
+    for name in ("view model", "file plan.md"): said = h.step(["rest", name, 1, 1]).foot; assert said.startswith(upto) and said != bare, (upto, said)
 @law((Context, "for n in range(max(0, spot - 1), min(wide, spot + 2))", "for n in [spot]"), (Context, "if most_() and not mark", "if most_()"), (Context, 'mark and show("compacts tip", at)', "0"), kits=["compact"])
 def says_where_it_compacts(hand):
   """The mark in the bar of the context, and each cell beside it, says what begins there by the words of the kit that sets it, and a press opens the context there too."""
