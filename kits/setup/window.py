@@ -18,7 +18,7 @@ def offers(): return [] if page() or homed(here()) == "~" else look("setup", "of
 def welcome(below):
   those, lone = offers(), alone()
   rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}", cut=True) for words_ in those or []]
-  if lone: rows = [text(("Watch furb fix a program, no account needed", "accent"), lead="  ", on="demo"), *rows[:2], *(show("begins") or [])]
+  if lone: rows = [text(("Watch furb fix a program, with no account", "accent"), lead="  ", on="demo"), *rows[:2], *(show("begins") or [])]
   if None in (those, lone): rows = []
   if not me.parts and (lone or is_new() or those != []): rows += [""] * (4 - len(rows))  # a place for all, so no row moves when they come
   if is_new():
@@ -95,7 +95,7 @@ def then_(): return f"and go on to {next_one().capitalize()}" if next_one() else
 def accounts_(v, by):
   if v.doing: return "", []
   also = [by[f"at {name}"] for name in show("outside") or () if f"at {name}" in by]
-  apart = [i for name, i in by.items() if name[:3] == "at " and name[3:] not in ("codex", "chatgpt", "openrouter", "anthropic")]  # Claude Code, before its kit came and behind it
+  apart = [i for name, i in by.items() if name[:3] == "at " and name[3:] not in ("codex", "chatgpt", "openrouter", "anthropic")]  # Claude
   if steps.none and not alone(): v.at = "go"  # he signed in
   steps.none = alone()
   if steps.none: return "furb found no account that it can use. Sign in to one, and it answers.", [*apart, *[by[name] for name in ("at codex", "at openrouter", "at anthropic", "at") if name in by], item("", ("Or", "bold")), goes_on("Go on, and sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]

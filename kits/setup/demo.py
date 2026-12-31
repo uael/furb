@@ -7,7 +7,7 @@ await asyncio.gather(bash("python3 -B test_cart.py", ok=None, show=span()), read
 cart = await read("cart.py")
 await write(cart.replace("whole - percent / 100", "whole * (1 - percent / 100)"))
 await bash("python3 -B test_cart.py", show=span())
-""", """say("Fixed: the discount is now a percentage of the price, and the test passes. Click a step above to see what it did.\\n\\nThis was the demo. The words were recorded. The commands, the change and the test were real. Type `/login` to connect a model, and `/doctor` to see what else is missing.")
+""", """say("Fixed: the discount is now a percentage of the price, and the test passes. Click a step above to see what it did.\\n\\nThis was the demo: only its words were recorded. The rest was real. Type `/login` to connect a model, and `/doctor` to see what else is missing.")
 """, """say("The demo ends here. Type `/login` to connect a model.")
 """
 

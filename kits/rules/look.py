@@ -15,8 +15,8 @@ def whole(path, seen):
   if not text or text in seen: return ""
   own = re.sub(r"@\S+|\s", "", text)
   seen[text] = digest(text), [os.path.normpath(path) if own else "", -1 if "\ufffd" in every else head and text.count("\n") + 1]
-  names = re.findall(r"(?m)(?:^|\s)@([\w~./-]*\w)", re.sub(r"(?s)```.*?```|`[^`\n]*`", "", text))
-  more = [whole(at, seen) for one in names if "\0" not in read(at := one if one[0] in "~/" else os.path.join(os.path.dirname(path), one))]  # an image
+  names = re.findall(r"(?m)(?:^|\s)@([\w~./-]*\w)", re.sub(r"(?s)```.*?```|`[^`\n]*`", "", text))  # an image holds a \0
+  more = [whole(at, seen) for one in names if "\0" not in read(at := one if one[0] in "~/" else os.path.join(os.path.dirname(path), one))]
   return "\n\n".join(filter(None, [text if own else "", *more]))
 
 def up(folder): return [folder, *(up(above) if (above := os.path.dirname(folder)) != folder else [])]

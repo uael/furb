@@ -253,7 +253,7 @@ class Program:
     if (found or fence) and self.text[-1:] in "\n" and not self.quotes():
       self.over = "fence" if fence else "made up"
       if fence: return
-      line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.begun else "raise Refused('This reply began with a result, which the world alone gives: write a program')\n"
+      line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.begun else "raise Refused('A result comes from the world alone: write a program')\n"
     if self.begun or found: line, self.words = "".join("# %s\n" % one for one in self.words) + line, []
     if not self.text: line = self.head + line
     self.text += line

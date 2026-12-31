@@ -1,6 +1,6 @@
 """agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one knows only what you tell it, so it judges well, a copy all that you know. Share a long list among a few: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person asks: rename(name), recap("2h"), pause_others(on)."""
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
-async def FIRST(): yield "# The machine, and the models that can take work, at once\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
+async def FIRST(): yield "# The machine\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
 vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": []} | vars(me))
 
 def _furb(do, who="", **words):

@@ -33,7 +33,7 @@ def _(below, list_, wide):
   for ours, head in (True, "Official kits to install"), (False, "Kits by others to install"):
     new = [list_.kit_row(one["repository"], one["title"], one["about"], wide, "faint", "", [("enter", "install", lambda one=one: gives("install", one["as"]))], lambda one=one: from_(one)) for one in lacks() if one["official"] == ours]
     made += [item("", (head, "dim"))] * bool(new) + new
-  if why or others["got"] is None: made.append(item("github", (why or "Checking which kits are at GitHub", "warn" if why else "faint"), said=why))
+  if why or others["got"] is None: made.append(item("github", (why or "Checking the kits at GitHub", "warn" if why else "faint"), said=why))
   return made
 
 goes_over = types.SimpleNamespace(until=0)  # until when a newer furb takes this window along
@@ -62,7 +62,7 @@ def _(below, name):
   has = lambda one: re.search(rf"/{re.escape(name)}\b", one["about"])
   kit = next((kit for kit, one in me.kits.items() if kit == name or not one["on"] and has(one)), "")
   one = me.kits.get(kit) or next((one for one in lacks() if one["name"] == name or has(one)), None)
-  if name == "changes" and "git" not in me.kits: return ["The official kit Git shows each line that changed, for your comments. ", "/install git"]
+  if name == "changes" and "git" not in me.kits: return ["The kit Git shows each line that changed, for your comments. ", "/install git"]
   if below() or not one: return below()
   off = ", which is off" * bool(kit and not one["on"])
   return [f"/{name} needs the kit {one['title']}{off}. " if has(one) and (off or not kit) else f"{one['title']} is a kit{off or ', and no command'}. ", f"/kits {kit}" if kit else f"/install {one['as']}"]

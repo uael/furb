@@ -469,7 +469,7 @@ def made_up(world):
   holds(w.done().text == "x, b[1:], *z = a.b(1)\n", w.replies[-1].text)
   w.ask().done("cut")
   w = world(a="text :\\n---\\n`Plan`:\\nsee `a = 1  # b` of a.load().\\nas he said, t=5 is short\\nIt's for \"it\".x, y = str(rb'a b',  # what is it?\\n'ascii')\\n\ntext  = 1\\n\ntext x: \"it\" = 1\\n\ntext I look.# os.getcwd() says\\n<tool_result>\\nAll hold.\\n\ntext It is done.\\nAll of \"it\" holds.\ntext [image a.png, 9x9]\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
-  for text in ("# `Plan`:\n# see `a = 1  # b` of a.load().\n# as he said, t=5 is short\n# It's for \"it\".\nx, y = str(rb'a b',  # what is it?\n'ascii')\n", "_ = 1\n", "x: \"it\" = 1\n", "# os.getcwd() says\n# I look.\nraise Refused('This reply began with a result, which the world alone gives: write a program')\n", "say('It is done.\\nAll of \"it\" holds.')\n", "[image a.png, 9x9]\n", "say('Behind it stands a row:history.append([ is one')\n"):
+  for text in ("# `Plan`:\n# see `a = 1  # b` of a.load().\n# as he said, t=5 is short\n# It's for \"it\".\nx, y = str(rb'a b',  # what is it?\n'ascii')\n", "_ = 1\n", "x: \"it\" = 1\n", "# os.getcwd() says\n# I look.\nraise Refused('A result comes from the world alone: write a program')\n", "say('It is done.\\nAll of \"it\" holds.')\n", "[image a.png, 9x9]\n", "say('Behind it stands a row:history.append([ is one')\n"):
     holds(w.done().text == text, w.replies[-1].text)
 
 

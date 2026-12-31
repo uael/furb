@@ -5546,7 +5546,7 @@ model t = await read("a.py"); await write(t.append("x = 2")); say("In")
 open 150x40
 send Go
 press +1
-see The official kit Git shows each line that changed
+see The kit Git shows each line that changed
 key enter
 see Can't reach GitHub
 see enter try again

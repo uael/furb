@@ -116,7 +116,7 @@ def _(x):
   d.says = x["says"] or d.says
   if x["open"]: d.page = x["open"]; do("open", x["open"])
   if x["asks"]:
-    d.other, said = re.fullmatch(r"(?:(.*https://\S+) (?:and )?)?(.*)", x["asks"]).groups("")  # the address for another device, and its field
+    d.other, said = re.fullmatch(r"(?:(.*https://\S+) (?:and )?)?(.*)", x["asks"]).groups("")  # the address for another device, its field
     v.asks(said[:1].upper() + said[1:], v.types, text="")
 @command
 def usage():

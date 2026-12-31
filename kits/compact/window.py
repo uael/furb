@@ -1,7 +1,7 @@
 """compact in the window: that the agent chooses what stays, and from where on."""
 @draws("talk")
 def _(below, s):
-  if not (row_ := below()) or s.own or s.to != "itself" or not (past_ := re.match(r"Your past has ([\d,]+) tokens and is cut now\.", s.text)): return row_
+  if not (row_ := below()) or s.own or s.to != "itself" or not (past_ := re.match(r"Your past has ([\d,]+) tokens", s.text)): return row_
   return column("", text(*shine("Choosing what to keep"), (f"  of {past_[1]} tokens", "dim"), left=2, inset=2, cut=True))
 @draws("compacts")
 def _(below, model, holds):
