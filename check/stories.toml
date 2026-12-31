@@ -3700,7 +3700,7 @@ stays-first = '''client window | The first page stays while he sets things up in
 open 100x40
 see What should we work on
 send /rename blue moon
-see to blue moon
+see blue moon ▾
 see What should we work on
 gone ▕ /rename
 send /cd /nowhere
@@ -3742,7 +3742,8 @@ $ git init -q . && git config user.email a@b.c && git config user.name Ada && ec
 $ perl -pi -e 's|^model = .*|model = "haiku"|' $TOML
 open 100x40
 see Split my changes
-press Set up furb
+see set up furb
+key enter
 see no account yet
 key enter
 see No account yet. Pick one
@@ -3766,6 +3767,20 @@ press Watch furb fix a program
 see/60 a percentage of the price
 $ cat ../h/setup/shop/cart.py
 see 1 - percent / 100'''
+laid-in = '''client window | Where nobody is signed in the input of the first page holds /onboard, marked, so enter begins the setup and his first key takes its place for good, also behind a restart
+$ perl -pi -e 's|^model = .*|model = "haiku"|' $TOML
+open 70x28
+see set up furb
+type /demo
+see /demo
+gone /onboard
+key ctrl+u
+see Describe a task
+gone /onboard
+kill window
+open 70x28
+see Describe a task
+gone /onboard'''
 onboard = '''engine window | Who is new goes by /onboard through his accounts, the model, the sidebar, the kits, his other devices and what he had elsewhere, each in its own view, leaves in the middle and goes on later
 file .cursorrules Use tabs
 file ../u/.profile export PATH="$P/..:$PATH"\n
@@ -3774,6 +3789,7 @@ $ chmod +x ../tailscale
 try home a= b=
 open 110x40
 see Set up furb
+gone set up furb
 press Set up furb
 see Rules in .cursorrules
 see Start working

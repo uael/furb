@@ -23,8 +23,9 @@ def welcome(below):
   if not me.parts and (lone or is_new() or those != []): rows += [""] * (4 - len(rows))  # a place for all, so no row moves when they come
   if is_new():
     left_ = len({*walk()} - {*kept()})
-    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard"), *rows]
+    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard" * (not lone) + "  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard"), *rows]
   return column(below(), "", *rows, w=min(60, me.width - 4)) if rows else below()
+draws("offered")(lambda below: ("/onboard", "set up furb") if is_new() and alone() else below())
 @on("strikes")
 def picks(name, said):
   """The arrows go through the offers while his draft is empty or one of them."""

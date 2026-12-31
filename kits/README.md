@@ -221,6 +221,7 @@ key("f6")(lambda: show_view("Branches"))
 | Code | What you write below it |
 |---|---|
 | `@draws("top")` | `f(below, *x)` returns what to show in that part, and `below()` is what would be there without you |
+| `@draws("offered")` | what stands marked in the input of a first page, and what enter does with it, as `("/onboard", "set up furb")`, else `below()`. His first key takes its place |
 | `@draws("side at")` | `"left"` or `"right"` while your kit shows at that side what stands in a sidebar, though it is hidden or empty, else `below()`. No setting changes |
 | `@draws("speaks")` | true while your kit writes down what the user says aloud: a question that comes then waits as one row, as it does while he types |
 | `class Mine(Sheet)` | a list in place of the input, of the `item()`s of `rows()`, where `me.width` is its own. `show_view("Mine")` opens it. Arrow keys, esc and search work by themselves. In `item(name, left, right, does, below=.., find=..)`, `below` has rows for the selected item, and `find` more words for the search. A click does what enter does, or with `reads = True` only opens `below`: for a list whose first action changes something. `hint` is the text in the empty search field. `self.asks("New name?", then, text=name)` asks for a text there, `those=[(value, words)]` for one of some, and `hidden=True` for a key |

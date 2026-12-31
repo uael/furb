@@ -1438,7 +1438,7 @@ def accounts_in_a_row(hand):
   h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n'); h.rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
   h = hand(); h.says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Parts").press("Context").sees(no=["Parts"])
 
-@law((Side, "and not aside.none "), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, ", *unsent()]))  # to", "]))  # to"), (Side, " fresh()", " is_first()"), (Side, "if is_hidden() or show(", "if 1 or show("), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
+@law((Side, " and not aside.none)", ")"), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, ", *unsent()]))  # to", "]))  # to"), (Side, " fresh()", " is_first()"), (Side, "if is_hidden() or show(", "if 1 or show("), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
   """The side leaves out a lone session, an empty past and the only account, the foot a program with no row. The heads count what else works."""
   h = hand(used=0).accounts(); h.done(h.begin("run", "tell('x')", "@ada")).sees("What should we", no=["Done"])

@@ -45,4 +45,4 @@
 
 - On macOS `git` without its tools opens a window of Apple when it is called, so `_lacks_git()` asks `xcode-select -p` first.
 - Which kits could not be loaded, and why, says `show("broken")` of the window, for `/kits` too.
-- In a step of /onboard, but for the accounts, where a failed try changes the row too, enter goes on once he changed the row where he stands: the same key would take an import back, and the way on may have scrolled out of sight. Try it with a change in every step and enter twice.
+- In a step of /onboard, but for the accounts, where a failed try changes the row too, enter goes on once he changed the row where he stands: the same key would take an import back, and the way on may have scrolled out of sight. Try it with a change in every step and enter twice. A step more or less also goes into `first-minutes.offers`, which counts them.

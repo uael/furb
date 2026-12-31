@@ -82,8 +82,13 @@ def change(lo, hi, new=""):
   hand.pick, hand.shut = -1, ""
   keeps_notices(lambda n: n[3] != "order" or an_order(draft.text) and n[0] == why_not(whole().strip()))  # said while it lacks that
 edited = {}  # by session: the drafts before this one, those that he took back, and the letters of the last edit
+laid_in = state("laid in", over=False)
+def begins_with():
+  """What a kit lays into the input of a first page, and what enter does with it. His first key takes its place, and it never comes back in this session."""
+  return show("offered") if not (draft.text or draft.python or draft.back or laid_in.over) and is_first() else None
 def edits_to(text_, caret):
   """Give the draft another text. Letters that come or go one by one are one edit for super+z."""
+  laid_in.over = True
   was, by = edited.setdefault(view.id, [[], [], 0]), len(text_) - len(draft.text)
   if text_ != draft.text:
     if by * by != 1 or by != was[2]: was[0] = [*was[0][-99:], (draft.text, draft.caret, draft.things)]
@@ -545,6 +550,7 @@ def sends(took=False):
   """Enter does what aims() says. One right behind one that ran a choice of the list was meant for that."""
   (left_, at), hand.ran = hand.ran or ("", 0.0), None
   if draft.text == left_ and me.now < at + 1.5: return
+  if those := begins_with(): fills(those[0])
   got, at, q, said = found(), word(), asked_here(), whole().strip()
   if not got and at and at[1] and unsure(1e9): return waits_for("enter")
   if not took and takes_it():
@@ -626,7 +632,8 @@ def twice_so(key_, does, most=2):
 def leaves_off():
   """Esc: the nearest thing that he can take back, else the work, at the second press."""
   held_ = not me.linked and next((k for k, s in reversed(sent.items()) if s.line["do"] == "say" and not s.got), None)
-  if found():
+  if begins_with(): laid_in.over = True
+  elif found():
     hand.shut, at = True, word()
     if isinstance(at[0], str) and not at[1]: change(at[2] - 1, draft.caret)  # a sign alone was there for its list
   elif goes_on(): pass
@@ -644,6 +651,7 @@ def leaves_off():
 def lets_go():
   """ctrl+c copies the mark, takes a draft away, refuses a question, else closes the window at the second press."""
   if p := picked(): return copy(whole(slice(*p)))
+  if begins_with(): laid_in.over = True; return
   if draft.text: keeps("/run " * bool(draft.python) + whole()); draft.back = 0; return fills("")
   if (q := asked_here()) and not hasty(q): return refuses(q)
   if twice_so("ctrl+c", "close."): quit()
@@ -721,14 +729,14 @@ class Input(View):
   def stands(self): return True
   def seeks(self): return (word()[1] or "files") if unsure(1e9) else ""
   def keys(self):
-    q, far_, (does_, to) = asked_here(), far_one(), aims()
+    q, far_, (does_, to), those = asked_here(), far_one(), aims(), begins_with()
     stops_ = q and q.form.get("stops")
     over_ = far_ and (not draft.text or held(far_) or could_answer(far_))  # one that waits, or of another session, which tab takes up with what he wrote
     several = [("space", "mark", None), (" ", "", lambda: ticks(q, max(stands_at(q), 0)))] if q and not draft.text and is_many(q) and not his_own(q) else []
     adds = lambda to=None: change(draft.caret, draft.caret, rest()[:to])
     go = several + [("right", "", adds), ("alt+right", "", lambda: adds(jump(rest(), 0, 1)))] * bool(rest())
     return [("esc", ("not now" if stops_ else "keep it") if q and q.takes else "back" if q and (choice.back or q.talk.id != view.id) else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) or one("Answer").shut() else leads_to() if place.key and not at_work() else "", leaves_off),
-      ("enter", ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if could_answer(far_) else turns_to)(far_.key)) if over_ else None),
+      ("enter", those[1] if those else ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if could_answer(far_) else turns_to)(far_.key)) if over_ else None),
       *go, *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
       ("ctrl+c", "", lets_go), ("ctrl+d", "", (lambda: change(draft.caret, beside(draft.text, draft.caret, 1))) if draft.text else quit),
@@ -737,6 +745,7 @@ class Input(View):
   def type(self, name, said):
     hand.whom = False
     if name == "paste": return pastes(said)
+    if name in REACHES and (those := begins_with()): fills(those[0])
     if name[:6] == "shift+" and name[6:] in REACHES: return marks_to(REACHES[name[6:]](draft.text, draft.caret))
     lo, hi, new = edits(draft.text, draft.caret, name, said)
     if name in REACHES: draft.caret, draft.start = lo, None; return
@@ -760,6 +769,7 @@ def typed(below):
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
   colors = {"code": [*([len(each), look_] for each, look_ in python(shown_[:20000])), [0, ""]]} if draft.python else {}
   mark = {"from": at[draft.start]} if picked() else {}
+  if those := begins_with(): shown_, here_, mark = those[0], len(those[0]), {"from": 0}
   send_, own_ = submits(q) if q and does_ in ("answer", "words") else [], {"lead": [numbered(len(picks(q)), does_ == "words")]} if q and writes_own(q) else {}
   way = lambda name, on_: (f"  {name}  ", "bold tab" if on_ else "dim", name.lower())
   if q and not draft.python:
@@ -856,7 +866,7 @@ def offered(below):
   if draft.text: return [*own_("enter", "tab"), line_] if q else [*first, *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, line_, *own_("ctrl+s")]
   if "tab" in own and far_one() and not writes_now(): first = [("up down", own["tab"], "key up"), *first]
   if place.key or ahead()[1]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or at_work()), ("pageup", "scroll up"), ("ctrl+f", "find")]
-  return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if at_work() and not draft.python else [])]
+  return [*first, *own_("enter") * bool(begins_with()), *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if at_work() and not draft.python else [])]
 @draws("foot")
 def foot(below):
   key_, does, until = hand.again
