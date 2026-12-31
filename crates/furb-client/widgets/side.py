@@ -169,8 +169,8 @@ def heading(key_, those, shut, wide):
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
   name_ = him and called(him).removesuffix(f"@{at}")
   asks_, at = him and ("asks" if asks_now(him) else "stuck"), short(at, 16 if not shut else max(5, wide // 6))
-  taken_ = 3 + len((asks_ or "") + at) + 2 * bool(at)
-  left_ = max(1, min(14, wide * 2 // 3 - taken_, max(5, wide - 2 - len(title[:12]) - taken_)))  # what ends a row gets two thirds of it at most, where the narrowest side has five signs of a name
+  taken_ = 3 + measured((asks_ or "") + at) + 2 * bool(at)
+  left_ = max(1, min(14, wide * 2 // 3 - taken_, max(5, wide - 2 - min(12, measured(title)) - taken_)))  # what ends a row gets two thirds of it at most, where the narrowest side has five signs of a name
   says = (" ", "") if not shut else (f"  {short(name_, left_)} {asks_}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
   right_ = [(f"  {at}" * bool(at), "faint"), *[says] * bool(shut or not at)]  # a long folder cuts no machine away
   new_ = [(f"  {at}" * bool(at), "faint"), ("  ", ""), ("New session", "accent", f"begins {top}")]  # it says too on which machine
@@ -232,7 +232,7 @@ def told_of_session(name):
   s = session_of(name)
   if not s: return "click to go there"
   told_ = in_one(called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{name_of(s['by'])} started it")
-  room_ = within() - len(told_) - 7
+  room_ = within() - measured(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())
   return in_one(told_, short(for_, room_) if room_ > 12 and for_ != called(s) else "", "click to go there" * (not is_here(s)))
 @press("goes", "near", tip=told_of_session)
@@ -328,7 +328,7 @@ draws("limit bar")(lambda below, *how: text(*limit_bar(*how)))
 def _(name): presses(name.split("\t", 2)[2])
 @draws("accounts")
 def _(below, wide):
-  room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
+  room_ = wide - 2 - min(max((measured(a["name"]) for a in me.accounts), default=0), wide // 3)
   own = known_now().get("by")  # it stands first and in ink, also with no limit to show
   those = [(a, fullest(a), show("account", a, room_)) for a in me.accounts]
   silent = {}
@@ -338,7 +338,7 @@ def _(below, wide):
   those = [(a["name"], a, says) for a, most, says in those if most and not says] + [(names_[0] if len(names_) == 1 else many(len(names_), "account"), None, says) for says, names_ in silent.values()]
   those.sort(key=lambda each: each[0] != own)
   if not those: return None
-  first = min(max(len(name) for name, *_ in those), wide // 3)
+  first = min(max(measured(name) for name, *_ in those), wide // 3)
   line_ = lambda hours: wide - first - 2 - max((measured(ends_(a, hours and most[2])) for _, a, _ in those if a and (most := fullest(a))), default=0)
   both = line_(True) >= 3
   opens_ = lambda a, most: most and most[2] and (both or most[1] > 0.8 or a["name"] == own)  # the bar of that one stands below
@@ -362,7 +362,7 @@ def accounts_part(wide):
   most, says, mends = fullest(a), a and show("account", a, wide), [x for x in those if mends_(x)]
   if mends and not those[1:]: return column("", mends[0])
   name_ = [(f"  {short(a['name'], wide // 3)}", "dim")] if a else []
-  hour = a and wide >= 28 + len(name_[0][0])
+  hour = a and wide >= 28 + measured(name_)
   said_ = [(f"  {'until ' * hour}{clock(till(a))}", "bad")] if a and till(a) else ends_(a, hour and most[2]) if most and not says else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
   on_ = f"account {a['name']}" if lone else "drawer accounts"
   foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_)] if most and not says else []

@@ -142,7 +142,7 @@ def _(below, room_):
   on_, machine_ = sum(bool(k["on"]) for k in me.kits.values()), in_view().get("at") or "this machine"
   those = [(machine_, "sessions")] * bool(in_view().get("at") or setting("machines")) + [*[(view.talk.name, "sessions")] * (me.width >= 84), (many(on_, "kit"), "kits")]
   own_, left_ = project_name(view.talk.state), room_ - sum(measured(word_) + 4 for word_, _ in those) - 4
-  if left_ >= min(6, len(own_)): those.insert(those[0][0] == machine_, (short(own_, left_), "projects"))
+  if left_ >= min(6, measured(own_)): those.insert(those[0][0] == machine_, (short(own_, left_), "projects"))
   return [each for word_, name in those for each in (("  ", ""), (word_, "", f"view {name}"), (" ▾", "faint", f"view {name}"))]
 
 
@@ -250,8 +250,8 @@ class Model(Finds):
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       if me.parts: made.append(self.in_app(m)); continue
       lit, name = m["name"] == at, m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"]
-      bar_ = self.bar(m, lit, room_ - len(name) - 2)
-      wide = broad if len(name) + 2 <= broad else min(len(name) + 2, room_ - measured(bar_) - 2)
+      bar_ = self.bar(m, lit, room_ - measured(name) - 2)
+      wide = broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - measured(bar_) - 2)
       told_ = ", ".join(facts_ := [f for f in facts_of(m) if f not in shared])
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 4
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
@@ -455,8 +455,8 @@ class Palette(Finds):
     for each in those:
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
       wide = room_ - slashes * bool(each.slash) - (6 if is_slim() else 13) - 2 * bool(each.sign)  # with none its value has it all
-      now_ = short(each.now, max(6, wide - len(each.name) - 2))
-      name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
+      now_ = short(each.now, max(6, wide - measured(each.name) - 2))
+      name_ = lettered(short(each.name, wide - (measured(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
       does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
       made.append(item(each.slash or each.name, [each.sign, *name_], [(each.slash.ljust(slashes) * bool(each.slash), "faint"), (f"{each.key:>7}", "faint")] * (not is_slim()), [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=f"{each.about} {each.slash} {each.key}".strip() if is_slim() else each.about))  # a narrow row is all name
     return made
@@ -471,8 +471,8 @@ class Words(Sheet):
     self.hint = Sheet.hint if those or said else "Type a value, then press enter"
     now_ = (model_now()[1] or "default") if c["name"] == "effort" else None
     self.at = self.at or now_ or ""
-    wide = min(max((len(g[0]) for g in those), default=0), me.width // 2) + 2
-    made = [item(name, [*lettered(short(name, wide - 2), said, ""), (" " * max(2, wide - len(name)), ""), ("current  " * (name == now_), "accent"), (about, "dim")], "", [("enter", "select", lambda name=name: self.gives(name))], said=c["about"]) for name, about in those]
+    wide = min(max((measured(g[0]) for g in those), default=0), me.width // 2) + 2
+    made = [item(name, [*lettered(short(name, wide - 2), said, ""), (" " * max(2, wide - measured(name)), ""), ("current  " * (name == now_), "accent"), (about, "dim")], "", [("enter", "select", lambda name=name: self.gives(name))], said=c["about"]) for name, about in those]
     if said and said not in [g[0] for g in those]: made.append(item("as typed", f"Use “{short(said, 40)}” as typed", "", [("enter", "select", lambda: self.gives(said))], said=c["about"]))
     self.empty = NO_LEVELS if now_ is not None else "Type a value, then press enter"
     return made

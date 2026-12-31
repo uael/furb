@@ -358,7 +358,7 @@ def listed(below):
   late_ = [text(*looks_for("files"), lead="  ")] * bool(seeks_ and not unsure(0.3))
   all_rows = fit + 1; fit -= len(near_ + late_)  # each takes the place of a name, so no other one moves
   lo = max(0, min(at - min(3, fit - 1), len(got) - fit))
-  long_ = sorted(len(w[0]) for w in got)  # the few longest of many names are cut, to give the others room
+  long_ = sorted(measured(w[0]) for w in got)  # the few longest of many names are cut, to give the others room
   wide = named_so.wide = min(max(named_so.wide, long_[-1 if len(got) <= 8 or long_[-1] <= 24 else len(got) * 3 // 4] + 4), me.width // 2)
   says = lambda about: phrase(about) if sign == "/" or about[:4] == "Use " else about.replace("**", "")
   def drawn_(n, name, about, *id_):
@@ -366,17 +366,17 @@ def listed(below):
     o = {"fill": "mark" if on_ else "", "on": taking(name, about)}
     if kind := sort(about):
       told_ = f"{about}, {HOW.get(does(stands[id_[0]]) if id_[0] in stands else '', 'idle')}" if kind == "agent" and id_ else ""
-      return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - len(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "dim"), w=len(told_)), text(" ", w=2), **o)
+      return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - measured(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "dim"), w=measured(told_)), text(" ", w=2), **o)
     look_, key_ = "rose " * (sign == "$") + "bold" * on_, (key_for(name) or (command_of(name) or {"kit": "skill"}).get("kit", "furb") * bool(low)) if sign == "/" else ""
     return row(text(" ", w=2), text((sign, look_), *lettered(tailed(name, wide - 2 - len(sign)), low, look_, look_), w=wide - 2, cut=True), text(" ", w=2), text((says(about), "dim"), grow=True, cut=True, right=(f"  {key_}" * bool(key_), "faint")), text(" ", w=2), **o)
-  cut_ = lambda w: not sort(w[1]) and len(says(w[1])) > room_ - wide
+  cut_ = lambda w: not sort(w[1]) and measured(says(w[1])) > room_ - wide
   all_, seen_ = says(got[at][1]), got[lo:lo + fit]
   long_so = me.now - named_so.since > 0.3
   held_ = 0 if is_first() else named_so.rows if long_so or low and unsure() else all_rows * unsure()  # over the input late names move no row, and once he can aim nothing does. Below it none moves
   said_ = len(near_ + late_ + seen_) + (len(got) > fit)
   rows_now = max(held_, said_)
   named_so.rows, named_so.seen = rows_now, got[:lo + fit]
-  under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) and (sight.below > all_rows + 4 or not is_first()) else []
+  under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (measured(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) and (sight.below > all_rows + 4 or not is_first()) else []
   more_ = len(got) - lo - fit
   return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more" if more_ > 0 else "less"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *late_, *[""] * (rows_now - said_), *under), "fill", **air_, on="tell take")
 
@@ -802,9 +802,9 @@ def goes_out(name, to):
   free_ = lambda: beside_ways() - gap_ - measured(pieces([*laid(), *behind_, *quiet()]))
   for part in frame["goes"]:
     if free_() < 8: made.pop(part, None)
-  if len(model) + len(name) + 6 > (room_ := free_()): model = basename(model)
-  left_ = room_ - len(model) * bool(made) - 6  # what the name can have
-  who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or name_here() and left_ >= min(8, len(name)) else []
+  if measured(model + name) + 6 > (room_ := free_()): model = basename(model)
+  left_ = room_ - measured(model) * bool(made) - 6  # what the name can have
+  who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or name_here() and left_ >= min(8, measured(name)) else []
   if made: made["model"] = [(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *made["model"]]
   return [(" " * gap_, ""), *who_, *laid(), *behind_]
 def name_here(): return view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
@@ -857,7 +857,7 @@ def foot_words(stands_):
   return [("  ", ""), *[p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]]
 def hints(those, stands_=()):
   """The keys that do something now, as many as fit, and always the way out."""
-  size = lambda k: len(keyed(k[0])) + len(k[1]) + 4
+  size = lambda k: len(keyed(k[0])) + measured(k[1]) + 4
   parted = foot_words(stands_)
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
   left, ends = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]

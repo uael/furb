@@ -19,12 +19,12 @@ def in_words(k, value):
   else: said = lasts(value) if k["type"] == "seconds" else size(value) if type(value) is int and value >= 10_000 and not value % 1000 else str(value)
   words_ = {} if value is None else k.get("words", {})
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
-def whole_in(those, room): return next((w for n in range(len(those), 0, -1) if len(w := some_of(those, n)) < room or n < 2), "")  # none cut
+def whole_in(those, room): return next((w for n in range(len(those), 0, -1) if measured(w := some_of(those, n)) < room or n < 2), "")  # none cut
 def ended_(said, most):
   """An address by its site, a path or a model by its last part."""
   if "/" not in said or ", " in said or "://" in said: return short(said, most)
   if (last := basename(said)) in THINKS: return ended_(said[:-len(last) - 1], most - len(last) - 1) + "/" + last
-  return short(last, most) if len(last) >= most and " " not in last else tailed(said, most)
+  return short(last, most) if measured(last) >= most and " " not in last else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
   """Change a setting in the file that gives it now, or in his own."""
@@ -89,7 +89,7 @@ def flips_to(k, sort, value):
   return ("turn off", "turn on")[got] if type(got) is bool else "change" if got is None else f"{'change ' * (len(to) < 14)}to {to}"
 class Values(Sheet):
   lines = 99
-  def room_of(self, names): return min(max(map(len, names), default=0) + 3, (me.width - 4) * 5 // 8)  # all values have one column
+  def room_of(self, names): return min(max(map(measured, names), default=0) + 3, (me.width - 4) * 5 // 8)  # all values have one column
   def found(self):
     parts, words_ = [], self.sought.lower().split()
     for i in self.rows():
@@ -117,7 +117,7 @@ class Config(Values):
     for k in those:
       if of == "General" != kit_(k): made.append(item("version", [("Version", "fills"), (me.build, "dim")], does=[("enter", "copy", lambda: copy(f"furb {me.build}"))], said=lambda: text(("The furb that runs here, by its number, its commit and its day", "dim"), left=2, inset=2)))
       if kit_(k) != of: of = kit_(k); made.append(item("", [(title_of(of), "bold dim fills"), ("off" * (not (me.kits.get(of) or {}).get("on", True)), "faint")]))
-      name, room_ = (name_(k), me.width - 8) if is_slim() else (short(name_(k), me.width - 20), me.width - 12 - len(name_(k)))
+      name, room_ = (name_(k), me.width - 8) if is_slim() else (short(name_(k), me.width - 20), me.width - 12 - measured(name_(k)))
       value, waits_ = drafted(k), k["key"] in form.drafts
       those_ = [parts_in(k, v)[0] if isinstance(v, dict) else told(v) for v in value] if isinstance(value, list) else []
       said = "not saved" if waits_ else whole_in(those_, room_) or in_words(k, value)
@@ -133,8 +133,8 @@ class Config(Values):
     return super().drawn_item(types.SimpleNamespace(**vars(i) | {"left": left, "right": right}), lit)
   def told(self, k):
     file = k.get("file")
-    about_, most = k["about"], len(k["about"] if self.deep else fitted(k["about"], 3))
-    return column(text((about_ if len(about_) <= most else about_[:about_.rfind(". ", 0, most) + 1] or short(about_, most), "dim"), left=2, inset=2), None if self.field or not self.deep else text((facts_in(k), "faint"), *[(f"   {homed(file[0])}:{file[1]}", "faint", f"file {file[0]}:{file[1]}")] if file else [], left=2, cut=True))
+    about_, most = k["about"], len(said_ := k["about"] if self.deep else fitted(k["about"], 3))
+    return column(text((about_ if len(about_) <= most else about_[:about_.rfind(". ", 0, most) + 1] or said_, "dim"), left=2, inset=2), None if self.field or not self.deep else text((facts_in(k), "faint"), *[(f"   {homed(file[0])}:{file[1]}", "faint", f"file {file[0]}:{file[1]}")] if file else [], left=2, cut=True))
   def does(self, k, name):
     those = values_of(k)
     turns, many = lambda by: sets(k, those[(those.index(k["value"]) + by) % len(those)]), those[2:] and k["value"] in those

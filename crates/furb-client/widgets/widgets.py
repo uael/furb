@@ -45,7 +45,7 @@ def trouble(what, why="", look="bad", right="", acts=(), on="", lead=None, most=
 folded = set()  # by when it goes: what the window says to him that he pressed
 def told_of(said, look_, end, _="", raw=""):
   """A press folds a long one, or opens the words of the system behind a short one."""
-  turned, on = end in folded, f"notice {end}" * bool(raw or "\n" in said or len(said) > within() - 6)
+  turned, on = end in folded, f"notice {end}" * bool(raw or "\n" in said or measured(said) > within() - 6)
   if look_ == "dim": return text((said, look_), lead=icon("notice", look_), most=1 if turned else 6, on=on)
   what, why = whys(said)
   return trouble(what, why + f"\n{raw}" * bool(turned and raw), look_, acts=[("why", on)] * bool(raw), on="" if raw else on, most=1 if turned and not raw else 6)
@@ -178,10 +178,10 @@ def top(below):
   alone_ = not breadth() and (not why or me.width >= 80)  # with no side beside the talk
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
-  room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces([*why, *filled_]))
-  beside_ = counted(others(those), room_ - len(last) - 2) or [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)  # the folder stays
+  room_ = within() - 14 - measured(back) - measured(me.at + name) - measured(pieces([*why, *filled_]))
+  beside_ = counted(others(those), room_ - measured(last) - 2) or [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)  # the folder stays
   room_ -= measured(beside_)
-  if (short_ := room_ - min(len(off) + 6, 30)) < len(last) + 2: off, short_ = "", room_
+  if (short_ := room_ - min(measured(off) + 6, 30)) < measured(last) + 2: off, short_ = "", room_
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, short_ if off else room_).rpartition("/")
   return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), right=[*why, *[(*each[:2], "view sessions") for each in beside_], *filled_], cut=True)
 press("orders", acts=True)(lambda line: order(line))
@@ -527,4 +527,4 @@ def controlled(below, s):
   agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")
   if agent: then = f"  Open {name_of(agent)} to go on from there"
   elif s.sort == "stop" and of_ and all(b.end is None or (p := s.talk.acts.get(b.by)) in s.talk.log and any(map(stopped, p.shown[-1:])) for b in of_): return None  # the row of the work says so
-  return column("", text((f"{who} {did} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon("next" if s.sort == "resume" else did), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))
+  return column("", text((f"{who} {did} ", "dim"), (short(what, max(24, me.width - 30 - measured(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon("next" if s.sort == "resume" else did), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))

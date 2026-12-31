@@ -289,20 +289,20 @@ def purpose(those, most=60):
       if " " in m[2].strip() or not m[2].isascii(): return short(m[2][:1].upper() + m[2][1:], most)  # one word says nothing
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
   made_ = short(said.pop(), most) if said else ""
-  while said and len(said[-1]) + len(made_) + 7 <= most: made_ = f"{said.pop()}, then {made_[:1].lower() if made_[1:2].islower() else made_[:1]}{made_[1:]}"
+  while said and measured(said[-1] + made_) + 7 <= most: made_ = f"{said.pop()}, then {made_[:1].lower() if made_[1:2].islower() else made_[:1]}{made_[1:]}"
   return made_
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
   """What the work was for, and in grey the words of its row, whose first name stays whole."""
   name_ = re.split(", | and ", letters(words_[:2]))[0]
-  if for_ := purpose(those, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_)))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
-  made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
+  if for_ := purpose(those, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - measured(name_)))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
+  made_, at, whole_ = [], 0, measured(words_)
   for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
     if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and not re.search(" |://", said):
-      words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += len(words_[k][0]) - len(said)
+      words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += measured(words_[k][0]) - measured(said)
   for k, (said, look_, *on_) in enumerate(words_):
-    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(len(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]
-    made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += len(said)
+    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]
+    made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += measured(said)
   return made_
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z|\d+[:-]|[\w.~-]*/)(?=[a-z0-9][^{}<>=]*$).*\b(?:\d[\d,.]* [a-z]{3,}|ok|done|pass(?:ed|es)|holds?|failed|clean|up to date|nothing|success\w*|finished|no [a-z]{3,})(?=[.,:;!)]*(?:\s|\Z))")
 FAILS = re.compile(r"(?i)(?<!\b0 )(?<!\bno )(?<!/)\b(?:failed|failures?|errors?)\b(?!/|[.-]\w|[:=] ?0\b)")
@@ -555,7 +555,7 @@ def row_of(a, b, wide, lead="  └ "):
   sign, ink = going_of([b]) if b.end is None else (icon("failed" if wrong(b) else "stopped" if stopped(b) else "done")[0][0], red(b) if wrong(b) else "dim") if who else (" ", "")
   lead_, time_, how = [(lead, "faint aside"), (f"{sign} ", f"{ink} aside")], lasting(a, [b]), {"cut": True, "on": f"open {name}"}
   if who:
-    most = min(max(len(name_of(agent_of(each))) for each in a.shown if agent_of(each)), wide * 2 // 5)
+    most = min(max(measured(name_of(agent_of(each))) for each in a.shown if agent_of(each)), wide * 2 // 5)
     head = row(text((short(name_of(who), most), "keyword", f"goes {who}"), lead=lead_, cut=True, w=len(lead) + 4 + most), text((stands_so(who, asks="asks", halted="is stuck:", paused="is") or b.question(wide), "dim") if b.end is None else gave(b, wide), right=time_, grow=True, **how), **how)
   else: head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=[("  ", ""), (f"  {sign}  ", f"{ink} aside")] if me.parts else lead_, right=spaced(gave(b, wide // 3), *time_), role="code", **how)
   return column(head, came_of(detail(b), "", len(lead) + 3)) if folds.get(name) else head

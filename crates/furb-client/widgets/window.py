@@ -129,8 +129,8 @@ def signs_of(ranges, takes): return "".join(one for ends in ranges for one in ma
 WIDE = re.compile("(?=[\u1100-\U0003fffd])[" + signs_of(((0x2300, 0x2c00), (0x3000, 0x3300), (0x1f000, 0x1fb00)), lambda one: unicodedata.east_asian_width(one) in "WF") + "\u1100-\u115f\u2e80-\u2fff\u3300-\ua4cf\ua960-\ua97c\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U00016fe0-\U0001b2fb\U0001d300-\U0001d376\U00020000-\U0003fffd](?<!\1.)(?!\ufe0e)")  # \ufe0e makes a sign narrow, and behind \1 stands one of no width. The first range alone turns most signs away, a hundred times as fast
 JOINED = re.compile("\u200d.\ufe0f?|[" + signs_of(((0x300, 0x1e00), (0x2000, 0x2100), (0x2de0, 0x3100), (0xa600, 0xac00)), lambda one: unicodedata.category(one) in ("Mn", "Me", "Cf")) + f"\u1160-\u11ff\u3164\ud7b0-\ud7ff\ufeff\U0001f3fb-\U0001f3ff\U000e0000-\U000e0fff]|\ufe0f(?<={WIDE.pattern}\ufe0f)")  # these stand in the cells of the sign before them, where a narrow one gets its second by \ufe0f
 def measured(cell):
-  """How wide these pieces stand in one row."""
-  those = [p[0] if p[0].isascii() else JOINED.sub("", p[0]) for p in cell]
+  """How wide a text or these pieces stand in one row."""
+  those = [said if said.isascii() else JOINED.sub("", said) for said in ([cell] if isinstance(cell, str) else [p[0] for p in cell])]
   return sum(len(said) - said.count("\ufe0e") + len(WIDE.findall(said)) for said in those)
 def wraps(said, wide):
   """As the painter, where a wide sign takes two cells and what joins it none."""
@@ -145,7 +145,10 @@ def laid_rows(cell, wide, first=0):
     at = said.index(row, at); some = zip(row, inks[at:]); at += len(row)
     rows.append([("".join(sign for sign, _ in each), *ink) for ink, each in itertools.groupby(some, key=lambda one: one[1])])
   return rows
-def fitted(said, rows): return short(said, len(" ".join(wraps(short(said, 999), me.width - 8)[:rows])))  # below a list
+def fitted(said, high):
+  """As much of it as so many rows below a list hold."""
+  rows = wraps(short(said, 999), me.width - 8)
+  return short(said, measured("".join(rows[:high])) if rows[high:] else 999)
 def tall(x, wide):
   """About how many rows a widget takes at that width."""
   wide -= measured([*x[1].get("before", ()), *x[1].get("after", ())]) + x[1].get("left", 0) + x[1].get("inset", 0); rows = 1
@@ -295,8 +298,10 @@ def many(n, one): return f"{n:,} {one}" + "s" * (n != 1)
 def tailed(path, most):
   """A path in so many columns, cut at its front between two folders, so the name of the file stays."""
   if "://" in path: return cut_off(path, most)
+  if measured(path) < most + 1: return path
   kept = path[1 - max(most, 2):]
-  return path if len(path) <= most else "…" + kept[max(0, kept.find("/", 0, -1)):]
+  while measured(kept) >= max(most, 2): kept = kept[1:]
+  return "…" + kept[max(0, kept.find("/", 0, -1)):]
 URL = r"https?://(?:[^\s<>()\[\]|`\"…]|\([^\s<>()|`\"…]*\)|\[[^\s<>\[\]|`\"…]*\])+"  # with each bracket that it opens
 def short(value, most=200):
   whole = str(value)
@@ -305,7 +310,7 @@ def cut_off(line, most):
   """A line in so many cells. For an address with no room stands its site, since a part of one opens another page."""
   while len(line) > most and (m := next((m for m in re.finditer(URL, line) if m.end() >= most), 0)): line = line[:m.start()] + re.split("[/?#]", m[0])[2] + line[m.end():]
   if line.isascii(): return line if len(line) <= most else line[:most - 1] + "…"
-  return line if measured([[line]]) <= most else line[:bisect.bisect(range(len(line)), most - 1, key=lambda n: measured([[line[:n]]])) - 1] + "…"
+  return line if measured(line) <= most else line[:bisect.bisect(range(len(line)), most - 1, key=lambda n: measured(line[:n])) - 1] + "…"
 def phrase(about):
   """What a command or a skill is for, in its first few words: of a skill without those with which each begins."""
   if m := re.match(r"Use (?:when|before)(?: you)? (.)(.*)", about.replace("**", ""), re.S): return m[1].upper() + m[2]
@@ -885,7 +890,7 @@ def way_out(*more):
 def headed(left, field, wide, *more):
   """The head of a list, so wide. What he types stands there first, then the way out, then what else is told, and the title gets what is left."""
   _, _, said, caret = field
-  left, right, takes_ = pieces(left), pieces(way_out(*more)), 2 + measured([[said]]) + (caret >= len(said))
+  left, right, takes_ = pieces(left), pieces(way_out(*more)), 2 + measured(said) + (caret >= len(said))
   if takes_ + measured(right) > wide: right = pieces(way_out())
   w = min(4 + measured(left), wide - measured(right) - takes_ + 2)
   return row(text(*left, left=2, right="  ", w=w, cut=True) if w > 7 else text("", w=2), field, text(*right, w=measured(right)))
@@ -909,7 +914,7 @@ class Page(View):
 
 def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
-  return (f"{name:<{wide}}", look)
+  return (name + " " * (wide - measured(name)), look)
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
   """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. Once lit, below: nodes under it, said: what it means. app: `about` it, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
@@ -1003,7 +1008,7 @@ class Sheet(Page):
     at, end = self.names(i)
     if not i.name or not is_slim() or measured(i.left) + measured(i.right) + 6 <= wide and not (all_ and i.left[end - 1][0][-1:] == " "): return [i]
     called_, rest, right, lead_ = i.left[at:end], i.left[end:], i.right, measured(i.left[:at])
-    long, room_ = measured([[letters(called_).rstrip()]]), wide - 6 - lead_
+    long, room_ = measured(letters(called_).rstrip()), wide - 6 - lead_
     if long <= room_ - measured(right):
       if not letters(rest).strip(): return [i]
       below = laid_rows(rest, wide - 4 - lead_)
@@ -1050,7 +1055,7 @@ class Sheet(Page):
     seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name and not hasattr(i, "under")) for i in lines[self.first + high:])
     end = max((n for n, i in enumerate(seen_, 1) if i and i.name and not hasattr((lines[self.first + n:] or [0])[0], "under")), default=high) if more else high  # no heading stands last
     ahead_ = [next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip() for i, to in itertools.pairwise(lines[self.first + end:]) if i and to and to.name and not i.name and i.left]
-    ahead_ = next((w for n in range(len(ahead_), 0, -1) if len(w := ", ".join(ahead_[:n]) + ", …" * (n < len(ahead_))) < room_ - 16), "")
+    ahead_ = next((w for n in range(len(ahead_), 0, -1) if measured(w := ", ".join(ahead_[:n]) + ", …" * (n < len(ahead_))) < room_ - 16), "")
     rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
     says_more = [*air, text(icon("more"), (f"{more} more   {ahead_}", "faint"), lead="  ") if more else ""] * (full > high)
     return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)

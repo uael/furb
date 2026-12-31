@@ -19,7 +19,7 @@ Both sides of it change in one commit, since no type holds them together:
 ## What must stay true
 
 - **`face.rs` is the only way between a window and what draws it.**
-- **A width counts columns**, of which a sign takes one or two: no count of letters is a width.
+- **A width counts columns**, of which a sign takes one or two: `measured()` of the widgets takes a text or pieces, and `len()` of a name, a title or a path is no width.
 - A page is rows that can lie over each other, the later one on top, and `Painter::line` gives what is seen of one. A row knows its place, so a float can stand in the middle of a sign, which then shows as a gap.
 - **A step that holds a key or a press holds no line of the daemon**: `Window::live` gives the widgets what he did first, and what the daemon said in a step of its own.
 - **A kit of furb has its `window.py` from the furb of the window**, by `texts()`, and never from a daemon of another one, whose kit calls what only the widgets beside it have (90; to keep what was loaded 70). A kit outside comes from the daemon. Once a newer furb is here the window keeps what it loaded of one, over a cut link too, until it takes that furb (85; the new code at once 40: it can call what only the newer widgets have). One that it had not loaded can still fail, so its fault names the newer furb as the way on.
