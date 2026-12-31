@@ -41,7 +41,7 @@ def credential(account, refused=None):
   if "login" in account.given and "file" not in account.given["login"]: raise Fault("person", "the login of %s needs a file, as { file = \"~/.codex/auth.json\" }" % account.name)
   serves = lambda one: one and one["expires"] / 1000 > time.time() + 60 and one["access"] != refused
   if serves(held := signed(path)): return held
-  if not held: raise Fault("person", "not signed in to ChatGPT. " + way)
+  if not held: raise Fault("person", ("%s is there, and no sign-in to ChatGPT can be read in it. Mend it, or sign in anew: " % path if os.path.exists(path) else "not signed in to ChatGPT. ") + way)
   with locked(os.path.splitext(path)[0]):
     if serves(held := signed(path)): return held
     if not held.get("refresh"): raise Fault("person", "the sign-in to ChatGPT has ended. " + way)

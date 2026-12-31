@@ -135,6 +135,7 @@ def secret(place):
   kind, name = next(iter(place.items()))
   how = {"file": ["cat", os.path.expanduser(name)], "keychain": ["security", "find-generic-password", "-w", "-s", name], "run": ["sh", "-c", name]}.get(kind)
   try: found = subprocess.run(how, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout.decode() if how else os.environ.get(name, "")
+  except FileNotFoundError: raise Fault("person", "no keychain of macOS is here for `%s`. Name the key by { file = .. }, { env = .. } or { run = .. }" % name)
   except subprocess.TimeoutExpired: raise Fault("person", "%s `%s` gives no answer: it may ask on the screen" % (kind, name))
   if not found.strip(): raise Fault("person", "%s `%s` gives no key" % (kind, name))
   return found.strip()

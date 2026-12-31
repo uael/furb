@@ -504,6 +504,16 @@ def aloud(world):
   holds(sent == [[], ["one more"], ["one more", None], [None, None]], sent)
 
 
+@play("codex", "desk")
+def unread(world):
+  """A sign-in that is there and cannot be read is named by its file, and a keychain that this system lacks is said with the other ways to give a key."""
+  w = world(a="")
+  w.env["PATH"], w.settings["accounts"][0]["key"] = w.at, {"keychain": "furb"}
+  w.puts("a.json", '{"tok')
+  said = w.ask().comes("waits").waits
+  holds((w.at + "/a.json is there" if w.of == "codex" else "{ file = .. }") in said and "answer" not in said, said)
+
+
 @play()
 def stays(world):
   """A past stays with the account that has it in its cache, also when the rest of another one is lost sooner, but with no key while a subscription answers. A new past takes that one. So does the model that answered, also once a newer one has its short name, until the past left the cache."""
@@ -944,6 +954,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
   "start.py": {"small": [("not sys.pycache_prefix", "True")]},
   "common.py": {
     "small": [("import base64,", "import http.client, base64,")],
+    "unread.desk": [("  except FileNotFoundError: raise", "  except ZeroDivisionError: raise")],
     "apart": [("one.join(max(0, until - time.time()))", "one.join()")],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
     "cut": [("PLAIN.get(status if status in PLAIN else found)", "None")],
@@ -1005,6 +1016,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("if named(full)[0] != service: continue", "pass")],
   },
   "chatgpt.py": {
+    "unread.codex": [("if os.path.exists(path)", "if False")],
     "from_afar": [("contextlib.suppress(OSError, ValueError):  # until", "contextlib.suppress(urllib.error.HTTPError):  # until")],
     "renews": [('if "login" in account.given and "file" not in account.given["login"]', "if False"), (' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
     "models": [('one.get("default_reasoning_level")', "None"), ('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
