@@ -370,7 +370,7 @@ def each_place(h):
   rows = [row.rstrip() for row in h.page.split("\n")]; heads = [n for n, row in enumerate(rows) if row in ("▪ room", "▪ side")]
   assert [rows[n] for n in heads] == ["▪ room", "▪ side"] and "  wing  now" in rows[heads[1] + 1], h.page
   assert any(row.startswith("? k5") for row in rows) and "more ▸" in h.page and " k0" not in h.page, h.page
-  h.gives["begin"] = h.brief("main"); said, _, on = h.over("project /home/ada/side")[1][0]; h.clicks(on); assert said == "  New session" and h.of("begin")[-1]["folder"] == "/home/ada/side"
+  h.gives["begin"] = h.brief("main"); (gap, _), (said, _, on) = h.over("project /home/ada/side")[1]; h.clicks(on); assert gap + said == "  New session" and h.of("begin")[-1]["folder"] == "/home/ada/side"
   h.clicks("project /home/ada/room"); h.shows("▪ room  k5 asks", no=["? k5"])
   assert "".join(one[0] for one in h.over("project /home/ada/room")[1]) == "  New session"  # beside it who asks would cover the name
   h.stands("far", name="far@mini", at="mini", folder="/home/ada/" + "long" * 30, top="/home/ada/" + "long" * 30).knows(1); assert h.page.count("mini") == 1 and re.search(r"  mini\n +far  ", h.page), h.page
