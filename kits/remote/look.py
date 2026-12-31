@@ -1,5 +1,5 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, time, types
+import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, types
 from way import Door, Shut
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
@@ -38,8 +38,8 @@ def kept(name):
 def puts(name, value):
   takes(KEPT / name, lambda new: new.write_text(json.dumps(value)))
 def takes(at, makes):
-  """A file or a link comes whole in the place of the older one, also from two windows at once or when the power goes."""
-  new = at.with_name(f"{at.name}.{os.getpid()}")
+  """A file or a link comes whole in the place of the older one, also from two writers at once or when the power goes."""
+  new = at.with_name(f"{at.name}.{os.getpid()}-{threading.get_ident()}")
   new.unlink(missing_ok=True)  # one that a loss of power left
   makes(new)
   held = os.open(new, os.O_RDONLY); os.fsync(held); os.close(held)
