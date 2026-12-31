@@ -10,10 +10,10 @@ doc = lambda n: "'word" + " word" * (n - 3) + "'"  # Python that no minifier mak
 ENGINE, MIN, KERNEL, RUST, TESTS = "crates/furb-agent/text/engine.py", "crates/furb-agent/text/engine.min.py", "crates/furb-agent/interpreter/kernel.py", "crates/furb-daemon/src/a.rs", "#[cfg(test)]\nmod tests {\n  fn a() {}\n}\n"
 loose = (here / "bounds.py").read_text().replace("4_000, 2_300", "6_000, 9_000")
 def gives(area, why="why = 'a'", **sizes): return {"check/given.toml": f"[{area}]\n" + "".join(f"{name} = {n}\n" for name, n in sizes.items()) + why + "\n"}
-MAIN = {"main": ""}  # main reads the refusal, sets its word and commits again
+MAIN = {"main": ""}  # product reads the refusal, sets its word and commits again
 HOOK = {"hook": ""}  # git asks its hooks. Else the bounds of the last commit are asked in here, for the time
 BOUNDS = (here / "bounds.py").read_text()
-MOST = re.search(r"TOKENS, LINES = ([\d_]+), ([\d_]+)", BOUNDS)  # as main sets them
+MOST = re.search(r"TOKENS, LINES = ([\d_]+), ([\d_]+)", BOUNDS)  # as product sets them
 NAMED = re.findall(r"\]\((?!http)([^)#]+\.md)", (here.parent / "README.md").read_text())
 REST = int(MOST[2]) - 2_400  # lines of all but the apps
 WIDER = BOUNDS.replace(MOST[0], "TOKENS, LINES = 3_000_000, 90_000")
@@ -24,15 +24,15 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("an engine in two files", [{ENGINE: doc(3000), "crates/furb-agent/text/more.md": words(1100)}], "engine whole"),
   ("a kernel that moves beside its folder", [{"crates/furb-agent/src/more.py": doc(2400)}], "kernel whole"),
   ("another number beside other files", [{"check/bounds.py": loose, ENGINE: doc(5000)}], "only by itself"),
-  ("another number by the word of main", [{"check/bounds.py": loose} | MAIN | HOOK], ""),
+  ("another number by the word of product", [{"check/bounds.py": loose} | MAIN | HOOK], ""),
   ("larger wholes", [{"check/bounds.py": WIDER}], f"all, tokens: {int(MOST[1]):,} to 3,000,000; all, lines: {int(MOST[2]):,} to 90,000"),
   ("an owner who gives himself a size", [gives("sizes", kernel=2500)], "kernel whole, tokens: 2,300 to 2,500"),
   ("an area that counts less", [{".agents/a.md": words(5000)}, {"check/bounds.py": BOUNDS.replace("\\.agents/|", "")}], "texts, tokens: 5,000 less are counted"),
   ("an area that gets another name", [{"check/bounds.py": BOUNDS.replace('"daemon"', '"crates"')} | MAIN], ""),
-  ("a word of main for another change", [gives("sizes", kernel=2400) | MAIN, gives("sizes", kernel=2500)], "only main changes"),
+  ("a word of product for another change", [gives("sizes", kernel=2400) | MAIN, gives("sizes", kernel=2500)], "only product changes"),
   ("an open edit of the bounds", [{ENGINE: doc(5000), "open:check/bounds.py": loose} | HOOK], "engine whole"),
   ("what is made of an older engine", [{ENGINE: doc(3900), MIN: doc(3800)}], "engine whole"),
-  ("a size that main weighed again", [gives("sizes", kernel=2500) | MAIN, {KERNEL: doc(2450)}], ""),
+  ("a size that product weighed again", [gives("sizes", kernel=2500) | MAIN, {KERNEL: doc(2450)}], ""),
   ("a size with no reason", [{"check/given.toml": "[sizes]\nkernel = 2500\n"}], "says why"),
   ("an engine above the word of the owner", [{"check/given.toml": "[sizes]\nengine = 6001\nwhy = 'a'\n"}], "at most 6,000"),
   ("Rust at its bound, with tests", [{RUST: rows(9000) + TESTS, "crates/furb-daemon/tests/b.rs": rows(500)}], ""),
