@@ -87,7 +87,7 @@ def stands():
   if min(age("open"), age("on")) > 20: puts("on", on); begins()
   way, code = kept("open"), kept("code")
   if way.get("url") and code.get("until", 0) < time.time():
-    code = {"code": "".join(secrets.choice("23456789ABCDEFGHJKMNPQRSTUVWXYZ") for _ in range(8)), "until": time.time() + 600}
+    code = {"code": "".join(secrets.choice("BCDFGHJKLMNPQRSTVWXZ") for _ in range(8)), "until": time.time() + 600}
     code["qr"] = qr(f"{way['url']}/#{code['code']}")
     puts("code", code)
   devices, called = [], False
