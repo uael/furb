@@ -127,7 +127,15 @@ def plate(x, fill="quiet", soft=True, **o):
 def edged(ink): return {"style": ink, "edge": "bar" if ink not in ("you", "line") or setting("edge", True) else "level"}  # his by a setting
 WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")
 def measured(cell): return sum(len(p[0]) + len(WIDE.findall(p[0])) for p in cell)  # how wide these pieces stand in one row
-def wraps(said, wide): return re.findall(rf"\S.{{0,{max(1, wide - 1)}}}(?!\S)|\S{{{max(1, wide)}}}", WIDE.sub("--", said))  # as the painter
+def wraps(said, wide): return [row.replace("\0", "") for row in re.findall(rf"\S.{{0,{max(1, wide - 1)}}}(?!\S)|\S{{{max(1, wide)}}}", WIDE.sub("\\g<0>\0", said))]  # as the painter, where a wide sign takes two cells
+def laid_rows(cell, wide, first=0):
+  """These pieces in rows of that width, or of another for the first, each with its ink."""
+  said, inks, at, rows = letters(cell), [p[1:] for p in cell for _ in p[0]], 0, []
+  top = wraps(said, first)[:1] if first else []
+  for row in top + wraps(said[said.find(top[0]) + len(top[0]):] if top else said, wide):
+    at = said.index(row, at); some = zip(row, inks[at:]); at += len(row)
+    rows.append([("".join(sign for sign, _ in each), *ink) for ink, each in itertools.groupby(some, key=lambda one: one[1])])
+  return rows
 def fitted(said, rows): return short(said, len(" ".join(wraps(short(said, 999), me.width - 8)[:rows])))  # below a list
 def tall(x, wide):
   """About how many rows a widget takes at that width."""
@@ -950,19 +958,26 @@ class Sheet(Page):
     finally: me.width = wide
     return plate(made, me.theme["panel"], on="tell ground", edge="level")
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
+  def names(self, i):
+    """From where to where the name of a row stands in its pieces, of which a search lights some."""
+    at = next((n for n, p in enumerate(i.left) if re.search(r"\w", p[0]) or len(p[0]) > 3), 0); end = at + 1
+    while end < len(i.left):
+      one, two = i.left[end - 1:end + 1]; gap = len(one[0]) - len(one[0].rstrip()) + len(two[0]) - len(two[0].lstrip())
+      if "fills" in one[1] or gap > ("bold accent" in (*one[1:2], *two[1:2])): break
+      end += 1
+    return at, end
   def parts(self, i, wide, all_):
     """A row, and in a narrow window below it what it has no room for. Of a table each row stands so once one does: all_."""
-    at = next((n for n, p in enumerate(i.left) if re.search(r"\w", p[0]) or len(p[0]) > 3), 0)
-    if not i.name or not is_slim() or measured(i.left) + measured(i.right) + 6 <= wide and not (all_ and i.left[at][0][-1:] == " "): return [i]
-    (called_, *look_), rest, less = i.left[at], i.left[at + 1:], 0
-    if rest: rest = [(rest[0][0].lstrip(), *rest[0][1:]), *rest[1:]]
-    if not letters(rest).strip():  # its name alone is too long
-      if len(called_ := called_.strip()) + measured([*i.left[:at], *i.right]) + 6 <= wide: return [i]
-      whole_, called_, less = called_, wraps(called_, wide - measured([*i.left[:at], *i.right]) - 6)[0], 2
-      rest = [(whole_[len(called_):].strip(), *look_)]
-    lead_ = measured(i.left[:at]) + less
-    rows_ = [rest] if measured(rest) + lead_ <= wide - 4 else [[(said, *rest[-1][1:])] for said in wraps(letters(rest), wide - 4 - lead_)]
-    return [types.SimpleNamespace(**vars(i) | {"left": [*i.left[:at], (called_, *look_)]}), *[types.SimpleNamespace(name=i.name, left=[(" " * lead_, ""), *row_], right=[], under=True) for row_ in rows_]]
+    at, end = self.names(i)
+    if not i.name or not is_slim() or measured(i.left) + measured(i.right) + 6 <= wide and not (all_ and i.left[end - 1][0][-1:] == " "): return [i]
+    called_, rest, right, lead_ = i.left[at:end], i.left[end:], i.right, measured(i.left[:at])
+    long, room_ = len(letters(called_).rstrip()) + len(WIDE.findall(letters(called_))), wide - 6 - lead_
+    if long <= room_ - measured(right):
+      if not letters(rest).strip(): return [i]
+      below = laid_rows(rest, wide - 4 - lead_)
+    elif long <= room_: right, below = [], laid_rows([*rest, ("  ", ""), *right], wide - 4 - lead_)  # so no name breaks for what stands behind it
+    else: called_, *below = laid_rows(called_, wide - 6 - lead_, room_ - measured(right)); below = [[("  ", ""), *row_] for row_ in below] + laid_rows(rest, wide - 4 - lead_)
+    return [types.SimpleNamespace(**vars(i) | {"left": [*i.left[:at], *called_], "right": right}), *[types.SimpleNamespace(name=i.name, left=[(" " * lead_, ""), *row_], right=[], under=True) for row_ in below]]
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
   def under(self, each): return [*(each and (each.below() if callable(each.below) else each.below) or [])]
   def lies(self):
@@ -971,7 +986,7 @@ class Sheet(Page):
     each, lines, says_, air = self.here(those), [], self.leads(left=2), [""] * (me.height >= 36)
     head_, room_, field = self.head(), me.width - 4, ["", self.drawn_field(each)] if self.field else []
     whole = lambda i: measured(i.left) + measured(i.right) + 6 <= room_
-    all_ = any(i.name and i.left[1:] and any(p[0][-1:] == " " and p[0].strip() for p in i.left[:-1]) and not whole(i) for i in those)
+    all_ = any(i.name and (end := self.names(i)[1]) < len(i.left) and i.left[end - 1][0][-1:] == " " and not whole(i) for i in those)
     for i in those: lines += [None] * (not i.name and bool(lines)) + self.parts(i, room_, all_)
     self.past *= bool(field)
     third, low = max(4, me.height // 3 if lines[1:] or self.sought else me.height - 15), lambda i: box(column(*self.under(i), most=third, named="under" * bool(field), **{"from": self.past}), **BARE)  # a row alone has the page

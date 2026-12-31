@@ -1664,6 +1664,15 @@ def slim_rows(hand):
   settled(hand, setting("best", "Choose the best answer for me", "text", "if alone or 20 points ahead"), wide=50).sees("best answer for me\n", "if alone or 20 points ahead\n")
   h = hand(wide=50, high=28).sends("/help"); h.sees("shift+enter\n"); h.key("end").sees("version. Running work continues\n")
 
+@law((Window, '"bold accent" in (*one[1:2], *two[1:2])', "0"), (Window, 'row.replace("\\0", "")', "row"), (Window, "elif long <= room_: right", "elif 0: right"), (Window, "for sign, _ in each), *ink)", "for sign, _ in each), '')"))
+def slim_names(hand):
+  """In a narrow window a long name keeps its letters, those of Japanese too, and what a search lit in it, and it breaks for nothing that stands behind it."""
+  h = hand(wide=50); own = h.own; sheet = own["Sheet"](); row = lambda left, *right: [[[p[:2] for p in one.left if p[0].strip()], one.right] for one in sheet.parts(types.SimpleNamespace(name="a", left=left, right=[*right]), 46, False)]
+  lit = [("Re", "text"), ("pair", "bold accent"), (" the total of the cart, which is wrong", "text")]
+  assert row(lit) == [[[("Re", "text"), ("pair", "bold accent"), (" the total of the cart, which is", "text")], []], [[("wrong", "text")], []]], row(lit)
+  assert "".join(p[0] for left, _ in row([("合計を直す " * 6, "text")]) for p in left).replace(" ", "") == "合計を直す" * 6
+  assert row([("a-name-of-thirty-letters-in-all", "text")], ("behind it by a day", "dim")) == [[[("a-name-of-thirty-letters-in-all", "text")], []], [[("behind it by a day", "dim")], []]]
+
 @law((Settings, 'THINKS', "()"), (Views, '=ended_(', '=short('), (Settings, "len(last) >= most", "0"), (Settings, ' and " " not in last'), (Settings, 'room ', '999 '), (Settings, '12 ', '8 '), (Parts, '" " in s.about', '0'))
 def cut_values(hand):
   """A value longer than its row keeps what tells it: an address its site, a model its end, a list how many more it has."""
