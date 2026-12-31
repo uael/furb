@@ -1,6 +1,6 @@
 # apps: furb with the parts of each system
 
-Both apps stand still, and their look is refused as a whole. Nothing here is repaired or built on: ask `product` first, since they begin again from an empty screen.
+Both apps stand still, and their look is refused as a whole. Nothing here is repaired or built on: ask `product` first, since they begin again from an empty screen, and only once a skill holds the craft of such an app, out of the guidelines of Apple and of those who make the best ones.
 
 `shared/` is what the Mac, `mac/`, and the iPhone, a repository of its own, have in common. Each gives what its system alone has in its `Paper.swift`. `furb page` beside it is the window: its lines stand at the top of `crates/furb/src/page.rs`, and each part of them in `crates/furb-client/widgets/parts.py`. What it would have to know of a session, a widget or a kit belongs into the part.
 
