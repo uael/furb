@@ -404,11 +404,12 @@ def stands_again():
   draft.python, choice.back, choice.up = choice.back == 2, 0, ""
   if draft.aside: swaps("aside")
   draft.asked, choice.asked = choice.asked, ""
-  hand.ran = draft.text, me.now  # a second enter was for the answer
 def aimed():
   """The question on the card, what enter does and for whom. It is noted whether his enter is for that question."""
   if choice.next and not show("speaks"): key_, choice.next = choice.next, ""; turns_to(key_); again(0)
-  if choice.back and not asked_here() and not (draft.text and draft.aside): stands_again(); again(0)
+  if choice.back and not asked_here() and not (draft.text and draft.aside) and not on_way("answer"):  # one refused comes back into an empty input
+    stands_again(); again(0)
+    hand.ran = draft.text, me.now  # a second enter was for the answer
   q, (does_, to) = asked_here(), aims()
   if q and draft.text and draft.asked in ("", q.key): draft.asked = q.key * (does_ in ("words", "answer"))
   return q, does_, to
