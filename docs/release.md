@@ -34,6 +34,7 @@ Agents, and every command they run, write only to the project folder and a few c
 - a question from an agent no longer interrupts what you're typing. It waits in one row and your draft comes back after the answer
 - Ctrl+F with nothing typed lists everything you wrote in the session
 - rules and skills you wrote for Pi or OpenCode are read, like those for Claude Code and Codex
+- rules for one model go into a file with its name, e.g. `AGENTS.opus.md` next to your `AGENTS.md`. Only that model reads it
 - agents with the same name in two worktrees of a repository no longer get mixed up
 - `/import` can have the agent read how you work in a project and write skills and kits (= extensions) for it
 - `/update` also updates furb itself, and running work keeps running
