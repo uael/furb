@@ -18,7 +18,7 @@ Take the largest real case and ten times that, not the case on your desk. A sess
 ## 2. Choose the number that a person feels
 | He feels | Command |
 | --- | --- |
-| The start, a key, the memory and the disk while furb rests | `check/wall.py light never-lags`, as stories with a bound. `852188e4a:xtask/check/better.py --feel` gave the numbers themselves, and `--feel PROGRAM READY` those of another program in the same terminal |
+| The start, a key, the memory and the disk while furb rests | `check/wall.py light never-lags`, as stories with a bound |
 | What one thread of a living program does with its time, and who asks for it | `python3 .agents/skills/measure/loop.py <pid> 20`. A wait for the disk counts too: 12% of the loop of a session was one `fstat`, asked again at each round |
 | How long the largest session takes to open | `check/year.py --disk 14` |
 | What a real task costs and how long it takes, against other harnesses | `../furb-bench/bench.py`, whose `AGENTS.md` says how a round is played and when two may be compared |
@@ -49,14 +49,14 @@ The machine is never yours alone: at a load of 86 the same work took nine times 
 - **Processor time for the work, the clock for the wait.** Processor time grew: it computes more. Only the clock grew: it waits, for the disk, a lock, a process or a core, so time each step. On a busy Mac both move, and the instructions that a process ran do not: `ri_instructions` of `proc_pid_rusage(pid, RUSAGE_INFO_V4)` stayed within 2 % while the clock went from 2.9 to 4.1 s. So a bound in a check counts them. `ri_runnable_time` there, less its processor time, is how long its threads waited for a core.
 - **What a person waits for is timed where he waits.** The same program took 12 to 22 s as a command of an agent and 8 to 10 s in a pane beside his window.
 - **A probe beside the load is the first to lose.** A recorder of the screen lost most frames of both programs. So count what the probe itself got, and let one inside the program keep its times in memory: each write of a file of its own took 40 to 300 ms at a load of 190.
-- **The disk by its blocks.** On APFS `du`, `st_blocks` and the sum of the sizes count a clone in full, so a copy that takes nothing looked like 19 MB. `size()` in `852188e4a:xtask/check/better.py` counts each block once.
+- **The disk by its blocks.** On APFS `du`, `st_blocks` and the sum of the sizes count a clone in full, so a copy that takes nothing looked like 19 MB.
 - **All the work of a span, divided by its acts**, where one process watches another. A frame is seen later than its work, so a cost taken act by act falls on the act beside it.
 - **A count before seconds**, whenever one exists: allocations, bytes, rows read, processes begun, requests. It says the same on each machine, and it can stand in a test. One that changes from run to run has no fixed end: wait for the one entry that ends the act.
 - **The build that ships.** A debug build of Rust tells nothing. `check/engine.py` runs the engine in the Python of your machine and not in the sandbox, where the same loop took 82 ms in place of 36: it tells which of two texts is slower, and never how long a person waits.
 
 ## 4. Find where the time went
 Do not read code for it. Cut the time at borders that something already wrote down, and look where it is.
-1. **The log.** `furb log NAME` tells its rows, and `852188e4a:xtask/check/log.py` gave each the seconds since the row before.
+1. **The log.** `furb log NAME` tells its rows.
 2. **The files of a job.** Those in `jobs/<name>` are born one after the other: `job.json` when the daemon asked for it, `supervisor`, `claim` and `alive` while its keeper starts, `end` when it is over. Their births tell whether the wait was before the command, in it, or after it: `stat -f '%FB %N' FOLDER/* | sort` on macOS, `stat -c '%.W %n'` on Linux.
 3. **The threads.** On macOS `sample <pid> 2` says where each one stands. Take it several times while it is slow: what stands there each time is the cause, and what stands there once is chance. Take `xctrace` for no process that somebody uses: to attach held a session of a person for 17 s, and `--toc` of its recording prints the environment, with each token in it. A small probe of two threads is written in C: in Python each waits up to 5 ms for the lock of the interpreter.
 4. **The parts add up to the whole.** When they do not, the part that you did not measure is the one that you look for: a search of 8 ms passed for the whole of a save, and the write behind it took up to 4.4 s.
@@ -67,7 +67,7 @@ Work on speed begins with two numbers: the one of now for what people wait on, a
 | What is slow | Look at |
 | --- | --- |
 | The processor is busy in the system, and no program shows it | What starts processes: 100 new ones a second were 1.5 of 14 cores, at 4 ms for `bash`, 17 for `git`, 21 for `python3` and 96 for `ps`. At GitHub `strace -f -qq -e trace=execve` counts them |
-| All of it, and nobody knows why | Who has the processor, added up by the program that began it, since `top` shows a hundred small ones to nobody. The checks for which 32 commands waited half an hour had 1.2 of 14 cores. Then who has the disk, by `sample PID 3`: divide the bytes by what one call reads, since many small reads hold more than one large |
+| All of it, and nobody knows why | Who has the processor, added up by the program that began it, since `top` shows a hundred small ones to nobody. Then who has the disk, by `sample PID 3`: divide the bytes by what one call reads, since many small reads hold more than one large |
 | The work of all agents | `await where_time_goes()` of the skill `improve-work`: in half a minute it says for which commands they waited with nothing else to do |
 | Free space falls, and no walk of the files finds what grows | What the walk left out at its bound of time. Then stop the suspects for three minutes, by `pause()` for the agents, and write down `df` each 20 s before, in and after it |
 | Memory grows | `footprint <pid>` on macOS and never RSS, which misses the compressed pages: its peak, and its growth over many repeats. It also holds buffers that the program freed, `MALLOC_LARGE (empty)` in `vmmap -summary <pid>`. The skill `rust-memory` says how to take an allocation away |
@@ -82,8 +82,7 @@ Work on speed begins with two numbers: the one of now for what people wait on, a
 - The cache holds what stands before the first byte that changed. A time, a count or an order that changes near the front makes all behind it new, at each reply. Judge it by how much of the request before it a request reads again.
 - What a model read stands in its requests, and not in `furb log NAME`: that shows a write of 230,000 letters whole, of which the model got a line.
 - Fewer tokens in one reply is no gain when it takes one reply more. Count to the end of the task.
-- A rate over a mix is not that of a part: a token held 2.2 characters over all that agents read, and 3.1 in prose, and the median of all trials rose only as more of the long kind went. Hold a number against one real total that it did not come from.
-- A text that is shorter and teaches less costs a wrong turn. Take away what changes no decision, and keep each fact that does.
+- A rate over a mix is not that of a part: a token held 2.2 characters over all that agents read, and 3.1 in prose. Hold a number against one real total that it did not come from.
 
 ### Where agents use furb badly
 Begin with their short programs in the log of a real session, above all several in a row for one task: most often they are one longer program that nobody wrote. Count what a reply did by the calls behind it in the log, never by its code, where a def of its own hides a write or a test. Let counts choose what you read, and judge from the programs with what they printed. It ends in a change of a text or of a verb.
@@ -91,7 +90,7 @@ Begin with their short programs in the log of a real session, above all several 
 ## 6. Keep it
 Guard the number with a count in a test, bounded from both sides, as `check/bounds.py` does for tokens and lines. `rust-memory` says why, and brings the counter.
 Bad: `assert!(took < Duration::from_millis(5))`. It fails when somebody builds beside it, and then someone writes 50.
-What no count can hold gets a case that makes the slowness itself, as `slow` in `852188e4a:xtask/check/breaks.py` does with a pipe in the place of a file.
+What no count can hold gets a case that makes the slowness itself, as a pipe in the place of a file.
 
 ## Is it unused?
 An empty search does not prove it. Start from each entry point and from records of real use, and say what neither covers. A kit reaches a name of the engine by its text, and a person types a command that no code calls.

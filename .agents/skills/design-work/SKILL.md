@@ -4,7 +4,7 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 ---
 # Decisions: how furb is built
 
-`testing` says how to write a check, `contribute` how a change goes in beside others, `design` how to decide. Each number is a weight, and a way in brackets lost. What begins with `852188e4a:` stands in the history alone: `git show` reads it.
+`testing` says how to write a check, `contribute` how a change goes in beside others, `design` how to decide. Each number is a weight, and a way in brackets lost.
 
 ## What a commit waits for
 
@@ -42,7 +42,7 @@ What brings it onto the machine of one person is no part of this repository. `re
 - A furb that opens a session of the one before, or of a release that people can have, with a fault stays away, 92: `OVER` changes a rule in such a session and says a word. A word alone let one through that hit ten sessions at once. Ask there for no kits of a new session (30): an open one keeps its older kits whole until its past is cut.
 - It is tried on a copy of each open session first, 92: every name crosses into the new memory and stands behind a kill.
 - A program reads the texts of its own commit, which stand beside it, 88. With those of the tree (0) one half-written engine stopped each new agent.
-- Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. `852188e4a:xtask/check/judged.py` did, on the largest real session.
+- Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone.
 
 ## How furb reaches a stranger
 
@@ -51,4 +51,4 @@ What brings it onto the machine of one person is no part of this repository. `re
 - One line installs it, `curl -fsSL <release>/install.sh | sh`, 90. `cargo install --git` (30) needs Rust, and brings no interpreter and no kit. A brew tap (55) is a second place to keep, for later.
 - A machine with no `python3` of 3.9 or newer gets one for furb alone, 88, which his own terminal never finds. In each archive (60) it is 25 MB more for all. Words alone (72): a bare Linux and a Mac without the developer tools would stop at the first message.
 - GitHub builds a release from any commit, each system on a machine of its own, 90. One Mac for all systems (30) proved the start of another processor alone.
-- The notices of all that a release holds are made with it, 88, by `notices()` of `release/make.py`. `cargo-about` (70) knows the crates alone. Nothing refuses a crate whose license nobody has read now, as `852188e4a:xtask/check/licenses.py` did.
+- The notices of all that a release holds are made with it, 88, by `notices()` of `release/make.py`. `cargo-about` (70) knows the crates alone. Nothing refuses a crate whose license nobody has read now.
