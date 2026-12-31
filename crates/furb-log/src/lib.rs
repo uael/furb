@@ -11,9 +11,9 @@
 pub use furb_machine::{Fault, Result};
 
 use furb_machine::{At as _, files::{digest, room, there}};
-use rusqlite::{CachedStatement, Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params};
+use rusqlite::{CachedStatement, Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, Transaction, TransactionBehavior, params};
 use serde_json::{Value, json};
-use std::{fs, mem, ops::RangeInclusive, path::{Path, PathBuf}, process::Command, thread, time::Duration};
+use std::{cell::RefCell, collections::{BTreeMap, BTreeSet, btree_map::Entry as Slot}, fs, mem, ops::RangeInclusive, path::{Path, PathBuf}, process::Command, thread, time::Duration};
 
 /// The letters `furb`, as the `application_id` of the file, so no file of another program is taken for a log.
 const FURB: i32 = i32::from_be_bytes(*b"furb");
@@ -36,6 +36,14 @@ const LONG: usize = 1000;
 /// What names such a text. No name of an agent holds a space.
 const APART: &str = "the text";
 
+/// What names all words of a row `begin` of an earlier life, which stand apart as one text.
+const WORDS: &str = "the words";
+
+/// How much text a pack holds: what crossed from one life into the next, which hardly differs from cut to cut, and all else, which a reader
+/// wants in a moment.
+const CROSSED: usize = 64 << 20;
+const OTHERS: usize = 4 << 20;
+
 /// What names the past itself among what crosses into a new memory, beside each name of the agent.
 const PAST: &str = "me.history";
 
@@ -46,6 +54,8 @@ const PAST: &str = "me.history";
 pub struct Log {
   db: Connection,
   path: PathBuf,
+  /// The two packs that it read last, by their numbers, until something new comes: a row names what crossed beside what was read.
+  read: RefCell<[(i64, Vec<u8>); 2]>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -107,7 +117,7 @@ impl Log {
     db.busy_timeout(Duration::from_secs(60))?; // a tool of a person can hold it, and what he says waits for that
     takes(&db, &format!("Begin a new session in place of {}", path.display()))?;
     db.execute_batch(&[COMMITS, include_str!("tables.sql")].concat())?; // a kill between two tables leaves the next open the rest
-    Ok(Self { db, path: path.to_owned() })
+    Ok(Self { db, path: path.to_owned(), read: RefCell::default() })
   }
 
   /// Opens a log beside the one who writes there, to read alone. Where nothing stands yet, as before its first step, it is empty.
@@ -118,8 +128,11 @@ impl Log {
       db = Connection::open_in_memory()?;
       db.execute_batch(include_str!("tables.sql"))?;
     }
+    if !db.table_exists(None, "packed")? {
+      db.execute_batch("create temp table packed(sha text primary key, pack integer, at integer, size integer)")?; // no newer furb opened it
+    }
     db.pragma_update(None, "mmap_size", i64::MAX)?;
-    Ok(Self { db, path: path.to_owned() })
+    Ok(Self { db, path: path.to_owned(), read: RefCell::default() })
   }
 
   pub fn path(&self) -> &Path { &self.path }
@@ -132,6 +145,7 @@ impl Log {
   ///
   /// While the disk is full it waits for room.
   pub fn record(&mut self, steps: &[Step], stands: &str, sync: bool) -> Result<()> {
+    self.read.take();
     let mut full = true;
     loop {
       match self.puts(steps, stands, sync) {
@@ -272,11 +286,28 @@ impl Log {
     // Each text is read with its own row: all at once a word said just now came after 3.5 s in a log of 1 GB, and so after 0.1 s.
     let (text, written) = (text.to_ascii_lowercase(), serde_json::to_string(text)?.to_ascii_lowercase());
     let written = written.get(1..written.len() - 1).unwrap_or_default();
-    let mut look = self.asks(&format!("select {FIELDS} from log not indexed where row < ? and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash') and (instr(lower(said), ?)
-      or exists(select 1 from json_tree(said) as part join text on sha = part.atom where part.key = '{APART}' and instr(lower(text), ?))) order by row desc"))?;
-    // The digest of a text can hold them too, and that is no word of anybody.
-    let holds = |one: &Result<Entry>| one.as_ref().map_or(true, |one| serde_json::to_string(&one.said).is_ok_and(|said| said.to_ascii_lowercase().contains(written)));
-    look.query_and_then(params![before, written, text], |row| self.entry_at(row))?.filter(holds).take(most).collect()
+    let mut look = self.asks(&format!("select {FIELDS}, instr(lower(said), ?2) or exists(select 1 from json_tree(said) as part join text on sha = part.atom where part.key = '{APART}' and instr(lower(text), ?3)) as plain
+      from log not indexed where row < ?1 and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash')
+      and (plain or exists(select 1 from json_tree(said) as part join packed on sha = part.atom where part.key = '{APART}')) order by row desc"))?;
+    let (mut rows, mut found, mut packs) = (look.query(params![before, written, text])?, Vec::new(), BTreeMap::new());
+    while found.len() < most && let Some(row) = rows.next()? {
+      let mut near: bool = row.get(7)?;
+      for sha in names(row.get_ref(6)?.as_str()?) {
+        if !near && let Some((pack, at, size)) = self.packed(sha)? {
+          // Rows of all times name texts of one pack, so each is opened once, and only where the words stand in it stays.
+          let hits: &mut Vec<usize> = match packs.entry(pack) {
+            Slot::Occupied(hits) => hits.into_mut(),
+            Slot::Vacant(slot) => slot.insert(String::from_utf8(self.unpacks(pack)?)?.to_ascii_lowercase().match_indices(&text).map(|(hit, _)| hit).collect()),
+          };
+          near = hits.get(hits.partition_point(|hit| *hit < at)).is_some_and(|hit| *hit < at + size);
+        }
+      }
+      // The digest of a text can hold them too, and that is no word of anybody.
+      if near && let one = self.entry_at(row)? && serde_json::to_string(&one.said)?.to_ascii_lowercase().contains(written) {
+        found.push(one);
+      }
+    }
+    Ok(found)
   }
 
   /// The last words of somebody to the agent, the newest first.
@@ -289,8 +320,30 @@ impl Log {
 
   /// A text that [`Self::keep`] kept.
   pub fn text(&self, sha: &str) -> Result<String> {
-    self.db.query_row("select text from text where sha = ?", [sha], |r| r.get(0)).optional()?.ok_or_else(|| Fault(format!("{} lacks the text {sha}", self.path.display())))
+    if let Some(text) = self.asks("select text from text where sha = ?")?.query_row([sha], |r| r.get(0)).optional()? {
+      return Ok(text);
+    }
+    let lacks = || Fault(format!("{} lacks the text {sha}", self.path.display()));
+    let (pack, at, size) = self.packed(sha)?.ok_or_else(lacks)?;
+    let mut read = self.read.borrow_mut();
+    let [last, other] = &mut *read;
+    if last.0 != pack {
+      mem::swap(last, other);
+    }
+    if last.0 != pack {
+      *last = <_>::default(); // before the next one takes its room
+      *last = (pack, self.unpacks(pack)?);
+    }
+    last.1.get(at..at + size).and_then(|text| str::from_utf8(text).ok()).map(str::to_owned).ok_or_else(lacks)
   }
+
+  /// In which pack a text stands, from where on and how long it is.
+  fn packed(&self, sha: &str) -> Result<Option<(i64, usize, usize)>> {
+    let found: Option<(i64, i64, i64)> = self.asks("select pack, at, size from packed where sha = ?")?.query_row([sha], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
+    found.map(|(pack, at, size)| Ok((pack, usize::try_from(at)?, usize::try_from(size)?))).transpose()
+  }
+
+  fn unpacks(&self, pack: i64) -> Result<Vec<u8>> { Ok(self.asks("select said from pack where one = ?")?.query_row([pack], |r| Ok(zstd::decode_all(r.get_ref(0)?.as_blob()?)))??) }
 
   /// The words of a row with each text that stands apart. All else gives them so, but for a row `begin`, since nobody reads what crossed.
   pub fn whole(&self, said: Vec<Value>) -> Result<Vec<Value>> {
@@ -343,7 +396,13 @@ impl Log {
     let db = Connection::open_with_flags(&self.path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     db.execute_batch(COMMITS)?;
     db.execute("attach database ? as source", [source.to_string_lossy()])?;
-    Ok(db.execute_batch(include_str!("follow.sql"))?)
+    let to = db.unchecked_transaction()?; // an immediate one would keep the session of `source` from writing until this ends
+    to.execute_batch(include_str!("follow.sql"))?;
+    // They read each row of the past, and this comes each minute. A source that no newer furb opened has no such table.
+    if to.table_exists(Some("source"), "pack")? && to.query_row("select coalesce(max(one), 0) > (select coalesce(max(one), 0) from main.pack) from source.pack", [], |r| r.get(0))? {
+      to.execute_batch(include_str!("follow_packs.sql"))?;
+    }
+    Ok(to.commit()?)
   }
 
   fn one(&self, which: &str, by: impl rusqlite::Params) -> Result<Option<Entry>> { Ok(self.all(which, by)?.into_iter().next()) }
@@ -354,10 +413,125 @@ impl Log {
 
   fn entry_at(&self, row: &Row<'_>) -> Result<Entry> {
     let said: Vec<Value> = serde_json::from_str(row.get_ref(6)?.as_str()?)?;
-    let said = if said.first().is_some_and(|kind| kind == "begin") { said } else { self.whole(said)? };
+    let apart = said.get(1).and_then(|all| all.get(WORDS)?.as_str()).filter(|_| said.len() == 2);
+    let said = if said.first().is_none_or(|kind| kind != "begin") { self.whole(said)? } else if let Some(sha) = apart { serde_json::from_str(&self.text(sha)?)? } else { said };
     Ok(Entry { row: row.get(0)?, at: row.get(1)?, cause: row.get(2)?, key: row.get(3)?, by: row.get(4)?, line: row.get(5)?, said })
   }
 }
+
+/// Makes one pack of what only an earlier life of the agent names, while others read and write there, and says whether it did. What goes into
+/// one is no less than a pack holds.
+///
+/// A text of before that a row names anew meanwhile stays in its pack, so none is lost: each stands apart by itself, or in a pack.
+pub fn packs(path: &Path) -> Result<bool> {
+  let log = Log { db: Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?, path: path.to_owned(), read: RefCell::default() };
+  log.db.busy_timeout(Duration::from_secs(60))?;
+  log.db.execute_batch(&[COMMITS, include_str!("tables.sql")].concat())?;
+  let now = log.db.unchecked_transaction()?;
+  let Some(born) = log.born(log.last()?)? else { return Ok(false) };
+  // Each name of a text in what lives, wherever it stands in a row.
+  let mut lives = BTreeSet::new();
+  let mut rows = log.asks("select said from log where row >= ?")?;
+  let mut each = rows.query([born.row])?;
+  while let Some(row) = each.next()? {
+    lives.extend(names(row.get_ref(0)?.as_str()?).map(str::to_owned));
+  }
+  drop(each);
+  drop(rows);
+  let mut pack = Pack::default();
+  let mut begins = Vec::new();
+  let mut rows = log.asks("select row, said from log where kind = 'begin' and row < ? and length(said) > 200 order by row")?;
+  let mut each = rows.query([born.row])?;
+  while pack.all.len() < CROSSED && let Some(row) = each.next()? {
+    let said = row.get_ref(1)?.as_str()?;
+    begins.push((row.get::<_, i64>(0)?, json!(["begin", { WORDS: pack.takes(&log.db, &digest(said.as_bytes()), Some(said))? }]).to_string()));
+    for sha in names(said).filter(|sha| !lives.contains(*sha)) {
+      pack.takes(&log.db, sha, None)?;
+    }
+  }
+  drop(each);
+  drop(rows);
+  if pack.all.len() < CROSSED {
+    (pack, begins) = <_>::default();
+    let mut waits = BTreeSet::new();
+    let mut rows = log.asks("select said from log where kind = 'begin' and row < ? and length(said) > 200")?;
+    let mut each = rows.query([born.row])?;
+    while let Some(row) = each.next()? {
+      waits.extend(names(row.get_ref(0)?.as_str()?).map(str::to_owned));
+    }
+    let mut texts = log.asks("select sha, text from text order by rowid")?;
+    let mut each = texts.query([])?;
+    while pack.all.len() < OTHERS && let Some(row) = each.next()? {
+      let sha = row.get_ref(0)?.as_str()?;
+      if !lives.contains(sha) && !waits.contains(sha) {
+        pack.takes(&log.db, sha, Some(row.get_ref(1)?.as_str()?))?;
+      }
+    }
+    if pack.all.len() < OTHERS {
+      return Ok(false);
+    }
+  }
+  drop(now);
+  let mut small = zstd::bulk::Compressor::new(3)?;
+  small.long_distance_matching(true)?;
+  small.window_log(27)?;
+  let said = small.compress(&pack.all)?;
+  let to = Transaction::new_unchecked(&log.db, TransactionBehavior::Immediate)?;
+  to.execute("insert into pack(said) values(?)", [said])?;
+  let one = to.last_insert_rowid();
+  for (sha, at, size) in &pack.names {
+    to.prepare_cached("insert or ignore into packed values(?, ?, ?, ?)")?.execute(params![sha, one, at, size])?;
+    to.prepare_cached("delete from text where sha = ?")?.execute([sha])?;
+  }
+  for (row, said) in begins {
+    to.prepare_cached("update log set said = ? where row = ?")?.execute(params![said, row])?;
+  }
+  to.commit()?;
+  Ok(true)
+}
+
+/// Gives the disk what a log holds for nothing, once that is half of it. Who writes there waits meanwhile.
+pub fn shrinks(path: &Path) -> Result<()> {
+  let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+  let (free, all): (i64, i64) = db.query_row("select freelist_count, page_count from pragma_freelist_count, pragma_page_count", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+  if free * 2 > all {
+    db.execute_batch(&[COMMITS, "vacuum; pragma wal_checkpoint(truncate);"].concat())?;
+  }
+  Ok(())
+}
+
+/// The texts of a pack behind each other, and where each one stands.
+#[derive(Default)]
+struct Pack {
+  all: Vec<u8>,
+  names: Vec<(String, i64, i64)>,
+  had: BTreeSet<String>,
+}
+
+impl Pack {
+  /// Takes a text by its name, once. One that stands in an older pack only goes from beside it.
+  fn takes(&mut self, db: &Connection, sha: &str, text: Option<&str>) -> rusqlite::Result<String> {
+    if self.had.insert(sha.to_owned()) {
+      let (at, mut find) = (self.all.len(), db.prepare_cached("select text from text where sha = ?")?);
+      let mut found = find.query([sha])?;
+      if db.prepare_cached("select 1 from packed where sha = ?")?.exists([sha])? {
+      } else if let Some(text) = text {
+        self.all.extend_from_slice(text.as_bytes());
+      } else if let Some(row) = found.next()? {
+        self.all.extend_from_slice(row.get_ref(0)?.as_str()?.as_bytes());
+      } else {
+        return Ok(sha.to_owned()); // it only looks like a name
+      }
+      let number = |at: usize| i64::try_from(at).unwrap_or(i64::MAX);
+      self.names.push((sha.to_owned(), number(at), number(self.all.len() - at)));
+      self.all.push(0); // so no words are found that begin in one and end in the next
+    }
+    Ok(sha.to_owned())
+  }
+}
+
+/// Each name of a text in a row, and what else looks like one.
+fn names(said: &str) -> impl Iterator<Item = &str> { said.split('"').filter(|one| one.len() == 64 && one.bytes().all(|sign| sign.is_ascii_hexdigit())) }
 
 /// What is wrong with the log at a path, or nothing when each part of it can be read.
 ///

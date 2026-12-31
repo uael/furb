@@ -2,7 +2,7 @@
 #![cfg(test)]
 #![expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a test ends at the first thing that is not so")]
 
-use furb_log::{Entry, Log, Step};
+use furb_log::{Entry, Log, Step, packs, shrinks};
 use furb_machine::files::digest;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -64,6 +64,48 @@ fn a_long_text_that_comes_again_is_written_once() {
   assert_eq!(Log::open(&copy).unwrap().whole(past[1].said.clone()).unwrap(), words);
   drop(log);
   assert!(fs::metadata(&path).unwrap().len() < 4_000_000, "it stands there once");
+  fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
+  // The logs of all sessions took a fifth of a disk, and most of it was what crossed from cut to cut.
+  let folder = place("packs");
+  let [path, spare, twin] = ["log", "spare", "twin"].map(|name| folder.join(name));
+  let mut log = Log::open(&path).unwrap();
+  let (crossed, read, lives) = ("a".repeat(65 << 20), "Seen ".repeat(1 << 20), "c".repeat(5000));
+  let begin = json!(["begin", "s".repeat(300), {"n": ["n = loaded(_)", crossed], "z": ["z = 1", lives]}, 7]);
+  keeps(&mut log, &[step(1, &json!(["say", "@ada", "Hi"]), &[begin]), step(3, &json!(["done", "read7", [read, lives], null]), &[])]);
+  Log::open(&spare).unwrap().follow(&path).unwrap();
+  Connection::open(&path).unwrap().execute_batch("drop table pack; drop table packed").unwrap(); // no newer furb opened it
+  assert!(!packs(&path).unwrap(), "the only life of an agent stays as it is");
+  keeps(&mut log, &[step(4, &json!(["born", "x"]), &[]), step(5, &json!(["done", "read9", [lives], null]), &[])]);
+  let whole = |log: &Log| (1..6).map(|row| log.whole(log.entry(row).unwrap().unwrap().said).unwrap()).collect::<Vec<_>>();
+  let before = whole(&log);
+  assert_eq!([(); 3].map(|()| packs(&path).unwrap()), [true, true, false], "what crossed, then what was read, and no more");
+  assert!(whole(&log) == before, "who has it open reads the same");
+  assert_eq!(log.find("seen seen", 99, 9).unwrap().iter().map(|one| one.row).collect::<Vec<_>>(), [3]);
+  let plain = |path| Connection::open(path).unwrap().query_row("select group_concat(length(text)) from text", [], |r| r.get::<_, String>(0)).unwrap();
+  assert_eq!(plain(&path), "5000", "what the life of now names stands by itself");
+  keeps(&mut log, &[step(6, &json!(["done", "read10", [read], null]), &[])]);
+  assert_eq!(log.entry(6).unwrap().unwrap().said[2][0], read.as_str(), "a packed text comes again");
+  Log::open(&spare).unwrap().follow(&path).unwrap();
+  log.copy(&twin, Some(3)).unwrap();
+  drop(log);
+  shrinks(&path).unwrap();
+  for path in [&path, &spare] {
+    assert!(whole(&Log::open(path).unwrap()) == before && whole(&Log::reads(path).unwrap()) == before, "{}", path.display());
+  }
+  assert_eq!(plain(&spare), plain(&path));
+  assert_eq!(Log::open(&twin).unwrap().entry(3).unwrap().unwrap().said, before[2]);
+  assert!(fs::metadata(&path).unwrap().len() < 6_000_000, "the disk has its room again");
+  // The furb of before made its logs with no pack.
+  Connection::open(&twin).unwrap().execute_batch("drop table pack; drop table packed").unwrap();
+  let old = Log::reads(&twin).unwrap();
+  assert!(old.text("0").is_err() && old.find("nothing of it", 99, 9).unwrap().is_empty());
+  let new = folder.join("new");
+  Log::open(&new).unwrap().follow(&twin).unwrap();
+  assert_eq!(Log::open(&new).unwrap().last().unwrap(), 3);
   fs::remove_dir_all(folder).unwrap();
 }
 
