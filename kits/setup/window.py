@@ -109,9 +109,16 @@ def settings_(v, by):
   side, other = ("left", "right") if setting("sidebar", "right") == "left" else ("right", "left")
   shown = [name for name in ("motion", "kits.store.looks", "edge", "kits.questions.lead") if name in by]
   def all_(): steps.more, v.at = True, next((name for name in by if name not in ("", "model", *shown)), "")
-  return "Which side do you want the sidebar on?" + " It shows once the window is 110 columns wide." * (me.wide < 110), [goes_on(f"Keep it on the {side}", "Open settings anytime with /config or F6."),
-    goes_on(f"Move it to the {other}", name="side", first=lambda: send("set", name="sidebar", value=other, place="person")), item("", ("Other defaults", "bold")), *[by[name] for name in shown],
+  tells = lambda *_: notice("ctrl+b shows and hides the sidebar, as the icon in the top corner does")
+  asks_ = [goes_on(f"Keep it on the {side}", "Open settings anytime with /config or F6.", first=tells), goes_on(f"Move it to the {other}", name="side", first=lambda: (send("set", name="sidebar", value=other, place="person"), tells())), item("", ("Other defaults", "bold"))]
+  return "Which side do you want the sidebar on?" if me.wide >= 110 else "Change these now or later.", [*(asks_ if me.wide >= 110 else [goes_on(then_(), "Open settings anytime with /config or F6.")]), *[by[name] for name in shown],
     *[item("all", "See all settings", does=[("enter", "see them", all_)])] * (not steps.more)]
+@draws("side at")
+def side_at(below):
+  """While he is asked for its side the sidebar stands open there, on that of the row where he is."""
+  if steps.step != "settings" or keys.on != "Config": return below()
+  side = setting("sidebar", "right")
+  return side if one("Config").at != "side" else "left" if side == "right" else "right"
 def kits_(v, by):
   wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
   adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name].partition(".")[0], "dim")], ("add", "accent"), [("enter", "read what it can do", lambda name=name: presses(f"takes {name}"))], said=WORTH[name]) for name in lacking()]

@@ -3794,8 +3794,12 @@ press Go on with the setup
 see Start working
 key enter
 see 3 of 6
-key down enter
+see ◨
+key down
+see ◧
+key enter
 see 4 of 6
+see ctrl+b shows and hides the sidebar
 holds grep -q 'sidebar = "left"' $TOML
 see Recommended
 key enter
