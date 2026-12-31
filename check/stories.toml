@@ -1931,12 +1931,12 @@ run heap = tuple(bytes([n]) * (30 << 20) for n in range(20)); print("heap " + "s
 see heap stands
 $ furb run main 'forget((), "short")'; furb run main 'print("as a tuple:", isinstance(heap, tuple))'
 see as a tuple: False
-run big = {n: bytes([n]) * (30 << 20) for n in range(9)}; globals().update({f"big{n}": v for n, v in big.items()}); del big; small = [41]; print("all " + "stand")
+run big0, big1 = [bytes([n]) * (170 << 20) for n in range(2)]; globals().update({f"mid{n}": bytes([n]) * (2 << 20) for n in range(9)}); small = [41]; print("all " + "stand")
 see all stand
-$ furb run main 'forget((), "short")'; furb run main 'print(small[0] + 1, "and", [n for n in range(9) if type(globals()[f"big{n}"]) is bytes])' > ../was; cat ../was
-see 42 and
-log main "is lost wherever.*big[0-9].*do not fit"
-$ kill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; furb run main 'print(small[0] + 1, "and", [n for n in range(9) if type(globals()[f"big{n}"]) is bytes])' > ../then; cmp ../was ../then && echo "the same"
+$ furb run main 'forget((), "short")'; furb run main 'print(small[0] + 1, "of", [k for k in sorted(globals()) if k[:3] in ("big", "mid") and type(globals()[k]) is bytes])' > ../was; cat ../was
+see 42 of ['mid0', 'mid1', 'mid2', 'mid3', 'mid4', 'mid5', 'mid6', 'mid7', 'mid8']
+log main "is lost wherever.*big0.*do not fit.*big1.*do not fit"
+$ kill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; furb run main 'print(small[0] + 1, "of", [k for k in sorted(globals()) if k[:3] in ("big", "mid") and type(globals()[k]) is bytes])' > ../then; cmp ../was ../then && echo "the same"
 see the same'''
 newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, or nobody can read a text of furb for a moment, the session goes on by the one before with all that it had, and says so, also when a kit fails in the same birth
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' $MUTE &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n
