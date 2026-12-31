@@ -57,11 +57,12 @@ def doubles(texts):
     for word in rare: holds[word].append((words, rare, place))
 
 def unlisted(page):
-  """Each kit that comes with furb has its row, by the name that /kits gives it."""
+  """Each kit that comes with furb has its row, by the name that /kits gives it, which leads to its folder."""
   for path in held:
     if re.fullmatch(r"kits/\w+/kit\.toml", path) and (root / path).is_file():
       title = re.search(r'(?m)^title = "(.*)"', (root / path).read_text())[1]
-      if f"| {title} | " not in page: yield f"docs/kits.md: no row names {title}, the kit of {path}"
+      row = f"| [{title}](../{path.removesuffix('/kit.toml')}) | "
+      if row not in page: yield f"docs/kits.md: no row begins with {row}"
 
 if __name__ == "__main__":
   planted = "[x](.git) [y](#nosuchheading) `docs/none.md` `/nosuchword`\n`furb nosuchword` `kits.none.word` `nosuchname` in `docs/start.md`"

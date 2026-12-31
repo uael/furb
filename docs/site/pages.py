@@ -18,11 +18,9 @@ def link(found):
 
 def kit(row):
   name, says = (one.strip() for one in row.strip("| ").split(" | ", 1))
-  at = re.match(r"\[(.+)\]\(https://github.com/(.+)\)", name)
-  line = "/install " + at[2].removeprefix("uael/furb-") if at else ""
-  own, to = at.groups() if at else (name, "uael/furb/tree/main/kits/" + name.split()[-1].lower())  # one that comes with furb stands in its folder
-  if not at and not (docs.parent / "kits" / to.rpartition("/")[2]).is_dir(): sys.exit(f"kits.md: {name} has no folder {to}")
-  title = f'<a href="https://github.com/{to}">{html.escape(own)}</a>'
+  own, to = re.fullmatch(r"\[(.+)\]\((.+)\)", name).groups()
+  line = "" if to.startswith(BLOB) else "/install " + to.removeprefix("https://github.com/").removeprefix("uael/furb-")  # one that comes with furb stands in its folder
+  title = f'<a href="{to.replace("/blob/", "/tree/")}">{html.escape(own)}</a>'
   return f'<li><h3>{title}</h3><p>{html.escape(says, False)}</p>' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
 
 def lay(name, title, about, inner, image="share.png"):
