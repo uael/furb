@@ -6,27 +6,40 @@ if one=$(git config furb.branch); then
   [ "$(git rev-parse --path-format=absolute --git-dir --git-common-dir | uniq | wc -l)" -eq 1 ] || at="$at in a linked worktree"
   [ "$at" = "$one" ] || { echo "REFUSED: this commit is on $at, and git config furb.branch wants it on $one, in the folder of the repository itself" >&2; exit 1; }
 fi
+at=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXXXX") || exit 1; trap 'rm -rf "$at" "$at".*' EXIT
+git checkout-index -a --prefix="$at/" || exit 1
 # What a commit takes away can stand in a page of another owner, so all pages are asked of the index as it will stand
-at=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXXXX") || exit 1; trap 'rm -rf "$at"' EXIT
-git checkout-index -a --prefix="$at/" && said=$(GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at python3 -B "$at/docs/check.py" 2>&1) || { echo "REFUSED: change these lines in the same commit, or ask who has the page: $said" >&2; exit 1; }
+pages() { said=$(GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at python3 -B "$at/docs/check.py" 2>&1) || { echo "REFUSED: change these lines in the same commit, or ask who has the page: $said"; exit 1; }; }
 # So can who holds a law or a criterion
-said=$(uv run -q --no-project -p 3.14 python -B "$at/check/wall.py" --laws 2>&1) || { echo "REFUSED: name who holds it now, in check/laws.toml or check/criteria.toml, in the same commit: $said" >&2; exit 1; }
+laws() { said=$(uv run -q --no-project -p 3.14 python -B "$at/check/wall.py" --laws 2>&1) || { echo "REFUSED: name who holds it now, in check/laws.toml or check/criteria.toml, in the same commit: $said"; exit 1; }; }
 # The bounds of the last commit judge this one, so no open edit loosens them
 export TIKTOKEN_CACHE_DIR="$HOME/.cache/furb-tiktoken"
-{ git show HEAD:check/bounds.py 2>/dev/null || cat check/bounds.py; } | uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B - --commit || exit 1
-# A file of TOML that does not read, as with a story in it twice, stops each play of all
-for one in $(git diff --cached --name-only --diff-filter=d HEAD -- '*.toml'); do
-  git show ":$one" | uv run -q --no-project -p 3.14 python -c 'import re, sys, tomllib
+bounds() { { git show HEAD:check/bounds.py 2>/dev/null || cat check/bounds.py; } | uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B - --commit; }
+# A file of TOML that does not read, as with a story in it twice, stops each play of all, and Python that does not each window or session
+reads() {
+  git diff --cached --name-only --diff-filter=d HEAD -- '*.py' | uv run -q --no-project -p 3.14 python -W ignore -c 'import ast, subprocess, sys
+for one in sys.stdin.read().split():
+  try: compile(subprocess.run(["git", "show", f":{one}"], capture_output=True, check=True).stdout, one, "exec", ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+  except SyntaxError as x: sys.exit(f"REFUSED: {one}:{x.lineno} does not read: {x.msg}")' || exit 1
+  for one in $(git diff --cached --name-only --diff-filter=d HEAD -- '*.toml'); do
+    git show ":$one" | uv run -q --no-project -p 3.14 python -c 'import re, sys, tomllib
 said = sys.stdin.read()
 try: tomllib.loads(said)
 except tomllib.TOMLDecodeError as x: sys.exit(f"REFUSED: {sys.argv[1]} does not read: {x}, in the value of " + ([""] + re.findall(r"(?m)^([\w.-]+) *=", "\n".join(said.split("\n")[:x.lineno])))[-1])' "$one" || exit 1
-done
+  done
+}
+# They wait for the disk more than they compute, so all go side by side, and what each says comes in this order
+n=0 those=; judge() { n=$((n + 1)); "$@" > "$at.$n" 2>&1 & those="$those $!"; }
+judge reads; judge pages; judge laws; judge bounds
+changes() { git diff --cached --name-only HEAD | grep -qE "$1"; }
 # Rust that does not compile stops all who work in this tree
-if git diff --cached --name-only HEAD | grep -qE '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain'; then python3 -B check/builds.py || exit 1; fi
+! changes '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain' || judge python3 -B check/builds.py
 # A window of a kit that does not load stands in red above his input
-if git diff --cached --name-only HEAD | grep -qE '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$'; then uv run -q --no-project -p 3.14 python -B check/windows.py --commit || exit 1; fi
+! changes '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$' || judge uv run -q --no-project -p 3.14 python -B check/windows.py --commit
 # Two kits that keep a thing under one name of `me` change that of each other, and each works alone
-if git diff --cached --name-only HEAD | grep -qE '^kits/[^/]*/agent\.py$|/engine\.py$'; then uv run -q --no-project -p 3.14 python -B check/kept.py --commit || exit 1; fi
+! changes '^kits/[^/]*/agent\.py$|/engine\.py$' || judge uv run -q --no-project -p 3.14 python -B check/kept.py --commit
 # Every play begins behind the push, and its maker hears what is red: this ends within seconds
-if git diff --cached --name-only HEAD | grep -q '^\.github/workflows/'; then python3 -B check/github.py --commit || exit 1; fi
+! changes '^\.github/workflows/' || judge python3 -B check/github.py --commit
+n=0 bad=; for one in $those; do n=$((n + 1)); wait "$one" || bad=1; cat "$at.$n" >&2; done
+[ -z "$bad" ] || exit 1
 [ "$(git rev-parse -q --verify HEAD)" = "$head" ] || { echo "REFUSED: another commit landed while the hooks judged this one, so git would not take it. Commit it again: .agents/skills/contribute/commit.py does that by itself" >&2; exit 1; }
