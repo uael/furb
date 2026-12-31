@@ -60,7 +60,7 @@ class Desk(World):
     if filecmp.cmpfiles(his := (self.home / "remote/kit").resolve(), self.kit, ("door.py", "page.html"), False)[1]: raise Red(f"another kit is played: {his}")
   def steps(self, *lines):
     for line in lines: self.step(line)
-  def code(self): return "".join(sum(re.findall(r"type (\w{4}) (\w{4})", " ".join(self.face.text().split())), ()))
+  def code(self): return self.until(lambda: "".join(sum(re.findall(r"type (\w{4}) (\w{4})", " ".join(self.face.text().split())), ())), 20, "no code comes")  # a row can be half drawn
   def pairs(self, first=lambda: 0):
     self.page.goto(f"{json.loads((self.home / 'remote/open').read_text())['url'] if REAL else f'http://127.0.0.1:{self.port}'}/#{self.code()}")
     first()
@@ -69,8 +69,10 @@ class Desk(World):
     try: return self.page.evaluate("[...Array(term.rows).keys()].map(n => term.buffer.active.getLine(n).translateToString(true)).join('\\n')")
     except Error: return ""  # it loads
   def sees(self, text, seconds=20): self.until(lambda: self.page.wait_for_timeout(50) or text in self.shown(), seconds, f"the phone never shows {text}")
+  def finds(self, words): return next((row.index(words), n) for n, row in enumerate(self.shown().split("\n")) if words in row)
+  def point(self, column, row): return self.page.evaluate(f"(box => [box.x + box.width * ({column} + .5) / term.cols, box.y + box.height * ({row} + .5) / term.rows])(screen_.getBoundingClientRect())")
   def taps(self, column, row):
-    self.page.touchscreen.tap(*self.page.evaluate(f"(box => [box.x + box.width * ({column} + .5) / term.cols, box.y + box.height * ({row} + .5) / term.rows])(screen_.getBoundingClientRect())"))
+    self.page.touchscreen.tap(*self.point(column, row))
     return self.page.evaluate("document.activeElement == term.textarea")
   def types(self, text):
     """He taps again when no keyboard comes, as while furb still draws."""
@@ -136,7 +138,7 @@ def follows(w):
   w.ends_()
 
 @law("door.py", '"code").unlink', '"no").unlink')
-@law("page.html", "to[1] > touch.row", "to[1] < touch.row")
+@law("page.html", "by > 0", "by < 0")
 @law("page.html", "if (touch.moved) return", "")
 def comes(w):
   """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so. His finger scrolls, and opens no keyboard by it"""
@@ -150,8 +152,8 @@ def comes(w):
   w.types("From the phone\r")
   w.sees("Heard.")
   w.steps("holds cat ../m/ask*.json | grep -qE 'n.image [0-9a-f]{64}'", "read From the phone", "see unnamed device", "see open now")
-  row = next(n for n, line in enumerate(w.shown().split("\n")) if "example.com" in line)
-  w.taps(w.shown().split("\n")[row].index("example.com"), row)
+  w.page.evaluate("open = () => null")  # as a browser that lets no window open
+  w.taps(*w.finds("example.com"))
   assert w.page.wait_for_selector("#link:not([hidden])").get_attribute("href") == "https://example.com/x"
   w.step("model say((chr(10) * 2).join(map(str, range(200, 300))))")
   w.types("More\r")
@@ -215,17 +217,15 @@ def waits(w):
   w.until(lambda: w.page.wait_for_timeout(50) or w.shown().count("image-1.png") == 2, 20, w.shown)
   adds("three.png")
   says("three.png is on its way")
-  rows = w.shown().split("\n")
-  finds = lambda word: next((row.index(word) + 1, n) for n, row in enumerate(rows) if word in row)
-  w.taps(*finds("enter the"))
+  w.taps(*w.finds("enter the"))
   w.page.wait_for_timeout(200)
   says("three.png is on its way")
-  column, foot = finds("enter send")
-  w.taps(column + len("enter send"), foot)
+  column, foot = w.finds("enter send")
+  w.taps(column + len(" enter send"), foot)
   says("three.png is on its way" + again)
   adds("four.png")
   says("three.png is on its way\nfour.png is on its way")
-  w.page.mouse.click(*w.page.evaluate(f"(box => [box.x + box.width * ({column} + .5) / term.cols, box.y + box.height * ({foot} + .5) / term.rows])(screen_.getBoundingClientRect())"))
+  w.page.mouse.click(*w.point(column, foot))
   says("three.png is on its way\nfour.png is on its way" + again)
   goes().continue_()
   says("three.png is on its way" + again)
@@ -245,8 +245,7 @@ def waits(w):
   dead.clear()
   adds("five.png")
   says("five.png is on its way")
-  rows = w.shown().split("\n")
-  w.taps(*finds("Submit"))
+  w.taps(*w.finds("Submit"))
   says("five.png is on its way" + again)
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'image.png')); all.setData('text/plain', 'image.png'); q('term').dispatchEvent(new ClipboardEvent('paste', { clipboardData: all, bubbles: true }))")
   assert "image.png is on its way" in bar(), bar()
@@ -352,6 +351,56 @@ def both(w):
   w.page = desk
   for words in "From the phone", "Heard the phone.": w.sees(words)
   w.until(lambda: len(here()) == 2, 10, "one of both lost its window")
+
+@law("page.html", ").matches) term.focus()", ").matches) 0")
+@law("page.html", "kittyKeyboard: true", "kittyKeyboard: false")
+@law("page.html", "term.loadAddon(new Unicode", "0 && term.loadAddon(new Unicode")
+@law("page.html", ".catch(() => shows(", ".catch(() => 0 && shows(")
+@law("page.html", "got.opener = null", "0")
+@law("page.html", "if (held)", "if (0)")
+@law("page.html", "F5|R", "F5")
+@law("door.py", "[0] + one.title", "[0]")
+@law("page.html", "key = code", "code")
+def desk(w):
+  """A browser of a computer does what a terminal does: shift+enter begins a line, an emoji stands whole, a drag copies, a link opens and gets no way back. ctrl+W alone asks first, and a load loses nothing"""
+  w.context = w.context.browser.new_context(viewport={"width": 1500, "height": 900})
+  w.page = w.context.new_page()
+  js, key, mouse = w.page.evaluate, w.page.keyboard, w.page.mouse
+  w.page.goto(f"http://127.0.0.1:{w.port}/")
+  w.page.get_by_label("Code").wait_for()
+  w.page.add_init_script("copied = []; refuses = 0; Object.defineProperty(navigator, 'platform', { value: 'Win32' }); navigator.clipboard.writeText = async said => { if (refuses) throw refuses = 0; copied.push(said) }")
+  w.pairs()
+  def drags(words, by=0):
+    column, row = w.finds(words)
+    mouse.move(*w.point(column, row)); mouse.down(); mouse.move(*w.point(column + by, row)); mouse.up()
+  w.step(f"model rename('desk'); say('Signs \U0001f469\u200d\U0001f4bb end http://localhost:{w.port}/icon.png')")
+  key.type("First"); key.press("Shift+Enter"); key.type("second"); key.press("Enter")
+  w.sees("end http")
+  assert re.search(r"First *\n\W*second", w.shown())
+  column, row = w.finds("\U0001f469")
+  assert js(f"term.select({column}, {row}, 1) || term.getSelection()") == "\U0001f469\u200d\U0001f4bb"
+  drags("Signs", 4)
+  w.until(lambda: w.page.wait_for_timeout(50) or js("copied") == ["Signs"], 10, "no copy")
+  js("refuses = 1")
+  drags("Signs", 3)
+  w.page.get_by_text("Press to copy").click()
+  key.type("Third")
+  w.sees("Third")
+  assert js("copied") == ["Signs", "Sign"]
+  with w.context.expect_page() as there: drags("http")
+  assert there.value.evaluate("[opener, document.referrer]") == [None, ""]
+  asked = []
+  w.page.on("dialog", lambda one: (asked.append(one.type), one.dismiss()))
+  for one in ("Control", "Shift", "R"): key.down(one)
+  w.page.reload()
+  w.sees("Third")
+  assert w.page.title() == "desk · furb"
+  assert js("term.textarea.dispatchEvent(new KeyboardEvent('keydown', { key: '\u043c', code: 'KeyV', ctrlKey: true, cancelable: true }))")  # a Russian ctrl+V
+  js("term.focus()"); key.up("R"); key.up("Shift")
+  w.page.close(run_before_unload=True)
+  w.page.get_by_text("Installed as an app").wait_for()
+  with w.page.expect_event("close"): w.page.close(run_before_unload=True)
+  assert asked == ["beforeunload"]
 
 @law("door.py", '"Open Tailscale on this machine', '"No Tailscale on this machine')
 def lacks(w):
@@ -492,7 +541,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app dies", "lasts": "gone off follows lacks", "calls": "calls"}  # each a story of its own
+PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app dies", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")

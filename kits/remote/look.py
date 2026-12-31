@@ -1,19 +1,19 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import itertools, json, os, pathlib, plistlib, re, secrets, subprocess, sys, time
+import collections, itertools, json, os, pathlib, plistlib, re, secrets, subprocess, sys, time
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
 AGENT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist"
 def qr(said):
   """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 3, 4 or 5, level L, mask 0."""
-  raw, at = said.encode(), {}
+  raw, at = said.encode(), collections.defaultdict(int)
   if len(raw) > 106: return ""
   size, held, more = next(one for one in ((29, 55, 15), (33, 80, 20), (37, 108, 26)) if len(raw) < one[1] - 1)
   def times(a, b):
     out = 0
     while b: out, a, b = out ^ a * (b & 1), a << 1 ^ 0x11D * (a >> 7), b >> 1
     return out
-  data = [*(4 << 8 * len(raw) + 12 | int.from_bytes(bytes([len(raw)]) + raw, "big") << 4).to_bytes(len(raw) + 2, "big"), *[0xEC, 0x11] * 54][:held]
+  data = [*bytes.fromhex(f"4{len(raw):02x}{raw.hex()}0"), *b"\xec\x11" * 54][:held]
   by, root, rest = [1], 1, data + [0] * more
   for _ in range(more): by, root = [a ^ times(b, root) for a, b in zip(by + [0], [0] + by)], times(root, 2)
   for n in range(held):
@@ -29,7 +29,7 @@ def qr(said):
     for y in range(size)[::1 if n % 2 else -1]:
       for x in right, right - 1:
         if (y, x) not in at: at[y, x] = int(next(left, 0)) ^ (y + x + 1) % 2
-  return "\n".join("".join(" ▀▄█"[(not at.get((y, x))) + 2 * (not at.get((y + 1, x)))] for x in range(-2, size + 2)) for y in range(-2, size + 2, 2))
+  return "\n".join("".join("█▄▀ "[at[y, x] + 2 * at[y + 1, x]] for x in range(-2, size + 2)) for y in range(-2, size + 2, 2))
 
 def kept(name):
   try: return json.loads((KEPT / name).read_text())
@@ -64,7 +64,7 @@ def place():
   return next(at for at in (KEPT.parent / "kits/remote", *(up / "kits/remote" for up in furb.parents)) if (at / "door.py").exists())
 def points():
   """One path leads to the door of now, so what begins it at each login stays true. It gives the words and the variables for that."""
-  new, env = KEPT / "kit.new", {name: os.environ[name] for name in ("HOME", "USER", "PATH", "SHELL", "LANG", "FURB_HOME", "FURB_ROOT", "FURB_INTERPRETER") if name in os.environ}
+  new, env = KEPT / "kit.new", {name: os.environ[name] for name in os.environ if re.fullmatch("HOME|USER|PATH|SHELL|LANG|FURB_(HOME|ROOT|INTERPRETER)", name)}
   new.unlink(missing_ok=True); new.symlink_to(place()); new.replace(KEPT / "kit")
   words = [sys.executable, "-B", str(KEPT / "kit/door.py")]
   if sys.platform == "darwin":

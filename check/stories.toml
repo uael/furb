@@ -3522,6 +3522,9 @@ see holds: remote'''
 lasts = '''kits count | The way from his phone goes over to a newer furb and ends with it. Who has no Tailscale reads what to do
 $ $PHONES lasts
 see holds: remote'''
+desk = '''kits count | In a browser of a computer he has what a terminal gives him: shift+enter begins a line, an emoji stands whole, what he marks is copied, a link opens, and ctrl+W, which closes the tab there, asks first
+$ $PHONES desk
+see holds desk'''
 calls = '''kits count | A question calls his locked phone within seconds and once, with its answers, also after a restart and with no window open. One press opens it, and one that waits no more goes from the phone
 $ $PHONES calls
 see holds calls'''

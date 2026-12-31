@@ -1,7 +1,7 @@
 """Tells his devices of each question that waits for him, also while they are locked, by Web Push: RFC 8188, 8291 and 8292 by plain Python and openssl, since the Python of a person has no cipher.
 
-The bell of page.html leaves in `notices/` where a device is reached, under the name that it has in `devices/`. `told` holds there which open questions it knows, so a restart tells none twice, and `why` what the service of the phone refused."""
-import base64, contextlib, hashlib, hmac, json, os, pathlib, queue, re, struct, subprocess, threading, time, traceback, urllib.error, urllib.parse, urllib.request
+The bell of page.html leaves in `notices/` where a device is reached, by its name in `devices/`. `told` holds the open questions that it knows, so a restart tells none twice, and `why` what the service of the phone refused."""
+import base64, contextlib, hashlib, hmac, json, os, pathlib, queue, re, struct, subprocess, threading, time, traceback, urllib.request
 from look import KEPT, kept, puts
 
 P, N = 2**256 - 2**224 + 2**192 + 2**96 - 1, 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
@@ -24,7 +24,7 @@ def un64(text): return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 def key(): return num(os.urandom(32)) % (N - 1) + 1
 def mac(own, said): return hmac.new(own, said, hashlib.sha256).digest()
 
-def ctr(own, iv, said): return subprocess.run(["openssl", "enc", "-aes-128-ctr", "-K", own.hex(), "-iv", iv.hex()], input=said, stdout=-1, check=True).stdout
+def ctr(own, iv, said): return subprocess.check_output(["openssl", "enc", "-aes-128-ctr", "-K", own.hex(), "-iv", iv.hex()], input=said)
 def gcm(own, nonce, said):
   """What the command of openssl does not have, though each Mac has that one."""
   h, tag, out = num(ctr(own, bytes(16), bytes(16))), 0, ctr(own, nonce + raw(1, 4), bytes(16) + said)

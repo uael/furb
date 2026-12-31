@@ -16,10 +16,10 @@ held = os.pipe()  # its end closes it, and what reads there ends with all that i
 class Window:
   """It knows the last of what furb wrote, so a line that comes again goes on at the same byte."""
   def __init__(self, device, size, page, session):
-    self.device, self.page, self.id, self.over, self.news, self.hand = device, page, secrets.token_hex(8), False, threading.Condition(), threading.Lock()
-    self.first = self.wrote = self.saw = b""
+    self.device, self.page, self.id, self.news, self.hand = device, page, secrets.token_hex(8), threading.Condition(), threading.Lock()
+    self.first = self.wrote = self.saw = self.title = b""
     self.took, self.files = {}, set()  # the last piece of each page, and what furb opened here
-    self.at = self.turn = self.left = self.less = 0
+    self.at = self.turn = self.left = self.less = self.over = 0
     self.fd, inner = (end.detach() for end in socket.socketpair()) if page else os.openpty()
     self.size(size)
     self.child = subprocess.Popen([ON["furb"], *["page"][:page], *last(session)], cwd=pathlib.Path.home(), env={**os.environ, "OPENS": f"http://127.0.0.1:{PORT}/opens?w={self.id}", "PATH": f"{KEPT}/bin:{os.environ['PATH']}", "TERM": "xterm-256color", "COLORTERM": "truecolor"}, stdin=inner, stdout=inner, stderr=inner, start_new_session=True, preexec_fn=None if page else lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
@@ -42,6 +42,7 @@ class Window:
   def adds(self, data):
     with self.news:
       self.first, self.wrote, self.at = (self.first + data)[:4096], (self.wrote + data)[-max(MOST, len(data)):], self.at + len(data)
+      self.title = b"".join(re.findall(rb"\x1b]2;[^\a]+\a", self.wrote[-len(data) - 999:])[-1:]) or self.title
       self.news.notify_all()
   def ends(self):
     windows.pop(self.id, None)
@@ -61,14 +62,14 @@ def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 
 class Site(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
-  def do_GET(self): self.goes({"/": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "/worker.js": self.lies, "/manifest.json": self.lies, "/icon.png": self.lies, "/asked": self.asked, "/out": self.out, "/file": self.file})
-  def lies(self, _): self.says(200, (HERE / self.path[1:]).read_bytes(), mimetypes.guess_type(self.path)[0])
-  def do_POST(self): self.goes({"/in": self.takes, "/put": self.put, "/pair": self.pair, "/tells": self.tells, "/opens": self.opens})
+  def do_GET(self): self.goes({"": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "asked": self.asked, "out": self.out, "file": self.file})
+  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "pair": self.pair, "tells": self.tells, "opens": self.opens})
   def goes(self, ways):
-    path, _, said = self.path.partition("?")
+    path, _, said = self.path[1:].partition("?")
     self.said, body = dict(urllib.parse.parse_qsl(said)), self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 24))
     with contextlib.suppress(OSError):  # the line went
       if not self.his(): self.says(403, "Only a device of the owner of this machine may come here.")
+      elif path in ("worker.js", "manifest.json", "icon.png"): self.says(200, (HERE / path).read_bytes(), mimetypes.guess_type(path)[0])
       elif path not in ways: self.says(404)
       else: ways[path](body)
   def his(self):
@@ -78,7 +79,7 @@ class Site(http.server.BaseHTTPRequestHandler):
     return host.partition(":")[0] in ("127.0.0.1", site.name) and head.get("Origin", "//" + host).partition("//")[2] == host and (login == site.owner or not login and "X-Forwarded-For" not in head)
   def heads(self, code, **more):
     self.send_response(code)
-    for name, value in {"Cache-Control": "no-store", "X-Frame-Options": "DENY", **more}.items(): self.send_header(name.replace("_", "-"), str(value))
+    for name, said in dict(Cache_Control="no-store", X_Frame_Options="DENY", **more).items(): self.send_header(name.replace("_", "-"), said)
     self.end_headers()
   def says(self, code, said="", kind="text/html", **more):
     data = said if isinstance(said, bytes) else said.encode()
@@ -153,7 +154,7 @@ class Site(http.server.BaseHTTPRequestHandler):
       one.turn += 1  # the newest line of a window ends the one before, which a phone that slept never closed
       one.left, turn = 0, one.turn
       one.news.notify_all()
-      if at > one.at or at < one.at - len(one.wrote) or not at and one.at: at, head = one.at, b"" if page else one.first.partition(b"\x1b[?2026h")[0]  # a new page: how furb sets a terminal up, then all of it drawn anew
+      if at > one.at or at < one.at - len(one.wrote) or not at and one.at: at, head = one.at, b"" if page else one.first.partition(b"\x1b[?2026h")[0] + one.title  # a new page: how furb sets a terminal up, then all of it drawn anew
       if page: one.adds(b"\n")  # an app hears of an answer by its first byte
     os.utime(KEPT / "devices" / device)
     self.heads(200, Content_Type="application/octet-stream", X_Window=one.id, X_At=at - len(head))
@@ -194,7 +195,7 @@ def text():
   """Where this text lies and when it was written, or 0 once he turned this kit off, or took it or his furb away."""
   with contextlib.suppress(OSError, KeyError, StopIteration):
     at, said = place() / "door.py", KEPT.parent / "furb.toml"
-    if not (said.exists() and re.search(r"(?m)^\[kits\.remote\]\n(?:[^\[\n].*\n|\n)*on = false", said.read_text())): return at, at.stat().st_mtime
+    if not (said.exists() and re.search(r"(?m)^\[kits.remote]\n(?:(?!\[).*\n)*on = false", said.read_text())): return at, at.stat().st_mtime
   return 0
 
 if __name__ == "__main__" and ON:
@@ -213,7 +214,7 @@ if __name__ == "__main__" and ON:
   while (written := text()) and kept("on") == ON and (windows or written == began):  # a new text runs once no window is open
     for one in [*windows.values()]:
       if not (KEPT / "devices" / one.device).exists() or one.left and time.time() - one.left > 3600: one.ends()
-    now = {"url": site.url, "why": site.why, "owner": site.owner, "here": sorted({one.device for one in [*windows.values()] if not one.left})}
+    now = {**vars(site), "here": sorted({one.device for one in [*windows.values()] if not one.left})}
     with contextlib.suppress(OSError, KeyError, StopIteration):  # his furb was deleted in this moment
       if written != stood: points(); stood = written
       if now != told or time.time() - at > 2: puts("open", now); told, at = now, time.time()
