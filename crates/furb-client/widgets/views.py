@@ -108,8 +108,17 @@ def new_(name=""):
 key("ctrl+n")(lambda: begins_in())
 
 
-def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not (page() or unsent()))  # to him, not the agent
+def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not talked([*page(), *unsent()]))  # to him, not the agent
 def is_bare(): return fresh() and not view.talk.log and knows("by") == me.who  # his, and nobody ever spoke in it
+class Answer(View):
+  """What his last command on the first page says or waits for, over the input until esc or the next one."""
+  def of(self):
+    a = next(iter([*page(), *unsent()][::-1]), None) if is_first() else None
+    if isinstance(a, Said): return a if show("marks", a) else None  # on its way
+    return a if a and a.key != state("answer", read="").read and (a.end is None and a.lasted >= 0.3 or a.fault or a.printed.strip()) else None
+  def shut(self): return a if isinstance(a := self.of(), Act) and a.end else None  # what esc can put away
+  def stands(self): return bool(self.of())
+  def draw(self): return column(drawn_row(self.of()), "")
 def begins_in(folder="", name=""):
   """One in view with no word yet makes place, and his draft comes along into another folder."""
   keys.on = ""

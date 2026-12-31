@@ -652,7 +652,7 @@ def waits_in_order(hand):
   """Enter or tab behind a name that furb still seeks waits for it, as do the next keys. With no answer it says so and keeps his letters."""
   def cut(level): h = hand(model="opus"); h.seen.clear(); h.deaf = True; h.sends(f"/effort {level}"); return h
   h = cut("wild"); h.links(); assert not h.of("run")
-  h = cut("high"); h.rest(11).sees("so enter did nothing", no=["delivered"]).enter().sees("not delivered yet")
+  h = cut("high"); h.rest(11).sees("so enter did nothing", no=["delivered"]).enter().shows("sending")
   for name in "tab", "enter":
     h = hand(); h.gives["paths"] = ["src/other.py"]; h.deaf = True
     h.types("@oth").rest(3).key(name).types("now")
@@ -685,7 +685,7 @@ def offers_what_fits(hand):
   h.brings(near='@draws("brings")\ndef _(below, name): return ["/clar comes with the kit clar. Get it with ", "/install ada/clar"] if name == "clar" else below()\n')
   h.state(commands=[{"name": "clear", "about": "", "kit": "x", "words": []}]); offers("/clar", "comes with the kit clar", "/install ada/clar")
   h = hand(); h.gives["paths"] = ["../yard/"]; h.sends("/cd .."); assert "yard" not in str(h.said) and h.said
-  h.types("/effort ").sees("Thinks hard, takes long")
+  h.types("/effort ").sees("Thinks a while, takes longer")
   h = hand(model="tiny").types("/effort ").sees("This model has no levels").sends("high"); assert not h.of("run")
 
 @law((Input, "(short(model, max(8, room_ - measured(who_)))", "(model"))
@@ -1419,7 +1419,7 @@ def accounts_in_a_row(hand):
   h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n'); h.rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
   h = hand(); h.says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Parts").press("Context").sees(no=["Parts"])
 
-@law((Side, "and not aside.none "), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, " or unsent()"), (Side, " fresh()", " is_first()"), (Side, "if is_hidden() or show(", "if 1 or show("), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
+@law((Side, "and not aside.none "), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, ", *unsent()]))  # to", "]))  # to"), (Side, " fresh()", " is_first()"), (Side, "if is_hidden() or show(", "if 1 or show("), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
   """The side leaves out a lone session, an empty past and the only account, the foot a program with no row. The heads count what else works."""
   h = hand(used=0).accounts(); h.done(h.begin("run", "tell('x')", "@ada")).sees("What should we", no=["Done"])
@@ -1462,6 +1462,17 @@ def first_still(h):
   brings(6); h.sees("to do"); assert at() == was
   h.types("a"); brings(9); assert at() == was
   h.key("backspace"); was = at(); h.types("b"); assert at() == was
+
+@law((Window, 'any(c["name"] in name.groups() for c in commands())', '1'), (Views, "a.fault or ", ""), (Views, "a.key != ", "0 != "), (Views, " and a.end else None", " and 0"), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""))
+def stays_first(hand):
+  """The first page stays while he sets things up, and says over the input what went wrong. His first words open the talk, with all of it."""
+  one_ = lambda: hand().state(commands=[{"name": "rename", "about": "", "kit": "furb", "words": []}]); h = one_(); first = lambda *said, no=(): h.rest().sees("What should we", *said, no=no)
+  h.deaf = True; h.sends("/effort low"); first("/effort low"); h.sends("/rename"); first("/rename", "sending"); h = one_()
+  h.ends(h.begin("run", "me.model = 'a'", "@ada", "/effort high")); first(no=["/effort"])
+  one = h.begin("run", "rename('')", "@ada", ""); h.makes("told", name=one, text="", fault={"line": 1, "why": "No such name"}); h.tells().ends(one); first("/rename", "No such name", "esc close")
+  h.key("esc"); first(no=["No such name"])
+  h.says("Hi").shows("/effort high", "No such name", "Hi", no=["What should we"])
+  h = one_(); h.ends(h.begin("run", "make()", "@ada", "")); h.shows("make()", no=["What should we"])
 
 @law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Side, "wide - 11)", "wide - 8)"), (Parts, ", room_ - len(last) - 2"))
 def counts_whole(hand):

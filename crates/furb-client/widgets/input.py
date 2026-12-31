@@ -637,6 +637,7 @@ def leaves_off():
   elif held_ and not draft.text: fills(sent.pop(held_).line["text"]); notice("not sent: your message is back in the input")
   elif shut_ := to_shut(at_work(), breadth()): shut_()
   elif away.rows: away.rows = []
+  elif a := one("Answer").shut(): state("answer").read = a.key
   elif at_work(): twice_so("esc", "stop the work", 4) and run("stop()")
   elif place.key: to_new()
   else: comes_twice()
@@ -726,7 +727,7 @@ class Input(View):
     several = [("space", "mark", None), (" ", "", lambda: ticks(q, max(stands_at(q), 0)))] if q and not draft.text and is_many(q) and not his_own(q) else []
     adds = lambda to=None: change(draft.caret, draft.caret, rest()[:to])
     go = several + [("right", "", adds), ("alt+right", "", lambda: adds(jump(rest(), 0, 1)))] * bool(rest())
-    return [("esc", ("not now" if stops_ else "keep it") if q and q.takes else "back" if q and (choice.back or q.talk.id != view.id) else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not at_work() else "", leaves_off),
+    return [("esc", ("not now" if stops_ else "keep it") if q and q.takes else "back" if q and (choice.back or q.talk.id != view.id) else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) or one("Answer").shut() else leads_to() if place.key and not at_work() else "", leaves_off),
       ("enter", ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if could_answer(far_) else turns_to)(far_.key)) if over_ else None),
       *go, *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),

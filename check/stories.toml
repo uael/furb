@@ -3692,6 +3692,25 @@ see stops {(1, False)} goes {(0, True)} (3, True)
 see none {1} fails 12'''
 
 [first-minutes]
+stays-first = '''client window | The first page stays while he sets things up in a new session, also behind a restart, says there what went wrong, and his first message opens the talk with all of it
+open 100x40
+see What should we work on
+send /rename blue moon
+see to blue moon
+see What should we work on
+gone ▕ /rename
+send /cd /nowhere
+see No such file
+see What should we work on
+key esc
+gone No such file
+kill window
+open 100x40
+see What should we work on
+send Hello
+see heard: Hello
+see /rename blue moon
+gone What should we work on'''
 built-in = '''kits window | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
 open 120x50
 see Describe a task

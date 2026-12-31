@@ -13,7 +13,7 @@ def alone():
   """Whether nobody is signed in and no model answers here, None before that is known."""
   got, model = given("models", 60), view.talk.state.get("model", "").partition("/")[0]
   return not any(a.get("who") for a in me.accounts) and (None if got is None else model not in {m["name"].partition("/")[0] for m in got})
-def offers(): return [] if page() or homed(here()) == "~" else look("setup", "offers", here(), every=60)
+def offers(): return [] if talked(page()) or homed(here()) == "~" else look("setup", "offers", here(), every=60)
 @draws("welcome")
 def welcome(below):
   those, lone = offers(), alone()
@@ -141,7 +141,7 @@ def leads(below, v, those):
 @draws("standing")
 def standing(below):
   """The way on, behind a question of a kit and once a step left a row in the talk, which ends the first page, until his first word."""
-  waits = steps.step and not questions() or is_new() and kept() and page() and not any(isinstance(s, Said) and s.sort == "talk" and s.who[:1] == "@" for s in view.talk.log)
+  waits = steps.step and not questions() or is_new() and kept() and talked(page()) and not any(isinstance(s, Said) and s.sort == "talk" and s.who[:1] == "@" for s in view.talk.log)
   return [*(below() or []), ("  Go on with the setup", "accent", "orders /onboard")] if waits and not keys.on else below()
 
 def holds(step):
