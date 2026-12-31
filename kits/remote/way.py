@@ -3,6 +3,7 @@
 import http.client, json, os, pathlib, secrets, ssl, sys, threading, urllib.parse
 
 WHY = {401: "it does not know this machine any more. Add it again with the code that /remote shows there", 404: "its furb is too old. Type /update there", 502: "/remote is off there. Type it on that machine"}
+over = threading.Event()  # he said his last word, as git does before it has read the answer
 GONE = ConnectionError, http.client.RemoteDisconnected, http.client.CannotSendRequest
 
 class Shut(OSError): """Why nobody comes in there, and what he can do."""
@@ -31,14 +32,15 @@ def main(name):
   threading.Thread(target=ends, args=(says, Door(**its), w), daemon=True).start()
   while row := told.readline():
     if row.strip(): sys.stdout.buffer.write(row); sys.stdout.buffer.flush()  # an empty one says that the line still holds
-  raise Shut("the line to it ended")
+  if not over.is_set(): raise Shut("the line to it ended")
 def says(hand, w):
   """Each piece has its number, since one that comes again counts once."""
   n = 0
   while data := os.read(0, 1 << 20): n += 1; hand.asks(f"/link?w={w}&n={n}", data).read()
-  os._exit(0)
+  over.set()
+  hand.asks(f"/link?w={w}", b"").read()
 def ends(does, *words):
-  try: does(*words)
+  try: return does(*words)
   except Shut as x: why = str(x)
   except (OSError, http.client.HTTPException) as x: why = f"it does not answer: {x or type(x).__name__}"
   print(why, file=sys.stderr, flush=True)

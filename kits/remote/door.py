@@ -161,7 +161,8 @@ class Site(http.server.BaseHTTPRequestHandler):
     if not self.device(): return self.says(401)
     if not (one := links.get(self.said.get("w"))): return self.says(410, "the line to it ended")
     with one.hand:
-      if (n := int(self.said["n"])) > one.took: one.took = n; one.stdin.write(body); one.stdin.flush()
+      if not body: one.stdin.close()  # the answer still comes until it ends
+      elif (n := int(self.said["n"])) > one.took: one.took = n; one.stdin.write(body); one.stdin.flush()
     self.says(204)
   def out(self, _):
     if not (device := self.device()): return self.says(401)

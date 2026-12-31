@@ -683,6 +683,7 @@ Server(("::1", door.PORT), door.Site).serve_forever()
 @law('''if not (device := self.device()): return self.says(401)
     os.utime(KEPT / "devices" / device)
     self.says(200, json''', "self.says(200, json", "door.py")
+@law("  over.set()", "  os._exit(0)", "way.py")
 def fleet(w):
   """Another computer of his comes in by the code that it shows, with no ssh. Its sessions stand in his list, he begins and ends one there and comes back, and one that sent him away or sleeps says so"""
   home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "FURB": w.kept("on")["furb"]}
@@ -694,6 +695,8 @@ def fleet(w):
       (w.at / "tailscale").write_text(TAILSCALE.replace('"User":', '"Peer": {"a": {"DNSName": "mini.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}}, "User":'))
       w.steps("see/40 not added", "press not added", "see shows on mini", "type bcdf ghjk", "key enter", "see/20 Machines", "key esc", "send /sessions", "see/20 Compiler")
       if (mode := (w.home / "remote/machines/mini").stat().st_mode & 0o777) != 0o600: raise Red(f"others read the secret of mini: {mode:o}")
+      got = subprocess.run([w.home / "ways/mini"], stdin=-3, stdout=-1, timeout=60)  # as git, which says all and then reads
+      if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
       w.steps("press new session", "see/30 back to your own", "press back to your own", "see/30 One.")
       w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
       w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "key ctrl+e")
