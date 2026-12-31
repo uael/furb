@@ -11,7 +11,7 @@ Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remov
 
 ## Sessions on your phone
 
-`/remote` opens your sessions in a browser, on your phone or another computer. It goes through [Tailscale](https://tailscale.com/download), so you need that on both, with the same account.
+`/remote` opens your sessions in a browser, on your phone or another computer. It goes through [Tailscale](https://tailscale.com/download), so you need that on both, with the same account. With the kit [Dictation](https://github.com/uael/furb-dictation) you can speak there too.
 
 ## Agents that stay in the project (Mac only)
 
@@ -25,7 +25,12 @@ Agents, and every command they run, write only to the project folder and a few c
 
 - `/login` with API keys for Anthropic, Azure and Amazon Bedrock, or with a command that prints the key (e.g. from your password manager)
 - `/logout`
-- `/onboard`, a guided setup
+- `/onboard`, a guided setup: account, model, sidebar, kits, and your phone at the end
+- the sidebar can be on the left, on the right or hidden. Accounts, context and changed files are one row each there until you open them
+- a question from an agent no longer interrupts what you're typing. It waits in one row and your draft comes back after the answer
+- Ctrl+F with nothing typed lists everything you wrote in the session
+- rules and skills you wrote for Pi or OpenCode are read, like those for Claude Code and Codex
+- agents with the same name in two worktrees of a repository no longer get mixed up
 - `/import` can have the agent read how you work in a project and write skills and kits (= extensions) for it
 - `/update` also updates furb itself, and running work keeps running
 - big sessions open faster (a session of 1.2 GB took 2.3 s and takes 0.3 s now)
