@@ -5454,7 +5454,7 @@ see On Agents
 see Official kits to install Dew Falls softly Kits by others to install Hail Says hello
 type hail
 see/60 42
-see It runs its own code: hail.py.
+see It can run its own files: bin/hail, hail.py, tool.
 gone furb-old
 key enter
 see Not now

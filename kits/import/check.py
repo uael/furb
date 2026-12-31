@@ -39,18 +39,45 @@ def long(w):
   parts = talk(w, ("user", "word " * 12_000))["parts"]
   assert "".join(parts).count("word") >= 12_000 and max(map(len, parts)) < 40_000, [*map(len, parts)]
 
-HELD = {"kits.rules.files": ["AGENTS.md"], "kits.mcp.servers": {}, "kits.mcp.on": False}
+HELD = {"kits.rules.files": ["AGENTS.md"], "kits.mcp.servers": {}, "kits.mcp.on": False, "kits.rules.on": True}
 def back(w):
-  """An import can be taken back, and what somebody changed since stays"""
+  """An import can be taken back, one of 0.5.0 too, and what somebody changed since stays"""
   w.put(".cursor/mcp.json", '{"mcpServers": {"red": {"command": "red", "env": {"KEY": "abc123"}},}} // mine')
   found = asks(w, "found", ".", HELD)
   assert "with KEY" in str(found["those"][0]["shows"]) and "abc123" not in str(found["those"][0]["shows"]), found
-  now = {**HELD, **asks(w, "take", ".", ".cursor/mcp.json", HELD)["sets"]}
+  now = {**HELD, **asks(w, "take", ".", ".cursor/mcp.json", HELD, [])["sets"]}
   assert now["kits.mcp.servers"] == {"red": {"command": "red", "env": {"KEY": "abc123"}}} and now["kits.mcp.on"]
   now["kits.mcp.servers"]["own"] = {"url": "x"}
-  assert asks(w, "undo", ".", ".cursor/mcp.json", now)["sets"] == {"kits.mcp.servers": {"own": {"url": "x"}}, "kits.mcp.on": False}
-  asks(w, "take", ".", ".cursor/mcp.json", HELD)
-  assert asks(w, "undo", ".", ".cursor/mcp.json", {"kits.rules.files": []})["sets"] == {}  # the kit mcp is gone
+  assert (got := asks(w, "undo", ".", ".cursor/mcp.json", now, [*now])["sets"]) == {"kits.mcp.servers": {"own": {"url": "x"}}, "kits.mcp.on": None}, got
+  asks(w, "take", ".", ".cursor/mcp.json", HELD, [])
+  assert asks(w, "undo", ".", ".cursor/mcp.json", {"kits.rules.files": []}, [])["sets"] == {}  # the kit mcp is gone
+  w.put("home/project/import.json", json.dumps({"taken": {"rules": {"title": "Rules", "sets": {"kits.memory.files": [".cursorrules"]}, "had": {"kits.memory.files": ["AGENTS.md"]}}}}))
+  assert (got := asks(w, "undo", ".", "rules", {**HELD, "kits.rules.files": ["AGENTS.md", ".cursorrules", "HOUSE.md"]}, [*HELD]))["sets"] == {"kits.rules.files": ["AGENTS.md", "HOUSE.md"]}, got
+def lines(w):
+  """An import turns on the kit that it needs, where he has it off too, and copies nothing that another file says. Taken back, his file for the folder is as it was"""
+  his, own = {"kits.mcp.on": False, "kits.rules.on": False, "kits.mcp.servers": {"red": {"command": "red"}}}, {}
+  def stands(key):
+    said = [file[key] for file in (HELD, his, own) if key in file]
+    return {name: one for each in said for name, one in each.items()} if key == "kits.mcp.servers" else said[-1]
+  def furb(line):
+    if line["do"] != "set": return {"keys": [{"key": key, "value": stands(key), "file": ["/h/projects/2d4010cf0a42/furb.toml" if key in own else "/h/furb.toml", 1]} for key in HELD]}
+    own.update({line["name"]: line["value"]})
+    if line["value"] is None: del own[line["name"]]
+    return {"value": stands(line["name"])}
+  w.furb = furb
+  for path, key in ("cursor", "mcpServers"), ("vscode", "servers"): w.put(f".{path}/mcp.json", json.dumps({key: {path: {"command": path}}}))
+  w.put(".cursorrules", "Be kind")
+  for had, undone in ({}, ("rules", ".vscode/mcp.json", ".cursor/mcp.json")), ({"kits.rules.files": ["HOUSE.md"], "kits.mcp.servers": {"blue": {"url": "b"}}, "kits.rules.on": False}, (".cursor/mcp.json", ".vscode/mcp.json", "rules")):
+    own.update(had)
+    for id in ".cursor/mcp.json", ".vscode/mcp.json", "rules": w.go(f"/# @ada\nawait take_import({id!r})")
+    assert own == {"kits.mcp.servers": {**had.get("kits.mcp.servers", {}), **{path: {"command": path} for path in ("cursor", "vscode")}}, "kits.mcp.on": True, "kits.rules.files": [*had.get("kits.rules.files", ["AGENTS.md"]), ".cursorrules"], **{key: True for key in ["kits.rules.on"] if key in his}}, own
+    his["kits.rules.files"] = ["AGENTS.md", "docs/rules.md"]  # what the project says from now on
+    for n, id in enumerate(undone):
+      w.go(f"/# @ada\nawait undo_import({id!r})")
+      assert own.get("kits.mcp.on") == ("mcp" in str(undone[n + 1:]) or None), (id, own)
+    assert own == had, (undone, own)
+    del his["kits.rules.files"]
+    his.pop("kits.rules.on", 0)  # then it is on for him, and off in this folder alone
 def lacks(w):
   """Servers of MCP that no kit takes here are named by their file, and once one takes them they are proposed"""
   w.put(".mcp.json", '{"mcpServers": {"red": {"command": "red"}}}')
@@ -68,7 +95,8 @@ if __name__ == "__main__":
     his: ('row.get("isMeta") or', ""),
     left: ("if id in on]", "]"),
     long: [('("him", 0.4, 10), ', ""), ("range(0, len(text), 36_000)", "[0]")],
-    back: [("if value != new.get(key)", "if False"), ("if name not in held: continue", "pass")],
+    back: [("if value != new.get(key)", "if False"), ("if name not in held: continue", "pass"), ("kits.memory.", "-"), ('one.get("had", {})', "{}")],
+    lines: [(', "kits.rules.on": True', ""), ("if rest.get(name) != one", ""), ("not in (None, rest)", "is not None"), ("elif name not in others:", "else:"), ("left if his or left != was else None", "left"), ("name in own])", "False])")],
     lacks: ('if "kits.mcp.servers" not in held and', "if"),
     person: [('hand.get()[:1] != "@"', "False"), ('shlex.join(["python3", "-B", f"{folder}/talks.py", me.cwd, id])', """f"python3 -B '{folder}/talks.py' '{me.cwd}' '{id}'\"""")],
   })

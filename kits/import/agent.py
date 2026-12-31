@@ -14,7 +14,12 @@ def _person():
   if hand.get()[:1] != "@": raise Refused("Only a person takes what another program holds. Name /import to him")
 async def _changes(how, id):
   _person()
-  known = {one["key"]: one for one in (await call("furb", {"do": "settings"}))["keys"]}
-  got = await call("look", __name__, how, [me.cwd, id, {key: one["value"] for key, one in known.items()}])
-  for key, value in got["sets"].items(): await call("furb", {"do": "set", "in": "", "name": key, "value": None if value == known[key]["default"] else value, "place": "private"})
+  keys = (await call("furb", {"do": "settings"}))["keys"]
+  own = [one["key"] for one in keys if re.search(r"/projects/[0-9a-f]{12}/furb\.toml$", (one.get("file") or [""])[0])]
+  got = await call("look", __name__, how, [me.cwd, id, {one["key"]: one["value"] for one in keys}, own])
+  async def puts(value): return await call("furb", {"do": "set", "in": "", "name": key, "value": value, "place": "private"})
+  for key, value in got["sets"].items():
+    rest = (await puts(None))["value"]  # this file says only what the others do not, and a table is joined from all
+    if isinstance(value, dict): value = {name: one for name, one in value.items() if rest.get(name) != one} or None
+    if value not in (None, rest): await puts(value)
   return got["says"]

@@ -17,7 +17,10 @@ def _json(path):
   return got if isinstance(got, dict) else {}
 
 def _record(): return os.path.join(os.environ["FURB_PROJECT"], "import.json")
-def _kept(): return {"taken": {}, **_json(_record())}
+def _kept():
+  """What was taken, and for each setting how it stood before the first of these and whether his file for this folder said so."""
+  kept = json.loads(json.dumps(_json(_record())).replace("kits.memory.", "kits.rules."))  # its name in 0.5.0, which kept `had` for each
+  return {"taken": {}, "was": {name: [value, True] for one in reversed(kept.get("taken", {}).values()) for name, value in one.get("had", {}).items()}, **kept}
 def _keeps(kept):
   os.umask(0o077)  # a server can hold a key
   os.makedirs(os.path.dirname(_record()), exist_ok=True)
@@ -45,7 +48,7 @@ def found(folder, held):
   scoped = [os.path.relpath(path, folder) for path in sorted(glob.glob(at(".cursor/rules/*.mdc")))]
   always = [path for path in scoped if re.search(r"(?m)^alwaysApply:\s*true", _text(at(path)) or "")]
   if rules := [path for path in [*RULES, *always] if _text(at(path)) not in known]:
-    all_["rules"] = {"title": "Rules in " + ", ".join(rules), "why": "Agents then read them like AGENTS.md. The files stay as they are.", "sets": {"kits.rules.files": rules}}
+    all_["rules"] = {"title": "Rules in " + ", ".join(rules), "why": "Agents then read them like AGENTS.md. The files stay as they are.", "sets": {"kits.rules.files": rules, "kits.rules.on": True}}
   for path, key in SERVERS.items() if "kits.mcp.servers" in held else ():
     servers = _json(at(path)).get(key)
     new = {name: _server(one) for name, one in (servers if isinstance(servers, dict) else {}).items() if isinstance(one, dict) and name not in held["kits.mcp.servers"]}
@@ -58,25 +61,29 @@ def found(folder, held):
   those = [{**one, "id": id, "taken": taken, "shows": _shows(one)} for some, taken in ((kept["taken"], True), (all_, False)) for id, one in some.items() if taken or id not in kept["taken"]]
   return {"those": those, "servers": ", ".join(lacks), "judge": ", ".join("%d %s%s" % (n, what, "s" * (n > 1)) for what, n in many.items() if n)}
 
-def take(folder, id, held):
-  """Give the settings as they shall be. What stood there is kept before."""
+def take(folder, id, held, own):
+  """Give the settings as they shall be. own names those that his file for this folder says already."""
   one, kept = next((one for one in found(folder, held)["those"] if one["id"] == id and not one["taken"]), None), _kept()
   if not one: raise ValueError("nothing to take is named %s" % id)
-  kept["taken"][id] = {**one, "had": {name: held[name] for name in one["sets"]}}
+  kept["taken"][id] = one
+  for name in one["sets"]: kept["was"].setdefault(name, [held[name], name in own])
   _keeps(kept)
-  sets = {name: {**held[name], **new} if isinstance(new, dict) else [*held[name], *[each for each in new if each not in held[name]]] if isinstance(new, list) else new for name, new in one["sets"].items()}
+  sets = {name: {**held[name], **new} if isinstance(new, dict) else [*held[name], *[each for each in new if each not in held[name]]] if isinstance(new, list) else new for name, new in one["sets"].items() if held[name] != new}
   return {"sets": sets, "says": one["title"] + ": imported"}
 
-def undo(folder, id, held):
-  """Take an import back. What somebody added since stays."""
+def undo(folder, id, held, own):
+  """Take an import back. What somebody added since stays, and a line that only the import wrote goes."""
   kept, sets = _kept(), {}
   if id not in kept["taken"]: raise ValueError("nothing that was taken is named %s" % id)
   one = kept["taken"].pop(id)
+  others = {name for each in kept["taken"].values() for name in each["sets"]}  # which need it still
   for name, new in one["sets"].items():
+    was, his = kept["was"][name] if name in others else kept["was"].pop(name)
     if name not in held: continue  # its kit is gone, with its settings
-    now, had = held[name], one["had"][name]
+    now = held[name]
     if isinstance(new, dict): sets[name] = {key: value for key, value in now.items() if value != new.get(key)}
-    elif isinstance(new, list): sets[name] = [each for each in now if each not in new or each in had]
-    elif now == new and not any(name in other["sets"] for other in kept["taken"].values()): sets[name] = had
+    elif name not in others:
+      left = was if name not in own or now == new else [each for each in now if each not in new or each in was] if isinstance(new, list) else now
+      sets[name] = left if his or left != was else None
   _keeps(kept)
   return {"sets": sets, "says": one["title"] + ": undone"}

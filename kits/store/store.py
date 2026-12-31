@@ -1,16 +1,17 @@
-"""store.py asks REPOSITORY | install COMING | drop COMING | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
+#!/usr/bin/env python3
+"""store.py 'asks REPOSITORY' | 'install COMING' | 'drop COMING' | 'news [NAME, or furb]' | 'take NAME COMMIT' | 'has NAME' | 'remove NAME' | 'goes NAME [TREE]'. It answers with one line of JSON.
 
 A kit is a clone in $FURB_HOME/kits. Git there holds all that is known of it: whose it is, which commit runs, and what a person changed."""
-import concurrent.futures, contextlib, difflib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import concurrent.futures, contextlib, difflib, json, os, pathlib, re, shlex, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 HOME, ROOT = pathlib.Path(os.environ.get("FURB_HOME", "")), os.environ.get("FURB_ROOT", "")
 KITS, COMING = HOME / "kits", HOME / "store"  # COMING holds what a person did not say yes to yet, where furb looks for no kit
 API, RAW = [os.environ.get("FURB_GITHUB", "https://" + host) for host in ("api.github.com", "raw.githubusercontent.com")]
 CODE = "agent.py", "look.py", "window.py"
 OURS = "22837557"  # the account at GitHub that furb comes from. Its name can go to somebody else, and its number cannot
-GITHUB = re.compile(r"(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?")  # the whole address, since another host can have a path of that name
+GITHUB = re.compile(r"(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?")  # not x.io/github.com/a/b
 PUBLIC, SECRET, IMAGES = "furb: public", r"(^|/)(\.env(\..*)?|\.netrc|\.npmrc|\.pypirc|id_(rsa|ed25519|ecdsa)|.*\.(pem|p12|pfx|key|keystore)|credentials(\.json)?)$", (".png", ".jpg", ".jpeg", ".gif", ".webp")
-NEVER = [(what, re.compile(form)) for what, form in (  # each begins at fixed signs or where a word begins, since a file can be one line of 400 kB
+NEVER = [(what, re.compile(form)) for what, form in (  # each begins at fixed signs or a word's start, as a file can be one line of 400 kB
   ("a key", r"-----BEGIN [A-Z ]*PRIVATE KEY|\b(sk|pk|rk)[-_][\w-]{20,}|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{30,}|\bglpat-[\w-]{18,}|\bxox[abeoprs]-[\w-]{10,}|\b(AKIA|ASIA)[0-9A-Z]{16}\b|\bAIza[\w-]{35}|\bnpm_\w{30,}|\bhf_\w{30,}|\beyJ[\w-]{10,}\.eyJ[\w-]{10,}|://[^/\s:@{}$]+:[^/\s@{}$]+@"),
   ("what looks like a key", r"""(?i:(api_?key|token|secret|passw(or)?d|credential)[\w-]{0,40}["']?\s*[:=]\s*["'])(?=[^"']*\d)(?=[^"']*[A-Za-z])[\w+/=.-]{16,}["']"""),
   ("a path of a person", r"(?<![\w.~-])/(Users|home)/(?!(you|me|user|username|name|runner)\b)[A-Za-z0-9][\w.-]*"),
@@ -46,13 +47,13 @@ def may(files):
   does = {"runs commands": r"\bbash\(|call\(\"bash\"|subprocess|os\.system|\bPopen", "writes files": r"\bwrite\(|open\([^)]*['\"][wa]|write_text|shutil\.", "asks agents and people": r"\bask\(|call\(\"ask\"", "changes settings or sessions": r"call\(\"furb\"|send\(", "draws in the window": r"@draws|\bSheet\b|\bView\b"}
   hosts = sorted(set(re.findall(r"https?://([\w.-]+\.\w+)", code)))
   over = re.findall(r"(?m)^(?:async )?def (bash|read|write|say|call|ask|answer|print|forget|begin|run|tell)\(", files.get("agent.py") or "")
-  return [what for what, how in does.items() if re.search(how, code)] + ["mentions " + ", ".join(hosts[:6])] * bool(hosts) + ["replaces furb's own " + ", ".join(over)] * bool(over) + ["runs its own code: " + ", ".join(files["more"])] * bool(files["more"])
+  return [what for what, how in does.items() if re.search(how, code)] + ["mentions " + ", ".join(hosts[:6])] * bool(hosts) + ["replaces furb's own " + ", ".join(over)] * bool(over) + ["can run its own files: " + ", ".join(files["more"])] * bool(files["more"])
 def can(files): return "It %s." % ", ".join(may(files)) if may(files) else "furb found nothing in its code that reaches outside furb."
 
 def files_of(at, commit="HEAD"):
   """The files that decide what a kit does, as they stand in a commit."""
-  names = (git(at, "ls-tree", "-r", "--name-only", commit, fails=True) or "").split("\n")  # an empty one has no commit
-  more = [name for name in names if re.search(r"\.(py|sh|js|rb)$", name) and name not in (*CODE, "check.py")]
+  names = (git(at, "ls-tree", "-r", "--name-only", commit, fails=True) or "").splitlines()  # none without a commit
+  more = [name for name in names if name not in ("kit.toml", *CODE, "check.py", "LICENSE", ".gitignore") and not name.lower().endswith((".md", *IMAGES))]  # furb runs any of them
   return dict({name: git(at, "show", commit + ":" + name) for name in ("kit.toml", *CODE) if name in names}, more=more)
 
 def address(repository): return "https://github.com/" + repository if re.fullmatch(r"[\w.-]+/[\w.-]+", repository) else repository
@@ -65,7 +66,7 @@ def origin(at): return kept(at, 'remote "origin"', "url")
 def ours(whose): return whose.split()[-1:] == [OURS]
 def official(at): return ours(kept(at, "furb", "owner"))
 def owned(url):
-  """The numbers that GitHub gave to a repository and to its owner, its address by the name that it has now, and whether its owner closed it."""
+  """The numbers that GitHub gave a repository and its owner, its address by the name that it has now, and whether its owner closed it."""
   found = GITHUB.fullmatch(url)
   got = json.loads(web("%s/repos/%s" % (API, found[1])) or "{}") if found else {}
   return ("%s %s" % (got["id"], got["owner"]["id"]), url.replace(found[1], got["full_name"]), got.get("archived")) if got else ("", url, False)
@@ -88,7 +89,7 @@ def asks(repository):
   if alone := re.fullmatch("(?:furb-)?([^/:]+)", repository.lower()): there(alone[1]); repository = "uael/furb-" + alone[1]
   whose, url, closed = owned(address(repository))
   if alone and not ours(whose): whose, url, closed = owned(address(repository := named(alone[1])))
-  name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.rstrip("/"))[-1])
+  name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", url.lower().rstrip("/"))[-1])
   if not re.fullmatch(r"[\w-]+", name): raise Fault(f"{repository} is not a kit. Give the name of an official one, owner/furb-name or a git URL")
   if closed and ours(whose): raise Fault(f"{name} is a kit of an older furb, which this one does not run. Those that it runs stand in /kits")
   has = next((one.name for one in clones() if whose and kept(one, "furb", "owner") == whose), name)
@@ -103,9 +104,10 @@ def asks(repository):
   return dict(one, said="**%s** from %s, version %s\n\n%s\n\n%s It runs on this machine with your rights." % (title, repository, git(at, "log", "-1", "--format=%h of %cs by %an"), says(toml, "about"), can(files)))
 
 def install(coming):
-  if (at := KITS / coming.partition(".")[0]).exists(): raise Fault("the kit %s is already installed" % at.name)  # by the yes to another card
+  if (at := KITS / coming.partition(".")[0]).exists(): raise Fault("the kit %s is already installed" % at.name)  # by a yes to another card
   os.rename(COMING / coming, at)
-def drop(coming): shutil.rmtree(COMING / coming, ignore_errors=True)
+def drop(coming):
+  if coming in os.listdir(COMING): shutil.rmtree(COMING / coming, ignore_errors=True)
 
 def number(at):
   """What to compare, of a release or of a folder of the installer. Any other folder has none."""
@@ -132,7 +134,7 @@ def brings(release):
   return f'{release.rpartition("/v")[2]} ({release})'
 
 def clones(name=""):
-  """The kits that came by git, but for a link, which is the work of somebody here. Each moves to the name that its maker gives it now, if no kit has it."""
+  """The kits that came by git, but for links, the work of somebody here. Each takes the name that its maker gives it now, if it is free."""
   those = lambda: [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
   for at in those():
     with contextlib.suppress(OSError):  # another window can be first
@@ -142,7 +144,7 @@ def clones(name=""):
   return [has[name]] if name else [*has.values()]
 
 def news(name=""):
-  """What changes in each clone with something newer, to read before any of it runs. What is `free` a person takes unread: furb, and each official kit with it."""
+  """What is newer in each clone, to read before it runs. What is `free` a person takes unread: furb, and each official kit with it."""
   found = []
   if name == "furb" and not number(ROOT): raise Fault(f"this furb was not installed by the installer, so update it where you got it: {ROOT}")
   if name in ("", "furb") and (one := newest(most=0)):
@@ -150,7 +152,7 @@ def news(name=""):
   for at in clones(name) if name != "furb" else filter(official, clones()):
     try: found += newer(at)
     except Fault as why:
-      if name: raise
+      if name == at.name: raise
       found.append({"name": at.name, "why": str(why)})  # one whose repository is gone holds up no other
   alone = sum("diff" in one for one in found) == 1
   for one in found:
@@ -158,7 +160,7 @@ def news(name=""):
   return found
 
 def newer(at):
-  git(at, "fetch", "-q", "origin", "HEAD", "+refs/heads/*:refs/remotes/origin/*")
+  git(at, "fetch", "-q", "--prune", "origin", "HEAD", "+refs/heads/*:refs/remotes/origin/*")
   if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): return []
   if not origin(at).startswith("/") and kept(at, "furb", "owner") != owned(origin(at))[0]: raise Fault(f"{at.name} now comes from another repository or owner than when you installed it, so furb did not update it. Look at {origin(at)}. If you trust it, uninstall it and install it again")
   files, base = files_of(at, new), git(at, "merge-base", "HEAD", new)
@@ -211,7 +213,7 @@ def wrong_in(at, paths, names):
 def goes(name, seen=""):
   """Give a kit of his to everyone, as one commit with the files that he read: no commit and no address of his own leaves this machine. With no tree that he saw it only says what would go out."""
   at, own = (KITS / name).resolve(), COMING / f"{name}.git"
-  if not (at / "kit.toml").is_file(): raise Fault(f"No kit {name} stands in {KITS}.")
+  if not (at / "kit.toml").is_file(): raise Fault(f"No kit {name} stands in {KITS}. One of a session or a project moves there first")
   me = json.loads(gh("api", "user"))
   repository = f'{me["login"]}/furb-{name}'
   url, toml = address(repository), (at / "kit.toml").read_text()
@@ -247,7 +249,7 @@ def shown(whose=("+user:uael", "")):
   with concurrent.futures.ThreadPoolExecutor(16) as pool:
     got = [*{one["full_name"]: one for its in pool.map(web, asked) for one in json.loads(its or "{}").get("items", [])}.values()]
     tomls = [*pool.map(lambda one: web("%s/%s/HEAD/kit.toml" % (RAW, one["full_name"])), got)]
-  all_ = [{"name": says(toml, "name") or one["full_name"].rpartition("/furb-")[2], "repository": one["full_name"], "as": one["full_name"], "official": str(one["owner"]["id"]) == OURS, "known": "★ %d  " % one["stargazers_count"] * bool(one["stargazers_count"]) + one["pushed_at"][:10], "title": says(toml, "title"), "about": says(toml, "about")} for one, toml in zip(got, tomls) if toml]
+  all_ = [{"name": says(toml, "name") or one["full_name"].lower().rpartition("/furb-")[2], "repository": one["full_name"], "as": one["full_name"], "official": str(one["owner"]["id"]) == OURS, "known": "★ %d  " % one["stargazers_count"] * bool(one["stargazers_count"]) + one["pushed_at"][:10], "title": says(toml, "title"), "about": says(toml, "about")} for one, toml in zip(got, tomls) if toml]
   for one in all_:
     if one["official"]: one["as"] = one["name"]  # what stands behind /install
   return sorted(all_, key=lambda one: (0, one["title"].lower()) if one["official"] else (1, ""))
@@ -274,7 +276,7 @@ def here_(most=5):
     def keeps(**new): one.update(new); (at / ".git/furb.json").write_text(json.dumps(one))
     try:
       if old:
-        git(at, "fetch", "-q", "origin")
+        git(at, "fetch", "-q", "--prune", "origin")
         keeps(at=time.time(), touched=0)  # so the next look goes on behind it, however slow git is
       said = git(at, "--no-optional-locks", "status", "--porcelain=v2", "--branch")
       ahead, behind = map(int, found.groups()) if (found := re.search(r"(?m)^# branch\.ab \+(\d+) -(\d+)", said)) else (0, 0)
@@ -287,7 +289,7 @@ def here_(most=5):
   threads = [threading.Thread(target=goes_on, daemon=True) for _ in range(8)]
   for one in threads: one.start()
   for one in threads: one.join(max(0, until - time.time()))
-  return [dict(row, **{"from": origin(at).replace("https://", ""), "by": "official" if official(at) else "by " + re.split("[/:]", origin(at))[-2], "how": "checking" if row.get("late") else row.get("why") or "version " + row["commit"] + ", changed by you" * row["changed"]}) for at, row in rows.items()] + [{"name": at.name, "own": True} for at in sorted(KITS.glob("*")) if (at / "kit.toml").is_file() and (at.is_symlink() or not origin(at))]
+  return [dict(row, **{"from": origin(at).replace("https://", ""), "by": "official" if official(at) else "by " + re.split("[/:]", origin(at).rstrip("/"))[-2], "how": "checking" if row.get("late") else row.get("why") or "version " + row["commit"] + ", changed by you" * row["changed"]}) for at, row in rows.items()] + [{"name": at.name, "own": True} for at in sorted(KITS.glob("*")) if (at / "kit.toml").is_file() and (at.is_symlink() or not origin(at))]
 
 def about(repository):
   """What a kit that nobody installed yet can do, by the same look as the question."""
@@ -297,5 +299,5 @@ def about(repository):
 
 if __name__ == "__main__":
   for at in KITS, COMING: at.mkdir(exist_ok=True)
-  try: print(json.dumps({"asks": asks, "install": install, "drop": drop, "news": news, "take": take, "has": lambda name: len(clones(name)), "remove": remove, "goes": goes}[sys.argv[1]](*sys.argv[2:])))
+  try: print(json.dumps({"asks": asks, "install": install, "drop": drop, "news": news, "take": take, "has": lambda name: len(clones(name)), "remove": remove, "goes": goes}[(words := shlex.split(sys.argv[1]))[0]](*words[1:])))
   except Fault as why: sys.exit(str(why))
