@@ -34,13 +34,14 @@ async def _look(rules):
 
 def _full(path): return posixpath.normpath(posixpath.join(me.places[1], me.cwd, re.sub("^~(?=/)", me.places[0], path)))
 def _short(path): return path.replace(_full(".") + "/", "./", 1).replace(me.places[0] + "/", "~/", 1)
-def _rows(old, new):
+def _says(text): return {row for row in text.split("\n") if row.strip() and row[0] != "#"}
+def _rows(old, new, twin=""):
   """What changed, and of a long line only the sentences that did."""
   rows = [*difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=0)][2:]
   parts = {row: re.split("(?<=[.:;|]) ", row[1:]) for row in rows if row[300:]}
   both = set.intersection(*({one for row in parts if row[0] == sign for one in parts[row]} for sign in "-+"))
   rows = [row[0] + " ".join(one for one, _ in itertools.groupby("[..]" if one in both else one for one in parts[row])) if row in parts else row for row in rows]
-  return "\n".join(["It changed:", *(row for row in rows if row[1:] != "[..]")])
+  return "\n".join([f"As {_short(twin)}, but for this:" if twin else "It changed:", *(row for row in rows if row[1:] != "[..]")])
 
 def write(path, text=None):
   a, at = below["write"](path, text), posixpath.dirname(_full(getattr(path, "path", path)))
@@ -98,9 +99,10 @@ async def _tells(at=""):
     new, changed = await _look(me.read_rules)
     for path, (text, own, parts) in new.items():
       known = own if path in me.read_rules else any(text in said for _, said in transcript[:me.sent])
-      old, row, _ = me.read_rules.get(path, ("", 0 if known else loop.row, ()))
-      me.read_rules[path] = text, row, parts
-      if not known: tell(_short(path), _rows(old, text) if old and text else text or "Gone or like another now: its own words hold no more")
+      twin = next((one for one, (had, *_) in me.read_rules.items() if path not in me.read_rules and (one not in new or new[one][0]) and len(_says(had) & _says(text)) * 2 > max(len(_says(had)), len(_says(text)))), "")  # of a copy he reads what is other there
+      old, row, _ = me.read_rules.get(twin or path, ("", 0 if known else loop.row, ()))
+      me.read_rules[path] = text, loop.row if twin and _says(text) - _says(old) else row, parts
+      if not known: tell(_short(path), _rows(old, text, twin) if old and text else text or "Gone or like another now: its own words hold no more")
     rest, room = [], 4000 - sum(len(text) for _, text in transcript[me.sent:] if "It changed:\n" in text)  # letters for one turn
     for rows, path in sorted(((_rows(had[path][0], text), path) for path, text in changed.items() if me.files.get(path) is had[path]), key=lambda one: len(one[0])):
       room -= len(rows)

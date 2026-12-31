@@ -33,7 +33,7 @@ def odd(w):
   assert w.past("first-here").count("Deep rule") == 1
 
 def holds(w):
-  """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits"""
+  """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits. Of a copy only the other lines come, and a write waits for them where they say more"""
   for n in range(120): w.put(f"own/p{n:03}/AGENTS.md", f"Rule {n}.")
   w.go("forget()")
   w.go("await read('deep/AGENTS.md', span())")
@@ -47,6 +47,17 @@ def holds(w):
   w.go(f"stop({[*w.state['held']][0]!r})")
   past = w.past()
   assert there() == {w.folder.name, "deep", "er", "a", "c"} and not w.state["held"] and [past.count(one) for one in ("Deep rule", "Deeper rule", "Rule 119.", "Rule 0.")] == [1] * 4
+  for at, said in ("first", "Two.\nThree.\nOld."), ("lib", "Five.\nSix.\nSeven."), ("less", "Two.\nThree."), ("clone", "Two.\nThree.\nNew."), ("short", "# Rules\n\n## Here\nTwo."), ("form", "# Rules\n\n## Here\nFour."): w.put(f"{at}/AGENTS.md", said)
+  writes = lambda *at: w.go(f"me.cwd = {str(w.folder)!r}\nawait asyncio.gather(*[write(at + '/x', 'x') for at in {at}])")
+  writes("first", "lib")
+  w.go("pass")
+  (w.folder / "lib").rename(w.folder / "core")
+  w.put("core/AGENTS.md", "Five.\nSix.\nEight.")
+  writes("less", "clone", "short", "form", "core")
+  assert "less" in there() and not {"clone", "short", "form"} & there()
+  w.go("pass")
+  past = w.past()
+  assert {"clone", "short", "form"} < there() and [past.count(one) for one in ("but for this:", "Three.", "+New.", "Five.", "Four.")] == [2, 1, 1, 2, 1]
 
 def stays(w):
   """After a compact the rules stand there once and as they are now, also of the two folders where the agent wrote last and where it works. A program that writes on behind the cut waits for them once"""
@@ -155,7 +166,7 @@ prove("kits/rules", {
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [one for _, one in transcript]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
-  holds: [("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
+  holds: [("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("(one not in new or new[one][0])", "True"), ("loop.row if twin and", "loop.row if 0 and")],
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
