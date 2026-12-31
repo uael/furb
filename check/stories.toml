@@ -204,7 +204,7 @@ window 1
 see none yet /login
 gone not signed in
 press none yet
-see Your ChatGPT plan'''
+see with its limits shown'''
 full = '''engine | When all are full he reads which one opens when, and the work goes on by itself then
 try home 'a=limit 3600' 'b=limit 6\ntext say("open again")\n'
 say Go
@@ -3667,17 +3667,16 @@ see Split my changes
 press Set up furb
 see no account yet
 key enter
-see furb found no account that it can use
-press Go on, and sign in later
-see No model answers yet
+see No account yet. Pick one
+see Claude, billed by use
+press Sign in later
+see 2 of 3
 key enter
-see 3 of 4
+see 3 of 3
 key enter
-see 4 of 4
-key enter
-see No account answers yet
+see not signed in yet
 type Hello
-gone No account answers yet
+gone not signed in yet
 see Hello
 key ctrl+u
 press Review my changes in door.py
@@ -3693,13 +3692,18 @@ try home a= b=
 open 110x40
 see Set up furb
 press Set up furb
+see Rules in .cursorrules
 see Start working
 key enter
-see Keep these accounts
+see Continue to Model
 key enter
 see quill-large
 key down down enter
-see sidebar on the left or on the right
+see do you want the sidebar on
+see See all settings
+gone Fallback models
+press See all settings
+see Fallback models
 key esc
 see Start working
 key esc
@@ -3715,8 +3719,9 @@ see 3 of 5
 key down enter
 see 4 of 5
 holds grep -q 'sidebar = "left"' $TOML
+see Recommended
 key enter
-see Rules in .cursorrules
+see 5 of 5
 key down enter
 see imported
 key enter
@@ -3815,8 +3820,8 @@ $ echo '#!/bin/sh' > ../claude; chmod +x ../claude; $HUB
 $ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && mv quill.py claude.py && sed -i.old 's/quill[.]py/claude.py/' kit.toml && rm kit.toml.old && git init -q && git add . && $GIT commit -qm Quill
 $ mkdir ../plays && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $TOML
 open 100x40
-see Use the Claude Code on this machine
-press Use the Claude Code on this machine
+see Sign in with Claude Code
+press Sign in with Claude Code
 see Install it
 wait
 press Not now
@@ -5223,8 +5228,8 @@ send /login deepseek
 see/30 Make a key on this page
 see deepseek.com
 key esc
-see Any other service
-press another
+see Any service with an API key
+press Other service
 see Its name, such as
 send None Such
 see/30 The address of none-such

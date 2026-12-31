@@ -1,19 +1,19 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
-KNOWN = [["codex", "Your ChatGPT plan, with its limits shown"], ["chatgpt", "The same plan, if codex doesn't work for you"], ["anthropic", "Claude with an Anthropic API key, billed by use"], ["openrouter", "Many providers with one account, billed by use"]]
+KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, second way", "The same plan, if the first doesn't work"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models with one account, billed by use"]]
 WIDE = 24
 wide = lambda name: (f"{name:<12}", "fills")
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 served = lambda: {a["of"]: 0 for a in me.accounts}
 apart = lambda: {name: its for name, its in OUTSIDE.items() if its[1] not in me.kits and name not in served()}
 outside = lambda: {name: its for name, its in apart().items() if name in (look("providers", "here", *OUTSIDE, every=60) or [])}
-services = lambda: KNOWN + [[name, f"Your plan, through {title}"] for name, (title, _) in apart().items()] + [[of, "another account beside yours" if serving(of) else f"Your {OUTSIDE.get(of, [of])[0]} account, not signed in yet"] for of in served() if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
+services = lambda: KNOWN + [[name, title, "Your Claude plan"] for name, (title, _) in apart().items()] + [[of, OUTSIDE.get(of, [of])[0], "Another account beside yours" if serving(of) else "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs"}  # what tells no limits
 NO_LIMIT = {"billed by use": "no limit, each reply is billed"}
 serving = lambda of: any(a["of"] == of and not a.get("why") for a in me.accounts)
 
 def ways(begins):
-  return [item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, about in services()]
+  return [item("at " + name, [cell(title, 21, "fills"), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, title, about in services()]
 draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))])
 
 draws("went on")(lambda below, a, b: (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1])
@@ -91,7 +91,7 @@ def takes(kit, of="", name=""):
 
 draws("outside")(lambda below: outside())
 @draws("begins")
-def _(below): return [*(below() or []), *[text((f"Use the {title} on this machine", "accent"), lead="  ", on=f"orders /login {name}", cut=True) for name, (title, _) in outside().items()]]
+def _(below): return [*(below() or []), *[text((f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {name}", cut=True) for name, (title, _) in outside().items()]]
 
 def serves(): return show("model now").get("by")  # the account that answers here
 def his():
@@ -133,5 +133,5 @@ def logout(name: "account"):
   show_view("Accounts")
   those = [a for a in me.accounts if a["name"] == name]
   one("Accounts").signs_out(*those) if len(those) == 1 else notice(f"{len(those)} accounts are named {name}", "bad")
-completes("service")(lambda word: services())
+completes("service")(lambda word: [[name, f"{title}. {about}"] for name, title, about in services()])
 completes("account")(lambda word: [[a["name"], a["of"]] for a in me.accounts])
