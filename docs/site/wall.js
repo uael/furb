@@ -8,11 +8,13 @@ const rest = () => {
 }
 async function play(patience = Infinity) {
   const asked = performance.now(), run = await (await fetch("play/wall.json")).json()
+  await document.fonts.ready  // or the names are measured in the letters that stand in for ours
   if (performance.now() - asked > patience) return rest()
   all.map(one => one.offsetHeight).forEach((high, n) => { all[n].style.height = high ? high + "px" : "" })  // so nothing below moves when the names come
   all.forEach(one => { one.className = "was"; one.lastElementChild.innerHTML = one.dataset.old.replace(/\S+/g, "<i>$&</i>") })  // a line breaks between words, and never in a date
   prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = ""; end.style.visibility = renamed.style.visibility = "hidden"
-  if (narrow.matches) { again.hidden = false; told.parentElement.style.height = told.parentElement.offsetHeight + "px"; told.innerHTML = ""; told.className = "line-now" }  // beside the pictures there is room for the program itself
+  again.hidden = false; told.parentElement.style.height = told.parentElement.offsetHeight + "px"  // as high as with the button of its end
+  if (narrow.matches) { told.innerHTML = ""; told.className = "line-now" }  // beside the pictures there is room for the program itself
   clock.hidden = false; again.hidden = true; document.documentElement.classList.remove("plays")
   const begun = performance.now()
   let next = 0, step = 0
