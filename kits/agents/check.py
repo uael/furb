@@ -15,7 +15,7 @@ class Furb:
     if line["do"] == "run" and "1/0" in line["code"]: raise Exception("ZeroDivisionError")
     if line["do"] == "settings": return {"keys": [{"key": "machines", "value": self.machines}]}
     if line["do"] == "send": return "c0de"
-    if line["do"] == "run" and "git reset" in line["code"]: return self.says
+    if line["do"] == "run" and "a.code" in line["code"]: return self.says
     if line["do"] == "run": (self.held.discard if "resume()" in line["code"] else self.held.add if "pause()" in line["code"] else id)(line["in"])
     if line["do"] == "models": return [{"name": "gone", "why": "no account"}, *({"name": f"router/maker/long-name-{n}", "by": "router"} for n in range(400)), {"name": "opus", "by": "own"}]
     if line["do"] == "sessions":
@@ -58,6 +58,9 @@ def full(w):
   assert "box: PATH" in got and " cores here " in got, got
   w.furb.says = "0\nup, load average: 900.10, 0.2\n64\n"
   assert "cores here" not in w.go(run.replace(".path", "")) and "48,55" in w.past()
+  assert sum("git reset" in one["code"] for one in w.furb.did("run")) == 1  # who is asked for its load keeps what a command left there
+  w.furb.says, w.heap.furb.kits["agents"]["_LOAD"] = "3\nno\n", "exit 3"
+  assert "48,55 50,01" in w.go("print('' + " + run[7:-7] + ")"), w.read  # and with no load of any it runs here
 
 def told(w):
   """Who waits for a long command on a full machine hears of the others once"""
@@ -187,7 +190,7 @@ prove("kits/agents", {
   knows: ("[*those][:3]", "those"),
   far: [("finally: free.append(name)", "finally: 0"), ("free.pop() if free", "free[0] if free"), ("if code != \"0\"", "if 0")],
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  full: [("max(busy, key=", "min(busy, key="), ("not (machine := max", "0 and not (machine := max")], told: [("me.full = True", "0"), ("if busy < all_ or", "if")],
+  full: [("max(busy, key=", "min(busy, key="), ("not (machine := max", "0 and not (machine := max"), ('if files else ""', 'if 1 else ""'), (', default=""', "")], told: [("me.full = True", "0"), ("if busy < all_ or", "if")],
   bounds: [("me.by and me.deep", "0 and me.deep"), ('one["id"] == me.by', "0"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),
