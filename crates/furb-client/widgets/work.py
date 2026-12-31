@@ -142,7 +142,7 @@ def detail(b):
   why_ = text((plain(b.error), "bad"), most=TAIL) if wrong(b) and b.error else None
   if why_ and b.kind != "bash": return why_
   if b.kind == "write": return column(*changed_by(b))
-  if b.kind == "ask": return column(markdown(str(whole_of(b, "words")[2])), *[row(text(icon("gave"), w=2), box(markdown(told(whole_of(b, "value"))), edge="none", grow=True))] * (b.end is not None and not b.error))
+  if b.kind == "ask": return column(markdown(str(whole_of(b, "words")[2]), within() - 9), *[row(text(icon("gave"), w=2), box(markdown(told(whole_of(b, "value"))), edge="none", grow=True))] * (b.end is not None and not b.error))
   said = told((b.end and whole_of(b, "value")) or "") or b.out  # what runs has no other
   rows = rows_of(said)
   if rows == [""]: return why_ or text(("no output yet" if b.end is None else "stopped, with " * stopped(b) + "no output", "faint"))

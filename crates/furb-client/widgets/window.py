@@ -451,9 +451,9 @@ def part(at, shown, head, body, wide=0, deep=0):
   key = f"part {me.drawing} {at} {head}"
   open_ = shown != state("folds").get(key, False)
   row_ = text(*inline(head), lead=icon("open" if open_ else "folded"), cut=True, on=key)
-  return column(row_, box(markdown(body, wide, "", deep), **BARE)) if open_ else row_
+  return column(row_, box(markdown(body, (wide or within() - 6) - 4, "", deep), **BARE)) if open_ else row_
 def quoted(head, hue, body, wide=0, deep=0):  # each level has a bar of its own
-  inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, wide, "" if head or me.parts else "dim", deep))
+  inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, (wide or within() - 6) - 2, "" if head or me.parts else "dim", deep))
   if me.parts: return box(inside, edge="quote", style=hue)
   return ["b", {"before": [["▎ ", (hue or ("dim" if head else "faint")) + " aside"]]}, inside]
 REFERS = re.compile(r"^ {0,3}\[([^\]^\n]+)\]:[ \t]+<?(\S+?)>?(?:[ \t]+[\"'(].*)?(?:\n|\Z)", re.M)
