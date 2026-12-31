@@ -166,10 +166,13 @@ def _():
   w.say("Three")
   behind = w.sent[len(sent):]
   assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who for who, _ in behind].count("first") == 1 and 'known_rules[\'a.md\'] = """New' in w.past("first", behind), behind
-  w.reply("say('Yes')\nforget((), 'shorter')\nawait bash('longer')\n41\n")
+  w.say("Which?", "Mend the shed.ask7", "str")
+  w.reply("say('Yes')\nforget(('urn',), 'shorter')\nawait bash('longer')\n41\n")
   w.say("Four")
-  assert "New" in str(w.sent).partition("Cut")[0] and "rules ran" not in str(w.sent), w.sent
+  assert w.past("turn").count("You owe") == 1 and "Which?" in w.past("Mend the shed.ask7") and "New" in str(w.sent).partition("Cut")[0] and "rules ran" not in str(w.sent), w.sent
 also("A row that was read keeps its name until a newer start replaces it", 't[0] = "gone"', 't[0] = "old"')
+also("What an agent with a name of several words asks stays through a cut", "stay & {by, by.split().pop()}", "by.split()[-1] in stay")
+also("A row whose name only ends as one that stays goes", "stay & {by, by.split().pop()}", "by.endswith((*stay,))")
 also("What a start had to put behind the words stands in front from the next cut on", 'key=lambda t: t[0] != "first"', "key=lambda t: 0")
 also("What stands at the start already is not told again behind it", '(row := ["first", one]) not in transcript', '(row := ["first", one])')
 
@@ -453,7 +456,7 @@ def _():
     w.say("Good?", f"{who}.ask8", "bool")
     w.reply(f"answer(True, '{who}.ask8')\n")
     assert w.replies() and "a person a say()" in w.past("turn").splitlines()[-1]
-also("What a person says to another one is read later, and wakes nobody", '" to @" in who', '" to @@" in who')
+also("What a person says to another one is read later, and wakes nobody", '" to @" not in', '" to @@" not in')
 also("A word of a person that no reply began on stays owed when he asks something beside it", ".keys() - thinks}", "}")
 also("The id of an ask holds without whose it is", "owed.endswith(id)", "owed == id")
 also("An answer to an agent takes no debt to a person", "news.discard(program.get())", "settled()")

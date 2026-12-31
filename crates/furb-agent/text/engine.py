@@ -156,9 +156,9 @@ def resume(name=""):
   send("resume", str(name))
 
 def forget(keep=(), text=""):
-  # text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay
+  # text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay, the start first for the cache
   stay = {"first", *keep, *asks, *news, *running} - {program.get()}
-  transcript[:] = sorted([t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay], key=lambda t: t[0] != "first")  # in front the cache has it at each later cut
+  transcript[:] = sorted([t for t in transcript if (by := t[0])[0] == "@" or stay & {by, by.split().pop()}], key=lambda t: t[0] != "first")
   tell("past", text)
   me.sent, me.anew = 0, loop.row  # a reply from here on reads the new past
 
@@ -258,7 +258,7 @@ def receive(kind, *words):
       if wants: asks[who] = wants[0]
       it = f"said{loop.row}"
       verbs[it] = text
-      tell(who, text, "" if " to @" in who else "reply", it)
+      tell(who, text, "reply" * (" to @" not in who), it)
     case ["run", *his]: loop.create_task(run(call("run", *his), *his))
     case ["wrote", id, text] if id in running: written(calls[id], text)
     case ["done", id, value, error, *_] if (a := calls.get(id)) and not a.done():

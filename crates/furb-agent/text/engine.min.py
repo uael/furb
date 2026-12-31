@@ -77,7 +77,7 @@ def stop(name=''):
 	name in calls.keys()-running or send('stop',name)
 def pause(name=''):'Hold it or yourself until resume().';held.add(str(name));send('pause',str(name))
 def resume(name=''):held.remove(str(name));send('resume',str(name))
-def forget(keep=(),text=''):stay={'first',*keep,*asks,*news,*running}-{program.get()};transcript[:]=sorted([t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay],key=lambda t:t[0]!='first');tell('past',text);me.sent,me.anew=0,loop.row
+def forget(keep=(),text=''):stay={'first',*keep,*asks,*news,*running}-{program.get()};transcript[:]=sorted([t for t in transcript if(by:=t[0])[0]=='@'or stay&{by,by.split().pop()}],key=lambda t:t[0]!='first');tell('past',text);me.sent,me.anew=0,loop.row
 async def begin(own):
 	program.set('first');running['first']=asyncio.current_task();me.anew=me.reply=0;told=sorted(sum(await asyncio.gather(*map(starts,kits)),['# This folder',*bound('more_kits',more_kits)]),key=lambda one:any(re.match(k.get('HERE','#'),one)for k in kits.values()))+['\n'.join([ran(f"me.name, me.model = {(me.name,me.model)}"),*own])];del running['first']
 	for t in transcript:
@@ -131,7 +131,7 @@ def receive(kind,*words):
 		case'say',who,text,*wants:
 			me.idle,me.about=0,' '.join(text[:99].split());held.discard(who[0])
 			if wants:asks[who]=wants[0]
-			it=f"said{loop.row}";verbs[it]=text;tell(who,text,''if' to @'in who else'reply',it)
+			it=f"said{loop.row}";verbs[it]=text;tell(who,text,'reply'*(' to @'not in who),it)
 		case'run',*his:loop.create_task(run(call('run',*his),*his))
 		case'wrote',id,text if id in running:written(calls[id],text)
 		case'done',id,value,error,*_ if(a:=calls.get(id))and not a.done():

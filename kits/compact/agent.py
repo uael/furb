@@ -31,6 +31,7 @@ def _rows():
   """Each name with its words, or with what ran."""
   return [[who, ast.literal_eval(one[row.end():-2]) if (row := _ROW.match(one)) else one] for who, one in transcript]
 
+_key = lambda who: who if who in asks else who.split()[-1]  # who asks can have a name of several words
 _ROW = re.compile(r"""history\.append\(\[(?:'[^']*'|"[^"]*"), (?:\(?(said\d+) := (?:me\.\1\) and )?)?""")
 
 def _name(one):
@@ -39,7 +40,7 @@ def _name(one):
 
 def _sizes(rows=None):
   sizes = collections.Counter()
-  for who, text in rows or _rows(): sizes[who.split()[-1]] += len(text) / 2.5 + 1200 * ("[image " in text and len(_IMAGE.findall(text)))
+  for who, text in rows or _rows(): sizes[_key(who)] += len(text) / 2.5 + 1200 * ("[image " in text and len(_IMAGE.findall(text)))
   return sizes
 
 def _room(sizes):
@@ -52,9 +53,9 @@ def _answered(who, one): return who not in asks and _name(one) and re.fullmatch(
 def _parts(names, mine=""):
   """What stays: the newest work in any case, named parts that fit, some 8,000 tokens of the words of people and the newest six images."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
-  was, jobs, said = [*map(tuple, rows := _rows())], collections.Counter(), {who.split()[-1] for who, one in transcript if _name(one)}
+  was, jobs, said = [*map(tuple, rows := _rows())], collections.Counter(), {_key(who) for who, one in transcript if _name(one)}
   for t, (_, one) in zip(rows[::-1], transcript[::-1]):
-    name, over = t[0].split()[-1], _answered(t[0], one)
+    name, over = _key(t[0]), _answered(t[0], one)
     if t[0][0] == "@": continue
     if t[1][:10] == "The skill ": t[0] = "first" if t[1][10:].partition(",")[0] in vars(me).get("skills", ()) else "gone"  # told at a start
     elif any(text in t[1] for text in back): t[0] = "first"
@@ -62,7 +63,7 @@ def _parts(names, mine=""):
     elif over or (name in said or re.match(r"(?!reply|run)[a-z]+\d", t[0])) and ((*t,) in jobs or jobs[t[0]] > 24000 or jobs.update({(*t,): 1, t[0]: len(t[1]) + 200})): t[0] = "gone"  # a job has one name for all it says
   sizes, stay, his, six = _sizes(rows), [], 24000, itertools.count()
   work = room = _room(sizes)
-  for name in dict.fromkeys(t[0].split()[-1] for t in rows[::-1] if t[0][0] != "@"):
+  for name in dict.fromkeys(_key(t[0]) for t in rows[::-1] if t[0][0] != "@"):
     if name not in (*asks, mine) and (sizes[name] <= room if name in names else work > 0 and (name in said or re.search(r"[a-z]\d+$", name))) and not (mine and mine in source(name)):
       stay.append(name)
       work, room = work - sizes[name], room - sizes[name]
@@ -70,7 +71,7 @@ def _parts(names, mine=""):
     if t[0][0] == "@":
       t[1] = shorten(t[1], 8000)
       if (his := his - len(t[1])) < 0: t[0] = "gone"
-    elif (name := t[0].split()[-1]) in stay: t[:] = re.sub("^program ", "you ran ", t[0]), _KEY.sub("[a key]", t[1] if name in names else shorten(t[1], 20000 if sizes[name] < 8000 else 3000))
+    elif (name := _key(t[0])) in stay: t[:] = re.sub("^program ", "you ran ", t[0]), _KEY.sub("[a key]", t[1] if name in names else shorten(t[1], 20000 if sizes[name] < 8000 else 3000))
     else: continue
     t[1] = _IMAGE.sub(lambda m: m[0] if next(six) < 6 else f"({m[1]})", t[1])
   transcript[:] = [old if tuple(t) == one else [t[0], old[1] if t[0] in ("first", "gone") else line(*t, *_name(old[1]))] for t, one, old in zip(rows, was, transcript)]
@@ -91,7 +92,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
     got, late = await a, _must[1:]
     keep, on_ = (re.findall(r"[\w:-]+", " ".join(re.findall(rf"(?m)^\W*{word}:(.*)", got))) for word in ("keep", "on"))
     for name in [one for one in vars(me).get("skills", ()) if on_ and one not in on_]: await skill(name, False)
-    keep = [next((who.split()[-1] for who, one in transcript if who[0] != "@" and _name(one)[:1] == (name,)), name) for name in keep]
+    keep = [next((_key(who) for who, one in transcript if who[0] != "@" and _name(one)[:1] == (name,)), name) for name in keep]
     news.update(who for who, t in transcript if who in _why | me.why and who[0] != "@" and not _answered(who, t) and a.id not in source(who))
     stay = _parts(keep, a.id)
     lost = [name for name in dict.fromkeys(keep) if name in sizes and name not in (*stay, *asks)]

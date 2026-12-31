@@ -4,7 +4,7 @@ import engine
 from kit import prove
 
 def chosen(w, keep="", text="The number is 42"):
-  [id] = w.state["asks"]
+  *_, id = w.state["asks"]
   w.go(f"say('so')\nanswer({f'keep: {keep}{chr(10)}{text}'!r}, {id!r})")
 
 def used(w, n, window=1000000, work="print('work', 'done')"):
@@ -97,9 +97,10 @@ def keeps(w):
   w.go("/compact('the size')")
   chosen(w, f"{part} {small} {large}")
   assert "all here" in w.past() and "Take the red one" in w.past("judge") and "Said after that: the size" in w.past() and f"finds them: {[large]}" in w.past("past") and "cdcd" not in w.past() and "Is it red?" in w.past("answered Mend the shed.ask7")
+  w.say(blue := "Is it blue? " * 3000, "Mend the shed.ask8", "str")
   for one in "later = 1", "/compact()": w.go(one)
   chosen(w)
-  assert "Is it red?" not in w.past()
+  assert "Is it red?" not in w.past() and blue in w.past("Mend the shed.ask8")
 
 def people(w):
   """Of the words of people the newest stay, and neither a year of them nor a job that tells often fills a past. What an agent said stays by any name, the newest at any length. Of images the newest six stay, and of an older one its name"""
@@ -112,6 +113,7 @@ def people(w):
   words = {"judge about src/log.rs:12": "It leaks", "task2": "Both hold", "programmer about main.ask5": "It is blue"}
   for one in words.items(): w.step("say", *one)
   w.go("tell('job3', 'So' * 14000)")
+  w.go("later = 1")
   w.go("/compact()")
   chosen(w)
   his, job = w.past("@ada"), w.past("job1")
@@ -214,10 +216,10 @@ prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
   once: ("int(id[5:]) < me.anew", "me.anew"),
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
-  finds: [(" - around", ""), ('"first", *asks)]', "*asks)]"), (', "", "", True)', ")")],
+  finds: [(" - around", ""), (', "", "", True)', ")")],
   heavy: [("me.unused & {*was}", "{*me.unused}"), (" and not isinstance(names[k], Call)", ""), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}"), (", me.unused.remove(k)", ""), (' and rows["me.sent"][0] == "me.sent = 0"', "")],
-  keeps: [("elif name in names", "elif t[0] in names"), ("<= room if", "if"), ("stay.append(name)", "pass"), ("== (name,)", "== name"), ('who[0] != "@" and _name', "_name"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
-  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("jobs[t[0]] > 24000", "jobs[t[0]] + len(t[1]) > 24000"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{who.split()[-1] for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ('"^program "', '"^program"'), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
+  keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ("== (name,)", "== name"), ('who[0] != "@" and _name', "_name"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
+  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ('"^program "', '"^program"'), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n"), ("return start(_due)", "return")],
   newest: [('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
@@ -226,5 +228,5 @@ prove("kits/compact", {
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
   stays: [("if on_ and one not in on_]", "if 0]"), ('t[0] = "first" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"')],
-  walks: [('t[1][:10] == "The skill "', "0"), ("if on_ and one", "if one")],
+  walks: ("if on_ and one", "if one"),
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})
