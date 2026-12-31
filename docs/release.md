@@ -1,4 +1,4 @@
-furb is a coding agent for the terminal. Every reply of the model is a Python program, and furb runs it line by line while it's still being written. There is one in the [README](https://github.com/uael/furb#readme), and what ten tasks cost next to Claude Code, Codex and Pi.
+furb is a coding agent for the terminal. Every reply of the model is a Python program, and furb runs it line by line while it's still being written. The [README](https://github.com/uael/furb#readme) shows one, and compares the cost of ten tasks in furb, Claude Code, Codex and Pi.
 
 > [!WARNING]
 > **furb runs commands without asking you first**, as your user. [Read this before you install it](https://github.com/uael/furb#install).
