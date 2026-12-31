@@ -304,6 +304,9 @@ pub struct Hello {
   pub root: PathBuf,
   /// The home of the person there.
   pub home: PathBuf,
+  /// What a path means there by `$FURB_HOME`.
+  #[serde(default)]
+  pub furb_home: PathBuf,
   pub now: f64,
   /// How many seconds its clock on the wall is ahead of UTC.
   pub zone: i32,

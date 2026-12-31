@@ -3904,7 +3904,7 @@ run print(await bash("mine"))
 see my own tool'''
 
 [more-than-words]
-images = '''kits window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, and the model sees it behind them
+images = '''kits window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, a press opens it, and the model sees it behind them
 $ $PNG > one.png; for n in two three four; do cp one.png $n.png; done; printf '#!/bin/sh\ncat %s\n' $P/one.png > ../wl-paste; printf '#!/bin/sh\nexec /usr/bin/osascript "$@" furb-play\n' > ../osascript; chmod +x ../wl-paste ../osascript
 $ test ! -x /usr/bin/osascript || /usr/bin/osascript -l JavaScript -e "ObjC.import('AppKit'); const b = $.NSPasteboard.pasteboardWithName('furb-play'); b.clearContents; b.setDataForType($.NSData.dataWithContentsOfFile('$P/one.png'), 'public.png')"
 file ../u/.profile export PATH="$P/..:$PATH"\n
@@ -3920,6 +3920,9 @@ see ≡ four.png
 key tab
 see ⊡ image-3.png
 key enter
+see Done
+press image-1.png
+holds grep -E '^/.*/images/[0-9]+.png$' ../opened
 holds test $(cat ../m/ask*.json | grep -oE '(images/[0-9]+|two|four)$SHOT' | cut -d: -f1 | sort -u | wc -l) = 3
 send /image three.png
 wait

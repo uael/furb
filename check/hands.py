@@ -1256,6 +1256,12 @@ def stands_below(hand):
     h = hand(); one = h.replies("await bash('ls')\nx = 1"); two = h.bash("ls", one); written and h.ends(one)
     h.grows(two, "a row", far=0.1).sees(no=["a row"])
 
+@law((Window, '"~": me.home, ', ''), (Window, '"$FURB_HOME": me.furb_home, ', ''), (Window, ', "$FURB_ROOT": me.root', ''), (Window, ', "$TMPDIR": f"{me.furb_home}/sessions/{view.id}/tmp"', ''), (Window, 'for one in (*at, path)', 'for one in (posixpath.join(*at, path),)'), (Window, 'x.get("furb_home") or ', ''))
+def opens_what_an_agent_names(hand):
+  """A file whose place an agent names by a word, as the image that he pasted, opens there, and one that only begins like it stands in the folder."""
+  h = hand(); assert [*map(h.opened, ("~/a.png", "$FURB_HOME/images/1.png:3", "$FURB_ROOT/kits", "$FURB_HOMES/a"))] == ["/home/ada/a.png", "/home/ada/.furb/home/images/1.png", "/furb/kits", "/home/ada/room/$FURB_HOMES/a"]
+  h.links({"hello": {"you": "@ada", "owner": True, "build": "b", "root": "/furb", "home": "/home/ada", "furb_home": "/kept", "now": h.now, "zone": 0}}); assert h.opened("$FURB_HOME/a") == "/kept/a"
+  assert h.opened("$TMPDIR/a.png") == f"/kept/sessions/{h.view.id}/tmp/a.png"; one = h.begin("write", "a.py", "x", "~/b"); assert h.own["file_of"](h.view.talk.acts[one]) == "/home/ada/b/a.py"
 @law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"))
 def what_changed(h):
   """The side names each file of the project, no scratch, that a write changed and that still stands. A press opens the changed line."""

@@ -1,7 +1,7 @@
 """The page is made from facts: what the daemon says of each session, and what he folded or typed."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
-me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
+me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, free=0, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
@@ -35,10 +35,12 @@ TEMPS = re.compile(r"(?<![\w.~}/-])(?:(?:/private)?(?:/tmp/|/var/folders/\w+/[\w
 def rooted(): return posixpath.normpath(str(knows("folder") or me.folder))
 def stands_off():
   """Where the agent stands while that is not the folder of its session, else nothing."""
-  at = str(knows("cwd") or "")
-  at = posixpath.normpath(posixpath.join(rooted(), me.home + at[1:] if at[:1] == "~" else at))
+  at = whole_path(str(knows("cwd") or ""), rooted())
   return at if at != rooted() else ""
-def whole_path(path, *at): return posixpath.normpath(posixpath.join(*at, me.home + path[1:] if path[:2] == "~/" else path))
+def whole_path(path, *at):
+  """A path of an agent, as the machine takes it: he and his kits name four places by a word, also for the folder in which he stands."""
+  places = {"~": me.home, "$FURB_HOME": me.furb_home, "$FURB_ROOT": me.root, "$TMPDIR": f"{me.furb_home}/sessions/{view.id}/tmp"}
+  return posixpath.normpath(posixpath.join(*[places.get(first, first) + slash + rest_ for first, slash, rest_ in (one.partition("/") for one in (*at, path))]))
 def opened(what):
   """What a press opens: an address as it is, and a file by its whole path without its line."""
   if re.match(r"(?!file:)[a-z][\w+.-]+:(?!\d)", what): return what
@@ -1514,7 +1516,7 @@ def hears(said):
   (kind, x), = said.items()
   match kind:
     case "hello":
-      me.who, me.home, me.root, me.offset = x["you"], x["home"].rstrip("/"), x["root"], x["zone"]
+      me.who, me.home, me.furb_home, me.root, me.offset = x["you"], x["home"].rstrip("/"), x.get("furb_home") or x["home"] + "/.furb/home", x["root"], x["zone"]
       me.own = me.own or not me.at and me.built or me.root
       me.newer = me.root if me.root != me.own else me.newer  # installed below this window. The daemon names it only after the kits
       me.folder = me.folder or me.home  # on another machine he begins at his home there
