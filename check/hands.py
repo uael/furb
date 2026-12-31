@@ -1393,12 +1393,12 @@ def one_frame(hand):
   h = turned(); h.says("Go").rest(); at = h.page.index; assert at("Context") < at("Accounts") and at("Message main") < h.page.rindex("Go") and "high  opus" in h.page
   turned(high=11).sees("Accounts", no=["Context"]); assert "high" not in turned(wide=45).line("Python") and (app := turned(**APP).parts())["frame"]["goes"] and re.search("Context.*Accounts", str(app["beside"]))
 
-@law((Parts, "(sight.turned or me.began)", "me.began"), (Parts, 'luma(me.paper) < 0.18,', 'True,'), (Parts, ' if setting("motion", True) and looks() else 0'), (Parts, " or at <= high"), (Parts, ' if me.ground else []'))
+@law((Parts, "(sight.turned or me.now)", "me.now"), (Parts, "(sight.turned or me.now)", "(sight.turned or me.began)"), (Parts, "def turns_again(*_): sight.turned = me.now", "def turns_again(*_): 0"), (Parts, 'luma(me.paper) < 0.18,', 'True,'), (Parts, ' if setting("motion", True) and looks() else 0'), (Parts, " or at <= high"), (Parts, ' if me.ground else []'))
 def logo_of_the_theme(hand):
   """The logo turns as the window opens and by a press, in the inks of the theme, and rests with nobody there or behind a view."""
   h = hand(high=55); logo = lambda: nodes(h.tree, "s")[0]
-  begun = logo()[4]; h.clicks("logo"); assert logo()[4] > begun and not logo()[5]; h.step(["paper", "#ffffff"]).rest(); assert h.luma(logo()[3][1][2]) < 0.2 and logo()[5]
-  h.looks(); assert not logo()[4]
+  begun = logo()[4]; h.rest(); assert logo()[4] == begun; h.clicks("logo"); assert logo()[4] > begun and not logo()[5]; h.step(["paper", "#ffffff"]).rest(); assert h.luma(logo()[3][1][2]) < 0.2 and logo()[5]
+  h.looks(); assert not logo()[4]; left = h.now; h.looks(True); assert logo()[4] > left
   assert "What should we" not in str(hand(high=28).opening(lambda: dict.fromkeys(range(16), ""), [], []))
 
 @law((Parts, 'mark + 12', '0'), (Parts, 'min(sight.first or at, free - 10)', 'at'), (Parts, " whole().strip()", ' 0'))

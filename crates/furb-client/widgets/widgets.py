@@ -129,8 +129,9 @@ def logo(rows):
   dark, (across, down) = luma(me.paper) < 0.18, me.cell or (5, 11)
   inks_ = show("inks", dark)
   accent, ring = inks_["accent"], mix(inks_["ink"], inks_["accent"], 0.2)
+  sight.turned = (sight.turned or me.now) if setting("motion", True) and looks() else 0  # it turns as he comes back
   part = lambda color, dim, light, hot: [mix(me.paper, color, dim), mix(me.paper, color, light), mix(accent, inks_["ink"], hot)]
-  return ["s", {"on": "logo", "rows": rows, "ratio": min(2.6, max(1.6, down / across))}, STROKES, [part(ring, 0.42, 0.68, 0.85 if dark else 0.55), part(mix(accent, inks_["ink"], 0.2 * dark), 0.68, 0.92, 0.85 if dark else 0.36)], (sight.turned or me.began) if setting("motion", True) and looks() else 0, [me.ground, mix(me.ground, vivid(accent), 1 if dark else 0.3)] if me.ground else []]
+  return ["s", {"on": "logo", "rows": rows, "ratio": min(2.6, max(1.6, down / across))}, STROKES, [part(ring, 0.42, 0.68, 0.85 if dark else 0.55), part(mix(accent, inks_["ink"], 0.2 * dark), 0.68, 0.92, 0.85 if dark else 0.36)], sight.turned, [me.ground, mix(me.ground, vivid(accent), 1 if dark else 0.3)] if me.ground else []]
 @press("logo", tip="turn it again")
 def turns_again(*_): sight.turned = me.now
 def opening(over_, told_, floats):
