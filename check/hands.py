@@ -987,6 +987,13 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
+@law((Window, "19 if said else 3", "19"), (Window, "19 if said else 3", "3"), kits=["providers"])
+def whole_title(hand):
+  """The title of a list in a low and narrow window is whole until he seeks there, and then what he types has the room."""
+  h = hand(wide=55, high=28); h.show_view("Accounts"); h.rest()
+  wide = lambda: next(o["w"] for _, o, *words in nodes(h.tree, "t") if "w" in o and "in this order" in str(words))
+  assert wide() > 26; h.types("anthropic"); h.rest(); assert wide() < 24
+
 @law((Window, " and not (me.focused and me.drawn < me.quick <= me.now)", ""), (Window, "kit_now() == holder().kit", "keys.on and holder().kit"), (Window, ' == holder().kit != "furb"', ""), (Window, "(alone_ or me.near != me.now and not", "(me.near != me.now and not"))
 def plays_a_game(hand):
   """A page of a kit that has the keys is drawn as soon as it asks. One of furb is not, though a kit asks as often, nor any that nobody looked at for ten minutes."""

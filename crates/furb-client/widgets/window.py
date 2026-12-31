@@ -856,9 +856,9 @@ class View:
 def way_out(*more):
   return [*more, ("      esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
-def headed(left, field, *more):
+def headed(left, said, field, *more):
   left, right = pieces(left), pieces(way_out(*more))
-  return row(text(*left, left=2, right="  ", w=min(5 + measured(left), me.width - 30), cut=True), field, text(*right, w=measured(right)))
+  return row(text(*left, left=2, right="  ", w=min(5 + measured(left), me.width - measured(right) - (19 if said else 3)), cut=True), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
   room, title, skip, last = True, "", 0, 1 << 30
@@ -945,7 +945,7 @@ class Sheet(Page):
     hint = self.hint if high else ((left_ := me.width - 23 - measured([called_, *told_])) > 8) * short(self.hint, left_)
     field = self.writes_in(self.sought, not self.field, hint=hint, grow=True, lead=pieces("  " * high))
     if high: return column(text(called_, (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True), "", field)
-    return box(headed([called_], field, *told_), edge="none", left=0, inset=2)
+    return box(headed([called_], self.sought, field, *told_), edge="none", left=0, inset=2)
   def counts(self): return []
   def drawn_item(self, i, lit):
     left, right = i.left, [*spaced(*i.right), *["  "] * bool(i.right)]  # all ends stand below the way out
