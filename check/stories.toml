@@ -2813,14 +2813,15 @@ see of its person on this machine, and may be
 run print("be" + "hind", (await asyncio.gather(bash("for n in $(seq 1300); do sleep 4347 & done"), return_exceptions=True))[0])
 see behind it was ended
 holds ! $ASLEEP 4347'''
-crowd = '''core | A command that begins a crowd of busy processes at once is not taken for one that never stops: all of it goes on, but for what its person halted himself
-run print(await bash("(env -i perl -MPOSIX -e 'setsid; exec qw(sleep 4352)' & sleep 2); sleep 4353 & python3 -c 'import os, sys, time; at = time.time() + 8; all = range(120 if sys.platform == \"darwin\" else 300); [os.fork() or any(0 for _ in iter(lambda: time.time() < at, False)) or os._exit(0) for _ in all]; [os.wait() for _ in all]'; echo went''on"))
+crowd = '''core | A command that begins a crowd of busy processes at once is not taken for one that never stops: all of it goes on, but for what its person halted himself, also where furb begins again beside a crowd
+file crowd.py import os, sys, time; at = time.time() + int(sys.argv[1]); all = range(120 if sys.platform == "darwin" else 300); [os.fork() or any(0 for _ in iter(lambda: time.time() < at, False)) or os._exit(0) for _ in all]; [os.wait() for _ in all]
+run print(await bash("(env -i perl -MPOSIX -e 'setsid; exec qw(sleep 4352)' & sleep 2); sleep 4353 & python3 crowd.py 8; echo went''on"))
 see/60 wenton
 $ ps -o stat= -p $(pgrep -f "^sleep 4352") > ../was
 holds grep S ../was
 $ kill -STOP $(pgrep -f "^sleep 4353")
-kill daemon
-$ furb sessions; sleep 4
+kill link
+$ python3 crowd.py 20 & sleep 1; furb sessions; wait; sleep 1
 holds ps -o stat= -p $(pgrep -f "^sleep 4353") | grep T'''
 floods = '''core | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")

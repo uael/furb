@@ -237,9 +237,9 @@ impl Kin {
   /// more sees them once they took all memory, and one that waits for its turn in `fork` holds what tells its variables.
   fn stills(&self, leader: Leader) -> bool {
     // A kill can come before they go on, so they stand there first. What is paused halts already, and where its person halted one himself
-    // nothing would tell that one from the others as they go on.
+    // nothing would tell that one from the others as they go on: so before the first look, which finds him, none is halted.
     let names = || self.all.iter().flat_map(|one| Leader { id: one.id, born: one.born }.tells()).collect::<Vec<_>>();
-    let crowd = system::wants() > CROWD && !halts(&self.folder) && !self.all.iter().any(|one| system::stands(one.id)) && fs::write(self.folder.join(STILL), names()).is_ok();
+    let crowd = system::wants() > CROWD && !halts(&self.folder) && !self.all.is_empty() && !self.all.iter().any(|one| system::stands(one.id)) && fs::write(self.folder.join(STILL), names()).is_ok();
     if crowd { self.sends(leader, Signal::STOP); }
     crowd
   }
