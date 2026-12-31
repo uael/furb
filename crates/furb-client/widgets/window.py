@@ -2,7 +2,7 @@
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
+  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
@@ -690,6 +690,7 @@ def do(kind, *x):
   notice(f"{tailed(homed(what), 50)} opens outside this window", of="open")
 def again(wait):
   me.due = min(me.due or 1e300, me.now + max(wait, 0.03))
+  if wait < 0.2 and keys.on: me.quick = me.due  # as a game asks that has the keys
 def each_second(): again(1 - me.now % 1)
 def before(at):
   """Whether that moment is still to come. Who asks is drawn again when it does."""
@@ -1721,7 +1722,7 @@ def draw():
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
   if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
-  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now) and not (keys.on and me.focused and me.now >= me.next): again(me.drawn + rest_ - me.now); return None
+  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now) and not (me.focused and me.drawn < me.quick <= me.now): again(me.drawn + rest_ - me.now); return None
   keeps_notices(lambda n: n[2] > me.now)
   if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
