@@ -41,7 +41,7 @@ def runs(flow, *how): return json.loads(gh("run", "list", "-R", REPO, "--workflo
 
 def pushes(status, limit=30): return runs("prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit)
 
-LAWS = {r"^site ": "designer", r"motion|check/(faces|hands|windows|lives)\.py": "client", r"check/engine\.py|^year ": "engine", r"kits/": "kits"}
+LAWS = {r"^site ": "designer", r"motion|check/(faces|hands|windows|lives)\.py": "client", r"check/engine\.py|^year |kits/(agents|compact|rules|skills)/": "engine", r"kits/": "kits"}
 def whose(said): return next((who for form, who in LAWS.items() if re.search(form, said)), "dx")  # what has no story: its judge fell, or it broke before its plays
 
 def fell(rows):
