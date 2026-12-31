@@ -6,4 +6,4 @@ async def land(title: str, *paths: str):
   top = 'cd "$(git rev-parse --show-toplevel)" && '
   said = await bash(f"{top}python3 -B .agents/skills/contribute/commit.py {shlex.join([title, *paths])} 2>&1", ok=None, timeout=1800)
   if said.code: raise Refused(shorten(said, 6000))
-  return await bash(f"{top}git push -q 2>&1 && git log -1 --format='%h %s'")
+  return await bash(f"{top}{{ git push -q 2>&1 || {{ sleep 2; git push -q 2>&1; }} || {{ sleep 5; git push -q 2>&1; }}; }} && git log -1 --format='%h %s'")
