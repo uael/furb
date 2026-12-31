@@ -216,13 +216,13 @@ def named_first(said):
   if is_name(said) and re.split(r"[\s,:]", said)[0] not in [p["name"] for p in me.people]:
     ends_ = r" +(?=[^\s#]|$)" if draft.python else r"[\s,:]+"  # alone in its row it is a decorator
     for s in sorted(sessions_named(), key=lambda s: -len(s["name"])):
-      if m := re.match(rf"@{re.escape(s['name'])}(?:{ends_}|$)", said): return s, said[m.end():]
+      if m := re.match(rf"@{re.escape(s['name'])}(?:@{re.escape(stands_in(s))})?(?:{ends_}|$)", said): return s, said[m.end():]
   return None, said
 def callable_():
-  """Each session behind @, as [name, what it is, id], with its project where two have one name."""
+  """Each session behind @, as [name, what it is, id], with its worktree or project where two have one name."""
   those = sessions_named()
   names_ = collections.Counter(s["name"] for s in those)
-  return [[s["name"], f"session of {project_name(s)}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if not is_here(s)]
+  return [[s["name"], f"session of {stands_in(s)}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if not is_here(s)]
 def rows_(): return max(3, min(8, sight.below - 4 if is_first() else me.height // 2 - 4))  # of the list at the input: eight keep the talk in sight, and below it a row stays free over the keys
 def word():
   """What he writes now that can be completed: a sign or a word of a command, its letters and their begin."""

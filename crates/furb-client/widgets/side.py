@@ -19,8 +19,11 @@ def ends_of(those):
   return {top: next((end[1:] for end in each if borne[end] == 1), "") or top for top, each in ends.items()}
 by_end = still(lambda: ends_of(filter(awake, stands.values()))), still(lambda: ends_of(every_session()))
 def project_name(s): return by_end[not awake(s)]().get(top_of(s)) or basename(top_of(s)) or "/"
+def stands_in(s): return basename(s["tree"]) if s.get("tree") else project_name(s)
+borne_by = still(lambda: collections.Counter((top_of(s), called(s)) for s in filter(awake, stands.values())))
+def told_apart(s): return called(s) + f"@{stands_in(s)}" * (borne_by()[top_of(s), called(s)] > 1 and bool(s.get("name")))  # two worktrees of a project can each have one of this name
 def name_of(id):
-  s = stands.get(id); return called(s) + (f" of {project_name(s)}" if top_of(s) != top_of(stands.get(view.id, s)) else "") if s else "you" if id == me.who else id
+  s = stands.get(id); return (f"{called(s)} of {project_name(s)}" if top_of(s) != top_of(stands.get(view.id, s)) else told_apart(s)) if s else "you" if id == me.who else id
 def awake(s): return s.get("does") != "ended"
 def begun(s):
   """Who stands at the head of those that began each other: a session that a person began."""
@@ -85,7 +88,7 @@ def waits_on(s):
   """The session for whose answer it waits, one of its own project first."""
   name, _, place = s.get("on", "").partition("@")
   those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and top_of(each).endswith(place and "/" + place.lstrip("/"))]
-  return name_of(min(those, key=lambda each: each.get("project") != s.get("project"))["id"]) if those else s.get("on", "")
+  return name_of(min(those, key=lambda each: [each.get(of) != s.get(of) for of in ("project", "tree")])["id"]) if those else s.get("on", "")
 def busy(s): return does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only in view it turns: nobody reads beside ten that turn."""
@@ -153,7 +156,7 @@ def session_row(s, wide, names, deep=0, title="", many=0):
   lead = sign(s)
   if title and lead[0] == "  ": lead = mark_of(title, top_of(s))
   room_, pin = wide - max(3, len(ago_)) - 2, [(" ", ""), icon("rises", "faint")] if id in pinned() else []  # its time stands whole
-  name, look_ = short(title or called(s), max(8, room_ - 2 - 2 * deep - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
+  name, look_ = short(title or told_apart(s), max(8, room_ - 2 - 2 * deep - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
   first, says = min(max(names, 2 * deep + measured([(name, look_), *pin]) + 2) + 2, room_), "" if here else says_of(s)  # the talk says that
   if first + measured([(says, "")]) > room_: says = says.removeprefix("until ")  # a narrow list has the whole hour
   more_ = [(f"{called(s)}  ", "dim")] * bool(title and called(s) != title) + [(f"{many} agent{'s' * (many > 1)}  ", "faint")] * bool(many) + [(says, "faint")] * bool(says) + pieces(show("session", s))
@@ -181,7 +184,7 @@ def list_rows(wide):
   """The rows of the list as (row, its session), those of each project together."""
   shut, opened, all_, made = me.notes.get("shut") or [], me.notes.get("opened") or [], places(), []
   own = begun(stands[view.id]) if view.id in stands else {}
-  names = min(max((measured([(called(s), "")]) + 2 for heads in all_.values() for s in heads), default=0) + 2, 14 if wide < 44 else 18)
+  names = min(max((measured([(told_apart(s), "")]) + 2 for heads in all_.values() for s in heads), default=0) + 2, 14 if wide < 44 else 18)
   for key_, heads in all_.items():
     rows, closed = [], key_ in shut
     for s in heads:

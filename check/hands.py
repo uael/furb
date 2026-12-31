@@ -340,7 +340,7 @@ def for_whom(h):
   h.key("enter", "end").press("@ files"); assert h.draft == "@judge look at it @" and "src/" in h.page
   h.key("ctrl+y"); assert not h.addressed("@judge\ndef f(): 0")[0]
 
-@law((Side, " if borne[end] == 1"), (Side, "of(filter(awake, stands.values())", "of(stands.values()"), (Side, 'every_session', 'stands.values'), (Side, "place and ", "0 and "), (Side, 'top_of(s) != top_of', 'project_name(s) != project_name'), (Input, 're.sub("[()]", "", what)', "what"), (Input, 'rsplit(" of', 'split(" of'), (Input, ".replace(' ', chr(160))"), (Window, "s.get(\"project\") != own, ", ""), (Parts, 'its[1', 'm[0][1:'), (Input, 'name_of(s["id"]) if s["id"] in stands else '), (Input, 'f"session of {project_name(s)}', '"session'))
+@law((Side, " if borne[end] == 1"), (Side, "of(filter(awake, stands.values())", "of(stands.values()"), (Side, 'every_session', 'stands.values'), (Side, "place and ", "0 and "), (Side, 'top_of(s) != top_of', 'project_name(s) != project_name'), (Input, 're.sub("[()]", "", what)', "what"), (Input, 'rsplit(" of', 'split(" of'), (Input, ".replace(' ', chr(160))"), (Window, "s.get(\"project\") != own.get(\"project\"), ", ""), (Parts, 'its[1', 'm[0][1:'), (Input, 'name_of(s["id"]) if s["id"] in stands else '), (Input, 'f"session of {stands_in(s)}', '"session'))
 def like_named(h):
   """Two projects of one name are told apart by the folder above where one is named."""
   for one in "xy": h.stands(one, name="j of k", project=one, top=f"/home/ada/(o of {one})/room")
@@ -352,6 +352,13 @@ def like_named(h):
   for on, whom in ("j of k@(o of x)/room", "j of k of (o of x"), ("j of k@/home/ada/(o of y)/room", "j of k of (o of y"), ("j of k", "j of k  "), ("gone", "gone  "): h.state("main", does="waits", on=on).rest(1); assert re.search(rf"Waiting .*for {re.escape(whom)}", h.page), h.page
   h.says("Ask @j (session y of o of y/room)", "@ada").rest(); assert h.finds("j of k of (o of y)/room") == "goes y"
   h.show_view("Sessions"); h.rest(1).sees("one/app", "two/app")
+
+@law((Side, 'basename(s["tree"]) if s.get("tree") else ', ''), (Window, 's.get("tree") != own.get("tree"), ', ''), (Side, '] > 1 and', '] > 0 and'), (Input, '(?:@{re.escape(stands_in(s))})?', ''))
+def two_crews(h):
+  """Two sessions of one name in two worktrees of a project bear the worktree wherever they are named, and the bare name is the one of his own."""
+  h.stands("a", name="log").stands("b", name="log", tree="/home/ada/side", born=h.now + 9).stands("tui").knows(1); h.sees("log@room", "log@side", no=["tui@"])
+  h.types("@log").sees("session of side", "session of room").types(" One").enter(); h.types("@log@side Two").enter()
+  assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
 
 @law((Work, r"\d[\d,.]* total\Z|"), (Window, 'and a.by', 'and 0'), (Work, ' and not (b.kind == "ask" and b.what == b.talk.name)'))
 def names_all_work(h):

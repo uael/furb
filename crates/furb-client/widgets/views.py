@@ -80,7 +80,7 @@ class Sessions(Sheet):
     said, top = last_of(s), top_of(s)
     words_ = self.words(s)
     place_ = [project_name(s)] * away_ + [basename(s["folder"])] * (s["folder"] != top)
-    return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(stands[s['by']])}  " if s["by"] in stands else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
+    return item(s["id"], [icon("ticked") if s in chosen else sign(s), (told_apart(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(stands[s['by']])}  " if s["by"] in stands else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
       (since(s), "warn" if since(s)[:5] == "quiet" else "dim"),
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):
@@ -399,7 +399,7 @@ def deeds(below):
     if c["name"] == "cd" and not me.parts: made.append(deed("Hide the sidebar" if breadth() else "Show the sidebar", lambda: doors["key", "ctrl+b"][-1][1](), about="Sessions, accounts and context", key="⌃B"))
   if not me.parts: made.append(deed("Edit the draft in your editor", lambda: do("editor", whole()), about="Opens it in $EDITOR. Save and close to bring it back", key="⌃G"))
   if place.key: made.insert(len(questions()), deed("Go to the latest message", lambda: doors["key", "ctrl+end"][-1][1](), about="Scroll to the end", key=keyed("ctrl+end")))
-  others = [deed(called(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if not is_here(s) and s["does"] != "ended"]
+  others = [deed(told_apart(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if not is_here(s) and s["does"] != "ended"]
   at = next((n for n, each in enumerate(made) if each.group == "More"), len(made))
   return [*made[:at], *others, *made[at:]]
 @draws("usable")

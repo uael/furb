@@ -1353,9 +1353,9 @@ def drops(id):
   stands.pop(id, None); talks.pop(id, None); removed.add(id)
   view.was[:], view.ahead[:] = ([each for each in those if each.id != id] for those in (view.was, view.ahead))
 def sessions_named(name=None):
-  """The sessions that he can name, or of one name: of this project first, then the newest."""
-  own = in_view().get("project")
-  return sorted((s for s in stands.values() if s["name"] and name in (None, s["name"])), key=lambda s: (s.get("project") != own, s["does"] == "ended", -s.get("born", 0)))
+  """The sessions that he can name, or of one name: of this worktree first, then of this project, then the newest."""
+  own = in_view()
+  return sorted((s for s in stands.values() if s["name"] and name in (None, s["name"])), key=lambda s: (s.get("project") != own.get("project"), s.get("tree") != own.get("tree"), s["does"] == "ended", -s.get("born", 0)))
 def session_of(name): return stands.get(name) or next(iter(sessions_named(name)), None)
 def goes_to(id, back=False):
   if id == view.id or not id: return
