@@ -715,9 +715,9 @@ def one_place(h):
 @law((Setup, "None in (those, lone)", "those is None"), (Setup, '(4 ', '(3 '), (Setup, ' is_new() or'), kits=("setup", "providers"))
 def keeps_aim(hand):
   """No row of the first page moves under his press, in whatever order its offers come."""
-  known = ("models", []), ("setup offers", [*"abcd"]), ("providers here", ["claude"])
+  known = ("models", []), ("setup offers", [*"abcd"]), ("providers here", {"claude": ""})
   for order, at in itertools.product(itertools.permutations(known), ("/room", "")):
-    h, spots = hand(cwd="/home/ada" + at), {}
+    h, spots = hand(cwd="/home/ada" + at, wide=80), {}  # with no sidebar, whose words in the same row hide a move
     for name, value in ("models", None), *order:
       h.gives[name] = value; h.seen.clear(); h.knows(1)
       assert all(spots.setdefault(row, n) == n for n, row in enumerate(h.page.split("\n")) if row.strip()), h.page
