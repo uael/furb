@@ -11,7 +11,7 @@ How a decision is taken stands in `design`. What was decided for a kit and never
 The core holds programs, calls, asks, the talk and who speaks next, and answers an ask with no kit loaded. Agents, compaction, memory, skills, each
 provider and each view are kits, by the same doors as the kit of a stranger. The core names none of them.
 
-**All doors of a kit stand in one text, `kits/README.md`**, for the agent and for the window, and `check/bounds.py` counts it with the engine (88). It is in each furb as `$FURB_ROOT/kits/README.md`, since only `kits` and `crates` stand beside the program: a pointer to `docs` leads nowhere. In `docs` (74): two more places to copy. In the head of `window.py` (25): it named an event that nothing gives. Who adds, changes or ends a door changes that text with it.
+**All doors of a kit stand in one text, `kits/README.md`**, for the agent and for the window (88). It counts in no bound, since people read it too, so each thought there has the words that a stranger needs. It is in each furb as `$FURB_ROOT/kits/README.md`, since only `kits` and `crates` stand beside the program: a pointer to `docs` leads nowhere. In `docs` (74): two more places to copy. In the head of `window.py` (25): it named an event that nothing gives. Who adds, changes or ends a door changes that text with it.
 
 A skill that brings code runs it on the agent that reads it (86, against 60 for a skill that may only name a kit, which a person must install first). The list of skills marks such a skill, so nobody loads code without seeing it.
 
