@@ -79,10 +79,25 @@ def lines(w):
     del his["kits.rules.files"]
     his.pop("kits.rules.on", 0)  # then it is on for him, and off in this folder alone
 def lacks(w):
-  """Servers of MCP that no kit takes here are named by their file, and once one takes them they are proposed"""
+  """Servers of MCP that no kit takes here are named by their file, those that another tool keeps at home too, for this folder or for all, and once a kit takes them they are proposed"""
+  has = lambda: asks(w, "found", ".", {"kits.rules.files": []})["servers"]
+  here = str(w.folder.resolve())
+  one = {"red": {"command": "red"}}
+  assert has() == "", has()
+  for path, text in {"~/.codex/config.toml": '[projects."/x"]\ntrust_level = "trusted"\n[mcp_servers.red]\ncommand = "red"\n', "~/.claude.json": json.dumps({"projects": {here: {"mcpServers": one}}}), "~/.pi/agent/mcp.json": json.dumps({"mcpServers": one}), "~/.config/opencode/opencode.json": json.dumps({"mcp": one})}.items():
+    at = path.replace("~", "home")
+    w.put(at, text)
+    assert has() == path, (path, has())
+    (w.folder / at).unlink()
+  w.put("home/.codex/config.toml", '[projects."/x"]\ntrust_level = "trusted"\n')
+  w.put("home/.claude.json", json.dumps({"projects": {"/other": {"mcpServers": one}}}))
+  assert has() == "", has()
   w.put(".mcp.json", '{"mcpServers": {"red": {"command": "red"}}}')
   without, with_ = asks(w, "found", ".", {"kits.rules.files": []}), asks(w, "found", ".", HELD)
-  assert without["servers"] == ".mcp.json" and with_["servers"] == "", (without, with_)
+  assert without["servers"] == with_["servers"] == ".mcp.json", (without, with_)
+  w.put(".cursor/mcp.json", json.dumps({"mcpServers": one}))
+  without, with_ = asks(w, "found", ".", {"kits.rules.files": []}), asks(w, "found", ".", HELD)
+  assert (without["servers"], len(without["those"])) == (".mcp.json, .cursor/mcp.json", 0) and (with_["servers"], len(with_["those"])) == (".mcp.json", 1), (without, with_)
 def person(w):
   """What an agent writes is no word of a person, whatever its first line says. His own brings a session into a folder with a quote in its name"""
   (w.folder / "it's").mkdir()
@@ -97,6 +112,6 @@ if __name__ == "__main__":
     long: [('("him", 0.4, 10), ', ""), ("|[\\s\\S]{1,36000}", "|[\\s\\S]+")],
     back: [("if value != new.get(key)", "if False"), ("if name not in held: continue", "pass"), ("kits.memory.", "-"), ('one.get("had", {})', "{}")],
     lines: [(', "kits.rules.on": True', ""), ("if rest.get(name) != one", ""), ("not in (None, rest)", "is not None"), ("elif name not in others:", "else:"), ("left if his or left != was else None", "left"), ("name in own])", "False])")],
-    lacks: ('if "kits.mcp.servers" not in held and', "if"),
+    lacks: [('{} if "kits.mcp.servers" in held else', ""), ("os.path.expanduser(path)", "path"), ("each.get(os.path.realpath(folder))", "[*each.values()][0]"), ("isinstance(each, dict)", "each")],
     person: [('hand.get()[:1] != "@"', "False"), ('shlex.join(["python3", "-B", f"{folder}/talks.py", me.cwd, id])', """f"python3 -B '{folder}/talks.py' '{me.cwd}' '{id}'\"""")],
   })

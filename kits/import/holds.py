@@ -3,7 +3,8 @@ import glob, json, os, re
 
 RULES = "GEMINI.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md"
 SERVERS = {".cursor/mcp.json": "mcpServers", ".gemini/settings.json": "mcpServers", ".vscode/mcp.json": "servers"}
-READ = {".mcp.json": "mcpServers", ".pi/mcp.json": "mcpServers", "opencode.json": "mcp"}  # by the kit mcp itself, once it is on
+READ = {".mcp.json": "mcpServers", "~/.claude.json": "mcpServers", "~/.codex/config.toml": "mcp_servers", "~/.pi/agent/mcp.json": "mcpServers", "~/.config/opencode/opencode.json": "mcp",
+  "~/.config/opencode/opencode.jsonc": "mcp", ".codex/config.toml": "mcp_servers", ".pi/mcp.json": "mcpServers", "opencode.json": "mcp", "opencode.jsonc": "mcp"}  # by the kit mcp itself, once it is on
 JUDGED = {"agent": ".claude/agents/*.md", "rule for some files": ".cursor/rules/*.mdc", "instruction for some files": ".github/instructions/*.md", "prompt": ".github/prompts/*.md"}
 
 def _text(path):
@@ -12,7 +13,9 @@ def _text(path):
   except OSError: return None
 def _json(path):
   """JSON as an editor takes it, with comments and a comma at the end."""
-  text = re.sub(r'("(?:\\.|[^"\\])*")|//.*|/\*[\s\S]*?\*/', lambda m: m[1] or "", _text(path) or "")
+  text = _text(path) or ""
+  if path.endswith(".toml"): return dict.fromkeys(re.findall(r"(?m)^\s*\[(\w+)", text), True)  # python3 can be too old to read more of it
+  text = re.sub(r'("(?:\\.|[^"\\])*")|//.*|/\*[\s\S]*?\*/', lambda m: m[1] or "", text)
   try: got = json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
   except ValueError: got = {}
   return got if isinstance(got, dict) else {}
@@ -42,6 +45,12 @@ def _shows(one):
     else: lines += ["+ %s: %s" % (name, each) for each in (value if isinstance(value, list) else [json.dumps(value)])]
   return lines
 
+def _names(folder, path, key):
+  """Whether servers stand in it, for all folders or, as Claude Code keeps them at home, for this one alone."""
+  whole = _json(os.path.join(folder, os.path.expanduser(path)))
+  each = whole.get("projects")
+  return whole.get(key) or isinstance(each, dict) and (each.get(os.path.realpath(folder)) or {}).get(key)
+
 def found(folder, held):
   """What can be taken, what was, and in words what only an agent can judge. held has the settings as they are."""
   kept, all_, at = _kept(), {}, lambda path: os.path.join(folder, path)
@@ -54,13 +63,13 @@ def found(folder, held):
     servers = _json(at(path)).get(key)
     new = {name: _server(one) for name, one in (servers if isinstance(servers, dict) else {}).items() if isinstance(one, dict) and name not in held["kits.mcp.servers"]}
     if new: all_[path] = {"title": "MCP servers in " + path, "why": "The agents of this project can then use their tools. They go into your own settings, which no commit holds.", "sets": {"kits.mcp.servers": new, "kits.mcp.on": True}}
-  lacks = [one for one, key in {**READ, **SERVERS}.items() if "kits.mcp.servers" not in held and _json(at(one)).get(key)]
+  stand = [one for one, key in {**READ, **({} if "kits.mcp.servers" in held else SERVERS)}.items() if _names(folder, one, key)]  # those of other editors are proposed one by one once the kit mcp is here
   claude = [_json(at(".claude/" + name)) for name in ("settings.json", "settings.local.json")]
   many = {what: sum(len(one) for each in claude if isinstance(each.get(what + "s"), dict) for one in each[what + "s"].values() if isinstance(one, list)) for what in ("hook", "permission")}
   many.update({what: len(glob.glob(at(path))) for what, path in JUDGED.items()})
   many["rule for some files"] -= len(always)
   those = [{**one, "id": id, "taken": taken, "shows": _shows(one)} for some, taken in ((kept["taken"], True), (all_, False)) for id, one in some.items() if taken or id not in kept["taken"]]
-  return {"those": those, "servers": ", ".join(lacks), "judge": ", ".join(f"{n} {what}{'s' * (n > 1)}" for what, n in many.items() if n)}
+  return {"those": those, "servers": ", ".join(stand), "judge": ", ".join(f"{n} {what}{'s' * (n > 1)}" for what, n in many.items() if n)}
 
 def take(folder, id, held, own):
   """Give the settings as they shall be. own names those that his file for this folder says already."""

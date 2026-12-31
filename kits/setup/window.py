@@ -69,7 +69,7 @@ def doctor():
   show_view("Doctor")
 
 WALK = {"accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
-  "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Remote", "Your phone and your other machines."), "import": ("Import", "What other tools left in this project.")}
+  "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Remote", "Your phone and your other machines."), "import": ("Import", "What other tools left here and at home.")}
 WORTH = {"guard": "Asks before risky commands. Without it furb never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps what you ask for on a list. A task stays there until it's done."}
 steps = state("onboard", step="", none=False, more=False, since=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, and when he began
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
