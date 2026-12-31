@@ -12,7 +12,7 @@ bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same co
 # ///
 import ast, collections, functools, hashlib, math, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
 
-TOKENS, LINES = 1_049_493, 27_555  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,400 for the apps alone
+TOKENS, LINES = 1_049_493, 27_503  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,400 for the apps alone
 UNREAD = r"(.*/)?[^/]+\.lock$|(LICENSE|(kits/)?README\.md|CONTRIBUTING\.md)$|docs/(?!(.*/)?AGENTS\.md$|(?!site/).*\.py$)"  # lists that a program writes, and what people read, with the program that makes their site: the owner of furb wants no page of it short for a bound
 ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
 APPS = 46_500, 2_400  # tokens and lines of the apps, which the owner of furb gave them alone: no other area takes what they leave
@@ -28,7 +28,7 @@ AREAS = {  # whose files these are, to show what each holds: the first pattern t
 }
 OWN = 10_000  # tokens of a kit in a repository of its own. Only a person gives one more, in its kit.toml: size = { tokens = 12000, why = ".." }
 ALONE = r"check/(bounds\.py$|hooks/|given\.toml$)"
-CODE, TEST, WIDE = r".*\.(rs|py|js|ts|tsx|swift|kt|c|h|sh|html|css|sql)$", r"(.*/)?(check|tests|benches|skills)/(?!agent\.py|window\.py)|(.*/)?check\.py$", 140
+CODE, TEST, WIDE = r".*\.(rs|py|js|ts|tsx|swift|kt|c|h|sh|html|css|sql)$", r"(.*/)?(check|tests|benches|skills)/(?!agent\.py|window\.py)|(.*/)?check\.py$|release/(try|shared)\.sh$", 140
 
 code = tiktoken.get_encoding("o200k_base")
 def git(*words, input=None): return subprocess.run(["git", *words], input=input, capture_output=True, check=True).stdout
