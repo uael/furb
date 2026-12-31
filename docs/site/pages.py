@@ -25,7 +25,7 @@ def kit(row):
 
 def lay(name, title, about, inner, image="share.png"):
   """One page in the frame of the first one, with what a shared link of it shows."""
-  if raw := re.search("[^\n]*`[^\n]*", re.sub(r"<(pre|code|button)\b.*?</\1>", "", inner, flags=re.S)): sys.exit(f"{name}.md: this stands on the page with its signs, and not as code: {raw[0][:200]}")
+  if raw := re.search("[^\n]*`[^\n]*", re.sub(r"<!--.*?-->|<(pre|code|button)\b.*?</\1>|<[^>]+>", "", inner, flags=re.S)): sys.exit(f"{name}.md: this stands on the page with its signs, and not as code: {raw[0][:200]}")
   here, says = f"https://uael.github.io/furb/{name}.html", html.escape(about)
   head = first[:first.index("<header>")]
   for old, new in [(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>"), (r'(rel="canonical" href=|og:url" content=)".*?"', rf'\1"{here}"'), (r'(name="description" content=|og:description" content=)".*?"', rf'\1"{says}"'),

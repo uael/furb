@@ -1,4 +1,4 @@
-// A recorded session of the window plays once when a reader comes to it, and again by its button. Its end stands in the page itself, so it is there with no script and with reduced motion
+// A recorded session of the window plays by its button, and that of the game once when a reader comes to it. Its end stands in the page itself, so it is there with no script and with reduced motion
 for (const part of document.querySelectorAll(".run, .game")) {
   const game = part.classList.contains("game"), clock = part.querySelector(".clock"), again = part.querySelector(".again")
   const prog = part.querySelector(".prog")
@@ -37,5 +37,12 @@ for (const part of document.querySelectorAll(".run, .game")) {
   }
   again.hidden = false
   again.onclick = () => play()
+  if (!game) {  // the card at the top opens into the whole session, at its end or from its start
+    const frame = part.closest(".frame"), brief = frame.querySelector(".brief"), [show, start] = brief.querySelectorAll("button")
+    show.onclick = () => { brief.hidden = true; part.hidden = false; frame.classList.add("open"); frame.scrollIntoView() }
+    start.onclick = () => { show.onclick(); play() }
+    show.hidden = start.hidden = false
+    continue
+  }
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) seen("100% 0px").then(() => play(seen("-35% 0px")))
 }
