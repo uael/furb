@@ -2,7 +2,7 @@
 import shlex
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 async def FIRST(): yield "# The machine\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
-vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": [], "far": {}} | vars(me))
+vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": [], "there": {}} | vars(me))
 
 def _furb(do, who="", **words):
   a = call("furb", {"do": do, "in": who, **words})
@@ -39,7 +39,7 @@ async def start_agent(name, model="", first="", copy=False):
 async def bash_at(machine, command, timeout=600):
   """bash() there. What it writes stays."""
   top, _, rest = str(await bash("git rev-parse --show-toplevel --show-prefix")).partition("\n")
-  free = me.far.setdefault(f"{machine} {top}", [])
+  free = me.there.setdefault(f"{machine} {top}", [])
   name = free.pop() if free else await start_agent(f"{me.name}-runs@{machine}")  # each runs one at a time, and what it built stays for the next
   try: got = await _furb("run", name, code=f"a = await bash({f'git reset -q --hard {await _furb("send", name)} && cd "$(git rev-parse --show-toplevel)"/{shlex.quote(rest.strip())} || exit\n{command}'!r}, timeout={timeout}, ok=None)\nprint(a.code)\nprint(a)", did=f"for {me.name}")
   finally: free.append(name)
@@ -75,7 +75,9 @@ def _told(rows): return "\n".join(f"{one['name']} {one['does']}{f" ({one['why'][
 async def agents(find=""):
   """Who works in this project. With words of a work, who has it in any project."""
   rows = await _furb("sessions", **({"ended": True} if find else {"folder": me.cwd}))
-  return _told(one for one in rows if all(word in json.dumps(one).lower() for word in find.lower().split())) or "None"
+  found = [one for one in rows if all(word in json.dumps(one).lower() for word in find.lower().split())]
+  found.sort(key=lambda one: (one["does"] == "ended", -one["last"]))
+  return _told(found[:30]) + f"\n{len(found) - 30} more: say more words of it" * (len(found) > 30) or "None"
 
 def unnamed(): return re.fullmatch(r"main\d+", me.name) and not me.by
 

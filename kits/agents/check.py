@@ -44,7 +44,7 @@ def far(w):
   w.furb.says = "4\nno\n"
   assert "make, exit 4 at box" in w.go("await bash_at('box', 'make')")
   assert len(w.furb.did("begin")) == 2
-  assert [*map(len, w.heap.furb.me.far.values())] == [2]
+  assert [*map(len, w.heap.furb.me.there.values())] == [2]
 
 def bounds(w):
   """Of those that an agent began twelve stand at once and no more, and one that ended makes room. One that may begin none reads who can"""
@@ -72,6 +72,9 @@ def seeks(w):
   """Words of a work find who has it, and on what he waits"""
   got = w.go("/agents('wall')")
   assert "blue waits (cargo test) for" in got and "red" not in got
+  w.furb.stand = [{"id": f"o{n}", "top": "/near", "name": f"old{n}", "does": "ended", "since": 0, "last": 9999 + n, "by": "main", "model": "opus", "cost": 0, "why": "", "question": "", "first": "wall", "said": None} for n in range(40)]
+  got = w.go("print(await agents('wall'))")
+  assert got.index("blue") < got.index("old39") and "old9 " not in got and "11 more" in got, got
 
 def aside(w):
   """A question aside goes to a copy, and its answer to the people alone"""
@@ -160,7 +163,7 @@ prove("kits/agents", {
   bounds: [("me.by and me.deep", "0 and me.deep"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),
-  seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],
+  seeks: [("find.lower().split()", "()"), ('one["does"] == "ended", ', ""), ("found[:30]", "found"), ("bool(one['why'])", "0")],
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
   late: [("me.long += new", "pass"), ("me.long", "hooks['long']"), (" and a.at <= loop.time() - 900", "")],
