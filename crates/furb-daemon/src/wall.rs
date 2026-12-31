@@ -47,7 +47,7 @@ impl Site {
   pub(crate) fn behind(&self, info: &Info, kit: &str, said: &str, mut lets: Lets, mark: &str, tells: bool) -> (Vec<String>, Vec<(String, String)>) {
     let counts = self.counts(info);
     let made = counts.kit(kit).is_err() || counts.homemade(kit) || counts.kits.iter().any(|(name, (folder, _))| counts.homemade(name) && said.contains(&*folder.to_string_lossy()));
-    lets.places.extend((made && self.counts(&Info::default()).kit(kit).is_ok_and(|(_, one)| one.pointer("/provider/program").is_some())).then(|| real(&self.home.0.join(kit)).display().to_string())); // where his kit that asks models has its files, a copy finds his sign-ins
+    lets.places.extend((made && self.counts(&Info { id: "-".to_owned(), ..info.clone() }).kit(kit).is_ok_and(|(_, one)| one.pointer("/provider/program").is_some())).then(|| real(&self.home.0.join(kit)).display().to_string())); // so a copy of his provider finds his sign-ins
     let (mut wall, mut env) = (if made || tells { self.wall(info, &lets, mark) } else { Vec::new() }, self.env(info, made));
     if !made {
       env.extend(mem::take(&mut wall).pop().map(|text| ("FURB_WALL".to_owned(), text)));
