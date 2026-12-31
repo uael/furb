@@ -1,4 +1,4 @@
-"""commit.py 'TITLE' PATH[:FROM-TO | :LINE | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it. With --tree in place of the title it commits nothing and prints the last commit and what this one would make of it, as a tree: so its reader sees that and no more."""
+"""commit.py 'TITLE' PATH[:FROM-TO | :LINE | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it. With --tree in place of the title it commits nothing and prints the last commit and what this one would make of it, as a tree: so a reader sees that and no more."""
 import difflib, os, pathlib, re, subprocess, sys, tempfile, time
 
 def git(*words, fails=False, **more):
@@ -68,6 +68,8 @@ def main():
       new = git("commit-tree", tree, "-p", head, "-F", message)
     if not git("update-ref", "-m", f"commit: {title}", "HEAD", new, head, fails=True).returncode:
       print(git("show", "--stat", "--format=%h %s", new), flush=True)
+      (landed := pathlib.Path.home() / ".cache/furb/landed").parent.mkdir(parents=True, exist_ok=True)
+      with landed.open("a") as file: file.write(f"{new} {os.environ.get('FURB_NAME', '')}\n")  # who hears what is found behind the push
       for _ in range(600):
         if b"index.lock" not in git("reset", "-q", "--", *{path for path, *_ in those}, fails=True).stderr: return  # it ends with 1 when something else is open
         time.sleep(1)  # another commit holds that index while its hooks judge. Left as it is, it would take these lines back with the next commit that names no path

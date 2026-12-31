@@ -9,9 +9,9 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 ## What a commit waits for
 
 - For what would stop all others, as `check/hooks/pre-commit` lists it, 92. For each short check (30): a dozen commits waited so. For all checks of each change on this machine (45).
-- A change on which stories of every owner stand plays all of them at GitHub first, 88, as `check/github.py --commit` asks. The plays of the days alone (60) showed two of four changes of the window that turned `main` red in a day.
+- No play and no reader holds a commit, a ruling of the owner: both begin behind the push, and its maker hears what they find. With both before it (0) a change of the window waited 3 to 12 minutes for each try, and an agent made a fifth of the commits of a day before.
 - A commit that adds above a bound is refused, 88. A warning alone (30) stopped nobody: `main` grew by 5,000 lines in 17 hours. A word that lets one through (40) would stand in each title.
-- A fresh reader looks at each change of code, 92, where `git config furb.reader` names him: a true case beside it costs a third of a dollar, and a repair five. Behind the commit (60) the fault is in by then. He saw 9 of 31 faults that people met, so he replaces no play.
+- The reader sees each change of code within minutes of its landing: a true case beside it costs a third of a dollar, and a repair five. He saw 9 of 31 faults that people met, so he replaces no play.
 - Before you take a wait away, say what it proves. One that proves nothing goes.
 - The checks and what runs them are Python, 84. Rust (55): they play the texts of the agent, which are Python, and the bound on lines of Rust is for what a person runs.
 - Cargo builds with no store beside it, which took twice as long.

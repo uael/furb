@@ -11,8 +11,8 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 | 3 | `docs/check.py`, `check/bounds.py` |
 | 10 | the `check.py` of a kit for what is open in it, `check/engine.py 300` |
 | 30 | `check/quick.py`, and `check/lives.py`, which draws a widget on the 40 newest sessions of this home |
-| 60 | `check/github.py` for single stories. The hook asks it for those that wait for words which you take away |
-| 300 | `check/github.py --all -- PATH ..`. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it once `check/bounds.py` holds |
+| 60 | `check/github.py` for single stories |
+| 300 | `check/github.py --all -- PATH ..`, when you want to know before the push what it breaks. No commit waits for it: the push plays the same, and its maker hears what is red |
 
 - A file on which a play stands without naming it gets its place in `check/needs.py`, or what it breaks is seen only in the night.
 - **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended.
