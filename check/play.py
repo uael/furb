@@ -197,8 +197,10 @@ class Window:
 def theirs(*those):
   """Each process that names one of these folders in its command or its environment, which alone names the home of a daemon, with these words, and what they began, since a Mac shows no environment of a script of /bin/sh."""
   rows = [row.split(None, 2) for row in subprocess.run(["ps", *(["-axEww"] if sys.platform == "darwin" else ["axeww"]), "-o", "pid=,ppid=,command="], capture_output=True, text=True, errors="replace").stdout.splitlines()]
-  ours = {pid for pid, _, *said in rows if said and any(str(at) in said[0] for at in those)} - {str(os.getpid())}
-  while more := {pid for pid, by, *_ in rows if by in ours} - ours: ours |= more
+  me = str(os.getpid())
+  names = re.compile("|".join(rf"{re.escape(str(at))}(?!\w)" for at in those))  # one play in 361 has the folder `fw`, with which that of all others begins, and it ended them
+  ours = {pid for pid, _, *said in rows if said and names.search(said[0])} - {me}
+  while more := {pid for pid, by, *_ in rows if by in ours} - ours - {me}: ours |= more  # who sweeps would stop itself for good before it ends them
   return {int(pid): " ".join(said) for pid, _, *said in rows if pid in ours}
 
 def signs(sign, those):

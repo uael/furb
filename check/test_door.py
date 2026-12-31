@@ -32,6 +32,11 @@ if sys.platform == "darwin":
 sys.stdout.flush()
 subprocess.run([outer + "/rex", "asked"])
 one = subprocess.Popen(["/bin/sh", "-c", "sleep 977; :"], start_new_session=True, env={} if sys.platform == "darwin" else None, stdin=-3, stdout=-3, stderr=-3)
+if "play" in sys.modules:
+  beside, own = [subprocess.Popen([sys.executable, "-c", "import time; time.sleep(978)", home + folder]) for folder in ("/fwx/furb", "/fw/p")]
+  play.sweeps(home + "/fw")
+  print("sweeps", own.wait(), beside.poll())
+  beside.kill()
 print("left", one.pid, flush=True)
 if "wait" in sys.argv[0]: signal.pause()
 """
@@ -70,6 +75,7 @@ def faults(door, way):
     if "planted" in str(said): bad.append(f"{way}: names of the caller came in: {said}")
     if MAC and (went := [name for name in ("delete", "move", "write", "link", "socket", "signal", "login", "pbpaste", "security", "screencapture", "keychain", *["build"] * (len(words) > 7)) if told.get(name) != "refused"]): bad.append(f"{way}: not refused: {went}")
     if MAC and not ((at / "keep").is_dir() and (at / "file").read_text() == "as it was"): bad.append(f"{way}: what was planted outside is not as it was")
+    if way == "play" and told.get("sweeps") != "-9 None": bad.append(f"play: the end of one play ends what runs in a folder whose name only begins like its own: {told.get('sweeps')}")
     if not gone(lambda: not lives(int(told["left"]))): bad.append(f"{way}: a command outlives the door"); os.killpg(int(told["left"]), 9)
     if not gone(lambda: not os.path.exists(told["home"])): bad.append(f"{way}: its folder stays")
     server.kill()

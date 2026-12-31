@@ -142,7 +142,9 @@ def main():
   with concurrent.futures.ProcessPoolExecutor(PLACES) as pool:
     runs = [pool.submit(told, kit) for kit in kits]
     while on.update({pool.submit(timed, one, kills): one.name for one in itertools.islice(left, PLACES + 2 - len(on))}) or on:
-      for run in concurrent.futures.wait(on, return_when="FIRST_COMPLETED").done: name = on.pop(run); why[name], took[name] = run.result()
+      if not (done := concurrent.futures.wait(on, 600, "FIRST_COMPLETED").done):  # each push waits behind this one
+        print(*(f"{all_[name].hour} {all_[name].who} {name}: it stood still, and nothing beside it ended for 10 minutes" for name in on.values()), sep="\n", flush=True); os._exit(1)
+      for run in done: name = on.pop(run); why[name], took[name] = run.result()
     its = {kit: run.result() for kit, run in zip(kits, runs)}
   if part: those = plays = [one for one in plays if one.name in why]
   new = lambda one, got: got and got[0] != last.get(one.name, [""])[0] and took.get(one.name, 0) < 200  # what stood still for so long holds up each push behind it
