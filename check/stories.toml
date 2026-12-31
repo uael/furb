@@ -1317,6 +1317,7 @@ size 50x15
 see 2 more rows
 wait
 wheel down 60 main asks
+wait 1
 wheel down 60 as decimals
 see 4 as a fraction
 size 200x70

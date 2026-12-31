@@ -1510,7 +1510,7 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3).rest(2).sees("Running 5s"); assert h.page.count("make()") == 1
 
-@law((Side, "if x not in mends"), (Side, ", stays=under_(mends)"), (Side, "if left_() < 9 and made.get(name): squeezed.append(name); ", "if 0: "), (Side, "[n for n in open_parts() if n != name] + [name] * (not is_open(name))", "[] if is_open(name) else [*open_parts(), name]"), (Side, "wide >= 28 + len(name_[0][0])", "1"), (Side, "if lone:", "if 0:"), (Side, "if lone:", "if not those[1:]:"), (Side, ' if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]'), (Side, 'sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)', "len(those)"), (Side, " or min(filter(till, me.accounts), key=till, default=None)"), (Side, "a and till(a)", "a and not own and till(a)"), (Side, "a and till(a)", "0"), (Side, ' or a is not own and a.get("until")'), (Side, "a is not own and "), (Side, "each[1] >= 1 and each[2] or 0", "0"), (Side, "each[1] >= 1 and each[2] or 0", "each[2] or 0"), (Side, 'not mends_(show("account", a, wide)) and '), (Side, "not those[1:] and those[0][1]", "0 and those[0][1]"), (Side, "if mends and not those[1:]: return column(\"\", mends[0])", "0"), (Side, '[z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]', "x[2]"), (Side, " and (name != \"accounts\" or \"'orders \" not in str(made[name]))"), (Window, '["context"] * bool(kept.get("reads", {}).get("open"))', "[]"), kits=("providers",))
+@law((Side, "if x not in mends"), (Side, " and (hour or not most[2])", ""), (Side, 'presses(name.partition("\\t")[2])', "0"), (Side, ", stays=under_(mends)"), (Side, "if left_() < 9 and made.get(name): squeezed.append(name); ", "if 0: "), (Side, "[n for n in open_parts() if n != name] + [name] * (not is_open(name))", "[] if is_open(name) else [*open_parts(), name]"), (Side, "wide >= 28 + len(name_[0][0])", "1"), (Side, "if lone:", "if 0:"), (Side, "if lone:", "if not those[1:]:"), (Side, ' if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]'), (Side, 'sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)', "len(those)"), (Side, " or min(filter(till, me.accounts), key=till, default=None)"), (Side, "a and till(a)", "a and not own and till(a)"), (Side, "a and till(a)", "0"), (Side, ' or a is not own and a.get("until")'), (Side, "a is not own and "), (Side, "each[1] >= 1 and each[2] or 0", "0"), (Side, "each[1] >= 1 and each[2] or 0", "each[2] or 0"), (Side, 'not mends_(show("account", a, wide)) and '), (Side, "not those[1:] and those[0][1]", "0 and those[0][1]"), (Side, "if mends and not those[1:]: return column(\"\", mends[0])", "0"), (Side, '[z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]', "x[2]"), (Side, " and (name != \"accounts\" or \"'orders \" not in str(made[name]))"), (Window, '["context"] * bool(kept.get("reads", {}).get("open"))', "[]"), kits=("providers",))
 def accounts_in_a_row(hand):
   """The account in use is one row, below each that he has to mend. A press opens all above that row, so one more folds them. Where two open parts have no room the older one folds."""
   for wide, high, says in (150, 40, r"Accounts ▸  ada  \S+ \d\d:\d\d   50%"), (112, 18, "Accounts ▸  ada   50%"):
@@ -1520,7 +1520,7 @@ def accounts_in_a_row(hand):
     ada = h.me.accounts[0]["limits"][0]; ada[1] = 1.0; h.key("right").rest(); assert re.search(r"Accounts ▸  ada +(until )?\S+ \d\d:\d\d *\n", h.page) and ("until" in h.page) == (high == 40), h.page
     ada[1] = 0.5; h.me.accounts[0]["until"] = h.now + 60; h.key("right").rest(); assert re.search(says, h.page), h.page
     del h.me.accounts[0]["until"]; h.me.accounts[0]["limits"][:] = ["5h", 0, None], ["free reset", 0, h.now + 9e6]; h.key("right").rest(); assert re.search(r"ada +0%", h.page), h.page
-    h.me.accounts[0]["limits"][:] = [ada]; h.press("Accounts").sees("eve", "Accounts ▾"); assert below("no price") == was and below("bob") == 1 and h.page.count("bob") == 1
+    h.me.accounts[0]["limits"][:] = [ada]; h.key("right").rest(); h.clicks("pace ada\tdrawer accounts"); h.sees("eve", "Accounts ▾"); assert re.search(r"ada\b.*\d\d:\d\d", h.page), h.page; assert below("no price") == was and below("bob") == 1 and h.page.count("bob") == 1
     h.press("Context").sees("Context ▾"); assert ("eve" in h.page) == (high == 40)
     h.press("Accounts"); assert ("Context ▾" in h.page) == (high == 40) == ("eve" not in h.page)
     h.press("Accounts"); h.step(["size", 112, 16]).sees("Context ▾", "not signed in") if high == 18 else h.press("Accounts")
@@ -1540,7 +1540,7 @@ def how_far(hand):
   """The bar of a limit bears a mark at the pace of its time and says there how much of that is over. One whose length nobody knows has none."""
   for name, left, says in ("week", 156, "day 1 of 7, 7% of the week is over"), ("5 h", 3, "hour 3 of 5, 40% of the time is over"), ("Opus", 1, ""), ("week", 0, ""), ("5h", 9, ""):
     h = hand(wide=150).says("Go"); h.me.accounts = [{"name": "ada", "of": "claude", "who": "ada", "limits": [[name, 0.5, left and h.now + left * 3600]]}]; h.key("right").rest()
-    assert any("pace ada" in piece for row in drawn(h.tree) for piece in row) == bool(says) and says in h.step(["rest", "pace ada", 1, 1]).foot, (name, left, h.foot)
+    mark = "pace ada\taccount ada"; assert any(mark in piece for row in drawn(h.tree) for piece in row) == bool(says) and says in h.step(["rest", mark, 1, 1]).foot, (name, left, h.foot)
 
 @law((Side, " and not aside.none)", ")"), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, ", *unsent()]))  # to", "]))  # to"), (Side, " fresh()", " is_first()"), (Side, "if is_hidden() or show(", "if 1 or show("), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
@@ -1588,7 +1588,7 @@ def first_still(h):
   h.key("backspace"); was = at(); h.types("b"); assert at() == was
   for high in 18, 20: h.step(["size", 100, high]); h.key("ctrl+u").rest(); was = at(); h.types("c"); assert at() == was
 
-@law((Work, "a.printed.strip() or any", "any"), (Work, "last.values()][::-1]", "last.values()]"), (Work, " and takes.get(first, 0) > 1", ""), (Work, "takes.get(first, 0) > 1", "0"), (Work, "a.lasted < 0.3)", "0)"), (Window, ' if show("quiet", each) else None', " if 0 else None"), (Parts, "0 <= me.now - s.at < 0.3", "0"), (Parts, "0 <= me.now - s.at", "me.now - s.at"))
+@law((Work, "a.printed.strip() or any", "any"), (Work, "last.values()][::-1]", "last.values()]"), (Work, " and takes.get(first, 2) > 1", ""), (Work, "takes.get(first, 2) > 1", "0"), (Work, "takes.get(first, 2)", "takes.get(first, 0)"), (Work, "a.lasted < 0.3)", "0)"), (Window, ' if show("quiet", each) else None', " if 0 else None"), (Parts, "0 <= me.now - s.at < 0.3", "0"), (Parts, "0 <= me.now - s.at", "me.now - s.at"))
 def sets_in_one_line(h):
   """What he only sets is one quiet line with the last value of each, from its first moment on, and opens to all. An answer or a fault keeps its card."""
   def did(line, says="", **more):
@@ -1596,9 +1596,9 @@ def sets_in_one_line(h):
     if says or more: h.makes("told", name=one, text=says, **more)
     h.tells().ends(one); h.rest()
   h.says("Hi", "@ada"); did("/effort high"); did("/model opus"); did("/effort low"); h.sees("▸ /effort low   /model opus", no=["/effort high"])
-  h.press("/model opus").rest().sees("/effort high", "/effort low", "▾").press("/effort high"); h.state(commands=ALLOW("bob", "eve"))
-  for line in ("/name blue moon", "/name red sun", "/allow bob read", "/allow eve read"): did(line)
-  h.sees("▸ /allow eve read   /allow bob read   /name red sun", no=["blue"]); did("/recap", "All is well"); h.sees("All is well"); assert "bold" in h.finds("/recap", look=True)
+  h.press("/model opus").rest().sees("/effort high", "/effort low", "▾").press("/effort high"); h.state(commands=[*ALLOW("bob", "eve"), {"name": "name", "about": "", "words": [{"name": "to", "type": "str"}]}])
+  for line in ("/name blue moon", "/name red sun", "/allow bob read", "/allow eve read", "/gone a 1", "/gone b 2"): did(line)
+  h.sees("▸ /gone b 2   /gone a 1   /allow eve read   /allow bob read   /name red sun", no=["blue"]); did("/recap", "All is well"); h.sees("All is well"); assert "bold" in h.finds("/recap", look=True)
   did("/tone x", fault={"line": 1, "why": "No such tone"}); h.sees("No such tone"); did("/effort max"); h.begin("run", "me.x = 1", "@ada", "/sync"); assert "bold" not in h.finds("/sync", look=True)
   h.rest(2).sees("/effort max", "Running"); assert "bold" in h.finds("/sync", look=True)
   h.deaf = True; h.sends("/effort high").key("b").sees(no=["/effort high"]).rest(1).sees("/effort high", "sending").rest(9).sees("isn't responding", "/effort high")

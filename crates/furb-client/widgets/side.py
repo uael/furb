@@ -307,11 +307,11 @@ def pace_of(limit):
   long_ = int(m[1] or 1) * HOURS[m[2]]
   gone, unit, count = 1 - ((until or 0) - me.now) / 3600 / long_, *(("day", long_ // 24) if long_ > 24 else ("hour", long_))
   return gone, f"{unit} {int(gone * count) + 1} of {count}, {gone:.0%} of the {'week' if name == 'week' else 'time'} is over"
-def limit_bar(a, wide):
+def limit_bar(a, wide, on):  # on: what a press on its row does, which its mark does too
   share = fullest(a)[1]
-  return gauge(bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], wide), wide, pace_of(fullest(a))[0], f"pace {a['name']}")
-@press("pace", tip=lambda name: next((pace_of(fullest(a))[1] for a in me.accounts if a["name"] == name and fullest(a)), ""))
-def _(name): turns_drawer("accounts")
+  return gauge(bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], wide), wide, pace_of(fullest(a))[0], f"pace {a['name']}\t{on}")
+@press("pace", tip=lambda name: next((pace_of(fullest(a))[1] for a in me.accounts if a["name"] == name.partition("\t")[0] and fullest(a)), ""))
+def _(name): presses(name.partition("\t")[2])
 @draws("accounts")
 def _(below, wide):
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
@@ -332,7 +332,7 @@ def _(below, wide):
     if not a: return [says]
     share, hour = (most := fullest(a))[1], opens_(most)
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
-    return text(*limit_bar(a, line), w=line), text(*ends_(share, hour and most[2]), end="right", grow=True)
+    return text(*limit_bar(a, line, f"account {a['name']}"), w=line), text(*ends_(share, hour and most[2]), end="right", grow=True)
   return column(text(("Accounts", "bold"), right=("resets  used" if any(a and opens_(fullest(a)) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
 def accounts_part(wide):
   """The account in use as one row over its bar, else the one at its limit that begins anew first, and above it each that he has to mend. A press opens the others."""
@@ -350,10 +350,11 @@ def accounts_part(wide):
   name_ = [(f"  {short(a['name'], wide // 3)}", "dim")] if a else []
   hour = a and wide >= 28 + len(name_[0][0])
   said_ = [(f"  {'until ' * hour}{clock(till(a))}", "bad")] if a and till(a) else ends_(most[1], hour and most[2]) if most and not says else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
-  foot = [text(*limit_bar(a, wide), cut=True, on=f"account {a['name']}" if lone else "drawer accounts")] if most and not says else []
+  on_ = f"account {a['name']}" if lone else "drawer accounts"
+  foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_)] if most and not says else []
   if lone: return column("", text(("Accounts", ""), *name_, right=said_, cut=True, on=f"account {lone['name']}"), *foot)
   under_ = lambda xs: [box(x, edge="none", left=2) for x in xs]
-  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends and not (foot and x[1].get("on") == f"account {a['name']}")), *name_, said_, stays=under_(mends), foot=foot)
+  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends and not (foot and (hour or not most[2]) and x[1].get("on") == f"account {a['name']}")), *name_, said_, stays=under_(mends), foot=foot)
 @press("drawer", tip=lambda name: f"click to {'fold' if is_open(name) else 'open'} it")
 def turns_drawer(name):
   drawers.open = [n for n in open_parts() if n != name] + [name] * (not is_open(name))
