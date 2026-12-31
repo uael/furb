@@ -8,6 +8,14 @@ def close(w):
   """A close choice waits for a person, the heaviest first, and is asked once"""
   assert "so red" not in w.go(CLOSE) + w.go(CLOSE) and [one[3]["options"][0]["value"] for one in w.asked] == ["red"]
 
+def alone(w):
+  """The only answer of 70 or more is taken at once, with a weak one beside it or with none, but is asked where he set it to never"""
+  one = CLOSE.replace('"blue": [80, "calm"], ', "")
+  assert "so red" in w.go(CLOSE.replace("80", "69").replace("90", "71")) and "so red" in w.go(one) and not w.asked
+  w.go("kits['questions']['settings']['lead'] = 101")
+  w.go(one)
+  assert w.asked
+
 def his(w):
   """What nobody can undo is asked, however clear it is, and waits for him while he is away"""
   w.go(CLEAR.replace("})", "}, his='It is gone for good')"))
@@ -55,4 +63,4 @@ def at_once(w):
   w.go("+5")
   assert w.replies() == asked
 
-prove("kits/questions", {at_once: [("since = -20", "since += 0"), (" and not a.heard", "")], close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
+prove("kits/questions", {alone: [("next_ < 70 or ", ""), (' and settings["lead"] < 101', "")], at_once: [("since = -20", "since += 0"), (" and not a.heard", "")], close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})

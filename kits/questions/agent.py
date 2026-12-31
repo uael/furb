@@ -6,12 +6,12 @@ async def MINE():
 vars(me).update({"away": "", "took": []} | vars(me))
 
 def choose(question, options: dict, many=False, his="", within=0, to="@people"):
-  """Let a person decide, never in prose. Await one of your options, or a list with many=True. His own words end your program, so that you read them. Weigh first: {"red": [90, "its pros and cons", "a preview"]}, each in Markdown, where a fence `diff` and ![](shot.png) show. A best one of 70 that leads by 20 is taken at once, and he can take it back. Not with his="The branch is gone for good", which is why nobody can undo it. With within=3600 your best holds when nobody answered for so many seconds."""
+  """Let a person decide, never in prose. Await one of your options, or a list with many=True. His own words end your program, so that you read them. Weigh first: {"red": [90, "its pros and cons", "a preview"]}, each in Markdown, where a fence `diff` and ![](shot.png) show. One of 70 or more is taken at once when it is the only such one or leads by 20, and he can take it back. Not with his="The branch is gone for good", which is why nobody can undo it. With within=3600 your best holds when nobody answered for so many seconds."""
   rows = [{"value": name, "label": name, "weight": weight, "said": why, "shows": "\n\n".join(more)} for name, (weight, why, *more) in sorted(options.items(), key=lambda one: -one[1][0])]
-  top, *rest = [row["weight"] for row in rows]
+  top, next_, *_ = [*(row["weight"] for row in rows), 0]
   if me.away and his: raise Refused(f"{me.away} is asked nothing now. Go on without it, and say so at the end")
   if his and within: raise Refused("his is for what nobody can undo, so no silence decides it: leave out within")
-  led = bool(me.away or not (many or his) and rest and top >= 70 and top - rest[0] >= settings["lead"])
+  led = bool(me.away or not (many or his) and top >= 70 and (next_ < 70 or top - next_ >= settings["lead"]) and settings["lead"] < 101)
   words = "ask", to, "list[str]" if many else "str", str(question), {"kind": "many" if many else "one", "options": rows, "free": True, "final": his, "led": led, "until": within and loop.time() + within}
   best = [row["value"] for row in rows if row["weight"] >= min(top, 70)] if many else rows[0]["value"]
   if not led:
