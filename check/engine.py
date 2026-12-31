@@ -1,7 +1,7 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
 It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
 uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [300 walks, or 1000:2000 of them, with no law where they begin behind 0]"""
-import ast, builtins, functools, gc, json, linecache, os, pathlib, random, re, sys, time, types
+import ast, builtins, faulthandler, functools, gc, json, linecache, os, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
 HOME = pathlib.Path(__file__).parent.parent / "crates/furb-agent"
@@ -784,6 +784,7 @@ def shows(scene):
   except AssertionError as x: sys.stdout.write(getattr(x.__traceback__.tb_next.tb_frame.f_locals.get("w"), "past", str)()[-6000:]); raise
 
 if __name__ == "__main__":
+  faulthandler.dump_traceback_later(300, exit=True)  # a law that never ends says where, before who plays it ends it with no word
   once = sys.argv[1:] == ["--once"]  # for check/quick.py: no planted fault, no walk, and what is made of the engine is only written
   walks = range(*map(int, ("0" if once else (sys.argv[1:] or ["300"])[0]).split(":")))
   laws = LAWS * (not walks.start)
