@@ -11,7 +11,7 @@ class Kit(engine.World):
   most = 10  # the seconds after which a command counts as a long one. A law whose command begins something slow, as a browser, says w.most = 40
   def __init__(self, *folders, model="scripted/echo", furb=None, files={}, plant=()):
     self.held = tempfile.TemporaryDirectory()
-    self.folder, self.furb, self.asked, self.waits = pathlib.Path(self.held.name), furb() if isinstance(furb, type) else furb, [], set()
+    self.folder, self.furb, self.asked, self.waits = pathlib.Path(self.held.name).resolve(), furb() if isinstance(furb, type) else furb, [], set()
     self.kits = {pathlib.Path(one).name.removeprefix("furb-"): pathlib.Path(shutil.copytree(one, self.folder / "home/kits" / pathlib.Path(one).name.removeprefix("furb-"))).resolve() for one in folders}
     for path, text in files.items(): self.put(path, text)
     self.env = os.environ | {"FURB_HOME": str(self.folder / "home"), "FURB_PROJECT": str(self.folder / "home/project"), "FURB_SESSION": "1"}
