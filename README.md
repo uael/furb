@@ -143,7 +143,7 @@ With an API key, `/login anthropic` is all you need. A subscription works throug
 * I haven't tried it much with small or local models.
 * There's no telemetry. The model you chose gets what a program prints and what it keeps in short variables, so don't leave secrets where it can read them.
 
-I started furb in September 2026 and had to throw the first version away on 22 December, because it lost data in a crash. It still changes often.
+furb is new, and it still changes often.
 
 ## Benchmark
 
