@@ -362,7 +362,7 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1).show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or spot', 'or top'), (Side, ', f"begins {top}"'), (Side, 'needs(s) or '), (Side, ') if not shut', ') if 1'), (Side, '.removesuffix(f"@{s.get(\'at\')}")'), (Side, 'left_)', '14)'), (Side, 'left_ >= min(5, len(name_))', '1'), (Side, "max(0, measured(right_) - measured(new_))", "0"), (Side, """right_ = [(f"  {at}" * bool(at), "faint"), """, "right_ = ["))
+@law((Side, 'or spot', 'or top'), (Side, ', f"begins {top}"'), (Side, 'needs(s) or '), (Side, ') if not shut', ') if 1'), (Side, '.removesuffix(f"@{s.get(\'at\')}")'), (Side, 'left_)', '14)'), (Side, 'else "stuck"', 'else "is stuck"'), (Side, "max(0, measured(right_) - measured(new_))", "0"), (Side, """right_ = [(f"  {at}" * bool(at), "faint"), """, "right_ = ["))
 def each_place(h):
   """Each folder and each worktree is one heading over its sessions, none below another. The pointer anywhere on its line brings New session, and folded it says who asks."""
   h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
@@ -376,7 +376,7 @@ def each_place(h):
   h.stands("far", name="far@mini", at="mini", folder="/home/ada/" + "long" * 30, top="/home/ada/" + "long" * 30).knows(1); assert h.page.count("mini") == 1 and re.search(r"  mini\n +far  ", h.page), h.page
   h.stands("lone-of-the-other-room", does="asks", question="Which port?", folder="/home/ada/a-long-name", top="/home/ada/a-long-name").step(["size", 112, 40]).knows(1).clicks("project /home/ada/a-long-name").shows("▪ a-long-name  lone-of-t… asks"); assert len("".join(one[0] for one in h.over("project /home/ada/a-long-name")[1])) == 17
   h.stands("lone", at="mac-studio", does="asks", question="Which port?", folder="/home/ada/a-long-name", top="/home/ada/a-long-name").knows(1).clicks(all_ := "project mac-studio/home/ada/a-long-name").shows("▪ a-long-name  mac-…  lone asks"); assert "".join(one[0] for one in h.over(all_)[1]) == "  mac-…  New session"
-  h.stands("lone", at="mac-studio", does="halted", why="No model", folder="/home/ada/a-long-name", top="/home/ada/a-long-name").knows(1).shows("mac-…  is stuck")
+  h.stands("lonely", at="mac-studio", does="halted", why="No model", folder="/home/ada/a-long-name", top="/home/ada/a-long-name").stands("lone", at="mac-studio", folder="/home/ada/a-long-name", top="/home/ada/a-long-name").knows(1).shows("mac-…  lone… stuck")
 
 @law((Side, ' or not awake(up)'), (Side, 'filter(awake, stands.values()),', 'stands.values(),'), (Views, " and awake(by_)", ""))
 def takes_its_place(hand):
@@ -1446,13 +1446,14 @@ def says_its_ways(hand):
   h.key("down").shows("enter change", "← → choose").clicks("key left right"); assert h.settings[3]["value"] == "ask"
   settled(hand, setting("hosts", "Hosts", "list of yes or no", [])).shows("Hosts", no=["list of yes"])
 
-@law((Window, 'JOINED.sub("", p[0])', "p[0]"), (Window, '(wide or within() - 6) - 4,', 'wide,'), (Window, "(wide or within() - 6) - 2", "wide"))
+@law((Window, 'JOINED.sub("", p[0])', "p[0]"), (Window, "\\U00020000-\\U0003fffd"), (Window, "\\u1160-\\u11ff"), (Window, '"Me", "Cf"', '"Me"'), (Window, 'if "\\1" in said else', "if 0 else"), (Window, "if measured([[line]]) <= most else", "if len(line) <= most else"), (Window, "(?<!\\1.)"), (Window, '(wide or within() - 6) - 4,', 'wide,'), (Window, "(wide or within() - 6) - 2", "wide"))
 def narrow_within(h):
   """What a kit draws in a quote or an opened part hears the width that it has there."""
   one = "```wide\nx\n```"; h.brings(way='@draws("fence wide")\ndef _(below, said, wide): return text(f"{wide} columns")\n')
   h.says("\n\n".join(["> " + one.replace("\n", "\n> "), "> > " + one.replace("\n", "\n> > "), f"<details open><summary>All of it</summary>\n\n{one}\n\n</details>"]), "main").rest()
   wide = [int(n) for n in re.findall(r"(\d+) columns", h.page)]; assert wide[0] > 50 and [n - wide[0] for n in wide] == [0, -2, -2], h.page
-  assert [h.own["measured"]([[said, ""]]) for said in ("Café", "Cafe\u0301", "👩\u200d👧", "👍🏽", "漢字", "1\ufe0f\u20e3", "✅", "⚡\ufe0f", "❤\ufe0f", "👁\ufe0f", "🧔\u200d♂\ufe0f", "🇫🇷", "⚡\ufe0e", "✔\ufe0e")] == [4, 4, 2, 2, 4, *[2] * 7, 1, 1]
+  assert [h.own["measured"]([[said, ""]]) for said in ("Café", "Cafe\u0301", "👩\u200d👧", "👍🏽", "漢字", "1\ufe0f\u20e3", "✅", "⚡\ufe0f", "❤\ufe0f", "👁\ufe0f", "🧔\u200d♂\ufe0f", "🇫🇷", "⚡\ufe0e", "✔\ufe0e", "𠮷𠮷", "\u1100\u1161\u1102\u1161", "👁", "a\u200b", "שָׁ")] == [4, 4, 2, 2, 4, *[2] * 7, 1, 1, 4, 4, 1, 1, 1]
+  ga = "\u1100\u1161"; assert h.own["wraps"](f"{ga * 3} 👍🏽👍🏽👍🏽 e\u0301te\u0301", 6) == [ga * 3, "👍🏽👍🏽👍🏽", "e\u0301te\u0301"] and h.own["short"](ga * 3, 6) == ga * 3 and h.own["short"]("𠮷" * 4, 6) == "𠮷𠮷…"
 
 @law((Views, "a row has just moved: "), (Settings, '+ ".from', '+ ".at'), (Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"), (Settings, "{2}[", "["), (Settings, "(?=[^a-z])"), (Window, '.removesuffix(".")'))
 def grouped(h):
@@ -1817,7 +1818,7 @@ def slim_rows(hand):
   settled(hand, setting("best", "Choose the best answer for me", "text", "if alone or 20 points ahead"), wide=50).sees("best answer for me\n", "if alone or 20 points ahead\n")
   h = hand(wide=50, high=28).sends("/help"); h.sees("shift+enter\n").key("end").sees("version. Running work continues\n")
 
-@law((Window, '"bold accent" in (*one[1:2], *two[1:2])', "0"), (Window, '.replace("\\0", "")'), (Window, 'long <= room_:', '0:'), (Window, '*ink)', "'')"))
+@law((Window, '"bold accent" in (*one[1:2], *two[1:2])', "0"), (Window, 're.sub("[\\0\\1]", "", row)', "row"), (Window, 'long <= room_:', '0:'), (Window, '*ink)', "'')"))
 def slim_names(hand):
   """In a narrow window a long name keeps its letters, those of Japanese too, and what a search lit in it, and it breaks for nothing that stands behind it."""
   h = hand(wide=50); own = h.own; sheet = own["Sheet"](); row = lambda left, *right: [[[p[:2] for p in one.left if p[0].strip()], one.right] for one in sheet.parts(types.SimpleNamespace(name="a", left=left, right=[*right]), 46, False)]

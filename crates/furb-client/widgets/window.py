@@ -125,13 +125,18 @@ def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
   return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: as by a bar
 def edged(ink): return {"style": ink, "edge": "bar" if ink not in ("you", "line") or setting("edge", True) else "level"}  # his by a setting
-WIDE = re.compile("[\u1100-\u115f⌚⌛⏩-⏬⏰⏳◽◾☔☕♈-♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓-❕❗➕-➗➰➿⬛⬜⭐⭕\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f191-\U0001f19a\U0001f201-\U0001f265\U0001f300-\U0001faff](?!\ufe0e)")  # \ufe0e makes a sign narrow
-JOINED = re.compile(f"[\u0300-\u036f\u20e3\U0001f3fb-\U0001f3ff]|\u200d.\ufe0f?|(?<={WIDE.pattern})\ufe0f")  # these stand in the cells of the sign before them, where a narrow one gets its second by \ufe0f
+def signs_of(ranges, takes): return "".join(one for ends in ranges for one in map(chr, range(*ends)) if takes(one))
+WIDE = re.compile("(?=[\u1100-\U0003fffd])[" + signs_of(((0x2300, 0x2c00), (0x3000, 0x3300), (0x1f000, 0x1fb00)), lambda one: unicodedata.east_asian_width(one) in "WF") + "\u1100-\u115f\u2e80-\u2fff\u3300-\ua4cf\ua960-\ua97c\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U00016fe0-\U0001b2fb\U0001d300-\U0001d376\U00020000-\U0003fffd](?<!\1.)(?!\ufe0e)")  # \ufe0e makes a sign narrow, and behind \1 stands one of no width. The first range alone turns most signs away, a hundred times as fast
+JOINED = re.compile("\u200d.\ufe0f?|[" + signs_of(((0x300, 0x1e00), (0x2000, 0x2100), (0x2de0, 0x3100), (0xa600, 0xac00)), lambda one: unicodedata.category(one) in ("Mn", "Me", "Cf")) + f"\u1160-\u11ff\u3164\ud7b0-\ud7ff\ufeff\U0001f3fb-\U0001f3ff\U000e0000-\U000e0fff]|\ufe0f(?<={WIDE.pattern}\ufe0f)")  # these stand in the cells of the sign before them, where a narrow one gets its second by \ufe0f
 def measured(cell):
   """How wide these pieces stand in one row."""
   those = [p[0] if p[0].isascii() else JOINED.sub("", p[0]) for p in cell]
   return sum(len(said) - said.count("\ufe0e") + len(WIDE.findall(said)) for said in those)
-def wraps(said, wide): return [row.replace("\0", "") for row in re.findall(rf"\S.{{0,{max(1, wide - 1)}}}(?!\S)|\S{{{max(1, wide)}}}", WIDE.sub("\\g<0>\0", said))]  # as the painter, where a wide sign takes two cells
+def wraps(said, wide):
+  """As the painter, where a wide sign takes two cells and what joins it none."""
+  if not said.isascii(): said = WIDE.sub("\\g<0>\0", JOINED.sub(lambda m: "".join("\1" + sign for sign in m[0]), said))
+  one = "(?:[^\1\n](?:\1.)*)" if "\1" in said else "."
+  return [re.sub("[\0\1]", "", row) for row in re.findall(rf"(?=\S){one}{{1,{max(1, wide)}}}(?!\S)|(?:(?=\S){one}){{{max(1, wide)}}}", said)]
 def laid_rows(cell, wide, first=0):
   """These pieces in rows of that width, or of another for the first, each with its ink."""
   said, inks, at, rows = letters(cell), [p[1:] for p in cell for _ in p[0]], 0, []
@@ -297,9 +302,10 @@ def short(value, most=200):
   whole = str(value)
   return cut_off(" ".join(whole[:most * 20].split()) + "…" * (len(whole) > most * 20), most)  # cut first, since each frame asks
 def cut_off(line, most):
-  """A line in so many signs. For an address with no room stands its site, since a part of one opens another page."""
+  """A line in so many cells. For an address with no room stands its site, since a part of one opens another page."""
   while len(line) > most and (m := next((m for m in re.finditer(URL, line) if m.end() >= most), 0)): line = line[:m.start()] + re.split("[/?#]", m[0])[2] + line[m.end():]
-  return line if len(line) <= most else line[:most - 1] + "…"
+  if line.isascii(): return line if len(line) <= most else line[:most - 1] + "…"
+  return line if measured([[line]]) <= most else line[:bisect.bisect(range(len(line)), most - 1, key=lambda n: measured([[line[:n]]])) - 1] + "…"
 def phrase(about):
   """What a command or a skill is for, in its first few words: of a skill without those with which each begins."""
   if m := re.match(r"Use (?:when|before)(?: you)? (.)(.*)", about.replace("**", ""), re.S): return m[1].upper() + m[2]
@@ -997,7 +1003,7 @@ class Sheet(Page):
     at, end = self.names(i)
     if not i.name or not is_slim() or measured(i.left) + measured(i.right) + 6 <= wide and not (all_ and i.left[end - 1][0][-1:] == " "): return [i]
     called_, rest, right, lead_ = i.left[at:end], i.left[end:], i.right, measured(i.left[:at])
-    long, room_ = len(letters(called_).rstrip()) + len(WIDE.findall(letters(called_))), wide - 6 - lead_
+    long, room_ = measured([[letters(called_).rstrip()]]), wide - 6 - lead_
     if long <= room_ - measured(right):
       if not letters(rest).strip(): return [i]
       below = laid_rows(rest, wide - 4 - lead_)
