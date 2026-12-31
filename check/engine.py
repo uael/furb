@@ -549,7 +549,7 @@ also("Two that share a thing share it behind a cut", "if id(one) in DICTS", "if 
 def _():
   was, (w, _) = TEXTS[2], start("small, words, sums, number = [41], 'x' * 4_000_000, (*range(1_000_000),), 1 << 32_000_000\n")
   w.loses = True
-  TEXTS[2] += "\ndef bytes(n):\n  if n > 24_000_000: raise MemoryError\n"
+  TEXTS[2] += "\ndef bytes(n):\n  if n > 12_000_000: raise MemoryError\n"
   try:
     w.step("run", "forget()")
     w.done()

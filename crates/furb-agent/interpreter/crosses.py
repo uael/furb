@@ -219,14 +219,16 @@ def pack():
       all = pickle.Unpickler(io.BytesIO(f.getvalue()))
       for k in "", "", *own: all.load()
       del all
-      bytes(4 * f.tell())  # what the parts take, and the new memory
+      [bytes(2 * f.tell()) for _ in "12"]  # what the parts take, and the new memory
       break
-    except MemoryError:  # without the largest quarter
+    except MemoryError:  # without the largest, up to a quarter
+      ends += [f.tell()] * len(own)  # also what the one that failed had written
       p = f = all = None  # room first, or what follows raises too
-      size = {k: sys.getsizeof(v) for k, v in own.items()} | dict(zip(own, map(int.__sub__, ends[2:], ends[1:])))
+      size = {k: max(sys.getsizeof(v), hi - lo) for (k, v), lo, hi in zip(own.items(), ends[1:], ends[2:])}
       if (most := sum(size.values()) / 4) < 1e6: raise
       for k in sorted(size, key=size.get)[::-1]:
-        if most > 0: most -= size[k]; own[k] = By(gone, (f"its {size[k] >> 20} MB do not fit",))
+        own[k] = By(gone, (f"over {size[k] >> 20} MB do not fit",))
+        if (most := most - size[k]) < size[k]: break
     except Exception as why:
       if not k: raise
       own[k] = By(gone, (repr(why),))
