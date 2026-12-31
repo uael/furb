@@ -39,7 +39,7 @@ default = 60
 about = "How long a watch waits before its next run"
 ```
 
-`/config` shows the 60 as `1 minute`. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too, and `*` is every other number. The other types are `text`, `number`, `yes or no`, `model`, `secret`, `table`, `list`, and a choice such as `left or right`.
+For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too, and `*` is every other number. The other types are `text`, `number`, `yes or no`, `model`, `secret`, `table`, `list`, and a choice such as `left or right`.
 
 `kits/watch/agent.py`
 
@@ -107,7 +107,7 @@ Your code also has `settings`, the current values, and `folder`, a copy of your 
 
 | Code | What it's for |
 |---|---|
-| `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it. `call("bash", command, "", 60, me.cwd, (0,), [folder + "/x.py"], made=Out)` runs your `x.py command` by its `#!` line. It may write anywhere and finds the wall of the agent in `FURB_WALL` |
+| `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it. `call("bash", command, "", 60, me.cwd, (0,), [folder + "/x.py"], made=Out)` runs your `x.py command` by its `#!` line. It may write anywhere and finds the wall of the agent in `FURB_WALL`, as does a look for an agent. All that a kit of `this session` runs stays in that wall |
 | `await call("look", "watch", "sizes", ["src"])` | gets the JSON that `sizes("src")` in your `look.py` returns within 10 seconds. It runs on the user's `python3`, 3.9 or newer, with only the standard library. There and in each `bash()`, `$FURB_PROJECT` is the folder for what your kit keeps about a project outside git: make it with `mkdir -p` |
 | `await call("furb", {"do": "begin", "name": "judge", "folder": "."})` | asks furb for what a window can. `What` in [`furb-protocol`](../crates/furb-protocol/src/lib.rs) lists every message, and `in` names another session |
 | `await call("ask", "@people", "str", "Go?", {"options": [{"value": "yes"}]})` | asks the user with a card of your own. Your `window.py` finds that dict in `q.form` |
@@ -162,7 +162,7 @@ def wakes(w):
 prove("kits/watch", {wakes: ("last not in (None, out)", "not last")})
 ```
 
-`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. Without a clone of furb both run by `python3.14 -B` from the folder above `kits`, with `$FURB_ROOT/check` in place of `check`. With uncommitted changes it runs only the tests that they touch. `--all` runs every test, and `wakes` that one.
+`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. Without a clone of furb both run by `python3.14 -B` from the folder above `kits`, with `$FURB_ROOT/check` in place of `check`. It runs the tests that uncommitted changes touch, `--all` every test, and `wakes` that one.
 
 `w.go(step)` returns what the agent reads of a step, `w.past()` its context, `w.said` what it said, `w.asked` what it asked, and `w.folder` is where it works. `prove(.., files={"a.txt": "one"})` puts files there first, and `w.furb = f` answers the `furb` calls.
 
