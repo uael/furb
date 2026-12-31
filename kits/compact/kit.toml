@@ -10,7 +10,7 @@ words = { "*" = "* tokens" }
 about = "A lower number forgets more often, a higher one makes each reply cost more. furb never goes above 60% of what the model can read"
 
 [settings.limits]
-title = "Context limit by model"
+title = "Compact the context at, by model"
 type = "table"
 default = {}
 about = "opus = 300000 counts for every model whose name starts with opus"
@@ -23,7 +23,7 @@ words = { "*" = "* tokens" }
 about = "The provider drops an idle context from its cache, and the next reply pays for all of it again. A longer one is compacted right before"
 
 [settings.start]
-title = "Compact the context to"
+title = "Keep after a compact"
 type = "number"
 default = 60000
 words = { "*" = "* tokens at most" }

@@ -1304,6 +1304,7 @@ wheel down 40 Fact 1
 see Fact 49
 wheel down 9 It keeps
 see BY HUNDRED HAS ITS END
+wait
 wheel up 40 Submit
 see Fact 0
 gone talk 3 talk 4

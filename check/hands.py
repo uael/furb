@@ -1353,7 +1353,7 @@ def all_open(hand):
   h = settled(hand, *numbers(9, 1, 1), high=23); h.shows("Number 8.  7", no=[" more"])
   h = hand(high=12).stands("a").stands("b").stands("far", project="x", top="/x/harbor").knows().sends("/sessions").shows(" more   harbor")
 
-@law((Settings, "!= 2", "!= 9"), (Settings, "[value == ways_[0]]", "[0]"), (Settings, '"change" if got is None', '"turn it" if got is None'), (Settings, "flips_to({}, sort, value)", '"change"'), (Settings, 'pressed.get(k["key"], k["value"])', 'k["value"]'), (Settings, " < 14", " < 99"), (Views, 'k["value"] == "" and '), (Settings, ' or line["place"] == "person"'))
+@law((Settings, "!= 2 or", "!= 9 or"), (Settings, " or value is None"), (Settings, "[value == ways_[0]]", "[0]"), (Settings, '"change" if got is None', '"turn it" if got is None'), (Settings, "flips_to({}, sort, value)", '"change"'), (Settings, 'pressed.get(k["key"], k["value"])', 'k["value"]'), (Settings, " < 14", " < 99"), (Views, 'k["value"] == "" and '), (Settings, ' or place == "person" and at_of(stands.get(id) or {}) == at_of(in_view())'))
 def one_of_two(hand):
   """Of two values enter takes the other, says before which one, and never opens a list. Of three it does. Two presses before an answer count both."""
   h = settled(hand, setting("bars", "Bars", "wide or thin", "wide", words={"thin": "very thin", "wide": "wide as a door"}), setting("many", "Many", "red or blue or green", "red"), setting("bits", "Bits", "list of yes or no", [True]), setting("model", "Model", "model", ""))
@@ -1363,6 +1363,26 @@ def one_of_two(hand):
   h.own["me"].may = "read"; h.enter().rest(1).sees("only read here", "enter to wide as a door  "); h.own["me"].may = "command"
   h.key("down").sees("enter change  ").enter().sees("blue").key("esc", "down", "enter").sees("turn off").enter(); assert h.settings[2]["value"] == [False]
   h.key("esc", "esc"); h.hears = holds; [h.goes(name).sends(f"/model {one['name']}") for name, one in zip(("main", "kid"), h.gives["models"])]; assert len(held) == 3
+  for sort, takes in ("red or blue", "blue"), ("yes or no", False): h = settled(hand, setting("list", "List", f"list of {sort}", [])); h.enter(); assert not h.settings[0]["value"]; h.key("down").enter(); assert h.settings[0]["value"] == [takes]  # the first of a list is chosen
+
+@law((Settings, " and at_of(stands.get(id) or {}) == at_of(in_view())"), (Settings, " and holds_here(id, place)"))
+def own_settings(hand):
+  """What he sets on one machine changes nothing on another, before its answer and behind it."""
+  for answers in False, True:
+    h = settled(hand, setting("model", "Model", "model", "")); h.key("esc").stands("far", at="mini").state("far").knows(1); held, hears, far = [], h.hears, []
+    h.hears = lambda line: held.append(line) or [] if line["do"] == "set" else [] if far and line["do"] == "settings" else hears(line); one, two = (each["name"] for each in h.gives["models"][:2])
+    h.sends(f"/model {one}").goes("far")
+    if answers: told_ = hears(held[0]); h.settings[0]["value"] = ""; far.append(1); h.step(*(["told", each] for each in told_))  # its own come later than that answer
+    h.sends(f"/model {two}"); assert [each["value"].partition("/")[0] for each in held] == [each.partition("/")[0] for each in (one, two)], held
+
+@law((Settings, "right = i.ways", "0"), (Settings, "each == value else \"\"", "0 else \"\""), (Settings, "[True, False] if", "[] if"), (Settings, "if told(each) == value), value)", "if 0), value)"), (Settings, 'said if n < 2 else ', ''), (Settings, ' and of.get("type") != "secret"'), (Settings, '"warn" if waits_ else "dim")', '"warn" if waits_ else "" if k.get("file") else "dim")'))
+def says_its_ways(hand):
+  """The lit setting shows each value that it can take, and a press or an arrow takes it. A list of tables reads as words, and no secret stands there."""
+  text_ = {"type": "text", "about": ""}; h = settled(hand, setting("list", "List", "list of tables", [{"key": "k9", "what": "/", "why": "No limit yet", "in": "~/b"}, {"what": "~/a"}], fields={"key": text_ | {"type": "secret"}, "what": text_, "why": text_, "in": text_}), setting("bars", "Bars", "wide or thin", "wide", file=["/a.toml", 1]), setting("bit", "Bit", "yes or no", True))
+  h.shows("List  /, ~/a", no=["k9"]); looks = [p[1] for node in nodes(h.tree, "t") for p in node[1].get("right") or [] if p[0] in ("wide", "yes")]; assert looks[0] == looks[1], looks
+  h.enter().shows("/   No limit yet, in: ~/b", no=["what:", "why:", "k9"]).key("esc", "down").shows("wide   thin"); assert [p[0] for node in nodes(h.tree, "t") for p in node[1].get("right") or [] if p[1] == "bold accent"] == ["wide"]
+  h.press("thin"); assert h.settings[1]["value"] == "thin"
+  h.key("down").shows("yes   no").clicks("sets bit no"); assert h.settings[2]["value"] is False; h.key("left"); assert h.settings[2]["value"] is True
 
 @law((Window, 'JOINED.sub("", p[0])', "p[0]"), (Window, "(wide or within() - 6) - 4, \"\"", "wide, \"\""), (Window, "(wide or within() - 6) - 2", "wide"))
 def narrow_within(h):
@@ -1703,7 +1723,7 @@ def app_beside(h):
   h.step(["holds", "Input"]); assert h.parts()["view Aside"]
   h.step(["holds", "Aside"], ["beside", "1"]).step(["leaves", "Aside"]); assert "view Aside" not in h.parts() and h.me.wide > h.me.width
 
-@law((f"{Widgets}/parts.py", 'look_ + " found" * (n % 2)', "look_"), (Settings, '"on": bool(value)'), (Settings, 'ways_[1:]', '1'), (Settings, "), value)", '), k["value"])'), (Settings, ' if self.deep else k["about"].partition(". ")[0]'), (Views, "if me.parts: made.append(self.in_app(m)); continue"), (Views, ': self.shown(m)', ': ""'))
+@law((f"{Widgets}/parts.py", 'look_ + " found" * (n % 2)', "look_"), (Settings, '"on": bool(value)'), (Settings, 'ways_[1:]', '1'), (Settings, "sets(k, next(", "sets(k, 0 and next("), (Settings, ' if self.deep else k["about"].partition(". ")[0]'), (Views, "if me.parts: made.append(self.in_app(m)); continue"), (Views, ': self.shown(m)', ': ""'))
 def app_rows(hand):
   """A row of a list in an app bears what he changes there, a switch, a menu or a button, and below its name what it does."""
   h = settled(hand, setting("motion", "Motion", "yes or no", True, about="Lights move. Or none"), setting("bars", "Bars", "wide or thin", "wide"), setting("many", "Many", "number", 7), **APP)
@@ -1730,7 +1750,7 @@ def slim_names(hand):
   assert "".join(p[0] for left, _ in row([("合計を直す " * 6, "text")]) for p in left).replace(" ", "") == "合計を直す" * 6
   assert row([("a-name-of-thirty-letters-in-all", "text")], ("behind it by a day", "dim")) == [[[("a-name-of-thirty-letters-in-all", "text")], []], [[("behind it by a day", "dim")], []]]
 
-@law((Settings, 'THINKS', "()"), (Views, '=ended_(', '=short('), (Settings, "len(last) >= most", "0"), (Settings, ' and " " not in last'), (Settings, 'room ', '999 '), (Settings, '12 ', '8 '), (Parts, '" " in s.about', '0'))
+@law((Settings, 'THINKS', "()"), (Views, '=ended_(', '=short('), (Settings, "len(last) >= most", "0"), (Settings, ' and " " not in last'), (Settings, 'room or', '999 or'), (Settings, '12 ', '8 '), (Parts, '" " in s.about', '0'))
 def cut_values(hand):
   """A value longer than its row keeps what tells it: an address its site, a model its end, a list how many more it has."""
   lite, far = "openrouter/google/gemini-3.5-flash-lite", " of each folder that he works in"; high = lambda name: setting("model", name, "model", lite + "/high")
