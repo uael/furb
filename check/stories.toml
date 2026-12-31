@@ -5919,6 +5919,19 @@ press main
 see seven tallied
 press two
 gone seven tallied'''
+given = '''kits window 3 | A kit that he asks for stands in his session by the reply that wrote it, with no question to him, and one that does not load says why
+file tally/kit.toml title = "Tally"\n
+file tally/window.py @$FOOTseven tallied", lead="  "))\n
+model await skill("make-kit")\nawait give_kit("tally", {one: await read("tally/" + one) for one in ["kit.toml", "window.py"]})\nsay("It stands below")
+model await give_kit("torn", {"kit.toml": await read("tally/kit.toml"), "agent.py": "import nowhere"})\nsay("never")
+model say("I saw why")
+open
+send Count for me
+see It stands below
+see seven tallied
+send Another one
+see No module named 'nowhere'
+see I saw why'''
 gone-kit = '''core window 5 | A kit whose folder is deleted leaves /kits in a window that is open, also one that an agent made for its session, and comes back with it
 kit doors/kit.toml title = "Squeaky hinges"\nabout = "Opens them"\n
 file tally/kit.toml title = "Own tally"\nabout = "Counts"\n

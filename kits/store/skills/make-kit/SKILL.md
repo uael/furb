@@ -1,14 +1,18 @@
 ---
 name: make-kit
 description: Use when a person wants to add to furb itself: a command, a view in the window, or what it does on its own from now on. It shows how to write, try and share a kit.
+metadata:
+  furb: make_kit.py
 ---
 # A kit of his own
 
-A kit is a folder. When he wants it in this session or in this project alone, the table `For` of `$FURB_ROOT/kits/README.md` names its folder and the line that turns it on. In `$FURB_HOME/kits/NAME` each session of his has it as soon as its `kit.toml` stands there. Each open session takes each later change within seconds, in a project only after his next yes to `trust`: build it in a session first. `/kits` turns it off, and without its folder it is gone.
+A kit is a folder. He tries it within minutes of his words, and all your checks come after that: a small wish gets a small effort.
 
-1. Say in one sentence what he will do and what he then sees. Look first whether it is there: a setting in `/config`, or a kit of others in `/kits`.
-2. Take a name that no folder in `$FURB_HOME/kits` and `$FURB_ROOT/kits` has, and for each verb, command and class of a window one that `git grep -w` or `grep -rw` finds in neither: two that share a name break each other. Write the folder, and `kit.toml` last.
-3. Try it as below. Then tell him what he can do now, and that `/kits` turns it off.
+1. Look whether it is there: a setting in `/config`, or a kit of others in `/kits`. Else say in one sentence what he will do and what he then sees.
+2. Take a name that no folder in `$FURB_HOME/kits` and `$FURB_ROOT/kits` has, and for each verb, command and class of a window one that `git grep -w` or `grep -rw` finds in neither: two that share a name break each other.
+3. Give it to him in the reply that writes it: `await give_kit("errands", {"kit.toml": .., "window.py": ..})` turns it on in this session and asks for no permission. Then `say()` what he can press now, and that `/kits` turns it off.
+4. Look at it yourself only then, as below, once at each thing that he can do, and mend what you see. Write a `check.py` only when others get it.
+5. When he wants it everywhere, move the folder to `$FURB_HOME/kits/NAME`: each session of his has it as soon as its `kit.toml` stands there. For one project, the table `For` of `$FURB_ROOT/kits/README.md` says how.
 
 ## One that has all sides
 
@@ -79,6 +83,6 @@ All doors, parts and events stand in `$FURB_ROOT/kits/README.md`: read it before
 
 ## Try it
 
-- `await kit("errands")` loads it anew and raises what is wrong in `agent.py`. Then call the verb, in the next reply, and each def of `look.py` by `await call("look", "errands", "lines", [])`.
-- See the window as he does, and look at the image: `uv run -q --no-project -p 3.14 --with pyte --with pillow python -B $FURB_ROOT/check/look.py $FURB_HOME/kits/errands 'open 120x40' 'wait 1' 'type /errand Call Ann' 'key enter' 'wait 12' 'png /tmp/errands.png'`. It opens a furb of its own that costs nothing, and prints what stands there.
+- Call the verb, in the reply behind `give_kit`, and each def of `look.py` by `await call("look", "errands", "lines", [])`.
+- See the window as he does, and look at the image: `uv run -q --no-project -p 3.14 --with pyte --with pillow python -B $FURB_ROOT/check/look.py $TMPDIR/../kits/errands 'open 120x40' 'wait 1' 'type /errand Call Ann' 'key enter' 'wait 12' 'png /tmp/errands.png'`. It opens a furb of its own that costs nothing, and prints what stands there.
 - `ctrl+g` on it in `/kits` gives it to everyone at GitHub, once he read what goes out and said yes.

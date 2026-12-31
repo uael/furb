@@ -24,7 +24,7 @@ It comes with furb, since what installs the kits of others cannot itself be one 
 
 ## What an agent makes for its session
 
-No verb is here for it: it writes the files into the folder that the table `For` of `kits/README.md` names, and an open session takes each change. With no file `load(NAME, code)` runs one, and `load(NAME)` ends it.
+The skill `make-kit` brings `give_kit()`, which writes the files into the folder of the session and turns it on, with no permission, so he has it by the reply that wrote it (90, the same steps told in words 55: a game of five minutes came after eleven, behind two questions). An open session takes each change. With no file `load(NAME, code)` runs one, and `load(NAME)` ends it.
 
 ## What it adds to `/kits`
 
