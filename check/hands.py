@@ -989,11 +989,18 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
-@law((Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''))
+@law((Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'addressed(whole())  #', 'addressed(said)  #'), (Input, 'len(whole(slice(n))) >= named', 'n >= named'))
 def words_of_a_name(h):
-  """A session whose name has several words goes with its id when he picks it in a sentence, and one word that two projects have means the session of his own."""
+  """A session whose name has several words goes with its id when he picks it in a sentence, reaches whom the row under the input names, comes back whole with the arrow up, and one word that two projects have means the session of his own."""
   h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
   h.stands("far", name="log", project="far", top="/far/ada/room", born=h.now + 9).stands("near", name="log").knows(1); h.types("@log One").enter(); assert h.of("say")[-1]["in"] == "near", h.of("say")[-1]
+  h.stands("judge").knows(1)
+  def picks_it(said, then): h.types(said).rest().clicks("take review of tests"); h.types(then).enter(); return [(one["in"], one["text"].partition(" (session z of ")[0]) for one in h.of("say")]
+  assert picks_it("@a.py is broken, ask @rev", "now")[-1] == ("main", "@a.py is broken, ask @review of tests"), h.of("say")[-1]
+  assert picks_it("@judge ask @rev", "now")[-1] == ("judge", "@judge ask @review of tests"), h.of("say")[-1]
+  assert [to for to, _ in picks_it("@judge @rev", "Both")[-2:]] == ["judge", "z"]; h.shows("sent to judge and review of tests")
+  h.types("Ask @rev").rest().clicks("take review of tests"); h.types("again").enter(); said = h.of("say")[-1]["text"]; h.key("up"); h.rest(); assert h.whole() == said and "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page
+  h.key("ctrl+u"); h.types("@rev").rest().clicks("take review of tests"); h.types("Two").rest().clicks("others"); assert h.whole() == "@ Two", h.whole()
 
 @law((Window, "min(19, measured([[said]]) + 2)", "19"), (Window, "min(19, measured([[said]]) + 2)", "1"), (Window, "max(8, free", "max(0, free"), (Window, " * (free - w > 8)"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
 def whole_title(hand):

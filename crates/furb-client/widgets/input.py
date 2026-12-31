@@ -20,8 +20,13 @@ def whole(part=slice(None), of=draft):
 def fills(said):
   """A text into the input, where its things are things again."""
   text_, things = parted_in(said)
+  things = [list(t) for t in things]
+  def named(m):
+    things.append(["session", f"{m['name']} of " + m["place"].replace(" ", "\u00a0"), m["id"]])
+    return chr(SIGN + len(things) - 1)
+  text_ = re.sub(rf"(?<![\w@$/.~-]){SESSION}", named, text_)
   edits_to(text_, len(text_))
-  draft.things, draft.asked, hand.shut = [list(t) for t in things], "", True
+  draft.things, draft.asked, hand.shut = things, "", True
 def laid_out():
   """The draft as drawn: its words, its things, and the place of each letter and the caret."""
   shown_, inks_, at = "", [], []
@@ -212,7 +217,7 @@ def addressed(said):
   while (first := named_first(said))[0]: those.append((first[0], said[:len(said) - len(first[1])])); said = first[1]
   return {"name": " and ".join(name_of(s["id"]) if s["id"] in stands else s["name"] for s, _ in those), "says": {s["id"]: name + "".join(each for _, each in those if each != name) + said for s, name in those}} if those else None, said
 def named_first(said):
-  if m := re.match(r"@([^()\n]+) \(session (\w+) of [^()]+\)[\s,:]*", said): return {"name": m[1], "id": m[2]}, said[m.end():]
+  if m := re.match(rf"{SESSION}[\s,:]*", said): return m.groupdict(), said[m.end():]
   if is_name(said) and re.split(r"[\s,:]", said)[0] not in [p["name"] for p in me.people]:
     ends_ = r" +(?=[^\s#]|$)" if draft.python else r"[\s,:]+"  # alone in its row it is a decorator
     for s in sorted(sessions_named(), key=lambda s: -len(s["name"])):
@@ -392,7 +397,7 @@ def lit(q): return stands_at(q) if gives(q) == "answer" else -1
 def aims(below=None, q=None):
   """What enter does with his draft, and who else gets it."""
   said, q = whole() if ord(draft.text[:1] or " ") >= SIGN else draft.text, q or asked_here()
-  to, rest_ = addressed(said)
+  to, rest_ = addressed(whole())  # the text that goes out, so he sees whom it reaches
   if to and [*to["says"]] != [view.id]: return "goes" if not rest_ else "run" if draft.python else "says", to
   if draft.python or an_order(said): return "run" if draft.python else "order", None
   if is_removed(): return "begins", {"name": "a new session"}
@@ -803,8 +808,9 @@ def beside_ways(): return within() - 27
 @press("others", tip="click to pick somebody else")
 def _(_):
   if not callable_(): return notice("There's no other session yet. /new starts one", "dim")
-  to, rest_ = addressed(draft.text)
-  if to or not re.match(r"@(\s|$)", draft.text): change(0, len(draft.text) - len(rest_), "@" + " " * bool(rest_)); draft.caret = 1
+  to, rest_ = addressed(whole())
+  named = len(whole()) - len(rest_)
+  if to or not re.match(r"@(\s|$)", draft.text): change(0, next(n for n in range(len(draft.text) + 1) if len(whole(slice(n))) >= named), "@" + " " * bool(rest_)); draft.caret = 1
   hand.whom = True
 def pays():
   name = known_now().get("by")

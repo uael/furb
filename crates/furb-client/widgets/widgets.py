@@ -369,7 +369,8 @@ IMAGE = re.compile(r"\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$", re.I)
 NAMED = re.compile(r"(?<![\w@$/.~-])(?:@\"[^\"\n]+\"|@[\w.~/-]*[\w/]|\$[a-z][\w:-]{2,})(?![\w/-])")
 SIGN = 0xE000  # the first of the signs that stand for one thing each in a text: a paste, a picture or a file
 
-STANDS = re.compile(rf"[{chr(SIGN)}-{chr(SIGN + 999)}]|(?<![\w@$/.~-])@[^@()\n]+ \(session (?P<id>\S+) of [^)\n]*\)|{NAMED.pattern}")  # the name of a session can hold blanks
+SESSION = r"@(?P<name>[^@()\n]+) \(session (?P<id>\S+) of (?P<place>[^()\n]*)\)"  # as the name of one goes out, which can hold blanks
+STANDS = re.compile(rf"[{chr(SIGN)}-{chr(SIGN + 999)}]|(?<![\w@$/.~-]){SESSION}|{NAMED.pattern}")
 
 def titled(what):
   rows = what.split("\n")
