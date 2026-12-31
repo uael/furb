@@ -101,6 +101,7 @@ summary { cursor: pointer; font-size: 13.5px; color: var(--soft); margin-bottom:
 blockquote { margin: 0 0 18px; padding: 14px 18px; border-left: 2px solid var(--you); background: var(--card) }
 .cap { font-size: 13px; color: var(--soft); max-width: 88ch }
 .doc { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0 56px; align-items: start }
+.doc:not(:has(.on)) { display: block } .post { max-width: 78ch } .doc article > .posts { list-style: none; padding: 0 } .posts h2 { margin-top: 36px }
 .doc h1 { font-size: clamp(26px, 3.4vw, 36px) }
 .doc h2 { margin: 52px 0 16px; scroll-margin-top: 20px }
 .doc p, .doc article > ul { max-width: 78ch }

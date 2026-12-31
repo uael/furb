@@ -1,5 +1,5 @@
-"""The pages Start and Kits of the website, made from start.md and kits.md in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
-import html, pathlib, re, sys
+"""The pages Start and Kits of the website, made from start.md and kits.md, and its blog, made from blog/, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
+import html, pathlib, re, shutil, sys
 import markdown
 docs, out = map(pathlib.Path, sys.argv[1:3])
 first = (pathlib.Path(__file__).resolve().parent / "index.html").read_text()
@@ -21,19 +21,47 @@ def kit(row):
   title = f'<a href="https://github.com/{at[2]}">{html.escape(at[1])}</a>' if at else html.escape(name)
   return f'<li><h3>{title}</h3><p>{html.escape(says, False)}</p>' + (f'<button type="button" class="copy" data-line="{line}"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
 
+def lay(name, title, about, inner, image="share.png"):
+  """One page in the frame of the first one, with what a shared link of it shows."""
+  here, says = f"https://uael.github.io/furb/{name}.html", html.escape(about)
+  head = first[:first.index("<header>")]
+  for old, new in [(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>"), (r'(rel="canonical" href=|og:url" content=)".*?"', rf'\1"{here}"'), (r'(name="description" content=|og:description" content=)".*?"', rf'\1"{says}"'),
+                   (r'(og:title" content=)".*?"', rf'\1"{html.escape(title)}"'), (r'(og:image" content=".*/)[^/"]+"', rf'\1{image}"')]: head = re.sub(old, new, head)
+  top = header.replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
+  (out / f"{name}.html").write_text(f"{head}{top}\n<main class=\"doc\">\n{inner}\n</main>\n{frame('footer')}\n<script src=\"copy.js\"></script>\n</html>\n")
+
+def drawn(text):
+  text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
+  return markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
+
 def page(name, title, about, extra=""):
   text = re.sub(r"\]\(([^)]+)\)", link, (docs / f"{name}.md").read_text())
-  text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
   if name == "kits": text = re.sub(r"\| Kit \| What it does \|\n\|.*\n((?:\|.*\n)+)", lambda found: '\n<ul class="kits">' + "".join(map(kit, found[1].splitlines())) + "</ul>\n", text)
-  body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
-  heads = re.findall(r'<h2 id="(.+?)">(.+?)</h2>', body)
-  aside = '<nav class="on" aria-label="On this page">' + "".join(f'<a href="#{at}">{says}</a>' for at, says in heads) + "</nav>"
-  head = first[:first.index("<header>")]
-  head = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", head).replace('href="https://uael.github.io/furb/"', f'href="https://uael.github.io/furb/{name}.html"')
-  head = re.sub(r'(name="description" content=|og:description" content=)".*?"', rf'\1"{about}"', head)
-  head = re.sub(r'(og:title" content=)".*?"', rf'\1"{title}"', head).replace('content="https://uael.github.io/furb/"', f'content="https://uael.github.io/furb/{name}.html"')
-  top = frame("header").replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
-  (out / f"{name}.html").write_text(f"{head}{top}\n<main class=\"doc\">\n{aside}\n<article>\n{body.replace('</h1>', '</h1>' + extra, 1)}\n</article>\n</main>\n{frame('footer')}\n<script src=\"copy.js\"></script>\n</html>\n")
+  body = drawn(text)
+  aside = '<nav class="on" aria-label="On this page">' + "".join(f'<a href="#{at}">{says}</a>' for at, says in re.findall(r'<h2 id="(.+?)">(.+?)</h2>', body)) + "</nav>"
+  lay(name, title, about, f"{aside}\n<article>\n{body.replace('</h1>', '</h1>' + extra, 1)}\n</article>")
 
+def blog(files):
+  """Each file DAY-NAME.md is `# Its title`, a line `*Its writer, the day*`, and the text, whose first paragraph a shared link and the list show. A picture NAME.png beside it is that of the link."""
+  told = []
+  for file in sorted(files, reverse=True):
+    day, name = file.stem[:10], file.stem[11:]
+    title, by, start = re.match(r"# (.+)\n+\*(.+?), .+\*\n+((?:.+\n)+)", text := file.read_text()).groups()
+    about = " ".join(re.sub("<.*?>", "", html.unescape(drawn(start))).split())
+    image = f"{name}.png" if file.with_name(f"{name}.png").exists() else "share.png"
+    lay(name, title, about, f"<article class=\"post\">\n{drawn(text)}\n</article>", image)
+    told.append((day, name, title, by, about))
+  for one in files[0].parent.glob("*"):
+    if one.suffix != ".md": shutil.copy(one, out)
+  rows = "".join(f'<li><h2><a href="{name}.html">{html.escape(title)}</a></h2><p class="small"><time>{day}</time></p><p>{html.escape(about)}</p></li>' for day, name, title, _, about in told)
+  lay("blog", "The blog of furb", "What is new in furb, and why it is made as it is.", f'<article><h1>Blog</h1>\n<ul class="posts">{rows}</ul>\n<p class="small"><a href="feed.xml">Feed</a></p></article>')
+  at = "https://uael.github.io/furb/"
+  (out / "feed.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>furb</title><id>{at}blog.html</id><link href="{at}blog.html"/><link rel="self" href="{at}feed.xml"/><updated>{told[0][0]}T00:00:00Z</updated>' + "".join(
+    f'<entry><title>{html.escape(title)}</title><id>{at}{name}.html</id><link href="{at}{name}.html"/><updated>{day}T00:00:00Z</updated><author><name>{html.escape(by)}</name></author><summary>{html.escape(about)}</summary></entry>' for day, name, title, by, about in told) + "</feed>\n")
+  (out / "index.html").write_text(first.replace(frame("header"), header).replace("<link rel=\"stylesheet\"", '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1))
+
+posts = [*pathlib.Path(__file__).resolve().parent.glob("blog/????-??-??-*.md")]
+header = frame("header").replace('<a href="https://github.com', '<a href="blog.html">Blog</a>\n  <a href="https://github.com', 1) if posts else frame("header")
+if posts: blog(posts)
 page("start", "Getting started with furb", "A first session with furb: connect a model, give it a real task, step in while it works, leave and come back.")
 page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a page in the window, or something that your agents can do.", '\n<input type="search" id="find" placeholder="Find a kit" aria-label="Find a kit"><p id="none" hidden>No kit here does that. Type <code>/store</code> in furb to find those that others made, or ask your agent to make one.</p>')
