@@ -36,8 +36,8 @@ changes() { git diff --cached --name-only HEAD | grep -qE "$1"; }
 ! changes '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain' || judge python3 -B check/builds.py
 # A window of a kit that does not load stands in red above his input
 ! changes '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$' || judge uv run -q --no-project -p 3.14 python -B check/windows.py --commit
-# Two kits that keep a thing under one name of `me` change that of each other, and each works alone
-! changes '^kits/[^/]*/agent\.py$|/engine\.py$' || judge uv run -q --no-project -p 3.14 python -B check/kept.py --commit
+# Two kits that keep a thing under one name of `me` change that of each other, and each works alone. One that reads a name which nobody gives any more fails at that moment alone
+! changes '^kits/[^/]*/(agent|window)\.py$|^crates/furb-(agent/(text|interpreter)|client/widgets)/.*\.py$' || judge uv run -q --no-project -p 3.14 python -B check/kept.py --commit
 # Every play begins behind the push, and its maker hears what is red: this ends within seconds
 ! changes '^\.github/workflows/' || judge python3 -B check/github.py --commit
 n=0 bad=; for one in $those; do n=$((n + 1)); wait "$one" || bad=1; cat "$at.$n" >&2; done
