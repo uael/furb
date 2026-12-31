@@ -188,7 +188,23 @@ def rule(w):
   both = dict.fromkeys([path, path + "s"], [look["digest"]("Red")])
   with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert not {*both} & {*look["now"](str(w.folder), [], ["more.md"], both, {})[0]}
 
+def one_model(w):
+  """A file of rules with the name of a model reaches that model alone, and who begins an agent of another one reads the notes on that one, once"""
+  w.put("home/.agents/AGENTS.opus.md", "Opus rule")
+  w.put("AGENTS.gpt-6.md", "Sol rule")
+  w.step("set", "me.model = 'opus/high'")
+  w.go("forget()")
+  assert w.past().count("Opus rule") == 1 and "Sol rule" not in w.past()
+  for name in "opus/low", "", "codex/gpt-6-sol/high", "codex/gpt-6-sol":
+    assert "Sol rule" not in w.past() or name == "codex/gpt-6-sol"
+    w.go(f"call('furb', {{'do': 'begin', 'model': {name!r}}}).heard = True")
+  assert w.past().count("Sol rule") == w.past().count("Opus rule") == 1 and "not for you:\nSol rule" in w.past()
+  w.step("set", "me.model = 'codex/gpt-6-sol'")
+  w.go("forget()")
+  assert "\nSol rule" in w.past("first-here") and "Opus rule" not in w.past("first")
+
 prove("kits/rules", {
+  one_model: [(', *there(os.path.expanduser("~/.agents"))', ""), (", *_own(me.model)]", "]"), ("not any(text in one", "any(1 for one"), ('re.finditer("-|$", part)', 're.finditer("$", part)')],
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],

@@ -6454,6 +6454,9 @@ see heard: I take that back: blue, and not red'''
 absence = '''engine count | After an absence an agent reads what time it is, and the lines that others changed in a file that it has before it
 $ PYTHONPATH=check $UV kits/rules/check.py changes
 see holds What others change in a file that the agent read comes with the next word'''
+for-model = '''core count | He writes notes for one model as he writes rules for a folder: that model alone reads them, and who begins an agent of that model
+$ PYTHONPATH=check $UV kits/rules/check.py one_model
+see holds A file of rules with the name of a model reaches that model alone'''
 
 [together]
 two = '''core | Two people and two agents work in one session: each author is right, a lost right acts at once, also on who looks, talk between people wakes no model, and no guest sees an account

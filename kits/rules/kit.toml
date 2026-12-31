@@ -7,4 +7,4 @@ shown = true
 title = "Rule files"
 type = "list"
 default = ["AGENTS.md", "AGENTS.local.md", "CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md", ".claude/rules/**/*.md"]
-about = "The names of files that hold rules. One that you add, such as .cursor/rules/*.mdc, is read in every folder too"
+about = "The names of files that hold rules. One that you add, such as .cursor/rules/*.mdc, is read in every folder too. AGENTS.opus.md is always read, by the models whose name begins with opus alone"

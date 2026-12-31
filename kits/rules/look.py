@@ -30,7 +30,7 @@ def now(cwd, wrote, names, rules, files):
   above, seen = up(full(cwd)), {}
   near = {one: next(filter(None, map(there, up(one))), []) for one in [*wrote, above[0]]}  # the folders above each one, never those below
   at, had = {}, {}  # each file once, by the name that the agent knows, and what it holds before a copy of that
-  for path in [*rules, "~/.agents/AGENTS.md", "~/.claude/CLAUDE.md", "~/.codex/AGENTS.md", "~/.pi/agent/AGENTS.md", "~/.config/opencode/AGENTS.md", *sum(map(there, above[::-1]), []), *sum(near.values(), [])]: at.setdefault(place(path), full(path))
+  for path in [*rules, "~/.agents/AGENTS.md", *there(os.path.expanduser("~/.agents")), "~/.claude/CLAUDE.md", "~/.codex/AGENTS.md", "~/.pi/agent/AGENTS.md", "~/.config/opencode/AGENTS.md", *sum(map(there, above[::-1]), []), *sum(near.values(), [])]: at.setdefault(place(path), full(path))
   for path in files: had.setdefault(place(path), []).append(path)
   new, known = {}, {full(path): one for path, one in rules.items()}
   for path in at.values():

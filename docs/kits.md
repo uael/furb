@@ -16,7 +16,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | --- | --- |
 | Providers | Your models: a ChatGPT plan, OpenRouter, any OpenAI-compatible API, or Ollama, LM Studio and llama.cpp on this machine |
 | Skills | Loads skills from your project, your home folder and plugins |
-| Rules | Reads AGENTS.md and CLAUDE.md, and tells the agent when a file it has read changes |
+| Rules | Reads AGENTS.md and CLAUDE.md, an AGENTS.opus.md for Opus alone, and tells the agent when a file it has read changes |
 | Agents | Lets agents start other agents. Each one is a session you can open |
 | Questions | Decisions come to you on a card, with a score for each answer. If one is clearly the best it's taken for you, and `/decisions` lets you change that |
 | Compact | Shortens the context when it gets too long |

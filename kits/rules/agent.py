@@ -1,4 +1,4 @@
-"""rules: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in files that you read. What a person says for later work too you write at once into the nearest, or into ~/.agents/AGENTS.md when it is about himself."""
+"""rules: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in files that you read. What a person says for later work too you write at once into the nearest, or into ~/.agents/AGENTS.md when it is about himself. What holds for one model alone goes into AGENTS.opus.md or AGENTS.gpt.md beside it."""
 import hashlib, posixpath, shlex
 def FIRST(): return _reads(True)  # the files of rules that hold in all folders
 def HERE(): return _reads(False)  # those of this folder and the ones above
@@ -28,9 +28,22 @@ async def _rules():
 
 async def _look(rules):
   files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
-  new, changed, near, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files])
+  new, changed, near, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], [*settings["files"], *_own(me.model)], {path: parts for path, (*_, parts) in rules.items()}, files])
   me.near.update(near)
   return new, changed
+
+def _own(model):
+  """The files for one model: of codex/gpt-6-sol those of gpt, gpt-6 and gpt-6-sol."""
+  return [f"AGENTS.{part[:end.start()]}.md" for part in model.split("/") for end in re.finditer("-|$", part)]
+
+@on("call")
+async def _notes(kind, what="", *_):
+  """Who begins an agent of another model reads once what stands for that one."""
+  if kind != "furb" or what["do"] != "begin" or not what.get("model"): return
+  names = _own(what["model"])
+  new, *_ = await call("look", "rules", "now", [me.cwd, [], names, {}, {}])
+  for path, (text, *_) in new.items():
+    if posixpath.basename(path) in names and not any(text in one for _, one in transcript): tell(_short(path), f"For what you ask of {what['model']}, and not for you:\n{text}")
 
 def _full(path): return posixpath.normpath(posixpath.join(me.places[1], me.cwd, re.sub("^~(?=/)", me.places[0], path)))
 def _short(path): return path.replace(_full(".") + "/", "./", 1).replace(me.places[0] + "/", "~/", 1)

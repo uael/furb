@@ -36,7 +36,7 @@ Then describe the bug and press enter:
 
 > @tests/test_cart.py fails since I added the discount. Find out why and fix it.
 
-Use `@` to add a file and Ctrl+V to paste an image. If you have an `AGENTS.md` or a `CLAUDE.md`, furb reads it by itself.
+Use `@` to add a file and Ctrl+V to paste an image. If you have an `AGENTS.md` or a `CLAUDE.md`, furb reads it by itself. What only one model should know goes into a file with its name, such as `AGENTS.opus.md` or `AGENTS.gpt.md`.
 
 furb now writes a Python program and runs it while it's writing. You can watch it do that. When the program is done it folds into one row, and you get an answer below it. This is how `/demo` ends:
 
