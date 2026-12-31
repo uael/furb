@@ -4353,6 +4353,7 @@ said My_name is 50% "done" in a\b for $0
 $ (printf '{"key": "%s", "do": "find", "in": "main", "text": "%s", "most": 9}\n' 1 'MY_NAME IS 50% \"DONE\" IN A\\B FOR $0' 2 my%e 3 myXname; until [ "$(grep -c '^{.given' ../said)" = 3 ]; $WAITS) | furb link > ../said; grep -o '"rows":.[]{]' ../said | LC_ALL=C sort | xargs
 see rows:[] rows:[] rows:[{'''
 first-line = '''client window 2 | He reads a long answer from its first line: the page stops there, says how much more stands below and what is asked at its end, and a press there or the key end leads to it. What he asked stands over it in one row, which leads back
+set kits.questions.on false
 model say("""The top\n""" + """row\n""" * 90 + "The bottom. Shall I **send** it?")
 open
 send Tell me all of it
