@@ -145,6 +145,8 @@ def follows(w):
 @law("term.textarea.onfocus = ", "")
 @law("> 100 && ", "> 0 && ")
 @law("term.textarea.onblur = ", "")
+@law("pc ? inner", "!pc ? inner")
+@law("up() || term.blur()", "up() && term.blur()")
 def comes(w):
   """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so. His finger scrolls, and opens no keyboard by it"""
   code = w.code()
@@ -172,6 +174,12 @@ def comes(w):
   w.page.evaluate("""y = term.textarea.getBoundingClientRect().y + 3; for (const [name, clientY] of [["start", 99], ["move", y], ["end", y]]) screen_.dispatchEvent(Object.assign(new Event("touch" + name, { bubbles: true }), { changedTouches: [{ clientX: 99, clientY }] }))""")
   w.sees("One.")
   assert not w.page.evaluate("document.activeElement == term.textarea"), "it opens the keyboard"
+  assert has("short = 0, term.focus()") == [True, True]  # as the back key of Android leaves it, or a keyboard that floats
+  w.page.get_by_text("⌨").tap()
+  assert w.page.evaluate("(document.activeElement == term.textarea) == pc"), "Android needs a second press, or a keyboard that floats stays"
+  w.page.evaluate("n = 0, term.focus(), term.textarea.addEventListener('focus', () => n++)")
+  w.taps("term.buffer.active.cursorX", "term.buffer.active.cursorY")
+  assert w.page.evaluate("(n > 0) == pc"), "a tap on his line opens no keyboard on Android"
   w.page.route("**/put?**", lambda route: route.abort())
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'late.txt')); dispatchEvent(new DragEvent('drop', { dataTransfer: all }))")
   w.page.get_by_text("late.txt did not arrive").wait_for(timeout=60000)
