@@ -221,19 +221,19 @@ def small(w):
   assert "newest 17 tokens" in w.past("ask")
 
 def stays(w):
-  """While a program still runs, the first reply behind a cut reads the rules and the skills once, as they are now. One that the cut does not name is off and gone"""
+  """While a program still runs, the first reply behind a cut reads the rules of its folder and the skills once, as they are now, and of the folder where it wrote last the names of its rules. One that the cut does not name is off and gone"""
   w.do_bash = lambda *_: None
   for one in "await write('deep/b.txt', 'x')", "later = 1", "print(await skill('tone'))\n_ = await skill('red')": w.go(one)
   there = lambda: [*map(w.past().count, ("Speak low", "Red is", "Root", "Deep")), w.log.count(None)]
   for n, red in (1, 1800), (2, 0):
     for one in "await bash('sleep 9000')", "/compact()": w.go(one)
     chosen(w, text='pin: name: str = "red"; await skill(name); later = "utf-8"  # and no "tone"' if n == 1 else 'pin: await skill("red", True); skill("tone", on=False)')
-    assert [*map(str(w.heap.furb.transcript).count, ("Speak low", "Red is", "Root", "Deep"))] == [0, 1800, 200, 200]
+    assert [*map(str(w.heap.furb.transcript).count, ("Speak low", "Red is", "Root", "Deep"))] == [0, 1800, 200, 200 * (n == 1)]
     assert (w.heap.furb.me.skills, w.heap.furb.me.pinned) == (["red"], ['name: str = "red"; later = "utf-8"'] if n == 1 else [])
     w.go("@Go on")
-    assert w.replies() and there() == [0, red, 200, 200, n]
+    assert w.replies() and there() == [0, red, 200, 0, n] and "deep/AGENTS.md']" in w.past()
     for one in "stop()", "later = 1": w.go(one)
-    assert there() == [0, red, 200, 200, n + 1]
+    assert there() == [0, red, 200, 0, n + 1]
     w.put(".agents/skills/red/SKILL.md", skill("red", "Blue"))
 
 def walks(w):
