@@ -2,7 +2,8 @@
 import glob, json, os, re
 
 RULES = "GEMINI.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md"
-SERVERS = {".cursor/mcp.json": "mcpServers", ".gemini/settings.json": "mcpServers", ".vscode/mcp.json": "servers", "opencode.json": "mcp"}
+SERVERS = {".cursor/mcp.json": "mcpServers", ".gemini/settings.json": "mcpServers", ".vscode/mcp.json": "servers"}
+READ = {".mcp.json": "mcpServers", ".pi/mcp.json": "mcpServers", "opencode.json": "mcp"}  # by the kit mcp itself, once it is on
 JUDGED = {"agent": ".claude/agents/*.md", "rule for some files": ".cursor/rules/*.mdc", "instruction for some files": ".github/instructions/*.md", "prompt": ".github/prompts/*.md"}
 
 def _text(path):
@@ -29,9 +30,8 @@ def _keeps(kept):
 
 def _server(one):
   """A server in the words of .mcp.json."""
-  command, *args = one["command"] if isinstance(one.get("command"), list) else [one.get("command")]
-  made = {"command": command, "args": args or one.get("args"), "env": one.get("env") or one.get("environment"), "url": one.get("url") or one.get("httpUrl"), "headers": one.get("headers")}
-  return json.loads(re.sub(r"\$?\{env:(\w+)\}", r"${\1}", json.dumps({key: value for key, value in made.items() if value})))
+  made = {"command": one.get("command"), "args": one.get("args"), "env": one.get("env"), "url": one.get("url") or one.get("httpUrl"), "headers": one.get("headers")}
+  return json.loads(re.sub(r"\$\{env:(\w+)\}", r"${\1}", json.dumps({key: value for key, value in made.items() if value})))
 
 def _shows(one):
   """What it changes, line by line. A value that can be a key is not shown."""
@@ -53,7 +53,7 @@ def found(folder, held):
     servers = _json(at(path)).get(key)
     new = {name: _server(one) for name, one in (servers if isinstance(servers, dict) else {}).items() if isinstance(one, dict) and name not in held["kits.mcp.servers"]}
     if new: all_[path] = {"title": "MCP servers in " + path, "why": "The agents of this project can then use their tools. They go into your own settings, which no commit holds.", "sets": {"kits.mcp.servers": new, "kits.mcp.on": True}}
-  lacks = [one for one, key in {".mcp.json": "mcpServers", **SERVERS}.items() if "kits.mcp.servers" not in held and _json(at(one)).get(key)]
+  lacks = [one for one, key in {**READ, **SERVERS}.items() if "kits.mcp.servers" not in held and _json(at(one)).get(key)]
   claude = [_json(at(".claude/" + name)) for name in ("settings.json", "settings.local.json")]
   many = {what: sum(len(one) for each in claude if isinstance(each.get(what + "s"), dict) for one in each[what + "s"].values() if isinstance(one, list)) for what in ("hook", "permission")}
   many.update({what: len(glob.glob(at(path))) for what, path in JUDGED.items()})

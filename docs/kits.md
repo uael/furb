@@ -41,7 +41,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | --- | --- |
 | [Web](https://github.com/uael/furb-web) | Web search, pages, PDFs and YouTube transcripts. No key needed |
 | [Browser](https://github.com/uael/furb-browser) | A real browser that agents can click through and look at. Needs Google Chrome and Node |
-| [MCP](https://github.com/uael/furb-mcp) | MCP servers, including the ones you've already set up in Claude Code or Codex |
+| [MCP](https://github.com/uael/furb-mcp) | MCP servers, including the ones you've already set up in Claude Code, Codex, Pi or OpenCode |
 | [Schedule](https://github.com/uael/furb-schedule) | Work at a set time: once, every 20 minutes, every weekday at nine |
 | [Rex](https://github.com/uael/furb-rex) | Only for the Rex terminal. Agents, servers and editors in panes beside your window, Ctrl+O opens one |
 
