@@ -19,8 +19,8 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-# Words inside of a stream that refuse a part of what was asked, and none that tell a failure of the server: `error` behind the word says the second, and a name of a field, as reasoning_effort, the first
-REFUSED = r'''invalid[ _]request|(invalid|unknown|unsupported)(?![^".]*?(?<![a-z])(error|fail\w*)(?![a-z]))(?=[^".]*[ '`]\w+_\w|(?![^".]*?(?<![a-z])(response|reason|status)(?![a-z])))|not (permitted|supported|allowed)|"(code|status)": "?4(00|04|22)\b'''
+# What inside of a stream surely refuses the request. Any other words can tell a failure that passes, so only once they come twice it goes on without what they name
+REFUSED = r'invalid[ _]request|"(code|status)": "?4(00|04|22)\b'
 KEY = r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])
 CODE = KEY + r"|(?:[^\s,]+, ?)*\S+ ?\S?=(?!=)|[\w.]+\("
 GLUED = re.compile(r"[.:!?`](?=# |%s)" % CODE)
@@ -417,7 +417,7 @@ def main():
   with open("ask.json") as file: ask = json.load(file)
   settings, agent = brings(ask["settings"]), stands("agents", ask["agent"])
   with changes(agent, {}) as known: kept, known["ask"], (stops, why) = known.pop("kept", 0), START, known.pop("stopped", {}).get(ask["model"], (0, ""))
-  own, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10
+  own, tries, before, lost, heard, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", "", 10
   tells("")  # before what costs, since furb begins one with no line anew for ever
   all_ = stops > 1 and own and instead(ask, own[0]) or own
   while True:
@@ -450,7 +450,12 @@ def main():
       if no is None: continue
     except (Fault, OSError) as fault:
       no = far(way.service, fault)
-      if not program.text and re.search(REFUSED, getattr(no, "body", ""), re.I) and not (no := t.maker.refuses(t, 400, no.body, {})): continue
+      body = getattr(no, "body", "")
+      sure, heard, last = re.search(REFUSED, body, re.I), re.sub(r"\S*\d\S*", "", body), heard  # a number of the request differs each time
+      if body and not program.text and (sure or heard == last):
+        less = t.maker.refuses(t, 400, body, {})
+        if not less: continue
+        if sure: no = less
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
