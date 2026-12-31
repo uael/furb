@@ -372,6 +372,7 @@ def each_place(h):
   assert any(row.startswith("? k5") for row in rows) and "more ▸" in h.page and " k0" not in h.page, h.page
   h.gives["begin"] = h.brief("main"); said, _, on = h.over("project /home/ada/side")[1][0]; h.clicks(on); assert said == "  New session" and h.of("begin")[-1]["folder"] == "/home/ada/side"
   h.clicks("project /home/ada/room"); h.shows("▪ room  k5 asks", no=["? k5"])
+  assert [one[0] for one in h.over("project /home/ada/room")[1]] == ["  New session"]  # beside it who asks would cover the name
 
 @law((Work, r"\d[\d,.]* total\Z|"), (Window, 'and a.by', 'and 0'), (Work, ' and not (b.kind == "ask" and b.what == b.talk.name)'))
 def names_all_work(h):
