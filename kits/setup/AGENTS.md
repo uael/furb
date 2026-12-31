@@ -22,6 +22,7 @@
 | Each step opens the real view in which he changes it later, with a sentence, his step of so many and the choice to keep what holds, in front of its rows, by `@draws("leads")` of the window | 90. Pages of its own that ask the same (60): a second place for each setting, and he learns none of the first |
 | It asks what people choose differently: accounts, model, side of the sidebar, kits, and what other programs left in this project | 88. Each setting (20): the others stand in the view of that step, a press away |
 | `esc` leads from a step to the list of all, with what holds now at each, and from there out. The note `onboard` of the person keeps what he saw, so it goes on in any window | 88. In the state of one window (50): he leaves by closing it |
+| The devices come behind the kits, in the view of /remote, and its one row does what Tailscale lacks here: install it, open it or connect it | 88. A sentence that says where to get it (45): he leaves the setup and has to find the way back |
 | The row on the first page stays until the last step or `Start working`. Who has two sessions never sees it | 84. Until he presses it away (60): one more thing to press for who never wanted it |
 
 - What a step changes, as the model, is a row of the talk, and the first page is away from then on: so `standing` offers the way on at the foot until his first word.

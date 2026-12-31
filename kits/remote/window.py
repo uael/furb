@@ -9,11 +9,18 @@ def code():
   rows = known().get("code", {}).get("qr", "").split("\n")
   return [*rows, ""] if 1 < len(rows) < me.height - 19 - 2 * len(known()["lacks"]) and me.width > 60 else []
 
+NEEDS = {"get": ("Install Tailscale", "get it", "Open what your browser downloads. This page goes on by itself once Tailscale is there."), "open": ("Open Tailscale", "open it", "It is on this machine and does not run."), "sign": ("Connect Tailscale", "connect", "It is on this machine and not connected yet. When it wants you to sign in, its page opens in your browser.")}
+def helps(s):
+  """The one press that brings Tailscale a step on."""
+  if s["needs"] == "get": return do("open", s["get"])
+  send("look", kit="remote", name="signs", words=[], then=lambda page, why: notice(why, "bad", 20) if why else page and do("open", page))
+
 class Remote(Sheet):
   title, empty = "Your devices", "Looking"
-  def stands(self): return super().stands() and (here.on or self.ends())  # a device that comes in begins with the talk
+  def stands(self): return super().stands() and (here.on or getattr(state("onboard"), "step", "") == "devices" or self.ends())  # a device that comes in begins with the talk
   def head(self):
     s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
+    if s.get("needs"): return column(above, "", says("Open your sessions on your phone and your other computers too. They reach this one over Tailscale, a private network of your own machines, free for personal use.", "dim"), says(NEEDS[s["needs"]][2]))
     if not s.get("on"): return above
     if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Opening", "dim"), "", says("Only devices signed in to your Tailscale account can connect, each with a code that shows up here. A connected device can do everything that you can do on this machine, until you disconnect it here.", "dim"))
     said = s["code"]["code"]
@@ -21,8 +28,9 @@ class Remote(Sheet):
   def rows(self):
     s = known()
     if not s: return []
-    if not s["on"]: return [item("on", "Open your sessions on your phone and your other machines", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))])]
-    return [*[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "disconnect it", lambda id=one["id"]: does("ends", id))]) for one in s["devices"]],
+    needs = [item("tailscale", said, "", [("enter", word, lambda: helps(s))]) for said, word, _ in [NEEDS[s["needs"]]]] if s.get("needs") else []
+    if not s["on"]: return needs or [item("on", "Let your other devices in", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))])]
+    return [*needs, *[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "disconnect it", lambda id=one["id"]: does("ends", id))]) for one in s["devices"]],
             item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))])]
 
 spoken = state("spoken", at=[])

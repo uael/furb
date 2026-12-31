@@ -3,9 +3,9 @@
 An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, X-Window its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him.
 
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
-import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
+import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
-from look import AGENT, KEPT, kept, place, points, puts
+from look import AGENT, KEPT, asks, kept, needs, place, points, puts, tailscale
 
 ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
@@ -57,8 +57,6 @@ def last(session):
 
 class Server(http.server.ThreadingHTTPServer): server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
 
-def tailscale(): return shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
-def asks(it, *of): return json.loads(subprocess.run([tailscale(), it, "--json", *of], capture_output=True, text=True, timeout=10).stdout)
 def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -178,15 +176,15 @@ def shows():
   """Tailscale shows the page to his own network as long as this runs."""
   while not site.over:
     site.url = ""
+    if needs(): site.why = ""; time.sleep(2); continue  # the page of the devices says what
     try:
       got = asks("status")
-      if got["BackendState"] != "Running": raise ValueError
       site.name, site.owner = got["Self"]["DNSName"].rstrip("."), got["User"][str(got["Self"]["UserID"])]["LoginName"]
       said = ""
       for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", tailscale(), "serve", f"--https={PORT}", f"http://127.0.0.1:{PORT}"], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
         said = "Your code appears here once you allow HTTPS in your Tailscale network, at " + line.strip() if "login.tailscale.com" in line else (said + line)[-600:]
         site.url, site.why = (f"https://{site.name}:{PORT}", "") if "https://" + site.name in said else ("", said.strip())  # or a refusal
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError): site.why = "Open Tailscale on this machine and on your phone, and sign in on both as yourself. Get it at https://tailscale.com/download"
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as x: site.why = f"Tailscale does not say who is signed in here: {type(x).__name__} {x}"
     time.sleep(5)
 
 def serves():

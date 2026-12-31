@@ -457,8 +457,9 @@ def desk(w):
   with w.page.expect_event("close"): w.page.close(run_before_unload=True)
   assert asked == ["beforeunload"]
 
-@law("Get it at", "It is at", "door.py")
-@law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "door.py")
+@law('"needs": "get"', '"needs": "open"', "look.py")
+@law('.get("AuthURL")', '.get("none")', "look.py")
+@law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "look.py")
 @law('if "login.tailscale.com" in line', "if 0", "door.py")
 @law('if "https://" + site.name in said', 'if "login" not in said', "door.py")
 @law("while not site.over:\n    try: page", "if 1:\n    try: page", "door.py")
@@ -469,7 +470,9 @@ def lacks(w):
   def has(serve): own.write_text(TAILSCALE.replace("serve) ", "serve) " + serve)); own.chmod(0o755)
   own.unlink()  # play() lets its door look here alone, never for the Tailscale of who plays
   w.dies()
-  w.steps("see/60 sign in on both as yourself. Get it at https://tailscale.com/download", "see can do everything that you can do on this machine")
+  w.steps("see/60 Install Tailscale", "see private network of your own machines")
+  own.write_text("""#!/bin/sh\ncase $1 in status) echo '{"BackendState": "NeedsLogin", "AuthURL": "https://login.tailscale.com/a/x"}';; *) sleep 9;; esac\n"""); own.chmod(0o755)
+  w.steps("see/20 Connect Tailscale", "key enter", "holds/20 grep login.tailscale.com/a/x ../opened", "window 1")
   has("echo serve config denied; exit 1;")
   w.step("see/20 serve config denied")
   has('echo https://login.tailscale.com/f/serve; echo; until [ -e "$0.yes" ]; do sleep 0.2; done;')
@@ -652,7 +655,7 @@ def play(name):
   with sync_playwright() as on, on.webkit.connect("ws://127.0.0.1:4791/") if SAFARI else on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu"]) as browser:
     for fault in (None, *plants) if FAULTS else (None,):
       w, fell = None, ""
-      try: w = Desk(browser, on.devices["iPhone 15"], name == "lacks" and ("door.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none'), fault); w.opens(); f(w)
+      try: w = Desk(browser, on.devices["iPhone 15"], name == "lacks" and ("look.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none'), fault); w.opens(); f(w)
       except (Exception, SystemExit) as x: fell = f"{type(x).__name__} at {[one.lineno for one in traceback.extract_tb(x.__traceback__) if one.filename == __file__]}: {x}\n{w.evidence() if w else ''}"
       finally: w and w.end()
       if not browser.is_connected(): why = f"Chrome ended. {fell}"; break

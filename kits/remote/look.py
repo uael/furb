@@ -1,5 +1,5 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, itertools, json, os, pathlib, plistlib, re, secrets, subprocess, sys, time
+import collections, itertools, json, os, pathlib, plistlib, re, secrets, shutil, subprocess, sys, tempfile, time
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
@@ -42,6 +42,26 @@ def age(name):
   try: return time.time() - (KEPT / name).stat().st_mtime
   except OSError: return 1e9
 
+def tailscale(): return shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+def asks(it, *of): return json.loads(subprocess.run([tailscale(), it, "--json", *of], capture_output=True, text=True, timeout=5).stdout)
+def status():
+  try: return asks("status")
+  except (OSError, ValueError, subprocess.SubprocessError): return {}
+def needs():
+  """What Tailscale still needs here, and nothing once it runs."""
+  if not os.path.exists(tailscale()): return {"needs": "get", "get": "https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg" if sys.platform == "darwin" else "https://tailscale.com/download"}
+  return {} if (so := status().get("BackendState")) == "Running" else {"needs": "sign" if so else "open"}
+def signs():
+  """Begins Tailscale, or its sign-in, and gives the page for that. Tailscale itself goes on with it."""
+  if needs().get("needs") == "open" and sys.platform == "darwin": return subprocess.run(["open", "-a", "Tailscale"], check=True) and ""
+  said, until = tempfile.TemporaryFile("w+"), time.time() + 8
+  child = subprocess.Popen([tailscale(), "up"], stdin=-3, stdout=said, stderr=said, start_new_session=True)
+  while child.poll() is None and time.time() < until:
+    if page := status().get("AuthURL"): return page
+    time.sleep(0.2)
+  said.seek(0)
+  if child.poll() != 0: raise OSError("Tailscale says: " + (said.read().strip() or "nothing yet. Open it on this machine and sign in there"))
+
 def turns(on, port=0):
   """Open the way, also after a restart of this machine, or end it for each device."""
   if on:
@@ -79,7 +99,7 @@ def begins():
 def ends(id): (KEPT / "devices" / pathlib.Path(id).name).unlink(missing_ok=True)
 
 def stands():
-  if not (on := kept("on")): return {"on": False}
+  if not (on := kept("on")): return {"on": False, **needs()}
   if min(age("open"), age("on")) > 20: puts("on", on); begins()
   way, code = kept("open"), kept("code")
   if way.get("url") and code.get("until", 0) < time.time():
@@ -93,4 +113,4 @@ def stands():
     called, why = called or bool(bell), bell.get("why")
     devices.append({"id": one.name, **kept(f"devices/{one.name}"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
   lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
-  return {"on": True, **way, "code": code if way.get("url") else {}, "devices": devices, "lacks": lacks}
+  return {"on": True, **way, **({"code": code} if way.get("url") else {"code": {}, **needs()}), "devices": devices, "lacks": lacks}

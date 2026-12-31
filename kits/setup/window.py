@@ -68,7 +68,7 @@ def doctor():
   show_view("Doctor")
 
 WALK = {"accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
-  "kits": ("Kits", "What furb can do, and what you can add."), "import": ("Import", "What other tools left in this project.")}
+  "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Remote", "Your phone and your other machines."), "import": ("Import", "What other tools left in this project.")}
 WORTH = {"guard": "Asks before risky commands. Without it furb never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps what you ask for on a list. A task stays there until it's done."}
 steps = state("onboard", step="", none=False, more=False)  # the one in which he is, whether nobody was signed in there yet, and whether he wants to see all settings
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
@@ -116,6 +116,9 @@ def kits_(v, by):
   wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
   adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name].partition(".")[0], "dim")], ("add", "accent"), [("enter", "read what it can do", lambda name=name: presses(f"takes {name}"))], said=WORTH[name]) for name in lacking()]
   return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
+def devices_(v, by):
+  s = look("remote", "stands", every=2) or {"on": True}
+  return "" if s["on"] or s.get("needs") else "Do you want your sessions on your phone and your other computers too?", [goes_on(then_() if s["on"] else "Not now", "Open this anytime with /remote.")]
 def import_(v, by): return "Found these from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
 on("strikes")(lambda *_: steps.step and not keys.on and setattr(steps, "more", True))  # who left it for his input finds all by /config
 @on("view", "took")
@@ -154,6 +157,9 @@ def holds(step):
     case "settings":
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
       return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {len(own)} changed" * bool(own), "dim")]
+    case "devices":
+      s = look("remote", "stands", every=2) or {}
+      return [((many(len(s["devices"]), "device") if s["devices"] else "on, none connected yet") if s.get("on") else "off", "dim")]
     case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on" + f", {len(lacking())} recommended" * bool(lacking()), "dim")]
     case _:
       those = elsewhere()
