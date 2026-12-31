@@ -37,7 +37,7 @@ def reds(tree="", kits=()):
     those = [*sorted(at.glob("kits/*/window.py")), *sorted(given.glob("*/window.py"))]
     program = one if (one := at / "check/windows.py").exists() else __file__
     ran = subprocess.run([sys.executable, "-B", program, "--draw", *(one.parent for one in those)], env=BARE | {"STILL": str(at)}, capture_output=True, text=True)
-    if ran.returncode: print(f"The windows of the kits were not judged: {ran.stderr[-600:]}", file=sys.stderr); return {}  # a judge that cannot run stops nobody
+    if ran.returncode: print("The windows of the kits were not judged", file=sys.stderr); return {"the widgets": ran.stderr[-300:].strip()}  # one that could not run before either stops nobody
     return {pathlib.Path(kit).name: told(pathlib.Path(kit), why) for kit, why in json.loads(ran.stdout).items() if why}
 
 def told(kit, why):
@@ -64,8 +64,8 @@ def main():
   for name, why in bad.items():
     at = next((str(kit) for kit in kits if kit.name == name), str(ROOT / "kits" / name))
     whose = subprocess.run(["git", "-C", at, "log", "-1", "--format=%h %s", "--", "window.py"], env=BARE, capture_output=True, text=True).stdout.strip()
-    print(f"{'red before this commit too: ' if name in old else 'RED '}{name}/window.py, {why}\n  its last commit: {whose}", file=sys.stderr)
+    print(f"{'red before this commit too: ' if name in old else 'RED '}{name}, {why}\n  its last commit: {whose}", file=sys.stderr)
   if not {*bad} - {*old} and tree: return 0
-  return print("REFUSED: a window of a kit fails with this, and he would read it in red above his input. Give each drawing what it was given before, or let the owner of that kit commit the new form first", file=sys.stderr) or 1
+  return print("REFUSED: a window fails with this, and he would read it in red above his input. Give each drawing what it was given before, or let the owner of that kit commit the new form first", file=sys.stderr) or 1
 
 if __name__ == "__main__": sys.exit(main())
