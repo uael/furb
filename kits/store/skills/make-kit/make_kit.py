@@ -7,3 +7,5 @@ async def give_kit(name: str, files: dict):
   await asyncio.gather(*[write(f"$TMPDIR/../kits/{name}/{path}", text) for path, text in files.items()])
   await call("furb", {"do": "set", "name": f"kits.{name}.from", "value": f"kits/{name}", "place": "session"})
   await kit(name)
+  for path, line, why in (await call("furb", {"do": "settings"}))["wrong"]:
+    if f"kits/{name}/" in path: raise Refused(f"{path}:{line} {why}")

@@ -5931,7 +5931,12 @@ see It stands below
 see seven tallied
 send Another one
 see No module named 'nowhere'
-see I saw why'''
+see I saw why
+model await give_kit("bent", {"kit.toml": 'title = "Tally', "agent.py": "x = 1"})\nsay("never")
+model say("I saw that too")
+send A third
+see kits/bent/kit.toml:1
+see I saw that too'''
 gone-kit = '''core window 5 | A kit whose folder is deleted leaves /kits in a window that is open, also one that an agent made for its session, and comes back with it
 kit doors/kit.toml title = "Squeaky hinges"\nabout = "Opens them"\n
 file tally/kit.toml title = "Own tally"\nabout = "Counts"\n
