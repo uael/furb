@@ -3784,7 +3784,7 @@ gone /onboard'''
 onboard = '''engine window | Who is new goes by /onboard through his accounts, the model, the sidebar, the kits, his other devices and what he had elsewhere, each in its own view, leaves in the middle and goes on later
 file .cursorrules Use tabs
 file ../u/.profile export PATH="$P/..:$PATH"\n
-file ../tailscale #!/bin/sh\ncase $1 in status) [ -e $0.in ] && echo '{"BackendState": "Running"}' || echo '{"BackendState": "NeedsLogin", "AuthURL": "https://login.tailscale.com/a/x"}';; *) sleep 9;; esac\n
+file ../tailscale #!/bin/sh\ncase $1 in status) [ -e $0.runs ] || exit 1; [ -e $0.in ] && echo '{"BackendState": "Running"}' || echo '{"BackendState": "NeedsLogin", "AuthURL": "https://login.tailscale.com/a/x"}';; *) sleep 9;; esac\n
 $ chmod +x ../tailscale
 try home a= b=
 open 110x40
@@ -3824,9 +3824,12 @@ see ctrl+b shows and hides the sidebar
 holds grep -q 'sidebar = "left"' $TOML
 see Recommended
 key enter
-see 5 of 6
+see Open Tailscale
+key down
+$ touch ../tailscale.runs
+window 1
 see Connect Tailscale
-press Connect Tailscale
+key enter
 holds/20 grep login.tailscale.com/a/x ../opened
 $ touch ../tailscale.in
 window 1

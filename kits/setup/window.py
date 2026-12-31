@@ -145,7 +145,7 @@ def leads(below, v, those):
   v.was, v.stays, v.title, v.step = "Setup", True, v.title if getattr(v, "doing", None) else steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
   if v.sought: return those
   first, stood = {"model", *(i.name for i in rows if i.name)}, vars(v).get("stood")  # the model had its own step
-  if each := steps.step != "accounts" and next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
+  if each := steps.step not in ("accounts", "devices") and next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
     so = each.name, each.does[0][1], str(each.left[1:2])
     if not stood or stood[0] != v.at: v.stood = so
     elif stood != so: each.does = [("enter", then_()[0].lower() + then_()[1:], passes), *each.does[1:]]
