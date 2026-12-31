@@ -4,13 +4,13 @@
 
 furb is a coding agent for the terminal, like Claude Code or Codex. Its model writes Python programs to read your files and run your tests, and furb starts running them while the model is still writing. You can also write your skills as real functions instead of text ([why](#why)).
 
-You can use it with your ChatGPT plan, an API key, OpenRouter or a local model. In my [benchmark](#benchmark) the same work cost roughly 30% less than with Claude Code.
+You can use it with your ChatGPT plan, an API key, OpenRouter or a local model. In my [benchmark](#benchmark) it needed 44% fewer ChatGPT credits than Codex for the same ten feature requests.
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb fixes a test that fails now and then, adds a row with the test results to its own window, and changes a price limit: the row turns red, then green."></picture>
 
 *Recorded with Claude Sonnet and sped up.*
 
-The first request in the film is "test_cart_total fails now and then. Find out why and fix it." The model reads the code and then writes this (long lines are cut):
+The first request in the film is "test_cart_total fails now and then. Find out why and fix it." The cart keeps its coupons in a set, and with 10% and €5 off a €45 teapot costs €35.50 or €36.00, depending on which one Python gets to first. The model reads the code and then writes this (long lines are cut):
 
 ```python
 loop_cmd = "for s in $(seq 0 49); do PYTHONHASHSEED=$s python3 -m unittest ..."
@@ -27,6 +27,8 @@ print("failing seeds of 50, before:", before.strip(), "after:", after.strip())
 ```
 failing seeds of 50, before: 22 after: 0
 ```
+
+The first 50 runs started while the model was still writing the fix. If a line fails, for example because `cart.replace` finds nothing to replace, the program stops there and the model gets the error. What ran before that isn't undone.
 
 ## Why?
 
@@ -52,7 +54,7 @@ async def tdd(want, test, check, most=5):
     raise Refused(f"Still red after {most} tries:\n{red}")
 ```
 
-Whatever a program defines stays in the session, so the model can call `tdd` again next week, or look at `before` once more without running anything. If you want to be sure that it's used, start it yourself or in CI. Save it as `tdd.py` and give it to a session, here one called `shop`. The last command exits with 1 if `tdd` refuses:
+`ask` puts its question to the same agent, which still knows what you talked about. Whatever a program defines stays in the session, so the model can call `tdd` again next week, or look at `before` once more without running anything. If you want to be sure that it's used, start it yourself or in CI. Save it as `tdd.py` and give it to a session, here one called `shop`. The last command exits with 1 if `tdd` refuses:
 
 ```sh
 furb begin shop
@@ -65,7 +67,7 @@ Claude Code has [workflows](https://code.claude.com/docs/en/workflows) for that 
 
 ## Install
 
-> **Warning**: furb runs commands without asking you first. Everything the model writes runs as your user, and apart from an `rm` of your home folder furb won't stop it. A program that breaks in the middle has already done its first half, so commit your work before you try it.
+> **Warning**: furb runs commands without asking you first. Everything the model writes runs as your user, and unless you [set a limit on your Mac](#good-to-know), an `rm` of your home folder is the only thing furb stops. A program that breaks in the middle has already done its first half, so commit your work before you try it.
 
 I recommend running it in a container, where it only gets the folder you start it in:
 
