@@ -499,7 +499,7 @@ def cache(world):
 @play("desk")
 def aloud(world):
   """A model that gives its thought in one form or in both gets it back so with each later request until its server refuses that, also once the answer has begun, and one that gives none gets none. A failure that passes takes nothing away."""
-  w = world(a="thinks y | aloud one | aloud  more | text x = 1\\n\naloud two | text x = 2\\n\ntext x = 3\\n\nbreaks overloaded\nbreaks Unknown internal error\nbreaks reasoning_content is not permitted\ntext x = 4\\n")
+  w = world(a="thinks y | aloud one | aloud  more | text x = 1\\n\naloud two | text x = 2\\n\ntext x = 3\\n\nbreaks overloaded\nbreaks Unknown upstream server error while generating reasoning\nbreaks reasoning_content is not permitted\ntext x = 4\\n")
   for _ in "1234": w.goes_on(w.done())
   sent = [[(row.get("reasoning_content"), "reasoning_details" in row) for row in one["body"] if isinstance(row, dict) and row.get("role") == "assistant"] for one in w.asked()]
   both, one, none = ("one more", True), ("two", False), (None, False)

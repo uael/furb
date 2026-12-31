@@ -448,7 +448,7 @@ def main():
       if no is None: continue
     except (Fault, OSError) as fault:
       no = far(way.service, fault)
-      if not program.text and re.search(r'invalid[ _]request|(invalid|unknown|unsupported)(?![ _](\w+[ _])?(error|response|fail|reason|status))|not (permitted|supported|allowed)|"(code|status)": "?4(00|04|22)\b', getattr(no, "body", ""), re.I) and not (no := t.maker.refuses(t, 400, no.body, {})): continue
+      if not program.text and re.search(r'invalid[ _]request|(invalid|unknown|unsupported)(?![ _](\w+[ _]){0,3}?(error|response|fail|reason|status))|not (permitted|supported|allowed)|"(code|status)": "?4(00|04|22)\b', getattr(no, "body", ""), re.I) and not (no := t.maker.refuses(t, 400, no.body, {})): continue
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
