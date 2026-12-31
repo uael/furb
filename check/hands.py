@@ -989,7 +989,7 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
-@law((Parts, r"|(?<=\w)@(?=\w)"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'addressed(whole())  #', 'addressed(said)  #'), (Input, 'len(whole(slice(n))) >= named', 'n >= named'))
+@law((Parts, r"|(?<=\w)@(?=\w)"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'whole(only="session")', "draft.text"), (Input, 'len(whole(slice(n))) >= named', 'n >= named'))
 def words_of_a_name(h):
   """A session whose name has several words goes with its id when he picks it in a sentence, reaches whom the row under the input names, comes back whole with the arrow up, and one word that two projects have means the session of his own."""
   h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
@@ -1002,6 +1002,15 @@ def words_of_a_name(h):
   h.types("Ask @rev").rest().clicks("take review of tests"); h.types("again").enter(); said = h.of("say")[-1]["text"]; h.key("up"); h.rest(); assert h.whole() == said and "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page
   h.key("ctrl+u"); h.stands("afar", name="review notes@box", at="box", top="/far/ada/room").knows(1); h.types("@review").rest().clicks("take review notes@box"); h.types("look").enter(); said = h.of("say")[-1]; h.key("up"); h.rest(); assert said["in"] == "afar" and h.whole() == said["text"] and "(session" not in h.page, (said, h.whole())
   h.key("ctrl+u"); h.types("@rev").rest().clicks("take review of tests"); h.types("Two").rest().clicks("others"); assert h.whole() == "@ Two", h.whole()
+
+@law((Input, 'whole(only="session")', "whole()"), (Input, 'each[0] == "@" and ', "0 and "))
+def picked_file_gets_nothing(h):
+  """A file that he picked gets no copy of his words, though an agent has its name, and a name that he picked at the end of a word goes out with a blank before it."""
+  h.stands("z", name="review of tests").stands("t", name="todo.md").stands("judge").knows(1); h.gives["paths"] = ["todo.md"]
+  h.types("@judge @todo").rest().clicks("take todo.md file"); h.types("@rev").rest().clicks("take review of tests"); h.types("read it").enter()
+  assert [(one["in"], one["text"].partition(" (session")[0]) for one in h.of("say")] == [("judge", "@judge @todo.md @review of tests")], h.of("say")
+  h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").key("home", *["right"] * 4, "backspace").enter(); said = h.of("say")[-1]["text"]; assert said.startswith("Ask @review of tests (session z of "), said
+  h.key("up"); h.rest(); assert h.whole() == said and "(session" not in h.page, h.page
 
 @law((Window, " - measured([[said]])", ""), (Window, "free - 1 -", "free - 2 -"), (Window, "max(8, free", "max(0, free"), (Window, " * (measured([[hint]]) <= free - w)"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
 def whole_title(hand):
