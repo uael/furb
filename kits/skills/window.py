@@ -4,7 +4,7 @@ def on_(): return [name[:-6] for name in view.talk.state.get("held", []) if name
 def sizes(): return {m[1]: part_["size"] / 4 for part_ in given("context", 5) or [] if (m := re.search(r"""["']The skill ([\w:.-]+), """, part_.get("head", "")))}  # once a model read it
 @draws("skills")
 @completes("skill")
-def _(word): return [[name, about] for name, (_, about, _) in known().items()]
+def _(word): return [[name, about] for name, (_, about, *_) in known().items()]
 @draws("input")
 def _(below):
   if state("draft").text[:1] == "/": known()  # so they are here when he sends it
@@ -22,7 +22,7 @@ class Skills(Sheet):
     reads, tokens, made, group, long_ = on_(), sizes(), [], None, max(map(len, known()), default=0)
     wide = min(long_, 26, me.width // 3)
     if look("skills", "skills", view.talk.state.get("cwd", me.folder)) is None: return made
-    for name, (path, about, _) in sorted(known().items(), key=lambda one: (one[0] not in reads, one[0])):
+    for name, (path, about, *_) in sorted(known().items(), key=lambda one: (one[0] not in reads, one[0])):
       now_, about = name in reads, re.sub("^Use (.)", lambda m: m[1].upper(), about)
       if now_ != group: group = now_; made.append(item("", ("On" if now_ else "Off until a task needs one", "dim")))
       made.append(item(name, [(f"{short(name, wide):<{wide}}  ", ""), (about, "dim" if now_ else "faint")], (f"{size(tokens[name])} tokens", "dim") if now_ and name in tokens else "",
