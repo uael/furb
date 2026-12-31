@@ -7643,6 +7643,19 @@ once heard: And now
 key pageup
 see esc to the end
 see Said 190'''
+shared = '''kits window | Two names of one subscription say so, and what is left of it says since when nobody asked
+try home 'a=text say("a")' 'b=text say("b")'
+$ mkdir -p ../h/providers/accounts && for n in a b; do echo "{\"who\": \"ada\", \"whose\": \"x\", \"told\": $(($(date +%s) - 7200)), \"limits\": {\"week\": [0.78, $(($(date +%s) + 90000))]}}" > ../h/providers/accounts/quill_$n.json; done
+go 150x60
+press Accounts
+see limits of a
+send /usage
+see limits as of
+key down down
+see one subscription with a, s signs in to another
+once 78% used
+size 60x40
+see one subscription with a'''
 limits = '''dx window | Two accounts reach their limits: the other one goes on, he reads when the work goes on by itself, and a limit that was lifted is seen at his next word
 # Two accounts: at the limit of one the other goes on, at that of both he reads when it goes on by itself
 try home "a=limit 3600\ntext say(\"a again\")\ntext say(\"a once more\")\n$(yes 'status 401 invalid bearer token' | head -9)" 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'

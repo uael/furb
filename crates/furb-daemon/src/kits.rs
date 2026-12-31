@@ -204,6 +204,6 @@ fn offered(all: &mut Offers, name: &str, kit: &Value, told: &Value) {
   }
   for one in told["accounts"].as_array().into_iter().flatten() {
     let limits = each(one, "limits").map(|(limit, both)| (limit.clone(), both[0].as_f64().unwrap_or(0.0), both[1].as_f64())).collect();
-    all.accounts.push(Account { name: text(one, "name"), of: text(one, "of"), who: text(one, "who"), until: one["until"].as_f64(), kit: name.to_owned(), limits, why: text(one, "why"), said: text(one, "said") });
+    all.accounts.push(Account { name: text(one, "name"), of: text(one, "of"), who: text(one, "who"), until: one["until"].as_f64(), kit: name.to_owned(), limits, told: one["told"].as_f64(), twin: text(one, "twin"), why: text(one, "why"), said: text(one, "said") });
   }
 }

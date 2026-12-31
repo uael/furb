@@ -717,6 +717,12 @@ pub struct Account {
   pub kit: String,
   /// Each limit that it has: its name, the share that is used, from 0 to 1, and when it begins anew.
   pub limits: Vec<(String, f64, Option<f64>)>,
+  /// When its service last said these limits.
+  #[serde(default)]
+  pub told: Option<f64>,
+  /// The account above it that is the same subscription and shows the limits of both, or an empty text.
+  #[serde(default)]
+  pub twin: String,
   /// Why it cannot be used, or an empty text.
   #[serde(default)]
   pub why: String,
