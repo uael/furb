@@ -3876,6 +3876,7 @@ press Sign in with Claude Code
 see Install it
 wait
 press Not now
+gone Install it
 send /login claude
 see Install it
 wait
