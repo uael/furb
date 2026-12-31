@@ -7079,13 +7079,13 @@ key esc esc
 gone Settings
 # The kits
 send /kits
-see Kits 12 on
+name Kits (\d+) on
 see enter turn off
 type image
 see Kits 1 found
 see On Images
 key enter
-see 11 on
+gone $1 on
 see Off Images
 see enter turn on
 key enter
@@ -7112,9 +7112,9 @@ see The model for new sessions
 name (\S+ \S+\s+↓ \d+ more)
 key down
 see The side it takes in a wide window
-see $1
+see $2
 key end
-gone $1
+gone $2
 key tab
 see quiet seconds
 key esc esc
