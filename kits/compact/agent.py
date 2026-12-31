@@ -9,7 +9,12 @@ _IMAGE = re.compile(r"(?m)^\[(image [\w-]+\.\w+)\]$")
 async def MINE():
   had = _sizes()["first-mine"]
   for one in me.pinned:  # each is a step of its own, so one that fails stops no other
-    yield f"async with asyncio.timeout(20):\n  {one}" if _sizes()["first-mine"] - had < _room({}) / 2 else f"print('No room is left at this start for', {one!r})"
+    yield f"await pinned({one!r})" if _sizes()["first-mine"] - had < _room({}) / 2 else f"print('No room is left at this start for', {one!r})"
+
+async def pinned(code):
+  async with asyncio.timeout(20):  # among the names of the agent, and never among those of the engine, where each step of a start runs
+    for node in statements(code, id := program.get()):
+      if got := eval(compile(ast.Module([node]), id, "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names): await got
 
 def compact(keep=""):
   """Make your past shorter: you are asked what stays, and keep says what must. It begins by itself near the limit."""
@@ -87,6 +92,13 @@ def _parts(names, mine=""):
   transcript[:] = [old if tuple(t) == one else [t[0], old[1] if t[0] in ("first", "gone") else line(*t, *_name(old[1])) if _ROW.match(old[1]) else python(t[1])] for t, one, old in zip(rows, was, transcript)]
   return stay
 
+_PART = re.compile(r"@?\w+(?:[.:/@-]\w+)*(?![\w(])")
+
+def _runs(pin):
+  """Whether it is Python, and no name that stands for nothing."""
+  try: return bool(ast.parse(pin)) and not (pin.isidentifier() and pin not in names | verbs)
+  except SyntaxError: return False
+
 async def _shrink():
   me.tried = me.used
   try:
@@ -102,10 +114,12 @@ Then what stays in front of you, each on a line of its own, as `pin: reply12`, `
 By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last words of people, and your names, but for large idle ones.
 """, me.name)
     got, late = await a, _must[1:]
-    pins, words = [one.strip("` ") for one in re.findall(r"(?m)^\W*pin:(.+)", got)], re.compile(r"[\w:-]+").findall
-    said = {its[0]: its[0] if who[0] == "@" else _key(who) for who, one in transcript if (its := _name(one))}
-    runs = [one for one in pins if {*words(one)} - {*(sizes := _sizes()), *asks, *said}]
-    keep = [said.get(word, word) for one in pins if one not in runs for word in words(one)]
+    pins, sizes = [one.strip("` ") for one in re.findall(r"(?m)^\W*pin:(.+)", got)], _sizes()
+    parts = {one: one for one in (*sizes, *asks)} | {its[0]: its[0] if who[0] == "@" else _key(who) for who, one in transcript if (its := _name(one))}
+    held = {one: [parts[word] for word in _PART.findall(one) if word in parts] for one in pins}
+    runs = [one for one in pins if _runs(one) and not ((first := _PART.match(one)) and first[0] in parts)]
+    keep = [name for one in pins if one not in runs for name in held[one]]
+    none = [one for one in pins if one not in runs and not held[one]]
     if runs:
       me.pinned, mine = [one for one in runs if "skill(" not in one], me.skills if "skills" in kits else []
       on_ = re.findall(r"""skill\(["']([\w:-]+)""", " ".join(runs))
@@ -114,7 +128,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
     news.update(who for who, t in transcript if who in _why | me.why and who[0] != "@" and not _replied(who, t) and a.id not in source(who))
     stay = _parts(keep, a.id)
     lost = [name for name in dict.fromkeys(keep) if name in sizes and name not in (*stay, *asks)]
-    forget(stay, "The work that people asked for above is done, but for what is open here, and their rules hold on. Each line below is a claim from before this cut: before you build on it or tell it, check it by what it names or by await past('words'), and weigh a decision again when that speaks against it.\n" + f"These found no room, and past('words') finds them: {lost}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*pin:.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
+    forget(stay, "The work that people asked for above is done, but for what is open here, and their rules hold on. Each line below is a claim from before this cut: before you build on it or tell it, check it by what it names or by await past('words'), and weigh a decision again when that speaks against it.\n" + f"These found no room, and past('words') finds them: {lost}\n" * bool(lost) + f"These name no part of your past and are no Python: {none}\n" * bool(none) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*pin:.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
   finally: _must.clear(), _why.clear()
 
 @on("done")
