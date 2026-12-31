@@ -14,8 +14,8 @@ async def _reads(his):
   if heads: yield shows("These hold for some paths alone, so I see their heads now, and read one whole before I work there", heads, "lambda rows: range(1, [row.rstrip() for row in rows].index('---', 1) + 2)")
   if odd: yield f"# read() takes UTF-8 alone, and these hold other letters\nprint(await bash({'cat ' + shlex.join(map(_full, odd))!r}))"
 
-vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
-_one, _count = asyncio.Lock(), itertools.count()
+vars(me).update({"read_rules": {}, "files": {}, "near": {}, "unread": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
+_one, _count, _names = asyncio.Lock(), itertools.count(), {}
 
 async def rules():
   """The rules of me.cwd. Those of another folder come with your first write there, which waits."""
@@ -28,22 +28,22 @@ async def _rules():
 
 async def _look(rules):
   files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
-  new, changed, near, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], [*settings["files"], *_own(me.model)], {path: parts for path, (*_, parts) in rules.items()}, files])
+  new, changed, near, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files, await _own(me.model)])
   me.near.update(near)
   return new, changed
 
-def _own(model):
-  """The files for one model: of codex/gpt-6-sol those of gpt, gpt-6 and gpt-6-sol."""
-  return [f"AGENTS.{part[:end.start()]}.md" for part in model.split("/") for end in re.finditer("-|$", part)]
-
-@on("call")
-async def _notes(kind, what="", *_):
-  """Who begins an agent of another model reads once what stands for that one."""
-  if kind != "furb" or what["do"] != "begin" or not what.get("model"): return
-  names = _own(what["model"])
-  new, *_ = await call("look", "rules", "now", [me.cwd, [], names, {}, {}])
-  for path, (text, *_) in new.items():
-    if posixpath.basename(path) in names and not any(text in one for _, one in transcript): tell(_short(path), f"For what you ask of {what['model']}, and not for you:\n{text}")
+async def _own(model):
+  """The names of a model without its effort, as -codex-gpt-6-sol-, and of a short one what it stands for, as -opus- -claude-opus-5-6-."""
+  if model not in _names:
+    try: rows = {one["name"]: one["version"] for one in await call("furb", {"do": "models"})}
+    except Refused: rows = {}
+    name, own = model, ""
+    while name:
+      name = max((one for one in rows if f"{name}/".startswith(one + "/")), key=len, default=name)
+      own += f" -{name.replace('/', '-')}-"
+      name = rows.pop(name, "")
+    _names[model] = own
+  return _names[model]
 
 def _full(path): return posixpath.normpath(posixpath.join(me.places[1], me.cwd, re.sub("^~(?=/)", me.places[0], path)))
 def _short(path): return path.replace(_full(".") + "/", "./", 1).replace(me.places[0] + "/", "~/", 1)
@@ -60,22 +60,43 @@ def write(path, text=None):
   a, at = below["write"](path, text), posixpath.dirname(_full(getattr(path, "path", path)))
   if program.get()[:5] == "reply":
     me.near[at] = me.near.pop(at, None)  # the folder of the last write stands last, with None before a look
-    if me.near[at] is None or _unread(at, program.get()):
+    if me.near[at] is None or not _knows(_newest(at), program.get()):
       pause(a.id)
       start(_after, a.id, at, program.get())
   return a
 
-def _unread(at, reply):
-  """The rules for a folder that came behind this reply, with none behind them that ran."""
-  return [one for one in me.near.get(at) or () if me.read_rules.get(one, ("", 0))[1] > max(me.ran, int(reply[5:]))]
+def ask(answer_type, message, to=""):
+  a = below["ask"](answer_type, message, to)
+  if program.get()[:5] == "reply" and to[:1] not in "@":
+    pause(a.id)
+    start(_before, a.id, to, program.get())
+  return a
+
+async def _before(id, to, reply):
+  """Who asks an agent of another model first reads what stands for that."""
+  row = 0
+  try:
+    model = {one["name"]: one["model"] for one in await call("furb", {"do": "sessions", "folder": me.cwd})}.get(to, me.model)
+    own, his = await _own(me.model), await _own(model)
+    for path, (text, *_) in (await call("look", "rules", "now", [me.cwd, [], [], {}, {}, his]))[0].items() if his != own else ():
+      if (name := f"-{posixpath.basename(path)[7:-3]}-") in his and name not in own:
+        one = _short(path), shorten(f"For the model that you ask, and not for you:\n{text}")
+        if (had := [one[0], line(*one)]) not in transcript: tell(*one)
+        if had not in transcript[:me.sent]: row = loop.row
+  finally: _holds(id, row, reply, f"you to read what stands for {to}")
+
+def _knows(row, reply): return row <= max(me.ran, int(reply[5:]))  # and all before a later reply that ran
+
+def _newest(at): return max((me.read_rules.get(one, ("", 0))[1] for one in me.near.get(at) or ()), default=0)
+
+def _holds(id, row, reply, what):
+  if _knows(row, reply): return id in held and resume(id)
+  me.unread[id] = row
+  tell("rules", f"{id} waits for {what}. It goes once your next reply has run, unless that says stop({id!r})", "reply")
 
 async def _after(id, at, reply):
   try: await _changed(at)
-  finally:
-    if _unread(at, reply):
-      me.waits[id] = at
-      tell("rules", f"{id} waits for the rules of its folder. It goes once your next reply has run, unless that says stop({id!r})", "reply")
-    elif id in held: resume(id)
+  finally: _holds(id, _newest(at), reply, "the rules of its folder")
 
 @on("done")
 async def _ended(id, value, error, *_):
@@ -86,10 +107,10 @@ async def _ended(id, value, error, *_):
     if value[2:]: start(_changed)  # somebody else wrote there too
   if loop.time() - me.checked > 60: start(_tells)
   if id[:5] == "reply" and not error:
-    if id in running and me.waits: await asyncio.wait([running[id]], timeout=5)
+    if id in running and me.unread: await asyncio.wait([running[id]], timeout=5)
     me.ran = max(me.ran, int(id[5:]))
-    for one in [one for one, at in me.waits.items() if not _unread(at, id)]:
-      del me.waits[one]
+    for one in [one for one, row in me.unread.items() if row <= me.ran]:
+      del me.unread[one]
       if one in held: resume(one)
 
 on("say")(lambda *_: _changed())

@@ -1570,6 +1570,19 @@ said Last
 model print(f"told {sum(t.count('+Always shout') for w, t in history if w.endswith('AGENTS.md'))} times, waited {sum(' waits for the rules ' in t for w, t in history)} times")
 say Count
 read told 1 times, waited 1 times'''
+for-model = '''engine | He writes notes for one model as he writes rules for a folder: that model alone reads them, also under a short name, and who asks an agent of that model reads them before the question goes
+file AGENTS.echo.md Echo likes short words.
+run pass
+$ printf '\n[names]\nquick = ["scripted/echo"]\n' >> $TOML; furb begin two --model quick; furb run two 'pause()'
+model say("It is " + await ask(str, "Which?", "two"))
+model await bash("furb log two | grep -c Which > early", ok=None)
+say Ask it
+log two "asks and waits for str"
+log two "Echo likes short words"
+log main "For the model that you ask, and not for you"
+in two: run answer("red", [*asks][0])
+log main "It is red"
+holds [ "$(cat early)" = 0 ]'''
 defs = '''engine 3 | What an agent wrote for itself it changes by naming the words to change, also while a program runs it. With a docstring it is listed after each compact, and runs, also below a decorator with a later letter
 model def zebra(f):\n  f.mark = 7\n  return f\n@zebra\ndef twice(x):\n  "Two of it."\n  return x * 2\nfor n in range(30):\n  say(f"it gives {twice(21)}")\n  await asyncio.sleep(0.5)
 model await write((await read(twice)).replace("* 2", "* 3"))
@@ -6460,9 +6473,6 @@ see heard: I take that back: blue, and not red'''
 absence = '''engine count | After an absence an agent reads what time it is, and the lines that others changed in a file that it has before it
 $ PYTHONPATH=check $UV kits/rules/check.py changes
 see holds What others change in a file that the agent read comes with the next word'''
-for-model = '''core count | He writes notes for one model as he writes rules for a folder: that model alone reads them, and who begins an agent of that model
-$ PYTHONPATH=check $UV kits/rules/check.py one_model
-see holds A file of rules with the name of a model reaches that model alone'''
 
 [together]
 two = '''core | Two people and two agents work in one session: each author is right, a lost right acts at once, also on who looks, talk between people wakes no model, and no guest sees an account

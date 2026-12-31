@@ -12,6 +12,7 @@ def whole(w):
   w.born()
   w.say("Hello")
   w.step("done", "other1", None, None)
+  w.end(w.last("furb"))
   w.end(w.last("look"))
   w.settle()
   past = w.past()
@@ -189,22 +190,26 @@ def rule(w):
   with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert not {*both} & {*look["now"](str(w.folder), [], ["more.md"], both, {})[0]}
 
 def one_model(w):
-  """A file of rules with the name of a model reaches that model alone, and who begins an agent of another one reads the notes on that one, once"""
-  w.put("home/.agents/AGENTS.opus.md", "Opus rule")
-  w.put("AGENTS.gpt-6.md", "Sol rule")
-  w.step("set", "me.model = 'opus/high'")
-  w.go("forget()")
-  assert w.past().count("Opus rule") == 1 and "Sol rule" not in w.past()
-  for name in "opus/low", "", "codex/gpt-6-sol/high", "codex/gpt-6-sol":
-    assert "Sol rule" not in w.past() or name == "codex/gpt-6-sol"
-    w.go(f"call('furb', {{'do': 'begin', 'model': {name!r}}}).heard = True")
-  assert w.past().count("Sol rule") == w.past().count("Opus rule") == 1 and "not for you:\nSol rule" in w.past()
-  w.step("set", "me.model = 'codex/gpt-6-sol'")
-  w.go("forget()")
-  assert "\nSol rule" in w.past("first-here") and "Opus rule" not in w.past("first")
+  """A file of rules with the name of a model reaches that model alone, by each of its names and at any effort, and who asks an agent of another model reads the notes on that one, once, before his question goes"""
+  models = {"opus": "claude-opus-5-6", "best": "opus/high", "a/claude-opus-5-6": "", "codex/gpt-6-sol": ""}
+  w.furb = lambda line: [{"name": name, "version": of, "model": of or name + "/high"} for name, of in models.items()]
+  for path, text in {"home/.agents/AGENTS.opus.md": "Opus", "AGENTS.gpt-6.md": "Sol", "AGENTS.high.md": "High", "deep/low/AGENTS.opus.md": "Low"}.items(): w.put(path, text + " rule")
+  for model in "a/claude-opus-5-6", "opus/high", "best":
+    w.step("set", f"me.model = {model!r}")
+    w.go("forget()")
+    assert w.past().count("Opus rule") == 1 and "Sol rule" not in w.past() and "High rule" not in w.past()
+  w.go("write('deep/low/a.txt', 'a')")
+  assert "Deep rule" in w.past() and "Low rule" in w.past()
+  w.go("ask(str, 'One', 'best')")
+  assert len(w.asked) == 1 and "Sol rule" not in w.past()
+  w.go("ask(str, 'Two', 'codex/gpt-6-sol')")
+  assert len(w.asked) == 1 and "not for you:\nSol rule" in w.past()
+  w.go("1")
+  w.go("ask(str, 'Three', 'codex/gpt-6-sol')")
+  assert len(w.asked) == 3 and w.past().count("Sol rule") == 1
 
 prove("kits/rules", {
-  one_model: [(', *there(os.path.expanduser("~/.agents"))', ""), (", *_own(me.model)]", "]"), ("not any(text in one", "any(1 for one"), ('re.finditer("-|$", part)', 're.finditer("$", part)')],
+  one_model: [(', *there(os.path.expanduser("~/.agents"))', ""), (", await _own(me.model)])", "])"), ('there(folder, "") or', "there(folder) or"), ('rows.pop(name, "")', '""'), ('f"{name}/".startswith(one + "/")', "name == one"), ("not in transcript: tell", "in transcript: tell"), ("if had not in transcript[:me.sent]: ", "")],
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
