@@ -81,7 +81,7 @@ def holds(w):
     w.go(f"await write({str(w.folder / at / 'x')!r}, 'x')")
     assert at not in there() and f"Only in {at}." in w.past()
     w.go("pass")
-  assert {"one", "two"} < there()
+  assert {"one", "two"} < there() and w.past().count("Alike") == 1
 
 def stays(w):
   """After a compact the rules stand there once and as they are now, also of the two folders where the agent wrote last and where it works. A program that writes on behind the cut waits for them once"""
