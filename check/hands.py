@@ -620,13 +620,14 @@ def on_its_way(hand):
     h = hand(); h.deaf = late; h.key("ctrl+z"); late or h.begin("run", "pause()", "@ada"); h.key("ctrl+z"); late and h.links(); h.begin("run", "resume()", "@ada"); late or h.key("ctrl+z"); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"] + ["pause()"] * (not late)
   h = hand(); one = h.begin("run", "pause()", "@ada"); runs = h.working; h.ends(one).state(runs=runs).sends("/resume"); assert h.of("run")[-1]["code"] == "resume()"  # a new session runs it again
 
-@law((Input, 'long_so or low', 'low'), (Input, "(fit + 1) * unsure()", '0'), (Input, "or named_so.open "), (Input, '0 if is_first() else named_so', 'named_so'), (Input, 'named_so.wide,', '0,'))
+@law((Input, 'long_so or low', 'low'), (Input, "all_rows * unsure()", '0'), (Input, "rows_now - said_", "rows_now - len(seen_)"), (Input, "or named_so.open "), (Input, '0 if is_first() else named_so', 'named_so'), (Input, 'named_so.wide,', '0,'))
 def held_open(hand):
   """The list behind @ has its height before the files come, so no row moves then. Late ones stand before all sessions."""
   h = hand().stands("judge").knows().changes("docs/a.md").says("Go")
   row = lambda name="≡ docs/a.md", said="@": (rows := [r.strip() for r in h.page.split("\n")]).index(said) - max(n for n, r in enumerate(rows) if name in r)
   comes = lambda *those: h.told(given={"key": h.sent("paths")[-1]["key"], "value": [*those]})
   h.deaf = True; h.types("@"); was = row()
+  h.rest(0.4).sees("looking for files"); assert row() == was
   h.now += 1; comes(*(f"docs/{n}.md" for n in range(20)))
   assert row() == was and row("docs/0.md") == was - 1
   h.types("ju").rest(); was = row("◇ judge", "@ju"); comes(); assert row("◇ judge", "@ju") == was

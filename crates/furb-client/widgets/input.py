@@ -344,6 +344,9 @@ def listed(below):
   at = max(lit_, 0) % len(got)
   sign = sign if sign in ("/", "$") else ""
   sort = lambda about: SORTS.get(about.partition(" ")[0], "")
+  near_ = [text((f"No match for {sign}{low}. ", "warn"), ("↓ picks the closest one", "dim"), lead="  ", cut=True)] * is_guess(*got[0])
+  late_ = [text(*looks_for("files"), lead="  ")] * bool(seeks_ and not unsure(0.3))
+  all_rows = fit + 1; fit -= len(near_ + late_)  # each takes the place of a name, so no other one moves
   lo = max(0, min(at - 3, len(got) - fit))
   long_ = sorted(len(w[0]) for w in got)  # the few longest of many names are cut, to give the others room
   wide = named_so.wide = min(max(named_so.wide, long_[-1 if len(got) <= 8 or long_[-1] <= 24 else len(got) * 3 // 4] + 4), me.width // 2)
@@ -359,13 +362,13 @@ def listed(below):
   cut_ = lambda w: not sort(w[1]) and len(says(w[1])) > room_ - wide
   all_, seen_ = says(got[at][1]), got[lo:lo + fit]
   long_so = me.now - named_so.since > 0.3
-  held_ = 0 if is_first() else named_so.rows if long_so or low and unsure() else (fit + 1) * unsure()  # over the input late names move no row, and once he can aim nothing does. Below it none moves
-  rows_now = max(held_, len(seen_) + (len(got) > fit))
+  held_ = 0 if is_first() else named_so.rows if long_so or low and unsure() else all_rows * unsure()  # over the input late names move no row, and once he can aim nothing does. Below it none moves
+  said_ = len(near_ + late_ + seen_) + (len(got) > fit)
+  rows_now = max(held_, said_)
   named_so.rows, named_so.seen = rows_now, got[:lo + fit]
-  under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) and (sight.below > fit + 5 or not is_first()) else []
+  under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) and (sight.below > all_rows + 4 or not is_first()) else []
   more_ = len(got) - lo - fit
-  near_ = [text(*looks_for("files"), lead="  ")] if seeks_ and not unsure(0.3) else [text((f"No match for {sign}{low}. ", "warn"), ("↓ picks the closest one", "dim"), lead="  ", cut=True)] * is_guess(*got[0])
-  return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more" if more_ > 0 else "less"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit)), *under), "fill", **air_, on="tell take")
+  return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more" if more_ > 0 else "less"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *late_, *[""] * (rows_now - said_), *under), "fill", **air_, on="tell take")
 
 
 draws("questions")(lambda below, those: those)  # a kit can leave some out, or put another one first

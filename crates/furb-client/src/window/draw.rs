@@ -497,6 +497,9 @@ impl Painter {
     let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena), left: 0 };
     let lines = frame.block(tree, room.wide, Some(room.high));
     let Frame { laid, skip, hits, rows, bar, floats, .. } = frame;
+    if self.ids.is_empty() {
+      (self.rest, self.falls) = (0, None); // no list is left to close, as on the first page of another session
+    }
     self.spare.clear();
     // The empty rows under an end that got shorter hold none of the list, and `skip` counts them, so the way up is longer by them.
     serde_json::to_writer(&mut self.spare, &("laid", laid.as_slice(), skip, rows, hits, self.ids.len().saturating_sub(self.rest.unsigned_abs()), self.falls.is_some()))?;
@@ -1379,8 +1382,13 @@ mod tests {
     let clear = json!({"clear": over});
     let ways = [free(5.0, &bare, &nine), free(5.1, &clear, &nine), free(5.2, &json!({"clear": over, "skip": 1, "stay": true}), &nine), free(6.0, &clear, &nine), free(6.0, &bare, &nine), free(6.3, &bare, &nine), free(7.0, &clear, &nine)];
     assert_eq!(ways, [0, 3, 2, 3, 3, 0, 3], "a turn of the wheel moves by its own rows alone");
+    assert_eq!(free(8.0, &bare, &nine), 3);
     painter.take(8, 0, true);
     assert_eq!(painter.picked(), [], "an empty row has no line to take");
+    for _ in 0..2 {
+      framed(&mut painter, &json!(["t", {}, [["another page", ""]]]), 9, 9);
+    }
+    assert!(painter.tells.is_none(), "a page with no list drew itself again and again");
     framed(&mut painter, &json!(["f", {"first": "b"}, [["b", ["t", {}, [["\nb".repeat(20), ""]]]]]]), 9, 9);
     assert_eq!(shown(&painter)[0], "");
   }
