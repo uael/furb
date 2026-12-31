@@ -121,6 +121,7 @@ def people(w):
   w.load("compact", engine.KITS["compact"], start=100000)
   w.go("@Never push on a Friday")
   rule = w.name()
+  w.say("Which red?", "@ada.ask6", "str")
   for n in range(70): w.go(f"@Word {n} " + "x" * 2000)
   for n in range(8): w.go(f"@[image a{n}.png]")
   w.go("for n in range(40): tell('job1', f'{n} ' * 700)")
@@ -137,7 +138,7 @@ def people(w):
   for one in late: w.say(one)
   chosen(w, rule)
   his, job = w.past("@ada"), w.past("job1")
-  assert "Friday" in his and all(one in his for one in late) and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his and "39 39" in job and len(job) < 25000
+  assert "Friday" in his and "Which red?" in w.past("@ada.ask6") and all(one in his for one in late) and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his and "39 39" in job and len(job) < 25000
   assert re.sub("(All is calm. )+", "calm ", w.past("job2")).split("\n")[:4] == ["calm ", "Fire", "It stands in job2", ""] and "Finding 0" in w.past("worker2") and "Part 29" in w.past("judge") and len(w.past("judge")) < 25000
   assert "SoSo" in w.past("job3") and all(text in w.past(who) for who, text in words.items())
 
@@ -268,7 +269,7 @@ prove("kits/compact", {
   heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{me.pinned}", ""), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
   many: [("[:int(2e9 / len(use))]", "")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ('its[0] if who[0] == "@" else _key(who)', "its[0]"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
-  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("if n < since and", "if"), ("HIS if mine else", ""), ('if t[0][0] == "@" and (*_name(one), "")[0] in names: t[1]', "if 0: t[1]"), ("(min(his, HIS / 2.5) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
+  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("if n < since and", "if"), (" and t[0] not in asks", ""), ("HIS if mine else", ""), ('if t[0][0] == "@" and (*_name(one), "")[0] in names: t[1]', "if 0: t[1]"), ("(min(his, HIS / 2.5) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
   pins: [("< _room({}) / 2", "< 1e9"), ("timeout(20)", "timeout(9e9)"), ("_runs(one) and ", ""), (" and first[0] in parts and one", " and 0 and one"), (' not in ("[", ".")', " or 1"), (" and pin not in names | verbs", " and 0"), ("| {its[0]: its[0] if", "| {0: its[0] if"), ('"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names)', '"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), {**globals()})'), ("(*_name(one), \"\")[0] in names", "0"), ("me.pinned, mine = ", "me.other, mine = "), ("loop.row, []", "loop.row, me.pinned")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n"), ("return start(_due)", "return")],
