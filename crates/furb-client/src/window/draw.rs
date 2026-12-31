@@ -37,7 +37,7 @@ const REACH: f64 = 14.0;
 const CHANGE: f64 = 7.5;
 /// How much of it a word has at most while it is elsewhere.
 const QUIET: f64 = 0.3;
-/// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs from one picture to the next.
+/// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs in the next picture.
 const SHADES: f64 = 16.0;
 const MARKS: [(&str, u16); 10] = [
   ("bold", BOLD), ("dimmed", DIMMED), ("italic", ITALIC), ("under", UNDER), ("strike", STRIKE), ("reverse", REVERSE), ("aside", ASIDE), ("caret", CARET),
@@ -846,9 +846,9 @@ impl<'a> Frame<'_, 'a> {
     let indent = span(&lead);
     let measure = Some(opts.get("measure").size()).filter(|most| *most > 0).map_or(wide, |most| most.min(wide));
     let inner = measure.saturating_sub(indent).max(2);
-    let right = clip(&right, (wide * 2 / 3).max(wide.saturating_sub(indent + span(&body))));
+    self.cut(&mut right, (wide * 2 / 3).max(wide.saturating_sub(indent + span(&body))));
     let apart = usize::from(!right.first().is_some_and(blank));
-    let first = if right.is_empty() { inner } else { inner.min(wide.saturating_sub(indent + span(right) + apart)).max(2) };
+    let first = if right.is_empty() { inner } else { inner.min(wide.saturating_sub(indent + span(&right) + apart)).max(2) };
     let mut more = self.list();
     let found = if opts.get("cut").yes() {
       let mut line = body.split(|cell| cell.glyph == NEWLINE).next().unwrap_or_default();
@@ -889,9 +889,9 @@ impl<'a> Frame<'_, 'a> {
         }
       }
       if at == 0 && (rest.is_some() || !right.is_empty()) {
-        let gap = wide.saturating_sub(span(&row) + span(right));
+        let gap = wide.saturating_sub(span(&row) + span(&right));
         row.extend(repeat_n(rest.unwrap_or(empty()), gap));
-        row.extend_from_slice(right);
+        row.extend_from_slice(&right);
       }
       rows.push(row);
     }
@@ -1160,23 +1160,23 @@ impl<'a> Frame<'_, 'a> {
     lines
   }
 
-  /// Put what could follow a text behind it, from the cell of the caret on, into free room alone, so it moves nothing.
+  /// What could follow a text, from the caret on, in free room alone, so it moves nothing.
   fn rest(&mut self, line: &mut Line<'a>, rest: &str, wide: usize) {
     let mut told = self.said(rest.split('\n').next().unwrap_or_default(), "faint aside");
     let room = (wide + 1).saturating_sub(span(line));
-    if room < 2 || told.is_empty() {
-      return;
-    }
-    if span(&told) > room {
-      let more = self.said("…", "faint aside");
-      told.truncate(clip(&told, room.saturating_sub(span(&more))).len());
-      told.extend(more);
-    }
-    if let Some(first) = told.first_mut() {
+    self.cut(&mut told, room);
+    if let Some(first) = told.first_mut().filter(|_| room > 1) {
       first.style.marks |= CARET;
+      line.pop();
+      line.extend(told);
     }
-    line.pop();
-    line.extend(told);
+  }
+
+  fn cut(&mut self, line: &mut Line<'a>, room: usize) {
+    if span(line) > room {
+      line.truncate(clip(line, room.saturating_sub(1)).len());
+      line.extend(self.said("…", "faint aside"));
+    }
   }
 
   /// Say at the ends of a text how many of its rows stand above and below what is seen.
@@ -1222,7 +1222,8 @@ mod tests {
   }
 
   #[test]
-  fn how_many_more_rows_there_are_stands_under_the_names() {
+  fn what_is_cut_says_so() {
+    assert_eq!(drawn(&json!(["t", {"cut": true, "right": [["12 of 40", ""]]}, [["words", ""]]]), 10, 1).1, ["wo… 12 of…"]);
     assert_eq!(drawn(&json!(["t", {"most": 2}, [["› one\n  two\n  three", ""]]]), 20, 2).1, ["› one", "  … 2 more rows"]);
   }
 
@@ -1264,7 +1265,7 @@ mod tests {
     assert!(row[2].on != row[3].on && row[3].on == row[4].on && row[4].on != row[5].on);
   }
 
-  /// Each word had a light of its own, so nothing on the page belonged together, and a word that came or went made another one flash.
+  /// Each word had a light of its own, and one that came or went made another one flash.
   #[test]
   fn all_words_that_glow_share_one_light_that_stays_while_they_come_and_go() {
     let words = [(2, "payments"), (2, "searches"), (2, ""), (5, "running")];
@@ -1298,7 +1299,7 @@ mod tests {
     assert!(was[0] != now[0] && was[1..] == now[1..]);
   }
 
-  /// An image went away under the pointer, as the light took the number from its cells, and the bar of a box stood black before a picture.
+  /// An image went away under the pointer, and the bar of a box stood black before a picture.
   #[test]
   fn a_pointer_lights_words_alone_and_a_sign_with_no_ground_stands_on_the_page() {
     let mut painter = Painter { theme: HashMap::from([("over".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
@@ -1311,7 +1312,7 @@ mod tests {
     assert_eq!([0, 2, 6].map(|at| painter.new[at].style.ink), [square, Style::word("#ffffff").ink, image]);
   }
 
-  /// The first frame after a tall block shrank has too few items, since their number was chosen by the heights of the frame before.
+  /// The first frame after a tall block shrank has too few items, chosen by the heights of the frame before.
   #[test]
   fn an_end_that_got_shorter_leaves_a_third_empty_once_calm_two_rows_or_those_that_he_made_and_gives_way_to_what_lies_over_it() {
     let mut painter = Painter::default();
