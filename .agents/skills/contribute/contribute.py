@@ -10,5 +10,5 @@ async def land(title: str, *paths: str):
 
 async def swaps(path: str, *pairs: tuple):
   """Put each new text in the place of the old one, which stands there once, in a file of a clone or a copy: `await swaps(f"{at}/a.py", (old, new), (old2, new2))`. It shows nothing, waits for no rules, and changes nothing when one old text stands there never or twice. In the tree of all it is write()."""
-  code = "import json, sys; at, pairs = json.load(sys.stdin); text = open(at, newline='').read()\\nfor old, new in pairs:\\n  if (n := text.count(old)) != 1: sys.exit(f'{at} holds this {n} times: {old[:200]!r}')\\n  text = text.replace(old, new)\\nopen(at, 'w', newline='').write(text)"
+  code = "import json, os, shutil, sys; at, pairs = json.load(sys.stdin); at = os.path.realpath(at); text = open(at, newline='').read()\\nfor old, new in pairs:\\n  if (n := text.count(old)) != 1: sys.exit(f'{at} holds this {n} times: {old[:200]!r}')\\n  text = text.replace(old, new)\\nopen(at + '.new', 'w', newline='').write(text); shutil.copymode(at, at + '.new'); os.replace(at + '.new', at)  # a shell reads its script as it goes, and a text that grew below it made one run a line twice"
   await bash(f"python3 -c $'{code.replace(chr(39), chr(92) + chr(39))}'", stdin=json.dumps([path, pairs]))
