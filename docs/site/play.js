@@ -1,26 +1,34 @@
-// The recorded session plays once as the page opens, and again by its button. Its end stands in the page itself, so it is there with no script and with reduced motion
-const run = document.querySelector(".run"), told = document.querySelector(".told span"), again = document.querySelector(".again"), words = told.textContent
-const rest = () => { document.documentElement.classList.remove("plays"); again.style.visibility = "" }
-again.hidden = false; again.style.visibility = "hidden"  // it keeps its place, so nothing below it moves
-async function play(patience = Infinity) {
-  const asked = performance.now(), pre = [...run.children].find(one => one.offsetWidth), end = pre.innerHTML
-  const { rows, frames, fast, over } = await (await fetch(`play/${pre.classList[1]}-${pre.classList[2]}.json`)).json()
-  if (performance.now() - asked > patience) return rest()
-  const begun = performance.now()
-  let next = 0
-  again.style.visibility = "hidden"
-  pre.style.height = pre.offsetHeight + "px"
-  const draw = () => {
-    const at = performance.now() - begun, before = next
-    if (at >= over) { pre.innerHTML = end; pre.style.height = ""; told.textContent = words; return rest() }
-    while (next < frames.length && frames[next][0] <= at) next++
-    if (next > before) pre.innerHTML = frames[next - 1][1].map(n => rows[n]).join("\n")
-    told.textContent = at > fast[0] && at < fast[1] ? "8 times as fast while GitHub runs the tests" : words
-    document.documentElement.classList.remove("plays")
-    requestAnimationFrame(draw)
+// A recorded session of the window plays once when a reader comes to it, and again by its button. Its end stands in the page itself, so it is there with no script and with reduced motion
+{
+  const part = document.querySelector(".run"), clock = part.querySelector(".clock"), again = part.querySelector(".again")
+  const prog = part.querySelector(".prog"), whole = prog.innerHTML
+  const seen = margin => new Promise(done => new IntersectionObserver((all, one) => { if (all.some(it => it.isIntersecting)) { one.disconnect(); done() } }, { rootMargin: margin }).observe(part.querySelector(".window")))
+  async function play(begins) {
+    const pre = [...part.querySelectorAll(".w")].find(one => one.offsetWidth), end = pre.innerHTML
+    const rest = () => { pre.innerHTML = end; pre.style.height = prog.style.height = ""; prog.innerHTML = whole; clock.hidden = true; again.hidden = false }
+    try {
+      const { rows, frames, speed, fast, over } = await (await fetch(`play/${pre.classList[1]}-${pre.classList[2]}.json`)).json(), loop = await (await fetch("play/loop.json")).json()
+      const show = n => { pre.innerHTML = frames[n][1].map(row => rows[row]).join("\n") }
+      pre.style.height = pre.offsetHeight + "px"; prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = ""; again.hidden = true; show(0)
+      await begins
+      clock.hidden = false
+      const begun = performance.now()
+      let next = 1, written = 0
+      const draw = () => {
+        const at = performance.now() - begun, before = next
+        if (at >= over) return rest()
+        while (next < frames.length && frames[next][0] <= at) next++
+        if (next > before) show(next - 1)
+        const real = at + Math.max(0, at - fast) * (speed - 1), had = written
+        while (written < loop.steps.length && loop.steps[written][0] <= real) written++
+        if (written > had) prog.innerHTML = loop.rows.slice(0, loop.steps[written - 1][1]).join("")
+        clock.textContent = `${at > fast ? `${speed}x speed  ` : ""}${Math.floor(real / 1000)} s`
+        requestAnimationFrame(draw)
+      }
+      draw()
+    } catch { rest() }
   }
-  draw()
+  again.hidden = false
+  again.onclick = () => play()
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) seen("100% 0px").then(() => play(seen("-35% 0px")))
 }
-again.onclick = () => play().catch(rest)
-if (document.documentElement.classList.contains("plays") && !document.hidden) play(1200).catch(rest)
-else rest()

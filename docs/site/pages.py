@@ -1,5 +1,5 @@
-"""The pages Start and Kits of the website, made from start.md and kits.md, and its blog, made from blog/, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
-import datetime, html, pathlib, re, shutil, sys
+"""The pages Start, Functions and Kits of the website, made from start.md, functions.md and kits.md, and its blog, made from blog/, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
+import json, datetime, html, pathlib, re, shutil, sys
 import markdown
 from inks import code, field, shown
 docs, out = map(pathlib.Path, sys.argv[1:3])
@@ -12,7 +12,7 @@ dated = lambda day: f"{int(day[8:])} {datetime.date.fromisoformat(day):%B %Y}"  
 def link(found):
   to = found[1]
   if to.startswith("../README.md"): to = "https://github.com/uael/furb" + to[12:]
-  elif to in ("start.md", "kits.md"): to = to[:-2] + "html"
+  elif to.split("#")[0] in ("start.md", "functions.md", "kits.md"): to = to.replace(".md", ".html")
   elif not re.match("https?:|#", to): to = BLOB + to.removeprefix("../") if to.startswith("../") else BLOB + "docs/" + to
   return f"]({to})"
 
@@ -37,7 +37,10 @@ def lay(name, title, about, inner, image="share.png"):
 def block(found):
   of, text = found[1], html.unescape(found[2]).rstrip("\n")
   if not of and text.startswith("/"): of = "sh"  # what one types in furb stands on a plate, as in a shell
-  return field(text, of) if of else f'<pre class="said"><code>{shown(text)}</code></pre>'
+  if of: return field(text, of)
+  said = f'<pre class="said"><code>{shown(text)}</code></pre>'
+  typed = "\n".join(one[2:] for one in text.split("\n") if one.startswith("$ ") and not re.search(r", exit \d", one))  # what furb itself says of a command begins with the same sign
+  return f'<div class="panel line">{said}<button type="button" class="copy" data-line="{html.escape(typed)}">Copy</button></div>' if typed else said
 
 def drawn(text):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
@@ -82,7 +85,14 @@ if posts: first = first.replace('<a href="https://github.com/uael/furb">', '<a h
 header = frame("header")
 if posts: blog(posts)
 page("start", "Getting started with furb", "A first session with furb: connect a model, give it a real task, step in while it works, leave and come back.")
+page("functions", "Turn a recurring task into a function", "How a task that comes back every few weeks becomes a function, then a skill that furb finds by itself, then a weekly run.")
 page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a page in the window, or something that your agents can do.", '\n<input type="search" id="find" placeholder="Find a kit" aria-label="Find a kit"><p id="none" hidden>No kit here does that. Type <code>/store</code> in furb to find those that others made, or ask your agent to make one.</p>')
 for one in sorted(out.glob("*.html")):  # a window and what a program said are looked at, and all else that stands alone is there to take
   for found in re.finditer(r'<pre(?! class="(?:w |said"))[^>]*>.*?</pre>(<button type="button" class="copy">)?|\bline"><(?!pre)|<blockquote>', one.read_text(), re.S):
     if not found[1]: sys.exit(f"{one.name}: nobody can copy {found[0][:90]!r}. Make it by field() of inks.py")
+
+# Whose pages the pictures of the first page show, as their licenses ask
+linked = lambda title, to: f'<a href="{html.escape(to)}">{html.escape(title)}</a>'
+sources = json.loads(pathlib.Path(__file__).with_name("pictures.json").read_text())
+lay("pictures", "The screenshots on the first page", "The 32 public web pages that the screenshots on the first page show, with their licenses.", '<article><h1>The screenshots on the first page</h1>\n<p>They show 32 public web pages, as they stood on 31 December 2026.</p>\n<ul class="kits">' + "\n".join(
+  f"<li><h3>{html.escape(whose)}</h3><p>{', '.join(linked(*one) for one in shown)}.{' ' + (linked(terms, at) if at else terms.capitalize()) + '.' if terms else ''}</p></li>" for whose, terms, at, shown in sources) + "</ul>\n</article>")
