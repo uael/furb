@@ -1394,7 +1394,7 @@ def twice_esc(h):
   h.types("Hel").key("esc", "esc"); assert went() == 1
   h.sends("Go").key("esc", "esc"); assert h.said[-1]["code"] == "stop()"
 
-@law((Views, " and not (v.reads and i.below)"), (Window, '.replace("@people", "")'), (Work, " or a.did"))
+@law((Views, " and not (v.reads and i.below)"), (Window, '.replace("@people", "")'), (Work, " or a.did else", " else"))
 def reads_first(h):
   """Where a row has something to read a press opens that alone, and enter acts. What that ran stands in the talk, its answer below."""
   h.brings(doors='class Doors(Sheet):\n  reads = True\n  def rows(self): return [item(name, f"{name} door", does=[("enter", "open it", lambda name=name: run("opens({it})", it=name, says=f"Open the {name} door"))], below=[text(f"It {is_}")]) for name, is_ in (("red", "is shut"), ("blue", "sticks"))]\n@command\ndef doors():\n  """The doors"""\n  show_view("Doors")')
