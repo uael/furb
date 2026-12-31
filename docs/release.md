@@ -28,7 +28,7 @@ Remove `/` from "Where agents may write" in `/config`, and agents have to ask yo
 - `/onboard`, a guided setup
 - `/import` can have the agent read how you work in a project and write skills and kits (= extensions) for it
 - `/update` also updates furb itself, and running work keeps running
-- big sessions open faster (my 1.2 GB one: 2.3 s before, 0.3 s now)
+- big sessions open faster (a session of 1.2 GB took 2.3 s and takes 0.3 s now)
 - sessions survive when you rename or move the project folder
 - fixed: `furb ask` hung when no model could answer
 - if a provider's safety check stops the same reply twice, furb hands it to another model, which reads the whole session again (you can switch this off in `/config`)
@@ -36,7 +36,7 @@ Remove `/` from "Where agents may write" in `/config`, and agents have to ask yo
 
 ## Known problems
 
-- furb is young and few people have used it, so far with ChatGPT, OpenRouter and Claude Code. I haven't tried it with a real API key from Anthropic, OpenAI, Azure or Bedrock. If you do, please [tell me](https://github.com/uael/furb/issues) how it went.
-- For a Claude subscription you need [a kit](https://github.com/uael/furb-claude-cli), and I don't know if Anthropic's terms allow it.
+- furb is young, and so far it has been used with ChatGPT, OpenRouter and Claude Code. API keys from Anthropic, OpenAI, Azure and Bedrock are untested against the real services. If you use one, please [say how it went](https://github.com/uael/furb/issues).
+- A Claude subscription works through [a kit](https://github.com/uael/furb-claude-cli) that Anthropic hasn't approved. [Read this first](https://github.com/uael/furb#claude).
 - `pip install furb` and `npm install @uael/furb` still get you an older program of the same name.
 - If furb doesn't start, try `furb repair`. It says what's wrong and fixes what it can.
