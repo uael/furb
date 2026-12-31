@@ -126,7 +126,7 @@ def side_at(below):
   return side if one("Config").at != "side" else "left" if side == "right" else "right"
 def kits_(v, by):
   wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
-  adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name].partition(".")[0], "dim")], ("add", "accent"), [("enter", "read what it can do", lambda name=name: presses(f"takes {name}"))], said=WORTH[name]) for name in lacking()]
+  adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name].partition(".")[0], "dim")], ("add", "accent"), [("enter", "add it", lambda name=name: presses(f"takes {name}"))], said=WORTH[name]) for name in lacking()]
   return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
 def devices_(v, by):
   s = look("remote", "stands", every=2) or {"on": True}
