@@ -727,6 +727,7 @@ pub struct Kit {
   /// Its program for a window, or an empty text.
   #[serde(default)]
   pub window: String,
+  /// Null once its folder is gone, and the kit with it.
   pub settings: Value,
   /// Where it lies on the machine of the daemon.
   pub folder: PathBuf,

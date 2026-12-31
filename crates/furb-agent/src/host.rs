@@ -124,13 +124,13 @@ impl Interpreter {
     let mut sandbox = self.fresh().await?;
     let more = (from.size().saturating_sub(sandbox.memory().len()) as u64).div_ceil(sandbox.memory.page_size(&sandbox.store));
     sandbox.memory.grow(&mut sandbox.store, more).map_err(interpreter)?;
-    let memory = sandbox.memory.data_mut(&mut sandbox.store).get_mut(..from.size()).ok_or_else(|| interpreter("a saved memory has no room"))?;
+    let memory = sandbox.memory.data_mut(&mut sandbox.store).get_mut(..from.size()).ok_or_else(|| interpreter("no room for saved memory"))?;
     let (at, size) = (memory.as_mut_ptr().cast(), memory.len());
     // SAFETY: These bytes are the memory of this sandbox alone, which nothing else holds, and begin at a page. Wasmtime gives its whole
     // memory back at once, with what is mapped in it. No byte of a file that furb keeps changes, so none changes here but by the sandbox.
     #[expect(unsafe_code, reason = "a memory of 19 MB for each agent is too much, and no safe call maps a file into one")]
-    let mapped = unsafe { mmap(at, size, ProtFlags::READ | ProtFlags::WRITE, MapFlags::PRIVATE | MapFlags::FIXED, from.file(), FRONT as u64) };
-    mapped.map_err(interpreter)?;
+    let got = unsafe { mmap(at, size, ProtFlags::READ | ProtFlags::WRITE, MapFlags::PRIVATE | MapFlags::FIXED, from.file(), FRONT as u64) };
+    got.map_err(interpreter)?;
     Ok(sandbox)
   }
 

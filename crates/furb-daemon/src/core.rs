@@ -505,7 +505,7 @@ impl Core {
         self.out = 0.0;
         let Watched { changed, kits, limits, wrong, moved } = *seen;
         // What went comes first, since a window can keep both by one name.
-        let mut news: Vec<Kit> = self.kits.iter().filter(|one| !kits.iter().any(|new| new.name == one.name && new.folder == one.folder)).map(|one| Kit { on: false, window: String::new(), ..one.clone() }).collect();
+        let mut news: Vec<Kit> = self.kits.iter().filter(|one| !kits.iter().any(|new| new.name == one.name && new.folder == one.folder)).map(|one| Kit { on: false, window: String::new(), settings: Value::Null, ..one.clone() }).collect();
         news.extend(kits.iter().filter(|one| !self.kits.contains(one)).cloned());
         self.kits = kits;
         if !news.is_empty() {

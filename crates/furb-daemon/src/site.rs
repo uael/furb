@@ -760,10 +760,14 @@ impl Site {
 
   /// Looks at each file that these sessions read from, and says whether one changed since the last look: nothing when none did or is new.
   fn changed(&self, infos: &[Info]) -> Option<bool> {
-    let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
+    let (mut files, mut folders, mut prints) = (BTreeSet::new(), BTreeSet::new(), Vec::new());
+    let print = |of: Vec<PathBuf>, name: &str| (Some((BuildHasherDefault::<DefaultHasher>::default().hash_one(of), UNIX_EPOCH)), PathBuf::from(name));
     for info in infos.iter().chain([&Info::default()]) {
       files.extend(self.files(info));
-      for (folder, kit) in self.counts(info).kits.values() {
+      let kits = self.counts(info).kits;
+      // Which kits it has counts as a file, since nothing else shows one that a setting names and that went or did not come yet.
+      prints.push(print(kits.values().map(|(folder, _)| folder.clone()).collect(), &info.id));
+      for (folder, kit) in kits.values() {
         let maker = kit.pointer("/provider/maker").and_then(Value::as_str);
         files.extend(["kit.toml", "agent.py", "look.py", "window.py"].into_iter().chain(maker).map(|name| folder.join(name)));
         folders.insert(folder.clone());
@@ -776,11 +780,10 @@ impl Site {
     files.extend(read.into_iter().filter(|(kit, _)| !away.contains(kit)).flat_map(|(_, its)| its));
     // A kit that comes or goes changes the time of this folder, but its `kit.toml` can come last.
     files.extend(self.own(&mut Vec::new()).into_iter().map(|(_, at)| at.join("kit.toml")));
-    // Which ones are silent counts as a file, so each that goes or comes back is a change.
-    let silent: Vec<_> = held(&self.asked.0).iter().filter(|(_, at)| at.elapsed() >= SILENT).map(|(one, _)| one.clone()).collect();
-    let quiet = (Some((BuildHasherDefault::<DefaultHasher>::default().hash_one(silent), UNIX_EPOCH)), PathBuf::new());
+    // Which ones are silent counts as one too, so each that goes or comes back is a change.
+    prints.push(print(held(&self.asked.0).iter().filter(|(_, at)| at.elapsed() >= SILENT).map(|(one, _)| one.clone()).collect(), "silent"));
     let rests = |one: PathBuf| (before::stamp(&one).filter(|_| !grows(&one)), one);
-    let files: Vec<_> = files.into_iter().map(|at| (before::stamp(&at), at)).chain(folders.into_iter().map(rests)).chain([quiet]).collect();
+    let files: Vec<_> = files.into_iter().map(|at| (before::stamp(&at), at)).chain(folders.into_iter().map(rests)).chain(prints).collect();
     let (mut changed, mut new, mut seen) = (false, false, held(&self.seen));
     for (is, path) in files.into_iter().filter(|one| !one.1.starts_with(&self.used)) { // a copy stays, and has a new time after each use
       match seen.insert(path, is) {

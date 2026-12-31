@@ -5685,6 +5685,27 @@ press main
 see seven tallied
 press two
 gone seven tallied'''
+gone-kit = '''core window 5 | A kit whose folder is deleted leaves /kits in a window that is open, also one that an agent made for its session, and comes back with it
+kit doors/kit.toml title = "Squeaky hinges"\nabout = "Opens them"\n
+file tally/kit.toml title = "Own tally"\nabout = "Counts"\n
+model await bash("d=$FURB_HOME/sessions/$FURB_SESSION/kits; mkdir -p $d && cp -R tally $d")\n$DOES "set", "name": "kits.tally.from", "value": "kits/tally", "place": "session"})\nsay("It is made")
+open 100x60
+wait
+send Hi
+see It is made
+wait
+send /kits
+see Squeaky hinges
+see Own tally
+$ rm -r ../h/kits/doors
+window 1
+gone Squeaky hinges
+$ rm -r ../h/sessions/*/kits/tally
+window 1
+gone Own tally
+$ cp -R tally ../h/sessions/*/kits
+window 1
+see Own tally'''
 none = '''core window 4 | With every kit off furb works and / finds each of the 17 commands, and two kits that take one name are told
 $ mkdir -p ../h/kits/ah ../h/kits/hi; for one in ah hi; do printf 'title = "Hi"\nabout = "Greets"\n' > ../h/kits/$one/kit.toml; printf 'def hi():\n  "Greets."\n  say("hello from %s")\n' $one > ../h/kits/$one/agent.py; done
 wait 2

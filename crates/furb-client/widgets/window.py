@@ -535,6 +535,7 @@ def takes_kits():
     if code and me.off.get(name, "") in (None, code): me.off[name], code = code, ""
     elif each: me.off.pop(name, None)
     guarded(name, "window.py", takes_kit, name, code if me.now >= me.bare else "", each.get("settings") or {})
+  me.kits = {name: each for name, each in me.kits.items() if each["settings"] is not None}  # one whose folder is gone leaves the list
   if me.off != off: do("off", me.off)
 runs = bytearray([1, 107, 105, 116, 2, *[0] * 59])  # whose code runs now. It keeps its place, where window.rs reads it once a step was cut
 raised = set()  # what the faults of the home have, since a drawing raises at each frame
