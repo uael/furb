@@ -22,7 +22,7 @@ each one of over 1,000 bytes, stands once in the table `text`, by its digest. Ev
 | How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. It costs a process for each open ask, of 1.5 to 3.7 MB, and the key does the same work in both. |
 | Where `ask(to=)` and `say(to=)` stand | In the engine, since `to` is an address, as `@people` is: 85 | The kit says both verbs again: 75. Two forms of one verb |
 | How a fork is made | `cp` clones the file and then its `-wal` while a read holds both still, and each key goes out (`Log::copy`): 88. Its saved memory and how it stood come along, so only one from an earlier row plays the past again | A clone by the system call: 80, with `unsafe` and none on Linux |
-| A log of another version | It is refused by its number with what to do, and stays as it is: 90. Nobody writes code for older logs | A step that brings it up: 40. It is used once, and stays in the code for ever |
+| A log of another version | Who changes its form brings the step that lifts each one of a release: 90. One that no step knows, as of a newer furb, is refused by its number and stays as it is | To refuse each older one: 0. Its session would end with an update |
 
 The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`; to look which column is missing 45: an older furb then writes into a log that it does not understand).
 
@@ -55,7 +55,7 @@ The faults came again and again from here: two places held one thing, and a kill
 
 ## A session that does not open
 
-It is repaired until that same session opens and goes on. It holds weeks of work that no summary brings back, so a new one is never the way out while a repair is left to try.
+It is repaired until that same session opens and goes on. It holds weeks of work that no summary brings back.
 1. Copy its folder whole, with `log-wal`, and its second copy in `spares/` of the home, before anything else touches it, and work on the copy in a `FURB_HOME` of its own.
 2. `furb log NAME --faults` names the event at which it stops, and `furb repair` says what is wrong with the file. When the text of furb or a kit is at fault, repair that, and play the copy on it.
 3. When the log is, repair the copy by code, and compare it with the original by key: each message of a person, each open ask and each answer stands there.
@@ -126,10 +126,9 @@ call is named with its agent, as the key of a word to another agent is.
 Refused: a counter in the sandbox (70), since a copy repeats it.
 
 A call that makes an agent stays open until the creation of that agent stands in its log, and the creation is the first event that the agent hears.
-A kill between the two says the call again at the next start, and its key finds the file that was made. So one call makes one agent, and no
-copy ever takes itself for its source.
+A kill between the two says the call again at the next start, and its key finds the file that was made. So one call makes one agent.
 
-A living agent can take another name (92), and that changes nothing which has the old one: its folder and each key bear its id, which it keeps for ever. So a kill falls before the new name or after it. What people read, and only that, has the name of now. Each older name still finds it, and when several fit, the one that bears it now, that of the same project, then the newest (`named` in `crates/furb-daemon/src/core.rs`).
+A living agent can take another name (92), and that changes nothing which has the old one: its folder and each key bear its id, which it keeps for ever. So a kill falls before the new name or after it. What people read, and only that, has the name of now. Each older name still finds it, and when several fit, the one that bears it now, that of the same project, then the newest there. Of two other projects none is meant (`meant` in `crates/furb-daemon/src/core.rs`).
 
 ## Time
 
