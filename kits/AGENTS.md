@@ -31,6 +31,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 - A program ends with no event: a hook on the `done` of its reply waits by `await asyncio.wait([running[id]])`. One that seeks an agent at rest looks again while `running` holds one, as `_rests` in the kit `tasks`. At rest means that `news`, `asks` and `held` hold nothing that is his, and neither a call of a program nor a question is open: what a kit asks, as `/compact` does behind its program, stands in `calls` at once with no program, and in `asks` only a step later. A reply that ended with no `say()` owes its person a word and is asked again, so it is no rest.
 - `add_done_callback` on a call counts as somebody who waits, so its end is told to nobody. Begin what follows in its `made`.
 - `loop.call_later(seconds, f)` with an async `f` runs nothing: `lambda: start(f)`.
+- A `Program()` that a key, a press or a hook began holds the window back from a newer furb until it ends, since only one begun at the top of `window.py` has `stands`. Set that on one that merely waits ready.
 - `call("furb", {"do": "run", "in": NAME, "code": ..})` ends once that agent has the program. For the end of its work ask it, `ask(list[str], .., NAME)`.
 
 ## State and files
