@@ -12,10 +12,11 @@ async def _reads(his):
   shows = lambda why, of, how="span()": f"# {why}\nfor text in await asyncio.gather(*map(read, {of})): print(text.show({how}))"
   if whole: yield shows(f"The rules {'of all my work' if his else 'of this folder'}", whole)
   if heads: yield shows("These hold for some paths alone, so I see their heads now, and read one whole before I work there", heads, "lambda rows: range(1, [row.rstrip() for row in rows].index('---', 1) + 2)")
+  if not his and (far := [_short(one) for one in me.wrote_last if one not in me.read_rules]): yield f"# These hold where I wrote last. My first write there brings them, and before I change something there by a command I read them\nrules_there = {far}"
   if others := [at for at in map(_short, me.others) if at.startswith("~/.") == his]: yield f"# Notes on other models: I read the one with its name before I begin or ask an agent of that model\nother_models = {others}"
   if odd: yield f"# read() takes UTF-8 alone, and these hold other letters\nprint(await bash({'cat ' + shlex.join(map(_full, odd))!r}))"
 
-vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
+vars(me).update({"read_rules": {}, "files": {}, "near": {}, "wrote_last": [], "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
@@ -24,7 +25,8 @@ async def rules():
   for path, (text, *_) in me.read_rules.items(): print(f"{_short(path)}\n{text}")
 
 async def _rules():
-  me.near = dict([*me.near.items()][-2:])  # their rules come with these after a cut
+  if last := [files or () for at, files in me.near.items() if not (_full(".") + "/").startswith(at.rstrip("/") + "/")][-2:]: me.wrote_last = [*dict.fromkeys(sum(map(list, last), []))]  # one in three is never named again before the next cut
+  me.near = {}
   me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in (await _look({}))[0].items()}
 
 async def _look(rules):

@@ -85,17 +85,22 @@ def holds(w):
   assert {"one", "two"} < there() and w.past().count("Alike") == 1
 
 def stays(w):
-  """After a compact the rules stand there once and as they are now, also of the two folders where the agent wrote last and where it works. A program that writes on behind the cut waits for them once"""
+  """After a compact the rules stand there once and as they are now, of the folder where the agent works whole, and of the two where it wrote last by their names, so that its next write there waits for them. A program that writes on behind the cut goes on with the rules that it read"""
   for one in "await write('deep/x', 'x')", "later = 1", "for at in 'cd': await write(f'deep/er/{at}/x', 'x')", "later = 1": w.go(one)
   assert not [one for one in w.state["running"] if one[:5] == "reply" and "deep/er" in w.past(one)], "it waits a second time for rules that it read"
   for one in "later = 1", "forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')": w.go(one)
   w.go("later = 1")
-  assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 1
+  assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 0 and (w.folder / "deep/er/b/x").exists()
   w.put("AGENTS.md", "New rule")
-  for deep, step in enumerate(("forget()", f"me.cwd = {str(w.folder / 'deep/er')!r}\nforget()")):
-    w.go(step)
-    past = w.past()
-    assert "New rule" in past and "Root rule" not in past and past.count("Deeper rule") == 1 and past.count("Deep rule") == deep
+  w.go("forget()")
+  past = w.past()
+  assert "New rule" in past and not [one for one in ("Root rule", "Deep rule", "Deeper rule") if one in past] and "rules_there = [" in past and "./deep/er/AGENTS.md" in past, past
+  w.go("await write('deep/er/late', 'x')")
+  assert w.past().count("Deeper rule") == 1 and not (w.folder / "deep/er/late").exists()
+  w.go("later = 1")
+  assert (w.folder / "deep/er/late").exists()
+  w.go(f"me.cwd = {str(w.folder / 'deep/er')!r}\nforget()")
+  assert [w.past().count(one) for one in ("Deeper rule", "Deep rule", "rules_there")] == [1, 1, 0], w.past()
 
 def changes(w):
   """What others change in a file that the agent read comes with the next word, before a model is asked, and its own change does not"""
@@ -216,7 +221,7 @@ prove("kits/rules", {
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   holds: [('for path in [*[path for path in rules if', 'for path in [*[path for path in () if'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and"), ("(text, os.path.realpath(os.path.dirname(path)))", '(text, "")'), ("had = any(", "had = 0 and any(")],
-  stays: [("*sum(near.values(), [])]", "]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
+  stays: [("*sum(near.values(), [])]", "]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("if one not in me.read_rules]", "]")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
   rule: [('"~/.pi/agent/AGENTS.md", ', ""), ('"~/.config/opencode/AGENTS.md", ', ""), ("paths:", "path:"), (", recursive=True", ""), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before if", "else {} if"), ("more <= {*files", "{parts[0]} <= {*files")],
