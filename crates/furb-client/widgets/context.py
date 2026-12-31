@@ -31,8 +31,13 @@ def text_at(n, size_, head_=""):
   return texts[key_] if isinstance(texts[key_], str) else None
 
 FILE = re.compile(r"(?!\$ |https?:)([^\s,]*[./][^\s,]*), (\d+ of )?\d+ lines")
-ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = |forget\(\[.*?\], )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as Python: what stands before its words, with the name that it gives them, the quotes, and they
-def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of its Python
+ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = |forget\([\[(].*?[\])], )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as Python: what stands before its words, with the name that it gives them, the quotes, and they
+def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of the first line of its Python
+def row_says(said):
+  """All words of a row, as somebody said them or a program gave them: who it was stands above."""
+  if not (row_ := ROW.match(said)): return said
+  try: return ast.literal_eval(said[row_.start(2):].rstrip("])"))
+  except (ValueError, SyntaxError): return row_[4].rpartition(row_[3])[0] or row_[4]
 def told_as(name, head):
   """The kind of a part, its name for a person, what it did and its language: None for Python to its end."""
   first, at = name.split(" ")[0], lambda each: f"  {clock(view.talk.acts[each].at)}" if each in view.talk.acts else ""
@@ -45,24 +50,16 @@ def told_as(name, head):
     return "Skills" if "skill" in what else "System prompt", "Its variables" if what[:3] == "me." else (what or head[2:]).replace("_", " ").capitalize(), "", None
   if first in ("skill", "skills"): return "Skills", f"The skill {name[6:]}", "", "md"
   if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Messages", f"{by_[1]} ran", "", None
-  if of_ := {"turn": "Whose turn it is", "names": "Its variables", "past": "Summary of the earlier past"}.get(name.removeprefix("program ")): return "Messages", of_, "", "md" if of_[0] == "S" else None
+  if of_ := {"turn": "Whose turn it is", "names": "Its variables", "past": "Summary of the earlier past"}.get(name.removeprefix("program ")): return "Messages", of_, "", None if name == "names" else "md"
   if first == "program": return "Messages", "Program", at(name[8:]), None
   if re.match(r"[^/]*@", first) or re.sub(r"\.ask\d+$", "", first) in [s["name"] for s in stands.values()]: return "Messages", first, "", "md"  # somebody, one of another project as core@~/shop, or his question
   if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", output_of(first, says_in(head).partition("\n")[0]), at(first), "")
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "System prompt", name, "", None
-def python_row(who, said):
-  whole_ = '"""' not in said and said[-1:] not in ('"', "\\") and not re.search(r"[\0\r]", said)
-  return f"history.append([{who!r}, " + ("r" * ("\\" in said) + f'"""{said}"""' if whole_ else repr(said)) + "])"
 @functools.lru_cache(60)
 def inked(texts_, lang):
-  """These texts in their inks: Python, with the words of a row in the colors of their own language."""
-  made_ = []
-  for said in (plain(said).strip("\n") for said in texts_):
-    if lang is not None and (row_ := ROW.match(said)): words_, *end = row_[4].rpartition(row_[3]); inks_ = [*code(row_[1], "py"), [row_[2], "string"], *code(words_, lang), [end[0], "string"], [end[1], ""]]
-    else: inks_ = code(said, "py")
-    made_ += [[[each[0][:2000], *each[1:]] for each in line] for line in by_line(inks_)]
-  return made_
+  """These texts in their inks, each in the colors of its language."""
+  return [[[each[0][:2000], *each[1:]] for each in line] for said in texts_ for line in by_line(code(plain(said).strip("\n"), "py" if lang is None else lang))]
 
 def output_of(name, first=""):
   """The name of an output: the command that wrote most of it, else what its program did, or its first line."""
@@ -76,7 +73,7 @@ def said_of(p):
   """All that a part says, or None while a piece of it is on its way."""
   if p.said is None:
     those = [text_at(*each) for each in p.nums]
-    if None not in those: p.texts, p.said = (*those,), "\n".join(those)
+    if None not in those: p.texts = (*(those if p.lang is None else map(row_says, those)),); p.said = "\n".join(p.texts)
   return p.said
 def parts_read():
   """Each part of what the model reads, in order, then what comes with the next reply."""
@@ -108,8 +105,8 @@ def parts_read():
   if used and whole_: known.rate = used / whole_
   for x in view.talk.log if not past_ else ():
     if x.row <= (cut_.row if cut_ else s.get("read", 0)): continue
-    if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", python_row(x.name, x.printed.rstrip()), late=True)] * bool(x.printed)
-    elif x.sort == "talk" and not x.own: made_.append(part_of("Messages", x.who, "", "md", python_row(x.who, x.text), late=True))
+    if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", x.printed.rstrip(), late=True)] * bool(x.printed)
+    elif x.sort == "talk" and not x.own: made_.append(part_of("Messages", x.who, "", "md", x.text, late=True))
   for n, p in enumerate(made_): p.at, p.tokens = n, p.size * (used / whole_ if used and whole_ and not past_ else known.rate)
   known.got, known.of, known.parts = got, of, made_
   return made_
@@ -273,7 +270,7 @@ class Context(Page):
       return column(*head, text(*([""] if before(asks_ + 0.4) else shine("loading", "dim")), lead="  "), "")  # a word for a moment blinks
     return once((p.at, k, late, alone_), lambda: self.written(p, k, head))
   def written(self, p, k, head):
-    """The same once its text is there: its Python, with the number of each line."""
+    """The same once its text is there, with the number of each line."""
     alone_, rows = self.part is not None, inked(p.texts, p.lang)
     lo = k * ROWS
     hi = lo + ROWS if alone_ else MOST if len(rows) > MOST + 3 else len(rows)  # no row says that one more follows

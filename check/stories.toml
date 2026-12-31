@@ -7490,7 +7490,8 @@ see ■ Results
 press Results
 see Results of main 2 parts
 see Ran seq 1200
-see 1 history.append(['reply
+see 1 1
+gone history.append
 press Files
 see Files of main 2 parts
 name Largest in Files src/tax.py (\S+) src/cart.py
@@ -7550,11 +7551,12 @@ see ■ Everything
 see How to work in furb
 press Messages
 see @owner
-see history.append(['@owner', said
+see 1 A new day
+gone history.append
 see Comes with the next reply
 key end
 wait
-see history.append(['turn',
+see Whose turn it is
 see say('heard: A new day')
 key esc
 gone Comes with the next reply
@@ -8322,7 +8324,7 @@ open 150x60
 send Hello
 see heard: Hello
 see Done
-# What he says while the work rests stands there as the Python that the model gets with its next reply
+# What he says while the work rests stands there, word for word, as the model gets it with its next reply
 send /pause
 see Paused
 send It is """so""" still
@@ -8331,8 +8333,9 @@ key f4
 wait
 press ■ Messages
 see Comes with the next reply
-see history.append(['@owner', 'It is """so""" still'])
-see history.append(['@owner', r"""a back\slash"""])
+see It is """so""" still
+see 1 a back\slash
+gone history.append
 key esc esc
 send /resume
 gone Paused
@@ -8350,7 +8353,7 @@ press ■ Everything
 see You reach the world by calls alone
 key end
 see ■ Its variables
-see , 'It keeps the plan')
+see 1 It keeps the plan
 see say("Shorter")
 gone You reach the world by calls alone
 key home
@@ -8372,7 +8375,7 @@ see heard: And now
 press ■ Everything
 see You reach the world by calls alone
 key end
-see , 'It keeps the door')
+see 1 It keeps the door
 gone It keeps the plan
 key esc esc
 name (\d\d)k to \d\.\dk tokens

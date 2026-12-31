@@ -1177,23 +1177,23 @@ def lists_in_line(h):
 
 @law((Context, 'what == "history.append"', '0'), (Context, '[\\w-]', '\\w'), (Context, "[each[0][:2000], *each[1:]] ", "(each[0][:2000], *each[1:]) "))
 def shows_python(hand):
-  """Each part of the context stands there as the Python that the model gets, under the name of what it is."""
-  h = filled(hand); [h.says(one, who="@ada") for one in ('It is """so""" still', "a\\nd")]; own = h.own; parts = own["parts_read"](); [own["said_of"](p) for p in parts]; h.rest()
-  for p in parts: ast.parse(own["said_of"](p))
+  """Each part of the context stands there under the name of what it is: a program as Python, and what somebody said with no Python around it."""
+  h = filled(hand); own = h.own; parts = own["parts_read"](); [own["said_of"](p) for p in parts]; h.rest()
+  for p in parts: p.lang is None and ast.parse(own["said_of"](p))
   assert [p.title for p in parts][:8] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
-  h.clicks("kind Everything").shows("for name in kits: 0", 'history.append([\'@ada\', r"""Repair the total"""])', "/home/ada/room")
+  h.clicks("kind Everything").shows("for name in kits: 0", "Repair the total", "/home/ada/room", no=["history.append(['@"])
 
-@law((Context, '(), "", None', '(), "", "md"'), (Context, 'of_[0] == "S"', '0'), (Context, 'name, "", None', 'name, "", ""'), (Context, 're.match(r"[^/]*@", first)', 'first[:1] == "@"'), (Context, 're.sub(r"\\.ask\\d+$", "", first)', "first"), (Context, '], "", "md"', '], "", None'), (Context, r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?"), (Context, r"|forget\(\[.*?\], "))
+@law((Context, '(), "", None', '(), "", "md"'), (Context, 'name == "names" else', '1 else'), (Context, 'name, "", None', 'name, "", ""'), (Context, 're.match(r"[^/]*@", first)', 'first[:1] == "@"'), (Context, 're.sub(r"\\.ask\\d+$", "", first)', "first"), (Context, '], "", "md"', '], "", None'), (Context, r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?"), (Context, r"|forget\([\[(].*?[\])], "), (Context, r"forget\([\[(]", r"forget\([\["), (Context, 'ast.literal_eval(said[row_.start(2):].rstrip("])"))', "row_[4].rpartition(row_[3])[0]"))
 def inks_what_it_binds(hand):
-  """What furb binds or says has the ink of a Python string to its last line, what somebody said the colors of its own language."""
+  """What furb binds has the ink of a Python string to its last line, what somebody said stands there as he said it, in the colors of its own language."""
   h = filled(hand); said_ = '"""# Each `price`\nis in cents"""'; own = h.own
   h.gives["context"] = [h.gives["context"][0], *[part_in("first-first", f"{name} = {said_}") for name in ("machine", "known_skills")], *[part_in("first-here", f"history.append(['first-here', {said_.replace('#', of + chr(10) + '#')}])") for of in ("/home/ada/room/AGENTS.md, 1 of 1 lines", "The skill tone, /a")],
     *[part_in(name, f"history.append([{name!r}, {said_}])") for name in ("turn", "rules", "@ada", "main.ask7", "core@~/shop", "docs/a.md", "bash9")],
-    part_in("@bob", f"history.append(['@bob', said41 := {said_}])"), part_in("@cyd", f"history.append(['@cyd', (said52 := me.said52) and {said_}])"), part_in("program past", f"forget(['reply7'], {said_})")]
+    part_in("@bob", f"history.append(['@bob', said41 := {said_}])"), part_in("@cyd", f"history.append(['@cyd', (said52 := me.said52) and {said_}])"), part_in("program past", f"forget(('reply7',), {said_})"), part_in("@eve", "history.append(['@eve', 'It\\'s \"Each\" (a[0])'])")]
   h.state(used=21000); [own["said_of"](p) for p in own["parts_read"]()]; h.rest(); parts = own["parts_read"]()[2:]
   looks = {p.title: next(look for line in own["inked"]((own["said_of"](p),), p.lang) for word, look, *_ in line if "Each" in word) for p in parts}
-  assert looks["docs/a.md"] not in ("", "string") and [title for title in looks if looks[title] == "string"] == ["Machine", "Known skills", "Whose turn it is", "rules"]
-  assert [title for title in looks if looks[title] == looks["docs/a.md"]] == ["~/room/AGENTS.md", "The skill tone", "@ada", "main.ask7", "core@~/shop", "docs/a.md", "@bob", "@cyd", "Summary of the earlier past"]
+  assert looks["docs/a.md"] not in ("", "string") and [title for title in looks if looks[title] == "string"] == ["Machine", "Known skills", "rules"] and parts[-1].said == 'It\'s "Each" (a[0])'
+  assert [title for title in looks if looks[title] == looks["docs/a.md"]] == ["~/room/AGENTS.md", "The skill tone", "Whose turn it is", "@ada", "main.ask7", "core@~/shop", "docs/a.md", "@bob", "@cyd", "Summary of the earlier past"]
 
 @law((Window, " view.id != ", " view.id and not "))
 def says_what_comes_back(h):
