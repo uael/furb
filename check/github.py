@@ -6,7 +6,7 @@ With --times each plays so often at once on one core of its own, where one falls
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named.
 python3 -B check/github.py --all -- PATH ..     all that check/needs.py says a PATH can turn red, for a change of what all stand on. What main has red already is not yours, nor what falls by chance there and then holds alone with your files.
 With --kills the daemon dies at moments of chance, as each night.
-python3 -B check/github.py --new COMMIT     twelve times each story that this commit brought or changed, unless a clone here did: that begins behind the push, and nobody waits for it
+python3 -B check/github.py --new COMMIT|A..B     twelve times each story that these commits brought or changed, unless a clone here did: that begins behind the push, and nobody waits for it
 python3 -B check/github.py --commit     whether GitHub can read each workflow of the index, for the hook
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
 import fcntl, json, os, pathlib, re, signal, subprocess, sys, tempfile, time
@@ -43,9 +43,9 @@ def reads(yml):
   return yml
 
 def new(rev):
-  """The stories that this commit brought or changed and that nobody here played twelve times, those that begin a program of tests apart: one takes a minute alone, so twelve on one core met their end."""
-  held, was, steps = {one.get("play") for one in map(json.loads, PLAYED.read_text().splitlines()) if one.get("times", 0) > 11} if PLAYED.exists() else {}, marked(rev + "^").values(), needs.stories(rev)
-  those = {name: bool(re.search(r"/tests/|check/test_", steps[name][1])) for name, mark in marked(rev).items() if mark not in was and mark not in held}
+  """The stories that these commits brought or changed and that nobody here played twelve times, those that begin a program of tests apart: one takes a minute alone, so twelve on one core met their end."""
+  held, was, steps = {one.get("play") for one in map(json.loads, PLAYED.read_text().splitlines()) if one.get("times", 0) > 11} if PLAYED.exists() else {}, marked(rev.rpartition("..")[0] or rev + "^").values(), needs.stories(rev.rpartition("..")[2])
+  those = {name: bool(re.search(r"/tests/|check/test_", steps[name][1])) for name, mark in marked(rev.rpartition("..")[2]).items() if mark not in was and mark not in held}
   return [["--alone"] * slow + names for slow in (False, True) if (names := [name for name, one in those.items() if one == slow])]
 
 def fell(run):
