@@ -1375,14 +1375,15 @@ def own_settings(hand):
     if answers: told_ = hears(held[0]); h.settings[0]["value"] = ""; far.append(1); h.step(*(["told", each] for each in told_))  # its own come later than that answer
     h.sends(f"/model {two}"); assert [each["value"].partition("/")[0] for each in held] == [each.partition("/")[0] for each in (one, two)], held
 
-@law((Settings, "right = i.ways", "0"), (Settings, "each == value else \"\"", "0 else \"\""), (Settings, "[True, False] if", "[] if"), (Settings, "if told(each) == value), value)", "if 0), value)"), (Settings, 'said if n < 2 else ', ''), (Settings, ' and of.get("type") != "secret"'), (Settings, '"warn" if waits_ else "dim")', '"warn" if waits_ else "" if k.get("file") else "dim")'))
+@law((Settings, "right = i.ways", "0"), (Settings, "each == value else \"\"", "0 else \"\""), (Settings, "[True, False] if", "[] if"), (Settings, "if told(each) == value), value)", "if 0), value)"), (Settings, 'said if n < 2 else ', ''), (Settings, ' and of.get("type") != "secret"'), (Settings, '"warn" if waits_ else "dim")', '"warn" if waits_ else "" if k.get("file") else "dim")'), (Settings, "* bool(many)", "* 0"), (Settings, "'picked' if each", "'unpicked' if each"))
 def says_its_ways(hand):
   """The lit setting shows each value that it can take, and a press or an arrow takes it. A list of tables reads as words, and no secret stands there."""
-  text_ = {"type": "text", "about": ""}; h = settled(hand, setting("list", "List", "list of tables", [{"key": "k9", "what": "/", "why": "No limit yet", "in": "~/b"}, {"what": "~/a"}], fields={"key": text_ | {"type": "secret"}, "what": text_, "why": text_, "in": text_}), setting("bars", "Bars", "wide or thin", "wide", file=["/a.toml", 1]), setting("bit", "Bit", "yes or no", True))
+  text_ = {"type": "text", "about": ""}; h = settled(hand, setting("list", "List", "list of tables", [{"key": "k9", "what": "/", "why": "No limit yet", "in": "~/b"}, {"what": "~/a"}], fields={"key": text_ | {"type": "secret"}, "what": text_, "why": text_, "in": text_}), setting("bars", "Bars", "wide or thin", "wide", file=["/a.toml", 1]), setting("bit", "Bit", "yes or no", True), setting("trio", "Trio", "run or ask or refuse", "run"))
   h.shows("List  /, ~/a", no=["k9"]); looks = [p[1] for node in nodes(h.tree, "t") for p in node[1].get("right") or [] if p[0] in ("wide", "yes")]; assert looks[0] == looks[1], looks
-  h.enter().shows("/   No limit yet, in: ~/b", no=["what:", "why:", "k9"]).key("esc", "down").shows("wide   thin"); assert [p[0] for node in nodes(h.tree, "t") for p in node[1].get("right") or [] if p[1] == "bold accent"] == ["wide"]
+  h.enter().shows("/   No limit yet, in: ~/b", no=["what:", "why:", "k9"]).key("esc", "down").shows("◉ wide   ○ thin", no=["choose"]); assert [p[0] for node in nodes(h.tree, "t") for p in node[1].get("right") or [] if p[1] == "bold accent"] == ["◉ wide"]
   h.press("thin"); assert h.settings[1]["value"] == "thin"
-  h.key("down").shows("yes   no").clicks("sets bit no"); assert h.settings[2]["value"] is False; h.key("left"); assert h.settings[2]["value"] is True
+  h.key("down").shows("◉ yes   ○ no").clicks("sets bit no"); assert h.settings[2]["value"] is False; h.key("left"); assert h.settings[2]["value"] is True
+  h.key("down").shows("enter change", "← → choose").clicks("key left right"); assert h.settings[3]["value"] == "ask"
 
 @law((Window, 'JOINED.sub("", p[0])', "p[0]"), (Window, "(wide or within() - 6) - 4, \"\"", "wide, \"\""), (Window, "(wide or within() - 6) - 2", "wide"))
 def narrow_within(h):
@@ -1425,13 +1426,13 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
-@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"), (Side, 'show("side at") or not', "not"), (Side, 'if breadth() and show("side at"): return notice', "if 0: return notice"), (Window, 'show("side at") or', ""))
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Settings, '"" if many and', '"" if 0 and'), (Side, "* (not heads_), *[x", "* 0, *[x"), (Side, 'show("side at") or not', "not"), (Side, 'if breadth() and show("side at"): return notice', "if 0: return notice"), (Window, 'show("side at") or', ""))
 def sign_of_the_side(hand):
   """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone."""
   for wide, side in itertools.product((70, 150), ("left", "right")):
     h = hand(wide=wide); h.settings = [setting("sidebar", "Sidebar", "left or right", side)]; h.told(settings={"in": "", "keys": h.settings, "wrong": []}); h.says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
     for _ in range(5): assert h.page.count(sign) == 1 and (("Context" if wide > 100 else "Usage") in h.page) == open_ == (f"'{sign}', 'faint" in str(h.tree)), h.page; h.press(sign).rest(); open_ ^= 1
-    h.press(sign).rest().sends("/config sidebar").rest().key(side).shows("Sidebar", "hidden", f"to {side}").enter().shows("Sidebar", side).key("enter", "enter", side).shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
+    h.press(sign).rest().sends("/config sidebar").rest().key(side).shows("◉ hidden", "← → choose", no=[f"to {side}"]).enter().shows("Sidebar", side).key("enter", "enter", side).shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
     if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Your agents" in h.page and "'◧', 'faint" in str(h.tree); h.press("◧").rest().sees("stays open for this step"); assert h.me.notes["side"] is False
 
 @law((Window, '(not works if name[:4] == "row " else beside)', "1"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)

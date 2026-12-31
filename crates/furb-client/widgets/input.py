@@ -861,11 +861,11 @@ def hints(those, stands_=()):
 def offered(below):
   """The foot while the input has the keys, as (key, what it does, press). What a kit adds goes first."""
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
-  if got := found(): return [*[("enter", "select" if takes_it() else own["enter"])] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
+  if got := found(): return [*[("enter", "select" if takes_it() else own["enter"])] * (takes_it() or not is_guess(*got[0])), ("up down", "move"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
   first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if now_of(in_view())[0] == "paused" else [("esc esc", "stop")] * at_work()), *own_("esc")]
   palette_ = [("ctrl+p", "palette")]
-  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[(f"1-{len(picks(q))}", "choose")] * (len(on_card()) == 1 < len(picks(q)) and "space" not in own and not keys_), *[("up down", "move", "key down")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # /help has more
+  if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *(keys_ := [k for k in first if k[0] != "esc esc"]), *[(f"1-{len(picks(q))}", "choose")] * (len(on_card()) == 1 < len(picks(q)) and "space" not in own and not keys_), *[("up down", "move")] * (len(picks(q)) > 1 and "space" not in own and not keys_)]  # /help has more
   line_ = "shift+enter" if me.releases else "ctrl+j", "new line"
   if draft.text: return [*own_("enter", "tab"), line_] if q else [*first, *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, line_, *own_("ctrl+s")]
   if "tab" in own and far_one() and not writes_now(): first = [("up down", own["tab"], "key up"), *first]
@@ -884,7 +884,7 @@ def foot(below):
   if v.name == "Input": return hints(keys_, stands_)
   those = [(name, what) for name, what, _ in v.keys() if what]
   moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < within() - 12  # goes first
-  return hints([("up down", "move", "key down")] * bool(moves_) + those)
+  return hints([("up down", "move")] * bool(moves_) + those)
 for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_))  # a press on it in the foot opens its list, which comes behind a blank alone
 
 

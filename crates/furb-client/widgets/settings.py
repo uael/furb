@@ -5,7 +5,7 @@ def settings_(on=False):
   those = [{**k, "value": k["default"] if (now_ := pressed.get(k["key"], k["value"])) is None else now_} for k in filed() if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
   return [sided(k) if k["key"] == "sidebar" else k for k in those]
 def holds_here(id, place): return id == view.id or place == "person" and at_of(stands.get(id) or {}) == at_of(in_view())  # each machine has settings of its own
-def sided(k): return {**k, "type": k["type"] + " or hidden", "value": "hidden" if is_hidden() else k["value"], "of": k}  # that is a note of each person
+def sided(k): return {**k, "about": f"{k['about']}. Hidden, or in a narrow window, {keyed('ctrl+b')} shows it", "type": k["type"] + " or hidden", "value": "hidden" if is_hidden() else k["value"], "of": k}  # that is a note of each person
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
   """In the largest unit that holds them whole, but 60 seconds."""
@@ -59,8 +59,8 @@ def setting_(name): return next((k for k in settings_() if k["key"] == name), No
 def facts_in(k): return f"{k['key']}   {k['type']}, default {in_words(k, k['default'])}"
 def values_of(k): return [True, False] if k["type"] == "yes or no" else k["type"].split(" or ") if " or " in k["type"] else []
 def ways_in(k, value, room):
-  """Each value that a setting can take, the one of now in color, since a lit row has no dim words, where all of them have room."""
-  made = [p for n, each in enumerate(values_of(k)) for p in (("   " * (n > 0), ""), (in_words(k, each), "bold accent" if each == value else "", f"sets {k['key']} {told(each)}"))]
+  """Each value that a setting can take, the one of now with its own sign, where all of them have room."""
+  made = [p for each in values_of(k) for p in (("   ", ""), (f"{icon('picked' if each == value else 'unpicked')[0]}{in_words(k, each)}", "bold accent" if each == value else "", f"sets {k['key']} {told(each)}"))][1:]
   return made if measured(made) <= room else []
 def parts_in(k, value):
   """A table of a list in words: what it is about, what it says of it, then each other part by its name. No secret stands there."""
@@ -137,8 +137,8 @@ class Config(Values):
     return column(text((about_ if len(about_) <= most else about_[:about_.rfind(". ", 0, most) + 1] or short(about_, most), "dim"), left=2, inset=2), None if self.field or not self.deep else text((facts_in(k), "faint"), *[(f"   {homed(file[0])}:{file[1]}", "faint", f"file {file[0]}:{file[1]}")] if file else [], left=2, cut=True))
   def does(self, k, name):
     those = values_of(k)
-    turns = lambda by: sets(k, those[(those.index(k["value"]) + by) % len(those)])
-    return [("enter", flips_to(k, k["type"], k["value"]) if not is_list(k["type"]) else "open" if drafted(k) else "add one", lambda: self.changes(k, name)), *[("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts), *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (k["value"] in those[:-1] + those[1:])]
+    turns, many = lambda by: sets(k, those[(those.index(k["value"]) + by) % len(those)]), those[2:] and k["value"] in those
+    return [("enter", "" if many and other(k, k["type"], k["value"]) is not None else flips_to(k, k["type"], k["value"]) if not is_list(k["type"]) else "open" if drafted(k) else "add one", lambda: self.changes(k, name)), *[("left right", "choose", lambda: turns(1))] * bool(many), *[("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts), *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (k["value"] in those[:-1] + those[1:])]
   def changes(self, k, name):
     if is_list(k["type"]):
       form.of, form.path = k["key"], []

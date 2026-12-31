@@ -6188,20 +6188,20 @@ window 1
 see /p Sessions
 size 100x16
 send /config sidebar
-see Sidebar right
-see change to left
+see Sidebar ○ left ◉ right ○ hidden
+see ← → choose
 key enter
 size 150x45
-see Sidebar left
+see ◉ left
 see ◧ Sessions furb
 key left
-see Sidebar hidden
+see ◉ hidden
 gone ◧ Sessions
 key enter
-see Sidebar left
+see ◉ left
 see ◧ Sessions furb
 key esc esc
-gone Sidebar left
+gone ◉ left
 press kid
 see to kid
 press main
@@ -7555,12 +7555,12 @@ key f6
 see Settings
 type motion
 see Settings 1 found
-see Animations yes
+see Animations ◉ yes
 key enter
-see Animations no
+see ◉ no
 see delete reset
 key delete
-see Animations yes
+see ◉ yes
 gone delete reset
 key esc esc
 gone Settings

@@ -1098,7 +1098,7 @@ def presses(name, *how):
   keys.back = 0
   acts = rest in ("enter", "esc esc", "ctrl+z", "ctrl+d") if what == "key" else any(more.get("acts") for *_, more in doors.get(("press", what), []))
   if acts and how[2:] and how[2] < STOOD and sure.of != name: return notice("it just moved there: click again", "warn", 5)
-  if what == "key": return strikes(rest.partition(" ")[0])  # the first one of esc esc
+  if what == "key": return strikes(rest.rpartition(" ")[2])  # of a pair, as up down, the one that goes on
   for kit, f, _ in reversed(doors.get(("press", what), [])):
     if guarded(kit, f"a press on {what}", f, rest) is not False: return
 
