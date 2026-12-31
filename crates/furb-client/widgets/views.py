@@ -455,14 +455,14 @@ class Palette(Finds):
     return self.drawn_rows(got)
   def drawn_rows(self, those):
     room_, made, group = within() - 4, [], None
-    slashes = min(15, max((len(each.slash) for each in those), default=0) + 2)
+    slashes = 0 if is_slim() else min(15, max((len(each.slash) for each in those), default=0) + 2)
     for each in those:
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
-      wide = room_ - slashes * bool(each.slash) - 13 - 2 * bool(each.sign)  # with none its value has it all
+      wide = room_ - slashes * bool(each.slash) - (6 if is_slim() else 13) - 2 * bool(each.sign)  # with none its value has it all
       now_ = short(each.now, max(6, wide - len(each.name) - 2))
       name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
       does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
-      made.append(item(each.slash or each.name, [each.sign, *name_], [(each.slash.ljust(slashes) * bool(each.slash), "faint"), (f"{each.key:>7}", "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
+      made.append(item(each.slash or each.name, [each.sign, *name_], [(each.slash.ljust(slashes) * bool(each.slash), "faint"), (f"{each.key:>7}", "faint")] * (not is_slim()), [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=f"{each.about} {each.slash} {each.key}".strip() if is_slim() else each.about))  # a narrow row is all name
     return made
 THINKS = {"default": "The model decides", "none": "No thinking, answers right away", "minimal": "Barely thinks, answers fastest", "low": "Thinks a little, answers quickly", "medium": "Thinks a while, takes longer", "high": "Thinks hard, takes long", "xhigh": "Thinks harder, takes much longer", "max": "Thinks as much as it can, slowest"}
 class Words(Sheet):
