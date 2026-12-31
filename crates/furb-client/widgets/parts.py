@@ -8,11 +8,10 @@ def stands_as(s):
   return {"name": called(s), "how": "asks" if asks_now(s) else "works" if how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
 def side_part():
   shut, all_ = me.notes.get("shut") or [], []
-  for key_, heads in places().items():
-    own = key_ == heads[0]["project"]
-    rows = [each for s in heads for each in ((s, 0), *below_of(s))]
-    yield from ((f"session {s['id']}", stands_as(s)) for s, _ in rows)
-    all_.append({"key": key_, "name": project_name(heads[0]) if own else key_, "folder": top_of(heads[0]) if own else "", "shut": key_ in shut, "rows": [[s["id"], deep] for s, deep in rows]})
+  for key_, those in places().items():
+    own = key_ == where(those[0])
+    yield from ((f"session {s['id']}", stands_as(s)) for s in those)
+    all_.append({"key": key_, "name": stands_in(those[0]) if own else key_, "folder": key_ if own else "", "shut": key_ in shut, "rows": [[s["id"], 0] for s in those]})
   yield "side", all_
 def lit_in(those, places, seek):
   """These pieces with each place of what he seeks as some of its own, which `places` gets too."""

@@ -40,15 +40,13 @@ def acts_on(s, chosen=()):
 @menu("goes", "near")
 def _(name):
   s = session_of(name)
-  return [*[(what, f) for _, what, f in acts_on(s)], ("new session there", lambda: begins_in(top_of(s)))]
+  return [*[(what, f) for _, what, f in acts_on(s)], ("new session there", lambda: begins_in(where(s)))]
 @menu("project")
 def _(key_):
-  heads = places().get(key_) or []
-  those = [each for s in heads for each in (s, *(k for k, _ in below_of(s)))]
+  those = places().get(key_) or []
   held_ = all(does(s) == "paused" for s in those)
-  return heads and [(project_name(heads[0]) if key_ == heads[0]["project"] else key_, None), ("new session there", lambda: begins_in(top_of(heads[0]))),
+  return those and [(stands_in(those[0]) if key_ == where(those[0]) else key_, None), ("new session there", lambda: begins_in(where(those[0]))),
     ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
-def top_of(s): return str(s.get("top") or s["folder"])
 def every_session():
   those = {s["id"]: chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]

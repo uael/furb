@@ -7244,15 +7244,17 @@ press Archive
 gone judge now
 press ▪ p
 gone The far door
-see ▪ p 1
-press ▪ p
+see ▪ p 2
+point ▪ p
+see ▸ p New session
+press ▸ p
 see The far door
 # In a narrow window the head counts them, and one key opens them over the page
 size 70x55
 see 2 sessions
 key ctrl+b
 see Sessions Usage esc ×
-key down enter
+key up enter
 see ← The far door
 see ▸ main asks The far door Which bound holds?
 key ctrl+b tab
@@ -8766,7 +8768,7 @@ wheel up 20 ↑ 4 more
 see ? kid-11
 press ▪ p
 gone kid-07 a loop
-see ? kid-11
+see ▪ p kid-11 asks
 press ▪ p
 see kid-07 a loop
 press ? kid-11
@@ -8794,6 +8796,6 @@ gone prices
 model await ask(str, "Which price?", "@people")
 $ cd ../shop; furb say prices Ask me
 window 1
-see prices  Which price
+see ▪ shop prices asks
 press ▪ shop
 see · checkout a loop'''

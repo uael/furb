@@ -13,13 +13,15 @@ def bar(parts, wide, of=1.0):
 
 def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new session"
 def ends_of(those):
-  """The project of each session, by the shortest end of its folder that no other one bears, as the daemon says it."""
-  ends = {top: [top[k:] for k in range(len(top) - 1, -1, -1) if top[k] == "/"] for top in map(top_of, those)}
+  """Each project and worktree by the shortest end of its folder that no other one bears, as the daemon says it."""
+  ends = {top: [top[k:] for k in range(len(top) - 1, -1, -1) if top[k] == "/"] for s in those for top in (top_of(s), where(s))}
   borne = collections.Counter(itertools.chain(*ends.values()))
   return {top: next((end[1:] for end in each if borne[end] == 1), "") or top for top, each in ends.items()}
 by_end = still(lambda: ends_of(filter(awake, stands.values()))), still(lambda: ends_of(every_session()))
-def project_name(s): return by_end[not awake(s)]().get(top_of(s)) or basename(top_of(s)) or "/"
-def stands_in(s): return basename(s["tree"]) if s.get("tree") else project_name(s)
+def top_of(s): return str(s.get("top") or s["folder"])
+def where(s): return s.get("tree") or top_of(s)  # a worktree is a place of its own, as a clone
+def project_name(s, of=top_of): return by_end[not awake(s)]().get(of(s)) or basename(of(s)) or "/"
+def stands_in(s): return project_name(s, where)
 borne_by = still(lambda: collections.Counter((top_of(s), called(s)) for s in filter(awake, stands.values())))
 def told_apart(s): return called(s) + f"@{stands_in(s)}" * (borne_by()[top_of(s), called(s)] > 1 and bool(s.get("name")))  # two worktrees of a project can each have one of this name
 def name_of(id):
@@ -32,18 +34,18 @@ def begun(s):
     s = up
   return s
 def near(below=""):
-  """The open sessions of this project, each below its beginner, the newest first. below: a folder whose projects count too."""
+  """The open sessions of this project, in the order of the list. below: a folder whose projects count too."""
   own = in_view().get("project")
-  return [s for heads in places().values() for each in heads if each["project"] == own or below and top_of(each).startswith(f"{below}/") for s, _ in ((each, 0), *below_of(each))]
-def below_of(s, deep=1):
-  return [x for each in sorted((k for k in stands.values() if k["by"] == s["id"] and awake(k)), key=lambda k: -k.get("born", 0)) for x in ((each, deep), *(below_of(each, deep + 1) if deep < 9 else ()))]
+  return [s for those in places().values() for s in those if s["project"] == own or below and top_of(s).startswith(f"{below}/")]
 def pinned(): return me.notes.get("pins") or []
 def in_groups(): return me.notes.get("groups") or {}
 def places():
-  """The sessions that people began, by his group or by project: the pinned, then the newest."""
-  groups, pins, got = in_groups(), pinned(), {}
-  for s in sorted((s for s in stands.values() if awake(s) and begun(s) is s), key=lambda s: (s["id"] not in pins, -s.get("born", 0))): got.setdefault(groups.get(s["id"]) or s["project"], []).append(s)
-  return dict(sorted(got.items(), key=lambda each: (each[0] == each[1][0]["project"], -max(s.get("born", 0) for s in each[1]))))
+  """The open sessions by his group or by folder: the pinned, then the newest. The worktrees of one project stand together, that of the newest that a person began first."""
+  groups, pins, got, new = in_groups(), pinned(), {}, {}
+  for s in sorted(filter(awake, stands.values()), key=lambda s: (s["id"] not in pins, -s.get("born", 0))):
+    got.setdefault(groups.get(s["id"]) or where(s), []).append(s)
+    new[s["project"]] = max(new.get(s["project"], 0), begun(s).get("born", 0))
+  return dict(sorted(got.items(), key=lambda each: (each[0] == where(each[1][0]), -new[(project := each[1][0]["project"])], project, bool(each[1][0].get("tree")), -max(begun(s).get("born", 0) for s in each[1]))))
 def unread(s):
   """Whether it said something that he has not seen, in a session that he began or where he looked before."""
   said = s.get("said") or {}
@@ -150,56 +152,48 @@ def pointed():
   return aside.id
 def says_of(s):
   return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
-def session_row(s, wide, names, deep=0, title="", many=0):
-  """How it stands, its name, what it does and how long. title: the project, for one alone there."""
+def session_row(s, wide, names):
+  """How it stands, its name, what it does and how long."""
   here, id, ago_ = is_here(s), s["id"], aged(s)
-  lead = sign(s)
-  if title and lead[0] == "  ": lead = mark_of(title, top_of(s))
   room_, pin = wide - max(3, len(ago_)) - 2, [(" ", ""), icon("rises", "faint")] if id in pinned() else []  # its time stands whole
-  name, look_ = short(title or told_apart(s), max(8, room_ - 2 - 2 * deep - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
-  first, says = min(max(names, 2 * deep + measured([(name, look_), *pin]) + 2) + 2, room_), "" if here else says_of(s)  # the talk says that
+  name, look_ = short(told_apart(s) if in_groups().get(id) else called(s), max(8, room_ - 2 - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
+  first, says = min(max(names, measured([(name, look_), *pin]) + 2) + 2, room_), "" if here else says_of(s)  # the talk says that
   if first + measured([(says, "")]) > room_: says = says.removeprefix("until ")  # a narrow list has the whole hour
-  more_ = [(f"{called(s)}  ", "dim")] * bool(title and called(s) != title) + [(f"{many} agent{'s' * (many > 1)}  ", "faint")] * bool(many) + [(says, "faint")] * bool(says) + pieces(show("session", s))
+  more_ = [(says, "faint")] * bool(says) + pieces(show("session", s))
   while more_ and measured(more_) > room_ - first < measured(more_[:-1]) + 8: more_.pop()  # a rest of three letters says nothing
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
-  return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=[("  " * deep, ""), lead], w=first), text(*more_, right=tools if pointed() == id else [("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "")
+  return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=sign(s), w=first), text(*more_, right=tools if pointed() == id else [("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "")
 def heading(key_, those, shut):
-  """A press folds what stands in it, and under the pointer comes a way to begin a session there."""
-  title, top = (project_name(those[0]), top_of(those[0])) if key_ == those[0]["project"] else (key_, "")
+  """A press folds what stands in it, and the pointer anywhere on its line brings the way to begin a session there. Folded it says who needs him, else how many work."""
+  title, top = (stands_in(those[0]), key_) if key_ == where(those[0]) else (key_, "")
   over_ = me.rests in (on_ := f"project {key_}", f"begins {top}")
-  return text((title, "" if view.id in stands and begun(stands[view.id]) in those else "dim"), lead=icon("folded" if shut else "open", "dim") if over_ else mark_of(title, top), right=[(" + ", "accent", f"begins {top}")] if over_ and top else (str(len(those)), "faint") if shut else "", cut=True, on=on_)
+  him, works_ = next(filter(needs, those), None), sum(map(busy, those))
+  says = (" ", "") if not shut else (f"  {short(called(him), 14)} {'asks' if asks_now(him) else 'is stuck'}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
+  return text((title, "" if any(map(is_here, those)) else "dim"), lead=icon("folded" if shut else "open", "dim") if over_ else mark_of(title, top), right=[("  New session", "accent", f"begins {top}") if over_ and top else says], cut=True, on=on_)
 def few(those):
-  """Who of many that a session began has a row: who needs him, works or just did, or is in view."""
+  """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
   if len(those) <= 5: return those
   most, late = max(3, me.height // 12), lambda s: s["does"] == "rests" and me.now - s.get("since", 0) < 10
-  if any(late(s) for s, _ in those): again(1)
-  works_ = [s["id"] for s, _ in those if busy(s) or late(s)][:most]
-  return [x for x in those if needs(x[0])] + [x for x in those if not needs(x[0]) and (x[0]["id"] in works_ or is_here(x[0]))]
+  if any(map(late, those)): again(1)
+  works_ = [s["id"] for s in those if busy(s) or late(s)][:most]
+  return [s for s in those if needs(s) or s["id"] in works_ or is_here(s)]
 def rest_row(those, of, open_):
   """One row for all others, which opens them below it, so that it stays under the pointer."""
-  limits = ["limit" in s.get("why", "") for s, _ in those if busy(s)]
+  limits = ["limit" in s.get("why", "") for s in those if busy(s)]
   full, works_ = limits.count(True), limits.count(False)
-  return text((f"{len(those)} more", "dim"), (", " * bool(full), "faint"), (f"{full} at a limit" * bool(full), "warn"), (f", {works_} working" * bool(works_), "faint"), icon(" open" if open_ else " folded"), lead="    ", cut=True, on=f"agents {of}")
+  return text((f"{len(those)} more", "dim"), (", " * bool(full), "faint"), (f"{full} at a limit" * bool(full), "warn"), (f", {works_} working" * bool(works_), "faint"), icon(" open" if open_ else " folded"), lead="  ", cut=True, on=f"agents {of}")
 def list_rows(wide):
-  """The rows of the list as (row, its session), those of each project together."""
-  shut, opened, all_, made = me.notes.get("shut") or [], me.notes.get("opened") or [], places(), []
-  own = begun(stands[view.id]) if view.id in stands else {}
-  names = min(max((measured([(told_apart(s), "")]) + 2 for heads in all_.values() for s in heads), default=0) + 2, 14 if wide < 44 else 18)
-  for key_, heads in all_.items():
-    rows, closed = [], key_ in shut
-    for s in heads:
-      those = below_of(s)
-      must = [x for x in those if needs(x[0]) or is_here(x[0])]
-      alone = len(heads) == 1 and s is not own and key_ == s["project"]
-      if closed and s is not own and not needs(s) and not must: continue
-      deep = 0 if alone else 1
-      seen_ = few(those) if s is own and not closed else must
-      rows.append((session_row(s, wide, names, deep, project_name(s) if alone else "", many=len(those) if s is not own else 0), s))
-      rows += [(session_row(k, wide, names, 2 if s is own and len(those) > 5 else deep + n), k) for k, n in seen_]
-      if s is own and not closed and (left := [x for x in those if x not in seen_]):
-        rows.append((rest_row(left, s["id"], s["id"] in opened), None))
-        if s["id"] in opened: rows += [(session_row(k, wide, names, 2), k) for k, _ in left]
-    made.append([*([] if alone else [(heading(key_, heads, closed), None)]), *rows])
+  """The rows of the list as (row, its session), those of each folder together."""
+  shut, opened, made = me.notes.get("shut") or [], me.notes.get("opened") or [], []
+  names = min(max((measured([(called(s), "")]) + 2 for s in stands.values() if awake(s)), default=0) + 2, 14 if wide < 44 else 18)
+  for key_, those in places().items():
+    rows, closed = [(heading(key_, those, key_ in shut), None)], key_ in shut
+    helps = [s for s in those if begun(s) is not s]
+    kept_ = [s["id"] for s in few(helps)]
+    left = {s["id"]: s for s in helps if s["id"] not in kept_}
+    if not closed: rows += [(session_row(s, wide, names), s) for s in those if s["id"] not in left]
+    if left and not closed: rows += [(rest_row(left.values(), key_, key_ in opened), None), *((session_row(s, wide, names), s) for s in left.values() if key_ in opened)]
+    made.append(rows)
   return made
 @draws("sessions")
 def _(below, wide, high=0):
@@ -207,9 +201,8 @@ def _(below, wide, high=0):
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
   head = text(("Sessions", "bold"), *counted(others(alive()), wide - 11), cut=True, on="view sessions")
-  gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
-  airy = sum(map(len, parts)) + sum(gaps) <= high
-  rows = [x for gap, part in zip(gaps, parts) for x in ([("", None)] * (gap and airy) + part)]
+  airy = sum(map(len, parts)) + len(parts) - 1 <= high
+  rows = [x for n, part in enumerate(parts) for x in ([("", None)] * (n > 0 and airy) + part)]
   lit = f"near {view.id}" if breadth() else one("Beside").at
   if len(rows) <= high: aside.first = aside.under = 0; aside.seen = lit; return column(head, *[node for node, _ in rows])
   high -= 1
@@ -224,7 +217,7 @@ def turns(name, id):
   had = me.notes.get(name) or []
   note(name, [each for each in had if each != id] + [id] * (id not in had))
   opens(f"side {id}", (lambda: turns(name, id)) if (id in had) == (name == "shut") else None)
-press("project", tip=lambda key_: f"{next((homed(top_of(s)) for s in stands.values() if s['project'] == key_), key_)}   click to {'open' if key_ in (me.notes.get('shut') or []) else 'fold'} it")(lambda key_: turns("shut", key_))
+press("project", tip=lambda key_: f"{homed(key_)}   click to {'open' if key_ in (me.notes.get('shut') or []) else 'fold'} it")(lambda key_: turns("shut", key_))
 press("agents", tip=lambda id: "click to show fewer" if id in (me.notes.get("opened") or []) else "click to show each agent")(lambda id: turns("opened", id))
 press("renames", tip="click to rename it")(lambda id: renames(stands[id]))
 press("archives", tip=lambda id: f"click to {'stop its work and ' * busy(stands[id])}archive it. A message opens it again", acts=True)(lambda id: archives([stands[id]]))

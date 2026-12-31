@@ -66,11 +66,11 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 ## The sessions of a person, in the side and in `/sessions`
 
 - What the daemon does not know of a session stands in the notes of the person, which each window of his has: `pins`, `groups`, `seen.ID`, `side`.
-- The project of a session is its repository, so all worktrees stand under one name (88). A group that he names takes its place, since a session stands at one place only (80).
+- Each folder and each worktree has a heading of its own, and those of one repository stand beside each other (88; one for the whole repository 62). A group that he names takes its place, since a session stands at one place only (80). No row stands below another: who began it says its tip.
 - Archive ends what runs in a session and takes it out of the list. `/sessions` finds it, and a word to it opens it again, so it asks nothing first. To remove one asks (90).
 - What he sent in the other sessions of the project comes by the line `sent` of the daemon (84), for the arrow up and the grey rest, and no key waits for it.
 - A new talk is a session of its own (88, an agent in the same session 60). It carries his draft, `begins_in()`.
-- A session that an agent of another project began has a row in the side only while it asks him (90; a row for each 20: 37 agents left no room).
+- Of more than five that agents began in one folder those have a row that ask him, work, just ended or are in view, and one row opens the rest (90; a row for each 20: 37 agents left no room).
 - A dot says that something came since he last looked (82). `unread()` takes `said` and not `last`, which moves by what furb does by itself (90), so no key, guard or wait hangs on `last`: `held_since()` says since when a reply is held up.
 
 ## See and prove it

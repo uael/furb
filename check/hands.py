@@ -353,12 +353,23 @@ def like_named(h):
   h.says("Ask @j (session y of o of y/room)", "@ada").rest(); assert h.finds("j of k of (o of y)/room") == "goes y"
   h.show_view("Sessions"); h.rest(1).sees("one/app", "two/app")
 
-@law((Side, 'basename(s["tree"]) if s.get("tree") else ', ''), (Window, 's.get("tree") != own.get("tree"), ', ''), (Side, '] > 1 and', '] > 0 and'), (Input, '(?:@{re.escape(stands_in(s))})?', ''))
+@law((Side, 'project_name(s, where)', 'project_name(s)'), (Window, 's.get("tree") != own.get("tree"), ', ''), (Side, '] > 1 and', '] > 0 and'), (Input, '(?:@{re.escape(stands_in(s))})?', ''))
 def two_crews(h):
   """Two sessions of one name in two worktrees of a project bear the worktree wherever they are named, and the bare name is the one of his own."""
-  h.stands("a", name="log").stands("b", name="log", tree="/home/ada/side", born=h.now + 9).stands("tui").knows(1); h.sees("log@room", "log@side", no=["tui@"])
+  h.stands("a", name="log").stands("b", name="log", tree="/home/ada/side", born=h.now + 9).stands("tui").knows(1)
   h.types("@log").sees("session of side", "session of room").types(" One").enter(); h.types("@log@side Two").enter()
-  assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
+  assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page; h.show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
+
+@law((Side, 'or where(s), [])', 'or top_of(s), [])'), (Side, 'me.rests in (', '0 and ('), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"))
+def each_place(h):
+  """Each folder and each worktree is one heading over its sessions, none below another. The pointer anywhere on its line brings New session, and folded it says who asks."""
+  h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
+  h.state("k5", does="asks", question="Which port?").knows(1)
+  rows = [row.rstrip() for row in h.page.split("\n")]; heads = [n for n, row in enumerate(rows) if row in ("▪ room", "▪ side")]
+  assert [rows[n] for n in heads] == ["▪ room", "▪ side"] and "  wing  now" in rows[heads[1] + 1], h.page
+  assert any(row.startswith("? k5") for row in rows) and "more ▸" in h.page and " k0" not in h.page, h.page
+  h.gives["begin"] = h.brief("main"); h.step(["rest", "project /home/ada/side", 1, 1]).sees("▾ side  New session").press("New session"); assert h.of("begin")[-1]["folder"] == "/home/ada/side"
+  h.clicks("project /home/ada/room"); h.step(["rest", "", 1, 1]).shows("▪ room  k5 asks", no=["? k5"])
 
 @law((Work, r"\d[\d,.]* total\Z|"), (Window, 'and a.by', 'and 0'), (Work, ' and not (b.kind == "ask" and b.what == b.talk.name)'))
 def names_all_work(h):
