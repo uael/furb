@@ -8350,7 +8350,7 @@ press ■ Everything
 see You reach the world by calls alone
 key end
 see ■ Its variables
-see forget([], 'It keeps the plan')
+see , 'It keeps the plan')
 see say("Shorter")
 gone You reach the world by calls alone
 key home
@@ -8372,7 +8372,7 @@ see heard: And now
 press ■ Everything
 see You reach the world by calls alone
 key end
-see forget([], 'It keeps the door')
+see , 'It keeps the door')
 gone It keeps the plan
 key esc esc
 name (\d\d)k to \d\.\dk tokens
