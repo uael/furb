@@ -55,7 +55,7 @@ class Accounts(Sheet):
         look_ = "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
         bar = [(f"{share:>4.0%} used  ", look_), *show("limit bar", a, WIDE, f"sheet {name} {limit}", (limit, share, until))[2], ("", "")]  # the last piece of a cut row stands below it, once lit, and there a bar says nothing
         if limit == "free reset": bar, until = [(f"until {clock(until)}", "good")], 0
-        made.append(item(f"{name} {limit}", [cell(f"  {limit}  ", 14, "fills"), *bar], (f"new at {clock(until)}" if until else "", "faint"), does))
+        made.append(item(f"{name} {limit}", [cell(f"  {limit}  ", 14, "fills"), *bar], (f"reset{'s' * (until > me.now)} at {clock(until)}" if until else "", "faint"), does))
     return [*[item("go", "Choose a model" if self.picks() else "Continue", does=[("enter", "choose" if self.picks() else "continue", lambda: show_view("Model") if self.picks() else self.ends())])] * self.new, *made, item("", ("Add an account" if able else "Sign in", "bold")), *ways(self.adds)]
   def picks(self):
     """Whether he has yet to say which model answers, as with a key that is billed by use."""

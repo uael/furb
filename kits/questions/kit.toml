@@ -7,5 +7,5 @@ shown = true
 title = "Decide for me"
 type = "number"
 default = 20
-words = { "101" = "never", "*" = "if one leads by * of 100, or is the only one of 70" }
+words = { "101" = "never", "*" = "when one way is clearly better" }
 about = "Agents score each answer from 0 to 100. One of 70 or more is taken without asking when it is the only one or has this lead. Enter never to decide yourself"

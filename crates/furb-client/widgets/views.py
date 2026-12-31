@@ -329,7 +329,7 @@ def facts_of(m):
   """What a list says of a model: what its short name means now and what it holds, or what it needs first."""
   if m.get("why"): return [f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
-  return [*filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
+  return [*filter(None, ("for small jobs: " * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version") or f"by {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
 @press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command
