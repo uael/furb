@@ -28,8 +28,9 @@ def now(cwd, wrote, names, rules, files):
   if any(not read(path) for path, had in {**files, **rules}.items() if had not in ({}, digest("")) and (path in rules or os.path.isfile(full(path)))): time.sleep(0.3)  # one that is written anew is empty for a moment
   above, seen = up(full(cwd)), {}
   near = {one: next(filter(None, map(there, up(one))), []) for one in [*wrote, above[0]]}  # the folders above each one, never those below
-  at, had = {}, {}  # each file once, whatever names it has
-  for path in ["~/.agents/AGENTS.md", "~/.claude/CLAUDE.md", "~/.codex/AGENTS.md", *sum(map(there, above[::-1]), []), *sum(near.values(), []), *rules]: at.setdefault(place(path), full(path))
+  spot = lambda path: os.path.join(os.path.realpath(os.path.dirname(full(path))), os.path.basename(path))  # the same by each path of its folder, where a link is a file of its own
+  at, had, named = {}, {}, {spot(path): full(path) for path in reversed(rules)}  # each file once, by the name that the agent knows
+  for path in ["~/.agents/AGENTS.md", "~/.claude/CLAUDE.md", "~/.codex/AGENTS.md", *sum(map(there, above[::-1]), []), *sum(near.values(), []), *rules]: at.setdefault(place(path), named.get(spot(path), full(path)))
   for path in files: had.setdefault(place(path), []).append(path)
   new, known = {}, {full(path): one for path, one in rules.items()}
   for path in at.values():
