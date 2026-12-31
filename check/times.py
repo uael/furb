@@ -11,8 +11,10 @@ def once(n):
 
 if __name__ == "__main__":
   if not sys.argv[2:]: sys.exit(__doc__)
-  if "check/play.py" in sys.argv: import play; play.stills()  # one copy of the tree for all
   seen, many, side = [], *map(int, f"{sys.argv[1]}/4".split("/")[:2])
+  if "check/play.py" in sys.argv:
+    import play; play.stills()  # one copy of the tree for all
+    if any(re.search(r"<< 20|\d_000_000", step) for one in play.stories() if one.name in sys.argv for step in one.steps): side = min(side, 2)  # one that fills a memory takes 2.5 GB, and a machine at GitHub that has none left ends with all its plays and says nothing
   with concurrent.futures.ThreadPoolExecutor(side) as pool:
     for turn in range(1, min(many, side) + 1), range(side + 1, many + 1):
       if turn and seen and seen[0] and len({*seen}) == 1: print(f"The first {side} are red alike, so it is no chance, and the others do not play"); break
