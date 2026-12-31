@@ -131,6 +131,10 @@ def devices_(v, by):
   return "" if s["on"] or s.get("needs") else "Do you want your sessions on your phone and your other computers too?", [goes_on(then_() if s["on"] else "Not now", "Open this anytime with /remote.")]
 def import_(v, by): return "Found these from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
 on("strikes")(lambda *_: steps.step and not keys.on and setattr(steps, "more", True))  # who left it for his input finds all by /config
+@on("says")
+def works(said):
+  """His first word to the agent ends the step that he left, so /config is that of every day again."""
+  if steps.step and said[:1] != "/" and not questions(): steps.step = ""
 @on("view", "took")
 def returns(*_):
   """Back to his step, once the question of the store at his input is over."""

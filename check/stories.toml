@@ -3819,6 +3819,8 @@ see Start working
 key enter
 see 3 of 6
 see ◨
+key ctrl+b
+see stays open for this step
 key down
 see ◧
 key enter
@@ -3844,7 +3846,16 @@ see imported
 key enter
 see furb is set up
 key enter
-gone Go on with the setup'''
+gone Go on with the setup
+send /onboard
+press Settings
+see do you want the sidebar on
+type /
+key backspace
+send Hello
+send /config
+see Fallback models
+gone do you want the sidebar on'''
 names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
 $ cp $TOML ../all && echo > $TOML
 open

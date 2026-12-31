@@ -889,15 +889,16 @@ def reads_on(h):
   h.lays(0, [["under", 30], ["under high", 9]]).key("down", "down"); assert at() == 2 and at("most") == 9; h.step(["wheel", "wheeldown", "", 3]); assert at() == 5; h.key(*["pagedown"] * 9); assert at() == 22; h.key("up"); assert at() == 21; v.field = None; h.key("up"); assert not at()
   v.rows = lambda: [h.item("a", "A"), h.item("b", "B")]; h.types("a"); assert at("most") == 8; v.begins("codex"); assert not v.sought
 
-@law((Providers, '(one, "link", "link " + one)', '(one[:40] + "…", "link", "link " + one)'), (Providers, "me.height - me.around - tall(column(*head_, *foot), me.width - 4)", "99"), (Providers, 'read_on("under", self.past, by)\n', "0\n"), (Providers, '"clip " + one', '"clip x"'), kits=["providers"])
+@law((Providers, '(one, "link", "link " + one)', '(one[:40] + "…", "link", "link " + one)'), (Providers, "me.height - me.around - tall(column(*head_, *foot), me.width - 4)", "99"), (Providers, 'read_on("under", self.past, by)\n', "0\n"), (Providers, '"clip " + one', '"clip x"'), (Providers, "if not self.doing or self.field: super()", "super()"), (Providers, 'way_out((self.step, "dim"))', "way_out()"), kits=["providers"])
 def signs_in(hand):
-  """The address of a sign-in stands whole at each width, with its copy, and leaves the row of the code in sight."""
+  """The address of a sign-in stands whole at each width, with its copy, and leaves the row of the code in sight. What he types while nothing is asked seeks nothing behind it."""
   url = "https://a.example/" + "door/" * 60 + "end"
   for wide, high in (45, 20), (55, 40), (70, 40):
     h = hand(wide=wide, high=high).says("Go").rest(); h.show_view("Accounts"); h.rest(); v = h.one("Accounts"); v.doing = types.SimpleNamespace(at="openrouter", key="", page=f"Sign in on {url}", other="", offer="", says=""); v.asks("Its code", print, text=""); h.types("typed"); h.rest()
     assert [url] == [p[0] for t in nodes(h.tree) for p in t[2] if p[1:2] == ["link"]] and h.finds("copy the address") == f"clip {url}"; h.sees("Its code", "typed", no=["…"])
     under = lambda: next(o for _, o, _ in nodes(h.tree, "c") if o.get("named") == "under"); assert 3 <= under()["most"] <= high - 8, under()
     h.lays(0, [["under", 30], ["under high", 9]]); h.key("down", "down"); assert under()["from"] == 2
+    v.field, v.step = None, "1 of 5"; h.types("zz").rest().sees("1 of 5"); assert not v.sought
 
 @law((Views, '(beside, "accent"), '), (Views, '[("effort ", "dim")] + '), (Views, ' * (not m.get("effort"))'), wide=70)
 def thinks(h):
@@ -1296,14 +1297,14 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
-@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"), (Side, 'show("side at") or not', "not"), (Window, 'show("side at") or', ""))
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"), (Side, 'show("side at") or not', "not"), (Side, 'if show("side at"): return notice', "if 0: return notice"), (Window, 'show("side at") or', ""))
 def sign_of_the_side(hand):
   """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone."""
   for wide, side in itertools.product((70, 150), ("left", "right")):
     h = hand(wide=wide); h.settings = [setting("sidebar", "Sidebar", "left or right", side)]; h.told(settings={"in": "", "keys": h.settings, "wrong": []}); h.says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
     for _ in range(5): assert h.page.count(sign) == 1 and (("Context" if wide > 100 else "Usage") in h.page) == open_ == (f"'{sign}', 'faint" in str(h.tree)), h.page; h.press(sign).rest(); open_ ^= 1
     h.press(sign).rest().sends("/config sidebar").rest().key("enter", *["down"] * (2 - (side == "right")), "enter").shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
-    if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Your agents" in h.page and "'◧', 'faint" in str(h.tree)
+    if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Your agents" in h.page and "'◧', 'faint" in str(h.tree); h.press("◧").rest().sees("stays open for this step"); assert h.me.notes["side"] is False
 
 @law((Window, '(not works if name[:4] == "row " else beside)', "1"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)
 def esc_closes(h):

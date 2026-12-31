@@ -404,6 +404,7 @@ def shows_side():
 def turns_side():
   """Show or hide the sidebar."""
   if keys.on == "Beside": keys.on = ""; return
+  if show("side at"): return notice("The sidebar stays open for this step. ctrl+b hides it afterwards")
   if me.wide >= 110 and not aside.none:
     shows_side()
     if is_hidden() or show("side"): return

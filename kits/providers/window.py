@@ -58,8 +58,10 @@ class Accounts(Sheet):
   def lies(self):  # a sign-in is no list: its field stands right below what it asks for
     if not self.doing or self.doing.offer: return super().lies()
     self.here(self.all_())
-    head_, foot = [Page.head(self), ""], [*(["", self.drawn_field()] if self.field else []), "", show("foot")]
+    head_, foot = [text((self.title, "bold"), right=way_out((self.step, "dim")), left=2, cut=True), ""], [*(["", self.drawn_field()] if self.field else []), "", show("foot")]
     return column(*head_, box(column(self.leads(), most=max(3, me.height - me.around - tall(column(*head_, *foot), me.width - 4)), named="under", **{"from": self.past}), **BARE), *foot)
+  def type(self, name, said):  # what he types while nothing is asked would seek in the list behind it
+    if not self.doing or self.field: super().type(name, said)
   def moves(self, by, turns=False):
     if not self.doing: return super().moves(by, turns)
     self.past = read_on("under", self.past, by)
