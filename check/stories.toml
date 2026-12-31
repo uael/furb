@@ -1017,8 +1017,8 @@ head = '''client window 1 | The list of agents says how many work, and how many 
 $ mkdir one; cd one; git init -q .; furb begin two
 model $COLOR
 in two: say Go
-wait
-model*2 await bash("sleep 90.7")
+holds/40 cd one; furb log two | grep 'began ask.*Which color'
+model*2 await bash("sleep 3000.7")
 begin three
 in three: say Go
 say Go
@@ -1026,7 +1026,7 @@ open 70x40
 see 1 asks you 1 working
 size 160x40
 see Which color?
-see sleep 90.7'''
+see sleep 3000.7'''
 waits = '''client window | A reply in which an agent only waits shows no program
 model await asyncio.sleep(2)\nsay("late")
 go
