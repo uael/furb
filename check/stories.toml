@@ -2773,7 +2773,7 @@ set memory_all 2
 begin two
 run bash("python3 eat.py", ok=None)
 in two: run for one in range(3): bash("python3 eat.py & echo")
-holds/30 test $({ cat $JOBS/bash*/out; furb log two; } | grep -c "together held.*setting memory_all") = 2
+holds/30 test $({ cat $JOBS/bash*/out; furb log two | grep "furb: What bash"; } | grep -c "together held.*setting memory_all") = 2
 $ touch go
 holds test $(cat $JOBS/bash*/out | grep -c whole) = 2
 # As one does that stands still at that moment
@@ -6461,6 +6461,7 @@ $ furb run two "bash('sleep 4363')"
 holds $ASLEEP 4363
 kill link
 $ log=$TWO/log; chmod 0 $log; until furb sessions | grep -q "two *halted"; $WAITS; furb end two; furb sessions
+see main
 gone two
 kill link
 $ furb sessions; echo listed
