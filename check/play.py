@@ -334,6 +334,7 @@ class World:
     got = [base64.b64decode(one).decode(errors="replace") for one in re.findall(rb"\x1b\]52;c?;([A-Za-z0-9+/=]+)", self.face.wrote)]
     return " ".join([*got, (self.at / "clip").read_text() if (self.at / "clip").exists() else ""])
   def step(self, line):
+    if re.search(r"leep.4\d*\[", line): raise Red("write each number of a sleep whole, as `leep 4776|leep 4777`: only a whole one gets the number of this play, and `477[67]` finds the sleep of a play beside it")
     line = re.sub(r"(leep.4\d{3})(?![\d.])", rf"\1.{self.at.stat().st_ino % 9999}", line)  # so none finds that of a play beside it
     for n, name in [*enumerate(self.names, 1), *SHORT.items(), ("P", str(self.folder)), ("R", os.environ.get("STILL", str(root))), ("T", str(root))]: line = re.sub(rf"\${n}(?!\w)", lambda _: name, line)
     verb, _, rest = line.partition(" ")
@@ -538,7 +539,7 @@ def tells(name, says, why="", as_="RED"):
 def which_furb():
   """The program that plays and from when it is, with what was committed since in what it is built of: of that it shows nothing."""
   built = FURB.stat().st_mtime
-  since = subprocess.run(["git", "log", "--min-parents=1", f"--since=@{built:.0f}", "--format=", "--name-only", "--", "crates", ":!*.md", ":!crates/*/tests", ":!crates/furb-client/widgets"], cwd=root, capture_output=True, text=True).stdout.split()
+  since = subprocess.run(["git", "log", "--min-parents=1", f"--since=@{built:.0f}", "--format=", "--name-only", "--", "crates", ":!*.md", ":!crates/*/tests", ":!crates/furb-client/widgets", ":!crates/furb-agent/text", ":!crates/furb-agent/interpreter/*.py"], cwd=root, capture_output=True, text=True).stdout.split()
   later = [one for one in dict.fromkeys(since) if (root / one).exists() and (root / one).stat().st_mtime > built]  # one that was built before its commit is in it
   return f"played on {FURB}, of {time.strftime('%d %B, %H:%M', time.localtime(built))}" + (f"\nIt is OLDER than {later[0]}{f' and {len(later) - 1} more' * (len(later) > 1)}, of which it shows nothing: `cargo build` first" if later else "")
 
