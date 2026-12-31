@@ -91,6 +91,7 @@ impl Hand {
     }
     (self.at, self.moves) = (Some((x, y)), if what == "move" { now() + MOVED } else { 0.0 });
     self.points |= what == "move";
+    let what = if what == "move" && self.held.is_some() { "up" } else { what }; // it came up outside of a terminal that tells no such end
     let (name, stood) = painter.met(x, y);
     let caret = name.strip_prefix("caret ").map(str::to_owned);
     let held = if what == "up" { self.held.take() } else { self.held.clone() };
@@ -188,7 +189,7 @@ impl Hand {
 
 #[cfg(test)]
 mod tests {
-  use super::Hand;
+  use super::{Events, Hand, Painter};
 
   /// A drag in the draft that went on over the heading of a folder brought New session there.
   #[test]
@@ -198,5 +199,15 @@ mod tests {
     assert_eq!(hand(Some("caret 3"), (90, 2)).brings(false), None);
     assert_eq!(hand(Some("begins p"), (13, 35)).brings(false), Some((13, 35)), "the way that he presses went from under his hand");
     assert_eq!(hand(Some("begins p"), (13, 35)).brings(true), None);
+  }
+
+  /// Where a terminal tells of no button that comes up outside of it, no row answered the pointer until the next press.
+  #[test]
+  fn a_move_with_no_button_down_ends_the_press_before_it() {
+    let (mut hand, mut painter, mut events) = (Hand::default(), Painter::default(), Events::default());
+    for (what, at) in [("down", (9, 3)), ("drag", (9, 8)), ("move", (9, 6))] {
+      assert!(hand.moused(what, "", at, &mut painter, &mut events).is_ok());
+    }
+    assert_eq!(hand.brings(false), Some((9, 6)));
   }
 }

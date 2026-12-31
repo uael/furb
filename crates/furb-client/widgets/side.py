@@ -388,7 +388,7 @@ def _(below):
     if left_() < 9 and name not in map(of_, open_parts()) and (name != "accounts" or "'orders " not in str(made[name])): made.pop(name, None)  # what he opened needs the height
   for name in open_parts()[:-1]:
     if left_() < 9 and made.get(part := of_(name)): squeezed.append(name); made[part] = parts_[part]()
-  made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True)}
+  made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True, yields=True)}
   if heads_: made["sessions"] = column(cornered(made["sessions"][2][0]), *made["sessions"][2][1:]) if made["sessions"][0] == "c" else made["sessions"]
   return column(*[box(cornered(text("")), **BARE)] * (not heads_), *[x if not name else box(x, **BARE) for name in frame["beside"] if (x := made.get(name))], w=inner + 4, on="tell side") if breadth() else None
 class Beside(Sheet):  # the same column over the page
