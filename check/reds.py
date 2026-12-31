@@ -159,12 +159,14 @@ def main():
   if sys.argv[1:] == ["--comes"]: return print(comes())
   if sys.argv[1:] == ["--chance"]: return print(json.dumps(chances(), indent=1))
   if sys.argv[1:] and not os.path.exists(sys.argv[1]):
-    run = ended(sys.argv[1])
-    bad = [run] * (run["conclusion"] != "success") + [page for page in pages() if within(sys.argv[1], page["headSha"]) and within(page["headSha"], run["headSha"])]
+    run, site, why = ended(sys.argv[1]), [], ""
+    try: site = [page for page in pages() if within(sys.argv[1], page["headSha"]) and within(page["headSha"], run["headSha"])]
+    except SystemExit as refused: why = f"Whether the site is red is not known: {refused}"  # and what the plays said is told all the same
+    bad = [run] * (run["conclusion"] != "success") + site
     for one in bad: shown(one)
     took = [time.mktime(time.strptime(run[at], "%Y-%m-%dT%H:%M:%SZ")) for at in ("startedAt", "updatedAt")]
     print(f"{run['conclusion']} in {took[1] - took[0]:.0f} s: {run['headSha'][:9]} {run['url']}", *(f"The site is red: {page['url']}" for page in bad if page != run), sep="\n")
-    sys.exit(bool(bad))
+    sys.exit(why or bool(bad))
   if told := reds(open(sys.argv[1]).read(), sys.argv[1]) if sys.argv[1:] else newest(): print(json.dumps(told, indent=1))
 
 if __name__ == "__main__": main()
