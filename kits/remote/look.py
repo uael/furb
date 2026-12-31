@@ -53,10 +53,6 @@ def turns(on, port=0):
     while age("open") < 5: time.sleep(0.1)  # door.py ends what Tailscale shows, and then itself
 
 def boots(*words): return subprocess.run(["launchctl", *words], capture_output=True, text=True)
-def leaves():
-  """The door says this once its way, this kit or his furb is gone: else launchd begins it again for ever."""
-  for name in "on", "code": (KEPT / name).unlink(missing_ok=True)  # so no view that still stands opens it again
-  if AGENT.exists(): AGENT.unlink(); boots("bootout", f"{HIS}/{LABEL}")
 
 def place():
   """Where this kit lies: a copy of his own goes before the one of the furb in use."""
@@ -67,9 +63,9 @@ def points():
   env = {name: os.environ[name] for name in os.environ if re.fullmatch("HOME|USER|PATH|SHELL|LANG|FURB_(HOME|ROOT|INTERPRETER)", name)}
   new = KEPT / "kit.new"; new.unlink(missing_ok=True); new.symlink_to(place()); new.replace(KEPT / "kit")
   words = [sys.executable, "-B", str(KEPT / "kit/door.py")]
-  if sys.platform == "darwin":  # with no ProcessType launchd throttles the door and each window behind all that runs here
+  if sys.platform == "darwin":  # with no ProcessType launchd throttles the door and each window behind all that runs here. It begins for ever what ended, so once `on` or the text of the door is gone, for longer than an update takes, the job takes itself away. A StandardErrorPath would bring that folder back
     AGENT.parent.mkdir(parents=True, exist_ok=True)
-    AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": words, "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Interactive", "AbandonProcessGroup": True, "StandardErrorPath": str(KEPT / "faults")}))
+    AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": ["/bin/sh", "-c", f'[ -e "$3" ] || sleep 3; [ -e "$0" ] && [ -e "$3" ] && exec "$@" 2>>"${{0%on}}faults"; rm "{AGENT}"; launchctl bootout {HIS}/{LABEL}', str(KEPT / "on"), *words], "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Interactive", "AbandonProcessGroup": True}))
   return words, env
 def begins():
   words, env = points()

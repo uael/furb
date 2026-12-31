@@ -27,14 +27,13 @@ if sys.argv[1] == "bootout":
   os.kill(loop, signal.SIGKILL)
   job.unlink()
 elif job.exists(): sys.exit(5)
-elif plistlib.load(open(sys.argv[3], "rb")).get("ProcessType") != "Interactive": sys.exit("it would wait behind all that runs here")
+elif (held := plistlib.load(open(sys.argv[3], "rb"))).get("ProcessType") != "Interactive" or "StandardErrorPath" in held: sys.exit("it would wait behind all that runs here, or bring his deleted home back")
 elif os.fork():
   while not job.exists(): time.sleep(0.01)
 else:
   os.setsid()
   job.write_text(str(os.getpid()))  # by itself: a look is ended after 10 s with all that it began, and nothing ends a loop with no number
-  held = plistlib.load(open(sys.argv[3], "rb"))
-  for n, to in enumerate(("/dev/null", "/dev/null", held["StandardErrorPath"])): os.dup2(os.open(to, os.O_RDWR | os.O_CREAT | os.O_APPEND), n)
+  for n in range(3): os.dup2(os.open("/dev/null", os.O_RDWR), n)
   while True:
     subprocess.run(held["ProgramArguments"], env=held["EnvironmentVariables"])
     time.sleep(0.2)
@@ -119,6 +118,7 @@ def law(old, new, name="page.html"):
   return put
 
 @law(".resolve(True)", ".absolute()", "look.py")
+@law('[ -e "$3" ] && ', "", "look.py")
 def follows(w):
   """A newer furb lies in another folder: his devices stay in, and the way begins again from there after its end, once the older one is gone. Who takes furb from this machine ends it"""
   w.pairs()
@@ -137,7 +137,8 @@ def follows(w):
   shutil.rmtree(w.at / "one")
   w.falls()
   w.kill("window")
-  link.unlink()
+  shutil.rmtree(w.at / "two"); link.unlink()
+  if sys.platform == "darwin": w.dies()  # so nothing of his furb is left to end the job
   w.ends_()
 
 @law('"code").unlink', '"no").unlink', "door.py")
@@ -348,18 +349,18 @@ def closed(w):
   with contextlib.suppress(OSError): socket.create_connection((house, w.port), 3).close(); raise SystemExit(f"somebody listens at {house}")
 
 @law('"ProcessType": "Interactive", ', "", "look.py")
-@law('b"ProcessType" not in', 'b"" not in', "door.py")
-@law("\n  leaves()", "", "door.py")
+@law('b"bootout" not in', 'b"" not in', "door.py")
 def gone(w):
   """No Mac holds the way in back, also one that an older furb began. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
   if sys.platform == "darwin":
     agent, job = next((w.at / "u/Library/LaunchAgents").iterdir()), lambda: subprocess.run(["cat", w.at / "job"], capture_output=True, text=True).stdout
     was = job()
-    agent.write_bytes(re.sub(rb"\s*<key>ProcessType</key>\s*<string>\w+</string>", b"", agent.read_bytes()))
+    agent.write_bytes(agent.read_bytes().replace(b"bootout", b""))
     w.dies()
     w.until(lambda: job() not in ("", was), 20, "the way in of an older furb stays held back")
   w.kill("window")  # one that stands, here or for a phone, begins furb again
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
+  if sys.platform == "darwin": w.dies()  # so nothing of his furb is left to end the job
   with contextlib.suppress(Red): w.ends_(str(w.at))
   time.sleep(2)
   assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
@@ -372,6 +373,8 @@ def dies(w):
   w.ends_()
 
 @law("if not (said.exists() and ", "if not (0 and ", "door.py")
+@law('in "on", "code"', "in ()", "door.py")
+@law('[ -e "$0" ] && ', "", "look.py")
 def off(w):
   """Who turns this kit off ends the way in with it"""
   w.step("set kits.remote.on false")
