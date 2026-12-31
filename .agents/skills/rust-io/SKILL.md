@@ -19,7 +19,7 @@ Write the kills down as a table before the code: after each step, what stands, a
 
 ## 2. Processes
 
-- What must outlive the daemon is a job, and never `child.kill()`: a command leads a process group, and its children go on and hold its output. `signalled` in `crates/furb-machine/src/job/supervisor.rs` signals the group: TERM, `GRACE`, then KILL. A leader that ends by itself leaves the rest of its group alive, so look at the group after its end too.
+- What must outlive the daemon is a job, and never `child.kill()`: a command leads a process group, and its children go on and hold its output. `signalled` in `crates/furb-machine/src/job/supervisor.rs` signals the group: TERM, `GRACE`, then KILL. A leader that ends by itself leaves the rest of its group alive, so look at the group after its end too. Where one of that rest stands halted, the system ends the whole group by HUP at that moment, and also when the supervisor of a command is killed: a play halts one behind the end of its shell.
 - The number of a group can go to a stranger once its leader is reaped and none of it lives. So signal before you reap, and signal a number out of a file only when the birth beside it is that of the process with this number now. A lock proves less: a new holder has it before it writes its own number.
 - A `Child` that nobody waits for stays as a zombie until its parent ends. So a thread owns it and waits from its start: take its `id` first.
 - What a command writes goes to a file. A full pipe stops the child, one that a grandchild holds stays open after the child, and none outlives the daemon.
@@ -56,5 +56,4 @@ Write the kills down as a table before the code: after each step, what stands, a
 
 ## Before you call it done
 
-- Two of it started at the same moment: which line decides who goes on?
 - A full disk, a folder that is gone, a file that is not ours, a child that never ends: which words does the person get?
