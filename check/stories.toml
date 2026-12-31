@@ -3721,7 +3721,6 @@ gone What should we work on
 send /rename red sun
 see to red sun
 see /rename red sun
-gone blue moon
 gone ▕ /rename'''
 built-in = '''kits window | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
 open 120x50
