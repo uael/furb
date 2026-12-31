@@ -5735,8 +5735,9 @@ holds ! grep -q HOUSE.md "$TOML" && grep -q AGENTS.md "$TOML"
 key esc
 see Rule files AGENTS.md
 see The names of files that hold rules'''
-units = '''client window 6 | A setting says its unit, as 1 hour or 250k tokens, and takes the same words
+units = '''client window 6 | A setting says its unit, as 1 hour or 250k tokens, and takes the same words, and changes in the file that gives it
 open
+do {"do": "set", "name": "kits.compact.limit", "value": 120000, "place": "private"}
 send /config
 type unused agent
 press 1 hour
@@ -5749,14 +5750,14 @@ send never
 see agent after never
 key ctrl+u
 type compact the context at
-see 250k tokens
+see 120k tokens
 key enter ctrl+u
 send many
 see enter a number
 key ctrl+u
 send 90k
 see 90k tokens
-holds grep -q 90000 "$TOML"'''
+holds grep -q 90000 "$FURB_HOME"/projects/*/furb.toml'''
 hums = '''core | What a kit keeps running ends once he turns that kit off, also when furb began anew and nobody looked at the session since
 kit hums It hums
 kit hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 64", timeout=1e9)\n

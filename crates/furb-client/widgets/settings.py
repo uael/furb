@@ -33,7 +33,7 @@ def sets(k, value, place="", holds_=lambda: None):
       if one_["key"] == k["key"]: one_.update(got or {"value": value})
     holds_()
   path = (k.get("file") or (setting_(k["key"].rpartition(".")[0] + ".from") or {}).get("file") or [""])[0]  # beside its kit
-  send("set", then=comes, name=k["key"], value=value, place=place or ("session" if view.id in path else "project" if "/.furb/furb.toml" in path and path.startswith(me.folder) else "person"))
+  send("set", then=comes, name=k["key"], value=value, place=place or ("session" if view.id in path else "private" if re.search(r"/projects/\w{12}/furb", path) else "project" if "/.furb/furb.toml" in path and path.startswith(me.folder) else "person"))
 def read_as(sort, said):
   said = said.strip()
   if sort in ("number", "seconds"):
