@@ -450,7 +450,7 @@ def _():
 
 @law("Each kit is asked for its steps once those before it ran", "[*kits.items()]:", "[*kits.items()][::-1]:")
 def _():
-  KITS.update(slow="async def FIRST():\n  print('aside')\n  yield repr((await bash('slow'))[:])\nasync def HERE(): yield \"'of the folder'\"", odd="FIRST = {'odd': 3}\nclass Lost(Exception): 'Gone.'", far="async def _far(): return {'a': await bash('far')}\nFIRST, HERE = {'far_ones': _far, 'none': lambda: ''}, 'far_ones'")
+  KITS.update(slow="async def FIRST():\n  print('aside')\n  yield repr((await bash('slow'))[:])\nasync def HERE(): yield \"'of the folder'\"", odd="FIRST = {'odd': 3}\nclass Lost(Exception): 'Gone.'", far="async def _far(): return {'a': await bash('far'), 'b': {'c': 'x' * 30000 + 'deep' + 'x' * 30000}}\nFIRST, HERE = {'far_ones': _far, 'none': lambda: ''}, 'far_ones'")
   try: w = World()
   finally: del KITS["slow"], KITS["far"], KITS["odd"]
   for one in "rules", "slow", "far":
@@ -458,9 +458,12 @@ def _():
     w.done()
   told = "\n".join(text for who, text, *_ in w.told if who[:5] == "first")
   at = [told.index(one) for one in ("rules ran", "slow ran", "The kit odd: ", "['first-here', 'of the folder'", "me.name, ")]
-  assert at == sorted(at) and "class Lost(Exception):" in told and ["first", "history.append(['first', 'aside'])"] in w.told and w.sent == [] and "\n'a': 'far ran'" in (far := w.past("program first-first")) and "none =" not in far
+  assert at == sorted(at) and "class Lost(Exception):" in told and ["first", "history.append(['first', 'aside'])"] in w.told and w.sent == [] and "\n'a': 'far ran'" in (far := w.past("first-first")) and "none =" not in far and "deep" not in far
+  w.step("run", "print(far_ones['b']['c'][30000:30004])")
+  assert w.told[-1][1] == "deep"
   w.step("run", "print(known_rules['b.md'])")
   assert w.told[-1][1] == 'He said "no"'
+also("What such a kit gave is whole for a program, and only its row is cut", "setattr(furb, k, v); yield k", "yield bound(k, v)")
 also("A kit in the form of furb 0.5 gives what it gave, each value behind its name", 'if type(first := kit.get("FIRST")) is dict', "if 0")
 also("What is of the folder stands behind all that is alike", '"FIRST", "HERE"', '"HERE", "FIRST"')
 also("A kit with a wrong FIRST costs no other one its own", "except Exception as x: yield part", "except KeyError as x: yield part")

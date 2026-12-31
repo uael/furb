@@ -79,9 +79,9 @@ def shown(node):
   return node
 
 async def steps_of(first):
-  """The steps of a FIRST for furb 0.5, names with what gives each."""
+  """The names of a FIRST for furb 0.5, each bound whole."""
   for k, f in first.items():
-    if v := await came(f()): yield bound(k, v)
+    if v := await came(f()): setattr(furb, k, v); yield k
 
 def share():
   """Where Python looks for a name that nobody binds."""
