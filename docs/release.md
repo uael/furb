@@ -7,11 +7,15 @@ furb is a coding agent for the terminal. Every reply of the model is a Python pr
 curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
-Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remove` at the end uninstalls furb but not your sessions, which are in `~/.furb`. The script has a build attestation now, [here's how to check it](https://github.com/uael/furb/blob/main/docs/start.md#check-the-install-script).
+Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remove` at the end uninstalls furb but not your sessions, which are in `~/.furb`. With `--remove-all` those go too, after a question. The script has a build attestation now, [here's how to check it](https://github.com/uael/furb/blob/main/docs/start.md#check-the-install-script).
 
 ## Sessions on your phone
 
 `/remote` opens your sessions in a browser, on your phone or another computer. It goes through [Tailscale](https://tailscale.com/download), so you need that on both, with the same account. With the kit [Dictation](https://github.com/uael/furb-dictation) you can speak there too.
+
+## Your other computers
+
+Install furb on a second Mac or Linux machine, run `/remote` on both and type the code of one into the other. This goes through Tailscale as well, and you don't need SSH. The sessions of both are then in one list, and `/new @NAME` starts one over there. Agents can use the other machine too: they send it the files as they are now, and what an agent changes there comes back as a commit.
 
 ## Agents that stay in the project (Mac only)
 
