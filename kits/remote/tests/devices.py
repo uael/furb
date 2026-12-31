@@ -61,7 +61,7 @@ class Desk(World):
   def steps(self, *lines):
     for line in lines: self.step(line)
   def kept(self, name): return json.loads((self.home / "remote" / name).read_text())
-  def code(self): return self.until(lambda: "".join(sum(re.findall(r"type (\w{4}) (\w{4})", " ".join(self.face.text().split())), ())), 20, "no code comes")  # a row can be half drawn
+  def code(self): return self.until(lambda: "".join(sum(re.findall(r"type ([A-Z]{4}) ([A-Z]{4})", " ".join(self.face.text().split())), ())), 20, "no code comes")  # a row can be half drawn
   def pairs(self, first=lambda: 0):
     self.page.goto(f"http://127.0.0.1:{self.port}/#{self.code()}", wait_until="commit")
     first()
@@ -110,14 +110,14 @@ class Desk(World):
     super().end()
     if self.kit != KIT: shutil.rmtree(self.kit.parent)
 
-def law(name, old, new):
+def law(old, new, name="page.html"):
   if old not in (KIT / name).read_text(): sys.exit(f"{name} has no {old!r}, so its fault plants nothing")
   def put(f):
     LAWS.setdefault(f.__name__, (f, []))[1].append((name, old, new))
     return f
   return put
 
-@law("look.py", ".resolve(True)", ".absolute()")
+@law(".resolve(True)", ".absolute()", "look.py")
 def follows(w):
   """A newer furb lies in another folder: his devices stay in, and the way begins again from there after its end, once the older one is gone. Who takes furb from this machine ends it"""
   w.pairs()
@@ -139,9 +139,12 @@ def follows(w):
   link.unlink()
   w.ends_()
 
-@law("door.py", '"code").unlink', '"no").unlink')
-@law("page.html", "by > 0", "by < 0")
-@law("page.html", "if (touch.moved) return", "")
+@law('"code").unlink', '"no").unlink', "door.py")
+@law("by > 0", "by < 0")
+@law("if (touch.moved) return", "")
+@law("term.textarea.onfocus = ", "")
+@law("> 100 && ", "> 0 && ")
+@law("term.textarea.onblur = ", "")
 def comes(w):
   """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so. His finger scrolls, and opens no keyboard by it"""
   code = w.code()
@@ -160,7 +163,12 @@ def comes(w):
   w.step("model say((chr(10) * 2).join(map(str, range(200, 300))))")
   w.types("More\r")
   w.sees("more lines")
+  has = lambda how: w.page.evaluate(how + ", [document.activeElement == term.textarea, document.body.offsetHeight == innerHeight]")
+  assert has("short = 300, Object.defineProperty(visualViewport, 'height', { get: () => innerHeight - short }), visualViewport.onresize()") == [True, False], "the keyboard lies over the page"
   w.page.get_by_text("⌨").tap()
+  assert has("0") == [False, True], "a keyboard that went still has its room"
+  assert has("term.focus()") == [True, False], "the next one lies over the page"
+  assert has("short = 68, term.blur()") == [False, False], "the foot of the page lies where nothing is drawn"
   w.page.evaluate("""y = term.textarea.getBoundingClientRect().y + 3; for (const [name, clientY] of [["start", 99], ["move", y], ["end", y]]) screen_.dispatchEvent(Object.assign(new Event("touch" + name, { bubbles: true }), { changedTouches: [{ clientX: 99, clientY }] }))""")
   w.sees("One.")
   assert not w.page.evaluate("document.activeElement == term.textarea"), "it opens the keyboard"
@@ -169,17 +177,17 @@ def comes(w):
   w.page.get_by_text("late.txt did not arrive").wait_for(timeout=60000)
   assert w.asks_("/pair", code) == 403, "the code lets a second one in"
 
-@law("page.html", "typed = enters(said)", "tells(); typed = enters(said)")
-@law("page.html", "waits = !waits && coming", "waits = 0 && coming")
-@law("page.html", "waits = !waits && coming", "waits = coming")
-@law("page.html", "coming.push(...files); waits = false", "coming.push(...files)")
-@law("page.html", "/  (enter", "/(enter")
-@law("page.html", "Submit) +", "Submit)")
-@law("page.html", "|Submit)", ")")
-@law("page.html", "enters(said) ? 0 : ", "")
-@law("page.html", "got && Date.now() - typed", "0 && typed")
-@law("page.html", "n++ < 9", "n++ < 1")
-@law("page.html", '["", one.name]', '[""]')
+@law("typed = enters(said)", "tells(); typed = enters(said)")
+@law("waits = !waits && coming", "waits = 0 && coming")
+@law("waits = !waits && coming", "waits = coming")
+@law("coming.push(...files); waits = false", "coming.push(...files)")
+@law("/  (enter", "/(enter")
+@law("Submit) +", "Submit)")
+@law("|Submit)", ")")
+@law("enters(said) ? 0 : ", "")
+@law("got && Date.now() - typed", "0 && typed")
+@law("n++ < 9", "n++ < 1")
+@law('["", one.name]', '[""]')
 def waits(w):
   """While a picture is on its way, also over a cut line, his first enter does not go and says so, and a second one goes without it. One that never comes says so until he presses there"""
   w.pairs()
@@ -247,8 +255,8 @@ def waits(w):
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'image.png')); all.setData('text/plain', 'image.png'); q('term').dispatchEvent(new ClipboardEvent('paste', { clipboardData: all, bubbles: true }))")
   assert "image.png is on its way" in bar(), bar()
 
-@law("page.html", "setTimeout(() => location.reload(), 3000)", "0")
-@law("page.html", "misses = 0; cut", "cut")
+@law("setTimeout(() => location.reload(), 3000)", "0")
+@law("misses = 0; cut", "cut")
 def loads(w):
   """A page that comes without its terminal says so, and comes again by itself with his code. Another app for a moment is no lost line"""
   w.page.route("**/xterm.css", (waits := []).append)
@@ -258,15 +266,17 @@ def loads(w):
   w.page.wait_for_timeout(2500)
   assert w.page.inner_text("#lost") == "Connecting"
 
-@law("door.py", '> one.took.get(page, 0)', "> 0")
-@law("page.html", r'"\x7f".repeat(field.length - n) + ', "")
-@law("page.html", '[...field, ""]', "[...field, 0]")
-@law("page.html", r"\u036f", r"\u0e39")
-@law("page.html", r"\u{1f3fb}-\u{1f3ff}", "")
-@law("page.html", '"composition" + what', "what")
-@law("page.html", 'type == "keypress" || ', "")
-@law("page.html", ' || e.inputType == "insertFromPaste"', "")
-@law("page.html", "hidden: false, className", "hidden: true, className")
+@law('> one.took.get(page, 0)', "> 0", "door.py")
+@law("turn ||= (", "turn = (")
+@law("now = field = signs()", "now = signs()")
+@law(r'"\x7f".repeat(had.length - n) + ', "")
+@law('[...had, ""]', "[...had, 0]")
+@law(r"\u036f", r"\u0e39")
+@law(r"\u{1f3fb}-\u{1f3ff}", "")
+@law('"composition" + what', "what")
+@law('type == "keypress" || ', "")
+@law(' || e.inputType == "insertFromPaste"', "")
+@law("hidden: false, className", "hidden: true, className")
 def stays(w):
   """A cut line and a page that opens anew leave him where he was, and each letter comes once, also as a phone writes a better guess over his words"""
   w.pairs()
@@ -288,9 +298,11 @@ def stays(w):
   w.sees("abc def ghi jkl")
   for now in " one", " one too", " one two👍🏽กิ", " one two👍ก": w.page.evaluate("term.textarea.select()"); key.insert_text(now)  # as iOS dictates
   if not SAFARI: w.context.new_cdp_session(w.page).send("Input.imeSetComposition", {"text": " ni", "selectionStart": 3, "selectionEnd": 3}); key.insert_text(" nin")  # as Android
-  w.page.evaluate("term.textarea.value = 'glued'; term.textarea.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true }))")  # xterm sent it
+  w.page.evaluate("""const field = term.textarea, was = field.value, comes = (what, value = field.value, inputType) => Object.assign(field, { value }).dispatchEvent(new InputEvent(what, { inputType, bubbles: true }))
+    comes("beforeinput"); comes("beforeinput", was + " teh"); comes("input"); comes("input", was + " The")  // as a Mac corrects a word and its capital in one go
+    comes("input", "glued", "insertFromPaste")""")  # xterm sent it
   w.page.evaluate("new Promise(go => term.write('\\x1b[=0u', go))"); key.type(" end")  # as after a reset
-  w.sees(said := f"jkl one two👍ก{' nin' * (not SAFARI)} end")
+  w.sees(said := f"jkl one two👍ก{' nin' * (not SAFARI)} The end")
   w.strikes("-STOP")
   w.page.reload()
   w.page.wait_for_timeout(500)
@@ -298,8 +310,8 @@ def stays(w):
   w.sees(said)
   assert len(lost) > 1 and w.shown().count("abc") == 1, w.shown()
 
-@law("door.py", 'not (KEPT / "devices" / one.device).exists() or ', "")
-@law("page.html", 'return q("why")', 'return q("code").value = q("why")')
+@law('not (KEPT / "devices" / one.device).exists() or ', "", "door.py")
+@law('return q("why")', 'return q("code").value = q("why")')
 def ends(w):
   """One press ends a device and what it had open. A wrong code stands there still, with what is wrong"""
   w.pairs()
@@ -315,7 +327,7 @@ def ends(w):
   w.page.get_by_text("Connect", exact=True).click()
   w.page.get_by_text("Tailscale on here").wait_for()
 
-@law("door.py", '(("127.0.0.1", PORT)', '(("", PORT)')
+@law('(("127.0.0.1", PORT)', '(("", PORT)', "door.py")
 def closed(w):
   """Who is no device of his gets nothing, and no port is open to the house or the world"""
   his, code = {"X_Forwarded_For": "100.1.1.1", "Tailscale_User_Login": "me@x", "Host": f"box.ts.net:{w.port}"}, w.code()  # furb: public
@@ -326,7 +338,7 @@ def closed(w):
   with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as out: out.connect(("192.0.2.1", 9)); house = out.getsockname()[0]
   with contextlib.suppress(OSError): socket.create_connection((house, w.port), 3).close(); raise SystemExit(f"somebody listens at {house}")
 
-@law("door.py", "\n  leaves()", "")
+@law("\n  leaves()", "", "door.py")
 def gone(w):
   """Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
   w.kill("window")  # one that stands, here or for a phone, begins furb again
@@ -335,20 +347,20 @@ def gone(w):
   time.sleep(2)
   assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
 
-@law("door.py", "read _; kill 0", "wait")
+@law("read _; kill 0", "wait", "door.py")
 def dies(w):
   """What kills the door ends what Tailscale shows of it, though nothing begins it again"""
   subprocess.run(["pkill", "-f", f"{w.at}/launchctl"])
   w.dies()
   w.ends_()
 
-@law("door.py", "if not (said.exists() and ", "if not (0 and ")
+@law("if not (said.exists() and ", "if not (0 and ", "door.py")
 def off(w):
   """Who turns this kit off ends the way in with it"""
   w.step("set kits.remote.on false")
   w.ends_()
 
-@law("door.py", "(one.device, one.page) == (device, page)", "one.page == page")
+@law("(one.device, one.page) == (device, page)", "one.page == page", "door.py")
 def both(w):
   """His phone and another machine have one session open at once: both write in it, and the one whose line broke lacks nothing"""
   first, here = w.code(), lambda: w.kept("open")["here"]
@@ -374,16 +386,16 @@ def both(w):
   for words in "From the phone", "Heard the phone.": w.sees(words)
   w.until(lambda: len(here()) == 2, 10, "one of both lost its window")
 
-@law("page.html", ").matches) term.focus()", ").matches) 0")
-@law("page.html", "kittyKeyboard: true", "kittyKeyboard: false")
-@law("page.html", "term.loadAddon(new Unicode", "0 && term.loadAddon(new Unicode")
-@law("page.html", ".catch(() => shows(", ".catch(() => 0 && shows(")
-@law("page.html", "osc(8,", "osc(88,")
-@law("page.html", ").opener = null", ")")
-@law("page.html", "if (held)", "if (0)")
-@law("page.html", "F5|R", "F5")
-@law("door.py", "[0] + one.title", "[0]")
-@law("page.html", "key = code", "code")
+@law(").matches && term.focus()", ").matches && 0")
+@law("kittyKeyboard: true", "kittyKeyboard: false")
+@law("term.loadAddon(new Unicode", "0 && term.loadAddon(new Unicode")
+@law(".catch(() => shows(", ".catch(() => 0 && shows(")
+@law("osc(8,", "osc(88,")
+@law(").opener = null", ")")
+@law("if (held)", "if (0)")
+@law("F5|R", "F5")
+@law("[0] + one.title", "[0]", "door.py")
+@law("key = code", "code")
 def desk(w):
   """A browser of a computer does what a terminal does: shift+enter begins a line, an emoji stands whole, a drag copies, a link opens and gets no way back. ctrl+W alone asks first, and a load loses nothing"""
   w.context = w.context.browser.new_context(viewport={"width": 1500, "height": 900})
@@ -425,12 +437,12 @@ def desk(w):
   with w.page.expect_event("close"): w.page.close(run_before_unload=True)
   assert asked == ["beforeunload"]
 
-@law("door.py", "Get it at", "It is at")
-@law("door.py", "def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()")
-@law("door.py", 'if "login.tailscale.com" in line', "if 0")
-@law("door.py", 'if "https://" + site.name in said', 'if "login" not in said')
-@law("door.py", "while not site.over:\n    try: page", "if 1:\n    try: page")
-@law("door.py", '(puts("open", {"why"', '(0 and puts("open", {"why"')
+@law("Get it at", "It is at", "door.py")
+@law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "door.py")
+@law('if "login.tailscale.com" in line', "if 0", "door.py")
+@law('if "https://" + site.name in said', 'if "login" not in said', "door.py")
+@law("while not site.over:\n    try: page", "if 1:\n    try: page", "door.py")
+@law('(puts("open", {"why"', '(0 and puts("open", {"why"', "door.py")
 def lacks(w):
   """What the way lets in stands there before anybody comes, and what Tailscale or this machine still wants. Once he did that his code comes by itself"""
   own, on, bin_ = w.at / "tailscale", w.home / "remote/on", w.home / "remote/bin"
@@ -454,7 +466,7 @@ def lacks(w):
   takes(w.port)
   w.step("see/40 The page for your devices fell: [Errno 17] File exists")
 
-@law("door.py", "one.at - at):], one.at", "one.at - at) :][:9], one.at")
+@law("one.at - at):], one.at", "one.at - at) :][:9], one.at", "door.py")
 def app(w):
   """An app gets the parts of furb, and a file that furb opened but no other one. A cut line and a lost answer cost it nothing, and one that lost all gets it anew"""
   parts, held, n = {}, {"at": 0}, 0
@@ -503,9 +515,9 @@ def app(w):
   until(lambda _: parts.get("head", {}).get("id"))
   assert parts["head"]["id"] == was, parts["head"]
 
-@law("door.py", "notices.calling.acquire()", "0")
-@law("notices.py", "min(2 *", "min(30 *")
-@law("notices.py", ' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "")
+@law("notices.calling.acquire()", "0", "door.py")
+@law("min(2 *", "min(30 *", "notices.py")
+@law(' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "", "notices.py")
 def calls(w):
   """A question calls his locked phone within seconds with its answers, once, also after a restart, one in the middle of a call too, and with no window open, and not while he looks at furb. One press opens it, and one that waits no more goes from the phone"""
   os.environ["FURB_HOME"] = str(w.home)
