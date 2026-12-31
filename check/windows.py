@@ -4,6 +4,7 @@ uv run -q --no-project -p 3.14 python -B check/windows.py            the open tr
 uv run -q --no-project -p 3.14 python -B check/windows.py --commit   the index as it will stand, with each kit beside it as its last commit has it: check/hooks/pre-commit asks this
 uv run -q --no-project -p 3.14 python -B check/windows.py --plant    a kit that does not load and one whose drawing takes too few words are both named
 
+It also counts each place of a planted fault of check/hands.py, which has to stand once: a widget that changed there turned six runs red.
 Each kit stands alone on a page on which one program failed, one runs and one asks. What was red before that commit too is told, and holds nobody."""
 import json, os, pathlib, re, subprocess, sys, tempfile
 
@@ -25,6 +26,13 @@ def page(kit):
   except AssertionError as why: return str(why).strip("[]'\"")
   return fails()
 
+def lost():
+  """Each planted fault of the laws of the window that has not its one place any more: its law would only say so minutes later, at GitHub."""
+  import hands
+  faults = [(law.__name__, *one) for law, those, _ in hands.LAWS for one in those]
+  texts = {path: (ROOT / path).read_text() for _, path, *_ in faults}
+  return {f"{law} of check/hands.py": f"whose planted fault stands {n} times in {path}: {old}" for law, path, old, _ in faults if (n := texts[path].count(old)) != 1}
+
 def reds(tree="", kits=()):
   with tempfile.TemporaryDirectory() as folder:
     at, given = pathlib.Path(folder) if tree else ROOT, pathlib.Path(folder) / "beside"
@@ -38,7 +46,7 @@ def reds(tree="", kits=()):
     program = one if (one := at / "check/windows.py").exists() else __file__
     ran = subprocess.run([sys.executable, "-B", program, "--draw", *(one.parent for one in those)], env=BARE | {"STILL": str(at)}, capture_output=True, text=True)
     if ran.returncode: print("The windows of the kits were not judged", file=sys.stderr); return {"the widgets": ran.stderr[-300:].strip()}  # one that could not run before either stops nobody
-    return {pathlib.Path(kit).name: told(pathlib.Path(kit), why) for kit, why in json.loads(ran.stdout).items() if why}
+    return {pathlib.Path(kit).name if kit[0] == "/" else kit: told(pathlib.Path(kit), why) for kit, why in json.loads(ran.stdout).items() if why}
 
 def told(kit, why):
   what = re.match(r"(.+) of \S+ failed: ", why)
@@ -49,7 +57,7 @@ def told(kit, why):
 def main():
   sys.path.insert(0, str(ROOT / "check"))
   import door, play
-  if sys.argv[1:2] == ["--draw"]: return print(json.dumps({kit: page(kit) for kit in sys.argv[2:]}))
+  if sys.argv[1:2] == ["--draw"]: return print(json.dumps({kit: page(kit) for kit in sys.argv[2:]} | lost()))
   if "--plant" in sys.argv:
     with tempfile.TemporaryDirectory() as folder:
       for name, text in PLANTS.items(): (at := pathlib.Path(folder) / name).mkdir(); (at / "window.py").write_text(text); (at / "kit.toml").write_text('title = "A"\nabout = "A kit"\n')
@@ -64,8 +72,10 @@ def main():
   for name, why in bad.items():
     at = next((str(kit) for kit in kits if kit.name == name), str(ROOT / "kits" / name))
     whose = subprocess.run(["git", "-C", at, "log", "-1", "--format=%h %s", "--", "window.py"], env=BARE, capture_output=True, text=True).stdout.strip()
-    print(f"{'red before this commit too: ' if name in old else 'RED '}{name}, {why}\n  its last commit: {whose}", file=sys.stderr)
+    print(f"{'red before this commit too: ' if name in old else 'RED '}{name}, {why}" + f"\n  its last commit: {whose}" * bool(whose), file=sys.stderr)
   if not {*bad} - {*old} and tree: return 0
-  return print("REFUSED: a window fails with this, and he would read it in red above his input. Give each drawing what it was given before, or let the owner of that kit commit the new form first", file=sys.stderr) or 1
+  if any(name.endswith(".py") for name in {*bad} - {*old}): print("REFUSED: give each planted fault above the text that stands there now, in its @law in check/hands.py and in the same commit", file=sys.stderr)
+  if any(not name.endswith(".py") for name in {*bad} - {*old}): print("REFUSED: a window fails with this, and he would read it in red above his input. Give each drawing what it was given before, or let the owner of that kit commit the new form first", file=sys.stderr)
+  return 1
 
 if __name__ == "__main__": sys.exit(main())
