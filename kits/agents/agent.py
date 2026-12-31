@@ -119,9 +119,10 @@ async def _late():
   """A command that runs long is told once, and an agent that nobody needs any more ends."""
   sent, quiet, step = me.sent, 0, max(5, min(900, settings["rest"] or 900))
   while await _more.wait():
+    due = loop.time() + step
     await asyncio.sleep(step)
     runs = [a for a in calls.values() if a.program and a.id[:4] == "bash" and not a.done()]
-    quiet, sent = quiet + step if me.sent == sent else 0, me.sent
+    quiet, sent = quiet + step if me.sent == sent and loop.time() < due + 60 else 0, me.sent  # later means that it was closed, and what opened it comes right behind this
     if quiet >= 900 and (new := [a.id for a in runs if a.id not in me.long and a.at <= loop.time() - 900]):
       me.long += new
       tell("agents", f"{', '.join(new)} has run for 15 minutes. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
