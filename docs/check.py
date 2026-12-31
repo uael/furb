@@ -73,6 +73,7 @@ if __name__ == "__main__":
   bad += doubles({str(page.relative_to(root)): page.read_text() for page in pages if re.search(r"AGENTS\.md$|/\.agents/|/kits/[A-Z]+\.md$", str(page))})
   bad += unlisted((root / "docs/kits.md").read_text())
   readme = (root / "README.md").read_text()
-  bad += [f"README.md: it says no more: {word}" for word in ("runs commands without asking you first", "container") if word not in readme]
+  bad += [f"README.md: it says no more: {word}" for word in ("runs commands without asking you first", "container", "Claude or ChatGPT subscription", "https://github.com/uael/furb-claude-cli") if word not in readme]
+  bad += [f"README.md: a project speaks here, and no person: {one}" for one in re.findall(r"\b(?:I|[Mm]y|[Ww]e|[Oo]ur)\b[^.\n]*", re.sub(r"```.*?```|`[^`]*`", "", readme, flags=re.S))]
   print(f"{len(pages)} pages, {len(bad)} faults", *bad, sep="\n")
   sys.exit(bool(bad))
