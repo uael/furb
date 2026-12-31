@@ -71,7 +71,8 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
     }
     What::Find { text, before, most } => {
       let log = log(site, info)?;
-      let rows = log.find(text, before.unwrap_or(i64::MAX), *most)?.iter().rev().filter_map(|one| view::row(one, false, &log)).collect();
+      let mut rows = log.find(text, before.unwrap_or(i64::MAX), *most, |one| view::row(one, false, &log))?;
+      rows.reverse();
       Ok(json!(Page { session: info.id.clone(), rows, first: false }))
     }
     What::Context { part, upto } => {

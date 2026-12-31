@@ -5,7 +5,7 @@
 //! back is for it alone. While a machine is out of reach its sessions stand as halted, with the reason. What agents and faces said waits
 //! here by its key and goes again once the machine is back, which counts it once, and a face follows on behind the last row that it has.
 
-use super::{Act, Core, Happened, Whom};
+use super::{Act, Core, Happened, Whom, is_id};
 use crate::{site::Info, work::Came};
 use furb_log::row_of;
 use furb_machine::{aside, here};
@@ -102,6 +102,9 @@ impl Far {
     }
   }
 
+  /// The session there that a line names, by its name from before the list came too.
+  fn id<'a>(&'a self, name: &'a str) -> &'a str { self.stands.values().find(|one| one.name.rsplit_once('@').is_some_and(|(own, _)| own == name)).map_or(name, |one| &one.id) }
+
   /// How a session there stands for who looks from here.
   fn shows(&self, id: &str) -> Option<Stands> {
     let mut stands = self.stands.get(id)?.clone();
@@ -114,7 +117,7 @@ impl Far {
 const fn speaks(what: &What) -> bool { matches!(what, What::Say { .. } | What::Ask { .. } | What::Run { .. } | What::End) }
 
 /// Who said a line, and its row there, for one of an agent.
-pub(super) fn order(key: &str) -> Option<(&str, i64)> { key.split_once(' ').and_then(|(id, name)| Some((id, row_of(name)?))) }
+pub(super) fn order(key: &str) -> Option<(&str, i64)> { key.split_once(' ').filter(|(id, _)| is_id(id)).and_then(|(id, name)| Some((id, row_of(name)?))) }
 
 /// Whether this is the worktree that furb made for a session whose files came from another machine.
 pub(crate) fn grown(id: &str, tree: &Path) -> bool { tree.parent().is_some_and(|one| one.ends_with(Path::new(id).join("tree"))) }
@@ -270,7 +273,7 @@ impl Core {
     let Some(far) = self.far.get_mut(at) else { return };
     let (way, Some(said)) = (far.link, far.said.get(key)) else { return };
     // Who reads his words there has them in their order, so they wait for the files of a question that he asked before.
-    if order(key).is_some_and(|(id, row)| far.said.iter().any(|(other, one)| one.files == Files::Go && one.line.session == said.line.session && order(other).is_some_and(|(by, before)| by == id && before < row))) {
+    if order(key).is_some_and(|(id, row)| far.said.iter().any(|(other, one)| one.files == Files::Go && far.id(&one.line.session) == far.id(&said.line.session) && order(other).is_some_and(|(by, before)| by == id && before < row))) {
       return;
     }
     let Some(said) = far.said.get_mut(key) else { return };
@@ -299,7 +302,7 @@ impl Core {
   /// Says there what the same agent said to that session behind a question, once this waits for no files any more.
   fn frees(&mut self, at: &str, key: &str, session: &str) {
     let Some((far, (id, row))) = self.far.get(at).filter(|far| matches!(far.is, Is::Here)).zip(order(key)) else { return };
-    let mut later: Vec<(i64, String)> = far.said.iter().filter(|(_, one)| one.line.session == session).filter_map(|(other, _)| order(other).filter(|(by, after)| *by == id && *after > row).map(|(_, after)| (after, other.clone()))).collect();
+    let mut later: Vec<(i64, String)> = far.said.iter().filter(|(_, one)| far.id(&one.line.session) == far.id(session)).filter_map(|(other, _)| order(other).filter(|(by, after)| *by == id && *after > row).map(|(_, after)| (after, other.clone()))).collect();
     later.sort_unstable();
     for (_, key) in later {
       self.goes(at, &key);
@@ -371,7 +374,7 @@ impl Core {
     };
     match (told, face) {
       (Told::State(mut state), Some(face)) => {
-        state.cwd = self.lies_here(&at, &state.stands, &state.cwd);
+        state.lies = self.lies_here(&at, &state.stands, &state.cwd);
         self.moves_here(&at, &mut state.stands);
         for run in &mut state.runs {
           self.named(&mut run.to, &at);
@@ -674,5 +677,5 @@ impl Core {
 
 /// All that is known of a session on a machine that does not answer.
 fn bare(stands: Stands) -> State {
-  State { cwd: stands.folder.clone(), stands, runs: Vec::new(), asks: Vec::new(), owes: Vec::new(), held: Vec::new(), clock: None, commands: Vec::new(), row: 0, read: 0, unread: BTreeSet::new(), cuts: Vec::new() }
+  State { cwd: stands.folder.clone(), lies: PathBuf::new(), stands, runs: Vec::new(), asks: Vec::new(), owes: Vec::new(), held: Vec::new(), clock: None, commands: Vec::new(), row: 0, read: 0, unread: BTreeSet::new(), cuts: Vec::new() }
 }

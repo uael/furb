@@ -220,9 +220,9 @@ def addressed(said):
   while (first := named_first(said))[0]: those.append((first[0], said[:len(said) - len(first[1])])); said = first[1]
   return {"name": " and ".join(name_of(s["id"]) if s["id"] in stands else s["name"] for s, _ in those), "says": {s["id"]: name + "".join(each for _, each in those if each != name) + said for s, name in those}} if those else None, said
 def named_first(said):
-  if m := re.match(rf"{SESSION}[\s,:]*", said): return m.groupdict(), said[m.end():]
-  if is_name(said) and re.split(r"[\s,:]", said)[0] not in [p["name"] for p in me.people]:
-    ends_ = r" +(?=[^\s#]|$)" if draft.python else r"[\s,:]+"  # alone in its row it is a decorator
+  if m := re.match(rf"{SESSION}[\s,:;]*", said): return m.groupdict(), said[m.end():]
+  if is_name(said) and re.split(r"[\s,:;]", said)[0] not in [p["name"] for p in me.people]:
+    ends_ = r" +(?=[^\s#]|$)" if draft.python else r"[\s,:;]+"  # alone in its row it is a decorator
     for s in sorted(sessions_named(), key=lambda s: -len(s["name"])):
       if m := re.match(rf"@{re.escape(s['name'])}(?:@{re.escape(stands_in(s))})?(?:{ends_}|$)", said): return s, said[m.end():]
   return None, said

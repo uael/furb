@@ -35,7 +35,7 @@ TEMPS = re.compile(r"(?<![\w.~}/-])(?:(?:/private)?(?:/tmp/|/var/folders/\w+/[\w
 def rooted(): return posixpath.normpath(str(knows("folder") or me.folder))
 def stands_off():
   """Where the agent stands while that is not the folder of its session, else nothing."""
-  at = whole_path(str(knows("cwd") or ""), rooted())
+  at = whole_path(str(knows("lies") or knows("cwd") or ""), rooted())
   return at if at != rooted() else ""
 def whole_path(path, *at):
   """A path of an agent, as the machine takes it: he and his kits name four places by a word, also for the folder in which he stands."""

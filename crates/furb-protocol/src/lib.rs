@@ -436,6 +436,8 @@ pub struct State {
   #[serde(flatten)]
   pub stands: Stands,
   pub cwd: PathBuf,
+  /// Where that lies here, for one on another machine: a kit that asks there says `cwd`.
+  #[serde(default)] pub lies: PathBuf,
   /// Each program and each call that is open, the oldest first.
   pub runs: Vec<Runs>,
   /// Each question that it asks of people and that is open, whole, the oldest first.

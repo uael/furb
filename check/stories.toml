@@ -5294,7 +5294,7 @@ kill daemon
 holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3
 run await bash("mkdir shut; chmod 400 shut"); me.cwd = "shut"; await bash("ls")
 log main "shut: Perm"
-$ $ALONE; trap '' XFSZ; ulimit -Sn 13; ulimit -f 40000; $ONE pass; for n in 1 2 3; do furb run one 'say("y" * 45000000)'; done; furb sessions; kill -9 $(lsof -t $FURB_HOME/lock); furb sessions
+$ $ALONE; trap '' XFSZ; ulimit -Sn 13; ulimit -f 24000; $ONE pass; for n in 1 2 3; do furb run one 'say("y" * 14000000)'; done; furb sessions; kill -9 $(lsof -t $FURB_HOME/lock); furb sessions
 see one halted: rusqlite: disk I/O error
 see one rests'''
 parts = '''core 2 | What stands there is shown as it is: a folder in the order of its names, a letter that a command wrote in two parts as one, and each exit of a pipe
@@ -6851,8 +6851,8 @@ see newest made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
-$ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge@box"}'; sleep 1) | furb link | grep -o '"cwd":"[^"]*/app/sub"' | head -1
-gone sessions/
+$ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge@box"}'; sleep 1) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
+see /tree/app/sub
 see u/app/sub
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4773")' > ../../code; (furb run lead - < ../../code > ../../c 2>&1 &)
 holds pgrep -f "[s]leep 4773"
@@ -6979,18 +6979,20 @@ holds furb log "review notes" | grep "heard: .*Look at mine"
 $ furb log review
 gone Look at mine
 $ id=$(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])'); furb run "$(furb begin copied | cut -d ' ' -f 2)" "rename('$id')"; furb say main "@review notes (session $id of p) Look by id"; furb say main "@review @review notes (session $id of p) Look at both"; furb say main "@review (session 0123456789abcdef of p) Look at none"
+see one line reaches one
 see no session has the id 0123456789abcdef
 holds furb log "review notes" | grep "heard: .*Look by id"
-holds furb log review | grep "heard: .*Look at both"
-$ furb log "review notes"
-gone Look at both
 $ id=$(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])'); furb say main "@review,@review notes (session $id of p) Look apart"; (echo '{"key": "gone", "do": "remove", "in": "review notes"}'; sleep 1) | furb link > ../said; furb say main "@review notes (session $id of p) Look at what is gone"
+see one line reaches one
 see it was removed
-holds furb log review | grep "heard: .*Look apart"
-$ furb log copied; furb sessions --json | grep '"name"'
+$ for s in main review copied; do furb log $s; done; furb sessions --json | grep '"name"'
 gone Look at what is gone
+gone Look apart
+gone Look at both
 $ furb run review 'rename("QA (night): @build, \"notes\";")'; furb sessions
-see QA night build notes'''
+see QA night build notes
+$ furb begin QA; furb say main "@QA night build notes; Look at night"
+holds furb log "QA night build notes" | grep "heard: .*Look at night"'''
 trees = '''core 2 | Two worktrees of one repository each have a crew of the same names. A name means the one of its own folder, also behind a restart, and that of the other is reached with its folder behind an @
 $ git init -q && $GIT.c commit -q --allow-empty -m a && git worktree add -q ../side && git worktree add -q ../wing
 $ furb begin log; furb begin tui; cd ../side; furb begin log; furb begin tui; furb begin log

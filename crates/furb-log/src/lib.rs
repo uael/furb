@@ -277,8 +277,9 @@ impl Log {
 
   pub fn after(&self, row: i64) -> Result<Vec<Entry>> { self.all("row > ? order by row", params![row]) }
 
-  /// The last rows before one that hold a text in any case, the newest first.
-  pub fn find(&self, text: &str, before: i64, most: usize) -> Result<Vec<Entry>> {
+  /// The last rows before one that hold a text in any case, the newest first, each as `shows` gives it. One of which it gives nothing
+  /// takes no place of another.
+  pub fn find<T>(&self, text: &str, before: i64, most: usize, shows: impl Fn(&Entry) -> Option<T>) -> Result<Vec<T>> {
     // A row is JSON, so the words are looked for as JSON writes them, less its quotes. `instr` reads no sign of them as a pattern.
     // Each text is read with its own row: all at once a word said just now came after 3.5 s in a log of 1 GB, and so after 0.1 s.
     let (text, written) = (text.to_ascii_lowercase(), serde_json::to_string(text)?.to_ascii_lowercase());
@@ -300,8 +301,8 @@ impl Log {
         }
       }
       // The digest of a text can hold them too, and that is no word of anybody.
-      if near && let one = self.entry_at(row)? && serde_json::to_string(&one.said)?.to_ascii_lowercase().contains(written) {
-        found.push(one);
+      if near && let one = self.entry_at(row)? && serde_json::to_string(&one.said)?.to_ascii_lowercase().contains(written) && let Some(shown) = shows(&one) {
+        found.push(shown);
       }
     }
     Ok(found)

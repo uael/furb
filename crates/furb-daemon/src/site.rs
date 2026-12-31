@@ -338,7 +338,7 @@ impl Site {
     let own = self.folder(&info.id);
     job::stop_all(&own.join("jobs"), &|| self.program()).at(&own)?;
     // Under this name no start of the daemon takes it for a session, and he knows it in his trash.
-    let gone = own.with_file_name(format!("furb {} {}{GONE}", info.name.replace('/', "-"), info.id));
+    let gone = own.with_file_name(format!("furb {:.50} {}{GONE}", info.name.replace('/', "-"), info.id));
     let _alone = held(&self.copies);
     if own.exists() {
       fs::rename(&own, &gone).at(&own)?;

@@ -269,13 +269,20 @@ fn among<'a>(info: &'a Info, top: &'a Path, far: bool) -> Option<&'a Path> {
   (!all).then(|| alone(info, top))
 }
 
-/// The id of the session for which words are that begin with it as a window writes one behind @: `@review notes (session ID of PLACE)`. A
-/// second @ behind what parts two names begins another one, as in `SESSION` of the widgets, so the first one has no id.
-fn meant_in(text: &str) -> Option<&str> {
+/// Whether this is the id of a session, which no session has as its name.
+fn is_id(name: &str) -> bool { name.len() == 16 && name.bytes().all(|sign| sign.is_ascii_hexdigit()) }
+
+/// What ends a name at the begin of a message, or parts two of them.
+fn parts(sign: char) -> bool { sign.is_whitespace() || ",:;".contains(sign) }
+
+/// The id of the session for which words are that begin with it as a window writes one behind @, `@review notes (session ID of PLACE)`, and
+/// the words behind it. A second @ behind what parts two names begins another one, as in `SESSION` of the widgets, so the first has no id.
+fn meant_in(text: &str) -> Option<(&str, &str)> {
   let (name, rest) = text.strip_prefix('@')?.split_once(" (session ")?;
   let (id, place) = rest.split_once(" of ")?;
-  let one = !name.contains(['(', ')', '\n']) && !name.rsplit('@').skip(1).any(|part| part.ends_with([' ', ',', ':', ';']));
-  (one && id.len() == 16 && id.chars().all(|sign| sign.is_ascii_alphanumeric()) && place.contains(')')).then_some(id)
+  let one = !name.contains(['(', ')', '\n']) && !name.rsplit('@').skip(1).any(|part| part.ends_with(parts));
+  let (_, rest) = place.split_once(')')?;
+  (one && is_id(id)).then_some((id, rest))
 }
 
 impl Session {
@@ -321,7 +328,7 @@ impl Session {
     for one in &mut runs {
       one.stuck = row_of(&one.name).and_then(|row| self.calls.get(&row)?.stuck().cloned());
     }
-    State { stands: self.stands(), cwd: self.real(roots, "."), runs, asks: self.stand.asks(), owes: self.stand.owes.iter().filter_map(|name| self.stand.asked.get(name).cloned()).collect(), held: self.stand.held.clone(), clock: self.stand.clock, commands: self.commands.clone(), row: self.stand.row, read: self.stand.read, unread, cuts: self.stand.cuts.clone() }
+    State { stands: self.stands(), cwd: self.real(roots, "."), lies: PathBuf::new(), runs, asks: self.stand.asks(), owes: self.stand.owes.iter().filter_map(|name| self.stand.asked.get(name).cloned()).collect(), held: self.stand.held.clone(), clock: self.stand.clock, commands: self.commands.clone(), row: self.stand.row, read: self.stand.read, unread, cuts: self.stand.cuts.clone() }
   }
 
   /// Whether a person waits for what it does next: he looks at it, or his word is the last that came.
@@ -1208,6 +1215,36 @@ impl Core {
     self.nearest(who, near, from, name, &all)
   }
 
+  /// The session with whose name the words of a person begin, and those behind it. The longest name counts, as in a window, since one can
+  /// be the begin of another. A name reaches his project and his other machines, an id each session.
+  fn named_in<'a>(&self, who: &str, own: Option<&str>, text: &'a str) -> Result<Option<(String, &'a str)>, String> {
+    if let Some((id, rest)) = meant_in(text) {
+      if !self.sessions.contains_key(id) && self.leads(id)?.is_none() {
+        return Err(format!("no session has the id {id}: it was removed, or its machine has not answered yet"));
+      }
+      return Ok(Some((id.to_owned(), rest.trim_start_matches(parts))));
+    }
+    let project = own.and_then(|id| self.sessions.get(id)).map_or("", |one| &one.info.project);
+    let Some(said) = text.strip_prefix('@').filter(|_| self.person_in(who, project, text).is_none()) else { return Ok(None) };
+    let ends = |name: &str, place: &dyn Fn(&str) -> bool| {
+      let rest = said.strip_prefix(name)?;
+      let end = rest.split(parts).next()?;
+      (end.is_empty() || end.strip_prefix('@').is_some_and(place)).then_some(name.len() + end.len())
+    };
+    let here = self.sessions.values().filter(|one| one.info.project == project && !one.info.ended).filter_map(|one| Some((ends(&one.info.name, &|end| one.lies(end))?, one)));
+    let there = self.elsewhere().filter_map(|one| Some((ends(&one.name, &|_| false)?, one.id)));
+    let (here, there): (Vec<_>, Vec<_>) = (here.collect(), there.collect());
+    let Some(long) = here.iter().map(|(long, _)| *long).chain(there.iter().map(|(long, _)| *long)).max() else { return Ok(None) };
+    let those: Vec<&Session> = here.iter().filter(|(own, _)| *own == long).map(|(_, one)| *one).collect();
+    let far = there.iter().find(|(own, _)| *own == long).map(|(_, id)| id.clone());
+    let (name, rest) = said.split_at(long);
+    let id = if those.is_empty() { far.unwrap_or_default() } else { self.nearest(who, own.unwrap_or_default(), None, name, &those)? };
+    Ok(Some((id, rest.trim_start_matches(parts))))
+  }
+
+  /// The person who has a right in a project and with whose name words begin.
+  fn person_in<'a>(&self, who: &str, project: &str, text: &'a str) -> Option<&'a str> { text.split(parts).next().filter(|to| *to != who && self.right(to, project).is_some()) }
+
   /// The one of these that bear a name which stands nearest to who says it.
   fn nearest(&self, who: &str, near: &str, from: Option<&Path>, name: &str, all: &[&Session]) -> Result<String, String> {
     let (plain, own) = (!name.contains('@') && !self.sessions.contains_key(name), self.sessions.get(near).map(|one| (one.info.project.as_str(), one.tree())));
@@ -1270,11 +1307,11 @@ impl Core {
   /// one here, and nobody as its id. One in a worktree that furb made is called from another machine by its name alone, so nobody gets that.
   /// What ends a name or parts two in a message goes from it, so that `@NAME` there means one.
   fn free(&self, name: &str, tree: Option<&Path>, own: &str) -> String {
-    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && tree.is_none_or(|tree| one.tree() == tree || fleet::grown(id, &one.info.tree))).map(|(_, one)| one.info.name.as_str()).chain(self.sessions.keys().map(String::as_str)).collect();
-    let name = name.split(|sign: char| sign.is_whitespace() || "@\"(),;:".contains(sign)).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
+    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && tree.is_none_or(|tree| one.tree() == tree || fleet::grown(id, &one.info.tree))).map(|(_, one)| one.info.name.as_str()).collect();
+    let name = name.split(|sign| parts(sign) || "@\"()".contains(sign)).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
     let name = if name.is_empty() { "main" } else { &name };
     let more = (2..=taken.len() + 1).map(|n| format!("{name}{n}"));
-    [name.to_owned()].into_iter().chain(more).find(|name| !taken.contains(name.as_str())).unwrap_or_default()
+    [name.to_owned()].into_iter().chain(more).find(|name| !is_id(name) && !taken.contains(name.as_str())).unwrap_or_default()
   }
 
   /// The project and the worktree in which a folder lies, as far as anybody knows them by now.
@@ -1344,14 +1381,16 @@ impl Core {
       // What a window keeps and lists is of its own machine, whichever session it shows.
       line.session.clear();
     }
-    let meant = if let What::Say { text, .. } = &line.what { meant_in(text).filter(|_| near.is_empty()) } else { None };
-    let meant = meant.map(str::to_owned);
-    if let Some(id) = &meant {
-      // Another one can bear such an id as its name.
-      if !self.sessions.contains_key(id) && self.leads(id)?.is_none() {
-        return Err(format!("no session has the id {id}: it was removed, or its machine has not answered yet"));
+    // Words that begin with the name of a session are for that one, by whatever door they came. A window says those for several to each.
+    let mut named = false;
+    if let What::Say { text, .. } = &line.what && near.is_empty() {
+      let own = self.meant(&person, "", line.from.as_deref(), &line.session).ok().or_else(|| self.leads(&line.session).ok().flatten().map(|(_, id)| id));
+      if let Some((id, rest)) = self.named_in(&person, own.as_deref(), text)? {
+        if own.as_ref() != Some(&id) && self.named_in(&person, own.as_deref(), rest).map_or(true, |more| more.is_some_and(|(more, _)| more != id)) {
+          return Err("it begins with the names of several sessions, and one line reaches one. Say it to each".to_owned());
+        }
+        (line.session, named) = (id, true);
       }
-      line.session.clone_from(id);
     }
     let leads = begins.and_then(|(_, at)| at).map_or_else(|| self.leads(&line.session), |at| Ok(Some((at, String::new()))))?;
     if let Some((at, there)) = leads {
@@ -1372,7 +1411,7 @@ impl Core {
       return self.asks(&at, whom.clone(), line);
     }
     // Behind a kill it comes again, by an id of 16 letters, and its session is gone.
-    if matches!(line.what, What::Remove) && line.session.len() == 16 && !self.sessions.contains_key(&line.session) {
+    if matches!(line.what, What::Remove) && is_id(&line.session) && !self.sessions.contains_key(&line.session) {
       self.took(whom, line.key);
       return Ok(());
     }
@@ -1426,15 +1465,10 @@ impl Core {
       }
       What::Say { text, about } => {
         // Words that begin with the name of a person who has a right here are for him, and no agent answers them.
-        let first = text.split([' ', ',', ':', '\n']).next().filter(|_| near.is_empty() && meant.is_none());
-        let to = first.filter(|to| *to != person && self.right(to, &project).is_some());
-        // And those that begin with the name of another session of the project are for that one, by whatever door they came.
-        let here = |name: &str| self.sessions.values().filter(|one| one.info.project == project && !one.info.ended && name.split('@').next() == Some(&*one.info.name) && one.bears(name)).collect();
-        let named = first.filter(|_| to.is_none()).and_then(|first| first.strip_prefix('@')).map(|name| (name, here(name))).filter(|(_, those): &(_, Vec<&Session>)| !those.is_empty());
-        let named = named.map(|(name, those)| self.nearest(&person, &own()?, None, name, &those)).transpose()?;
+        let to = self.person_in(&person, &project, &text).filter(|_| near.is_empty() && !named);
         let who = to.map_or_else(|| who.clone(), |to| format!("{who} to {to}"));
         let who = if about.is_empty() { who } else { format!("{who} about {about}") };
-        self.speaks(&named.map_or_else(own, Ok)?, (whom, key, full), json!(["say", who, text]), false, false);
+        self.speaks(&own()?, (whom, key, full), json!(["say", who, text]), false, false);
       }
       What::Ask { text, kind } => self.speaks(&own()?, (whom, key, full), json!(["say", format!("{who}.{}", if far { line.key.split_once(' ').map_or("", |(_, name)| name) } else { "" }), format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false),
       What::Run { code, did, stays } => self.speaks(&own()?, (whom, key, full), json!(["run", code, who, did]), false, !stays),
@@ -1457,7 +1491,7 @@ impl Core {
       }
       What::Begin { folder, name, model, copy, origin } => {
         let folder = self.folder(&near, folder);
-        let id = origin.as_ref().map(|origin| origin.id.clone()).filter(|id| id.len() == 16 && id.bytes().all(|sign| sign.is_ascii_hexdigit()));
+        let id = origin.as_ref().map(|origin| origin.id.clone()).filter(|id| is_id(id));
         let mut info = Info { id: id.unwrap_or_else(|| digest(full.as_bytes()).chars().take(16).collect()), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if near.is_empty() { person.clone() } else { near }, born: now, ended: false };
         let copy = match copy {
           Some((name, row)) => {

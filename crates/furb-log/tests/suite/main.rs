@@ -58,7 +58,10 @@ fn a_long_text_that_comes_again_is_written_once() {
   let read = json!(["done", "read7", [large, other], null]);
   keeps(&mut log, &[step(8, &read, &[]), step(9, &read, &[])]);
   assert_eq!(log.entry(9).unwrap().unwrap().said, *read.as_array().unwrap());
-  assert_eq!(["AAAA", &digest(large.as_bytes())].map(|text| log.find(text, 99, 9).unwrap().len()), [2, 0], "it is found by its words, and by no digest");
+  let rows = |one: &Entry| Some(one.row);
+  assert_eq!(["AAAA", &digest(large.as_bytes())].map(|text| log.find(text, 99, 9, rows).unwrap().len()), [2, 0], "it is found by its words, and by no digest");
+  let all = log.find("AAAA", 99, 9, rows).unwrap();
+  assert_eq!(log.find("AAAA", 99, 1, |one| rows(one).filter(|row| *row != all[0])).unwrap(), all[1..], "one that is not shown takes no place");
   let copy = folder.join("copy");
   log.copy(&copy, Some(3)).unwrap();
   assert_eq!(Log::open(&copy).unwrap().whole(past[1].said.clone()).unwrap(), words);
@@ -89,7 +92,7 @@ fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
   let count = |question| Connection::open(&path).unwrap().query_row(question, [], |r| r.get::<_, i64>(0)).unwrap();
   assert_eq!([count("select count(*) from pack"), count("select count(distinct pack) from packed")], [2, 2], "what crossed, then what was read, each once");
   assert!(whole(&log) == before && whole(&early) == before, "who has it open reads the same");
-  assert_eq!(log.find("seen seen", 99, 9).unwrap().iter().map(|one| one.row).collect::<Vec<_>>(), [3]);
+  assert_eq!(log.find("seen seen", 99, 9, |one| Some(one.row)).unwrap(), [3]);
   let plain = |path| Connection::open(path).unwrap().query_row("select group_concat(length(text)) from text", [], |r| r.get::<_, String>(0)).unwrap();
   assert_eq!(plain(&path), "5000", "what the life of now names stands by itself");
   keeps(&mut log, &[step(6, &json!(["done", "read10", [read], null]), &[])]);
@@ -111,7 +114,7 @@ fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
   // The furb of before made its logs with no pack.
   Connection::open(&twin).unwrap().execute_batch("drop table pack; drop table packed").unwrap();
   let old = Log::reads(&twin).unwrap();
-  assert!(old.text("0").is_err() && old.find("nothing of it", 99, 9).unwrap().is_empty());
+  assert!(old.text("0").is_err() && old.find("nothing of it", 99, 9, |one| Some(one.row)).unwrap().is_empty());
   let other = folder.join("other");
   Connection::open(&other).unwrap().execute_batch("create table born(one); insert into born values(1)").unwrap();
   let bytes = fs::read(&other).unwrap();
@@ -133,7 +136,7 @@ fn what_a_model_read_is_folded_from_its_requests() {
   ]);
   let names = |top: i64| log.sent(top).unwrap().into_iter().map(|(name, _)| name).collect::<String>();
   assert_eq!((names(6), names(4), names(2)), ("ad".to_owned(), "abc".to_owned(), "ab".to_owned()));
-  assert_eq!(log.find("hi", 9, 5).unwrap().len(), 1);
+  assert_eq!(log.find("hi", 9, 5, |one| Some(one.row)).unwrap().len(), 1);
   fs::remove_dir_all(folder).unwrap();
 }
 
