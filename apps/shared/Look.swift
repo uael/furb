@@ -103,7 +103,7 @@ extension URL {
 
 nonisolated let signs = ["folded": "chevron.right", "open": "chevron.down", "failed": "xmark.circle", "stopped": "stop.circle", "stuck": "exclamationmark.triangle.fill", "done": "checkmark.circle", "asks": "questionmark.circle.fill", "paused": "pause.circle", "waits": "clock",
   "unread": "circlebadge.fill", "pinned": "pin.fill", "new": "sparkle", "notice": "exclamationmark.circle", "ticked": "checkmark.square.fill", "unticked": "square", "todo": "square", "picked": "largecircle.fill.circle", "unpicked": "circle", "rises": "arrow.up",
-  "back": "chevron.left", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "circlebadge.fill", "file": "doc", "agent": "cpu", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
+  "back": "chevron.left", "branch": "arrow.triangle.branch", "next": "chevron.right", "more": "chevron.down", "came": "arrow.turn.down.right", "gave": "arrow.right", "drop": "xmark", "close": "xmark", "stop": "stop.fill", "swatch": "circlebadge.fill", "file": "doc", "agent": "cpu", "picture": "photo", "paste": "doc.on.clipboard", "session": "paperclip"]
 struct Sign: View {
   let piece: Piece
   var body: some View {

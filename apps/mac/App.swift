@@ -91,7 +91,7 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     how.createsNewApplicationInstance = true; how.activates = NSApp.isActive; how.arguments = ["-ApplePersistenceIgnoreState", "YES"]
     NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { next, _ in if next != nil { DispatchQueue.main.async { NSApp.terminate(nil) } } }
   }
-  /// What he types while words are marked or the side has the keys goes to where he writes.
+  /// With words marked or the keys at the side he types where he writes.
   private static var held: [NSEvent] = []
   static func leads(_ event: NSEvent) -> NSEvent? {
     guard let page = Page.front, event.window === page.window else { return event }

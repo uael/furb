@@ -934,10 +934,10 @@ changed = '''client window | The files that changed say in their head how many l
 model for n in range(8): await write(f"part-{n}.md", "one" + chr(10) + "two" + chr(10))\nsay("all are written")
 go 150x40
 see all are written
-see Changed  8 files
+see Changed ▸ 8 files
 see +16
 gone part-0.md
-press 8 files
+press ed ▸  8
 see part-0.md
 menu part-0.md
 see Copy its path'''

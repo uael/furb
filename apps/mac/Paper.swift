@@ -113,7 +113,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
     let first = gutter.rows[those.lowerBound].on, last = gutter.rows[those.upperBound].on
     if let inside, !last.isEmpty { page?.says("spans", inside, first, last) } else { page?.presses(first) }
   }
-  /// Words that he marked have the menu of the system, and a line that has one of its own that.
+  /// Marked words have the menu of the system, and a line its own.
   override func menu(for event: NSEvent) -> NSMenu? {
     guard selectedRange().length == 0, let gutter, let n = number(CGPoint(x: 0, y: convert(event.locationInWindow, from: nil).y)) else { return super.menu(for: event) }
     page?.holds(inside); page?.says("menu", gutter.rows[n].on, 0, 0)

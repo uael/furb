@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. files: each file has a row, from file on
+aside = types.SimpleNamespace(first=0, seen="", under=0, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. file: the first of the files that show
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden() and not aside.none) else 0
@@ -244,7 +244,7 @@ def _(name):
 def _(rows): aside.first += 1 if rows > 0 else -1
 @wheel("changed")
 def _(rows):
-  if not aside.files: return False
+  if not is_open("work"): return False
   aside.file += 1 if rows > 0 else -1
 
 
@@ -263,17 +263,17 @@ def wrote_here():
   return files_
 @draws("work")
 def _(below, wide):
-  """Each file once. A kit puts its own under it."""
-  files_ = show("altered")
-  if not files_: return None
-  paths, long_ = [*files_], len(files_) > 5
+  """What changed as one row, which leads to all of it. Its arrow shows each file. A kit says by `change` what stands in place of its title, what behind its arrow and what above the files."""
+  files_ = show("altered") or {}
   counts = lambda more, less: [("  ", ""), (f"+{more}" if more else "", "good"), (f" −{less}" if less else "", "bad")]
-  fit = min(len(paths), max(5, me.height // 3)) if aside.files else len(paths) if not long_ else 4
-  aside.file = max(0, min(aside.file, len(paths) - fit)) if aside.files else 0
-  under = len(paths) - aside.file - fit
-  head = text(("Changed", "bold"), (f"  {many(len(paths), 'file')}", "dim"), *[icon(" open" if aside.files else " folded")] * long_, right=[(*said, "changes") for said in counts(*map(sum, zip(*files_.values())))], cut=True, on="changed" if long_ else "changes")
-  rows = [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path])))), right=[(said_, "dim") for said_, _ in counts(*files_[path])], cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + fit]]
-  return column("", head, *rows, text(icon("more" if under else "less"), (f"{under or aside.file} more", "faint"), on="changed") if under or aside.file else None)
+  all_ = counts(*map(sum, zip(*files_.values()))) if files_ else []
+  title, told, rows = show("change", wide - measured(all_)) or ("Changed", [], [])
+  if not files_ and not told: return None
+  paths, most = [*files_], max(5, me.height // 3)
+  aside.file = max(0, min(aside.file, len(paths) - most))
+  rows = rows + [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path])))), right=[(said_, "dim") for said_, _ in counts(*files_[path])], cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + most]]
+  if len(paths) > most: under = len(paths) - aside.file - most; rows.append(text(icon("more" if under else "less"), (f"{under or aside.file} more", "faint"), on="changes"))
+  return drawer("work", title, rows, *told or [(f"  {many(len(files_), 'file')}", "dim")], all_, on="changes", down=True)
 def opens_changed(path):
   """Open a file at the first line that its newest write changed. A long text comes whole for that."""
   b = next((a for a in reversed(written_()) if file_of(a) == path), None)
@@ -284,10 +284,8 @@ def opens_changed(path):
   if b and b.cut: send("whole", None, lambda got, why: goes(got or vars(b)), row=b.row)
   else: goes(vars(b) if b else {"words": [path]})
 def shown_at(path): return show("change of", path) or ""  # the press by which a kit shows what changed in a file
-@press("changed", tip=lambda path: f"{homed(opened(path))}   click to {'see what changed in it' if shown_at(path) else 'open it'}" if path else "click to fold them" if aside.files else "click to show each file")
-def _(path):
-  if path: presses(there) if (there := shown_at(path)) else opens_changed(path)
-  else: aside.files, aside.file = not aside.files, 0; opens("side changed", (lambda: presses("changed")) if aside.files else None)
+@press("changed", tip=lambda path: f"{homed(opened(path))}   click to {'see what changed in it' if shown_at(path) else 'open it'}")
+def _(path): presses(there) if (there := shown_at(path)) else opens_changed(path)
 @command
 def changes(file=""):
   """Read what the work changed, line by line, and talk about it there"""

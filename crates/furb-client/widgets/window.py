@@ -214,7 +214,7 @@ def feed(items, skip=0, **o):
 ICONS = {n: (glyph, ink) for n, glyph, ink in (one.replace("_", " ").split(":") for one in """failed:✗:bad stopped:■:dim stuck:■:bad
   warns:!:bold_warn stop:■:faint asks:?:warn paused:‖:dim done:✓:dim todo:□: waits:·:dim unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
   unpicked:○:dim folded:▸:faint open:▾:faint rises:▴:accent falls:▾:accent back:←:dim next:→:dim more:↓:faint less:↑:faint came:└:faint gave:→:faint
-  swaps:↔:faint drop:✕:faint close:×:dim swatch:■: file:≡:faint folder:/:faint agent:◇:faint person:◉:faint star:✶:faint""".split())}
+  swaps:↔:faint drop:✕:faint close:×:dim branch:⎇:dim swatch:■: file:≡:faint folder:/:faint agent:◇:faint person:◉:faint star:✶:faint""".split())}
 def places_of(so, name):
   """Where his letters stand in a name that they found: side by side, else each, as far back as can be."""
   so, name = so.lower(), name.lower()
@@ -802,10 +802,12 @@ drawers = state("drawers", open=None)  # the parts of the side that he opened, t
 def open_parts(): return drawers.open if drawers.open is not None else ["context"] * bool(kept.get("reads", {}).get("open"))  # as up to 0.5.1500
 squeezed = []  # those of them for which there is no room now
 def is_open(name): return name in open_parts() and name not in squeezed
-def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None):
-  """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it."""
+def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None, down=False):
+  """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it. down: in the upper half they stand below, and its arrow folds it where the row leads elsewhere."""
   open_ = is_open(name) if open_ is None else open_
-  return column("", *[*rows, ""] * bool(open_ and rows), *stays, text((title, "bold" * open_), icon(" open" if open_ else " folded"), *facts[:-1], right=facts[-1] if facts else None, cut=True, on=on or f"drawer {name}"), *foot)
+  rows, arrow = [*rows] * open_, icon(" open" if open_ else " folded")
+  head = text(*([(title, "bold" * open_)] if isinstance(title, str) else title), (*arrow, f"drawer {name}") if down else arrow, *facts[:-1], right=facts[-1] if facts else None, cut=True, on=on or f"drawer {name}")
+  return column("", *[*rows, ""] * (bool(rows) and not down), *stays, head, *rows * down, *foot)
 
 class View:
   """What can have the keys, for as long as stands() says so."""
