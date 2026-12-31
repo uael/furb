@@ -3,6 +3,7 @@
 #![expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a test ends at the first thing that is not so")]
 
 use furb_log::{Entry, Log, Step};
+use furb_machine::files::digest;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::{env, fs, path::PathBuf, process};
@@ -40,8 +41,8 @@ fn a_step_stands_whole_and_an_open_call_ends_once() {
 }
 
 #[test]
-fn what_crosses_into_two_memories_as_it_was_is_written_once() {
-  // 27 MB of names stood in the log six times, and the next word of the agent came after 8 s.
+fn a_long_text_that_comes_again_is_written_once() {
+  // 27 MB of names stood in the log six times, and the next word of the agent came after 8 s. Of 8 GB of logs a quarter was files that an agent read again.
   let folder = place("crossed");
   let path = folder.join("log");
   let mut log = Log::open(&path).unwrap();
@@ -54,6 +55,10 @@ fn what_crosses_into_two_memories_as_it_was_is_written_once() {
   let past = log.past(6).unwrap().1;
   assert!(past.iter().all(|one| serde_json::to_string(&one.said).unwrap().len() < 1000), "a row names what is long");
   assert_eq!(log.whole(past[1].said.clone()).unwrap(), words);
+  let read = json!(["done", "read7", [large, other], null]);
+  keeps(&mut log, &[step(8, &read, &[]), step(9, &read, &[])]);
+  assert_eq!(log.entry(9).unwrap().unwrap().said, *read.as_array().unwrap());
+  assert_eq!(["AAAA", &digest(large.as_bytes())].map(|text| log.find(text, 99, 9).unwrap().len()), [2, 0], "it is found by its words, and by no digest");
   let copy = folder.join("copy");
   log.copy(&copy, Some(3)).unwrap();
   assert_eq!(Log::open(&copy).unwrap().whole(past[1].said.clone()).unwrap(), words);

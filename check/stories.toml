@@ -2223,7 +2223,7 @@ $PAIR
 $SPARE "heard: Hello"
 $ for n in $(seq 5); do furb ask two "$n $(head -c 900 /dev/zero | tr '\0' x)" > /dev/null; done
 kill link
-$ log=$TWO/log; sqlite3 $log "pragma wal_checkpoint(truncate)"; dd if=/dev/zero of=$log bs=4096 seek=4 count=1 conv=notrunc 2>/dev/null; furb ask two "Which one?" || furb ask two "What is it?"; furb log two > ../said; cat ../said; echo $(grep -o "[1-5] xxx" ../said | sort -u)
+$ log=$TWO/log; sqlite3 $log "pragma wal_checkpoint(truncate)"; dd if=/dev/zero of=$log bs=4096 seek=4 count=1 conv=notrunc 2>/dev/null; furb ask two "Which one?"; furb ask two "What is it?"; furb log two > ../said; cat ../said; echo $(grep -o "[1-5] xxx" ../said | sort -u)
 see heard: What is it?
 see 1 xxx 2 xxx 3 xxx 4 xxx 5 xxx
 see What is left of the old
@@ -2665,6 +2665,16 @@ kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* $COUNT_IS 16
 log two "for 7 days: old. Delete"'''
+once = '''core | A long text that comes again stands once in the log of a session, and it opens whole with it
+run a, b = [str(await bash("seq 40000")) for _ in "ab"]; print(len(a))
+see 228894
+holds test $($SQL $LOGS "select sum(length(said)) from log") -lt 200000
+holds test $($SQL $LOGS "select count(*) from text where text like '%39999%'") = 1
+kill daemon
+$ rm -f ../h/sessions/*/heap; furb run main "print(a == b, a[-6:], len(b))"
+see True 40000
+$ furb log main --json > ../all
+holds test $(grep -c '39999..40000' ../all) = 2 && ! grep 'the text' ../all'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
 $ mkdir ../h2 && if test "$(uname)" = Darwin; then D=$(hdiutil attach -nomount ram://1024000); newfs_apfs $D; until diskutil mount nobrowse -mountPoint "$PWD/../h2" $(diskutil info $D | awk '/APFS Container/ {print $NF}')s1; $WAITS; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; $WITHIN 20 sh -c 'until df ../h2 | grep -q h2; $WAITS' || exit; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; perl $T/check/fills.pl ../h2/fill; until n=$(furb sessions 2>&1 | grep -c "than 64 MiB"); $WAITS; echo C $n; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; $AGAIN; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rls Afterwards ../h2/.Tr*; $WAITS'
 see heard: Before

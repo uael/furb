@@ -10,7 +10,7 @@ One agent is one file, and all that it is comes from that file. The tables, a lo
 
 One SQLite file for each agent. Its log holds each event that the agent heard, and each call that this event caused. The memory of its
 sandbox stands in the file `heap` beside it as a cache: it can be thrown away, and the events then make it again. A text of furb, and
-a long one that crosses into a new memory, stands once in the table `text`, by its digest. Everything else derives from the log.
+each one of over 1,000 bytes, stands once in the table `text`, by its digest. Everything else derives from the log.
 
 | Option | Weight | Why |
 |---|---|---|
@@ -60,7 +60,7 @@ It is repaired until that same session opens and goes on. It holds weeks of work
 2. `furb log NAME --faults` names the event at which it stops, and `furb repair` says what is wrong with the file. When the text of furb or a kit is at fault, repair that, and play the copy on it.
 3. When the log is, repair the copy by code, and compare it with the original by key: each message of a person, each open ask and each answer stands there.
 4. Put it in place only once the copy went on with a real message. The case becomes a story of `check/stories.toml`.
-5. Tell the person at the start how long the repair takes, and again when that changes. Run the very command with which he opens the session yourself, and only after it opened tell him once, unasked, with that command and no question before it. The same holds for a window that is repaired.
+5. Tell the person at the start what is broken and what he can do meanwhile, and again when that changes. Name no time for the repair, since it is a guess. Run the very command with which he opens the session yourself, and only after it opened tell him once, unasked, with that command and no question before it. The same holds for a window that is repaired.
 
 Before you say that a word is lost, read each place that can hold it, the messages of people first, and name them: `spares/`, the folders `damaged<time>`, the last requests to the model in `jobs/reply*/ask.json`, and what the program of the provider keeps.
 Only when a run showed that no repair opens the session, a new one takes all of it from these places: each word of a person, those too that this session had taken over from earlier ones, the open asks, the agents and what they know, compared by key as in 3. Its first words to the person say which session is gone, and why.

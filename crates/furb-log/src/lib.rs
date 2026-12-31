@@ -30,7 +30,7 @@ const COMMITS: &str = "pragma journal_mode = wal; pragma synchronous = normal; p
 
 const FIELDS: &str = "row, at, cause, key, by, line, said";
 
-/// A text of more bytes stands apart, and each row that says it names it. Rows are read so, and written so in a row `begin` alone for now.
+/// A text of more bytes stands apart, and each row that says it names it.
 const LONG: usize = 1000;
 
 /// What names such a text. No name of an agent holds a space.
@@ -149,7 +149,7 @@ impl Log {
       let mut put = to.prepare_cached("insert into log(row, at, cause, key, by, line, kind, said) values(?, ?, ?, ?, ?, ?, ?, ?)")?;
       for step in steps {
         for one in [&step.event].into_iter().chain(&step.calls) {
-          let said = one.said.iter().map(|word| apart(word, &to, one.kind() == "begin")).collect::<rusqlite::Result<Value>>()?;
+          let said = one.said.iter().map(|word| apart(word, &to)).collect::<rusqlite::Result<Value>>()?;
           put.execute(params![one.row, one.at, one.cause, one.key, one.by, one.line, one.kind(), said.to_string()])?;
         }
       }
@@ -245,9 +245,9 @@ impl Log {
   }
 
   /// At most `most` rows before one, the oldest first, for which `look` gives something. It ends before what `look` counts passes 1 MB.
-  pub fn before<T>(&self, before: i64, most: usize, until: i64, mut look: impl FnMut(Entry) -> Option<(T, usize)>) -> Result<(Vec<T>, bool)> {
+  pub fn before<T>(&self, row: i64, most: usize, until: i64, mut look: impl FnMut(Entry) -> Option<(T, usize)>) -> Result<(Vec<T>, bool)> {
     let mut find = self.asks(&format!("select {FIELDS} from log where row < ? order by row desc"))?;
-    let mut rows = find.query([before])?;
+    let mut rows = find.query([row])?;
     let (mut got, mut size) = (Vec::new(), 0);
     while let Some(row) = rows.next()? {
       let entry = self.entry_at(row)?;
@@ -269,10 +269,11 @@ impl Log {
   /// The last rows before one that hold a text in any case, the newest first.
   pub fn find(&self, text: &str, before: i64, most: usize) -> Result<Vec<Entry>> {
     // A row is JSON, so the words are looked for as JSON writes them, less its quotes. `instr` reads no sign of them as a pattern.
+    // Each text is read with its own row: all at once a word said just now came after 3.5 s in a log of 1 GB, and so after 0.1 s.
     let (text, written) = (text.to_ascii_lowercase(), serde_json::to_string(text)?.to_ascii_lowercase());
     let written = written.get(1..written.len() - 1).unwrap_or_default();
     let mut look = self.asks(&format!("select {FIELDS} from log not indexed where row < ? and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash') and (instr(lower(said), ?)
-      or exists(select 1 from json_tree(said) as part where part.key = '{APART}' and part.atom in (select sha from text where instr(lower(text), ?)))) order by row desc"))?;
+      or exists(select 1 from json_tree(said) as part join text on sha = part.atom where part.key = '{APART}' and instr(lower(text), ?))) order by row desc"))?;
     // The digest of a text can hold them too, and that is no word of anybody.
     let holds = |one: &Result<Entry>| one.as_ref().map_or(true, |one| serde_json::to_string(&one.said).is_ok_and(|said| said.to_ascii_lowercase().contains(written)));
     look.query_and_then(params![before, written, text], |row| self.entry_at(row))?.filter(holds).take(most).collect()
@@ -379,12 +380,12 @@ fn keep(db: &Connection, text: &str) -> rusqlite::Result<String> {
   Ok(sha)
 }
 
-/// A word as a row holds it, where each `long` text is named by its digest.
-fn apart(word: &Value, to: &Connection, long: bool) -> rusqlite::Result<Value> {
+/// A word as a row holds it, where each long text is named by its digest.
+fn apart(word: &Value, to: &Connection) -> rusqlite::Result<Value> {
   Ok(match word {
-    Value::String(text) if long && text.len() > LONG => json!({ APART: keep(to, text)? }),
-    Value::Array(all) => all.iter().map(|one| apart(one, to, long)).collect::<rusqlite::Result<_>>()?,
-    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((format!("{name}{}", if name.starts_with(APART) { " " } else { "" }), apart(one, to, long)?))).collect::<rusqlite::Result<_>>()?),
+    Value::String(text) if text.len() > LONG => json!({ APART: keep(to, text)? }),
+    Value::Array(all) => all.iter().map(|one| apart(one, to)).collect::<rusqlite::Result<_>>()?,
+    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((format!("{name}{}", if name.starts_with(APART) { " " } else { "" }), apart(one, to)?))).collect::<rusqlite::Result<_>>()?),
     word => word.clone(),
   })
 }
