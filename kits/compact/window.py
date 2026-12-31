@@ -9,3 +9,5 @@ def _(below, model, holds):
   limits = settings.get("limits", {})
   most = limits.get(max((name for name in limits if model.startswith(name)), key=len, default=""), settings.get("limit", 0))
   return min(most, 0.6 * (holds or 1e9)) or below()
+@draws("compacts tip")
+def _(below, at): return f"auto-compact begins at {size(at)} tokens"

@@ -59,7 +59,7 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 - What your kit adds by `hints` shows only while the input has the keys.
 - The foot of a view comes from its `keys()`, so all its keys stand in that list, also one with no word in the foot. `esc` stands last, and is the one that always has room.
 - `file PATH`, `link URL`, `clip TEXT`, `key NAME`, `view NAME`, `goes ID`, `orders /LINE` and `writes TEXT` as `on=` have an act already. `key NAME` presses that key where the keys go, so a sign on the page that acts gets a `@press` of its own.
-- `wheel(self, rows)` of a view gets the rows, below zero upward. `on="tell ran"` takes the wheel and a tip, and no press.
+- `wheel(self, rows)` of a view gets the rows, below zero upward. `on="tell ran"` takes the wheel and a tip, and no press, also as a piece of a row that takes one. A piece with a tip of its own there gives one more word to the press of the row, as `context mark`.
 - One step can hold many keys and turns of the wheel, and nothing is drawn between them. So a function that moves by what the last frame measured writes the new place into that measure too.
 
 ## State

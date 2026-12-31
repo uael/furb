@@ -136,8 +136,10 @@ def context_bar(wide, of=None):
   all_, most = of or filling()[1], most_()
   if not most: return [("━" * wide, "line")]  # a share of what nobody knows would be a guess
   signs = [(s, look_) for said, look_ in bar([(n, (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most) for s in said]
-  if wide >= 20 and 0 < (at := compacts_at()) < most: signs[int(wide * at / most)] = "┿", "dim"
-  return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda each: each[1])]
+  if wide >= 20 and 0 < (at := compacts_at()) < most:
+    spot = int(wide * at / most); signs[spot] = "┿", "dim"
+    for n in range(max(0, spot - 1), min(wide, spot + 2)): signs[n] += ("context mark",)  # one cell alone is hard to point at
+  return [("".join(each[0] for each in those), *more) for more, those in itertools.groupby(signs, lambda each: each[1:])]
 def paid_by():
   s, used = {} if fresh_cut() else view.talk.state, filled()[0]
   cached = min(used, s.get("cached", 0))
@@ -365,6 +367,6 @@ def context_():
   elif one("Context").stands(): keys.on = ""
   else: shows_context()
 key("f4")(context_)
-press("context", tip=lambda _: in_one(f"{size(knows('used') or 0)} of {size(most_())}" if most_() else "", f"compacts at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if is_open("context") else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
+press("context", tip=lambda mark: in_one(f"{size(knows('used') or 0)} of {size(most_())}" if most_() and not mark else "", (at := compacts_at()) and (mark and show("compacts tip", at) or f"compacts at {size(at)}"), "click to " + (("fold it" if is_open("context") else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
 @menu("context")
 def _(_): return [("fold it" if is_open("context") else "show what's in it", context_), ("read everything", lambda: shows_context(whole=True))]

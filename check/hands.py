@@ -814,6 +814,13 @@ def tells(h):
   long = foot("file " + "a_folder/" * 9 + "plan.md"); assert long.startswith("…") and long.endswith("/plan.md") and "click" not in long
   h.brings(way='@draws("standing")\ndef _(below): return [("Go on", "accent", "view model")]\n'); assert foot("view model").startswith("Go on   opus   ")
   h.brings(way='@draws("hints")\ndef _(below): return [("ctrl+x", "models", "view model")]\n'); assert "click" not in foot("view model")
+@law((Context, "for n in range(max(0, spot - 1), min(wide, spot + 2))", "for n in [spot]"), (Context, "if most_() and not mark", "if most_()"), (Context, 'mark and show("compacts tip", at)', "0"), kits=["compact"])
+def says_where_it_compacts(hand):
+  """The mark in the bar of the context, and each cell beside it, says what begins there by the words of the kit that sets it, and a press opens the context there too."""
+  h = hand(wide=150, used=50000).says("Go").rest(); said = lambda name: h.step(["rest", name, 1, 1]).foot.strip()
+  assert "".join(piece[0] for row in drawn(h.tree) for piece in row if piece[1:2] == ("context mark",)) == "━┿━" and said("context mark").startswith("auto-compact begins at 120k tokens   click to show")
+  assert said("context").startswith("50k of 200k   compacts at 120k   click to"); h.clicks("context mark").rest(); assert "Everything" in h.page
+  h = Hand(wide=150, used=50000).says("Go").rest(); assert "┿" not in h.page and "compact" not in said("context")
 @law((Window, 'if "://" in path: return cut_off(path, most)', "pass"), (Window, "m.end() >= most", "0"), (Tips, 'cut_off(fact, most)', 'fact[:most - 1] + "…"'), (Window, r'|\([^\s<>()|`\"…]*\)'), (Work, "cut_off(u, (me.height - 9) * 24)", "u"), (Views, 'short(said := " ".join(p["text"].split()), 300)', '(said := " ".join(p["text"].split()))[:300]'), (Views, 'short(line', '(line'))
 def whole_links(hand):
   """An address stands whole, or its site for it, since a part opens another page. What came cut is no link."""
