@@ -39,13 +39,14 @@ def ends(run):
 
 def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
-LAWS = {r"motion|check/(hands|windows|lives)\.py": "client", r"check/engine\.py": "engine", r"kits/": "kits"}
+LAWS = {r"motion|check/(faces|hands|windows|lives)\.py": "client", r"check/engine\.py": "engine", r"kits/": "kits"}
 def whose(said): return next((who for form, who in LAWS.items() if re.search(form, said)), "dx")  # what has no story: its judge fell, or it broke before its plays
 
 def fell(rows):
   """What a job with no story says of its end: each file whose law fell, with the law, else its last faults."""
   said = [row for row in rows if re.search(FAULT, row) and "xargs" not in row]  # and not the step that prints them
   laws = [f"{row}, {next((one for one in said[:n][::-1] if one[:4] == 'RED '), '')[:200]}" for n, row in enumerate(said) if row[:5] == "RED: "]
+  laws += [f"RED: check/faces.py, {row[:200]}" for row in rows if re.match(r"\S+:\d+  \d+ more of ", row)]
   return laws or said[-5:] or ["it says no cause"]
 
 def reds(log, where):
