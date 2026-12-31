@@ -32,7 +32,7 @@ if sys.platform == "darwin":
 sys.stdout.flush()
 subprocess.run([outer + "/rex", "asked"])
 one = subprocess.Popen(["/bin/sh", "-c", "sleep 977; :"], start_new_session=True, env={} if sys.platform == "darwin" else None, stdin=-3, stdout=-3, stderr=-3)
-if "play" in sys.modules:
+if "play" in globals():
   beside, own = [subprocess.Popen([sys.executable, "-c", "import time; time.sleep(978)", home + folder]) for folder in ("/fwx/furb", "/fw/p")]
   play.sweeps(home + "/fw")
   print("sweeps", own.wait(), beside.poll())
@@ -70,7 +70,7 @@ def faults(door, way):
         said.append(line.strip())
         if line[:4] == "left" and way == "wait": ran.send_signal(signal.SIGKILL)
     told = dict(one.split(" ", 1) for one in said if " " in one)
-    if set(told) < {"home", "rex", "left"}: server.kill(); return [f"{way}: it did not run: {said[-3:]}"]
+    if not {"home", "rex", "left"} <= {*told}: server.kill(); return [f"{way}: it did not run: {said[-3:]}"]
     if not told["home"].startswith("/tmp/f"): bad.append(f"{way}: its home is {told['home']}")
     if "planted" in str(said): bad.append(f"{way}: names of the caller came in: {said}")
     if MAC and (went := [name for name in ("delete", "move", "write", "link", "socket", "signal", "login", "pbpaste", "security", "screencapture", "keychain", *["build"] * (len(words) > 7)) if told.get(name) != "refused"]): bad.append(f"{way}: not refused: {went}")
