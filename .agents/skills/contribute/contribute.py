@@ -1,5 +1,5 @@
 """contribute: a change of this repository beside the open work of others."""
-import shlex
+import json, shlex
 
 async def land(title: str, *paths: str):
   """Commit these open paths and push them, within seconds: `docs/a.md`, or your part alone of a file where others have open lines, `check/play.py:120-140`, `check/play.py:page` or `check/stories.toml:never-lost.gone`. A reader and all plays begin behind the push, and you hear what they find, so go on. What refuses it raises, such as a bound: settle it and call this again."""
@@ -7,3 +7,8 @@ async def land(title: str, *paths: str):
   said = await bash(f"{top}python3 -B .agents/skills/contribute/commit.py {shlex.join([title, *paths])} 2>&1", ok=None, timeout=1800)
   if said.code: raise Refused(shorten(said, 6000))
   return await bash(f"{top}{{ git push -q 2>&1 || {{ sleep 2; git push -q 2>&1; }} || {{ sleep 5; git push -q 2>&1; }}; }} && git log -1 --format='%h %s'")
+
+async def swaps(path: str, *pairs: tuple):
+  """Put each new text in the place of the old one, which stands there once, in a file of a clone or a copy: `await swaps(f"{at}/a.py", (old, new), (old2, new2))`. It shows nothing, waits for no rules, and changes nothing when one old text stands there never or twice. In the tree of all it is write()."""
+  code = "import json, sys; at, pairs = json.load(sys.stdin); text = open(at, newline='').read()\\nfor old, new in pairs:\\n  if (n := text.count(old)) != 1: sys.exit(f'{at} holds this {n} times: {old[:200]!r}')\\n  text = text.replace(old, new)\\nopen(at, 'w', newline='').write(text)"
+  await bash(f"python3 -c $'{code.replace(chr(39), chr(92) + chr(39))}'", stdin=json.dumps([path, pairs]))
