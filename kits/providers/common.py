@@ -95,15 +95,14 @@ def locked(path):
 def classed(said, status=None, until=0):
   found = next((kind for kind, words in CLASSES if re.search(words, said, re.I | re.S)), None)
   if until and status == 429: found = "limit"
-  if found in (None, "no network", "busy"): found = STATUS.get(status) or found or ("busy" if not said or (status or 0) >= 500 else "refused")
+  if found in (None, "no network", "busy"): found = STATUS.get(status) or found or ("refused" if said and (status or 0) < 500 else "busy")
   return Fault(found, ("credit" not in said and PLAIN.get(status if status in PLAIN else found) or said or "no word of why") + " until %s" % CLOCK(until) * (found == "limit" and until > 0), until, said=said)
 
 
 def refusal(status, body, headers={}):
   """What an answer that is no reply means, in the words of the maker and the host behind it, and never the JSON or the page around them."""
   try:
-    error = json.loads(body)
-    error = error[0] if isinstance(error, list) else error
+    error = error[0] if isinstance(error := json.loads(body), list) else error
     error = error.get("error") or error.get("detail") or error
   except (ValueError, AttributeError, IndexError): error = "" if body.lstrip()[:1] == "<" else body.strip()[:500]
   error = error if isinstance(error, dict) else {"message": str(error)}
@@ -154,8 +153,7 @@ def changes(path, held):
   """What is kept there, changed under its lock. `held` has what a full disk does not take, so no reply is lost, and none asks in a loop."""
   with contextlib.ExitStack() as lock:
     tidy(lambda: lock.enter_context(locked(path)))
-    known = dict(load(path), **held)
-    was = json.dumps(known)
+    was = json.dumps(known := dict(load(path), **held))
     yield known
     if json.dumps(known) != was:
       held.update(known)
@@ -178,8 +176,7 @@ class Account:
 
   def ends(self, name):
     """When its limit for this model ends, or 0."""
-    full = self.known().get("full") or {}
-    return max(full.get("all", 0), full.get(name, 0))
+    return max((full := self.known().get("full") or {}).get("all", 0), full.get(name, 0))
 
   def ready(self, name, pause):
     """Whether it can be asked now. At its limit it is tried again after `pause`, which costs nothing."""
@@ -262,8 +259,7 @@ def keyed(given, page, key=""):
   if not key: raise Fault("person", "no key was given")
   if key[0] == "$": return dict(given, key={"run": key[1:].strip()})
   if not re.match(r"[~/.]", key):
-    path = os.path.join(HOME, "keys", re.sub(r"\W+", "-", given["of"] + "-" + given["name"]) + ".key")
-    save(path, key)
+    save(path := os.path.join(HOME, "keys", re.sub(r"\W+", "-", given["of"] + "-" + given["name"]) + ".key"), key)
     key = path
   return dict(given, key={"file": key})
 
@@ -284,7 +280,7 @@ def reach(server):
 
 
 def by_page(page, port=0, host="localhost", far=False, other=iter(())):
-  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. far: that page leads to any address, and shows its code where it has none. other: what he does on another device, and then what comes of it. An empty line of his gives it up at each moment."""
+  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. far: that page leads to any address, and shows its code where it has none. other: what he does on another device, and then what comes of it. An empty line ends it."""
   import http.server, secrets
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
   ways = queue.Queue()  # how he gets to the page, or nothing when he gave it up before
@@ -316,7 +312,7 @@ def by_page(page, port=0, host="localhost", far=False, other=iter(())):
     for said in iter(lambda: found.get(timeout=900), ""):
       if isinstance(said, dict): return {}, said
       words = {"code": said} if re.fullmatch(r"[\w-]{36}", said) else dict(urllib.parse.parse_qsl(said.partition("?")[2] * ours(said)))
-      if "code" in words: return words, {"grant_type": "authorization_code", "code": words["code"], "code_verifier": proof, "redirect_uri": back}
+      if "code" in words: return words, dict(grant_type="authorization_code", code=words["code"], code_verifier=proof, redirect_uri=back)
       if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
       if said[0] != "/": say(says=says, asks="That holds no code for furb. Digits from a mail go into the page itself. " + hint)
     raise Fault("person", "the sign-in was given up")

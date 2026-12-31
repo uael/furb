@@ -30,7 +30,7 @@ def takes(line):
   except (SyntaxError, ValueError): return False
   return True
 def prose(line):
-  """How much of a line is words: they look so too, as this Python can be older than the program. Code can stand right behind, never inside of backticks."""
+  """How much of a line is words: they look so too, as this Python can be older than the program. Code can follow, never in backticks."""
   if line[:1] == "[" or takes(line) or not PROSE.match(line): return 0
   return next((m.end() for m in GLUED.finditer(line) if line.count("`", 0, m.end()) % 2 == 0 and takes(line[m.end():])), len(line))
 
@@ -45,7 +45,7 @@ def brings(settings):
   return settings
 
 
-def whole(service, name): return name if any("/" not in one for one in BROUGHT.get(service, {"models": ()})["models"]) else "%s/%s" % (service, name)
+def whole(service, name): return name if any("/" not in one for one in BROUGHT.get(service, {}).get("models", ())) else f"{service}/{name}"
 
 
 def named(model):
@@ -101,8 +101,8 @@ def instead(ask, asked):
 
 
 def turns(history):
-  """The past as [what the model wrote, what it read then]: a pair for each row `turn`, and before the first one for each program, of its setup or left by a cut."""
-  made, words, read, asked = [("", [("first", "#start")])] * history[0][0].startswith("program "), {}, [], False  # a maker wants somebody else to speak first
+  """The past as [what the model wrote, what it read then]: a pair for each row `turn`, and before the first one for each program."""
+  made, words, read, asked = [("", [("first", "#start")])] * history[0][0].startswith("program "), {}, [], False  # makers want a user first
   for name, code in history:
     wrote = name.startswith("program ")
     if not wrote: read.append((name, code))
@@ -126,7 +126,7 @@ class Try:
   """One ask of one account, with all that its maker needs."""
   def __init__(self, ask, way):
     vars(self).update(vars(way), way=way, **ask)
-    self.turns, self.places, sofar = turns(ask["history"]), [], digest(5, way.service, way.name, ask["system"])  # 5 is the form of a past: with another one no thought holds
+    self.turns, self.places, sofar = turns(ask["history"]), [], digest(5, way.service, way.name, ask["system"])  # 5: the form of a past
     for pair in self.turns:
       sofar = digest(sofar, pair)
       self.places.append(stands("said", sofar))  # where stands what followed on this very past: who has it in the cache, and the thought
@@ -186,11 +186,10 @@ class Try:
     """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and what others begin with. A mark finds what was marked up to 20 pieces before it, and lets that live on, so many images in one turn lose no past."""
     return [(n, -1) for n in (len(self.turns) - 1, *self.ended, *[self.heads[one] for one in self.marked])]
 
-  def beside(self, n, *more):
-    return digest([name for name in named_in(self.turns[:n]) if name in self.pictures], *more)
+  def beside(self, n, *more): return digest([name for name in named_in(self.turns[:n]) if name in self.pictures], *more)
 
   def pieces(self, rows):
-    """What the model reads, as Python and (kind, base64) of each image, right behind the row that names it first: a maker asks once for each row."""
+    """What the model reads: Python and (kind, base64) of each image, behind the row that names it first: a maker asks once for each row."""
     text = ""
     for at, (_, code) in enumerate(rows):
       names = dict.fromkeys(IMAGE.findall(code))
@@ -380,8 +379,7 @@ SAID = [None]
 
 def tells(why, until=None, **more):
   """Say why nothing comes, unless that was the last word."""
-  line = dict(waits=why, until=until, **more)
-  if SAID[0] != line: say(**line)
+  if SAID[0] != (line := dict(waits=why, until=until, **more)): say(**line)
   SAID[0] = line
 
 
@@ -438,9 +436,8 @@ def main():
     t.at = here()
     try:
       if t.waits(): continue
-      if lost and before is not way: tells("%s goes on with %s. %s" % (way.account.name, way.model, so(lost, before.account.name)), turn=True)
-      before, t.kept = way, kept
-      efforts = (listed(way.service).get(way.name) or {}).get("efforts")
+      if lost and before is not way: tells(f"{way.account.name} goes on with {way.model}. {so(lost, before.account.name)}", turn=True)
+      before, t.kept, efforts = way, kept, (listed(way.service).get(way.name) or {}).get("efforts")
       if way.effort and efforts and way.effort not in efforts: raise Fault("person", "%s has no effort %s. There are: %s" % (way.name, way.effort, ", ".join(efforts)))
       with seat(way.account): listen(t, program)
       tidy(lambda: t.maker.tends(t), sweep, lambda: t.maker.KEEPS and keeps(t, settings["keep"], threading.Event()))
@@ -500,7 +497,7 @@ def models():
     down = "no reply since %s" % CLOCK(down["since"]) if time.time() - down.get("last", 0) < 90 else None
     for account in own:
       known, end = account.known(), account.ends("")
-      limits = {name: [share, until] if (until or end) > time.time() else [0, None] for name, (share, until) in (known.get("limits") or {}).items()}
+      limits = {name: [share, to] if (to or end) > time.time() else [0, None] for name, (share, to) in (known.get("limits") or {}).items()}
       if account.free(): limits["free reset"] = 0, min(account.free())
       no = known.get("no") or ""
       if no and not re.search(r"(^| )/[a-z]", no): no = "%s. %s" % (no.rstrip("."), helps(account, no))

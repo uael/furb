@@ -48,7 +48,7 @@ def where(account, settings, name=""):
   """The address of a service and its key. The key of a variable goes to its own service alone."""
   given, (url, variable, _) = account.given, SERVICES.get(account.of) or ("", "", "")
   if account.of == "local" and not given.get("url"): return loaded(name, settings) + "/v1", ""
-  if not given.get("url") and (not url or "$" in url): raise Fault("person", "nobody knows where %s is. /login %s looks for it" % (account.of, account.of))
+  if not given.get("url") and (not url or "$" in url): raise Fault("person", f"{account.of} has no address. /login {account.of} finds one")
   try: key = secret(given["key"]) if "key" in given else secret({"env": variable}) if not given.get("url") else ""
   except Fault as no: raise Fault("person", "%s has no key: %s. /login %s" % (account.name, no, account.of))
   return (given.get("url") or url).rstrip("/"), key
@@ -75,7 +75,7 @@ def servers(settings):
 def loaded(name, settings):
   """The address of a model of this machine. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
   all_ = servers(settings)
-  if not all_: raise Fault("busy", "no server of models answers on this machine. Start Ollama, LM Studio or llama.cpp. Looked for at the ports %s" % settings["ports"])
+  if not all_: raise Fault("busy", "no model server runs here. Start Ollama, LM Studio or llama.cpp. Ports tried: %s" % settings["ports"])
   if name not in all_: raise Fault("person", "%s is no model of this machine. There are: %s" % (name, ", ".join(all_)))
   one = all_[name]
   if one["kind"] == "Ollama" and not one["reads"]:
@@ -109,7 +109,7 @@ def begin(t):
     if more: said.append({"role": "user", "content": more if claude or any(one["type"] != "text" for one in more) else "".join(one["text"] for one in more)})
   if claude:
     heard = [one["content"] for one in said if one["role"] == "user"]
-    for one in said[0]["content"][-1], *[heard[turn - len(t.turns)][at] for turn, at in t.marks()]: one["cache_control"] = {"type": "ephemeral"}
+    for one in said[0]["content"][-1], *[heard[n - len(t.turns)][at] for n, at in t.marks()]: one["cache_control"] = {"type": "ephemeral"}
   effort = "effort" not in without and t.effort
   body = {"model": t.name, "messages": said, "stream": True, "tools": calls and [TOOL], "tool_choice": calls and {"type": "function", "function": {"name": "python"}}}
   body.update({"usage": {"include": True}, "reasoning": effort and {"effort": effort}, "provider": t.account.given.get("hosts") and {"order": t.account.given["hosts"], "allow_fallbacks": False},
@@ -169,7 +169,7 @@ def joined(blocks, piece):
   """Take a piece of what the model thought. A stream cuts a text, and its signature comes with the last piece."""
   last, key = blocks[-1] if blocks else {}, {"reasoning.text": "text", "reasoning.summary": "summary"}.get(piece.get("type"))
   if not key or (last.get("type"), last.get("index")) != (piece["type"], piece.get("index")) or last.get("signature"): blocks.append(dict(piece))
-  else: last.update({one: value for one, value in piece.items() if value is not None}, **{key: (last.get(key) or "") + (piece.get(key) or "")})
+  else: last.update({one: it for one, it in piece.items() if it is not None}, **{key: (last.get(key) or "") + (piece.get(key) or "")})
 
 
 def refuses(t, status, body, headers):

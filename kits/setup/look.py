@@ -24,7 +24,7 @@ def machine():
   """What does not work on this machine, as [what, why, a command that repairs it]."""
   home, (why, brings), rows = os.environ["FURB_HOME"], _lacks_git(), []
   if why: rows.append(["git", why, brings])
-  if (free := shutil.disk_usage(home).free) < 2e9: rows.append(["the disk", "%.1f GB are free, and with none nothing can be kept" % (free / 1e9), ""])
+  if (free := shutil.disk_usage(home).free) < 2e9: rows.append(["the disk", f"only {free / 1e9:.1f} GB are free", ""])
   if not os.access(home, os.W_OK): rows.append(["the home of furb", home + " cannot be written", "chmod -R u+w '%s'" % home])
   return rows
 
@@ -58,7 +58,7 @@ def offers(folder):
     work, me = next((what for mark, what in UNDER_WAY.items() if os.path.exists(os.path.join(inside, mark))), ""), git("config", "user.email").strip()
     if both: rows.append("Finish the %s: both sides changed %s" % (work or "merge", _named(both, top)))
     elif work: rows.append("Finish the %s that I began" % work)
-    if paths and not both: rows += ["Review my changes in " + _named(paths, top)] + ["Commit my changes in steps that each stand alone"] * (not work)
+    if paths and not both: rows += ["Review my changes in " + _named(paths, top)] + ["Split my changes into separate commits"] * (not work)
     main = git("rev-parse", "--abbrev-ref", "origin/HEAD").strip() or next((one for one in ("main", "master") if git("rev-parse", "-q", "--verify", "refs/heads/" + one)), "")
     branch = git("branch", "--show-current").strip()
     if main and branch and branch != main.replace("origin/", "", 1) and git("rev-list", "--count", main + "..HEAD").strip() not in ("", "0"): rows.append("Say what is left to do on the branch " + _brief(branch))

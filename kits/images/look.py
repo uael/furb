@@ -66,8 +66,7 @@ def see(path, cwd=".", crop=""):
   if crop and not re.match(r"\d+x\d+\+\d+\+\d+$", crop): raise ValueError("crop is WIDTHxHEIGHT+RIGHT+DOWN, as 800x600+0+200, not " + crop)
   while at.startswith(KEPT) and not os.path.exists(at) and time.time() < end: time.sleep(0.05)  # clip() still writes it
   data, kind = light(at, [int(n) for n in re.findall(r"\d+", crop)])
-  name = "%s.%s" % (hashlib.sha256(data).hexdigest(), kind)
-  now, full = size(keep(name, data)), size(at)
+  now, full = size(keep(name := "%s.%s" % (hashlib.sha256(data).hexdigest(), kind), data)), size(at)
   return ["image " + path, "x".join(map(str, now)) + (", from " + "x".join(map(str, full))) * (now != full) + "\n[image %s]" % name]
 
 def shown(path):
@@ -78,8 +77,7 @@ def shown(path):
     return {"frames": [], "why": getattr(x, "strerror", None) or str(x)}
 
 def drawable(path):
-  at = whole(path)
-  about = os.stat(at)
+  about = os.stat(at := whole(path))
   key = os.path.join(KEPT, hashlib.sha256(("%s %d %f" % (at, about.st_size, about.st_mtime)).encode()).hexdigest()[:32])
   if FILM.search(at):
     if os.path.exists(key + ".film"):

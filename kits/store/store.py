@@ -67,9 +67,8 @@ def ours(whose): return whose.split()[-1:] == [OURS]
 def official(at): return ours(kept(at, "furb", "owner"))
 def owned(url):
   """The numbers that GitHub gave a repository and its owner, its address by the name that it has now, and whether its owner closed it."""
-  found = GITHUB.fullmatch(url)
-  got = json.loads(web("%s/repos/%s" % (API, found[1])) or "{}") if found else {}
-  return ("%s %s" % (got["id"], got["owner"]["id"]), url.replace(found[1], got["full_name"]), got.get("archived")) if got else ("", url, False)
+  got = json.loads(web("%s/repos/%s" % (API, found[1])) or "{}") if (found := GITHUB.fullmatch(url)) else {}
+  return (f'{got["id"]} {got["owner"]["id"]}', url.replace(found[1], got["full_name"]), got.get("archived")) if got else ("", url, False)
 
 def there(name, his=False):
   """Refuse a kit that is here already. Only one of somebody else takes the place of one that comes with furb."""
@@ -162,7 +161,7 @@ def news(name=""):
 def newer(at):
   git(at, "fetch", "-q", "--prune", "origin", "HEAD", "+refs/heads/*:refs/remotes/origin/*")
   if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): return []
-  if not origin(at).startswith("/") and kept(at, "furb", "owner") != owned(origin(at))[0]: raise Fault(f"{at.name} now comes from another repository or owner than when you installed it, so furb did not update it. Look at {origin(at)}. If you trust it, uninstall it and install it again")
+  if not origin(at).startswith("/") and kept(at, "furb", "owner") != owned(origin(at))[0]: raise Fault(f"{at.name} now comes from another repository or owner, so furb did not update it. Look at {origin(at)}. If you trust it, uninstall it and install it again")
   files, base = files_of(at, new), git(at, "merge-base", "HEAD", new)
   one = {"at": at.name, "name": says(files.get("kit.toml", ""), "name") or at.name, "verbs": "agent.py" in files, "commit": new}
   if official(at): return [dict(one, free=True, said=f'**{one["name"]}**, an official kit, has an update.')]
@@ -270,8 +269,7 @@ def here_(most=5):
     except (OSError, ValueError): was[at] = {"at": 0, "row": {"name": at.name}}
   rows, rest, until = {at: dict(one["row"], late=True) for at, one in was.items()}, iter(sorted(was, key=lambda at: -was[at]["at"])[::-1]), time.time() + most
   def asks(at):
-    one, now = was[at], touched(at)
-    old = time.time() - one["at"] > 600
+    one, now, old = was[at], touched(at), time.time() - was[at]["at"] > 600
     if one.get("touched") == now and not old: return one["row"]
     def keeps(**new): one.update(new); (at / ".git/furb.json").write_text(json.dumps(one))
     try:

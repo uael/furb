@@ -86,7 +86,7 @@ def _way(path):
 def _turns(path):
   """All that was said and done, as {who, at, text}, where who is him, agent, tool or summary."""
   turns, calls, queued, seen = [], {}, [], set()
-  def adds(row, who, text, **more): turns.append({"who": who, "at": (row.get("timestamp") or "")[:16].replace("T", " "), "text": text, **more})
+  def adds(row, who, text, **more): turns.append(dict(who=who, at=(row.get("timestamp") or "")[:16].replace("T", " "), text=text, **more))
   with open(path, "rb") as file:
     for place in _way(path):
       file.seek(place)

@@ -3,13 +3,11 @@ import base64, contextlib, datetime, hashlib, json, os, re, time, urllib.error, 
 from openai import priced, provider, spent
 from common import HOME, LONG, Fault, answers, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream, tidy
 
-KEEPS = 0
-STAND_IN = os.environ.get("FURB_OPENAI_URL")
+KEEPS, STAND_IN = 0, os.environ.get("FURB_OPENAI_URL")
 API, AUTH = (STAND_IN or "https://chatgpt.com") + "/backend-api", STAND_IN or "https://auth.openai.com"
 CLIENT, VERSION, PORT = "app_EMoamEEZ73f0CkXaXp7hrann", "0.179.0", 1455  # those that OpenAI gave to the program codex
-THEIRS = "~/.codex/auth.json"
+THEIRS, HIM = "~/.codex/auth.json", os.environ.get("FURB_OWNER")
 OPEN, PLAN = (STAND_IN or "https://api.openai.com") + "/v1", "chatgpt.tokens.use.direct"
-HIM = os.environ.get("FURB_OWNER")
 TOOL = {"type": "custom", "name": "furb", "description": "Runs your reply: one Python program, as the instructions say. Each reply is one call of it."}
 
 
@@ -53,8 +51,7 @@ def credential(account, refused=None):
 
 def trades(path, client=None, nonce="", **fields):
   """Put what OpenAI gives for a code or a renewal into its file. Each serves once, so the disk has room for it before OpenAI is asked."""
-  path = os.path.realpath(os.path.expanduser(path))
-  part = "%s.%d" % (path, os.getpid())
+  part = "%s.%d" % (path := os.path.realpath(os.path.expanduser(path)), os.getpid())
   url, more = ("/api/accounts/oauth/token", {"client_id": client, "resource": OPEN}) if client else ("/oauth/token", {"client_id": CLIENT})
   try:
     with private(part) as file:
@@ -173,8 +170,7 @@ def joins(account, settings):
   others = [one["name"] for one in settings["accounts"] if one["of"] == "chatgpt" and one["name"] != account.name and not one.get("off")]
   if others: raise Fault("person", "OpenAI lets furb use one account this way, and that is %s" % others[0])
   if answers("furb asks ChatGPT for its agents while you are away too, such as at night. Write yes to allow that").lower() != "yes": raise Fault("person", "without your yes furb does not use your plan this way")
-  file = os.path.join(HOME, "host.json")
-  host = load(file) or {"id": "urn:uuid:%s" % uuid.uuid4()}
+  host = load(file := os.path.join(HOME, "host.json")) or {"id": "urn:uuid:%s" % uuid.uuid4()}
   save(file, dict(host, client=None))  # gone before a sign-in, kept once that ended well
   who = {"client_id": host["client"]} if host.get("client") else {"client_id": "dynamic_agent_client", "agent_name_hint": "furb"}
   words, gives = by_page(lambda asks: AUTH + "/api/accounts/authorize?" + urllib.parse.urlencode(dict(asks, **who, ext_agent_host_id=host["id"], nonce=asks["code_challenge"], scope="openid profile email offline_access resource.invoke " + PLAN, resource=OPEN)), host="127.0.0.1")

@@ -19,5 +19,5 @@ else:
   for line in next((step for step in STEPS if step not in told), STEPS[-1]).splitlines(True):
     time.sleep(0.6)  # as fast as a model writes, so that a person can follow
     print(json.dumps({"text": line}), flush=True)
-  print(json.dumps({"used": {"read": 0, "written": 0, "new": 0, "out": 0, "usd": 0, "plan": True, "by": "demo", "model": "demo", "reads": 200000}}))
+  print(json.dumps({"used": dict(read=0, written=0, new=0, out=0, usd=0, plan=True, by="demo", model="demo", reads=200000)}))
   print(json.dumps({"done": ""}))

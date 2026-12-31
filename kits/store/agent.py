@@ -1,6 +1,6 @@
 """store: brings what you lack here, such as a search of the web or a real browser, by a kit that the person agrees to. It also updates, takes away and publishes one."""
 import json, shlex
-COMMANDS = {"install": "Install a kit: an official one by its name, which comes at once, or owner/furb-name, of which you see first what it can do"}
+COMMANDS = {"install": "Install a kit: an official one by its name, or owner/furb-name, of which you first see what it can do"}
 
 async def install(kit: "official kit"):
   """Ask the person for a kit and add it: an official one by its name, any other as owner/furb-name or by an address of git. "web" searches the web and reads its pages, and "browser", with "mcp", opens a real browser. /kits shows him all."""

@@ -53,13 +53,13 @@ def found(folder, held):
     servers = _json(at(path)).get(key)
     new = {name: _server(one) for name, one in (servers if isinstance(servers, dict) else {}).items() if isinstance(one, dict) and name not in held["kits.mcp.servers"]}
     if new: all_[path] = {"title": "MCP servers in " + path, "why": "The agents of this project can then use their tools. They go into your own settings, which no commit holds.", "sets": {"kits.mcp.servers": new, "kits.mcp.on": True}}
-  lacks = [path for path, key in {".mcp.json": "mcpServers", **SERVERS}.items() if "kits.mcp.servers" not in held and _json(at(path)).get(key)]
+  lacks = [one for one, key in {".mcp.json": "mcpServers", **SERVERS}.items() if "kits.mcp.servers" not in held and _json(at(one)).get(key)]
   claude = [_json(at(".claude/" + name)) for name in ("settings.json", "settings.local.json")]
   many = {what: sum(len(one) for each in claude if isinstance(each.get(what + "s"), dict) for one in each[what + "s"].values() if isinstance(one, list)) for what in ("hook", "permission")}
   many.update({what: len(glob.glob(at(path))) for what, path in JUDGED.items()})
   many["rule for some files"] -= len(always)
   those = [{**one, "id": id, "taken": taken, "shows": _shows(one)} for some, taken in ((kept["taken"], True), (all_, False)) for id, one in some.items() if taken or id not in kept["taken"]]
-  return {"those": those, "servers": ", ".join(lacks), "judge": ", ".join("%d %s%s" % (n, what, "s" * (n > 1)) for what, n in many.items() if n)}
+  return {"those": those, "servers": ", ".join(lacks), "judge": ", ".join(f"{n} {what}{'s' * (n > 1)}" for what, n in many.items() if n)}
 
 def take(folder, id, held, own):
   """Give the settings as they shall be. own names those that his file for this folder says already."""
@@ -83,7 +83,7 @@ def undo(folder, id, held, own):
     now = held[name]
     if isinstance(new, dict): sets[name] = {key: value for key, value in now.items() if value != new.get(key)}
     elif name not in others:
-      left = was if name not in own or now == new else [each for each in now if each not in new or each in was] if isinstance(new, list) else now
+      left = was if name not in own or now == new else [it for it in now if it not in new or it in was] if isinstance(new, list) else now
       sets[name] = left if his or left != was else None
   _keeps(kept)
   return {"sets": sets, "says": one["title"] + ": undone"}

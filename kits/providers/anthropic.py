@@ -14,7 +14,7 @@ def begin(t):
     said.append({"role": "user", "content": [{"type": "text", "text": one} if isinstance(one, str) else {"type": "image", "source": {"type": "base64", "media_type": "image/" + one[0], "data": one[1]}} for one in t.pieces(read)]})
   heard = [one["content"] for one in said if one["role"] == "user"]
   for turn, at in t.marks(): heard[turn - len(t.turns)][at].update(MARK)
-  body = {"model": t.name, "max_tokens": 64000, "stream": True, "system": [dict({"type": "text", "text": t.system}, **MARK)], "messages": said}
+  body = {"model": t.name, "max_tokens": 64000, "stream": True, "system": [{"type": "text", "text": t.system, **MARK}], "messages": said}
   if t.effort and "effort" not in t.without: body["output_config"] = {"effort": t.effort}
   if t.effort and "thought" not in t.without: body["thinking"] = {"type": "adaptive"}  # Claude 5 and later do so by themselves
   yield from stream(t, url + "/messages", body, {"Authorization": "Bearer " + key, "anthropic-version": "2026-10-21"})

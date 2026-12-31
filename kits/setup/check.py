@@ -15,7 +15,7 @@ def first(w):
   shell(w, "git checkout -qb red && echo two > door.py && git commit -qam Red")
   assert "['Say what is left to do on the branch red'" in looks(w, "offers", "p")
   shell(w, "echo three > door.py")
-  assert "['Review my changes in door.py', 'Commit my changes" in looks(w, "offers", "p")
+  assert "['Review my changes in door.py', 'Split my changes" in looks(w, "offers", "p")
   shell(w, "git checkout -q -- . && git checkout -q main && echo four > door.py && git commit -qam Four; git merge -q red")
   assert "['Finish the merge: both sides changed door.py'" in looks(w, "offers", "p")
 
