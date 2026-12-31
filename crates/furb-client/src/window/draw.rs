@@ -1134,7 +1134,9 @@ impl<'a> Frame<'_, 'a> {
     // By the clock, fast at first: a page that comes late stands where it would have stood.
     #[expect(clippy::cast_possible_truncation, clippy::cast_precision_loss, reason = "a count of rows")]
     let closes = |(since, many): (f64, isize)| (many as f64 * (1.0 - (*time - since) / CLOSES).clamp(0.0, 1.0).powi(2)) as isize;
-    let empty = if opts.get("calm").yes() { 0 } else { falls.map_or(rows / 3, closes) };
+    // A turn up holds what he reads, so the empty rows below it stay until words fill them.
+    let up = opts.get("up").yes();
+    let empty = if opts.get("calm").yes() { 0 } else if up { *rest } else { falls.map_or(rows / 3, closes) };
     let below = if let Some(top) = top {
       (most - top).max(0)
     } else if let Some(row) = begins.filter(|row| most > *row || skip > 0) {
@@ -1159,7 +1161,7 @@ impl<'a> Frame<'_, 'a> {
     self.skip = over;
     *moved = any.map_or(0, |place| below - place);
     *rest = if below == most { 0 } else { under.cast_signed() }; // all of it is there, so none of them is too many
-    *falls = (*rest > clear.max(0)).then(|| falls.unwrap_or((*time, *rest)));
+    *falls = (*rest > clear.max(0) && !up).then(|| falls.unwrap_or((*time, *rest)));
     self.bar = if most > 0 || skip > 0 { opts.get("bar").list() } else { &[] };
     lines.truncate(lines.len() - over);
     let above = lines.len().saturating_sub(high - under.min(high));
@@ -1458,7 +1460,12 @@ mod tests {
     let clear = json!({"clear": over});
     let ways = [free(5.0, &bare, &nine), free(5.1, &clear, &nine), free(5.2, &json!({"clear": over, "skip": 1, "stay": true}), &nine), free(6.0, &clear, &nine), free(6.0, &bare, &nine), free(6.3, &bare, &nine), free(7.0, &clear, &nine)];
     assert_eq!(ways, [0, 3, 2, 3, 3, 0, 3], "a turn of the wheel moves by its own rows alone");
-    assert_eq!(free(8.0, &bare, &nine), 3);
+    let up = |skip: u8| json!({"skip": skip, "stay": true, "still": skip == 0, "up": true});
+    free(7.5, &bare, &nine);
+    let held = [free(7.8, &bare, &nine), free(8.0, &own, &three), free(8.01, &up(2), &three), free(8.1, &up(0), &three), free(9.0, &up(0), &three), free(9.1, &bare, &three), free(9.4, &bare, &three)];
+    assert_eq!(held, [0, 6, 4, 4, 4, 3, 0], "a turn up holds until he goes on down");
+    free(10.0, &clear, &nine);
+    assert_eq!(free(10.0, &bare, &nine), 3);
     painter.take(8, 0, true);
     assert_eq!(painter.picked(), [], "an empty row has no line to take");
     for _ in 0..2 {

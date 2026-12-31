@@ -2,7 +2,7 @@
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
+  near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
@@ -219,10 +219,12 @@ def own_words(q, n):
   said = ("Answer with your draft", "accent") if could_answer(q) else ("Type your own answer", "faint")
   return text(said, lead=numbered(n, False), fill="fill", on=f"ownwords {q.key}") if q.form.get("free") and not writes_own(q) else None
 def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why for good
-CONTROL = r"(?:if '' in held: )?(stop|pause|resume|tell)\(.*\)(?:\nstop\(\))?|if \".+\" (?:not )?in (?:asks|held):\n[\s\S]*?\b(stop|pause|resume)\([\s\S]*"
+CONTROL = r"(?:if '' in held: )?(stop|pause|resume|tell)\(.*\)(?:\nstop\(\))?"
+FAR = r"if \".+\" (?:not )?in (?:asks|held):\n[\s\S]*?\b(stop|pause|resume)\([\s\S]*"
 def control_of(a):
   """What a program does that is one act on the work, also as furb writes it for an agent that waits elsewhere."""
-  return m[1] or m[2] if a.kind == "run" and (m := re.fullmatch(CONTROL, a.code.strip())) else ""
+  return m[1] if a.kind == "run" and (m := re.fullmatch(CONTROL, a.code.strip()) or not is_name(a.who) and re.fullmatch(FAR, a.code.strip())) else ""
+def is_control(a): return for_itself(a) or bool(control_of(a)) and not a.fault
 def for_itself(a): return a.kind == "run" and a.who == a.talk.name  # a command of the agent or a kit did: its output says what came of it
 def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middle(), grow=True, **o) if x else column(grow=True)
 def feed(items, skip=0, **o):
@@ -824,7 +826,10 @@ def is_open(name): return name in open_parts() and name not in squeezed
 def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None, down=False):
   """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it. down: in the upper half they stand below, and its arrow folds it where the row leads elsewhere, and is not there with nothing below."""
   open_ = is_open(name) if open_ is None else open_
-  rows, arrow = [*rows], icon(" open" if open_ else " folded")
+  rows, arrow, less = [*rows], icon(" open" if open_ else " folded"), me.tight + 1
+  if open_ and me.tight > 0 and rows[1:]:  # else the painter takes the end of the part, where another one can stand
+    while rows[1:] and less > 0: last_ = rows.pop(); less -= tall(last_, 36)
+    rows.append(text(("more", "faint"), lead=[("  ", ""), ("… ", "faint")], on=last_[1].get("on", "")))
   way, rows = [(*arrow, f"drawer {name}")] * bool(rows) if down else [arrow], rows * open_
   head = text(*([(title, "bold" * open_)] if isinstance(title, str) else title), *way, *facts[:-1], right=facts[-1] if facts else None, cut=True, on=on or f"drawer {name}")
   return column("", *[*rows, ""] * (bool(rows) and not down), *stays, head, *rows * down, *foot)

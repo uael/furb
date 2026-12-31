@@ -298,7 +298,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not (t.whole or hides()): older(); sight.top = 0; made += [["", text(*shine("loading more", "dim"), lead="  ")]]
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=not setting("motion", True), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, up=sight.up, still=still_, calm=not setting("motion", True), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
 
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
@@ -349,7 +349,7 @@ def scroll(rows):
   sure = 4 if skip > 20 * me.height else None  # the painter measures a row that no frame had, and only a leap over hundreds guesses
   at, skip = walks(nth(keys, place.key, 0), skip, len(keys) - 1, lambda n, guess=sure: me.laid.get(keys[n], guess), me.room)
   ends_ = not at and skip <= 0
-  if ends_ and (rows <= 0 or not running()): to_end()
+  if ends_ and (rows <= 0 or not (running() or me.falls)): to_end()
   else: place.key, place.skip, sight.up = keys[at], max(skip, 0), ends_ or rows > 0 and me.falls  # a turn up holds what is written, also with nothing above or while the page closes
 key("wheelup")(lambda: scroll(me.turned))
 key("wheeldown")(lambda: scroll(-me.turned))

@@ -1219,12 +1219,20 @@ def closes_over(hand):
   assert not lays(False) and lays(True) and lays(True) and not lays(False) and not h.feed["calm"]
   h.me.settings[:] = [{"key": "motion", "value": False}]; lays(True); assert h.feed["calm"]
 
-@law((Parts, "ends_ or rows > 0 and me.falls", "ends_"))
+@law((Parts, "ends_ or rows > 0 and me.falls", "ends_"), (Parts, "(running() or me.falls)", "running()"), (Parts, "up=sight.up, "))
 def holds_as_it_closes(h):
   """A turn of the wheel up while the page closes over empty rows holds it where he reads, though it was shorter than they are."""
   h.says("Go", "@ada"); one = h.replies("say(it)"); h.speaks("\n\n".join(f"Part {n}" for n in range(60)), by=one); h.tells().done(one)
   laid_ = lambda falls: h.step(["laid", [*h.laid.items()], 0, [0], 0, 34, falls], far=0.016)
-  h.lies(3); h.key("ctrl+end"); laid_(True); assert not h.feed["stay"]; h.step(["wheel", "wheelup", ""]); laid_(True); laid_(False); assert h.feed["stay"]
+  h.lies(3); h.key("ctrl+end"); laid_(True); assert not h.feed["stay"]; h.step(["wheel", "wheelup", ""]); laid_(True); laid_(False); assert h.feed["stay"] and h.feed["up"]
+  h.goes("kid"); h.says("a", to="kid"); h.lies(3); laid_(True); h.step(["wheel", "wheelup", ""]); assert h.feed["stay"], h.feed; h.step(["wheel", "wheeldown", ""]); assert not h.feed["stay"]
+
+@law((Window, "me.tight > 0 and rows[1:]", "0"), (Side, "me.tight = 5 *", "me.tight = 0 *"), (Side, "  me.tight = 0\n"))
+def yields_steps(hand):
+  """In a low window the part that he opened at the side gives its last rows, and none beside it goes."""
+  h = hand(wide=150, high=24); h.brings(jobs='@draws("work")\ndef _(below, wide): return column(drawer("jobs", "Jobs", [text(f"Step {n}", on=f"job {n}") for n in range(9)], down=True), column(*[text(f"Branch {n}") for n in range(5)]))\n')
+  h.me.accounts = [{"name": name, "of": "claude", "who": name, "limits": [["week", 0.5, h.now + 90000]]} for name in ("ada", "eve")]; [h.stands(f"k{n}") for n in range(3)]; h.says("Go").knows(1); h.press("Jobs")
+  own = h.own; side_ = own["show"]("side"); assert own["tall"](side_, 36) <= 24; h.shows("Step 1", "… more", "Branch 4", "↓ 2 more", no=["Step 8"]); h.step(["size", 150, 40]); h.shows("Step 8", no=["… more"])
 
 @law((News, "sight.up = None, False", "_ = None, 0"))
 def holds_none(h):
@@ -1498,7 +1506,7 @@ def no_kit_pause(hand):
   assert h.page.count("You paused") == 1
   h = hand(); acts("stop", h.begin("run", "stop()", "furb", ""), ""); h.sees(no=["stopped"])
 
-@law((Window, "had.text *= is_asked(had.text)", 'had.text = ""'), (Window, r'|if \".+\" (?:not )?in (?:asks|held)', "|if no"), (Parts, " and not is_asked(s.text)", ""), (Input, 'control_of(last) == "stop"', "0"))
+@law((Window, "had.text *= is_asked(had.text)", 'had.text = ""'), (Window, r'FAR = r"if', 'FAR = r"no'), (Window, "not is_name(a.who) and re", "re"), (Input, "not is_control(a)), None", "not for_itself(a)), None"), (Parts, " and not is_asked(s.text)", ""), (Input, "b.halted and control_of(", "0 and ("))
 def ended_from_elsewhere(hand):
   """An agent stops what it asked of this one: the page and its foot say so, with no code that furb writes for that."""
   for word, code in ("stop", 'if "lead.ask5" in asks:\n  stop("lead.ask5")\n  if not asks:\n    stop()'), ("pause", 'if "lead.run5" not in held:\n  for k in ["lead.run5"]: pause(k)'):
@@ -1507,6 +1515,7 @@ def ended_from_elsewhere(hand):
     h.done(run)
     if word == "stop": h.ends(two, error="stopped", stopped=run, who="lead").done(one); h.sees("lead stopped its question", "Stopped")
     h.sees(no=["lead.", " in held"])
+    h = hand().says("Go"); h.done(h.replies("bash('make')")); h.done(h.begin("run", code, "lead", "")).sees("Done", no=["Stopped"]); h.done(h.begin("run", code, "@ada", "")).sees(code.split("\n")[0], "Done", no=["Stopped"])  # it was over already
 
 @law((Input, ' " * (len("Preparing") - len(word_))', '"'), (Input, ' " ", "', ' "", "'))
 def foot_still(h):

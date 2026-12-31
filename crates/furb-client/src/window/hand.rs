@@ -91,7 +91,8 @@ impl Hand {
     }
     (self.at, self.moves) = (Some((x, y)), if what == "move" { now() + MOVED } else { 0.0 });
     self.points |= what == "move";
-    let what = if what == "move" && self.held.is_some() { "up" } else { what }; // it came up outside of a terminal that tells no such end
+    let lost = what == "move" && self.held.is_some(); // it came up outside of a terminal that tells no such end, so it pressed nothing
+    let what = if lost { "up" } else { what };
     let (name, stood) = painter.met(x, y);
     let caret = name.strip_prefix("caret ").map(str::to_owned);
     let held = if what == "up" { self.held.take() } else { self.held.clone() };
@@ -131,11 +132,11 @@ impl Hand {
           return events.add(&("marked", rows));
         }
         painter.mark(None);
-        if slips {
+        if slips && !lost {
           events.add(&("click", from, x, y, held.as_ref().map_or(0.0, |(_, stood)| *stood)))?;
         }
       }
-      ("up", Some(from)) if from == name && self.presses.0 == 1 => events.add(&("caret", caret, "press"))?,
+      ("up", Some(from)) if from == name && self.presses.0 == 1 && !lost => events.add(&("caret", caret, "press"))?,
       ("menu", _) => events.add(&("menu", name, x, y))?,
       ("wheelup" | "wheeldown", _) => {
         let own = painter.at(x, y);
@@ -209,5 +210,10 @@ mod tests {
       assert!(hand.moused(what, "", at, &mut painter, &mut events).is_ok());
     }
     assert_eq!(hand.brings(false), Some((9, 6)));
+    for (end, pressed) in [("move", false), ("up", true)] {
+      let mut events = Events::default();
+      assert!(["down", end].iter().all(|what| hand.moused(what, "", (4, 2), &mut painter, &mut events).is_ok()));
+      assert_eq!(!events.0.is_empty(), pressed, "back on the row where he had pressed, a pointer with no button pressed it");
+    }
   }
 }

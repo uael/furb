@@ -378,7 +378,7 @@ def said_lines(code):
 def empty(below, a):
   """Whether what ended shows him nothing: it only spoke or waited, is a control of his, or a kit told the agent."""
   if a.lost: return not any(map(shown, a.acts))
-  if a.kind == "run": return for_itself(a) or bool(control_of(a)) and not a.fault
+  if a.kind == "run": return is_control(a)
   return not any(map(shown, a.acts)) and not a.fault and (said_lines(a.code)[1] or stopped(a)) and not wrong(a)
 
 @draws("programs")
