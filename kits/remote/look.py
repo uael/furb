@@ -5,6 +5,7 @@ from way import Door, Shut
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
 AGENT, UNIT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist", KEPT / f"{LABEL}.service"
+LINK = pathlib.Path.home() / ".config/systemd/user" / UNIT.name
 def qr(said):
   """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 3, 4 or 5, level L, mask 0."""
   raw, at = said.encode(), collections.defaultdict(int)
@@ -104,16 +105,19 @@ def begins():
     time.sleep(0.3)
   raise OSError(got.stderr)
 def unit():
-  """What systemd holds the door by. The door compares it with what it was begun by, so an older one gives way whatever it lacks."""
+  """What systemd holds the door by."""
   door, on, unit, begin = (shlex.quote(str(one)) for one in (KEPT / "kit/door.py", KEPT / "on", UNIT, KEPT / "begin"))
   way = f'''for n in 1 2 3; do [ -e {on} ] && [ -e {door} ] && exec {begin}; sleep 1; done; rm -f {unit} "\0/{UNIT.name}" "\0/default.target.wants/{UNIT.name}"'''
   for old, new in ("\\", "\\\\"), ('"', '\\"'), ("%", "%%"), ("$", "$$"), ("\0", "%E/systemd/user"): way = way.replace(old, new)
   # By its whole path systemd links it into the folder that it reads itself, %E. KillMode: the furb that a window began, and all its work, outlive the door. A SIGTERM counts as no failure by itself
   return f'[Unit]\nDescription=furb for your other devices\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sh -c "{way}"\nRestart=on-failure\nRestartForceExitStatus=SIGTERM SIGHUP SIGINT\nRestartSec=3\nKillMode=process\n[Install]\nWantedBy=default.target\n'
+def handed():
+  """Whether the door was begun by the unit of now. What systemd reads at a start counts beside the note, which stands before the older unit went."""
+  return kept("unit") == unit() and (not LINK.exists() or LINK.read_text() == unit())
 def stays():
   """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
   UNIT.write_text(unit())
-  (pathlib.Path.home() / ".config/systemd/user" / UNIT.name).unlink(missing_ok=True)  # a furb of 31 December wrote it there itself, and systemd links no other beside it
+  LINK.unlink(missing_ok=True)  # a furb of 31 December wrote it there itself, and systemd links no other beside it
   if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", "--force", str(UNIT)], ["restart", UNIT.name])):
     UNIT.unlink()
     subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)

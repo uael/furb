@@ -377,7 +377,8 @@ def closed(w):
 @law('"ProcessType": "Interactive", ', "", "look.py", MAC)
 @law("[ -e {on} ] && [ -e {door} ] && ", "", "look.py", not MAC)
 @law('b"bootout" not in', 'b"" not in', "door.py", MAC)
-@law('kept("unit") != unit()', "0", "door.py", not MAC)
+@law("if not handed() if", "if 0 if", "door.py", not MAC)
+@law(" and (not LINK.exists() or LINK.read_text() == unit())", "", "look.py", not MAC)
 def gone(w):
   """The way in that an older furb began is taken over by what holds it now: no Mac holds it back, and Linux begins it again. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
   w.kill("window")  # one that stands, here or for a phone, begins furb again
@@ -388,14 +389,15 @@ def gone(w):
     w.dies()
     w.until(lambda: job() not in ("", was), 20, "the way in of an older furb stays held back")
   else:
-    subprocess.run(["pkill", "-f", f"{w.at}/systemctl"])
-    w.dies()
-    (w.home / "remote/unit").write_text('"older"')
     old = w.at / "u/.config/systemd/user" / next((w.home / "remote").glob("*.service")).name
     old.parent.mkdir(parents=True, exist_ok=True)
-    old.write_text("[Service]")
-    subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
-    w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, "nothing begins the way in of an older furb again")
+    for at, said in (w.home / "remote/unit", '"older"'), (old, "[Service]"):  # the second as after a loss of power in the middle of that step
+      subprocess.run(["pkill", "-f", f"{w.at}/systemctl"])
+      w.dies()
+      w.until(lambda: not w.left(f"{w.at}/systemctl"), 5, "what held the way in does not end")
+      at.write_text(said)
+      subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
+      w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, f"nothing begins the way in again over an older {at.name}")
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
   w.dies()  # so nothing of his furb is left to end the job
   with contextlib.suppress(Red): w.ends_(str(w.at))
