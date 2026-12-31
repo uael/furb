@@ -986,6 +986,15 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
+@law((Window, " and not (me.focused and me.drawn < me.quick <= me.now)", ""), (Window, "kit_now() == holder().kit", "keys.on and holder().kit"), (Window, ' == holder().kit != "furb"', ""), (Window, "(alone_ or me.near != me.now and not", "(me.near != me.now and not"))
+def plays_a_game(hand):
+  """A page of a kit that has the keys is drawn as soon as it asks. One of furb is not, though a kit asks as often, nor any that nobody looked at for ten minutes."""
+  clock = '@draws("status")\ndef _(below): again(0.12); return below()\n'
+  h = hand().brings(game='class Game(Page):\n  def body(self): again(0.12); return [text("It runs")]\nclass Still(Page):\n  def body(self): return [text("It stands")]\n', clock=clock)
+  frames = lambda name: h.show_view(name) or h.rest() and len({h.step(far=0.04).me.drawn for _ in range(50)})
+  assert frames("Game") > 13 and frames("Still") < 12 and frames("Sessions") < 12
+  h.show_view("Game"); h.rest(700); h.me.spent = 9e7; assert len({h.step(far=0.04).me.drawn for _ in range(50)}) < 4
+
 @law((Window, ".seq - 1", ".seq"), (Window, "me.seq -= got in ", "0 and "), (Window, "me.seq -= not ", "not "))
 def others_words(h):
   """What another session said last, and an answer that is the same, draw no row anew."""

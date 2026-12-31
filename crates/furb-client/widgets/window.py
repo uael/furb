@@ -560,7 +560,8 @@ def as_kit(kit, f):
     try: return f(*x, **o)
     finally: runs[5:] = was
   return does
-def ours(f): return f and as_kit(runs[5:].decode().rstrip("\0") or "furb", f)  # what furb calls later, for the kit whose code runs now
+def kit_now(): return runs[5:].decode().rstrip("\0") or "furb"  # whose code runs now
+def ours(f): return f and as_kit(kit_now(), f)  # what furb calls later, for the kit whose code runs now
 def guarded(kit, name, f, *x):
   """Run a function of furb or of a kit. What it raises shows as one line, kept in /kits until the kit changes."""
   try: return as_kit(kit, f)(*x)
@@ -690,7 +691,7 @@ def do(kind, *x):
   notice(f"{tailed(homed(what), 50)} opens outside this window", of="open")
 def again(wait):
   me.due = min(me.due or 1e300, me.now + max(wait, 0.03))
-  if wait < 0.2 and keys.on: me.quick = me.due  # as a game asks that has the keys
+  if wait < 0.2 and kit_now() == holder().kit != "furb": me.quick = me.due  # as a game asks that has the keys
 def each_second(): again(1 - me.now % 1)
 def before(at):
   """Whether that moment is still to come. Who asks is drawn again when it does."""
@@ -1722,7 +1723,7 @@ def draw():
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
   if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
-  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now) and not (me.focused and me.drawn < me.quick <= me.now): again(me.drawn + rest_ - me.now); return None
+  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not (me.focused and me.drawn < me.quick <= me.now)): again(me.drawn + rest_ - me.now); return None
   keeps_notices(lambda n: n[2] > me.now)
   if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
