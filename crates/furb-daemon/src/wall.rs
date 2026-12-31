@@ -113,6 +113,7 @@ impl Lets {
   /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what deletes all stops at once, a `git clean` too.
   /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
   /// Out of it goes what has a wall of its own, as a plugin of Swift, what is let in, what only looks but is root, and `ls` for the home.
+  /// Each other `sandbox-exec` is refused in a row of the log that can bear no mark, so its start bears one. Who hides it does without.
   fn wall(&self, mark: &str) -> Vec<String> {
     let (says, home) = (format!("(with message {})", json!(mark)), json!(self.home));
     let places: Vec<String> = self.places.iter().map(|one| one.strip_suffix('*').map_or_else(|| format!("(subpath {})", json!(one)), |all| format!("(prefix {})", json!(all)))).collect();
@@ -124,7 +125,7 @@ impl Lets {
         r#"(deny file-write* lsopen appleevent-send job-creation user-preference-write {says})(deny process-exec (regex #"/bin/(sudo|su|login|crontab|at)$") {says})(deny network-outbound (remote unix-socket) {says})
 (allow file-write* {})(allow file-write-create (subpath {}))(deny file-write* (literal {files}) {says})
 (allow network-outbound (remote unix-socket {}) (remote unix-socket (path-regex #"/(mDNSResponder|syslog|Listeners|[^/]*agent[^/]*)$")))
-(allow process-exec (literal {programs}) (regex #"^/(usr/)?bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (require-all (literal "/usr/bin/sandbox-exec") (process-path-regex #"/(swift-(frontend|package)|xcodebuild)$")) (with no-sandbox))"#,
+(allow process-exec (literal "/usr/bin/sandbox-exec") (with report) {says})(allow process-exec (literal {programs}) (regex #"^/(usr/)?bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (require-all (literal "/usr/bin/sandbox-exec") (process-path-regex #"/(swift-(frontend|package)|xcodebuild)$")) (with no-sandbox))"#,
         places.concat(), json!(self.home.join(".Trash")), places.join(") (remote unix-socket ")
       )
     };
@@ -141,17 +142,17 @@ impl Lets {
     if !seems && (self.all || !failed) {
       return None;
     }
-    let look = format!("/usr/bin/log show --last {:.0} --style ndjson --predicate 'processID == 0 AND sender == \"Sandbox\" AND eventMessage CONTAINS \"{mark}\"' | head -c 200000", (now() - since + 2.0).min(180.0));
+    let look = format!("/usr/bin/log show --last {:.0} --style ndjson --predicate 'processID == 0 AND sender == \"Sandbox\" AND eventMessage CONTAINS \"{mark}\"' | head -c 200000", (now() - since + 2.0).min(600.0));
     let look = || runs(Command::new("sh").args(["-c", &look]), "", Duration::from_secs(20)).unwrap_or_default();
     // Seldom it comes late.
-    let said = Some(look()).filter(|said| !seems || said.contains(" deny(1) ")).unwrap_or_else(look);
+    let said = Some(look()).filter(|said| !seems || said.contains("Sandbox: ")).unwrap_or_else(look);
     let mut seen = BTreeSet::new();
-    let none = (failed && out.contains(&["sandbox-exec", "sandbox_apply", "Operation not permitted"].join(": "))).then(|| "sandbox-exec, which begins in no other wall".to_owned());
-    let held: Vec<String> = none.into_iter().chain(said.lines().filter_map(|line| {
+    let held: Vec<String> = said.lines().filter_map(|line| {
       let line: Value = serde_json::from_str(line).ok()?;
-      let (who, what) = line.get("eventMessage")?.as_str()?.lines().next()?.split_once("Sandbox: ")?.1.split_once(" deny(1) ")?;
+      let row = line.get("eventMessage")?.as_str()?.lines().next()?.split_once("Sandbox: ")?.1;
+      let (who, what) = row.split_once(" deny(1) ").or(seems.then_some(("sandbox-exec,", "which begins in no other wall")))?;
       Some(format!("{} {}", who.split('(').next()?, what.replacen(&home, "~", 1))).filter(|one| seen.insert(one.clone()))
-    })).take(4).collect();
+    }).take(4).collect();
     if held.is_empty() && (!seems || !said.is_empty()) {
       return None;
     }
@@ -223,8 +224,9 @@ mod tests {
       ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
       ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
       ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
-      ("sandbox-exec -p '(version 1)(allow default)' true", "this back: sandbox-exec, which", "lists"),
-      ("echo sandbox-exec: sandbox'_'apply: Operation not permitted >&2", "", "furb"),
+      ("sandbox-exec -p '(version 1)(allow default)' true 2>&1 | sed 's/^/  /' >&2", "back: sandbox-exec, which begins in no other wall. A", "lists"),
+      ("echo sandbox-exec: sandbox_apply: Operation not permitted >&2; false", "", "furb"),
+      ("sandbox-exec -p '(version 1)(allow default)' false 2>&-", "", "furb"),
     ] {
       let said = tells(command);
       assert!(said.contains(says) && !said.contains(never), "{command}: {said}");
