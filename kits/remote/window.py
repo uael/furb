@@ -12,7 +12,7 @@ def code():
   rows = known().get("code", {}).get("qr", "").split("\n")
   return [*rows, ""] if 1 < len(rows) < me.height - 19 - 2 * len(known()["lacks"]) and me.width > 60 else []
 
-NEEDS = {"get": ("Install Tailscale", "get it", "Open what your browser downloads. This page goes on by itself once Tailscale is there."), "open": ("Open Tailscale", "open it", "It is on this machine and does not run."), "sign": ("Connect Tailscale", "connect", "It is on this machine and not connected yet. When it wants you to sign in, its page opens in your browser.")}
+NEEDS = {"get": ("Install Tailscale", "get it", "Open what your browser downloads. This page goes on by itself once Tailscale is there."), "open": ("Open Tailscale", "open it", "Tailscale is installed but isn't running."), "sign": ("Connect Tailscale", "connect", "Tailscale is installed but not connected yet. If you need to sign in, the page opens in your browser.")}
 def helps(s):
   """The one press that brings Tailscale a step on."""
   if s["needs"] == "get": return do("open", s["get"])
@@ -55,13 +55,13 @@ class Remote(Sheet):
     return [item("", ("Your other computers", "bold")),
       *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: begins(f"@{m['machine']}")), ("delete", "remove it here", lambda m=m: (adds(m["machine"], False), acts("parts", m["machine"], then=lambda _, why: notice(why, "bad", 20) if why else seen.clear())))]) for m in those],
       *[item(f"near {one['name']}", one["name"], ("not added", "dim"), [("enter", "add it", lambda one=one: joins(one))], said="Its sessions then stand in your list, and your agents can start agents there.") if one["url"] else item(f"near {one['name']}", one["name"], ("type /remote there first", "faint")) for one in near or []],
-      *[item("", ("Looking in your network" if near is None else "Install furb on another computer of your Tailscale network and type /remote there", "faint"))] * (not those and not near)]
+      *[item("", ("Looking in your network" if near is None else "Install furb on another computer and type /remote there", "faint"))] * (not those and not near)]
   def stands(self): return super().stands() and (here.on or getattr(state("onboard"), "step", "") == "devices" or self.ends())  # a device that comes in begins with the talk
   def head(self):
     s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
     if s.get("needs"): return column(above, "", says("Open your sessions on your phone and your other computers too. They reach this one over Tailscale, a private network of your own machines, free for personal use.", "dim"), says(NEEDS[s["needs"]][2]))
     if not s.get("on"): return above
-    if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Opening", "dim"), "", says("Only devices signed in to your Tailscale account can connect, each with a code that shows up here. A connected device can do everything that you can do on this machine, until you disconnect it here.", "dim"))
+    if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Waiting for Tailscale to give this computer its address. If it stays so, look whether Tailscale is connected" if "url" in s else "Starting the page for your devices", "dim"), "", says("Only devices signed in to your Tailscale account can connect, each with a code that shows up here. A connected device can do everything that you can do on this machine, until you disconnect it here.", "dim"))
     said = s["code"]["code"]
     return column(above, "", *[text(one, left=2) for one in code()], says(f"On a device signed in to Tailscale as {s['owner']}, {'point the camera at the code, or ' * bool(code())}open {s['url']} and type **{said[:4]} {said[4:]}**"), *map(says, s["lacks"]))
   def rows(self):

@@ -59,10 +59,10 @@ class Sessions(Sheet):
   def rows(self):
     """Who waits for him, this project by day, his groups, other projects, each with the pinned, what works, then the newest."""
     all_, places = [s for s in every_session() if (s["id"] in self.alone if self.alone else not is_here(s) or not fresh())], {}
-    own, groups, made = in_view().get("project"), in_groups(), []
+    by, groups, made = lambda s: (s.get("project"), s.get("at", "")), in_groups(), []  # two machines can each have that folder
     chosen = [s for s in all_ if s["id"] in self.chosen]
     day_of = lambda s: next((word_ for ago, word_ in enumerate(("Today", "Yesterday")) if clock((s["last"] or s["born"]) + ago * 86400)[2:3] == ":"), "Earlier")
-    for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, f"{s['project']} {s.get('at', '')}") if s["project"] != own else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
+    for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, " ".join(by(s))) if by(s) != by(in_view()) else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
     for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0], p[0][1] != "Pinned", -max(s["last"] for s in p[1]))):
       top, at = top_of(some[0]), some[0].get("at", "")
       made.append(item("", [mark_of(project_name(some[0]), top), *top_words(top, "bold", at)] if sort == 3 else [(title, "bold" if sort else "bold warn")], ("new session", "accent", f"begins {at}{top}") if sort == 3 else ""))

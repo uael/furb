@@ -254,7 +254,7 @@ def found(whole_=False):
   sign, low, _ = at
   low, of_rows = low.lower(), False
   if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (99 if low else nth([*used.used[:3], *FIRST], c["name"], 99), c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
-  elif sign == "@" and re.match(r"/new\s", draft.text): those = [[name, "your other machine"] for name in setting("machines", [])]
+  elif sign == "@" and re.match(r"/new\s", draft.text): those = [[name, "your other machine"] for name in next((k["value"] for k in (given("settings", 60, "") or {}).get("keys", []) if k["key"] == "machines"), [])]  # of this machine, also with a session of another one in view
   elif sign == "@":
     those, paths = callable_(), [] if draft.python else as_files(files_for(at[1]))
     if not low and not draft.python: paths = [[inside(path), "file"] for path in [*wrote_here()][:3]] + sorted(paths, key=lambda one: (one[1] != "folder", one[0].lower()))
