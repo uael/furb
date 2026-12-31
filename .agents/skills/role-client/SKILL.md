@@ -16,6 +16,7 @@ You own each view of the window, its words, how it feels, and what lays it out a
 | you say that one looks or works right | `window-judge` |
 | you repair a fault, or call a change ready | `repair`, `review` |
 | you write what an agent reads | `model-text` |
+| Python, also a few lines | `python`, which names the one beside it, as on async or speed |
 
 ## Yours
 

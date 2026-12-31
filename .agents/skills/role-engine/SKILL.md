@@ -16,6 +16,7 @@ You own the engine, the kernel and the Python that runs them.
 | a law or a story | `kits-scenes`, `testing` |
 | a choice, a fault, a number, a commit | `design`, `repair`, `measure`, `review` |
 | a change of the interpreter | `rust-unsafe` |
+| Python, also a few lines | `python`, which names the one beside it, as on async or speed |
 
 ## Yours
 

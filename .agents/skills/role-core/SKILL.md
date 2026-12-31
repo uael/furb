@@ -22,6 +22,7 @@ You own the memory of an agent, which is what stays in front of it through a com
 | a fault, a story, a number, a commit | `repair`, `testing`, `measure`, `review` |
 | words that a model reads | `model-text` |
 | a kit of yours | `kits`, `kits-scenes`, `design-kits` |
+| Python, also a few lines | `python`, which names the one beside it, as on async or speed |
 
 ## Yours
 

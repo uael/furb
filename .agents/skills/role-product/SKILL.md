@@ -19,6 +19,7 @@ metadata:
 | you decide on a part of furb | `design`, and for the window `design-window` and `window` |
 | you change or judge a kit | `kits`, and for its laws `kits-scenes` |
 | you commit, or judge a change | `contribute`, `review` |
+| Python, also a few lines | `python`, which names the one beside it, as on async or speed |
 
 ## Yours
 

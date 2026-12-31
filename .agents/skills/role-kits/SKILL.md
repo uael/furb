@@ -15,6 +15,7 @@ You own each kit of furb but those named below, all that asks a model, with its 
 | what asks a model | `design-providers` |
 | a decision on a kit, or its window | `design-kits`, `window-widget` |
 | a repair, a check or a red, a text for a model | `repair`, `testing`, `model-text` |
+| Python, also a few lines | `python`, which names the one beside it, as on async or speed |
 
 ## Yours
 
