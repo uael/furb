@@ -68,11 +68,12 @@ fn runs(words: &str, from: impl BufRead + Send + 'static) -> Result<()> {
 /// The git for the words that one gives to `ssh`. A repository that is not here yet begins empty.
 fn git(words: &str) -> Result<Command> {
   let (verb, path) = words.split_once(' ').unwrap_or_default();
-  let path = path.trim().trim_matches('\'').replace("'\\''", "'").replace("'\\!'", "!");
+  let path = path.trim();
+  let path = path.strip_prefix('\'').and_then(|path| path.strip_suffix('\'')).unwrap_or(path).replace("'\\''", "'").replace("'\\!'", "!");
   let path = path.strip_prefix("~/").and_then(|rest| Some(env::home_dir()?.join(rest))).unwrap_or_else(|| path.into());
   let own = |words: &[&str]| { let mut git = waited(GIT[0]); git.args(&GIT[1..]).args(words).arg(&path); git };
   match verb {
-    "git-upload-pack" => Ok(own(&["upload-pack"])),
+    "git-upload-pack" => Ok(own(&["-c", "uploadpack.allowAnySHA1InWant=true", "upload-pack"])), // a newer answer moves the name of the commit
     "git-receive-pack" => {
       if there(fs::read_dir(&path))?.is_none_or(|mut all| all.next().is_none()) {
         own(&["init", "-q"]).stdin(Stdio::null()).stdout(Stdio::null()).status().map_err(|why| Fault(format!("git did not start on that machine: {why}")))?;

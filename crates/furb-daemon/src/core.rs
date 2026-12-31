@@ -72,7 +72,7 @@ pub(crate) enum Happened {
   /// The files of who said a line went to another machine: the line as it goes there, and their commit.
   Sent { at: String, key: String, told: Result<(Line, String), String> },
   /// What an agent reads of the files that came back with an answer.
-  Fetched { at: String, key: String, told: String },
+  Fetched { at: String, key: String, told: Result<String, String> },
   /// What a link to another machine says, or why it ended.
   Linked { link: u64, told: Result<Box<Told>, String> },
 }
@@ -107,7 +107,7 @@ pub(crate) enum Act {
   /// Brings the files of a session to another machine, before the line of it that needs them there.
   Sends { at: String, key: String, line: Line, info: Info },
   /// Brings back what a session there made of them, by its id and its name.
-  Fetches { at: String, key: String, info: Info, id: String, name: String, value: Value },
+  Fetches { at: String, key: String, info: Info, name: String, value: Value },
   /// Links with another machine after so many seconds.
   Link { link: u64, at: String, after: f64 },
   Unlink(u64),
@@ -568,7 +568,7 @@ impl Core {
       Happened::Tick => self.tick(now),
       Happened::Linked { link, told } => self.linked(link, told, now),
       Happened::Sent { at, key, told } => self.sent(&at, &key, told),
-      Happened::Fetched { at, key, told } => self.fetched(&at, &key, &told),
+      Happened::Fetched { at, key, told } => self.fetched(&at, &key, told),
     }
     self.tidies(now);
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
@@ -745,7 +745,7 @@ impl Core {
     let cut = stand.cuts.last() > one.stand.cuts.last();
     let over = one.stand.open.iter().any(|(row, open)| open.kind == "reply" && !stand.open.contains_key(row));
     for name in gone {
-      self.holds(id, "stop", &name);
+      self.holds(id, "stop", &name, row_of(&name).unwrap_or_default());
     }
     self.over(id, taken, "its session went back to before this question");
     let Some(one) = self.sessions.get_mut(id) else { return };
@@ -1014,8 +1014,9 @@ impl Core {
         if kind != "resume" && call.text(1).is_empty() {
           self.cools(id);
         }
-        self.holds(id, kind, call.text(1));
-        self.heard(id, call.row);
+        if !self.holds(id, kind, call.text(1), call.row) {
+          self.heard(id, call.row);
+        }
       }
     }
   }
@@ -1092,53 +1093,65 @@ impl Core {
   /// Who has a question, and the name with which it came there.
   fn asked(&self, key: &str) -> Option<(String, String)> { self.sessions.iter().find_map(|(to, one)| Some((to.clone(), one.stand.asked.iter().find(|(_, asked)| *asked == key)?.0.clone()))) }
 
-  fn holds(&mut self, id: &str, kind: &str, name: &str) {
-    let Some(one) = self.sessions.get_mut(id) else { return };
+  /// Stops, pauses or resumes a call of an agent by its call of this row, and says whether that waits for another machine.
+  fn holds(&mut self, id: &str, kind: &str, name: &str, by: i64) -> bool {
+    let Some(one) = self.sessions.get_mut(id) else { return false };
     if let Some(asked) = one.stand.asked.get(name).cloned() {
       if kind == "stop" {
         self.answers(&format!("{id} stop {name}"), &asked, Value::Null, "it was stopped by who owed it");
       }
-      return;
+      return false;
     }
-    let Some((row, open)) = one.stand.named(name).and_then(|row| Some((row, one.stand.open.get(&row)?.clone()))) else { return };
+    let key = format!("{id} {name}");
+    let Some((row, open)) = one.stand.named(name).and_then(|row| Some((row, one.stand.open.get(&row)?.clone()))) else {
+      return ["ask", "furb"].iter().any(|kind| name.starts_with(kind)) && self.holds_there(None, &key, by, kind);
+    };
     let begun = one.works(row);
+    if !begun && kind == "stop" {
+      // Nobody begins it any more until it hears its end, which comes below.
+      one.calls.insert(row, Goes::Runs(None));
+    }
+    let there = self.said_there(&key).or_else(|| self.leads(&open.to).ok().flatten().map(|(at, _)| at));
+    let waits = there.as_ref().is_some_and(|at| self.holds_there(Some(at), &key, by, kind));
+    let Some(one) = self.sessions.get_mut(id) else { return waits };
     if kind != "stop" && (!begun || open.kind != "ask") {
       if !begun && let Some(open) = one.stand.open.get_mut(&row) {
         open.waits = kind == "pause";
       }
       self.acts.push(Act::Hold { id: id.to_owned(), name: name.to_owned(), on: kind == "pause" });
-      return;
+      return waits;
     }
-    if !begun {
-      // Nobody begins it any more until it hears its end, which comes below.
-      one.calls.insert(row, Goes::Runs(None));
-    }
-    if let Some(at) = self.said_there(&format!("{id} {name}")) {
-      self.holds_there(&at, &format!("{id} {name}"), kind);
-    } else if open.kind == "ask" && !open.asks_people() {
-      // There it bears the name with which it came, whoever has another one by now. One that nobody heard yet is heard no more.
-      let key = format!("{id} {name}");
-      let there = self.asked(&key).or_else(|| self.meant(&self.person(id), id, None, &open.to).ok().map(|to| (to.clone(), format!("{}.{name}", self.called(id, &to)))));
-      if begun && let Some((to, ask)) = there {
-        let who = self.called(id, &to);
-        let Some(one) = self.sessions.get_mut(&to) else { return };
-        let came = one.inbox.len();
-        one.inbox.retain(|came| kind != "stop" || came.key.as_ref() != Some(&key));
-        if one.inbox.len() == came {
-          // All that it does there is for this question when it had no other work as that came, and nobody else gave it some since.
-          let all = if kind == "stop" && one.stand.alone == id { "\nstop()" } else { "" };
-          self.comes(&to, Came::new(json!(["run", format!("{kind}({}){all}", json!(ask)), who, ""])));
-        }
+    if there.is_none() && begun && open.kind == "ask" && !open.asks_people() {
+      // There it bears the name with which it came, whoever has another one by now.
+      let to = self.asked(&key).or_else(|| self.meant(&self.person(id), id, None, &open.to).ok().map(|to| (to.clone(), format!("{}.{name}", self.called(id, &to)))));
+      if let Some((to, ask)) = to {
+        self.takes_hold(&to, (&key, &ask), &self.called(id, &to), kind);
       }
-    } else if open.kind != "ask" {
+    } else if there.is_none() && open.kind != "ask" {
       // One that has not begun here can run all the same, since the daemon before this one began it.
       self.acts.push(Act::Stop { id: id.to_owned(), name: name.to_owned(), anew: None });
       if begun {
-        return;
+        return waits;
       }
     }
     if kind == "stop" {
       self.comes(id, Came::new(json!(["done", name, null, STOPPED, true])));
+    }
+    waits
+  }
+
+  /// Takes hold of what came to a session by this key and bears this name there. What nobody heard yet is heard no more.
+  fn takes_hold(&mut self, to: &str, (key, name): (&str, &str), who: &str, kind: &str) {
+    let Some(one) = self.sessions.get_mut(to) else { return };
+    let came = one.inbox.len();
+    one.inbox.retain(|came| kind != "stop" || came.key.as_deref() != Some(key));
+    if one.inbox.len() == came {
+      // All that it does there is for this question when it had no other work as that came, and nobody else gave it some since.
+      let all = if kind == "stop" && !one.stand.keys.contains_key(name) && key.split(' ').next() == Some(&*one.stand.alone) { "\nstop()" } else { "" };
+      let code = format!("{kind}({}){all}", json!(name));
+      // What a program from elsewhere runs is for its maker one call, which stands still as a whole.
+      let code = if kind != "stop" && one.stand.keys.contains_key(name) { format!("{code}\nfor k, a in [*calls.items()]: a.program == {} and (k in held) == {} and {kind}(k)", json!(name), if kind == "pause" { "False" } else { "True" }) } else { code };
+      self.comes(to, Came::new(json!(["run", code, who, ""])));
     }
   }
 
@@ -1227,7 +1240,7 @@ impl Core {
 
   /// The project and the worktree in which a folder lies, as far as anybody knows them by now.
   fn place(&self, folder: &Path) -> Option<(&str, &Path)> {
-    let trees = self.sessions.values().map(|one| (one.info.project.as_str(), one.tree()));
+    let trees = self.sessions.values().flat_map(|one| [one.tree(), &one.info.tree].map(|tree| (one.info.project.as_str(), tree)));
     let all = self.projects.iter().map(|(id, top)| (id.as_str(), top.as_path())).chain(trees);
     all.filter(|(_, top)| !top.as_os_str().is_empty() && folder.starts_with(top)).max_by_key(|(_, top)| top.as_os_str().len())
   }
@@ -1281,14 +1294,18 @@ impl Core {
     let afar = Some(line.by.clone()).filter(|by| agent.is_none() && by.find('@').is_some_and(|at| at > 0));
     let person = agent.as_ref().map_or(face, |id| self.person(id));
     let who = agent.as_ref().and_then(|id| self.sessions.get(id)).map(|one| one.info.name.clone()).or_else(|| afar.clone()).unwrap_or_else(|| person.clone());
-    let near = agent.clone().or(afar).unwrap_or_default();
+    let (far, near) = (afar.is_some(), agent.clone().or(afar).unwrap_or_default());
     // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
     let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
-    let begins = if let What::Begin { name, .. } = &line.what { name.rsplit_once('@') } else { None };
-    if let Some((_, at)) = begins && !self.far.contains_key(at) {
+    let begins = if let What::Begin { name, .. } = &line.what { name.rsplit_once('@').map(|(_, at)| (at.to_owned(), self.machine(at).cloned())) } else { None };
+    if let Some((at, None)) = &begins {
       return Err(format!("no machine is named {at:?}. A person adds one to `machines` in /config. {}", if self.far.is_empty() { "None is there yet".to_owned() } else { format!("There are {}", Vec::from_iter(self.far.keys().cloned()).join(", ")) }));
     }
-    let leads = begins.map_or_else(|| self.leads(&line.session), |(_, at)| Ok(Some((at.to_owned(), String::new()))))?;
+    if matches!(line.what, What::Note { .. } | What::Sessions { .. }) {
+      // What a window keeps and lists is of its own machine, whichever session it shows.
+      line.session.clear();
+    }
+    let leads = begins.and_then(|(_, at)| at).map_or_else(|| self.leads(&line.session), |at| Ok(Some((at, String::new()))))?;
     if let Some((at, there)) = leads {
       if person != self.hello.you {
         return Err(format!("only {} and his agents reach his other machines", self.hello.you));
@@ -1330,6 +1347,8 @@ impl Core {
     // script beside it that takes such a key gets a space before it, or the word of the agent would count as said.
     let taken = !near.is_empty() && !matches!(whom, Whom::Call(..)) && ["", "ask", "furb"].contains(&key.trim_end_matches(|sign: char| sign.is_ascii_digit()));
     let full = format!("{} {}{key}", if near.is_empty() { &person } else { &near }, if taken { " " } else { "" });
+    // An agent elsewhere can get another name, and its machine too. Its key begins with its id, also where a program of a person said it.
+    let full = if far || near.is_empty() && person == self.hello.you && key.contains(' ') { key.clone() } else { full };
     let own = || session.clone().ok_or_else(|| "say which session, by `in`".to_owned());
     let signs = || if let Whom::Face(face) = whom { Ok(*face) } else { Err("only a face says that: run `furb login` or `furb restart`".to_owned()) };
     match line.what {
@@ -1366,7 +1385,7 @@ impl Core {
         let who = if about.is_empty() { who } else { format!("{who} about {about}") };
         self.speaks(&named.map_or_else(own, Ok)?, (whom, key, full), json!(["say", who, text]), false, false);
       }
-      What::Ask { text, kind } => self.speaks(&own()?, (whom, key, full), json!(["say", format!("{who}."), format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false),
+      What::Ask { text, kind } => self.speaks(&own()?, (whom, key, full), json!(["say", format!("{who}.{}", if far { line.key.split_once(' ').map_or("", |(_, name)| name) } else { "" }), format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false),
       What::Run { code, did, stays } => self.speaks(&own()?, (whom, key, full), json!(["run", code, who, did]), false, !stays),
       What::Answer { name, value, refused } => {
         let id = own()?;
@@ -1405,6 +1424,19 @@ impl Core {
         } else {
           self.acts.push(Act::Begin { whom: whom.clone(), key, info, copy, origin });
         }
+      }
+      What::Hold { of, how } => {
+        if !["stop", "pause", "resume"].contains(&&*how) {
+          return Err(format!("{how:?} is none of stop, pause and resume"));
+        }
+        let of = if far || of.contains(' ') { of } else { format!("{} {of}", if near.is_empty() { &person } else { &near }) };
+        let runs = || self.sessions.iter().find_map(|(to, one)| Some((to.clone(), one.stand.keys.iter().find(|(_, key)| **key == of)?.0.clone())));
+        if let Some((to, name)) = self.asked(&of).or_else(runs) {
+          self.takes_hold(&to, (&of, &name), &who, &how);
+        } else if how == "stop" {
+          self.sessions.values_mut().for_each(|one| one.inbox.retain(|came| came.key.as_ref() != Some(&of)));
+        }
+        self.took(whom, key);
       }
       What::Name { name } => {
         let id = own()?;
@@ -1551,7 +1583,8 @@ impl Core {
     if newest {
       self.waits.insert(full.clone(), Waits { whom: whom.clone(), key, ask, run });
     }
-    if let Some(one) = self.sessions.get_mut(id) && one.info.ended && said.get(0).and_then(Value::as_str) == Some("say") {
+    // The words of a person open one that was put away. For an agent it works, and is away again.
+    if full.starts_with('@') && let Some(one) = self.sessions.get_mut(id) && one.info.ended && said.get(0).and_then(Value::as_str) == Some("say") {
       one.info.ended = false;
       self.acts.push(Act::Put(one.info.clone(), None));
     }

@@ -8,7 +8,7 @@ use crate::{core::fleet::grown, kits::runs, pool::held, settings::text, site::{I
 use furb_machine::{At as _, Fault, GIT, Result, files::{digest, there}};
 use furb_protocol::{Line, Origin, What, key};
 use serde_json::{Value, json};
-use std::{fs, path::{Path, PathBuf}, process::Command, time::Duration};
+use std::{fs, mem, path::{Path, PathBuf}, process::Command, time::Duration};
 
 /// A first commit of a large repository can take long on a slow link.
 const MOST: Duration = Duration::from_hours(1);
@@ -72,7 +72,8 @@ impl Tree<'_> {
     let to = format!("{at}:{there}");
     let tries = || free.does(&env, &[words, &[&to, refs]].concat());
     // The git of a daemon that was killed goes on, and the same one of the next fails as that arrives. A second try finds what is there.
-    tries().or_else(|_| tries()).map(drop).map_err(why)
+    // Where no machine answers, which furb itself says, it would wait again for nothing.
+    tries().or_else(|Fault(why)| if why.lines().any(|line| line.starts_with("furb: ")) { Err(Fault(why)) } else { tries() }).map(drop).map_err(why)
   }
 }
 
@@ -89,7 +90,7 @@ impl Site {
       let here = Info { folder: folder.clone(), ..info.clone() };
       let short = |path: &Path| self.roots().short(path);
       if let Some(tree) = self.repository(&here, &[]) {
-        let mut all = Origin { id: digest(line.key.as_bytes()).chars().take(16).collect(), top: short(&tree.at), url: tree.finds(&["config", "--get", "remote.origin.url"]), branch: tree.finds(&["symbolic-ref", "--short", "-q", "HEAD"]), head: tree.commit("HEAD"), commit: String::new() };
+        let mut all = Origin { id: digest(line.key.as_bytes()).chars().take(16).collect(), top: short(&tree.at), url: tree.finds(&["config", "--get", "remote.origin.url"]), branch: tree.finds(&["symbolic-ref", "--short", "-q", "HEAD"]), head: tree.commit("HEAD"), commit: String::new(), his: info.id.is_empty() && line.by.is_empty() };
         // One that lies in the worktree of a session is no folder of another machine: there it is the repository itself.
         all.top = short(&shared(folder));
         all.commit = tree.goes(at, &all.id, &all.top)?;
@@ -102,10 +103,10 @@ impl Site {
       return Ok((line, String::new()));
     }
     let tree = self.repository(info, &[]).ok_or_else(|| Fault("your folder is no repository of git".to_owned()))?;
-    let was = tree.commit(&format!("refs/furb/to/{}", line.session));
     let commit = tree.goes(at, &line.session, &self.roots().short(&shared(&info.folder)))?;
-    if let What::Ask { text, .. } = &mut line.what && commit != was {
-      *text = format!("My files as they stand now are the commit {commit:.12} in your repository: `git merge {commit:.12}` takes them.\n\n{text}");
+    // Each question says it, since one of before can have been lost with its words.
+    if let What::Ask { text, .. } = &mut line.what {
+      *text = format!("{text}\n\nMy files as they stand now are the commit {commit:.12} in your repository: `git merge {commit:.12}` takes them.");
     }
     Ok((line, commit))
   }
@@ -114,11 +115,16 @@ impl Site {
   pub(crate) fn grows(&self, info: &mut Info, origin: &Origin) -> Result<()> {
     let (at, own) = (self.roots().real(".", &origin.top), self.folder(&info.id).join("tree"));
     let place = own.join(at.file_name().unwrap_or_default());
+    let folder = place.join(self.roots().real(".", &info.folder.to_string_lossy()).strip_prefix(&at).unwrap_or(Path::new("")));
+    // One worktree is made at a time, since each one looks at those that are gone. A line that comes twice makes one.
+    let mut made = held(&self.trees);
+    if made.contains(&info.id) && (origin.his || place.join(".git").exists()) {
+      info.folder = if origin.his { mem::take(&mut info.folder) } else { folder };
+      return Ok(());
+    }
     let tree = self.repository(&Info { folder: at.clone(), ..info.clone() }, &[&own]).ok_or_else(|| Fault(format!("the files of {} did not arrive", origin.top)))?;
     there(fs::remove_dir_all(&own)).at(&own)?;
     fs::create_dir_all(&own).at(&own)?;
-    // One worktree is made at a time, since each one looks at those that are gone.
-    let _alone = held(&self.trees);
     if tree.commit("HEAD").is_empty() && fs::read_dir(&at).at(&at)?.count() == 1 {
       // A folder that is new here stands as it does there, for a person who opens it.
       for (name, value) in [("remote.origin.url", &*origin.url), ("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")].into_iter().filter(|_| !origin.url.is_empty()) {
@@ -128,6 +134,12 @@ impl Site {
       if !origin.head.is_empty() {
         tree.does(&[], &[&["checkout", "-q"], &*on, &[&*origin.head]].concat())?;
       }
+      if origin.his {
+        tree.does(&[], &["read-tree", "--reset", "-u", &origin.commit])?;
+        tree.does(&[], &["reset", "-q"])?;
+        made.insert(info.id.clone());
+        return fs::create_dir_all(&info.folder).at(&info.folder);
+      }
     }
     tree.does(&[], &["worktree", "prune"])?;
     for name in tree.finds(&["for-each-ref", "--format=%(refname)", "refs/furb/in", "refs/furb/out"]).lines().filter(|name| name.rsplit('/').next().is_some_and(|id| !self.folder(id).exists())) {
@@ -135,8 +147,10 @@ impl Site {
     }
     tree.does(&[], &["update-ref", &format!("refs/furb/in/{}", info.id), &origin.commit])?;
     tree.does(&[], &["worktree", "add", "-q", "--detach", &place.to_string_lossy(), &origin.commit])?;
-    info.folder = place.join(self.roots().real(".", &info.folder.to_string_lossy()).strip_prefix(&at).unwrap_or(Path::new("")));
-    Ok(())
+    made.insert(info.id.clone());
+    info.folder = folder;
+    // Git keeps no empty one.
+    fs::create_dir_all(&info.folder).at(&info.folder)
   }
 
   /// The commit of all that stands in the folder of a session here, and the one that its files came from.
@@ -149,11 +163,11 @@ impl Site {
   }
 
   /// Brings what a session on another machine gave back, and says how to take it.
-  pub(crate) fn fetches(&self, at: &str, info: &Info, (id, name): (&str, &str), value: &Value) -> Result<String> {
+  pub(crate) fn fetches(&self, at: &str, info: &Info, name: &str, value: &Value) -> Result<String> {
     let [commit, base] = ["commit", "base"].map(|key| text(value, key));
     let tree = self.repository(info, &[]).ok_or_else(|| Fault("your folder is no repository of git".to_owned()))?;
     let here = format!("refs/furb/{}", name.replace(|sign: char| !sign.is_alphanumeric() && !"-_@".contains(sign), "-"));
-    tree.far(at, &self.roots().short(&shared(&info.folder)), &["fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--force"], &format!("refs/furb/out/{id}:{here}"))?;
+    tree.far(at, &self.roots().short(&shared(&info.folder)), &["fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--force"], &format!("{commit}:{here}"))?;
     let files = tree.finds(&["diff", "--name-only", &base, &commit]);
     let many = files.lines().count();
     let some = files.lines().take(5).collect::<Vec<_>>().join(", ");
@@ -166,7 +180,10 @@ impl Site {
       return Ok(());
     }
     self.gives(info)?;
-    fs::remove_dir_all(&info.tree).at(&info.tree)
+    // Under another name first, so a kill leaves no half of it that a start takes for the whole.
+    let gone = info.tree.with_added_extension("gone");
+    there(fs::remove_dir_all(&gone)).at(&gone)?;
+    fs::rename(&info.tree, &gone).and_then(|()| fs::remove_dir_all(&gone)).at(&gone)
   }
 
   /// Brings that worktree back as its session opens again.

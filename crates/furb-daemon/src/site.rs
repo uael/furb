@@ -144,7 +144,8 @@ pub(crate) struct Site {
   pub(crate) jobs: Mutex<()>,
   /// Who holds it alone writes a second copy or takes one away.
   copies: Mutex<()>,
-  pub(crate) trees: Mutex<()>,
+  /// Whose worktree this daemon made.
+  pub(crate) trees: Mutex<BTreeSet<String>>,
   /// What is wrong with furb itself, each by a name whose first word is its kind, and whether a face can have all of them by now.
   faults: Mutex<(BTreeMap<String, Wrong>, bool)>,
 }

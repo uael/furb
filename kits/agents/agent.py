@@ -30,14 +30,14 @@ async def start_agent(name, model="", first="", copy=False):
   finally: _new.remove(name)
   me.began.append(got["name"])
   own, _, far = got["name"].partition("@")  # one in another folder has an owner of my name beside it, perhaps, so it knows me by my id
-  try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {own!r}, {got['by'] if far else me.name!r}, {me.deep + 1}, []\n{first}\n", did=f"began {got['name']}")
+  try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began, me.there = {own!r}, {got['by'] if far else me.name!r}, {me.deep + 1}, [], {{}}\n{first}\n", did=f"began {got['name']}")
   except Refused as x:
     retire(got["name"])
     raise Refused(f"{got['name']} ended again, since its first program failed:\n{x}") from None
   return got["name"]
 
 async def bash_at(machine, command, timeout=600):
-  """bash() there. What it writes stays."""
+  """bash() there, on your files of now. A new file stays."""
   top, _, rest = str(await bash("git rev-parse --show-toplevel --show-prefix")).partition("\n")
   free = me.there.setdefault(f"{machine} {top}", [])
   name = free.pop() if free else await start_agent(f"{me.name}-runs@{machine}")  # each runs one at a time, and what it built stays for the next

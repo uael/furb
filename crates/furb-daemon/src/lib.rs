@@ -54,7 +54,7 @@ pub fn serve(place: Place) -> Result<()> {
   let (socket, mut newer) = (home.socket(), before::stamp(&program));
   let site = Arc::new(Site::new(place)?);
   let owner = site.owner.clone();
-  let hello = Hello { you: owner.clone(), owner: true, build: site.furb.clone(), root, home: site.roots().home, furb_home: home.0, now: now(), zone: zone(now()) };
+  let hello = Hello { you: owner.clone(), owner: true, build: site.furb.clone(), root, home: site.roots().home, furb_home: home.0, now: now(), zone: zone(now()), serves: furb_protocol::key() };
   site.sweep()?;
   site.lasts(&interpreter).unwrap_or_else(|why| note(&format!("the Python of a furb could not be kept: {why}")));
   if let Ok(why) = env::var("FURB_WHY") {
@@ -283,8 +283,8 @@ impl Shell {
         let told = caught(|| site.sends(&at, &info, line)).map_err(|why| why.0);
         say(Happened::Sent { at, key, told });
       }),
-      Act::Fetches { at, key, info, id, name, value } => self.there(&self.asks, info.clone(), true, move || {
-        let told = caught(|| site.fetches(&at, &info, (&id, &name), &value)).unwrap_or_else(|why| format!("What {name} changed there did not come back: {why}. It stands in its folder there"));
+      Act::Fetches { at, key, info, name, value } => self.there(&self.asks, info.clone(), true, move || {
+        let told = caught(|| site.fetches(&at, &info, &name, &value)).map_err(|why| format!("What {name} changed there did not come back: {why}. It stands in its folder there"));
         say(Happened::Fetched { at, key, told });
       }),
       Act::Begin { whom, key, mut info, copy, origin } => {

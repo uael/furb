@@ -5142,7 +5142,7 @@ raw 7577;pid=\d+:time=\d+:clear=1:mac=[0-9a-f]{64}\x1b\\'''
 machine = '''core | After a restart of the machine all his windows come back in one second to one furb, and each session goes on by itself, also one that no window shows
 said Hello
 begin two
-model try: await bash("echo ran >> ../ran; sleep 4342")\nexcept Refused as x: say(f"it came back: {x}")
+model try: await bash("echo ran >> ran; sleep 4342")\nexcept Refused as x: say(f"it came back: {x}")
 in two: say wait
 holds $ASLEEP 4342
 begin four
@@ -5169,7 +5169,7 @@ log two "began say.*it came back"
 log/30 three "began say.*It goes on"
 log four "began say.*It goes on"
 holds $ASLEEP 4344 && ! furb log four | grep "still runs"
-holds test $(cat ../ran $COUNT_IS 1'''
+holds test $(cat ran $COUNT_IS 1'''
 denied = '''core 2 | What the disk refuses a stop, a command or a file is told with its reason, but not what a reply left, or its model is asked for ever. A name that no file can bear ends nothing
 said Hello
 $ furb run main 'await bash("true")'; chmod 0 $JOBS/*/alive
@@ -6622,8 +6622,21 @@ holds/60 grep "late heard: Still there?" ../u/b
 model await bash("sleep 4771")
 $ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until pgrep -f "[s]leep 4771"; do sleep 0.2; done; furb run lead 'stop(b)'
 holds ! pgrep -f "[s]leep 4771"
-$ cd ../u/app; furb run lead 'await fork("copy@box")'
-see a copy lives on the machine of its source'''
+model await bash("sleep 4775")
+$ cd ../u/app; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until pgrep -f "[s]leep 4775"; do sleep 0.2; done; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
+holds/60 ! pgrep -f "[s]leep 4775"
+model await bash("sleep 4774")
+$ cd ../u/app; furb run judge@box 'd = bash("sleep 4772")'; (furb run lead 'c = ask(str, "Beside?", "judge@box"); await c' > ../e 2>&1 &) ; until pgrep -f "[s]leep 4774"; do sleep 0.2; done; furb run lead 'stop(c)'
+holds cd ../u/app; furb run judge@box 'print("owes", len(asks))' | grep "owes 0"
+holds/1 pgrep -f "[s]leep 4772"
+$ cd ../u/app; furb run judge@box 'stop()'; furb run lead 'await fork("copy@box")'
+see a copy lives on the machine of its source
+$ cd ../u/app; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box
+see away/app
+see away/new
+gone tree/
+see open
+see none@box'''
 fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, a command runs there on the files of now, and a stop ends it there
 run print("it", "stands")
 see it stands
@@ -6641,23 +6654,27 @@ gone more.txt
 holds grep "changed 2 files there: sub/more.txt, sub/one.txt" ../u/said
 $ cd ../u/app; sh -c "$(grep -o 'git diff --binary [0-9a-f]* [0-9a-f]* | git apply' ../said | head -1)"; cat sub/*
 see more one open new
-model answer(await bash("cat ../new.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " > ../../merged; cat ../new.txt"), [*asks][-1])
+model answer(await bash("cat ../new.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " > ../merged; cat ../new.txt"), [*asks][-1])
 $ cd ../u/app/sub; echo newer > ../new.txt; furb run lead 'print("got", await ask(str, "Read it", "judge2@box"))'
 see got new newer
-$ cd ../u/app/sub; echo made > ../out; furb run lead 'print(await bash_at("box", "cat ../new.txt ../out; pwd; echo kept > ../../kept")); print("It is", await bash_at("box", "cat ../../kept"))'; furb run lead 'await bash_at("box", "echo no; exit 4")'
+$ cd ../u/app/sub; echo made > ../out; furb run lead 'print(await bash_at("box", "cat ../new.txt ../out; pwd; echo kept > ../kept")); print("It is", await bash_at("box", "cat ../kept"))'; furb run lead 'await bash_at("box", "echo no; exit 4")'
 see newer made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4773")' > ../../code; (furb run lead - < ../../code > ../../c 2>&1 &)
 holds pgrep -f "[s]leep 4773"
+$ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
+holds ps -o state= -p $(pgrep -f "[s]leep 4773" | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb"))'
 holds ! pgrep -f "[s]leep 4773"
 $ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
 see Your folder is no repository of git
 $ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'
 see guest says: only the owner of this machine sends files to it
-$ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'; sleep 11; kill -9 $(od -An -tu4 -N4 ../../../h2/lock | tr -d ' '); sqlite3 -cmd ".timeout 9000" ../../../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"
+$ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'
+holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select sum(ended), sum(busy) from session")" = "1|0"
+$ kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"
 holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 3
 model answer(await bash("cat more.txt"), [*asks][-1])
 $ cd ../u/app/sub; furb run lead 'print("again", await ask(str, "Still there?", "judge@box"))'

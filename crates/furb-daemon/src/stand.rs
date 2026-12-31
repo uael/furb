@@ -40,6 +40,8 @@ pub(crate) struct Stand {
   pub(crate) alone: String,
   /// Who gave each program that a line brought, a person or a session, while it runs.
   pub(crate) hands: BTreeMap<String, String>,
+  /// The key with which each of these programs came.
+  pub(crate) keys: BTreeMap<String, String>,
   /// The key with which each ask came that it owes, by its name.
   pub(crate) asked: BTreeMap<String, String>,
   /// Each kit that it has, with the digests of its text and settings. One that failed stands here too, so it comes again only once changed.
@@ -147,8 +149,7 @@ impl Stand {
   pub(crate) fn named(&self, name: &str) -> Option<i64> { row_of(name).filter(|row| self.open.get(row).is_some_and(|open| name == open.name(row))) }
 
   pub(crate) fn hears(&mut self, step: &Step, said: &Said) {
-    let was = self.does();
-    let event = &step.event;
+    let (was, event) = (self.does(), &step.event);
     self.at = event.at;
     let own = |row| self.open.get(&row).is_some_and(|one| one.by.starts_with("first") || one.by.is_empty() && one.kind != "reply");
     if matches!(event.kind(), "say" | "run") || self.last == 0.0 || event.kind() == "done" && !self.named(event.text(1)).is_some_and(own) {
@@ -225,6 +226,7 @@ impl Stand {
           }
           if kind == "run" && event.kind() == "run" {
             self.hands.insert(call.name(), event.text(2).to_owned());
+            self.keys.extend(event.key.clone().map(|key| (call.name(), key)));
           }
           open.whose = self.hands.get(if kind == "run" { call.name() } else { open.by.clone() }.as_str()).filter(|who| who.starts_with('@')).cloned().unwrap_or_default();
           self.open.insert(call.row, open);
@@ -244,6 +246,7 @@ impl Stand {
       (name.clone(), self.running.get(name).copied().or(begun).unwrap_or(event.at))
     }).collect();
     self.hands.retain(|name, _| self.running.contains_key(name) || row_of(name).is_some_and(|row| self.open.contains_key(&row)));
+    self.keys.retain(|name, _| self.hands.contains_key(name));
     // What an agent or a kit holds from its birth on, as a write until some rules were read, is no pause of a person.
     let kept = |name: &String| self.held.contains(name) || !self.named(name).and_then(|row| self.open.get(&row)).is_some_and(|one| one.waits && one.whose.is_empty());
     let held = said.held.iter().filter(|name| kept(name)).cloned().collect();

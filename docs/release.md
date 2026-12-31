@@ -15,7 +15,7 @@ Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remov
 
 ## Agents that stay in the project (Mac only)
 
-Agents, and every command they run, write only to the project folder and a few caches. For any other place they ask you once. The list is "Where agents may write" in `/config`. Add `/` there to lift the limit.
+Agents, and every command they run, write only to the project folder and a few caches. For any other place they ask you once. The list is "Where agents may write" in `/config`. Add `/` there to lift the limit. A list that you made yourself stays as it is.
 
 ## Fewer commands
 

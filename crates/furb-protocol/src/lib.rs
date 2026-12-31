@@ -69,6 +69,13 @@ pub enum What {
   Send,
   /// Gives the commit of all that stands in the folder of a session, and as `base` the one that its files came from.
   Commit,
+  /// Does to a question or a program what a call of its maker does, by the key of the line that brought it, whatever name either has by
+  /// now. It ends all that is done for that question alone. A key of which nothing is left changes nothing.
+  Hold {
+    of: String,
+    /// `stop`, `pause` or `resume`.
+    how: String,
+  },
   /// Gives a [`Row`] with nothing left out.
   Whole {
     row: i64,
@@ -316,6 +323,9 @@ pub struct Origin {
   pub head: String,
   /// All that stands in it, with what is not committed yet.
   pub commit: String,
+  /// Whether a person began it by himself, so where its folder is new it works in that itself, as he does.
+  #[serde(default)]
+  pub his: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -333,6 +343,9 @@ pub struct Hello {
   pub now: f64,
   /// How many seconds its clock on the wall is ahead of UTC.
   pub zone: i32,
+  /// Another one for each daemon, so one that reaches itself by a second name knows it.
+  #[serde(default)]
+  pub serves: String,
 }
 
 /// What a session does at this moment. The daemon says it, and no face works it out.
@@ -800,7 +813,7 @@ impl What {
       Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
       | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
-      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit => Some(May::Command),
+      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit | Self::Hold { .. } => Some(May::Command),
       Self::Allow { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,
     }
   }
