@@ -50,15 +50,18 @@ def skills(cwd):
 
 def letters(cwd): return {name: len(load(path)) + len(load(path[:-3] + ".local.md")) for name, (path, *_) in skills(cwd).items()}
 
-def text(path, was):
-  """The text of a skill with what stands beside it for this machine alone, the code that it brings, whether that may run, and what is wrong with it.
-  A person allows each text of that code once. For what an agent wrote here was gives what stood there before, and that decides."""
+def _sign(text): return hashlib.sha256(text.encode()).hexdigest() + "\n"
+
+def allow(was, code):
+  """His yes to this text holds in each session, and also for what an agent writes in place of it."""
+  if was and _sign(was) not in load(ALLOWED): return
+  os.makedirs(os.path.dirname(ALLOWED), exist_ok=True)
+  with open(ALLOWED, "a") as file: file.write(_sign(code))
+
+def text(path):
+  """The text of a skill with what stands beside it for this machine alone, the code that it brings, whether that may run, and what is wrong with it."""
   rows, body, wrong = head(path)
   name = rows.get("code")
   code = load(os.path.join(os.path.dirname(path), name)) if name else ""
-  sign, first = lambda text: hashlib.sha256(text.encode()).hexdigest() + "\n", was.get(code, code)
-  allowed = not first or sign(first) in load(ALLOWED)
-  if allowed and code != first:
-    os.makedirs(os.path.dirname(ALLOWED), exist_ok=True)
-    with open(ALLOWED, "a") as file: file.write(sign(code))
+  allowed = not code or _sign(code) in load(ALLOWED)
   return (body.strip() + "\n\n" + load(path[:-3] + ".local.md")).strip(), code, allowed, wrong or (f"its code {name} is gone" if name and not code else "")

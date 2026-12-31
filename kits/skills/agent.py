@@ -7,8 +7,8 @@ async def MINE():  # each skill that was on, the smallest first, up to some 30,0
   off = [name for size, name in sizes if name not in found or sum(one for one, _ in sizes if one <= size) > 75000]  # letters, 30,000 tokens
   if off: yield f"# No file holds these by now, or all that were on have over 30,000 tokens\nfor name in {off}: await skill(name, False)"
   if here := [name for _, name in sizes if name not in off]: yield f"for name in {here}: await skill(name)"
-vars(me).update({"skills": [], "trusts": {}} | vars(me))
-_one = asyncio.Lock()
+vars(me).update({"skills": []} | vars(me))
+_one, _kept = asyncio.Lock(), asyncio.Lock()
 
 def _found(): return call("look", "skills", "skills", [me.cwd])
 
@@ -33,12 +33,10 @@ async def skill(name: "skill", on=True):
   found = await _found()
   if name not in found: raise Refused(f"No skill {name}. Near: {difflib.get_close_matches(name, found, 5, 0.4)}")
   path, _, foreign = found[name]
-  look = lambda: call("look", "skills", "text", [path, me.trusts])
-  text, code, allowed, wrong = await look()
+  async with _kept: text, code, allowed, wrong = await call("look", "skills", "text", [path])
   if code and foreign and not allowed:  # no word of his and no start waits for a yes
-    if program.get()[:5] not in ("", "first") and await ask(bool, f"The skill {name} came with this project and brings code. May it run here from now on?\n{path}", "@people"): me.trusts[code] = ""; await look()  # which keeps it for each session
+    if program.get()[:5] not in ("", "first") and await ask(bool, f"The skill {name} came with this project and brings code. May it run here from now on?\n{path}", "@people"): await call("look", "skills", "allow", ["", code])
     else: text, code = f"{text}\nIts code did not run, since no person said yes to it: await skill({name!r}) asks for that", ""
-  me.trusts.pop(code, 0)
   if code: load(f"skill {name}", code, settings={"shown": True})
   if name not in me.skills: me.skills.append(name)
   held.add(f"{name} skill")  # each window reads it there. A digit at its end would be a paused call
@@ -49,8 +47,9 @@ async def skill(name: "skill", on=True):
 def BEFORE(): return f"These skills are on: {', '.join(me.skills)}." * bool(me.skills)
 
 @on("call")
-def _writes(kind, path="", text="", cwd="", old="", *_):
-  if kind == "write" and "/skills/" in join(cwd, path) and path[-3:] == ".py": me.trusts[text] = me.trusts.pop(old, old)
+async def _writes(kind, path="", text="", cwd="", old="", *_):
+  if kind == "write" and "/skills/" in join(cwd, path) and path[-3:] == ".py":
+    async with _kept: await call("look", "skills", "allow", [old, text])  # each session reads it there
 
 @on("say")
 async def _named(who, text, *_):
