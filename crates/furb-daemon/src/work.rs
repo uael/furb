@@ -684,8 +684,8 @@ fn again(on: On<'_>, body: &mut Body, events: Vec<Entry>, mut heard: impl FnMut(
     }
     let row = event.row;
     let (step, said) = plays(body, event).map_err(|Fault(why)| {
-      let new = json!({"do": "begin", "folder": on.info.folder, "name": on.info.name.clone() + "-before", "copy": [on.info.name, row - 1]});
-      Fault(format!("{why}. A copy goes on from before it with all that it knew: furb run ANOTHER 'await call(\"furb\", {new})'"))
+      let copy = json!({"do": "begin", "folder": on.info.folder, "name": format!("{}-before", on.info.name), "copy": [on.info.name, row - 1]});
+      Fault(format!("{why}. A copy goes on from before it with all that it knew: furb run ANOTHER 'await call(\"furb\", {copy})'"))
     })?;
     heard(&step, &said);
   }

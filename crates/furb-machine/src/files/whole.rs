@@ -62,7 +62,9 @@ impl<'a> Write<'a> {
     let put = if let Some(before) = self.before {
       lays(self.note, format!("{before} {}", self.after).as_bytes())?;
       self.exchanged()
-    } else { moved(&self.part, &self.path).map(|free| if free { self.stands() } else { Put::Other }) };
+    } else {
+      moved(&self.part, &self.path).map(|free| if free { self.stands() } else { Put::Other })
+    };
     cleared(&self.part)?;
     turn.sync_all()?;
     put

@@ -41,7 +41,9 @@ fn trash(path: &Path) -> Result<()> {
     (top.join(format!("{}{}", if mac { ".Trashes/" } else { ".Trash-" }, fs::metadata(path)?.uid())), path.strip_prefix(top)?)
   } else if mac {
     (home.join(".Trash"), path)
-  } else { (env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from).join("Trash"), path) };
+  } else {
+    (env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from).join("Trash"), path)
+  };
   let (name, files, notes) = (path.file_name().unwrap_or_default(), trash.join(if mac { "" } else { "files" }), trash.join(if mac { "" } else { "info" }));
   fs::create_dir_all(&files).and_then(|()| fs::create_dir_all(&notes)).at(&trash)?;
   if !mac {
@@ -330,8 +332,16 @@ impl Site {
     self.sweep()
   }
 
-  /// Brings each session that was removed into the trash, also when a kill came between.
+  /// Brings each session that was removed into the trash, also when a kill came between, and takes away the answers of a shell to daemons
+  /// that ended before they read them.
   pub(crate) fn sweep(&self) -> Result<()> {
+    let own = process::id().to_string();
+    for one in fs::read_dir(&self.home.0).at(&self.home.0)? {
+      let one = one?;
+      if one.file_name().to_str().is_some_and(|name| name.starts_with("path-") && !name.ends_with(&own)) {
+        fs::remove_file(one.path()).unwrap_or_default();
+      }
+    }
     let all = self.home.0.join("sessions");
     for one in fs::read_dir(&all).at(&all)? {
       let path = one?.path();
@@ -1016,7 +1026,9 @@ impl Index {
       fs::rename(&path, &aside).at(&path)?;
       ["index-wal", "index-shm"].iter().try_for_each(|name| there(fs::remove_file(home.join(name))).map(drop)).at(home)?;
       format!("{why}. The old one is {}", aside.display())
-    } else { "it was gone".to_owned() };
+    } else {
+      "it was gone".to_owned()
+    };
     let (index, mut many) = (Self::at(&path)?, 0);
     for one in fs::read_dir(&all).at(&all)? {
       many += usize::from(index.takes(&one?.path().join("log"))?);
