@@ -103,7 +103,7 @@ Motion tells that something works or that something changed for him, and one tha
 
 - Each word that says what goes on now glows, in each place: `shine(word)`. All of them share the one light. Where it is not, a word keeps a faint swell. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other, since single frames show neither the way of the light nor a leap. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign.
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.
-- Text goes up, and only when something comes at the end. It comes down only over the empty rows of an end that got shorter, a second later. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
+- Text goes up, and only when something comes at the end. It comes down only over the empty rows of an end that got shorter, within 0.2 s and fast at first. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
 - A thing opens downward from the row that he pressed, and that row stays, for four seconds once he closed it. What is open and long closes from any of its rows, by a sign that stays in sight.
 - When no work runs, nothing moves and the window draws nothing. With the setting `motion` off each loader is its first frame, and the words and the seconds say the rest.

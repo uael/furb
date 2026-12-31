@@ -77,9 +77,7 @@ def with_line(key_, node): return column("", text(("new ", "accent"), rest=("─
 def _(_): sight.place, sight.up = None, False; news.__dict__.update(NEWS)
 @on("laid")
 def _(*_):
-  if sight.free != me.free and not (sight.falls and me.free < sight.free): sight.since = max(sight.since, me.now)
-  sight.free = me.free
-  if sight.falls or sight.above and not asked_above(): me.drawn = -1.0
+  if me.falls or sight.above and not asked_above(): me.drawn = -1.0
   if not news.live: return  # a page of its own stands there
   sight.hold, sight.to, sight.place = "", False, (place.key, place.skip)
   settles(); news.first, news.live = "", False

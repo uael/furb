@@ -1054,16 +1054,13 @@ def stays_above(h):
   h.speaks(two[1], by=one, line=40); h.tells().step(far=0.2); assert above()
   h.lays(0, [[key, 3] for key, _ in nodes(h.tree, "f")[0][2]], 0.01); assert not above()
 
-@law((Parts, "me.free > 2 and not before(sight.since + 1)", "0"), (Parts, "not before(sight.since + 1)", "1"), (News, "sight.since = max(sight.since, me.now)", "pass"), (News, " and not (sight.falls and me.free < sight.free)"), (News, " and me.free < sight.free"), (News, "max(sight.since, me.now)", "me.now"), (News, "sight.falls or sight.above", "sight.above"), (Parts, '3 * setting("motion", True)', "3"), (Parts, "  sight.since = me.now + 3 "))
+@law((News, "me.falls or sight.above", "sight.above"), (Window, "any(falls)", "0"), (Parts, 'calm=not setting("motion", True)', "calm=False"))
 def closes_over(hand):
-  """A second after the end of the talk got shorter, the page closes over the empty rows below it, a part in each frame. What he closed himself he has four seconds to open again."""
-  h = hand(); h.says("Go"); h.says("Good", "main"); h.lies(); calm = lambda: h.feed.get("calm")
-  def lays(free, far=0.02): h.step(["laid", [*h.laid.items()], 0, [0], 0, 34, free], far=far); return calm()
-  late = lambda far: h.step(far=far) and calm()
-  lays(20); assert late(0.9) is None; lays(18); assert late(0.9) is None and late(0.3) == 3
-  at = h.me.drawn; assert lays(13) == 3 and h.me.drawn > at and lays(15) is None and late(1.2) == 3 and lays(3) == 3 and lays(2) is None
-  h.own["holds"]("a", "a"); lays(20); assert late(3.5) is None and late(0.8) == 3; lays(2)
-  h.me.settings[:] = [{"key": "motion", "value": False}]; lays(20); assert late(1.2) == 0
+  """While the page closes over the empty rows of an end that got shorter each picture of it comes at once, and with no motion wanted it closes in one."""
+  h = hand(); h.says("Go"); h.says("Good", "main"); h.lies()
+  def lays(falls): at = h.me.drawn; h.step(["laid", [*h.laid.items()], 0, [0], 0, 34, falls], far=0.016); return h.me.drawn > at
+  assert not lays(False) and lays(True) and lays(True) and not lays(False) and not h.feed["calm"]
+  h.me.settings[:] = [{"key": "motion", "value": False}]; lays(True); assert h.feed["calm"]
 
 @law((News, "sight.up = None, False", "_ = None, 0"))
 def holds_none(h):
