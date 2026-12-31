@@ -69,8 +69,9 @@ impl Site {
     }
     match if self.walls.load(Ordering::Relaxed) { Ok(()) } else { stands() } {
       Err(_) if lets.all => {}
+      // Who set it himself hears that it does not hold, and for the default the setting says so.
       // Whatever else goes wrong, as on a full machine, no command goes without its wall.
-      Err(why) if !cfg!(target_os = "macos") || why.0.contains("sandbox_apply") => if !mark.is_empty() { self.tells("outside", false, "Commands of agents can write anywhere here. furb limits them only on a Mac, and not inside of another sandbox. What it writes for an agent itself stays limited".to_owned(), why.0) },
+      Err(why) if !cfg!(target_os = "macos") || why.0.contains("sandbox_apply") => if !mark.is_empty() && self.counts(info).joined.keys.contains_key("outside") { self.tells("outside", false, "Commands of agents can write anywhere here. furb limits them only on a Mac, and not inside of another sandbox. What it writes for an agent itself stays limited".to_owned(), why.0) },
       _ => return wall,
     }
     Vec::new()

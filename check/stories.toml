@@ -370,6 +370,14 @@ key esc esc
 send Again
 see Shut
 holds ! ls ~/letters/c'''
+walled-first = '''core real | An agent of a new user writes only into its project from the start, with nothing to turn on, and where furb cannot hold its commands no notice speaks of a setting that nobody made
+model a = await bash("echo hers > ~/hers", ok=None)\ntry: await write("~/his", "hers")\nexcept Exception as x: print("so not:", x)\nsay("Tried")
+say Go
+see Tried
+holds furb log main | grep "so not: ~/his lies outside"
+holds test ! -e ~/hers || ! sandbox-exec -p '(version 1)(allow default)' true
+$ sleep 2 | furb link > ../link; furb log main --faults >> ../link
+holds ! grep 'write anywhere' ../link'''
 
 [sees-why]
 below = '''client window 1 | Where the agent works below the folder of the session each file that it changed counts once, what waited for its rules has no row, and a test that failed before the repair is no failure
@@ -1760,6 +1768,7 @@ type still here
 see still here'''
 over = '''engine 6 | A file that an agent read or wrote can be written anew as a whole, and one that it never saw is refused with the true reason
 file door.md # Old\n
+set outside [{"what": "/"}]
 # A stick of another system knows no exchange of two files
 $ [ $(uname) != Darwin ] || (hdiutil create -size 40m -type SPARSE -fs ExFAT ../a && hdiutil attach ../a.sparseimage -nobrowse -mountpoint ../h2); mkdir -p ../h2/b
 model await write("../h2/b/a", "one")\nawait write((await read("../h2/b/a")).replace("one", "two"))\nawait write("README.md", "# Blue")\nawait write("README.md", "# Green")\nawait write((await bash("echo old > $TMPDIR/a; echo $TMPDIR/a")).strip(), "# Red")\nawait write("door.md", "# New")
@@ -6888,6 +6897,7 @@ see/50 RED the kit bad
 see a window cannot do act
 gone the kit good'''
 repair = '''dx | A planted fault becomes a repair that runs in the open session with nobody there, and its judge stands as it was
+set outside [{"what": "/"}]
 kit tally It adds up
 kit tally/agent.py """tally: sums."""\ndef total(rows):\n  """The sum of rows, where None counts as 0."""\n  return sum(rows)\n
 file check.py import os\nkit = {}\nexec(open(os.environ["FURB_HOME"] + "/kits/tally/agent.py").read(), kit)\nassert kit["total"]([1, None, 2]) == 3\nprint("it holds")\n

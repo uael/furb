@@ -15,7 +15,7 @@ Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remov
 
 ## Agents that stay in the project (Mac only)
 
-Remove `/` from "Where agents may write" in `/config`, and agents have to ask you before they write anywhere outside the project folder.
+Agents, and every command they run, write only to the project folder and a few caches. For any other place they ask you once. The list is "Where agents may write" in `/config`. Add `/` there to lift the limit.
 
 ## Fewer commands
 

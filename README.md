@@ -161,7 +161,7 @@ docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
 
 Install furb in there with the same command, then run `. ~/.profile` and `furb`. `docker start -ai furb-try` brings you back to it, with your sign-in and your sessions.
 
-- On a Mac, "Where agents may write" in `/config` limits writing to your project. furb can still read your files and use the network. On Linux, use the container.
+- On a Mac, agents and their commands write only to your project and a few caches, listed under "Where agents may write" in `/config`. They can still read your files and use the network. On Linux, use the container.
 - The [furb-guard](https://github.com/uael/furb-guard) kit asks you before commands such as `git push` or `sudo`.
 - There is no telemetry. Your model provider receives what a program prints, and it can receive the value of any variable under 300 characters, so don't leave secrets where furb can read them.
 
