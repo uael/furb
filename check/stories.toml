@@ -1647,7 +1647,7 @@ see The door is blue
 said Then
 read last maple
 unread new maple'''
-first = '''engine count 3 | The first request after a compact holds 90,000 tokens at most, and an agent that passes this while it works is told
+first = '''engine count 3 | The first request after a compact holds 60,000 tokens at most, and an agent that passes this while it works is told
 $ $UV check/year.py 40
 see green past after a compact'''
 when = '''engine count | An agent whose model reads a million tokens compacts between 200,000 and 300,000, and the limit can be set for a model and a session

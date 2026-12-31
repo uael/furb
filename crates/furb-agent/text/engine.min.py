@@ -77,16 +77,17 @@ def stop(name=''):
 	name in calls.keys()-running or send('stop',name)
 def pause(name=''):'Hold it or yourself until resume().';held.add(str(name));send('pause',str(name))
 def resume(name=''):held.remove(str(name));send('resume',str(name))
-def forget(keep=(),text=''):stay={*keep,*asks,*news,*running}-{program.get()};transcript[:]=sorted([t for t in transcript if(by:=t[0])[0]=='@'or stay&{by,by.split().pop()}or sets_up(t)],key=lambda t:not sets_up(t));transcript.append(['program past',f"forget({[*keep]}, {literal((text:=shorten(text)))})"]);send('told','past',text);me.sent,me.anew=0,loop.row
+def forget(keep=(),text=''):stay={*keep,*asks,*news,*running}-{program.get()};transcript[:]=[['program past',f"forget({keep}, {literal(shorten(text))})"],*(t for t in transcript if(by:=t[0])[0]=='@'or stay&{by,by.split().pop()}or sets_up(t))];send('told','past',text);me.sent,me.anew=0,loop.row
 def sets_up(t):return re.fullmatch('(program )?first(-(text|first|here|mine|now))?',t[0])
 async def begin():
-	program.set('first');running['first'],n,steps,step=current.get(),len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);me.anew=me.reply=0;recall()
-	while step:a=Call(f"first-{step[0]}".lower());a.set_result(None);a.rest=step[1]+'\n';written(a,'');await loop.create_task(run(a,space=globals()));step=await anext(steps,None)
-	new=[*filter(sets_up,transcript[n:])];transcript[n:]=itertools.filterfalse(sets_up,transcript[n:])
-	for t in transcript:
-		if sets_up(t)and t not in new:t[0]='gone'
-	transcript[me.sent:me.sent]=rows=[t for t in new if t not in transcript]
-	for row in rows:send('told',*row)
+	program.set('first');current.get().add_done_callback(lambda _:running.pop('first'));running['first'],me.reply,n,steps,step=current.get(),0,len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);recall()
+	while step:a=Call('first-'+step[0].lower());a.set_result(None);a.rest=step[1]+'\n';written(a,'');await loop.create_task(run(a,space=globals()));step=await anext(steps,None)
+	new=[*filter(sets_up,transcript[n:])]
+	for t in filter(sets_up,transcript[:me.sent]):
+		if t in new:new.remove(t)
+		else:t[0]='gone'
+	transcript[me.sent:]=new+[t for t in transcript[me.sent:]if not sets_up(t)]
+	for t in new:send('told',*t)
 	recall()
 def recall():
 	history.clear()
@@ -121,7 +122,7 @@ def load(name,code='',**given):
 	share()
 def receive(kind,*words):
 	match[kind,*words]:
-		case'begin',*state:transcript.clear();crossed[:]=unpack(*state);loop.create_task(begin()).add_done_callback(lambda _:running.pop('first'))
+		case'begin',*state:transcript.clear();me.anew,crossed[:]=0,unpack(*state);loop.create_task(begin())
 		case'say',who,text,*wants:
 			held.discard(who[0])
 			if wants:asks[who]=wants[0]
@@ -147,6 +148,7 @@ def ask_model():
 	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not(a.done()or a.id in asks)};thinks=[id for(id,a)in outside.items()if'reply'in id and not source(id)+a.rest and loop.time()<a.at+10];person,own="'@"in str(new),asks.keys()&calls
 	if''in held or'@'in held and not own or'first'in''.join(running)or''.join(outside).count('reply')>(person*2 or me.reply in new)or not new and(outside or sleeps()or not{*asks,*running}-held):return
 	if me.reply in running and not(person or own or held&calls.keys())and loop.time()<(at:=calls[me.reply].since+20):return loop.call_at(at,int)
+	if me.reply and not(me.sent or thinks):return crossed.clear()or loop.create_task(begin())
 	for id in thinks:running[id].cancel()
 	mine={'@'+id for id in running.keys()-thinks};owes="'@"in str(news-asks.keys()-mine);news.intersection_update(mine);me.why=new
 	if stuck():return

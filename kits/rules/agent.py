@@ -6,7 +6,7 @@ async def _reads(his):
   await _rules()
   whole, heads, odd = [], [], []
   for path, (text, _, parts) in me.read_rules.items():
-    if line(_short(path), text) in [one for _, one in transcript]: continue  # it came behind the cut
+    if line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]: continue  # it came behind the cut
     for file, lines in parts.values():
       if file and (at := _short(_full(file))).startswith("~/.") == his: (whole if not lines else heads if lines > 0 else odd).append(at)
   shows = lambda why, of, how="span()": f"# {why}\nfor text in await asyncio.gather(*map(read, {of})): print(text.show({how}))"

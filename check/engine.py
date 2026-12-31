@@ -184,15 +184,18 @@ def _():
   assert "it is mine" in w.past()
   same = [row for row in begun if "first-now" not in row[0]]
   assert w.sent[:len(same)] == same and w.log.count(None) == 2
+  assert "# My setup" not in [data for data, _ in filter(None, w.log) if json.loads(data)[2][0] == "begin"][-1], "the log would show the setup of before beside the new one"
+also("The setup of before does not cross when nothing was read behind the cut", " if furb.me.sent or not sets_up(t)]", "]")
 also("A kit shows its verbs, and set_up() alone says what comes at a start", ' and ast.get_docstring(one)]', "]")
 
-@law("A start that a reply has read since the cut stays word for word, and what is new in it stands behind all", "if furb.me.sent or", "if")
+@law("A start that a reply has read since the cut stays word for word, and what is new in it stands behind all", "  transcript[me.sent:] = ", "  transcript[:] = ")
 def _():
   w, _ = start("await bash('long')\n")
   w.say("Cut")
   w.reply("say('So')\nforget((), 'short')\n")
   for word, who in ("One", "@ada"), ("Two", "first-mate"):
     w.say(word, who)
+    if word == "One": w.done()  # a program still runs, and the setup is read at once
     w.reply(f"say('to {word}')\n")
   sent = [*w.sent]
   assert w.log.count(None) == 1 and "Two" in w.read and "Read a page." in w.past("first")
@@ -204,13 +207,17 @@ def _():
   w.say("Which?", "Mend the shed.ask7", "str")
   w.reply("say('Yes')\nforget(('urn',), 'shorter')\nawait bash('longer')\n41\n")
   w.say("Four")
+  w.end(w.last("bash"), ["$ rules", "New", 0])
   assert w.past("turn").count("You owe") == 1 and "Which?" in w.past("Mend the shed.ask7") and "New" in str(w.sent).partition("Cut")[0] and "rules ran" not in str(w.sent)
+  assert [who for who, _ in w.sent].index("program past") == len([*filter(w.heap.furb.sets_up, w.sent)]), "the setup, then the text, then what stays"
 also("A row that was read keeps its name until a newer start replaces it", 't[0] = "gone"', 't[0] = "old"')
 also("What an agent with a name of several words asks stays through a cut", "stay & {by, by.split().pop()} or", "by.split()[-1] in stay or")
 also("A row whose name only ends as one that stays goes", "stay & {by, by.split().pop()} or", "by.endswith((*stay,)) or")
 also("An agent whose name begins as the rows of a setup is seen as any other", '"(program )?first(-(text|first|here|mine|now))?"', '"(program )?first.*"')
-also("What came behind the words stands in front from the next cut on", 'key=lambda t: not sets_up(t)', "key=lambda t: 0")
-also("What stands at the start already is not told again behind it", '[t for t in new if t not in transcript]', "new")
+also("What came behind the words stands in front from the next cut on", "  transcript[me.sent:] = ", "  transcript[n:] = ")
+also("While a program still runs, the first reply behind a cut finds the setup as it is now, and once", "if me.reply and not (me.sent or thinks):", "if 0:")
+also("The text of a cut stands behind the setup, and what stays word for word behind it", "if not sets_up(t)]", "if not sets_up(t)][::-1]")
+also("What stands at the start already is not told again behind it", "new.remove(t)", "pass")
 
 @law("What stays through a cut is named by the setup, and not read a second time", "and not (sets_up([who]) and sets_up([name]))", "and not sets_up([who])")
 def _():
@@ -396,7 +403,7 @@ def _():
   w.load("web", KITS["web"] + "# newer\n")
   w.reply("apple += 1\nsay('Hi')\nforget([], 'Ada came.')\n")
   w.done()
-  assert "print('old')" not in w.past() and "Hello\nforget([], 'Ada came.')\n" in w.past() and (one := w.past("first")).endswith("names = 7\ndef two(x):\n    'Twice.'\nclass C:\n    ...\nc: C\nt: list  # 2 long\nN = 5\nwide: list  # 999 long\ndef eight(x=4):\n    ...\nme = True\n")
+  assert "print('old')" not in w.past() and "forget([], 'Ada came.')\nHello\n" in w.past() and (one := w.past("first")).endswith("names = 7\ndef two(x):\n    'Twice.'\nclass C:\n    ...\nc: C\nt: list  # 2 long\nN = 5\nwide: list  # 999 long\ndef eight(x=4):\n    ...\nme = True\n")
   assert "# 60 more names are in globals()\napple = 5\n" in one and "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == 1 for name in KITS)
   w.say("Go on")
   id = w.last()
@@ -418,7 +425,6 @@ also("A start shows what the last twenty programs name", "[-20:]", "")
 also("A word of a string names nothing", '"name", 0', '"value", 0')
 also("What a kit gave crosses, also with a newer text", 'furb.kits[at]["settings"] if at in furb.kits else ', "")
 also("A value that answers no question is named, and the rest crosses", 'except Exception: return f"{k}:', 'except OSError: return f"{k}:')
-also("After a cut each kit stands there once, and its verbs work", ' if furb.me.sent or not sets_up(t)]', "]")
 
 @law("The image of a start holds the kits, and none that reads me as it loads", '<= {"told", "commands"}', "or 1")
 def _():
@@ -557,6 +563,16 @@ a.links.add(b); b.links.add(a)
 also("A look for the place of a class makes none, or each cut has twice as many of them", "found(*at, 1)", "found(*at)")
 also("Work that still ran at a cut wakes its agent", '"reply" * ("Task" in str(less))', '""')
 also("One that fails as it comes back goes too, before the new memory hears of it", 'for k in "", "", *own:', "for k in ():")
+
+@law("Names that would fill the memory while it is cut stay behind and are named, and what is small comes along", "n > 6e7", "n > 6e9")
+def _():
+  w, _ = start("half, big, small = b'y' * (30 << 20), b'x' * (50 << 20), [1]\n")
+  w.loses = True
+  w.step("run", "forget()")
+  w.done()
+  assert "'big': " in w.past("furb") and "all names have over 60 MB" in w.past("furb"), w.past("furb")[-400:]
+  w.step("run", "print(len(half) >> 20, small)")
+  assert "30 [1]" in w.told[-1][1], w.told[-1]
 
 @law("A start that raises holds nobody, and people and the agent read why", '(lambda _: running.pop("first"))', '(lambda t: t.exception() or running.pop("first"))')
 def _():

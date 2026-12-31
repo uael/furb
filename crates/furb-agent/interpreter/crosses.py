@@ -204,7 +204,7 @@ def tells(k, v):
     return f"{k}: {type(v).__name__}  # {len(v)} long"
   except Exception: return f"{k}: {type(v).__name__}"
 
-sets_up = getattr(furb, "sets_up", lambda t: t[0] == "first")  # an older memory has none
+sets_up = getattr(furb, "sets_up", lambda t: 0)  # an older memory has none
 
 def pack():
   """All names as one graph: its head, and the part of each."""
@@ -215,7 +215,10 @@ def pack():
     p.dump((importlib.util.MAGIC_NUMBER, [type(all := vars(furb)[k])(all) for k in PLACES[-4:]]))
     ends = [0, f.tell()]
     try:
-      for k, v in own.items(): ends.append(p.dump(v) or f.tell())
+      for k, v in own.items():
+        p.dump(v)
+        ends.append(n := f.tell())
+        if n > 6e7 and n - ends[-2] > 1e6: raise MemoryError("all names have over 60 MB")  # with its copies here more fills the memory, and no cut would come
       all = pickle.Unpickler(io.BytesIO(f.getvalue()))
       for k in "", "", *own: all.load()
       break

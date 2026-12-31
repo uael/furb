@@ -85,7 +85,9 @@ def holds(w):
 
 def stays(w):
   """After a compact the rules stand there once and as they are now, also of the two folders where the agent wrote last and where it works. A program that writes on behind the cut waits for them once"""
-  for one in "await write('deep/x', 'x')", "later = 1", "forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')": w.go(one)
+  for one in "await write('deep/x', 'x')", "later = 1", "for at in 'cd': await write(f'deep/er/{at}/x', 'x')", "later = 1": w.go(one)
+  assert not [one for one in w.state["running"] if one[:5] == "reply" and "deep/er" in w.past(one)], "it waits a second time for rules that it read"
+  for one in "later = 1", "forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')": w.go(one)
   w.go("later = 1")
   assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 1
   w.put("AGENTS.md", "New rule")
@@ -188,7 +190,7 @@ def rule(w):
 
 prove("kits/rules", {
   whole: ('if "first" in running: return', "pass"),
-  odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [one for _, one in transcript]", "any(text in one for _, one in history)")],
+  odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   holds: [('for path in [*rules, "~/.agents/AGENTS.md"', 'for path in ["~/.agents/AGENTS.md", *list(rules) * 0'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and"), ("(text, os.path.realpath(os.path.dirname(path)))", '(text, "")'), ("had = any(", "had = 0 and any(")],
   stays: [("*sum(near.values(), [])]", "]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],

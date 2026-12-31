@@ -59,8 +59,8 @@ def asks(w):
   assert len(w.asked) == 3 and "skill tone" in w.heap.furb.kits
 
 def heavy(w):
-  """Skills that take over 30,000 tokens together go off at the next start, the largest first, and so does one whose file is gone. The agent reads which"""
-  for name, size in ("one", 60000), ("two", 30000), ("three", 100): w.put(f"home/.claude/skills/{name}/SKILL.md", skill(name, "Long", f"{name} " * (size // len(name))))
+  """Skills that take over 18,000 tokens together go off at the next start, the largest first, and so does one whose file is gone. The agent reads which"""
+  for name, size in ("one", 36000), ("two", 20000), ("three", 100): w.put(f"home/.claude/skills/{name}/SKILL.md", skill(name, "Long", f"{name} " * (size // len(name))))
   for name in "three", "one", "two", "red": w.go(f"_ = await skill('{name}')")
   (w.folder / "home/.claude/skills/red/SKILL.md").unlink()
   w.go("forget()")
@@ -118,5 +118,5 @@ prove("kits/skills", {
   asks: [('hand.get()[:1] == "@"', "0"), ('("", "first")', '("",)'), ("_sign(code) in load(ALLOWED)", "load(ALLOWED)"), ("if was and _sign(was)", "if 0 and _sign(was)"), ('for that", ""', 'for that", code'), ("[old, text]", "[text, text]"), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
-  heavy: [("> 75000]", "> 9e9]"), ("me.skills.remove(name)", "pass"), ("if name not in found or", "if 0 or"), ("sizes = sorted((", "sizes = [*reversed(sorted((")],
+  heavy: [("> 45000]", "> 9e9]"), ("me.skills.remove(name)", "pass"), ("if name not in found or", "if 0 or"), ("sizes = sorted((", "sizes = [*reversed(sorted((")],
 }, files=FILES)

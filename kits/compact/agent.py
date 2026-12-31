@@ -57,35 +57,39 @@ def _sizes(rows=None):
 
 _start = lambda: min(settings["start"], _most() / 2)
 
+HIS = 9000  # letters: the newest words of people stay up to these, and any other message once it is pinned, since who holds all of them has no room to work
+
 def _room(sizes):
   """The tokens for the newest work, and as many for the parts that are named, of what a past may begin with. For pins and the words of people each leaves some."""
   start, his = _start(), sum(n for one, n in sizes.items() if one[0] == "@")
-  return max(start / 9, start * (0.6 - 0.12 * bool(me.pinned)) - (min(his, start / 2) * 1.2 + sum(n for one, n in sizes.items() if sets_up([one]) or one in asks)) / 2)
+  return max(start / 9, start * (0.6 - 0.12 * bool(me.pinned)) - (min(his, HIS / 2.5) * 1.2 + sum(n for one, n in sizes.items() if sets_up([one]) or one in asks)) / 2)
 
 def _replied(who, one): return who not in asks and _name(one) and re.fullmatch(r"(?!.* about \S+$)(.*[. ])?ask\d+", who)
 
 def _parts(names, mine=""):
-  """What stays: the newest work in any case, named parts that fit, the words of people up to half of a start and the newest six images."""
+  """What stays: the newest work in any case, named parts that fit, of the words of people the named, the unread and the newest, and the newest six images. With no answer to go by more of them stay."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
   was, jobs, said = [*map(tuple, rows := _rows())], collections.Counter(), {_key(who) for who, one in transcript if _name(one)}
   for t, (_, one) in zip(rows[::-1], transcript[::-1]):
     name, over = _key(t[0]), _replied(t[0], one)
-    if t[0][0] == "@": continue
-    if t[1][:10] == "The skill " and t[0] != "gone": t[0] = "first-mine" if t[1][10:].split(",")[0] in getattr(me, "skills", ()) else "gone"
-    elif any(text in t[1] for text in back): t[0] = t[0] if sets_up(t) else "first"
+    if t[0][0] == "@" or t[0] == "gone": continue
+    if (skill := t[1][:10] == "The skill ") or any(text in t[1] for text in back): t[0] = "first" if not skill or t[1][10:].split(",")[0] in getattr(me, "skills", ()) else "gone"  # the next start reads it anew, so it takes of the room
     elif name in names: t[0] = "answered " * bool(over and t[0][:9] != "answered ") + t[0]
     elif over or (name in said or re.match(r"(?!reply|run)[a-z]+\d", t[0])) and ((*t,) in jobs or jobs[t[0]] > 24000 or jobs.update({(*t,): 1, t[0]: len(t[1]) + 200})): t[0] = "gone"  # a job has one name for all it says
-  sizes, stay, his, six = _sizes(rows), [], _start() * 1.25, itertools.count()
+  sizes, stay, his, six = _sizes(rows), [], HIS if mine else _start() * 1.25, itertools.count()
   work = room = _room(sizes)
+  since = next((n for n, (who, _) in enumerate(transcript) if mine and mine in who), len(rows))  # what came beside the question can still be open
+  room -= sum(len(t[1]) / 2.5 for t, (_, one) in zip(rows, transcript) if t[0][0] == "@" and (*_name(one), "")[0] in names)
   for name in dict.fromkeys(_key(t[0]) for t in rows[::-1] if t[0][0] != "@"):
     if name not in (*asks, mine) and (sizes[name] <= room if name in names else work > 0 and (name in said or re.search(r"[a-z]\d+$", name))) and not (mine and mine in source(name)):
       stay.append(name)
       work, room = work - sizes[name], room - sizes[name]
-  for t, (_, one) in zip(rows[::-1], transcript[::-1]):
+  for n, t in [*enumerate(rows)][::-1]:
+    one = transcript[n][1]
     if t[0][0] == "@" and (*_name(one), "")[0] in names: t[1] = shorten(_name(one)[1])
     elif t[0][0] == "@":
       t[1] = shorten(t[1], 8000)
-      if (his := his - len(t[1])) < 0: t[0] = "gone"
+      if n < since and (his := his - len(t[1])) < 0: t[0] = "gone"
     elif (who := _key(t[0])) in stay: t[1] = _KEY.sub("[a key]", t[1] if who in names else shorten(t[1], [3000, 20000][sizes[who] < 8000]))
     else: continue
     t[1] = _IMAGE.sub(lambda m: m[0] if next(six) < 6 else f"({m[1]})", t[1])
@@ -104,6 +108,7 @@ async def _shrink():
   try:
     room, more = _room(sizes := _sizes()), []
     now = me.pinned + [f'await skill("{one}")' for one in vars(me).get("skills", ())]
+    on = [f"{text[10:].split(',')[0]} {len(text) / 2.5:,.0f}" for who, text in _rows() if text[:10] == "The skill " and who != "gone"]
     files = [f"{path.removeprefix(me.cwd + '/')} {len(text) / 2.5:,.0f}" for path, (text, _) in vars(me).get("files", {}).items()][-9:]
     for name, kit in [*kits.items()]:
       try: more.append(kit.get("BEFORE", str)())
@@ -111,8 +116,8 @@ async def _shrink():
     a = ask(str, f"""Your past has {me.used or sizes.total():,.0f} tokens.{" This must stay: " * any(_must)}{"; ".join(filter(None, _must))}
 It is cut now. Do this in its order, and nothing else:
 {"".join(f"- {one}{chr(10)}" for one in more if one)}- Answer with one text. It says what no file, skill or task holds, each line with how to check it: the next step of each work, each decision with the doubt that it settled, what failed, what is not proved, and which words of people are still open. Call nothing impossible that you did not see fail, and of work that ended keep only places, commands and what a person decided. Later past("words") finds the rest.
-Then what stays in front of you, a line for each, as `pin: reply12`, `pin: await read("src/log.rs", defined("receive"))` or `pin: await skill("prove")`. A part of your past stays word for word by its name, as the message in which a person gave a rule, `pin: said41`: {room:,.0f} tokens for all. Any other line is Python that runs at each start until the next cut: what your next step needs of a file, by its def or by grep(), a skill, or a quick check of what you claim. {f"Pinned now, and gone once you pin such a line: {'; '.join(now)}. " * bool(now)}{f"Your last files: {', '.join(files)}. " * bool(files)}The largest parts: {", ".join(f"{name} {size:,.0f}" for name, size in sizes.most_common(12))}
-By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last words of people, and your names, but for large idle ones.
+Then what stays in front of you, a line for each, as `pin: reply12`, `pin: await read("src/log.rs", defined("receive"))` or `pin: await skill("prove")`. A part of your past stays word for word by its name: {room:,.0f} tokens for all. Pin so each message of a person that is still open or gives a rule that no file holds, `pin: said41`. Any other line is Python that runs at each start until the next cut: what your next step needs of a file, by its def or by grep(), a skill, or a quick check of what you claim. {f"Pinned now, and gone once you pin such a line: {'; '.join(now)}. " * bool(now)}{f"Your skills by their tokens: {', '.join(on)}. Pin those of your next step alone, since await skill() brings each other one back when its work comes. " * bool(on)}{f"Your last files: {', '.join(files)}. " * bool(files)}The largest parts: {", ".join(f"{name} {size:,.0f}" for name, size in sizes.most_common(12))}
+By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last {HIS / 2.5:,.0f} tokens of what people said, and your names, but for large idle ones.
 """, me.name)
     got, late = await a, _must[1:]
     pins, sizes = [one.strip("` ") for one in re.findall(r"(?m)^\W*pin:(.+)", got)], _sizes()

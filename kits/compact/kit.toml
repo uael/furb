@@ -25,5 +25,5 @@ about = "The provider drops an idle context from its cache, and the next reply p
 [settings.start]
 title = "Keep after a compact"
 type = "number"
-default = 60000
+default = 50000
 words = { "*" = "* tokens at most" }

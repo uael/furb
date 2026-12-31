@@ -152,8 +152,7 @@ def resume(name=""):
 def forget(keep=(), text=""):
   # text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay
   stay = {*keep, *asks, *news, *running} - {program.get()}
-  transcript[:] = sorted([t for t in transcript if (by := t[0])[0] == "@" or stay & {by, by.split().pop()} or sets_up(t)], key=lambda t: not sets_up(t))  # in front the cache has it at each later cut
-  transcript.append(["program past", f"forget({[*keep]}, {literal(text := shorten(text))})"])
+  transcript[:] = [["program past", f"forget({keep}, {literal(shorten(text))})"], *(t for t in transcript if (by := t[0])[0] == "@" or stay & {by, by.split().pop()} or sets_up(t))]  # begin() sets the setup in front
   send("told", "past", text)
   me.sent, me.anew = 0, loop.row  # a reply from here on reads the new past
 
@@ -161,22 +160,22 @@ def sets_up(t): return re.fullmatch("(program )?first(-(text|first|here|mine|now
 
 async def begin():  # his first programs: the rest of this file, then set_up()
   program.set("first")
-  running["first"], n, steps, step = current.get(), len(transcript), set_up(), ("text", "# My setup" + source("furb").rpartition("\n# My setup")[2])
-  me.anew = me.reply = 0
+  current.get().add_done_callback(lambda _: running.pop("first"))
+  running["first"], me.reply, n, steps, step = current.get(), 0, len(transcript), set_up(), ("text", "# My setup" + source("furb").rpartition("\n# My setup")[2])
   recall()  # so a kit that sets it up finds the past
   while step:  # each kit is asked once the steps before it ran
-    a = Call(f"first-{step[0]}".lower())
+    a = Call("first-" + step[0].lower())
     a.set_result(None)
     a.rest = step[1] + "\n"
     written(a, "")
     await loop.create_task(run(a, space=globals()))
     step = await anext(steps, None)
   new = [*filter(sets_up, transcript[n:])]
-  transcript[n:] = itertools.filterfalse(sets_up, transcript[n:])
-  for t in transcript:
-    if sets_up(t) and t not in new: t[0] = "gone"  # with the next cut
-  transcript[me.sent:me.sent] = rows = [t for t in new if t not in transcript]  # in front, or behind what came since the cut, for the cache
-  for row in rows: send("told", *row)
+  for t in filter(sets_up, transcript[:me.sent]):  # a reply has read it
+    if t in new: new.remove(t)
+    else: t[0] = "gone"  # with the next cut
+  transcript[me.sent:] = new + [t for t in transcript[me.sent:] if not sets_up(t)]  # in its order, in front or behind what was read, for the cache
+  for t in new: send("told", *t)
   recall()
 
 def recall():  # history anew from the past
@@ -245,8 +244,8 @@ def receive(kind, *words):
   match [kind, *words]:
     case ["begin", *state]:
       transcript.clear()
-      crossed[:] = unpack(*state)  # what it cannot take ends the step
-      loop.create_task(begin()).add_done_callback(lambda _: running.pop("first"))
+      me.anew, crossed[:] = 0, unpack(*state)  # what it cannot take ends the step
+      loop.create_task(begin())
     case ["say", who, text, *wants]:
       held.discard(who[0])  # a person spoke
       if wants: asks[who] = wants[0]
@@ -282,6 +281,7 @@ def ask_model():
   person, own = "'@" in str(new), asks.keys() & calls
   if "" in held or "@" in held and not own or "first" in "".join(running) or "".join(outside).count("reply") > (person * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
   if me.reply in running and not (person or own or held & calls.keys()) and loop.time() < (at := calls[me.reply].since + 20): return loop.call_at(at, int)  # one then reads both
+  if me.reply and not (me.sent or thinks): return crossed.clear() or loop.create_task(begin())  # a program still runs, so the first reply behind the cut finds its setup as it is now
   for id in thinks: running[id].cancel()
   mine = {"@" + id for id in running.keys() - thinks}
   owes = "'@" in str(news - asks.keys() - mine)  # what a person asks ends by answer()

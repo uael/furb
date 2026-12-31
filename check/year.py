@@ -10,7 +10,7 @@ DAY, KIT = 86400, engine.HOME.parent.parent / "kits/compact"
 SETTINGS = {name: one["default"] for name, one in tomllib.loads((KIT / "kit.toml").read_text())["settings"].items()}
 engine.KITS = {"watch": engine.KITS["watch"], "compact": (KIT / "agent.py").read_text()}
 BOUNDS = {  # the worst that a day may show, in this Python: that of the closed box takes some three times as long
-  "past after a compact, characters": 180_000,  # the story past-fits.first allows 90,000 tokens, some 225,000 of them. No setting of the kit that is judged here moves it
+  "past after a compact, characters": 120_000,  # the story past-fits.first allows 60,000 tokens, some 150,000 of them. No setting of the kit that is judged here moves it
   "what crosses into a new memory, bytes": 6_000_000,
   "log that a start plays, bytes": 12_000_000,
   "steps that a start plays": 6_000,

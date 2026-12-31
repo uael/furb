@@ -1,11 +1,11 @@
 """skills: texts for tasks. Turn one on before the work that it fits."""
 COMMANDS = {"skills": "What each skill is for, and which are on"}
 async def HERE(): yield "(known_skills := await skills())"
-async def MINE():  # each skill that was on, the smallest first, up to some 30,000 tokens
+async def MINE():  # each skill that was on, the smallest first, up to some 18,000 tokens
   found = me.skills and await call("look", "skills", "letters", [me.cwd])
   sizes = sorted((found.get(one, 0), one) for one in me.skills)
-  off = [name for size, name in sizes if name not in found or sum(one for one, _ in sizes if one <= size) > 75000]  # letters, 30,000 tokens
-  if off: yield f"# No file holds these by now, or all that were on have over 30,000 tokens\nfor name in {off}: await skill(name, False)"
+  off = [name for size, name in sizes if name not in found or sum(one for one, _ in sizes if one <= size) > 45000]  # letters, 18,000 tokens
+  if off: yield f"# No file holds these by now, or all that were on have over 18,000 tokens\nfor name in {off}: await skill(name, False)"
   if here := [name for _, name in sizes if name not in off]: yield f"for name in {here}: await skill(name)"
 vars(me).update({"skills": []} | vars(me))
 _one, _kept = asyncio.Lock(), asyncio.Lock()

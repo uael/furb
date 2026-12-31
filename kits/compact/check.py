@@ -117,8 +117,10 @@ def keeps(w):
   assert "Is it red?" not in w.past() and blue in w.past("Mend the shed.ask8")
 
 def people(w):
-  """Of the words of people the newest stay, and neither a year of them nor a job that tells often fills a past. What an agent said stays by any name, the newest at any length. Of images the newest six stay, and of an older one its name"""
+  """Of the words of people the newest stay, those that came while it was asked, and each that it names, and neither a year of them nor a job that tells often fills a past. What an agent said stays by any name, the newest at any length. Of images the newest six stay, and of an older one its name"""
   w.load("compact", engine.KITS["compact"], start=100000)
+  w.go("@Never push on a Friday")
+  rule = w.name()
   for n in range(70): w.go(f"@Word {n} " + "x" * 2000)
   for n in range(8): w.go(f"@[image a{n}.png]")
   w.go("for n in range(40): tell('job1', f'{n} ' * 700)")
@@ -130,10 +132,12 @@ def people(w):
   w.go("tell('job3', 'So' * 14000)")
   w.go("later = 1")
   w.go("/compact()")
-  assert int(re.search(r"newest (\d+),\d+ tokens of work", w.past("ask"))[1]) < 31  # their words take of its room
-  chosen(w)
+  assert int(re.search(r"newest (\d+),\d+ tokens of work", w.past("ask"))[1]) < 58  # their words take of its room
+  late = ["Late a " + "z" * 7000, "Late b " + "z" * 7000]
+  for one in late: w.say(one)
+  chosen(w, rule)
   his, job = w.past("@ada"), w.past("job1")
-  assert "Word 69" in his and "Word 1 " not in his and len(his) < 126000 and his.count("[image ") == 6 and "(image a0.png)" in his and "39 39" in job and len(job) < 25000
+  assert "Friday" in his and all(one in his for one in late) and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his and "39 39" in job and len(job) < 25000
   assert re.sub("(All is calm. )+", "calm ", w.past("job2")).split("\n")[:4] == ["calm ", "Fire", "It stands in job2", ""] and "Finding 0" in w.past("worker2") and "Part 29" in w.past("judge") and len(w.past("judge")) < 25000
   assert "SoSo" in w.past("job3") and all(text in w.past(who) for who, text in words.items())
 
@@ -167,7 +171,7 @@ def pins(w):
   w.go("later = 1")
   assert "No room is left" in w.past() and "no room" not in w.past() and "new two" not in w.past()
   for one in "/clear()", "later = 1": w.go(one)
-  assert "No room is left" not in w.past()
+  assert "No room is left" not in w.past() and "no room" not in w.past()
 
 def long(w):
   """A past that the model refuses as too long is cut without a question"""
@@ -216,13 +220,14 @@ def small(w):
   assert "newest 17 tokens" in w.past("ask")
 
 def stays(w):
-  """While a program holds the new start back, the rules and the skills that come with it stay as they stand. One that the cut does not name is off and gone, and older words of one go with the next cut"""
+  """While a program still runs, the first reply behind a cut reads the rules and the skills once, as they are now. One that the cut does not name is off and gone"""
   w.do_bash = lambda *_: None
   for one in "await write('deep/b.txt', 'x')", "later = 1", "print(await skill('tone'))\n_ = await skill('red')": w.go(one)
   there = lambda: [*map(w.past().count, ("Speak low", "Red is", "Root", "Deep")), w.log.count(None)]
-  for n, red in (1, 1800), (2, 1800), (3, 0):
+  for n, red in (1, 1800), (2, 0):
     for one in "await bash('sleep 9000')", "/compact()": w.go(one)
-    chosen(w, text='pin: for name in ["red"]: await skill(name)' if n > 1 else 'pin: await skill("red")')
+    chosen(w, text='pin: for name in ["red"]: await skill(name)')
+    assert [*map(str(w.heap.furb.transcript).count, ("Speak low", "Red is", "Root", "Deep"))] == [0, 1800, 200, 200]
     w.go("@Go on")
     assert w.replies() and there() == [0, red, 200, 200, n]
     for one in "stop()", "later = 1": w.go(one)
@@ -263,7 +268,7 @@ prove("kits/compact", {
   heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{me.pinned}", ""), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
   many: [("[:int(2e9 / len(use))]", "")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ('its[0] if who[0] == "@" else _key(who)', "its[0]"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
-  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("(min(his, start / 2) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
+  people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("if n < since and", "if"), ("HIS if mine else", ""), ('if t[0][0] == "@" and (*_name(one), "")[0] in names: t[1]', "if 0: t[1]"), ("(min(his, HIS / 2.5) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
   pins: [("< _room({}) / 2", "< 1e9"), ("timeout(20)", "timeout(9e9)"), ("_runs(one) and ", ""), (" and first[0] in parts and one", " and 0 and one"), (' not in ("[", ".")', " or 1"), (" and pin not in names | verbs", " and 0"), ("| {its[0]: its[0] if", "| {0: its[0] if"), ('"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names)', '"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), {**globals()})'), ("(*_name(one), \"\")[0] in names", "0"), ("me.pinned, mine = ", "me.other, mine = "), ("loop.row, []", "loop.row, me.pinned")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n"), ("return start(_due)", "return")],
@@ -272,6 +277,6 @@ prove("kits/compact", {
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
-  stays: [('t[0] if sets_up(t) else "first"', '"first"'), ("first-mine", "first"), ("if one not in on_]", "if 0]"), (r'''["']([\w:-]+)["']""", " ".join(one''', r'''skill\(["']([\w:-]+)["']""", " ".join(one'''), (' and t[0] != "gone"', ""), ('t[0] = "first-mine" if', 't[0] = "past" if'), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
+  stays: [("if one not in on_]", "if 0]"), (r'''["']([\w:-]+)["']""", " ".join(one''', r'''skill\(["']([\w:-]+)["']""", " ".join(one'''), ('t[0] = "first" if not skill', 't[0] = "past" if not skill'), ("not skill or t[1]", "t[1]"), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
   walks: ("if runs:", "if 1:"),
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})
