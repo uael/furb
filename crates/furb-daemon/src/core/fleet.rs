@@ -123,7 +123,7 @@ pub(crate) fn grown(id: &str, tree: &Path) -> bool { tree.parent().is_some_and(|
 pub(crate) fn links(home: &Home, (link, at, after): (u64, &str, f64), lines: &Receiver<Line>, says: &Sender<Happened>) {
   thread::sleep(Duration::from_secs_f64(after));
   let ends = move |why: String| Happened::Linked { link, told: Err(why) };
-  match far(home, at, false) {
+  match far(home, at, false, 15) {
     Ok((mut mouth, mut ears)) => {
       let (says, at) = (says.clone(), at.to_owned());
       aside("hears", move || {
@@ -287,6 +287,10 @@ impl Core {
     } else {
       if let What::Begin { folder, .. } = &mut line.what {
         *folder = self.roots.short(folder).into();
+        if line.by.is_empty() {
+          // No agent, but the person at this machine, who can have shut the one there for others.
+          line.by = format!("@{}", here());
+        }
       }
       Act::Pass { link: way, line }
     });

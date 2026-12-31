@@ -133,7 +133,7 @@ Install furb in there with the same command, then run `. ~/.profile` and `furb`.
 | ChatGPT | `/login codex` |
 | An API key | `/login anthropic`, `/login openai` or [another service](docs/start.md#connect-a-model) |
 | OpenRouter | `/login openrouter` |
-| Ollama, LM Studio, llama.cpp | No sign-in, F2 lists their models. Little tested so far |
+| Ollama, LM Studio, llama.cpp | No sign-in, F2 lists their models, also those on your other machines. Little tested so far |
 
 You can connect several of them and choose the model for each session. When your plan reaches its limit, an API key or another provider can continue the same request.
 

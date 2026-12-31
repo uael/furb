@@ -1,6 +1,6 @@
-"""Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine."""
-import hashlib, json, os, re, time, urllib.parse
-from common import Fault, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream, theirs
+"""Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine, or <machine>/<model> on another one of his."""
+import hashlib, json, os, re, subprocess, sys, time, urllib.parse
+from common import Account, Fault, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -41,13 +41,16 @@ WHOLE = re.compile(r'(?:[^"\\]|\\[^u]|\\u(?![dD][89abAB])[0-9a-fA-F]{4}|\\u[dD][
 def here(): return [name for name, (_, variable, _) in SERVICES.items() if os.environ.get(variable)] + ["local"]
 
 
-def accounts(service, settings): return [{"name": service}] * (service in here())
+def machines(settings): return [at for at in settings.get("machines") or () if at not in {*SERVICES, "local", "codex", "chatgpt", *(one["of"] for one in settings["accounts"])}]
+
+
+def accounts(service, settings): return [{"name": service}] * (service in here()) or [{"name": at, "at": at} for at in machines(settings) if at == service]
 
 
 def where(account, settings, name=""):
   """The address of a service and its key. The key of a variable goes to its own service alone."""
   given, (url, variable, _) = account.given, SERVICES.get(account.of) or ("", "", "")
-  if account.of == "local" and not given.get("url"): return loaded(name, settings) + "/v1", ""
+  if account.of == "local" and not given.get("url") or "at" in given: return loaded(name, settings, given.get("at", "")) + "/v1", ""
   if not given.get("url") and (not url or "$" in url): raise Fault("person", f"{account.of} has no address. /login {account.of} finds one")
   try: key = secret(given["key"]) if "key" in given else secret({"env": variable}) if not given.get("url") else ""
   except Fault as no: raise Fault("person", "%s has no key: %s. /login %s" % (account.name, no, account.of))
@@ -72,17 +75,62 @@ def servers(settings):
   return {name: one for port in reversed(settings["ports"]) for name, one in found.get(port, {}).items()}
 
 
-def loaded(name, settings):
-  """The address of a model of this machine. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
-  all_ = servers(settings)
-  if not all_: raise Fault("busy", "no model server runs here. Start Ollama, LM Studio or llama.cpp. Ports tried: %s" % settings["ports"])
-  if name not in all_: raise Fault("person", "%s is no model of this machine. There are: %s" % (name, ", ".join(all_)))
+def lent(at):
+  """The same of another machine of his, by the furb there, or None when it lends none."""
+  with subprocess.Popen([os.environ["FURB"], "link"], env=dict(os.environ, FURB_AT=at), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8") as link:
+    def asks(**line):
+      print(json.dumps(dict(line, key=line["do"])), file=link.stdin, flush=True)
+      for said in map(json.loads, link.stdout):
+        if "given" in said: return said["given"]["value"]
+        if "refused" in said: raise OSError(said["refused"]["why"])
+      raise OSError(link.stderr.read().strip())
+    try:
+      its = {one["key"]: one["value"] for one in asks(do="settings")["keys"]}
+      if "kits.providers.lends" not in its: raise Fault("person", "it lends no models: update furb there")
+      found = asks(do="look", kit="providers", name="servers", words=its["kits.providers.ports"]) if its["kits.providers.lends"] else None
+    finally: link.kill()
+  return found and {name: dict(one, url="furb://%s:%s" % (at, one["url"].rpartition(":")[2])) for name, one in found.items()}
+
+
+def keeps(at, found):
+  """Keeps what is there. One that Ollama let go reads as much as before once it is asked again."""
+  was = listed(at)
+  lists(at, {name: dict(one, reads=one["reads"] or (was.get(name) or {}).get("reads"), price=[0, 0, 0, 0]) for name, one in found.items()})
+
+
+def renews(at):
+  """Learns what another machine lends. While it is away its models stay in the list."""
+  no, said = "", ""
+  try: keeps(at, lent(at) or {})
+  except Fault as old: no = str(old)
+  except OSError as gone: no, said = "%s doesn't answer" % at if listed(at) else "", str(gone)
+  Account(at, {"name": at}).learns(looked=time.time(), no=no, said=said)
+
+
+def looks_round(settings):
+  """Asks each other machine anew, beside this program, since one that sleeps answers after half a minute or never. The first answer is worth a wait."""
+  asked = [(Account(at, {"name": at}).known(), at) for at in machines(settings)]
+  asked = [(known, subprocess.Popen([sys.executable, "-BS", os.path.join(os.path.dirname(__file__), "start.py"), "lent", at], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)) for known, at in asked if time.time() - known.get("looked", 0) > 50]
+  end = time.time()
+  for known, one in asked:
+    try: one.wait(max(0, end + (0 if known.get("no") else 2 if known.get("looked") else 10) - time.time()))
+    except subprocess.TimeoutExpired: pass
+
+
+def loaded(name, settings, at=""):
+  """The address of a model of this machine, or of another one. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
+  here_, finds = at or "this machine", lambda: lent(at) if at else servers(settings)
+  all_ = listed(at) if at and name in listed(at) else finds()
+  if all_ is None: raise Fault("person", "it lends no models to other machines, by /config there")
+  if not all_: raise Fault("busy", "no model server runs there. Start Ollama, LM Studio or llama.cpp" if at else "no model server runs here. Start Ollama, LM Studio or llama.cpp. Ports tried: %s" % settings["ports"])
+  if name not in all_: raise Fault("person", "%s is no model of %s. There are: %s" % (name, here_, ", ".join(all_)))
   one = all_[name]
   if one["kind"] == "Ollama" and not one["reads"]:
     got(one["url"] + "/api/generate", {"model": name}, timeout=settings["stall"])
-    one = servers(settings).get(name) or one
+    all_ = finds() or all_
+    one = all_.get(name) or one
   if one["reads"] and one["reads"] < LEAST: raise Fault("person", "%s reads only %d tokens there, and an agent needs %d. %s" % (name, one["reads"], LEAST, KINDS[one["kind"]][2]))
-  lists("local", {name: {"reads": one["reads"], "price": [0, 0, 0, 0]} for name, one in all_.items()})
+  keeps(at or "local", all_)
   return one["url"]
 
 
@@ -231,11 +279,13 @@ def proves(account, settings):
 
 
 def tends(t):
+  if "at" in t.account.given: return t.account.stale(50) and renews(t.account.of)
   if t.service != "local" and t.account.stale(86400): looks(t.account, t.settings)
 
 
 def models(account, settings):
   if account.of == "local" and not account.given.get("url"): return {name: {"reads": one["reads"], "efforts": []} for name, one in servers(settings).items()}
+  if "at" in account.given: return listed(account.of)
   where(account, settings)
   if account.stale(86400): looks(account, settings)
   return listed(account.of)

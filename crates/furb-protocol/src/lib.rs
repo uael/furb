@@ -912,13 +912,16 @@ pub fn at() -> Option<String> { env::var("FURB_AT").ok().filter(|at| !at.is_empt
 const LINK: &str = r#"exec sh -c 'PATH="$PATH:$HOME/.local/bin"; exec furb link'"#;
 
 /// Links a face with the daemon of another machine, by the program that a kit put into `ways` of the home under its name, or by all that `ssh` knows of it.
-pub fn far(home: &Home, at: &str, asks: bool) -> Result<(Mouth, Ears)> {
+///
+/// Its `ssh` asks for a sign of life each `alive` seconds of silence, and ends once three stay out.
+pub fn far(home: &Home, at: &str, asks: bool, alive: u8) -> Result<(Mouth, Ears)> {
   // It asks at the terminal, whatever stands for stdin.
   let (quiet, (own, theirs)) = (!asks || File::open("/dev/tty").is_err(), UnixStream::pair()?);
   // `BatchMode` holds for this one alone. Who jumps over another machine has a second `ssh`, which asks at the terminal of the window.
   let silent = quiet.then_some([("SSH_ASKPASS", "false"), ("SSH_ASKPASS_REQUIRE", "force")]);
   let way = Some(home.0.join("ways").join(at)).filter(|way| !at.contains('/') && way.is_file());
-  let args = quiet.then_some("-oBatchMode=yes").into_iter().chain(["-T", "-oConnectTimeout=15", "-oServerAliveInterval=15", "--", at, LINK]).filter(|_| way.is_none());
+  let alive = format!("-oServerAliveInterval={alive}");
+  let args = quiet.then_some("-oBatchMode=yes").into_iter().chain(["-T", "-oConnectTimeout=15", &alive, "--", at, LINK]).filter(|_| way.is_none());
   let program = way.as_deref().unwrap_or(Path::new("ssh"));
   let (mut says, its) = UnixStream::pair()?;
   let mut ssh = process::Command::new(program).envs(silent.into_iter().flatten()).args(args).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs.try_clone()?)).stderr(OwnedFd::from(its.try_clone()?)).spawn().at(program)?;
@@ -969,7 +972,7 @@ pub fn hangs() -> Sender<()> {
 ///
 /// With `FURB_AT` it is that of another machine, as `ssh` names it, which `asks` at the terminal or never. When one fails at its start, that in `before` of its home takes its place. With none, or on a full disk, the wait ends at once.
 pub fn join(place: &Place, asks: bool) -> Result<(Mouth, Ears)> {
-  let (mut mouth, mut ears) = if let Some(at) = at() { far(&place.home, &at, asks)? } else { near(place)? };
+  let (mut mouth, mut ears) = if let Some(at) = at() { far(&place.home, &at, asks, 15)? } else { near(place)? };
   // The link of another person, for a door of somebody else and for who looks at furb as a guest does.
   if let Some(who) = env::var("FURB_AS").ok().filter(|who| !who.is_empty()) {
     mouth.say(&Line { key: key(), session: String::new(), by: String::new(), from: None, what: What::As { who } })?;

@@ -210,6 +210,8 @@ pub(crate) struct Limits {
   pub(crate) names: BTreeMap<String, String>,
   /// The other machines that he added.
   pub(crate) machines: BTreeSet<String>,
+  /// Whether they may begin sessions here.
+  pub(crate) takes: bool,
   /// Whether the disk has no room for anything new.
   pub(crate) full: bool,
 }
@@ -1381,6 +1383,9 @@ impl Core {
       _ => session.as_ref().and_then(|id| self.sessions.get(id)).map_or_default(|one| one.info.project.clone()),
     };
     self.may(&person, &project, &line.what)?;
+    if !self.limits.takes && matches!(line.what, What::Begin { .. }) && (far || line.by.starts_with('@')) {
+      return Err(format!("{} takes no sessions from other machines, by the setting `takes` there", here()));
+    }
     let itself = !near.is_empty() && !his;
     if itself && (matches!(line.what, What::Allow { .. } | What::Answer { .. }) || matches!(&line.what, What::Set { name, .. } if name == "trust")) {
       return Err("only a person can say that, by a line of his own".to_owned());

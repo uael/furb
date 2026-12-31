@@ -65,3 +65,9 @@ title = "Ports of local models"
 type = "list of numbers"
 default = [11434, 1234, 8080, 9931]
 about = "Where furb looks for Ollama, LM Studio and llama.cpp"
+
+[settings.lends]
+title = "Lend local models"
+type = "yes or no"
+default = true
+about = "Your other machines list the local models of this one and can use them. With no, they stop within a minute"

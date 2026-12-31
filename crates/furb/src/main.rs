@@ -138,7 +138,7 @@ enum Command {
     #[arg(default_value = "")]
     name: String,
   },
-  /// Speak with the git of another machine, for the git of the daemon.
+  /// Speak with the git or a port of another machine, for the daemon and for a kit.
   #[command(hide = true)]
   Carries { to: String, words: String },
   /// Serve all sessions of this person. Each other command begins it when none serves.

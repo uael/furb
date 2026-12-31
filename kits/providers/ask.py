@@ -10,7 +10,7 @@
   login(name, account, settings)   signs in, and gives the account as the settings name it
   first(), cheap(names), signed_in(account)   if it has them: the model set elsewhere, that for small work, who is signed in
 """
-import ast, base64, codeop, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
+import ast, base64, codeop, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, signal, socket, sys, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
 from common import CLASSES, CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, their_models, tidy, touched
 
@@ -79,7 +79,7 @@ def accounts(service, settings):
   return [Account(service, one, "key" in one or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")) for one in named_so or maker(service).accounts(service, settings) if not one.get("off")]
 
 
-def serving(settings): return [*dict.fromkeys([*BROUGHT, "codex", *(one["of"] for one in settings["accounts"]), *openai.here()])]
+def serving(settings): return [*dict.fromkeys([*BROUGHT, "codex", *(one["of"] for one in settings["accounts"]), *openai.here(), *openai.machines(settings)])]
 
 
 def ways(models, settings):
@@ -514,20 +514,22 @@ def models():
       known, end = account.known(), account.ends("")
       limits = {name: [share, to] if (to or end) > time.time() else [0, None] for name, (share, to) in (known.get("limits") or {}).items()}
       if account.free(): limits["free reset"] = 0, min(account.free())
-      no = helped(account, known.get("no") or "")
-      rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down or (None if account.name in found or all_ or listed(service) else "it gave no list of its models within 13 seconds"), "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
+      no, afar = helped(account, known.get("no") or ""), "at" in account.given
+      if afar and not no and not listed(service): continue  # it has none to lend
+      rows.append({"name": account.name, "of": "local" if afar else service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down or (None if account.name in found or all_ or listed(service) else "it gave no list of its models within 13 seconds"), "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
     for name, one in (all_ or own and listed(service) or {}).items():
       full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it
       able = next((account.name for account in own if account.ready(name, 1e9)), None)
       told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model", "price", "efforts", "effort")}, "by": able, "why": "; ".join(so(account.why(), account.name) if own[1:] else account.why() for account in own if not able)}
   services = serving(settings)
+  openai.looks_round(settings)
   side_by_side(look, services, 15)
   told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache of starts
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
-  first = says("first") or next((name + "/%s" % effort * (effort in (told[name]["efforts"] or ())) for name, effort in their_models() if name in able), None) or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local")), able[0] if len(able) == 1 else None)  # of several that he pays by use he picks one
+  first = says("first") or next((name + "/%s" % effort * (effort in (told[name]["efforts"] or ())) for name, effort in their_models() if name in able), None) or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local", *openai.machines(settings))), able[0] if len(able) == 1 else None)  # of several that he pays by use he picks one
   cheap = says("cheap", able) or first
   say(first=first, names={"cheap": cheap} if cheap else {}, models=told, accounts=sorted(rows, key=lambda row: services.index(row["of"])))
 
@@ -561,7 +563,12 @@ def login(service, name=""):
   say(done="", says=name + (" is signed out of furb" if out else " is signed in" + (" to the subscription of %s, so both share its limits. /login %s %s signs in to another" % (same, service, name) if same else "")) if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
 
 
-def starts(): {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
+def lent(at):
+  signal.alarm(60)  # whatever hangs there
+  openai.renews(at)
+
+
+def starts(): {"models": models, "login": login, "lent": lent}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
 
 
 if __name__ == "__main__": starts()

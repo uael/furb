@@ -585,8 +585,7 @@ impl Site {
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
-    let machines = joined.get("machines").as_array().into_iter().flatten().filter_map(Value::as_str).filter(|at| !at.is_empty() && !at.contains(['/', '@'])).map(str::to_owned).collect();
-    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines, full: false }
+    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines: joined.machines().map(str::to_owned).collect(), takes: joined.get("takes") != false, full: false }
   }
 
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
@@ -936,15 +935,17 @@ impl Counts {
     fits.max_by_key(|(long, _)| *long)
   }
 
-  /// What a kit reads: its settings, and as `makers` what other kits that are on bring to its program.
+  /// What a program that asks models reads: the settings of its kit, as `makers` what other kits that are on bring to it, and the `machines`.
   pub(crate) fn given(&self, name: &str, kit: &Value) -> Value {
     let makers = self.brings().filter(|(_, _, _, by)| *by == name).filter_map(|(one, folder, kit, _)| {
       let path = folder.join(Path::new(kit.pointer("/provider/maker")?.as_str()?).file_name()?);
       Some(json!({"kit": one, "path": path, "models": kit.pointer("/provider/models"), "settings": self.joined.kit(one, kit)}))
     });
     let (makers, mut given) = (makers.collect::<Vec<_>>(), self.joined.kit(name, kit));
-    if let Some(given) = given.as_object_mut().filter(|_| !makers.is_empty()) {
-      given.insert("makers".to_owned(), makers.into());
+    if let Some(given) = given.as_object_mut() {
+      given.extend((!makers.is_empty()).then(|| ("makers".to_owned(), makers.into())));
+      let machines: Vec<Value> = self.joined.machines().map(Value::from).collect();
+      given.extend((!machines.is_empty() && kit.pointer("/provider/program").is_some()).then(|| ("machines".to_owned(), machines.into())));
     }
     given
   }

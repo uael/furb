@@ -18,7 +18,7 @@ For each reply furb makes a folder, writes `ask.json` into it and starts the pro
 | `model` | all of `me.model`, such as `codex/gpt-6.3-astra/high`. Only your program knows what `high` means |
 | `system` | the engine and the instructions |
 | `history` | the whole context, `[[name, python], ..]`, whose last row is a `turn` |
-| `settings` | the table `kits.<name>` of now, with the defaults of `kit.toml` |
+| `settings` | the table `kits.<name>` of now, with the defaults of `kit.toml`, and as `machines` his other ones, whose models `kits/providers` lists |
 | `images` | the folder with the file of each `[image NAME]` in a row |
 
 The program keeps its files in `$FURB_HOME/<name of the kit>`. A kit that one session alone has writes there only once its person let that folder in by the setting `outside`, unless it is a copy of a provider that he has already. `$FURB_OWNER` says whose furb it is, such as `@ada`.

@@ -1,31 +1,41 @@
-//! Git over the link of furb. The one here speaks with the one on another machine, each part of its bytes as a line in base64, so where
-//! furb answers nothing else has to: no server of git, and no other way in. The daemon there says its lines between them, each a JSON.
+//! Git, and what listens on a port, over the link of furb. The one here speaks with the one on another machine, each part of its bytes as a
+//! line in base64, so where furb answers nothing else has to: no server of git, and no other way in. The daemon there says its lines between
+//! them, each a JSON.
 
 use crate::says;
 use furb_machine::{Fault, GIT, Result, files::there, waited};
 use furb_protocol::{Place, base64, bytes, far};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::{env, fs, io::{self, BufRead, Read, Write as _}, process::{Command, Stdio}, thread};
+use std::{env, fs, io::{self, BufRead, Read, Write as _}, net::{Ipv4Addr, Shutdown, TcpStream}, process::{Command, Stdio}, thread};
 
 /// So many bytes go in one line.
 const PART: usize = 48 << 10;
+/// With a number behind it, in place of the words of a git: what listens on that port there.
+const PORT: &str = "port ";
+/// How the words begin with which a furb refuses what it does not know.
+const STRANGE: &str = "this is no word of git";
 
 /// The first line of who asks, with the words that git gives to `ssh`, and the last one of who answers, with why it failed, or nothing. A cut
 /// between two parts looks whole, so what ends without that last one is no end.
 #[derive(Serialize, Deserialize)]
 struct Says { git: String }
 
-/// Is the `ssh` of a git here: runs these words of it on another machine.
+/// Is the `ssh` of a git here: runs these words of it on another machine. Who asks for a port there is silent for minutes, so a machine that
+/// went away shows by its link within 15 s.
 pub(crate) fn carries(at: &str, words: &str) -> Result<()> {
-  let (mut mouth, mut ears) = far(&Place::found()?.home, at, false)?;
+  let (mut mouth, mut ears) = far(&Place::found()?.home, at, false, if words.starts_with(PORT) { 5 } else { 15 })?;
   mouth.text(&json!(Says { git: words.to_owned() }).to_string())?;
   thread::spawn(move || parts(io::stdin(), |part| mouth.text(&part)).and_then(|()| mouth.rests()));
   let mut out = io::stdout();
   while let Some(line) = ears.line() {
     if line.starts_with('{') {
       if let Ok(Says { git }) = serde_json::from_str(&line) {
-        return if git.is_empty() { Ok(()) } else { Err(Fault(format!("{at} says: {git}"))) };
+        return match &*git {
+          "" => Ok(()),
+          old if old.starts_with(STRANGE) => Err(Fault(format!("the furb at {at} is too old for that. Update it there"))),
+          why => Err(Fault(format!("{at} says: {why}"))),
+        };
       }
       // Its daemon got the first line, and knows no such word.
       if line.starts_with("{\"refused\"") {
@@ -36,7 +46,7 @@ pub(crate) fn carries(at: &str, words: &str) -> Result<()> {
     out.write_all(&bytes(&line)).and_then(|()| out.flush())?;
   }
   let why = Some(ears.ends()).filter(|why| !why.is_empty()).map_or_default(|why| format!(": {why}"));
-  Err(Fault(format!("the link to {at} ended before all files had arrived, so try it again{why}")))
+  Err(Fault(format!("the link to {at} ended before all had arrived, so try it again{why}")))
 }
 
 /// The words of a git elsewhere, when a line asks for one here.
@@ -50,7 +60,10 @@ pub(crate) fn serves(words: &str, from: impl BufRead + Send + 'static) {
 fn runs(words: &str, from: impl BufRead + Send + 'static) -> Result<()> {
   // It would reach all that the owner has, and not one project.
   if env::var_os("FURB_AS").is_some_and(|who| !who.is_empty()) {
-    return Err(Fault("only the owner of this machine sends files to it".to_owned()));
+    return Err(Fault("only the owner of this machine reaches its files and ports".to_owned()));
+  }
+  if let Some(port) = words.strip_prefix(PORT) {
+    return serves_port(port, from);
   }
   let mut child = git(words)?.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|why| Fault(format!("git did not start on that machine: {why}")))?;
   let (gives, out, err) = (child.stdin.take(), child.stdout.take(), child.stderr.take());
@@ -63,6 +76,17 @@ fn runs(words: &str, from: impl BufRead + Send + 'static) -> Result<()> {
   let end = child.wait()?;
   let why = why.join().ok().and_then(Result::ok).flatten().unwrap_or_default();
   if end.success() { Ok(()) } else { Err(Fault(if why.trim().is_empty() { format!("git ended there by {end}") } else { why.trim().to_owned() })) }
+}
+
+/// Joins one elsewhere with what listens on a port of this machine. Once he is gone that hears it, and a model stops there.
+fn serves_port(port: &str, from: impl BufRead + Send + 'static) -> Result<()> {
+  let to = port.parse().map_err(io::Error::other).and_then(|port: u16| TcpStream::connect((Ipv4Addr::LOCALHOST, port))).map_err(|why| Fault(format!("nothing answers on port {port} there: {why}")))?;
+  let mut gives = to.try_clone()?;
+  thread::spawn(move || {
+    let all = from.lines().try_for_each(|line| gives.write_all(&bytes(&line?)));
+    all.and(gives.shutdown(Shutdown::Both))
+  });
+  Ok(parts(to, |part| { says(part); Ok(()) })?)
 }
 
 /// The git for the words that one gives to `ssh`. A repository that is not here yet begins empty.
@@ -80,7 +104,7 @@ fn git(words: &str) -> Result<Command> {
       }
       Ok(own(&["receive-pack"]))
     }
-    _ => Err(Fault(format!("this is no word of git: {words}"))),
+    _ => Err(Fault(format!("{STRANGE}: {words}"))),
   }
 }
 

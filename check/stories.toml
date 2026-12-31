@@ -5384,6 +5384,35 @@ gone heard: Bare words'''
 own = '''engine count | A model on his own machine is found by itself, takes as many requests at once as he says, and so does the provider of a stranger
 try local at_once limit.desk
 see exit 0'''
+lent = '''core window | A machine lends its local models to his others: F2 lists each with its machine, and it answers here. One that falls asleep in the middle is said within seconds, what it had written stays, and the agent goes on once it is back. He can shut its models there, and new sessions from elsewhere
+file ollama.py import http.server, json, os, threading\nthreading.Timer(280, os._exit, [0]).start()\nclass One(http.server.BaseHTTPRequestHandler):\n  def log_message(self, *_): pass\n  def gives(self, *all_):\n    self.send_response(200); self.end_headers()\n    for one in all_: self.wfile.write(one if isinstance(one, bytes) else json.dumps(one).encode())\n  def do_GET(self): self.gives({"/v1/models": {"data": [{"id": "qwen:8b"}]}, "/api/ps": {"models": [{"name": "qwen:8b", "context_length": 64000}] * os.path.exists("loaded")}}[self.path])\n  def do_POST(self):\n    self.rfile.read(int(self.headers["Content-Length"]))\n    if self.path == "/api/generate": open("loaded", "w").close(); return self.gives({})\n    says = lambda **one: b"data: " + json.dumps({"choices": [one]}).encode() + b"\x0a\x0a"\n    part = lambda words: says(delta={"tool_calls": [{"function": {"arguments": words}}]})\n    if not os.path.exists("half"): return self.gives(part(json.dumps({"program": "say('It is over')"})), says(finish_reason="tool_calls"))\n    self.gives(part(json.dumps({"program": "say('The first half')" + chr(10) + "x = 1" + chr(10)})[:-2])); self.connection.recv(1); print("left", flush=True)\none = http.server.ThreadingHTTPServer(("127.0.0.1", 0), One)\nprint("port", one.server_address[1], flush=True); one.serve_forever()
+$ $BOX; mkdir -p ../h/ways ../away/.cache ~/.cache/furb; ln -s ~/.cache/furb ../away/.cache/; printf '#!/bin/sh\nHOME=%s/../away exec python3 -c "import subprocess, sys; subprocess.call(sys.argv[1:], start_new_session=True)" %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; (python3 ollama.py > asked 2>&1 &); until grep port asked; do sleep 0.1; done; printf '\n[kits.providers]\nports = [%s]\n' $(sed -n 's/port //p' asked) >> ../h2/furb.toml
+see port
+set kits.providers.ports [1]
+set machines ["box"]
+open
+send /model
+type qwen
+see/40 box/qwen:8b
+press box/qwen:8b
+send Hello
+see/40 It is over
+$ touch half; furb say main More
+holds/40 furb log main | grep "say.*The first half"
+$ furb run main 'stop()'
+holds grep left asked
+$ furb say main Again
+holds/40 test $(furb log main | grep -c "say.*The first half") = 2
+$ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; rm half
+window 1
+see box doesn't answer
+see The first half
+$ rm ../u/bin/cut
+holds/60 test $(furb log main | grep -c "say.*It is over") = 2
+$ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml; rm $FURB_HOME/providers/accounts/box*
+holds/30 furb begin judge@box 2>&1 | grep "takes no sessions from other machines"
+set kits.providers.stall 500
+holds/60 furb run main 'print("box/qwen" in str(await models()))' | grep False'''
 by_key = '''engine count | By a key of OpenAI or of Anthropic a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
 try by_responses by_messages cache.openai cache.anthropic
 see exit 0'''
@@ -6849,7 +6878,7 @@ holds ! pgrep -f "[s]leep 4778"
 $ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
 see Your folder is no repository of git
 $ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'
-see guest says: only the owner of this machine sends files to it
+see guest says: only the owner of this machine reaches its files and ports
 $ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'
 holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select sum(ended), sum(busy) from session")" = "1|0"
 $ kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"

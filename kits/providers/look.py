@@ -7,6 +7,10 @@ def here(*programs):
   """What he has on this machine to sign in with: these programs, and each service of which another one keeps a key, with its name."""
   return {**{one: "" for one in programs if shutil.which(one, path=os.path.expanduser("~/.local/bin:") + os.environ["PATH"])}, **{of: whose for of, (whose, _) in theirs().items()}}
 
+def servers(*ports):
+  """What this machine lends to another one of his."""
+  return ask.openai.servers({"ports": ports})
+
 def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
 
 def account(settings, name, free=""):

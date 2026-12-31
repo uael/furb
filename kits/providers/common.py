@@ -1,5 +1,5 @@
 """What every maker shares: files, faults and their classes, secrets, the network, an account with its limits, and a sign-in on a page."""
-import base64, contextlib, fcntl, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse
+import base64, contextlib, fcntl, hashlib, json, os, queue, re, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.parse
 
 HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb"), "providers")
 LONG = "it was longer than the model may write"
@@ -123,15 +123,27 @@ def broken(event):
 
 @contextlib.contextmanager
 def opened(url, body, heads, timeout):
-  """An answer, whose every break is an OSError. What this machine is asked goes through no proxy and follows no way out of it."""
-  from http.client import HTTPException
+  """An answer, whose every break is an OSError. What this machine is asked goes through no proxy and follows no way out of it. furb://box:11434 is that port of another machine of his."""
+  from http.client import HTTPConnection, HTTPException
   from urllib import request  # here, since both hold 2.4 MB, and a maker can ask by a program of its own
-  near = urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
+  ways, lent = [], url.startswith("furb:")
+
+  class Carried(HTTPConnection):
+    def connect(self):
+      self.sock, its = socket.socketpair()
+      self.sock.settimeout(self.timeout)
+      with its: ways.append(subprocess.Popen([os.environ["FURB"], "carries", self.host, "port %d" % self.port], stdin=its, stdout=its, stderr=subprocess.PIPE))  # it ends with the socket
+  near = lent or urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
   own = [request.ProxyHandler({}), type("Stays", (request.HTTPRedirectHandler,), {"redirect_request": lambda *_: None})] * near
+  if lent: own.append(type("Lent", (request.AbstractHTTPHandler,), {"furb_request": request.AbstractHTTPHandler.do_request_, "furb_open": lambda self, one: self.do_open(Carried, one), "furb_response": request.HTTPErrorProcessor.http_response}))
   asked = request.Request(url, body if isinstance(body, bytes) else body and json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "furb", **heads})
   try:
     with request.build_opener(*own).open(asked, timeout=timeout) as answer: yield answer
-  except HTTPException as no: raise OSError(repr(no))
+  except (HTTPException, OSError) as no:
+    if isinstance(no, urllib.error.HTTPError) or not ways and isinstance(no, OSError): raise
+    said = ""
+    with contextlib.suppress(IndexError, subprocess.TimeoutExpired): said = ways[0].communicate(timeout=1)[1].decode(errors="replace").strip()  # why the link ended
+    raise OSError(said or repr(no))
 
 
 def got(url, body=None, heads={}, timeout=20):

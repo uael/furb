@@ -20,7 +20,7 @@ furb needs a model from somewhere. Type the command for the account you have:
 | a ChatGPT plan | `/login codex` |
 | OpenRouter | `/login openrouter` |
 | an API key | `/login anthropic`, `/login groq` and so on. If yours isn't in the list that `/login` shows, pick `another` there and type its name |
-| Ollama, LM Studio, llama.cpp | nothing. Start it before you press F2, which lists its models |
+| Ollama, LM Studio, llama.cpp | nothing. Start it before you press F2, which lists its models. Those on [your other computers](release.md#your-other-computers) are in the same list |
 | a Claude subscription | `/login claude`, but [read this first](../README.md#claude) |
 
 If you're already signed in to Codex, or have `OPENROUTER_API_KEY` set, you can skip this, furb will use that. Type `/login` to see what it found. `/onboard` takes you through all of the setup step by step if you prefer that.
