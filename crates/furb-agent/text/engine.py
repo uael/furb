@@ -127,12 +127,12 @@ def say(text, to="", about=""):
 def settled(): news.difference_update({who := program.get(), "@" + who})
 
 def stop(name=""):
-  """End a program, call or ask, or all."""
+  """End a program, call, ask or all."""
   name, own = str(name), program.get()
   if his := name[:5] in "reply" and hand.get()[:1] == "@": held.add("@")  # a person, who speaks next
   asks.pop(name, None)
   for k, a in calls.items():
-    if k == name or his and k in asks or not name and a.program[:5] not in ("", "first") and a.program != own:
+    if his and k in asks or (name in (k, a.program) if name else a.program[:5] not in ("", "first") and a.program != own):
       held.discard(k)
       if k in running and running[k].cancelling():  # it caught a stop before
         running.pop(k).cancel()

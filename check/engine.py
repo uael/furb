@@ -682,6 +682,15 @@ def _():
   assert '# say("""1. Salt\n# 2. Ro\n' in w.read and "stopped at line 0 by run" in w.read and "No model answers" not in str(w.log) and w.said == ["Later"]
 also("A reply that was stopped is no model that does not answer", '"sto": 0, ', "")
 
+@law("A stop of a program ends all that it began, also behind its end, and nothing of another", "name in (k, a.program) if", "k == name if")
+def _():
+  w, _ = start("bash('other')\nsay('It runs')\n")
+  w.say("One more")
+  id = w.last()
+  w.reply("bash('beside')\nsay('Runs on')\n")
+  w.step("run", f"stop({id!r})")
+  assert [w.open[one][1] for one in w.open if one[:4] == "bash"] == ["other"], w.open
+
 @law("Each name of the engine is bound there, as a model reads it, or by Python", "difflib, ", "")
 def _():
   nodes = [*ast.walk(ast.parse(TEXTS[0]))]
