@@ -6,7 +6,7 @@ use std::{fs, path::{Path, PathBuf}, time::SystemTime};
 const TEXTS: [&str; 6] = ["crates/furb-daemon/bin", "crates/furb-agent/text", "crates/furb-agent/interpreter/kernel.py", "crates/furb-agent/interpreter/crosses.py", "crates/furb-client/widgets", "kits"];
 
 /// Which file stands at a path, by its size and its time, so a build that takes its place is seen.
-pub(crate) fn stamp(path: &Path) -> Option<(u64, SystemTime)> { fs::metadata(path).ok().and_then(|one| Some((one.len(), one.modified().ok()?))) }
+pub(crate) fn stamp(at: &Path) -> Option<(u64, SystemTime)> { let one = fs::metadata(at).ok()?; Some((one.len(), one.modified().ok()?)) }
 
 /// Each file at or below a path, with its place in the copy. What git keeps there is none of it, nor what Python makes.
 pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)>) -> Result<()> {
@@ -62,7 +62,7 @@ impl Furb {
 pub(crate) fn keeps(home: &Path, root: &Path, program: &Path, interpreter: &Path, serves: Furb) -> Result<()> {
   let (before, new, old) = (home.join("before"), home.join("before.new"), home.join("before.old"));
   let Furb { all, mark } = serves;
-  if fs::canonicalize(&before).is_ok_and(|before| root.starts_with(before)) || fs::read_to_string(before.join("mark")).is_ok_and(|was| was == mark) {
+  if before.canonicalize().is_ok_and(|at| root.starts_with(at)) || fs::read_to_string(before.join("mark")).is_ok_and(|was| was == mark) {
     return Ok(());
   }
   // It makes no home that somebody deleted.

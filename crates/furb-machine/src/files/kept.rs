@@ -5,9 +5,7 @@ use memmap2::MmapMut;
 use std::{fs, io::{self, Read as _}, path::Path};
 
 /// The first line. Its own length depends on the kind alone, so a file can say how much follows it.
-fn head(kind: Kind, size: usize) -> String {
-  format!("furb {} {} {size:012}\n", kind.name, kind.version)
-}
+fn head(kind: Kind, size: usize) -> String { format!("furb {} {} {size:012}\n", kind.name, kind.version) }
 
 pub(crate) fn kept(path: &Path, kind: Kind) -> io::Result<Option<Kept>> {
   let Some(mut file) = there(fs::File::open(path))? else { return Ok(None) };

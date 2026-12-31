@@ -3,7 +3,7 @@
 uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome.
 
 `--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
-import concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
+import array, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS, SAFARI = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv
 sys.path.insert(0, str(KIT.parents[1] / "check"))
@@ -599,6 +599,47 @@ def calls(w):
   w.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
   w.until(lambda: shown() == [notes()[2]["tag"]], 10, lambda: f"what waits no more stays: {shown()}")
 
+@law("ear && (enters(said) ||", "ear && (0 ||")
+@law("⌃)space +dictates", "⌃)space +writes")
+@law("1, 1, 16000", "1, 1, 8000")
+@law('new := name == "paste" and ', "new := 0 and ", "window.py")
+@law('"strikes", "kit_list"', '"strikes"', "window.py")
+def speaks(w):
+  """🎤 on his phone hears him there, a second press or enter ends it, esc drops it, and the kit dictation gets the sound. No press there opens the microphone of his machine. Without that kit he reads what to install, and what he said comes with it"""
+  w.page.add_init_script("""Object.defineProperty(navigator, "mediaDevices", { value: { async getUserMedia() {
+    if (window.no) throw new DOMException("", "NotAllowedError")
+    const out = new AudioContext(), to = out.createMediaStreamDestination(), one = out.createOscillator()
+    one.connect(to); one.start(); return to.stream } } })""")  # 440 Hz
+  w.pairs()
+  mic, bar, says = w.page.get_by_text("🎤", exact=True), lambda: w.page.locator("#way").inner_text(), lambda what: w.page.evaluate("said => types(said)", what)
+  for _ in range(2):
+    mic.tap()
+    _ or w.comes(lambda: "🔴 0:01" in bar(), bar)
+  w.sees("/install dictation")
+  (kit := w.home / "kits/dictation").mkdir(parents=True)
+  (kit / "kit.toml").write_text('title = "Dictation"\nabout = "It writes."\n')
+  (kit / "window.py").write_text('@command\ndef dictate(words=""): one("Input").type("type", f"heard {words} ")\n@draws("hints")\ndef _(below): return [("ctrl+space", "dictates", "dictate"), *below()]\n')
+  w.comes(lambda: w.shown().count("heard ") == 1, w.shown)
+  w.sees("space dictates")
+  for n, begins, ends in (2, lambda: w.taps(*w.finds("space dictates")), lambda: w.taps(*w.finds("enter send"))), (3, mic.tap, lambda: (mic.tap(), says("\r"))):
+    begins()
+    w.comes(lambda: "🔴 0:01" in bar(), bar)
+    says("so ")
+    w.sees("enter send")
+    ends()
+    w.comes(lambda: w.shown().count("heard ") == n, w.shown)
+  row = array.array("h", pathlib.Path(re.search(r"/\S+/voice\.pcm", w.shown())[0]).read_bytes())
+  assert len(row) > 14000 and 0.05 < 2 * sum(a < 0 <= b for a, b in zip(row, row[1:])) / len(row) < 0.06, f"no second of 440 Hz: {len(row)}"
+  says("\0")
+  w.comes(lambda: "🔴" in bar(), bar)
+  says("\x1b")
+  w.comes(lambda: not bar(), bar)
+  w.page.wait_for_timeout(1000)
+  assert w.shown().count("heard ") == 3 and "enter send" in w.shown(), w.shown()
+  w.page.evaluate("no = 1")
+  mic.tap()
+  w.page.get_by_text("Allow the microphone").wait_for()
+
 def stands(*_): raise Red("it stands still")
 def play(name):
   began = time.time()
@@ -617,7 +658,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app dies", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls"}  # each a story of its own
+PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app dies", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")

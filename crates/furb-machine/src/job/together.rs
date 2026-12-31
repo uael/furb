@@ -3,7 +3,7 @@
 
 use crate::{base::opened, job::processes::Leader};
 use rustix::process::getpid;
-use std::{fs::File, io::{self, Read as _, Seek as _}, os::unix::fs::FileExt as _, path::Path};
+use std::{fs::File, io::{self, Read as _, Seek as _}, iter::zip, os::unix::fs::FileExt as _, path::Path};
 
 /// A row names the process that guards a command by its number and birth, and behind them what the command holds. With no birth it is free.
 const ROW: usize = 20;
@@ -39,7 +39,7 @@ impl Together {
       self.file.write_all_at(&holds.to_le_bytes(), self.at + HOLDS)?;
       self.said = holds;
     }
-    let others = rows(&mut self.file)?.into_iter().zip((0..).step_by(ROW)).filter(|((of, held), at)| *held > 0 && *at != self.at && of.signed());
+    let others = zip(rows(&mut self.file)?, (0..).step_by(ROW)).filter(|((of, held), at)| *held > 0 && *at != self.at && of.signed());
     Ok(others.fold((0, 0), |(all, less), ((_, held), at)| (all + held, less + if (held, at) < (self.said, self.at) { held } else { 0 })))
   }
 }

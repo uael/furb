@@ -3,7 +3,7 @@
 use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, is_kit, led}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
 use furb_machine::{At as _, files::digest};
-use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Setting, Settings, Spoken, Told, What};
+use furb_protocol::{Bytes, Line, Page, Part, Scope, Setting, Settings, Spoken, Told, What};
 use serde_json::{Value, json};
 use std::{fs, path::{Path, PathBuf}};
 
@@ -71,7 +71,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
     }
     What::Find { text, before, most } => {
       let log = log(site, info)?;
-      let rows: Vec<Row> = log.find(text, before.unwrap_or(i64::MAX), *most)?.iter().rev().filter_map(|one| view::row(one, false, &log)).collect();
+      let rows = log.find(text, before.unwrap_or(i64::MAX), *most)?.iter().rev().filter_map(|one| view::row(one, false, &log)).collect();
       Ok(json!(Page { session: info.id.clone(), rows, first: false }))
     }
     What::Context { part, upto } => {

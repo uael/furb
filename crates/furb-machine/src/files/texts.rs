@@ -8,7 +8,7 @@ const MOST: u64 = 4 << 20;
 fn text(real: &Path) -> Outcome<Option<String>> {
   let size = match there(fs::metadata(real)).map_err(|why| why.to_string())? {
     // A pipe gives its text once and only when somebody writes, so a read of it could wait for ever.
-    Some(found) if !found.is_file() => return Err("it is no file with a text, as a pipe or a device is none: take what it gives with bash".to_owned()),
+    Some(found) if !found.is_file() => return Err("it is no file, as a pipe or a device is none: take what it gives with bash".to_owned()),
     Some(found) => found.len(),
     None => return Ok(None),
   };
@@ -18,14 +18,12 @@ fn text(real: &Path) -> Outcome<Option<String>> {
     fs::File::open(real).and_then(|file| file.take(MOST + 1).read_to_end(&mut bytes)).map_err(|why| why.to_string())?;
   }
   if size.max(bytes.len() as u64) > MOST {
-    return Err(format!("it holds {} bytes, and at most {MOST} enter an agent: take the part that you need with bash", size.max(bytes.len() as u64)));
+    return Err(format!("it holds {} bytes, and at most {MOST} enter an agent: take what you need with bash", size.max(bytes.len() as u64)));
   }
   String::from_utf8(bytes).map(Some).map_err(|why| format!("it is no text: {why}"))
 }
 
-fn of(path: &str) -> impl Fn(String) -> String {
-  move |why| format!("{path}: {why}")
-}
+fn of(path: &str) -> impl Fn(String) -> String { move |why| format!("{path}: {why}") }
 
 pub(crate) fn read(places: &Places, path: &str, cwd: &str) -> Outcome<String> {
   let real = places.real(cwd, path);

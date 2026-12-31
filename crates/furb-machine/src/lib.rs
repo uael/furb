@@ -34,18 +34,12 @@ impl<T, E: fmt::Display> At<T> for Result<T, E> {
   fn at(self, place: impl AsRef<Path>) -> Result<T> { self.map_err(Fault::at(place)) }
 }
 
-impl<E: Error + 'static> From<E> for Fault {
-  fn from(why: E) -> Self { base::from(&why) }
-}
+impl<E: Error + 'static> From<E> for Fault { fn from(why: E) -> Self { base::from(&why) } }
 
-impl fmt::Display for Fault {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
-}
+impl fmt::Display for Fault { fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) } }
 
 /// A program that ends with it prints it so.
-impl fmt::Debug for Fault {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
-}
+impl fmt::Debug for Fault { fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) } }
 
 pub fn now() -> f64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |since| since.as_secs_f64()) }
 

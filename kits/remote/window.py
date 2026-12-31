@@ -25,6 +25,17 @@ class Remote(Sheet):
     return [*[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "disconnect it", lambda id=one["id"]: does("ends", id))]) for one in s["devices"]],
             item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))])]
 
+spoken = state("spoken", at=[])
+@on("strikes", "kit_list")
+def _(name, said="", *_):
+  """What he said into his phone comes as a file does. The kit dictation writes it, also when he gets that kit only then."""
+  if new := name == "paste" and said.endswith("/voice.pcm"): spoken.at = [*spoken.at, said]
+  if doors.get(("command", "dictate")):
+    those, spoken.at = spoken.at, []
+    for one in those: his(order, f"/dictate {one}")
+  elif new: notice(f"What you said is kept, and furb writes it once the kit Dictation is on: /{'kits' if 'dictation' in me.kits else 'install'} dictation", "warn", 30)
+  return new
+
 @command
 def remote(off: "remote" = ""):
   """Open your sessions from your phone and your other machines"""

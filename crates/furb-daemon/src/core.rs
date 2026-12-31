@@ -398,7 +398,7 @@ impl Core {
   pub(crate) fn happens(&mut self, happened: Happened, now: f64) {
     match happened {
       Happened::Joined { face, who } => {
-        self.acts.push(Act::Tell { face, told: Told::Hello(Hello { you: who.clone(), owner: who == self.hello.you, now, ..self.hello.clone() }) });
+        self.tell(&Whom::Face(face), Told::Hello(Hello { you: who.clone(), owner: who == self.hello.you, now, ..self.hello.clone() }));
         self.acts.push(Act::Notes { face, who: who.clone() });
         for told in [Told::Kits(self.kits.clone()), Told::Accounts(self.accounts.clone()), Told::People(self.everybody(now))].into_iter().chain(self.newer.clone().map(Told::Newer)) {
           self.acts.push(Act::Tell { face, told });
@@ -536,7 +536,7 @@ impl Core {
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
       (self.looked, self.out) = (now, now + 10.0);
       let all: Vec<_> = self.sessions.values().filter(|one| one.watched() || !one.faces.is_empty()).map(|one| one.info.clone()).collect();
-      let projects = all.iter().filter_map(|info| self.projects.get_key_value(&info.project)).map(|(id, folder)| (id.clone(), folder.clone())).collect();
+      let projects = all.iter().filter_map(|info| Some((info.project.clone(), self.projects.get(&info.project)?.clone()))).collect();
       self.acts.push(Act::Watch { all, projects });
       self.offers(now, FRESH);
       let people = self.everybody(now);
@@ -887,7 +887,7 @@ impl Core {
   fn begins(&mut self, id: &str) {
     let Some(one) = self.sessions.get(id).filter(|_| !self.limits.full) else { return };
     let (now, model, still) = (one.stand.at, one.stand.model.clone(), one.stand.paused());
-    let new: Vec<(i64, Open)> = one.stand.open.iter().filter(|(row, open)| open.kind != "run" && !open.waits && !(still && (open.kind == "reply" || open.by.starts_with("reply"))) && matches!(one.calls.get(row), None | Some(Goes::Waits(_)))).map(|(row, open)| (*row, open.clone())).collect();
+    let new: Vec<_> = one.stand.open.iter().filter(|(row, open)| open.kind != "run" && !open.waits && !(still && (open.kind == "reply" || open.by.starts_with("reply"))) && matches!(one.calls.get(row), None | Some(Goes::Waits(_)))).map(|(at, open)| (*at, open.clone())).collect();
     for (row, open) in new {
       let name = open.name(row);
       let waits = open.kind == "reply" && !open.first && self.full(&model);
@@ -1108,7 +1108,7 @@ impl Core {
 
   /// Ends what somebody began who lost his right: his runs, his asks, the work of his sessions, and what his words began if he spoke last.
   fn ends(&mut self) {
-    let lost = |who: &str, project: &str, takes: May| self.people.iter().any(|(name, ..)| name == who) && self.right(who, project) < Some(takes);
+    let lost = |who: &str, project: &str, takes| self.people.iter().any(|(name, ..)| name == who) && self.right(who, project) < Some(takes);
     let mut stops: Vec<(String, String)> = Vec::new();
     for (id, one) in self.sessions.iter().filter(|(_, one)| !one.stand.open.is_empty() || !one.stand.running.is_empty()) {
       let (stand, project) = (&one.stand, one.info.project.as_str());

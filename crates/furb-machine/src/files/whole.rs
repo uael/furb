@@ -144,9 +144,7 @@ pub(crate) fn there<T>(got: io::Result<T>) -> io::Result<Option<T>> {
 fn cleared(path: &Path) -> io::Result<()> { there(fs::remove_file(path)).map(drop) }
 
 /// Whether a disk knows no such rename or no lock.
-fn lacks(why: Errno) -> bool {
-  [Errno::NOTSUP, Errno::OPNOTSUPP, Errno::INVAL, Errno::NOSYS].contains(&why)
-}
+fn lacks(why: Errno) -> bool { [Errno::NOTSUP, Errno::OPNOTSUPP, Errno::INVAL, Errno::NOSYS].contains(&why) }
 
 /// The turn of one write among all that furb writes in a folder, in each session of this machine. It ends with its value or the process.
 ///

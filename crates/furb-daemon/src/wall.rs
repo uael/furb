@@ -4,7 +4,7 @@ use crate::{kits::runs, now, settings::text, site::{Info, Site, shared, top}};
 use furb_log::Log;
 use furb_machine::{Fault, Result};
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, fs, mem, path::{Component, Path, PathBuf}, process::Command, sync::atomic::Ordering, time::Duration};
+use std::{collections::BTreeSet, fs, mem, path::{Path, PathBuf}, process::Command, sync::atomic::Ordering, time::Duration};
 
 /// What one command, or one write of an agent, may change.
 #[derive(Clone)]
@@ -57,7 +57,7 @@ impl Site {
 
   fn outside(&self, info: &Info) -> Vec<Value> {
     let counts = self.counts(info);
-    counts.joined.fill(counts.known).iter().find(|one| one.key == "outside").and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
+    counts.joined.fill(counts.known).iter().find(|at| at.key == "outside").and_then(|at| at.value.as_array().cloned()).unwrap_or_default()
   }
 
   /// What goes before a command so it changes only what it may: none on Linux, in a wall or in the home. With no mark nobody hears it.
@@ -106,7 +106,7 @@ impl Lets {
   pub(crate) fn refuses(&self, path: &Path, name: &str) -> Option<String> {
     let real = real(path);
     let within = |one: &String| one.strip_suffix('*').map_or_else(|| real.starts_with(one), |all| real.to_string_lossy().starts_with(all));
-    let takes = self.all || self.places.iter().any(within) && !self.says.contains(&real) && !real.components().any(|one| one == Component::ParentDir);
+    let takes = self.all || self.places.iter().any(within) && !self.says.contains(&real) && !real.iter().any(|one| one == "..");
     (!takes).then(|| format!("{name} lies outside of your project, so nothing is written. {}", asks(&real.parent().filter(|one| !self.home.starts_with(one)).unwrap_or(&real).display().to_string().replacen(&*self.home.to_string_lossy(), "~", 1))))
   }
 
@@ -179,7 +179,7 @@ mod tests {
     fs::create_dir_all(home.join("letters")).unwrap();
     fs::write(home.join("letters/one"), "his").unwrap();
     let words = [wall, &shell(&format!("cd ~/src/shop; {command}"))].concat();
-    let end = Command::new(&words[0]).args(&words[1..]).envs([("HOME", home), ("FURB_USER_HOME", home)]).stderr(fs::File::create(home.join("src/said")).unwrap()).output().unwrap();
+    let end = Command::new(&words[0]).args(&words[1..]).envs([("HOME", home), ("FURB_USER_HOME", home)]).stderr(fs::File::create(home.join("src/err")).unwrap()).output().unwrap();
     (end.status.success(), fs::read_to_string(home.join("letters/one")).is_ok_and(|text| text == "his"))
   }
 
@@ -192,7 +192,7 @@ mod tests {
       assert_eq!((plays(&home, &[], empties).1, plays(&home, &homes, empties), plays(&home, &places, empties)), (false, (false, true), (false, true)), "{empties}");
     }
     for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
-      assert_eq!((plays(&home, &[], takes).1, plays(&home, &homes, takes).1, plays(&home, &places, takes).1), (false, false, true), "{takes}");
+      assert_eq!([&[][..], &homes, &places].map(|lets| plays(&home, lets, takes).1), [false, false, true], "{takes}");
     }
     assert_eq!([&[], &homes[..]].map(|wall| plays(&home, wall, "git init -q ~; git -C ~ clean -ffdxq").1), [false, true]);
     let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
@@ -216,7 +216,7 @@ mod tests {
     let tells = |command: &str| {
       let (lets, since, mark) = (lets(false, "src/shop", ""), now(), format!("{} letters in {}", command.len(), process::id()));
       let ended = plays(&home, &lets.wall(&mark), command).0;
-      (0..3).find_map(|_| lets.tells(command, &fs::read_to_string(home.join("src/said")).unwrap(), !ended, &mark, since)).unwrap_or_default()
+      (0..3).find_map(|_| lets.tells(command, &fs::read_to_string(home.join("src/err")).unwrap(), !ended, &mark, since)).unwrap_or_default()
     };
     for (command, says, never) in [
       ("/bin/rm ~/letters/one", "back: rm file-write-unlink ~/letters/one. A command writes only", "lists"),

@@ -160,7 +160,7 @@ impl Site {
   /// Asks them again, unless they answered within so many seconds. Those who come at one moment wait for one answer.
   pub(crate) fn renewed(&self, within: f64) -> Offers {
     let come = now() - within;
-    let kept = || held(&self.offers).as_ref().filter(|(at, version, _)| *at >= come && *version == self.version()).map(|(.., offers)| offers.clone());
+    let kept = || held(&self.offers).as_ref().filter(|(at, of, _)| *at >= come && *of == self.version()).map(|(.., offers)| offers.clone());
     let _one = kept().is_none().then(|| held(&self.asking));
     if let Some(offers) = kept() {
       return offers;

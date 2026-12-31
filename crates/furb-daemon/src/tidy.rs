@@ -64,7 +64,7 @@ fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
   let since = |at: SystemTime| now.duration_since(at).unwrap_or_default();
   // Many keep all their work in one folder, so its large parts count in its place. A link leads out of here.
   let all = inside(&tmp).into_iter().flat_map(|path| {
-    let parts: Vec<_> = if path.is_symlink() { Vec::new() } else { inside(&path).into_iter().filter(|part| weighs(part).0 >> 30 > 0).collect() };
+    let parts = if path.is_symlink() { Vec::new() } else { inside(&path).into_iter().filter(|part| weighs(part).0 >> 30 > 0).collect() };
     if parts.is_empty() { vec![path] } else { parts }
   });
   for path in all {

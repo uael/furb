@@ -25,9 +25,7 @@ impl Sandbox {
 
   pub(crate) fn memory(&self) -> &[u8] { self.memory.data(&self.store) }
 
-  pub(crate) fn text(&self) -> &str {
-    self.memory().get(self.said.clone()).and_then(|text| str::from_utf8(text).ok()).unwrap_or_default()
-  }
+  pub(crate) fn text(&self) -> &str { self.memory().get(self.said.clone()).and_then(|text| str::from_utf8(text).ok()).unwrap_or_default() }
 
   pub(crate) async fn hear(&mut self, now: f64, row: i64, event: &[u8]) -> Result<(), Stopped> {
     let host = self.store.data_mut();

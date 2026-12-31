@@ -207,7 +207,7 @@ impl Stand {
         "say" if call.text(1).is_empty() || call.text(1).starts_with('@') => self.speaks(self.name.clone(), call.text(3), call.at),
         // These are over as they are said.
         kind @ ("say" | "answer" | "stop" | "pause" | "resume") => {
-          if kind == "pause" && let Some(open) = row_of(call.text(1)).filter(|row| *row > event.row).and_then(|row| self.open.get_mut(&row)) {
+          if kind == "pause" && let Some(open) = row_of(call.text(1)).filter(|at| *at > event.row).and_then(|at| self.open.get_mut(&at)) {
             open.waits = true;
           }
           if kind == "stop" {
@@ -352,7 +352,7 @@ impl Stand {
   pub(crate) fn runs(&self) -> Vec<Runs> {
     let calls = self.open.iter().map(|(row, one)| Runs { name: format!("{}{row}", one.kind), by: one.by.clone(), since: one.since, line: one.line, text: head(&one.text, 200), to: one.to.clone(), limit: one.limit, usual: self.usual(&one.text), ..Runs::default() });
     let programs = self.running.iter().filter(|(name, _)| row_of(name).is_some_and(|row| !self.open.contains_key(&row)));
-    let mut all: Vec<Runs> = calls.chain(programs.map(|(name, since)| Runs { name: name.clone(), since: *since, ..Runs::default() })).collect();
+    let mut all: Vec<Runs> = calls.chain(programs.map(|(name, &since)| Runs { name: name.clone(), since, ..Runs::default() })).collect();
     all.sort_by(|one, other| one.since.total_cmp(&other.since));
     all
   }

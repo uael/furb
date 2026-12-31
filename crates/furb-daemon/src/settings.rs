@@ -4,18 +4,18 @@ use crate::site::reads;
 use furb_machine::{At as _, Fault, Result, files::{replace, there}};
 use furb_protocol::Setting;
 use serde_json::{Map, Value, json, value::Index};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
-use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLike, value};
+use std::{collections::BTreeMap, fs, iter::once, path::{Path, PathBuf}};
+use toml_edit::{Document, DocumentMut, Item, Table, TableLike, value};
 
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
 const OWN: [(&str, &str, &str, &str, &str, &str); 13] = [
   ("model", "Model", "model", "\"\"", "{}", "The model for new sessions, with its effort, such as opus/high. If you set none, furb takes the one that Codex or a similar program uses here"),
   ("names", "Model aliases", "table", "{}", "{}", "Short names for models, such as cheap = \"haiku\". Of a list, furb takes the first model that is available"),
   ("agents.most", "Agents working at the same time", "number", "0", "{\"0\": \"no limit\"}", "More wait for their turn. 0 means no limit"),
-  ("agents.limits", "Agents per model at the same time", "table", "{}", "{}", "Such as opus = 4, which counts every model whose name starts with opus"),
+  ("agents.limits", "Agents per model at the same time", "table", "{}", "{}", "opus = 4 counts every model whose name starts with opus"),
   ("memory", "Memory for one command", "number", "50", "{\"0\": \"no limit\", \"*\": \"* percent\"}", "How much of this machine's memory a command and everything it started may use. furb stops one that uses more. 0 means no limit"),
   ("memory_all", "Memory for all commands together", "number", "60", "{\"0\": \"no limit\", \"*\": \"* percent\"}", "How much of this machine's memory the commands of all sessions may use. Above that, furb stops the largest one. 0 means no limit"),
-  ("outside", "Where agents may write", "list of tables", r#"[{"what": "/", "why": "Nothing is limited yet. Remove this line, and agents write only into their project and the places below"}, {"what": "~/.cache", "why": "cache"}, {"what": "~/Library/Caches", "why": "cache"}, {"what": "~/.npm", "why": "cache"}, {"what": "~/.cargo/registry", "why": "cache"}, {"what": "~/.cargo/git", "why": "cache"}, {"what": "~/.cargo/.*", "why": "cache"}, {"what": "~/.rustup", "why": "cache"}, {"what": "~/.local/share/uv", "why": "cache"}, {"what": "~/.local/state", "why": "cache"}, {"what": "~/go/pkg", "why": "cache"}, {"what": "~/.swiftpm", "why": "cache"}, {"what": "~/Library/Developer/Xcode/DerivedData", "why": "cache"}]"#, r#"{"fields": {"what": {"type": "text", "about": "A folder or a file. With * at the end, all whose path starts like this. Or the name of a program, which then runs without limits"}, "why": {"type": "text", "about": "What needs it"}, "project": {"type": "text", "about": "Only in this project. Empty means in all of them"}}}"#, "Besides the project and a temporary folder. An agent that needs more asks you. On a Mac this also limits every command it runs, elsewhere only the files that furb writes for it. With / in the list nothing is limited"),
+  ("outside", "Where agents may write", "list of tables", r#"[{"what": "/", "why": "No limit yet. Remove this line, and agents write only into their project and the places below"}, {"what": "~/.cache", "why": "cache"}, {"what": "~/Library/Caches", "why": "cache"}, {"what": "~/.npm", "why": "cache"}, {"what": "~/.cargo/registry", "why": "cache"}, {"what": "~/.cargo/git", "why": "cache"}, {"what": "~/.cargo/.*", "why": "cache"}, {"what": "~/.rustup", "why": "cache"}, {"what": "~/.local/share/uv", "why": "cache"}, {"what": "~/.local/state", "why": "cache"}, {"what": "~/go/pkg", "why": "cache"}, {"what": "~/.swiftpm", "why": "cache"}, {"what": "~/Library/Developer/Xcode/DerivedData", "why": "cache"}]"#, r#"{"fields": {"what": {"type": "text", "about": "A folder or a file. With * at the end, all whose path starts like this. Or the name of a program, which then runs without limits"}, "why": {"type": "text", "about": "What needs it"}, "project": {"type": "text", "about": "Only in this project. Empty means in all of them"}}}"#, "Besides the project and a temporary folder. An agent that needs more asks you. On a Mac this also limits every command it runs, elsewhere only the files that furb writes for it. With / in the list nothing is limited"),
   ("spare", "Folder for backups", "text", "\"\"", "{}", "Each session is also copied there while it works, for example to another disk"),
   ("goes_on", "Continue after a crash", "yes or no", "true", "{}", "If furb or the machine stops unexpectedly, each agent continues its work by itself afterwards. With no, agents stay paused until you resume them"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The session list then shows how long it has had none"),
@@ -81,7 +81,7 @@ fn shown(kind: &str, fields: &Value, value: &Value) -> String {
 /// Why a value cannot work there, or nothing when it can.
 fn refuses(Setting { key, kind, fields, .. }: &Setting, new: &Value) -> Option<String> {
   let parts = new.as_array().into_iter().flatten().chain([new]).filter_map(Value::as_object).flatten().filter_map(|(name, one)| Some((format!("{name} in {key}"), fields.get(name)?["type"].as_str()?, one)));
-  let (name, kind, one) = [(key.clone(), kind.as_str(), new)].into_iter().chain(parts).find(|(_, kind, one)| !one.is_null() && !fits(kind, one))?;
+  let (name, kind, one) = once((key.clone(), kind.as_str(), new)).chain(parts).find(|(_, kind, one)| !one.is_null() && !fits(kind, one))?;
   Some(if kind == "secret" { format!("{name} says where a key stands, as {{ file = \"~/a.key\" }}, and never the key itself") } else { format!("{name} takes {kind}, and not {}", shown(kind, fields, one)) })
 }
 
@@ -98,7 +98,7 @@ pub(crate) fn set(path: &Path, setting: &Setting, new: &Value) -> Result<String>
   for part in tables.split('.').filter(|part| !part.is_empty()) {
     let mut new = Table::new();
     new.set_implicit(true);
-    table = table.entry(part).or_insert(Item::Table(new)).as_table_like_mut().ok_or_else(|| Fault(format!("{}: {part} is no table", path.display())))?;
+    table = table.entry(part).or_insert(Item::Table(new)).as_table_like_mut().ok_or_else(|| format!("{part} is no table")).at(path)?;
   }
   if new.is_null() { drop(table.remove(last)) } else { drop(table.insert(last, value(toml(new)))) }
   if let Some(folder) = path.parent() {
@@ -113,8 +113,8 @@ fn toml(value: &Value) -> toml_edit::Value {
   match value {
     Value::Bool(yes) => (*yes).into(),
     Value::Number(n) => n.as_i64().map_or_else(|| n.as_f64().unwrap_or(0.0).into(), toml_edit::Value::from),
-    Value::Array(all) => all.iter().map(toml).collect::<Array>().into(),
-    Value::Object(all) => all.iter().filter(|(_, one)| !one.is_null()).map(|(key, one)| (key.as_str(), toml(one))).collect::<InlineTable>().into(),
+    Value::Array(all) => all.iter().map(toml).collect(),
+    Value::Object(all) => all.iter().filter(|(_, one)| !one.is_null()).map(|(key, one)| (key.as_str(), toml(one))).collect(),
     text => text.as_str().unwrap_or_default().into(),
   }
 }

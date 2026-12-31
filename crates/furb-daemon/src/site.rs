@@ -48,7 +48,7 @@ fn trash(path: &Path) -> Result<()> {
   fs::create_dir_all(&files).and_then(|()| fs::create_dir_all(&notes)).at(&trash)?;
   if !mac {
     // The desktops of Linux take from this note where it stood and when it went.
-    let (from, sql) = (from.display().to_string().replace('%', "%25").replace(' ', "%20"), "select strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')");
+    let (from, sql) = (from.display().to_string().replace('%', "%25").replace(' ', "%20"), "select strftime('%FT%T', 'now', 'localtime')");
     let when: String = Connection::open_in_memory()?.query_row(sql, [], |row| row.get(0))?;
     fs::write(notes.join(name).with_added_extension("trashinfo"), format!("[Trash Info]\nPath={from}\nDeletionDate={when}\n")).at(&notes)?;
   }
@@ -58,7 +58,7 @@ fn trash(path: &Path) -> Result<()> {
 /// By what the disk knows a folder, whatever its name is: its number, and its birth, since a number is given again.
 fn mark(folder: &Path) -> Option<Value> {
   let is = fs::metadata(folder).ok().filter(fs::Metadata::is_dir)?;
-  Some(json!([is.ino(), is.created().ok().and_then(|at| at.duration_since(SystemTime::UNIX_EPOCH).ok()).map_or(0.0, |at| at.as_secs_f64())]))
+  Some(json!([is.ino(), is.created().ok().and_then(|at| at.duration_since(UNIX_EPOCH).ok()).map_or(0.0, |at| at.as_secs_f64())]))
 }
 
 /// The nearest folder at or above one that holds a repository or a `.furb`, or else that one itself. What a project brings stands there.
@@ -360,7 +360,7 @@ impl Site {
 
   /// The four files of settings, the later one before the one above it. A session that is none yet has but the first.
   pub(crate) fn files(&self, info: &Info) -> Vec<PathBuf> {
-    let own = [top(&info.folder).join(".furb/furb.toml"), self.private(&info.project).join("furb.toml"), self.folder(&info.id).join("furb.toml")];
+    let own = [top(&info.folder).join(".furb"), self.private(&info.project), self.folder(&info.id)].map(|at| at.join("furb.toml"));
     [self.home.0.join("furb.toml")].into_iter().chain(own.into_iter().filter(|_| !info.id.is_empty())).collect()
   }
 
@@ -377,7 +377,7 @@ impl Site {
       }
       Ok(Some(text)) if was.as_ref() == Some(&text) => return was,
       Ok(Some(text)) => {
-        let empty = || (text.trim().is_empty() && was.as_ref().is_some_and(|was| !was.trim().is_empty())).then(|| (1, "it is empty".to_owned()));
+        let empty = || (text.trim().is_empty() && !was.as_deref().unwrap_or_default().trim().is_empty()).then(|| (1, "it is empty".into()));
         let Some(torn) = settings::torn(&text).or_else(empty) else {
           self.holds(path, &text);
           return Some(text);
@@ -386,7 +386,7 @@ impl Site {
       }
       Err(why) => (1, why.to_string()),
     };
-    wrong.push((path.to_owned(), line, format!("{why}. All else in the file counts as it did before, and what is new in it once this is right")));
+    wrong.push((path.to_owned(), line, format!("{why}. All else in the file counts as it did before, and what is new once this is right")));
     was
   }
 
@@ -586,7 +586,7 @@ impl Site {
   pub(crate) fn env(&self, info: &Info, made: bool) -> Vec<(String, String)> {
     // A kit can bring programs, which stand before those of the machine, and between them the `rm` that deletes no home.
     let counts = self.counts(info);
-    let bins = counts.lives().filter(|(name, _)| made || !counts.homemade(name)).map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir()).chain([self.root().join("crates/furb-daemon/bin")]).map(|bin| bin.display().to_string()).chain([self.path()]).collect::<Vec<_>>();
+    let bins: Vec<_> = counts.lives().filter(|(name, _)| made || !counts.homemade(name)).map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir()).chain([self.root().join("crates/furb-daemon/bin")]).map(|bin| bin.display().to_string()).chain([self.path()]).collect();
     let mut all = vec![("PATH", bins.join(":")), ("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string())];
     if !info.id.is_empty() {
       all.extend([("FURB_USER_HOME", self.roots().home.display().to_string()), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
@@ -725,7 +725,7 @@ impl Site {
       return Ok(id.clone());
     }
     let known = self.index().notes(PLACE)?.into_iter().find(|(_, was)| Some(was) == mark.as_ref());
-    let id = known.map_or_else(|| digest(format!("{}{}", top.display(), furb_machine::now()).as_bytes()).chars().take(12).collect(), |(id, _)| id);
+    let id = known.map_or_else(|| format!("{:.12}", digest(format!("{}{}", top.display(), furb_machine::now()).as_bytes())), |(id, _)| id);
     self.moves(&id, top)?;
     self.index().note(PLACE, &id, &mark.unwrap_or_default())?;
     Ok(id)
@@ -753,7 +753,7 @@ impl Site {
         return Some((name, at));
       }
       let copy = held(&self.marks).get(&at).and_then(|is| self.copy(&is.1, inside(&self.used.join(&is.1)).pop()?.file_name()?.to_str()?));
-      waits.push((at, 1, format!("it does not answer, as a disk that is away{}", copy.as_ref().map_or("", |_| ", so furb goes on with its copy"))));
+      waits.push((at, 1, format!("it does not answer, as a disk that is away{}", copy.as_ref().map_or("", |_| ", so furb uses its copy"))));
       Some((name, copy?))
     }).collect()
   }
@@ -877,7 +877,7 @@ impl Counts {
       }
     }
     for (name, _, _, with) in self.brings().filter(|(name, _, _, with)| name != with) {
-      if !self.on(with) || broken.contains_key(with) || self.kits.get(with).is_none_or(|(_, kit)| kit.pointer("/provider/program").is_none()) {
+      if !self.on(with) || broken.contains_key(with) || self.kits.get(with).is_none_or(|kit| kit.1.pointer("/provider/program").is_none()) {
         broken.insert(name.to_owned(), ("kit.toml", 1, format!("the kit {name} is off, since {with} has to ask for it, and that kit is off or asks no model. It is on again with it")));
       }
     }

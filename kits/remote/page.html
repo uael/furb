@@ -7,8 +7,8 @@
 <style>
   :root { color-scheme: light dark; --paper: light-dark(#f8f8f8, #101010); --ink: light-dark(#181818, #d4d4d4); font: 16px system-ui }
   body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; background: var(--paper); color: var(--ink) }
-  #term { flex: 1; min-height: 0; overflow: hidden; isolation: isolate } nav { display: flex; padding-bottom: env(safe-area-inset-bottom) }
-  nav button { flex: 1; padding: 10px 0; border: 0; background: none; color: inherit; font: 15px system-ui; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+  #term { flex: 1; min-height: 0; overflow: hidden; isolation: isolate } nav { display: flex; overflow-x: auto; padding-bottom: env(safe-area-inset-bottom) }
+  nav button { flex: 1 0 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 15px system-ui; touch-action: pan-x; user-select: none; -webkit-user-select: none }
   nav .on, #lost, #link, #way, form button { background: var(--ink); color: var(--paper) }
   #lost, #link, #way { position: absolute; top: 0; right: 0; margin: 4px; padding: 2px 8px; font-size: 13px }
   #lost { animation: late .5s; max-width: 320px } @keyframes late { 0%, 99% { opacity: 0 } }  /* a short cut shows none */
@@ -46,6 +46,8 @@ const page = crypto.randomUUID(), asks = new URLSearchParams(location.search).ge
 let id = asks ? "" : sessionStorage.furb || "", at = 0, done = 0, flight = null, queue = "", want = "", sized = "", field = [], turn = 0, busy = false, ctrl = false, held = false, cut, came, touch, heard = 0, misses = 0
 function types(said) {
   if (ctrl && said.length == 1) { said = String.fromCharCode(said.charCodeAt(0) & 31); holds(false) }
+  if (ear && (enters(said) || /^\x1b(\[27(;1(:1)?)?u)?$/.test(said))) return hushes(!enters(said))
+  if (/^(\0|\x1b\[32;5(:1)?u)$/.test(said) || hits(said, /(hold |ctrl\+|⌃)space +dictates/g)) return speaks()  // his machine has a microphone too, where nobody sits
   if (enters(said)) { waits = !waits && coming.some(one => !one.why); tells() }  // at each key, Safari would drop a press there
   if (!waits || !enters(said)) queue += said
   typed = enters(said) ? 0 : said[0] == "\x1b" ? typed : Date.now()
@@ -69,13 +71,16 @@ const shows = (textContent, does, href = "#") => Object.assign(q("link"), { hidd
 const copies = said => navigator.clipboard.writeText(said).catch(() => shows("Press to copy", () => copies(said)))  // Safari wants a press
 // A picture or a file lies on his machine first, and its path then stands in his words. The first enter meanwhile says so and does not go.
 let coming = [], waits = false, typed = 0  // the files on their way, or lost with a why until he presses there
-const enters = said => {  // or a press on the words by which furb shows one
+const hits = (said, words) => {  // a press on words that furb shows
   const [, x, y] = /^\x1b\[<0;(\d+);(\d+)M/.exec(said) || [], row = y && term.buffer.active.getLine(y - 1).translateToString()
-  return row ? [...row.matchAll(/  (enter( ?\S)+|Submit) +/g)].some(one => x > one.index && x <= one.index + one[0].length) : said == "\r"
+  return row && [...row.matchAll(words)].some(one => x > one.index && x <= one.index + one[0].length)
 }
+const enters = said => said == "\r" || hits(said, /  (enter( ?\S)+|Submit) +/g)
 function tells() {
   const again = waits && coming.some(one => !one.why) ? "\nEnter again goes on without it" : ""
-  q("way").textContent = coming.map(one => one.name + (one.why || " is on its way")).join("\n") + again
+  const sound = !ear ? [] : [ear.at ? `🔴 ${new Date(Date.now() - ear.at).toISOString().slice(15, 19)}  🎤 ends it, esc drops it` : "Wait for 🔴, the microphone opens"]
+  q("🎤").className = ear ? "on" : ""
+  q("way").textContent = [...sound, ...coming.map(one => (one.says || one.name) + (one.why || " is on its way"))].join("\n") + again
 }
 async function brings(files) {
   coming.push(...files); waits = false
@@ -83,12 +88,34 @@ async function brings(files) {
   for (const one of files) await puts(one)
 }
 async function puts(one) {
-  let got, n = one.size >> 24 ? 9 : 0, as = encodeURIComponent(one.name), how = { method: "POST", body: one }
-  while (!got && n++ < 9) got = await fetch(`put?w=${id}&name=${as}`, how).then(it => it.ok && it.text()).catch(() => 0) || await wait(1000)
+  let got, n = one.size >> 24 ? 9 : 0, as = encodeURIComponent(one.name), how = { method: "POST", body: await (one.sound || one) }
+  while (how.body && !got && (one.says || n++ < 9)) got = await fetch(`put?w=${id}&name=${as}`, how).then(it => it.ok && it.text()).catch(() => 0) || await wait(1000)
   while (got && Date.now() - typed < 1000) await wait(200)  // or it stands in the middle of a word
   if (got) { coming = coming.filter(it => it != one); queue += `\x1b[200~${got}\x1b[201~` }
-  else one.why = " did not arrive. Add it again, 16 MB at most"
+  else one.why = one.says ? " did not come through. Press 🎤 again" : " did not arrive. Add it again, 16 MB at most"
   tells(); sends()
+}
+// He speaks into this device. The sound lies on his machine as a file does, and the kit dictation there writes it.
+let ear = null
+const hushes = drops => { if (ear.stop) { ear.drops = drops; ear.stop() } else { ear = null; tells() } }
+const written = async data => Int16Array.from((await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await data.arrayBuffer())).getChannelData(0), one => 32767 * Math.max(-1, Math.min(1, one)))
+async function speaks() {
+  if (ear) return hushes()
+  const opening = ear = {}
+  tells()
+  try {
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: true }), [track] = mic.getTracks()
+    if (ear != opening) return track.stop()
+    const now = ear = Object.assign(new MediaRecorder(mic), { at: Date.now() })
+    const clock = setInterval(() => Date.now() - now.at < 48e4 ? tells() : now.stop(), 500)  // eight minutes, since a file holds 16 MB
+    now.ondataavailable = ({ data }) => {
+      ear = null; clearInterval(clock); track.stop(); now.lock?.release()
+      now.drops ? tells() : brings([{ name: "voice.pcm", says: "What you said", sound: written(data).catch(() => null) }])  // at once, so no enter goes before it
+    }
+    now.start(); tells()
+    track.onended = track.onmute = () => ear == now && now.stop()  // a call takes the microphone
+    now.lock = await navigator.wakeLock?.request("screen").catch(() => null)
+  } catch (why) { ear = null; tells(); shows(why.name == "NotAllowedError" ? "Allow the microphone for this page in your browser, then press 🎤" : "No microphone here: " + why.message) }
 }
 q("files").onchange = e => { brings([...e.target.files]); e.target.value = "" }
 for (const what of ["paste", "drop"]) addEventListener(what, e => {
@@ -122,7 +149,7 @@ async function streams() {
   }
 }
 setInterval(() => { if (!document.hidden && Date.now() - heard > 12000) cut.abort() }, 1000)
-document.addEventListener("visibilitychange", () => { clears(); held = false; misses = 0; cut.abort() })  // so furb hears that nobody looks
+document.addEventListener("visibilitychange", () => { document.hidden && ear && hushes(); clears(); held = false; misses = 0; cut.abort() })  // so furb hears that nobody looks
 
 function pairs() {
   id = ""
@@ -214,7 +241,7 @@ hears("touchend", one => {
   if (Math.abs(to[1] - 1 - term.buffer.active.cursorY) < 2) { up() || term.blur(); term.focus() }
 })
 const holds = on => q("ctrl").className = (ctrl = on) ? "on" : ""  // the back key of Android closes a keyboard and keeps the focus
-const KEYS = { "+": () => q("files").click(), esc: "\x1b", tab: "\t", ctrl: () => holds(!ctrl), "←": "\x1b[D", "↑": "\x1b[A", "↓": "\x1b[B", "→": "\x1b[C", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)), "⌨️": () => { const was = up(); term.blur(); was || term.focus() }, "🔔": bell }
+const KEYS = { "🎤": speaks, "⌨️": () => { const was = up(); term.blur(); was || term.focus() }, esc: "\x1b", "↑": "\x1b[A", "↓": "\x1b[B", "+": () => q("files").click(), "🔔": bell, "←": "\x1b[D", "→": "\x1b[C", ctrl: () => holds(!ctrl), tab: "\t", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)) }  // nine have room on a phone, and he pulls the others in
 for (const [name, does] of Object.entries(KEYS)) q("keys").append(Object.assign(document.createElement("button"), { id: name, textContent: name, onmousedown: e => e.preventDefault(), onclick: () => does.call ? does() : types(does) }))
 begins(); streams(); clears()
 </script>
