@@ -1,5 +1,5 @@
 """reds.py COMMIT: waits until the run at GitHub that plays this commit has ended, and writes each story that is red there, with its owner and what stood there. It ends with 0 when all is green.
-reds.py [FILE]: what the last push that was played whole by prove.yml turned red, as {owner: [rows]}. It prints nothing while that run holds or none is there.
+reds.py [FILE]: what the last push that was played whole by prove.yml turned red, and each job that fell since in one that still plays, as {owner: [rows]}. It prints nothing while all of it holds.
 
 reds.py --chance: what fell at its first try in two runs of a day, as {owner: [rows]}.
 
@@ -61,6 +61,24 @@ def reds(log, where):
     for who, row in those:
       if row not in mine.setdefault(who, [where]): mine[who].append(row)
   return mine
+
+def fallen(run):
+  """The log of each job of a run that fell, in the form of `gh run view --log`. That one gives nothing before the run ends, up to 8 minutes behind its first red."""
+  jobs = json.loads(gh("run", "view", run["databaseId"], "-R", REPO, "--json", "jobs"))["jobs"]
+  return "".join(re.sub("(?m)^(?=.)", f"{job['name']}\tit\t", gh("api", f"repos/{REPO}/actions/jobs/{job['databaseId']}/logs")) for job in jobs if job["conclusion"] in ("failure", "timed_out"))
+
+def newest():
+  """A story that is red in two runs stands once, by the newer one."""
+  told, met = {}, set()
+  for run in pushes([], 60):
+    if run["conclusion"] in ("cancelled", "skipped"): continue  # a push that waited gives its place to the next
+    if run["conclusion"] == "success": break
+    log = fallen(run)
+    for who, rows in reds(log, f"{run['headSha'][:9]} {run['url']}").items() if log or run["status"] == "completed" else ():
+      for row in rows[1:]:
+        if (name := row.partition(": ")[0] if re.match(r"[\w-]+\.", row) else row) not in met: met.add(name); told.setdefault(who, rows[:1]).append(row)
+    if run["status"] == "completed": break
+  return told
 
 def ended(commit):
   """The first push that holds this commit and was not cancelled, once GitHub has played it."""
@@ -127,11 +145,6 @@ def main():
     took = [time.mktime(time.strptime(run[at], "%Y-%m-%dT%H:%M:%SZ")) for at in ("startedAt", "updatedAt")]
     print(f"{run['conclusion']} in {took[1] - took[0]:.0f} s: {run['headSha'][:9]} {run['url']}")
     sys.exit(run["conclusion"] != "success")
-  if sys.argv[1:]: log, where = open(sys.argv[1]).read(), sys.argv[1]
-  else:
-    runs = [run for run in pushes(["--status", "completed"], 20) if run["conclusion"] not in ("cancelled", "skipped")]  # a push that waited gives its place to the next
-    if not runs or runs[0]["conclusion"] == "success": return
-    log, where = gh("run", "view", "-R", REPO, runs[0]["databaseId"], "--log-failed"), f"{runs[0]['headSha'][:9]} {runs[0]['url']}"
-  print(json.dumps(reds(log, where), indent=1))
+  if told := reds(open(sys.argv[1]).read(), sys.argv[1]) if sys.argv[1:] else newest(): print(json.dumps(told, indent=1))
 
 if __name__ == "__main__": main()
