@@ -259,16 +259,16 @@ def early():
   """Where `[x[0]] * bool(x)` reads what `bool(x)` says is not there: Python works the left side out first."""
   return [f"{file.name}:{node.lineno}" for file in drawing() for node in ast.walk(ast.parse(file.read_text())) if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult)
     and isinstance(node.right, ast.Call) and getattr(node.right.func, "id", "") == "bool" and node.right.args and isinstance(x := node.right.args[0], ast.Name) and any(isinstance(one, ast.Subscript) and getattr(one.value, "id", "") == x.id and not isinstance(one.slice, ast.Slice) for one in ast.walk(node.left))]
-def unknown():
-  """The names that a file of a window reads and nobody gives: window.py sees its own, a kit those of window.py, others all."""
+def unknown(*kits):
+  """The names that a file of a window, or the window.py of one of these kits, reads and nobody gives: window.py sees its own, a kit those of window.py, others all."""
   codes = lambda code: [code, *[inner for one in code.co_consts if isinstance(one, types.CodeType) for inner in codes(one)]]
   names = lambda file, *ways: {(one.argval, line) for code in codes(compile(file.read_text(), str(file), "exec")) for line, one in lined(code) if one.opname in ways}
   def lined(code):
     line = 0
     for one in dis.get_instructions(code): line = one.positions.lineno or line; yield line, one
-  own = {file: {name for name, _ in names(file, "STORE_NAME", "STORE_GLOBAL")} for file in drawing() if file.name != "kernel.py"}
+  own = {file: {name for name, _ in names(file, "STORE_NAME", "STORE_GLOBAL")} for file in (*drawing(), *kits) if file.name != "kernel.py"}
   first, all_ = own[ROOT / Window], set().union(*(those for file, those in own.items() if file.parent.name == "widgets"))
-  return sorted(f"{name} at {file.relative_to(ROOT)}:{line}" for file, those in own.items() for name, line in names(file, "LOAD_NAME", "LOAD_GLOBAL") if name not in (those if file == ROOT / Window else all_ if file.parent.name == "widgets" else first | those) and not hasattr(builtins, name) and name[:2] != "__" and (name, file.name) != ("settings", "window.py"))  # each kit has its own settings
+  return sorted(f"{name} at {str(file).removeprefix(f'{ROOT}/')}:{line}" for file, those in own.items() for name, line in names(file, "LOAD_NAME", "LOAD_GLOBAL") if name not in (those if file == ROOT / Window else all_ if file.parent.name == "widgets" else first | those) and not hasattr(builtins, name) and name[:2] != "__" and (name, file.name) != ("settings", "window.py"))  # each kit has its own settings
 
 def judged(n):
   """What breaks the law of this place, or which of its faults it does not see."""
