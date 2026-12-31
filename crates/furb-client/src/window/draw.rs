@@ -49,6 +49,8 @@ const MARKS: [(&str, u16); 10] = [
 const NEWLINE: u32 = 10;
 /// The bar beside the feed. It stands beside empty rows of a text too, so it says nothing of what a row is.
 const BAR: u32 = 0x2590;
+/// The mark on a bar of shares, which takes the color of a press under the pointer.
+const MARK: u32 = 0x253f;
 /// Lines, blocks and squares: their color says what they stand for, so the pointer leaves it as it is.
 const SIGNS: RangeInclusive<u32> = 0x2500..=0x25a1;
 /// The least rows of the widget that takes the rest, unless it yields them too.
@@ -676,6 +678,7 @@ impl Painter {
       for cell in new.iter_mut().filter(|cell| cell.on == self.over && cell.style.marks & SOLID == 0) {
         cell.style = match cell.glyph {
           BAR if name == "bar" => Style { ink: accent, ..cell.style },
+          MARK => Style { ink: accent, ..cell.style.with(over) },
           // the ink of a cell of an image is the number of that image
           sign if sign >= CLUSTERS || SIGNS.contains(&sign) => Style { ink: cell.style.ink, ..cell.style.with(over) },
           _ => cell.style.with(over),

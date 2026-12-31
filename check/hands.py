@@ -862,12 +862,12 @@ def foot_keeps(hand):
     h = hand(wide=wide).says("Go").rest(); h.brings(way='@draws("standing")\ndef _(below): return [("Waiting", "dim"), (" 7m", "faint"), ("  8 to review", "warn", "view model"), ("Go on", "accent", "file plan.md")]\n')
     bare = h.foot; upto = bare[:bare.index("Go on") + 5]; assert "7m  " in upto and "review  " in upto
     for name in ("view model", "file plan.md"): said = h.step(["rest", name, 1, 1]).foot; assert said.startswith(upto) and said != bare, (upto, said)
-@law((Context, "for n in range(max(0, spot - 1), min(wide, spot + 2))", "for n in [spot]"), (Context, "if most_() and not mark", "if most_()"), (Context, 'mark and show("compacts tip", at)', "0"), kits=["compact"])
+@law((Side, "for n in range(max(0, spot - 1), min(wide, spot + 2))", "for n in [spot]"), (Context, "if most_() and not mark", "if most_()"), (Context, 'mark and show("compacts tip", at)', "0"), kits=["compact"])
 def says_where_it_compacts(hand):
   """The mark in the bar of the context, and each cell beside it, says what begins there by the words of the kit that sets it, and a press opens the context there too."""
   h = hand(wide=150, used=50000).says("Go").rest(); said = lambda name: h.step(["rest", name, 1, 1]).foot.strip()
   assert "".join(piece[0] for row in drawn(h.tree) for piece in row if piece[1:2] == ("context mark",)) == "━┿━" and said("context mark").startswith("auto-compact begins at 120k tokens   click to show")
-  assert said("context").startswith("50k of 200k   compacts at 120k   click to"); h.clicks("context mark").rest(); assert "Everything" in h.page
+  assert said("context").startswith("50k of 200k   compacts at 120k   click to"); h.clicks("context mark").rest(); assert "Context ▾" in h.page
   h = Hand(wide=150, used=50000).says("Go").rest(); assert "┿" not in h.page and "compact" not in said("context")
 @law((Window, 'if "://" in path: return cut_off(path, most)', "pass"), (Window, "m.end() >= most", "0"), (Tips, 'cut_off(fact, most)', 'fact[:most - 1] + "…"'), (Window, r'|\([^\s<>()|`\"…]*\)'), (Work, "cut_off(u, (me.height - 9) * 24)", "u"), (Views, 'short(said := " ".join(p["text"].split()), 300)', '(said := " ".join(p["text"].split()))[:300]'), (Views, 'short(line', '(line'))
 def whole_links(hand):
@@ -1077,7 +1077,7 @@ def shows_python(hand):
   h = filled(hand); [h.says(one, who="@ada") for one in ('It is """so""" still', "a\\nd")]; own = h.own; parts = own["parts_read"](); [own["said_of"](p) for p in parts]; h.rest()
   for p in parts: ast.parse(own["said_of"](p))
   assert [p.title for p in parts][:8] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
-  h.press("Everything").shows("for name in kits: 0", 'history.append([\'@ada\', r"""Repair the total"""])', "/home/ada/room")
+  h.clicks("kind Everything").shows("for name in kits: 0", 'history.append([\'@ada\', r"""Repair the total"""])', "/home/ada/room")
 
 @law((Context, '(), "", None', '(), "", "md"'), (Context, 'of_[0] == "S"', '0'), (Context, 'name, "", None', 'name, "", ""'), (Context, 're.match(r"[^/]*@", first)', 'first[:1] == "@"'), (Context, 're.sub(r"\\.ask\\d+$", "", first)', "first"), (Context, '], "", "md"', '], "", None'), (Context, r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?"), (Context, r"|forget\(\[.*?\], "))
 def inks_what_it_binds(hand):
@@ -1135,7 +1135,8 @@ def begins_with_words(h):
 def unfolds(hand):
   """The context opens at the side, above its own row, and a press on it again moves no row under the pointer. Closed too its bar has the ink of each kind."""
   h = filled(hand); at = lambda word: next((n for n, row in enumerate(h.page.split("\n")) if word in row), -1)
-  far = at("Context ▾") - at("Parts"); h.press("Cache"); assert at("Context ▾") - at("Parts") == far
+  below = lambda word: at("Context ▾") - at(word); far = below("■ Memory files"); h.sees("Everything", no=["Parts", "Cache"]).press("Memory files"); assert below("■ Memory files") == far
+  far = below("Parts"); h.press("Cache"); assert below("Parts") == far
   h.press("Context ▾").sees(no=["Parts"]); assert {"rose", "good", "warn"} <= {p[2] for row in drawn(h.tree) for p in row if p[0][:1] == "━"}
 
 @law((Views, ' = self.now', " = model_now()"), (Window, "if name not in MOVES: v.", "v."))
@@ -1156,12 +1157,12 @@ def earlier_ones(hand):
   """What the model read before a compact opens from its row, and closes by a second press. The cache says what it took and until when."""
   h = filled(hand); h.gives["context 4"], h.gives["context 8"] = [part_in("@ada", "history.append(['@ada', 'Paint it green'])")], [part_in("@ada", "history.append(['@ada', 'Paint it blue'])")]
   h.state(used=30000, cached=20000, written=6000, lasts=h.now + 600, cuts=[[5, h.now - 7200], [9, h.now - 3600]])
-  h.clicks("past 9").shows("Paint it blue", "as it stood from", no=["Repair the total", "Cache"])
+  h.clicks("past 9").shows("Paint it blue", "  from ", no=["Repair the total", "Cache"])
   h.clicks("past 5").clicks("past 5")
   h.press("Cache")
   h.rest(700).sees("The cache ended at")
 
-@law((Context, "if not open_: return", "if 0: return"), (Context, "those, most, open_ = cuts_[::-1]", "those, most, open_ = cuts_"), (Context, "bygone.first += 1 if rows > 0 else -1", "pass"), (Context, "[*rows, head, \"\"] if breadth()", "[*rows, head, \"\"] if 0"), (Context, "bygone.seen, at = past_, nth(", "bygone.seen, at = past_, 0 and nth("), (Window, "not any(map(turned, (on_, *many[1:]))) and not (v.room and v.wheel(rows) is not False)", "not (v.room and v.wheel(rows) is not False) and not any(map(turned, (on_, *many[1:])))"))
+@law((Context, "if not open_: return", "if 0: return"), (Context, "those, most, open_ = cuts_[::-1]", "those, most, open_ = cuts_"), (Context, "bygone.first += 1 if rows > 0 else -1", "pass"), (Context, "[*rows, head] if breadth()", "[*rows, head] if 0"), (Context, "bygone.seen, at = past_, nth(", "bygone.seen, at = past_, 0 and nth("), (Window, "not any(map(turned, (on_, *many[1:]))) and not (v.room and v.wheel(rows) is not False)", "not (v.room and v.wheel(rows) is not False) and not any(map(turned, (on_, *many[1:])))"))
 def earlier_list(hand):
   """The contexts of before are one row with their count. A press opens them, the newest first, that row stays where it is, and the wheel and the keys reach each."""
   h = filled(hand); h.state(cuts=[[n, h.now - 86400 * (20 - n)] for n in range(1, 9)]).rest()
@@ -1177,7 +1178,7 @@ def earlier_list(hand):
 @law((Context, 'Nothing yet. '), (Context, ", cut_.row if cut_ else 0"), (Context, " rows:", " rows and getattr(self, 'shown', 0):"))
 def after_a_cut(hand):
   """Right after a compact the context shows what stayed, as the next reply reads it, and nothing of what went."""
-  h = filled(hand); h.state(used=30000, read=h.row).press("Everything")
+  h = filled(hand); h.state(used=30000, read=h.row).clicks("kind Everything")
   was, h.gives["context"] = h.gives["context"], []; h.state(used=1).shows("Nothing yet").key("end")
   h.gives["context"] = was; h.state(used=2).rest(); assert h.page.index("12 passed") < h.page.index("Work in small steps")
   h.gives["context"] = [h.gives["context"][0], part_in("past", "history.append(['past', 'Paint it blue'])"), part_in("@ada", "history.append(['@ada', 'Keep the door'])")]
@@ -1464,10 +1465,10 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3).rest(2).sees("Running 5s"); assert h.page.count("make()") == 1
 
-@law((Side, "if x not in mends"), (Side, ", stays=under_(mends)"), (Side, "if left_() < 9 and made.get(name): squeezed.append(name); ", "if 0: "), (Side, "[n for n in open_parts() if n != name] + [name] * (not is_open(name))", "[] if is_open(name) else [*open_parts(), name]"), (Side, "wide >= 28 + len(name_[0][0])", "1"), (Side, "if lone:", "if 0:"), (Side, "if lone:", "if not those[1:]:"), (Side, ' if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]'), (Side, 'sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)', "len(those)"), (Side, " or min(filter(till, me.accounts), key=till, default=None)"), (Side, "a and till(a)", "a and not own and till(a)"), (Side, "a and till(a)", "0"), (Side, ' or a is not own and a.get("until")'), (Side, "a is not own and "), (Side, "each[1] >= 1 and each[2] or 0", "0"), (Side, "each[1] >= 1 and each[2] or 0", "each[2] or 0"), (Side, 'not mends_(show("account", a, wide)) and '), (Side, "not those[1:] and those[0][1]", "0 and those[0][1]"), (Side, "if mends and not those[1:]: return box(mends[0], **BARE)", "0"), (Side, '[z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]', "x[2]"), (Side, " and (name != \"accounts\" or \"'orders \" not in str(made[name]))"), (Window, '["context"] * bool(kept.get("reads", {}).get("open"))', "[]"), kits=("providers",))
+@law((Side, "if x not in mends"), (Side, ", stays=under_(mends)"), (Side, "if left_() < 9 and made.get(name): squeezed.append(name); ", "if 0: "), (Side, "[n for n in open_parts() if n != name] + [name] * (not is_open(name))", "[] if is_open(name) else [*open_parts(), name]"), (Side, "wide >= 28 + len(name_[0][0])", "1"), (Side, "if lone:", "if 0:"), (Side, "if lone:", "if not those[1:]:"), (Side, ' if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]'), (Side, 'sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)', "len(those)"), (Side, " or min(filter(till, me.accounts), key=till, default=None)"), (Side, "a and till(a)", "a and not own and till(a)"), (Side, "a and till(a)", "0"), (Side, ' or a is not own and a.get("until")'), (Side, "a is not own and "), (Side, "each[1] >= 1 and each[2] or 0", "0"), (Side, "each[1] >= 1 and each[2] or 0", "each[2] or 0"), (Side, 'not mends_(show("account", a, wide)) and '), (Side, "not those[1:] and those[0][1]", "0 and those[0][1]"), (Side, "if mends and not those[1:]: return column(\"\", mends[0])", "0"), (Side, '[z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]', "x[2]"), (Side, " and (name != \"accounts\" or \"'orders \" not in str(made[name]))"), (Window, '["context"] * bool(kept.get("reads", {}).get("open"))', "[]"), kits=("providers",))
 def accounts_in_a_row(hand):
   """The account in use is one row, below each that he has to mend. A press opens all above that row, so one more folds them. Where two open parts have no room the older one folds."""
-  for wide, high, says in (150, 40, r"Accounts ▸  ada  \S+ \d\d:\d\d   50%"), (112, 22, "Accounts ▸  ada   50%"):
+  for wide, high, says in (150, 40, r"Accounts ▸  ada  \S+ \d\d:\d\d   50%"), (112, 18, "Accounts ▸  ada   50%"):
     h = hand(wide=wide, high=high); one = lambda name, *used, **more: {"name": name, "of": "claude", "who": name, "limits": [["week", share, h.now + 90000] for share in used], **more}
     h.me.accounts = [one("ada", 0.5), one("eve", 0.25), one("bob", why="/login claude")]; h.says("Go").rest(); below = lambda word: h.page.partition(word)[2].count("\n") - h.page.partition("Accounts")[2].count("\n")
     h.sees("not signed in", no=["eve"]); was = below("no price"); assert below("bob") == 1 and re.search(says, h.page), h.page
@@ -1475,11 +1476,11 @@ def accounts_in_a_row(hand):
     ada[1] = 0.5; h.me.accounts[0]["until"] = h.now + 60; h.key("right").rest(); assert re.search(says, h.page), h.page
     del h.me.accounts[0]["until"]; h.me.accounts[0]["limits"][:] = ["5h", 0, None], ["free reset", 0, h.now + 9e6]; h.key("right").rest(); assert re.search(r"ada +0%", h.page), h.page
     h.me.accounts[0]["limits"][:] = [ada]; h.press("Accounts").sees("eve", "Accounts ▾"); assert below("no price") == was and below("bob") == 1 and h.page.count("bob") == 1
-    h.press("Context").sees("Parts"); assert ("eve" in h.page) == (high == 40)
-    h.press("Accounts"); assert ("Parts" in h.page) == (high == 40) == ("eve" not in h.page)
-    h.press("Accounts"); h.step(["size", 112, 20]).sees("Parts", "not signed in") if high == 22 else h.press("Accounts")
+    h.press("Context").sees("Context ▾"); assert ("eve" in h.page) == (high == 40)
+    h.press("Accounts"); assert ("Context ▾" in h.page) == (high == 40) == ("eve" not in h.page)
+    h.press("Accounts"); h.step(["size", 112, 16]).sees("Context ▾", "not signed in") if high == 18 else h.press("Accounts")
   def has(*those): h.me.accounts = [*those]; return h.key("right").rest()
-  h.press("Context"); h.state(model="far/away").rest().sees("Accounts ▸3")
+  h.step(["size", 112, 22]).press("Context"); h.state(model="far/away").rest().sees("Accounts ▸3")
   has(one("ada", 1.0), *h.me.accounts[1:]); assert re.search(r"Accounts ▸  ada +\S+ \d\d:\d\d *\n", h.page), h.page
   has(one("ada"), one("eve"), one("bob", who="", why="/login claude")).sees("Accounts ▸2").press("Accounts").sees("Accounts ▾").press("Accounts")
   for more in {}, {"limits": [["5h", 1.0, h.now + 60], ["week", 1.0, h.now + 90000]]}: has(*[one(name, **more or {"until": h.now + 90000, "why": "full"}) for name in ("ada", "eve")]); assert re.search(r"Accounts ▸  ada +(until )?\S+ \d\d:\d\d *\n", h.page), h.page
@@ -1487,7 +1488,14 @@ def accounts_in_a_row(hand):
   has(one("ada", 0.5), one("eve", who="", why="/login claude")).sees("Accounts  ada")
   has(one("bob", why="/login claude")).sees("bob", "not signed in", no=["Accounts"])
   h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n'); h.rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
-  h = hand(); h.says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Parts").press("Context").sees(no=["Parts"])
+  h = hand(); h.says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Context ▾").press("Context").sees("Context ▸")
+
+@law((Side, "1 - ((until", "((until"), (Side, "(h|day|week)", "(h|day)"), (Side, '"week": 168', '"week": 24'))
+def how_far(hand):
+  """The bar of a limit bears a mark at the pace of its time and says there how much of that is over. One whose length nobody knows has none."""
+  for name, left, says in ("week", 156, "day 1 of 7, 7% of the week is over"), ("5 h", 3, "hour 3 of 5, 40% of the time is over"), ("Opus", 1, ""), ("week", 0, ""), ("5h", 9, ""):
+    h = hand(wide=150).says("Go"); h.me.accounts = [{"name": "ada", "of": "claude", "who": "ada", "limits": [[name, 0.5, left and h.now + left * 3600]]}]; h.key("right").rest()
+    assert any("pace ada" in piece for row in drawn(h.tree) for piece in row) == bool(says) and says in h.step(["rest", "pace ada", 1, 1]).foot, (name, left, h.foot)
 
 @law((Side, " and not aside.none)", ")"), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, ", *unsent()]))  # to", "]))  # to"), (Side, " fresh()", " is_first()"), (Side, "if is_hidden() or show(", "if 1 or show("), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
@@ -1724,7 +1732,7 @@ def reads_everything(hand):
   """The menu of the context opens all of it, and a tip says so where a narrow page shows its sum. Home on an empty page holds."""
   h = filled(hand, 100); foot = lambda: (h.step(["rest", "kind Everything", 1, 1]), h.foot)[1]; assert "open it" in foot()
   h.key("esc").menu("context").press("Read everything").shows("Repair the total"); assert "go back" in foot()
-  h = filled(hand); h.press("Everything").key("down", "down", "down", "pagedown"); was, h.gives["context"] = h.gives["context"], []; h.state(used=1).rest().key("home"); h.gives["context"] = was; h.state(used=2).rest(); assert not h.one("Context").at
+  h = filled(hand); h.clicks("kind Everything").key("down", "down", "down", "pagedown"); was, h.gives["context"] = h.gives["context"], []; h.state(used=1).rest().key("home"); h.gives["context"] = was; h.state(used=2).rest(); assert not h.one("Context").at
 
 @law((Window, 'emit("leaving"); '), (Views, '"used', '"cost'))
 def read_there(h):

@@ -802,11 +802,10 @@ drawers = state("drawers", open=None)  # the parts of the side that he opened, t
 def open_parts(): return drawers.open if drawers.open is not None else ["context"] * bool(kept.get("reads", {}).get("open"))  # as up to 0.5.1500
 squeezed = []  # those of them for which there is no room now
 def is_open(name): return name in open_parts() and name not in squeezed
-def drawer(name, title, rows, *facts, stays=(), **o):
-  """A part of the side as one row, below what stays. Open, its rows stand above that row on a plate, so one more press there folds it."""
-  if not is_open(name): return box(column(*stays, text((title, ""), icon(" folded"), *facts, cut=True, on=f"drawer {name}", **o)), **BARE)
-  head = text((title, "bold"), icon(" open", "dim"), on=f"drawer {name}")
-  return aired(column(*rows, *stays, head), "quiet", False, edge="none", pad=2)
+def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None):
+  """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it."""
+  open_ = is_open(name) if open_ is None else open_
+  return column("", *[*rows, ""] * bool(open_ and rows), *stays, text((title, "bold" * open_), icon(" open" if open_ else " folded"), *facts[:-1], right=facts[-1] if facts else None, cut=True, on=on or f"drawer {name}"), *foot)
 
 class View:
   """What can have the keys, for as long as stands() says so."""

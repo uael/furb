@@ -136,11 +136,7 @@ def most_():
 def context_bar(wide, of=None):
   all_, most = of or filling()[1], most_()
   if not most: return [("━" * wide, "line")]  # a share of what nobody knows would be a guess
-  signs = [(s, look_) for said, look_ in bar([(n, (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most) for s in said]
-  if wide >= 20 and 0 < (at := compacts_at()) < most:
-    spot = int(wide * at / most); signs[spot] = "┿", "dim"
-    for n in range(max(0, spot - 1), min(wide, spot + 2)): signs[n] += ("context mark",)  # one cell alone is hard to point at
-  return [("".join(each[0] for each in those), *more) for more, those in itertools.groupby(signs, lambda each: each[1:])]
+  return gauge(bar([(n, (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most), wide, compacts_at() / most, "context mark")
 def paid_by():
   s, used = {} if fresh_cut() else view.talk.state, filled()[0]
   cached = min(used, s.get("cached", 0))
@@ -169,7 +165,7 @@ def earlier(cuts_, past_):
   """The pasts before this one, the newest first, as one row until he opens it. At the side they stand above that row, which stays under the pointer, and on a page below it."""
   those, most, open_ = cuts_[::-1], 5 if breadth() else len(cuts_), reads.earlier
   head = text(("Earlier contexts", "dim"), icon(" open" if open_ else " folded"), right=(str(len(those)), "faint"), cut=True, on="earlier")
-  if not open_: return [head, ""]
+  if not open_: return [head]
   if bygone.seen != past_:
     bygone.seen, at = past_, nth([row_ for row_, _ in those], past_, 0)
     bygone.first = min(max(bygone.first, at - most + 1), at)
@@ -177,29 +173,27 @@ def earlier(cuts_, past_):
   under = len(those) - most - bygone.first
   rows = [text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for row_, at in those[bygone.first:bygone.first + most]]
   rows += [text(icon("more" if under > 0 else "less"), (f"{under if under > 0 else bygone.first} more", "faint"), lead="  ", on="tell earlier")] * (len(those) > most)
-  return [*rows, head, ""] if breadth() else [head, *rows, ""]
-def panel(wide):
+  return [*rows, head] if breadth() else [head, *rows]
+def panel(wide, whole=False):
+  """What fills it, by its kinds. whole: also how to read it, beside the page that shows it."""
   s, v, (those, all_) = view.talk.state, one("Context"), filling()
   used, whole_, here = sum(all_.values()), most_(), v.stands()
   cuts_, past_ = cuts_of(), past_of()
   right = lambda n: [(size(n and max(1, n)), "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
   rows = v.largest(wide) if here and breadth() else []
-  if cuts_: rows += earlier(cuts_, past_)
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.tab == name else "dim", f"by {name}")
-  rows += [text(way("Parts"), *[way("Cache")] * (not past_)), ""]
-  if past_ or reads.tab == "Parts":
+  if whole: rows += [text(way("Parts"), *[way("Cache")] * (not past_)), ""]
+  if past_ or reads.tab == "Parts" or not whole:
     count_ = lambda kind: once(("count", kind), lambda: len({p.title for p in those if p.kind == kind})) if kind in ("Skills", "Memory files", "Files") else 0
-    rows += [text((f"as it stood {hours_of(past_)}", "dim") if past_ else (short(s.get("model") or "no model", wide), "dim", "view model"))]
-    for kind, n in {"Everything": used, **all_}.items():
+    for kind, n in {"Everything": 0, **all_}.items():
       on_, many_ = here and (v.kind or "Everything" * (v.part is None and not v.folded())) == kind, count_(kind)
-      rows.append(kind_line(kind, on_, f"kind {kind}", [right(n)[0], (f" of {size(whole_)}", "faint")] if whole_ and kind == "Everything" else right(n), (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", KINDS.get(kind, ["dim"])[0])))
-    if whole_: rows.append(text("Free", lead=icon("swatch", "line"), right=right(max(0, whole_ - used)), cut=True))
+      rows.append(kind_line(kind, on_, f"kind {kind}", right(n) if kind != "Everything" else None, (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", KINDS.get(kind, ["dim"])[0])))
   else:
     paid = [text(kind, lead=icon("swatch", CACHE[kind][0]), right=[(size(n), "dim"), (f"{n / (used or 1):>7.1%}", "faint")], cut=True, on=f"paid {kind}") for kind, n in paid_by().items() if n >= 1]
     if lasts := 0 if fresh_cut() else s.get("lasts", 0):
       paid.append(text((f"The cache ends at {clock(lasts)}" if before(lasts) else f"The cache ended at {clock(lasts)}", "dim"), cut=True))
-    rows += paid + [""] * (2 + len(all_) + bool(whole_) - len(paid))  # the switch stays under the pointer
-  return [*rows, ""]
+    rows += paid + [""] * (1 + len(all_) - len(paid))  # the switch stays under the pointer
+  return [*rows, *["", *earlier(cuts_, past_)] * bool(cuts_)]
 def hours_of(row_):
   """From when to when a past was the one that the model read."""
   cuts_ = cuts_of()
@@ -217,14 +211,15 @@ def costs(wide):
   return text((own_, "dim" if mine else "faint"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint"), right=(right_, "faint"), cut=True, on="orders /usage" * bool(own_ or right_))
 @draws("filling")
 def _(below, wide, whole=False):
-  """Its share, its bar and its cost, below what fills it while it is open. whole: also while folded."""
+  """Its share, its bar and its cost, below what fills it while it is open. whole: all of it, with no side."""
   (_, all_), open_ = filling(), is_open("context") or whole
   used, whole_ = filled()
   if not used and not open_: return None
-  mine = paid_by() if open_ and reads.tab == "Cache" and not fresh_cut() and not past_of() else all_
-  counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")] if not open_ or not whole_ else []
-  return column(*[""] * (open_ and not whole), *(panel(wide) if open_ else []), text(("Context", "bold" * bool(open_)), icon(" open" if open_ else " folded"), right=[*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], cut=True, on="context"),
-    text(*context_bar(wide, mine), cut=True, on="context"), costs(wide))
+  reads_ = whole or one("Context").stands()
+  mine = paid_by() if open_ and reads_ and reads.tab == "Cache" and not fresh_cut() and not past_of() else all_
+  counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")]
+  made = drawer("context", "Context", panel(wide, reads_) if open_ else [], [*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], foot=[text(*context_bar(wide, mine), cut=True, on="context"), costs(wide)], on="context", open_=open_)
+  return column(*made[2][1:]) if whole else made
 
 
 ROWS, MOST = 60, 40  # the rows of each piece of a long part alone, and of one among others
@@ -247,7 +242,7 @@ class Context(Page):
   def folded(self): return not (breadth() or me.parts or self.kind or self.sought or self.whole or self.past or self.part is not None)  # a narrow page says first how full it is, and no text
   def items(self):
     those, alone_, made_ = self.those(), self.part is not None, []
-    if not breadth() and not me.parts and not alone_: made_.append((f"panel {reads.tab}{self.kind}", lambda wide=within() - 2: box(column(*self.says(wide), *panel(wide)[:-1], "", *self.largest(wide) * (self.kind != "Files")), edge="none", left=2)))
+    if not breadth() and not me.parts and not alone_: made_.append((f"panel {reads.tab}{self.kind}", lambda wide=within() - 2: box(column(*self.says(wide), *panel(wide, True), "", *self.largest(wide) * (self.kind != "Files")), edge="none", left=2)))
     if self.folded(): return made_
     if (self.kind == "Files" or me.parts) and not alone_: return made_ + [(f"file {p.at}", lambda p=p: self.head_of(p)) for p in those]
     for p in those[-8:]: said_of(p)  # the end is here before he goes there

@@ -1355,7 +1355,7 @@ see Done
 begin kid
 begin two
 $ furb run kid 'pause()'; furb run two "ask(str, 'Which file?', 'kid')"
-press two   waits for kid
+press waits for kid
 model say("Nine is over." + chr(10) + "Shall I take the next one?")
 say Nine
 window 1
@@ -1586,7 +1586,7 @@ see Earlier contexts
 gone until
 press Earlier contexts
 press until
-see as it stood until
+see until
 see heard: Hello
 press Messages
 see Whose turn it is
@@ -2155,12 +2155,12 @@ $ furb say main "@judge and this"
 log/9 judge "heard: @judge and this"
 holds ! furb log main | grep -E "stop that|and this"
 key f4
-see Parts
+see ■ Everything
 press ◆ judge
 see Message judge
 key esc
 wait
-gone Parts'''
+gone ■ Everything'''
 bound = '''client window 3 | A command does what its kit says, also when the agent has bound its name to something else
 model recap = [1]\nsay("bound")
 open
@@ -3244,7 +3244,7 @@ send What does it take?
 see It takes a fifth
 sent And of two?
 press Context
-see Free
+see ■ Everything
 press Files  1
 see Largest in Files
 press prices.py  2 times
@@ -5536,6 +5536,7 @@ open
 send Hello
 see Here
 key f4
+press Everything
 press Cache
 see The cache ends at'''
 busy = '''engine wire | A service that is busy is asked again, and what it holds is read
