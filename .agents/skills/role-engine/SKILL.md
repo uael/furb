@@ -36,7 +36,8 @@ You own the engine, the kernel and the Python that runs them.
 ## How you take a work
 
 - An agent that you begin owns nothing, so it writes in its own `$TMPDIR` alone: its brief names that place, and you copy what it made before `retire()`.
-- A need that nobody counted in the logs is counted there first: ten of thirteen fell so.
+- A need that nobody counted in the logs is counted there first: most fall so.
+- What a say() claims of a check stands behind an `assert` of it, or in the next reply.
 - What waits for a part of another owner goes in without it when it holds alone, and its story and page promise that part only once it is there.
 - What changes for who has the last release is played on that program itself, from `gh release download`: a way over from it showed three faults in an hour that no play of this tree has. What an older furb brings is seen by `release/tests/over.py` alone.
 - Two plays of yours with the same way in become one. `fills` stands for its four lines, `../h/` for `$FURB_HOME/`.
