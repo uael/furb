@@ -5,7 +5,7 @@ An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SES
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
 import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
-from look import AGENT, KEPT, asks, kept, needs, place, points, puts, tailscale
+from look import AGENT, KEPT, asks, begins, kept, needs, place, points, puts, tailscale
 
 ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
@@ -235,6 +235,7 @@ if __name__ == "__main__" and ON:
   fcntl.flock(alone, fcntl.LOCK_EX)
   if AGENT.exists() and b"bootout" not in AGENT.read_bytes():  # an older furb began it, held back or with no end, and a daemon that it begins stays so
     subprocess.run([sys.executable, "-B", "-c", "import look; look.begins()"], cwd=HERE, start_new_session=True)  # it ends this door
+  if sys.platform != "darwin" and not (KEPT / "stays").exists(): begins(); sys.exit()  # an older furb began it, and no restart would. The new one waits for this lock
   threading.Thread(target=serves, daemon=True).start()
   for name in "bin", "notices": (KEPT / name).mkdir(exist_ok=True)
   for name in "open", "xdg-open":
@@ -259,3 +260,4 @@ if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
   if text(): os.execv(sys.executable, points()[0])
   for name in "on", "code": (KEPT / name).unlink(missing_ok=True)  # so no view that still stands opens it again
+  sys.exit(sys.platform != "darwin")  # systemd then runs the job once more, which takes itself away

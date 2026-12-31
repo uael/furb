@@ -4,7 +4,7 @@ from way import Door, Shut
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
-AGENT, UNIT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist", pathlib.Path.home() / ".config/systemd/user" / f"{LABEL}.service"
+AGENT, UNIT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist", KEPT / f"{LABEL}.service"
 def qr(said):
   """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 3, 4 or 5, level L, mask 0."""
   raw, at = said.encode(), collections.defaultdict(int)
@@ -72,7 +72,7 @@ def turns(on, port=0):
   else:
     (KEPT / "on").unlink(missing_ok=True)
     while age("open") < 5: time.sleep(0.1)  # door.py ends what Tailscale shows, and then itself
-    if UNIT.exists(): boots(*USERS, "disable", UNIT.name); UNIT.unlink()
+    if UNIT.exists(): boots(*USERS, "disable", "--now", UNIT.name); UNIT.unlink()
 
 USERS = "systemctl", "--user"
 def boots(*words):
@@ -97,7 +97,7 @@ def points():
   return words
 def begins():
   points()
-  if sys.platform != "darwin": return puts("stays", stays())
+  if sys.platform != "darwin": puts("stays", ""); return puts("stays", stays())  # so the door that this begins does not begin another
   boots("launchctl", "bootout", f"{HIS}/{LABEL}")
   for _ in range(20):  # the one before may still end
     if not (got := boots("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
@@ -105,12 +105,12 @@ def begins():
   raise OSError(got.stderr)
 def stays():
   """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
-  door, on, unit = (shlex.quote(str(one)) for one in (KEPT / "kit/door.py", KEPT / "on", UNIT))
-  way = f"for n in 1 2 3; do [ -e {on} ] && [ -e {door} ] && exec {shlex.quote(str(KEPT / 'begin'))}; sleep 1; done; systemctl --user disable {UNIT.name}; rm -f {unit}"
-  for old, new in ("\\", "\\\\"), ('"', '\\"'), ("%", "%%"), ("$", "$$"): way = way.replace(old, new)
-  UNIT.parent.mkdir(parents=True, exist_ok=True)  # KillMode: the furb that a window began, and all its work, outlive the door
-  UNIT.write_text(f'[Unit]\nDescription=furb for your other devices\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sh -c "{way}"\nRestart=on-failure\nRestartSec=3\nKillMode=process\n[Install]\nWantedBy=default.target\n')
-  if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", UNIT.name], ["restart", UNIT.name])):
+  door, on, unit, begin = (shlex.quote(str(one)) for one in (KEPT / "kit/door.py", KEPT / "on", UNIT, KEPT / "begin"))
+  way = f'''for n in 1 2 3; do [ -e {on} ] && [ -e {door} ] && exec {begin}; sleep 1; done; rm -f {unit} "\0/{UNIT.name}" "\0/default.target.wants/{UNIT.name}"'''
+  for old, new in ("\\", "\\\\"), ('"', '\\"'), ("%", "%%"), ("$", "$$"), ("\0", "%E/systemd/user"): way = way.replace(old, new)
+  # By its whole path systemd links it into the folder that it reads itself, %E. KillMode: the furb that a window began, and all its work, outlive the door. A SIGTERM counts as no failure by itself
+  UNIT.write_text(f'[Unit]\nDescription=furb for your other devices\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sh -c "{way}"\nRestart=on-failure\nRestartForceExitStatus=SIGTERM SIGHUP SIGINT\nRestartSec=3\nKillMode=process\n[Install]\nWantedBy=default.target\n')
+  if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", str(UNIT)], ["restart", UNIT.name])):
     UNIT.unlink()
     subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
     return f"until furb runs here again. In a container let its start run `{KEPT / 'begin'}`"

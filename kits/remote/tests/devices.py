@@ -41,11 +41,12 @@ else:
 SYSTEMCTL = """#!/usr/bin/env python3
 import os, pathlib, shlex, signal, subprocess, sys, time
 job = pathlib.Path(__file__).with_name("job")
+if sys.argv[2] == "enable": job.with_name("unit").write_text(sys.argv[3])  # a whole path, wherever that is
 if sys.argv[2] != "restart": sys.exit()
 for one in job.read_text().split() if job.exists() else ():  # the loop first, so it begins no other door meanwhile
   try: os.kill(int(one), signal.SIGKILL)
   except ProcessLookupError: pass
-unit = dict(row.split("=", 1) for row in (pathlib.Path.home() / ".config/systemd/user" / sys.argv[3]).read_text().split("\\n") if "=" in row)
+unit = dict(row.split("=", 1) for row in pathlib.Path(job.with_name("unit").read_text()).read_text().split("\\n") if "=" in row)
 words = [one.replace("%%", "%").replace("$$", "$") for one in shlex.split(unit["ExecStart"])]
 if os.fork(): sys.exit()
 os.setsid()
@@ -53,7 +54,7 @@ for n in range(3): os.dup2(os.open("/dev/null", os.O_RDWR), n)
 while True:
   door = subprocess.Popen(words, env={"HOME": os.environ["HOME"], "PATH": f"{job.parent}:/usr/bin:/bin"})
   job.write_text(f"{os.getpid()} {door.pid}")
-  if not door.wait() or unit.get("Restart") != "on-failure": break
+  if not (end := door.wait()) or unit.get("Restart") != "on-failure" or end == -signal.SIGTERM and "SIGTERM" not in unit.get("RestartForceExitStatus", ""): break
   time.sleep(0.2)
 """
 
@@ -105,12 +106,12 @@ class Desk(World):
     return link.getresponse()
   def asks_(self, *of, **more): return self.gets(*of, **more).status
   def left(self, *of):
-    """What runs of these, by its words and its environment."""
+    """What runs of these, by its words and its environment, and what Tailscale serves: whoever waits for one to come seeks it in the rows."""
     return [row[:200] for row in subprocess.run(["ps", *(["-axEww"] if MAC else ["axeww"]), "-o", "etime=,command="], capture_output=True, text=True).stdout.splitlines() if any(one in row for one in (f"--https={self.port} ", *of))]
   def ends_(self, *of):
     self.until(lambda: not self.left(f"{self.home}/remote/kit/door.py", f"{self.at}/u/Library", *of), 15, "its way in stands")
   def strikes(self, how): subprocess.run(f"pkill {how} -P $(pgrep -f '{self.home}/remote/kit/[d]oor.py')", shell=True)  # a signal to each furb behind the door
-  def dies(self): subprocess.run(["pkill", "-9", "-f", f"{self.home}/remote/kit/door.py"])
+  def dies(self, how="-9"): subprocess.run(["pkill", how, "-f", f"{self.home}/remote/kit/door.py"])
   def falls(self):
     """The door dies, and what begins it again brings the phone back to where it was."""
     was = self.page.evaluate("id")
@@ -370,15 +371,22 @@ def closed(w):
 @law('"ProcessType": "Interactive", ', "", "look.py", MAC)
 @law("[ -e {on} ] && [ -e {door} ] && ", "", "look.py", not MAC)
 @law('b"bootout" not in', 'b"" not in', "door.py", MAC)
+@law('not (KEPT / "stays").exists()', "0", "door.py", not MAC)
 def gone(w):
-  """No Mac holds the way in back, also one that an older furb began. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
+  """The way in that an older furb began is taken over by what holds it now: no Mac holds it back, and Linux begins it again. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
+  w.kill("window")  # one that stands, here or for a phone, begins furb again
   if MAC:
     agent, job = next((w.at / "u/Library/LaunchAgents").iterdir()), lambda: subprocess.run(["cat", w.at / "job"], capture_output=True, text=True).stdout
     was = job()
     agent.write_bytes(agent.read_bytes().replace(b"bootout", b""))
     w.dies()
     w.until(lambda: job() not in ("", was), 20, "the way in of an older furb stays held back")
-  w.kill("window")  # one that stands, here or for a phone, begins furb again
+  else:
+    subprocess.run(["pkill", "-f", f"{w.at}/systemctl"])
+    w.dies()
+    (w.home / "remote/stays").unlink()
+    subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
+    w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, "nothing begins the way in of an older furb again")
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
   w.dies()  # so nothing of his furb is left to end the job
   with contextlib.suppress(Red): w.ends_(str(w.at))
@@ -559,6 +567,7 @@ def app(w):
   assert parts["head"]["id"] == was, parts["head"]
 
 @law("Restart=on-failure\\n", "", "look.py", not MAC)
+@law("RestartForceExitStatus=SIGTERM", "RestartForceExitStatus=", "look.py", not MAC)
 @law("notices.calling.acquire()", "0", "door.py")
 @law("min(2 *", "min(30 *", "notices.py")
 @law(' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "", "notices.py")
@@ -598,7 +607,7 @@ def calls(w):
   comes(("door", False), 45)  # and not after the minute of one who looks
   assert notes()[-1]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
   w.step(f"holds grep -rq --exclude='*.new' door {w.home}/remote/notices")  # a door that dies before calls twice
-  w.dies()  # launchd or systemd alone begins it again
+  w.dies("-15")  # launchd or systemd alone begins it again
   w.kill("daemon")
   asks("wall")
   comes(("wall", False), 40)
