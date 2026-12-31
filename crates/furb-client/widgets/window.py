@@ -1468,21 +1468,21 @@ def stays(o):
 def rows_in(log, live=False):
   """The rows of the page: words where they were said, work above the next ones, what runs last. live: with texts that grow."""
   rows, made, at, up, cut, said = [], [*log], {}, {}, collections.defaultdict(list), {}  # up: above which row a program stays
-  first, his = 0, [2 * END] * 2  # where the replies behind it begin, and his next message with the place that none before it passes
+  first, his, n, gone = 0, [2 * END] * 2, 0, 0  # where the replies behind it begin, his next message or a cut with the place that none before it passes, how many programs ran then, and a cut behind it
   for o in reversed(log):
     now = END + o.row
     if isinstance(o, Act):
       k = o.row if o.kind == "run" else up.get(o.key, 2 * END - o.row if o.works else o.place)
-      if kept := o.kind == "reply" and min(o.ends, default=END) > his[0] and k > his[1]: k = his[1] - 0.01
+      if kept := o.kind == "reply" and (END if o.works else o.place) > his[0] and k > his[1]: n += 1; k = his[1] - 0.01 / n
       if o not in (those := show("spread", o) if live else [o]): made.remove(o)
       words = [x for x in those if x is not o]; made += words; words += cut[o.key]
-      for x in words: at[x.key] = min(now, k - 0.002) if not x.late else now if x.writes and o.key in up and not kept else k + 0.002
+      for x in words: at[x.key] = now if x.writes and (gone or x.late and o.key in up and not kept) else k + 0.002 if x.late else min(now, k - 0.002)
       at[o.key] = k
       if o.kind != "run" and (o.code or o.error or o.end is None): first = min(first or k, k, said.get(o.key, k), *[at[x.key] for x in words])
-    elif o.sort == "talk" and is_name(o.who) and o.by[:5] != "reply": his = o.row, at.setdefault(o.key, min(first or now, his[1]) - 0.02)
+    elif o.sort == "talk" and is_name(o.who) and o.by[:5] != "reply": n, his = 0, (o.row, at.setdefault(o.key, min(first or now, his[1]) - 0.02))
     else:
       at[o.key] = said[o.by] = o.row
-      if o.sort == "cut": his = his[0], min(his[1], o.row)
+      if o.sort == "cut": n, his, gone = 0, (o.row, min(his[1], o.row)), o.row
       if o.lost: cut[o.by].append(o)
       elif o.late: up[o.by] = o.row - 0.01
       if o.sort in CONTROLS and o.by[:5] != "reply": first = o.row

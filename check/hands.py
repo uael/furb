@@ -601,7 +601,7 @@ def taken_back(h):
   talk.__init__("main"); talk.come = talk.asking = True; h.state().pages(h.rows["main"][-2:], first=False).state(runs=[r for r in h.working if r["name"] != q]).rest().lies()
   assert "stopped the question" in h.page and [b.name for b in talk.acts[one].shown] == [q]
 
-@law((Work, "bool(texts_) ", "0 "), (Window, 'o.row if o.kind == "run" else '), (Window, "k = his[1] - 0.01", "pass"), (Window, 'o.lost', '0'), (Window, "up[o.by] = o.row - 0.01", "pass"), (Window, 'o.by[:5] != "reply": first = o.row', "0: pass"), (Window, "up |= dict.fromkeys(o.names, o.row - 0.5)", "pass"), (Window, "2 * END -", 'END +'), (Window, ", his[1])", ", now)"), (Window, "his = his[0], min(his[1], o.row)", "pass"))
+@law((Work, "bool(texts_) ", "0 "), (Window, 'o.row if o.kind == "run" else '), (Window, "k = his[1] - 0.01 / n", "pass"), (Window, "0.01 / n", "0.01"), (Window, "(gone or ", "("), (Window, "(END if o.works else o.place) > his[0]", "min(o.ends, default=END) > his[0]"), (Window, 'o.lost', '0'), (Window, "up[o.by] = o.row - 0.01", "pass"), (Window, 'o.by[:5] != "reply": first = o.row', "0: pass"), (Window, "up |= dict.fromkeys(o.names, o.row - 0.5)", "pass"), (Window, "2 * END -", 'END +'), (Window, ", his[1])", ", now)"), (Window, "(o.row, min(his[1], o.row))", "(his[0], min(his[1], o.row))"))
 def nothing_jumps(hand):
   """The page keeps its order while an agent works: what comes later comes below it, or above what still runs."""
   h, was, over = hand(), [], dict(error="it was stopped", stopped="@ada")
@@ -616,8 +616,12 @@ def nothing_jumps(hand):
   says("Q2"); says("S2", one, 4); h.done(one)
   two, b = works(3); holds(); acts("stop", two); h.ends(b, **over)
   says("Q3"); acts("pause", two); holds(); run = h.begin("run", "w5()", "@ada", ""); h.ends(run); two, b = works(4, "say('S4')"); says("Q4"); h.ends(b, "x").writes(two, '\nsay("S5. It'); holds(); acts("stop", two, "@bob"); h.done(two, **over); holds(); h.bash("ls", run)
-  says("Q5"); one, a = works(6); h.ends(one).makes("cut", text="", clear=False); h.tells(); says("Q6"); says("S6", h.replies("\nsay('S6')"), 2); h.ends(a, "x"); holds()
-  assert " ".join(was) == "Q1 w0 S0 S1 w2 w1 S2 Q2 w3 You stopped Q3 You paused w5 S4 w4 S5 Q4 bob Q5 Compacted Q6 S6 w6"
+  says("Q5"); one, a = works(6); h.ends(one); says("Q9"); h.makes("cut", text="", clear=False); h.tells(); holds(); says("Q6"); says("S6", h.replies("\nsay('S6')"), 2); h.ends(a, "x"); holds()
+  one, a = works(7, "say('S7')"); h.ends(one); two, b = works(8); holds(); says("Q7"); says("S7", one, 2); h.ends(b, "x").done(two); holds(); h.ends(a, "x"); holds()
+  assert " ".join(was) == "Q1 w0 S0 S1 w2 w1 S2 Q2 w3 You stopped Q3 You paused w5 S4 w4 S5 Q4 bob Q5 w6 Q9 Compacted Q6 S6 S7 w8 w7 Q7"
+  h, was = hand(), []; one, a = works(6); h.ends(one).makes("cut", text="", clear=False); h.tells(); holds(); says("Q6"); assert was == ["w6", "Compacted", "Q6"]
+  for behind in "", "w9()\n":  # an answer that is still written as the past is cut, and is said behind it
+    h, was = hand(), []; one = h.begin(); h.grows(one, f"{behind}say('S9')\n"); h.makes("cut", text="", clear=False); h.tells(); holds(); h.writes(one, f"{behind}say('S9')\n"); says("S9", one, 1 + bool(behind)); h.done(one); holds()
 
 @law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "whole_ - room) > 0", "0)"), (Work, " - 5 - len(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
 def one_row(hand):
