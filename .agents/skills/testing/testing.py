@@ -9,3 +9,11 @@ async def play_furb(*steps: str, tree="", furb="", rows=60):
   stood = [row.rstrip()[:200] for row in said.lines if row.strip(" 0123456789▕▐▄▀")]
   if said.code: raise Refused("\n".join(stood[next((n for n, row in enumerate(stood) if row[:3] == "RED"), -rows):]))
   return "\n".join(stood[-rows:])
+
+async def play_laws(*names: str, tree="", rows=40):
+  """Play laws of `check/hands.py`, "said_later", the widgets alone with each planted fault, in seconds: after each change of a widget or a window.py. With no name all, two minutes on a quiet machine and four on a busy one. tree="../clone" takes the texts of that. A red or a BLIND one raises with its page."""
+  at = shlex.quote(tree) if tree else '"$(git rev-parse --show-toplevel)"'
+  said = await bash(f"cd {at} && uv run -q --no-project -p 3.14 python -B check/hands.py {shlex.join(names)} 2>&1", ok=None, timeout=600)
+  stood = "\n".join(row[:600] for row in said.lines[-rows:])
+  if said.code: raise Refused(stood)
+  return stood
