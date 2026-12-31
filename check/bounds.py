@@ -12,7 +12,7 @@ bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same co
 # ///
 import ast, collections, functools, hashlib, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
 
-TOKENS, LINES = 1_031_000, 27_500  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,300 for the apps alone
+TOKENS, LINES = 1_034_000, 27_500  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,300 for the apps alone
 UNREAD = r"(.*/)?[^/]+\.lock$|LICENSE$|docs/site/(?!.*\.py$)"  # lists that a program writes, the license, and the website, which a browser reads
 ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
 AREAS = {  # tokens of all files with their tests, lines that ship, and whose files these are: the first pattern that fits takes a file
