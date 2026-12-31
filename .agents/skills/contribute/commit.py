@@ -1,4 +1,4 @@
-"""commit.py 'TITLE' PATH[:FROM-TO | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it."""
+"""commit.py 'TITLE' PATH[:FROM-TO | :LINE | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it."""
 import difflib, os, pathlib, re, subprocess, sys, tempfile, time
 
 def git(*words, fails=False, **more):
@@ -19,7 +19,7 @@ def mine(path, spans, env):
 
 def spans_of(path, name, env):
   """The lines of a story or a definition as it stands now, or the place where one stood that is deleted."""
-  if re.fullmatch(r"\d+-\d+", name): return tuple(map(int, name.split("-")))
+  if name[0].isdigit(): return int(name.split("-")[0]), int(name.split("-")[-1])
   new, old = pathlib.Path(path).read_text().splitlines(), subprocess.run(["git", "show", f":{path}"], capture_output=True, check=True, env=env).stdout.decode().splitlines()
   if now := lines_of(new, path, name): return now
   if not (was := lines_of(old, path, name)): sys.exit(f"{path} has no {name}, now or in the last commit")
@@ -43,7 +43,7 @@ def lines_of(rows, path, name):
 
 def main():
   if len(sys.argv) < 3: sys.exit(__doc__)
-  title, those = sys.argv[1], [re.fullmatch(r"(.+?)(?::(\d+-\d+|[A-Za-z_][\w.-]*))?", one).groups() for one in sys.argv[2:]]
+  title, those = sys.argv[1], [re.fullmatch(r"(.+?)(?::(\d+(?:-\d+)?|[A-Za-z_][\w.-]*))?", one).groups() for one in sys.argv[2:]]
   os.chdir(git("rev-parse", "--show-toplevel"))
   hooks = pathlib.Path(git("config", "--default", "check/hooks", "core.hooksPath"))
   for _ in range(9):
