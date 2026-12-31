@@ -4,7 +4,7 @@ uv run -q --no-project -p 3.14 --with pyte python -B check/kits_draw.py FOLDER .
 
 It is played with the kits of a person before a new furb comes to him."""
 import concurrent.futures, pathlib, sys
-import play
+import hands, play
 
 DRAWS = """dx window 1 | His kits draw
 holds cp LOGO logo.png
@@ -26,6 +26,7 @@ def fault(*kits):
 
 if __name__ == "__main__":
   kits = [kit for kit in sys.argv[1:] if pathlib.Path(kit, "window.py").exists()]
+  if lost := hands.unknown(*(pathlib.Path(kit).resolve() / "window.py" for kit in kits)): sys.exit("RED this furb no longer gives what a kit reads, so it fails once it draws that:\n" + "\n".join(lost))  # a play shows only what is drawn at once
   if kits and (all_ := fault(*kits)):
     with concurrent.futures.ThreadPoolExecutor(5) as pool: red = [f"RED the kit {pathlib.Path(kit).name.removeprefix('furb-')}\n" + "\n".join(why) for kit, why in zip(kits, pool.map(fault, kits)) if why]
     sys.exit("\n".join(red or ["RED his kits, only all together", *all_]))

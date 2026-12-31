@@ -10,7 +10,7 @@ import concurrent.futures, itertools, json, os, re, subprocess, sys, time
 
 REPO = "uael/furb"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HOLDS = r"(never-lost|comes-back)\.|crates .*\.\.\. FAILED"  # what a session, a log or a kill stands on
+HOLDS = r"(never-lost|comes-back|past-fits)\.|text: RED: kits/compact/|crates .*\.\.\. FAILED"  # what a session, a log, a kill or a long past stands on
 FAULT = r"##\[error\]|^error|^Traceback|\bRED\b|BLIND|FAULT|FAILED|REFUSED|panicked|never came"
 if "--help" in sys.argv: sys.exit(sys.modules["__main__"].__doc__)  # check/github.py takes it from here too
 
