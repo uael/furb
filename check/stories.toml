@@ -3805,10 +3805,10 @@ wait
 calm/2 ⣿⣿⣿
 press commands
 see /find'''
-claude-code = '''engine window | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
+claude-code = '''engine window | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, signs in at once when nobody is, and then his message is answered. Who is signed in already gets no page
 $ echo '#!/bin/sh' > ../claude; chmod +x ../claude; $HUB
-$ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && $GIT commit -qm Quill
-$ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $TOML
+$ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && mv quill.py claude.py && sed -i.old 's/quill[.]py/claude.py/' kit.toml && rm kit.toml.old && git init -q && git add . && $GIT commit -qm Quill
+$ mkdir ../plays && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $TOML
 open 100x40
 see Use the Claude Code on this machine
 press Use the Claude Code on this machine
@@ -3819,7 +3819,14 @@ send /login claude
 see Install it
 wait
 press Install it
-see is on
+see The code that the page shows
+send good
+see claude is signed in
+key esc
+$ echo 'text say("served")' > ../plays/login
+send /login claude
+see is signed in already, as ada@example.com
+key esc
 send Hello
 see served'''
 no-model = '''engine window | With no kit that asks models he reads once how to turn one on, and then his message is answered

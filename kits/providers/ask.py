@@ -8,7 +8,7 @@
   models(account, settings)      what it has, as listed() of common.py gives it
   tends(t)                       what it looks up beside a reply
   login(name, account, settings)   signs in, and gives the account as the settings name it
-  first(), cheap(names)          if it has them: the model that he had set elsewhere, and the one for small work
+  first(), cheap(names), signed_in(account)   if it has them: the model set elsewhere, that for small work, who is signed in
 """
 import ast, base64, codeop, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
@@ -522,12 +522,15 @@ def login(service, name=""):
   """Sign in, or take a key, and say what the settings then hold. -NAME signs out: a row that is off stands against this machine's own."""
   settings = brings(json.loads(sys.stdin.readline())["settings"])
   own = [dict(one.given, of=service) for one in accounts(service, settings)]
-  out, name = name[:1] == "-", name.lstrip("-") or (own[0]["name"] if own else service)
+  out, asked, name = name[:1] == "-", name, name.lstrip("-") or (own[0]["name"] if own else service)
   others = [one for one in settings["accounts"] if one["of"] != service or one.get("off") and one["name"] != name]
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
   if out and known not in own: return say(done="no account is named " + name)
+  his = Account(service, known)
   try:
-    given = {"name": name, "of": service, "off": True} if out else maker(service).login(name, Account(service, known), settings)
+    who = own and not asked and his.ready("", 0) and not his.known().get("no") and getattr(maker(service), "signed_in", lambda _: "")(his)
+    if who: return say(done="", says="%s is signed in already, as %s. /login %s NAME adds another account" % (name, who, service))
+    given = {"name": name, "of": service, "off": True} if out else maker(service).login(name, his, settings)
     found = out or maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)
   except (Fault, OSError) as no: return say(done=": ".join(filter(None, (str(no := far(service, no)), no.said))))
   own = [given if one is known else one for one in own] if known in own else own + [given]

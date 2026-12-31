@@ -1,8 +1,8 @@
 """providers: puts an account first, or keeps until when it has a free reset. And which programs are on this machine."""
-import shutil, sys, time
+import os, shutil, sys, time
 import ask
 
-def here(*programs): return [one for one in programs if shutil.which(one)]
+def here(*programs): return [one for one in programs if shutil.which(one, path=os.path.expanduser("~/.local/bin:") + os.environ["PATH"])]
 
 def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
 

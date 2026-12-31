@@ -4,8 +4,9 @@ WIDE = 24
 wide = lambda name: (f"{name:<12}", "fills")
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 served = lambda: {a["of"]: 0 for a in me.accounts}
-outside = lambda: {name: OUTSIDE[name] for name in look("providers", "here", *OUTSIDE, every=60) or [] if OUTSIDE[name][1] not in me.kits and name not in served()}
-services = lambda: KNOWN + [[name, f"Your {title}, with the kit furb-{kit}"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours" if serving(of) else f"Your {OUTSIDE.get(of, [of])[0]} account, not signed in yet"] for of in served() if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
+apart = lambda: {name: its for name, its in OUTSIDE.items() if its[1] not in me.kits and name not in served()}
+outside = lambda: {name: its for name, its in apart().items() if name in (look("providers", "here", *OUTSIDE, every=60) or [])}
+services = lambda: KNOWN + [[name, f"Your plan, through {title}"] for name, (title, _) in apart().items()] + [[of, "another account beside yours" if serving(of) else f"Your {OUTSIDE.get(of, [of])[0]} account, not signed in yet"] for of in served() if of not in (*dict(KNOWN), "local", "another")] + [["another", "Any other service with an API key"]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs"}  # what tells no limits
 NO_LIMIT = {"billed by use": "no limit, each reply is billed"}
@@ -13,11 +14,9 @@ serving = lambda of: any(a["of"] == of and not a.get("why") for a in me.accounts
 
 def ways(begins):
   return [item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, about in services()]
-@draws("no model")
-def _(below): return [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))]
+draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))])
 
-@draws("went on")
-def _(below, a, b): return (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1]
+draws("went on")(lambda below, a, b: (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1])
 
 def leads(said): return [text((part, "link", "link " + part) if part[:8] == "https://" else (part, "dim")) for line in said.split("\n") for part in re.split(r"(https://\S+) ?", line) if part or not line]
 class Accounts(Sheet):
@@ -41,11 +40,10 @@ class Accounts(Sheet):
   def adds(self, service):
     if serving(service): self.asks("A name for the account beside yours", lambda name: self.begins(service, name.strip()), text="")
     else: self.begins(service)
-  def begins(self, service, name=""):
+  def begins(self, service, name="", came=False):  # came: its kit, of which this window may not know yet
     if service == "another" and not name: return self.asks("Its name, such as mistral", lambda said: self.adds("-".join(re.findall(r"\w+", said.lower())) or service), text="")
-    if service in OUTSIDE and service not in served():
-      kit = OUTSIDE[service][1]
-      return order(f"/kits {kit}") if kit in me.kits else takes(kit)
+    if not came and service in apart(): return takes(OUTSIDE[service][1], service, name)
+    if service in OUTSIDE and not me.kits.get(kit := OUTSIDE[service][1], {"on": True})["on"]: return order(f"/kits {kit}")
     self.leaves(); self.sought = ""
     self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", other="", says="Asking for the page")
     send("login", "", then=lambda value, why: self.came(d, value, why), service=service, name=name)
@@ -68,8 +66,7 @@ class Accounts(Sheet):
 
 def first(name, free=""): run("await first_account({name}, {free})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Free reset of {name}: {free}" if free else f"Use {name} first", name=name, free=free)
 draws("way")(lambda below, line: (f"Sign in{' again' * (line.count(' ') > 2)}", line[14:]) if line[:13] == "orders /login" else None)  # an order as a choice of the card
-@draws("tries again")
-def _(below, stuck): return [("  ", ""), ("try again now", "accent", "again")] * bool(re.search("No word from|[(]since", stuck["why"]))
+draws("tries again")(lambda below, one: [("  ", ""), ("try again now", "accent", "again")] * bool(re.search("No word from|[(]since", one["why"])))
 press("again", acts=True)(lambda _: run("await call('look', 'providers', 'again', [])", says="Try again now"))
 def ables(): return [a for a in his() if a["of"] != "local" and (a.get("until") or not a.get("why"))]
 def use(name, side=False):
@@ -83,15 +80,18 @@ def use(name, side=False):
 press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name: use(name, True)[1]())
 
 @press("takes", tip="click to read what it can do")
-def takes(kit):
-  """As his command, so its question stands at his input."""
+def takes(kit, of="", name=""):
+  """As his command, so its question stands at his input. of: where he signs in at once behind it."""
   keys.on = ""
-  run("await install({kit})", then=lambda got, why: (why and notice(why, "bad", 30), emit("took")), says=f"Add the kit {kit}", kit=kit)
+  def came(got, why):
+    if why: notice(why, "bad", 30)
+    emit("took")
+    if of and " is on" in (got or ""): show_view("Accounts"); one("Accounts").begins(of, name, True)
+  run("await install({kit})", then=came, says=f"Add the kit {kit}", kit=kit)
 
-@draws("outside")
-def _(below): return outside()
+draws("outside")(lambda below: outside())
 @draws("begins")
-def _(below): return [*(below() or []), *[text((f"Use the {title} on this machine", "accent"), lead="  ", on=f"takes {kit}", cut=True) for title, kit in outside().values()]]
+def _(below): return [*(below() or []), *[text((f"Use the {title} on this machine", "accent"), lead="  ", on=f"orders /login {name}", cut=True) for name, (title, _) in outside().items()]]
 
 def serves(): return show("model now").get("by")  # the account that answers here
 def his():

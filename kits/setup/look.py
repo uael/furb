@@ -47,7 +47,6 @@ def _brief(words, most=48):
 def offers(folder):
   """The words of a few tasks, the most urgent first, each about what stands in this folder now."""
   folder, git = os.path.realpath(folder), lambda *words: _said("git", "--no-optional-locks", "-c", "core.quotePath=off", "-C", folder, *words) or ""
-  if folder == os.path.realpath(os.path.expanduser("~")): return []
   names, rows = [one for one in os.listdir(folder) if one[:1] != "."], []
   top, _, inside = ("" if _lacks_git()[0] else git("rev-parse", "--show-toplevel", "--absolute-git-dir")).strip().partition("\n")
   if not top: rows = ["Show me what is in this folder and where to begin" if names else "Make something new here: "]

@@ -94,12 +94,11 @@ def then_(): return f"and go on to {next_one().capitalize()}" if next_one() else
 
 def accounts_(v, by):
   if v.doing: return "", []
-  also = [by[f"at {name}"] for name in show("outside") or () if f"at {name}" in by]
-  apart = [i for name, i in by.items() if name[:3] == "at " and name[3:] not in ("codex", "chatgpt", "openrouter", "anthropic")]  # Claude
+  also = show("outside") or ()
   if steps.none and not alone(): v.at = "go"  # he signed in
   steps.none = alone()
-  if steps.none: return "furb found no account that it can use. Sign in to one, and it answers.", [*apart, *[by[name] for name in ("at codex", "at openrouter", "at anthropic", "at") if name in by], item("", ("Or", "bold")), goes_on("Go on, and sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
-  return "furb asks the first account, and goes on to the next one when its limit is reached." + " It found Codex on this machine and uses its sign-in." * bool(look("setup", "found", every=60)), [goes_on(f"Keep these accounts {then_()}"), *[item("", ("Also on this machine", "bold")), *also] * bool(also)]
+  if steps.none: return "furb found no account that it can use. Sign in to one, and it answers.", [*[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Go on, and sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
+  return "furb asks the first account, and goes on to the next one when its limit is reached." + " It found Codex on this machine and uses its sign-in." * bool(look("setup", "found", every=60)), [goes_on(f"Keep these accounts {then_()}"), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by]] * bool(also)]
 def model_(v, by):
   for i in by.values():  # enter takes it for new sessions too, as ctrl+s does
     if does := next((f for key_, _, f in i.does if key_ == "ctrl+s"), None): i.does = [("enter", "take it", lambda f=does: (f(), passes())), *[each for each in i.does if each[0] not in ("enter", "ctrl+s")]]

@@ -21,6 +21,9 @@ def who(account):
   return "login"
 
 
+def signed_in(account): return "ada@example.com" * ("token" not in account.given and os.path.exists(there("login")))
+
+
 def accounts(service, settings): return [{"name": service}]
 
 

@@ -783,7 +783,7 @@ def own_name(world):
   w = world()
   path = w.at + "/home/providers/keys/plan/chatgpt.json"
   def enters(code, yes="yes", name="chatgpt"):
-    said = w.runs("login", "chatgpt", name, said="%s\nhttp://127.0.0.1:1/auth/callback?client_id=oaiapp_1&code=%s\n" % (yes, code))
+    said = w.runs("login", "chatgpt", *[name] * (name != "chatgpt"), said="%s\nhttp://127.0.0.1:1/auth/callback?client_id=oaiapp_1&code=%s\n" % (yes, code))
     for one in said: w.settings.update(one.get("set", {}))
     return said[-1]["done"], dict(urllib.parse.parse_qsl("".join(one.get("open", "") for one in said).partition("?")[2]))
   for why, *words in (("without your yes", "a", "no"), ("no leave", "less"), ("not for furb", "other")): holds(why in enters(*words)[0] and not load(path), "no word of", why)
@@ -822,6 +822,18 @@ def login(world):
     holds("your-resource" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
   said = w.runs("login", "openrouter", said="123456\n?state=old&code=1\n")
   holds(sum("asks" in one for one in said) == 3, "nobody says that this is no address of the page:", said)
+
+
+@play()
+def no_page(world):
+  """Who is signed in already is told so and gets no page, until a reply finds that it holds no more."""
+  w = world(login="")
+  said = w.runs("login", w.of)
+  holds("signed in already, as ada@example.com" in str(said) and not said[1:], said)
+  for learned in {"no": "not signed in"}, {"no": "", "why": "on hold", "shut": time.time() + 9999}:
+    w.knows(w.of, **learned)
+    said = w.runs("login", w.of)
+    holds("signed in already" not in str(said), "he cannot sign in again:", learned, said)
 
 
 @play("codex")
@@ -909,7 +921,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(dict.fromkeys(names, why))", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not')],
-    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place")],
+    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
     "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
     "keeps": [(" and time.time() <= t.read + t.maker.KEEPS:", ":"), ("left and left - 1", "left - 1 if left else 0"),
@@ -1002,7 +1014,7 @@ def lays(service, scripts):
 
 
 def main(*asked):
-  asked = tuple({*asked} - {"--once"})
+  asked = tuple({*asked} - {"--once", "--all"})
   names = [one for one in PLAYS if not asked or one.startswith(asked)]
   faults = [one for one in FAULTS if not asked or "--plant" in asked and (not names or one[0].startswith(asked))]
   with concurrent.futures.ThreadPoolExecutor(40) as pool: whys = pool.map(judged, names), pool.map(planted, *zip(*faults))  # both at once, since they wait and hardly compute
