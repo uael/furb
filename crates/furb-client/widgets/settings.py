@@ -161,7 +161,7 @@ class Form(Values):
     wide = self.room_of(called_)
     for name, (n, value) in zip(called_, those.items()):
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else {bool: "yes or no", int: "number", float: "number", list: "list", dict: "table"}.get(type(value), "text"))
-      made.append(item(str(n), [cell(name, wide, "fills"), (ended_(in_words({"type": sort}, value), me.width - 8 - wide), "" if value is not None else "faint")], "", self.does(part_, n, sort, value), said=fields.get(n, {}).get("about", "")))
+      made.append(item(str(n), [cell(name, wide, "fills"), (ended_(in_words({"type": sort}, value), me.width - 6 - wide), "" if value is not None else "faint")], "", self.does(part_, n, sort, value), said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
     if is_list(sort):

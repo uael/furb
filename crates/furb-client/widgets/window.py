@@ -1664,7 +1664,8 @@ def receive(kind, *x):
       if not me.laid or bool(skip) != bool(me.skip): me.drawn = -1.0  # its bar and foot are wrong, so the next one shows at once
       if any(me.laid.get(k) != n for k, n in those): me.laid.update(those); laid_[0] = None
       me.skip, me.rows, me.hits, me.room, me.falls = skip, rows, hits, room, any(falls)
-    case ["paper", color]: me.paper = me.ground = color
+    case ["paper", color]: me.paper, me.ground = color, None if me.ground is None else color
+    case ["few", _]: me.ground = None  # 256 colors have none as near to the ground as the light around the logo
     case ["focused", value]: me.focused = bool(value)
     case ["note", said]: notice(said, "bad", 30)
     case ["release" | "releases", *_]: me.releases = True

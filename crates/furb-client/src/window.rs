@@ -319,8 +319,8 @@ impl Window<'_> {
         "draws" | "resized" => self.sized()?,
         "turned" => self.face.does(Act::Asks)?,
         "event" => events.takes(input.text),
-        "few" => self.hand.redraw = true,
         _ => {
+          self.hand.redraw |= input.what == "few";
           // A terminal that does not tell when it turns light or dark is asked each time that a person comes back to it.
           if input.what == "focused" && !input.text.is_empty() {
             self.face.does(Act::Asks)?;

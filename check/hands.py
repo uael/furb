@@ -1284,9 +1284,10 @@ def still_rows(hand):
   h = hand(); lists(h, "ann"); h.types("an").shows("ann", "Use “an” as typed"); assert h.tall(["t", {}, [["abcde fghij klmno", ""]]], 10) == 3
   h = hand(high=30); c = lists(h, "ann"); c["words"][0]["choices"] += [f"bob{n}" for n in range(8)]; h.key("up").shows("ann", "bob7"); c["about"] = "Some words"; h.key("up").shows("ann", "bob7", "Some words")
 
-@law((Settings, " *settings_()"), (Settings, ', sought=one("Config").sought'), (Settings, "(LookupError, TypeError)", "NameError"), (Settings, ']), ""', ']), self.sought'))
+@law((Settings, " *settings_()"), (Settings, ', sought=one("Config").sought'), (Settings, "(LookupError, TypeError)", "NameError"), (Settings, ']), ""', ']), self.sought'), (Settings, "- 6 - wide", "- 8 - wide"))
 def saved_form(hand):
-  """A form that he saves stands as he wrote it, also when the settings came anew before the yes. Once another window took it away its list stands."""
+  """A form that he saves stands as he wrote it, also when the settings came anew before the yes. Once another window took it away its list stands. A value has the row up to its end."""
+  settled(hand, setting("own", "Own.", "list", ["y" * 86]), wide=100).enter().shows("y" * 86)
   h = settled(hand, setting("own", "Own.", "list of tables", [], fields={"name": {"type": "text", "about": ""}})); held, hears = [], h.hears; h.hears = lambda line: held.append(line) or [] if line["do"] == "set" else hears(line)
   h.enter().types("na").key("esc").shows("add one", no=["“na”"]).key("enter", "ctrl+s").rest(25).step(*(["told", one] for one in hears(held[0]))).shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25).key("esc").types("own").key("enter", "esc", "esc").shows("1 found")
@@ -1559,12 +1560,13 @@ def one_frame(hand):
   h = turned(); h.says("Go").rest(); at = h.page.index; assert at("Context") < at("Accounts") and at("Message main") < h.page.rindex("Go") and "high  opus" in h.page
   turned(high=11).sees("Accounts", no=["Context"]); assert "high" not in turned(wide=45).line("Python") and (app := turned(**APP).parts())["frame"]["goes"] and re.search("Context.*Accounts", str(app["beside"]))
 
-@law((Parts, "(sight.turned or me.now)", "me.now"), (Parts, "(sight.turned or me.now)", "(sight.turned or me.began)"), (Parts, "def turns_again(*_): sight.turned = me.now", "def turns_again(*_): 0"), (Parts, 'luma(me.paper) < 0.18,', 'True,'), (Parts, ' if setting("motion", True) and looks() else 0'), (Parts, "at <= high", "0"), (Parts, ' if me.ground else []'))
+@law((Parts, "(sight.turned or me.now)", "me.now"), (Parts, "(sight.turned or me.now)", "(sight.turned or me.began)"), (Parts, "def turns_again(*_): sight.turned = me.now", "def turns_again(*_): 0"), (Parts, 'luma(me.paper) < 0.18,', 'True,'), (Parts, ' if setting("motion", True) and looks() else 0'), (Parts, "at <= high", "0"), (Parts, ' if me.ground else []'), (Window, "None if me.ground is None else color", "color"))
 def logo_of_the_theme(hand):
   """The logo turns as the window opens and by a press, in the inks of the theme, and rests with nobody there or behind a view."""
   h = hand(high=55); logo = lambda: nodes(h.tree, "s")[0]
   begun = logo()[4]; h.rest(); assert logo()[4] == begun; h.clicks("logo"); assert logo()[4] > begun and not logo()[5]; h.step(["paper", "#ffffff"]).rest(); assert h.luma(logo()[3][1][2]) < 0.2 and logo()[5]
   h.looks(); assert not logo()[4]; left = h.now; h.looks(True); assert logo()[4] > left
+  h.step(["paper", "#101018"]).rest(); assert logo()[5]; h.step(["few", ""], ["paper", "#101018"]).rest(); assert not logo()[5]  # its light would stand as blocks
   assert "What should we" not in str(hand(high=28).opening(lambda: dict.fromkeys(range(16), ""), [], []))
 
 @law((Parts, "free - 1 - tall", "free - tall"), (Parts, "or over_ or list_ else", "or over_ else"), (Input, "sight.below - 4 if is_first() else "), (Input, "not is_first() or sight.below > fit + 2", "1"), (Parts, "at = max(0, min(at, room_(list_)))", "0"), (Parts, "begun_ = at <= high", "begun_ = whole().strip()"))
