@@ -5,7 +5,7 @@
 tokens = 23690
 
 [engine]
-tokens = 31760
+tokens = 31971
 lines = 963
 why = "With engine.min.py, which is made from the engine, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
@@ -33,6 +33,6 @@ lines = 882
 
 [sizes]
 engine = 4790
-kernel = 7100
+kernel = 7252
 start = 6000
 why = "start is all that an agent holds before the first word, in a fresh home with the kits that are on by default. The owner of furb gave 6,000 for it"
