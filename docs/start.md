@@ -1,6 +1,6 @@
 # Getting started
 
-This page takes you through a first session with furb: connect a model, give it a real task, step in while it works, leave and come back. [Install furb](../README.md#install) first.
+By the end of this page furb has fixed a bug in one of your own projects, and you know how to step in while it works, leave, and come back to it. If you don't have furb yet, [install it](../README.md#install) first.
 
 ## Open a project
 
@@ -21,7 +21,7 @@ You can watch a session before you sign in: click **Watch furb repair a program,
 | Ollama, LM Studio or llama.cpp | nothing, their models are listed |
 | a Claude subscription | `/login`, then Enter on `claude`, which installs a separate kit, an add-on for furb. [Read first](../README.md#claude) why Anthropic could restrict your account |
 
-furb also finds a sign-in of Codex and a key such as `OPENROUTER_API_KEY` by itself. `/login` lists your accounts in the order it uses them.
+furb also finds a sign-in of Codex and a key such as `OPENROUTER_API_KEY` by itself. Type `/login` again to see whether it worked: it lists your accounts, in the order furb uses them.
 
 Then press F2 or type `/model`. ↑ and ↓ pick a model, ← and → set how much it thinks, and Enter takes it.
 
@@ -77,6 +77,8 @@ furb
 
 No browser opens from in there. `/login codex` and `/login openrouter` show a link instead. Open it on your machine and allow furb. Your browser then ends on a page that it can't load: copy the whole address from the address bar and paste it below the link in furb. An API key needs no browser. To look around first, `/demo` needs no account at all.
 
+furb runs there as your own user, so the files that it writes in the clone belong to you. That user has no home folder in the image, which is why the command sets `HOME`.
+
 furb can change everything in the clone and use the network, but it can't read your other files, your SSH keys or the sign-ins of your other tools. This image has git and Python. If your project needs more, use an image that you already build it in, as long as it has `curl`.
 
 Your sign-in and your sessions stay in the container. `docker start -ai furb-try` takes you back into it, and `docker rm -f furb-try` deletes it with everything except the clone.
@@ -89,3 +91,5 @@ Your sign-in and your sessions stay in the container. `docker start -ai furb-try
 - `/pause`, `/resume` and `/stop` act on the agent, or on one thing that's running when you add its name. Type `/stop bash`, and furb offers the commands that are running.
 
 If something doesn't work, `/doctor` checks your setup and helps you fix it. If furb doesn't even start, run `furb repair` in your shell.
+
+When you miss something in furb, look through [the kits](kits.md) next: somebody may have made it already.
