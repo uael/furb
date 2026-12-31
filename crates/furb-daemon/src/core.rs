@@ -267,12 +267,13 @@ fn among<'a>(info: &'a Info, top: &'a Path, far: bool) -> Option<&'a Path> {
   (!all).then(|| alone(info, top))
 }
 
-/// The session for which words are that begin with it as a window writes one behind @: `@review notes (session ID of PLACE)`. A second @
-/// behind a blank begins another name, so the first one has no id.
+/// The id of the session for which words are that begin with it as a window writes one behind @: `@review notes (session ID of PLACE)`. A
+/// second @ behind what parts two names begins another one, as in `SESSION` of the widgets, so the first one has no id.
 fn meant_in(text: &str) -> Option<&str> {
   let (name, rest) = text.strip_prefix('@')?.split_once(" (session ")?;
   let (id, place) = rest.split_once(" of ")?;
-  (!name.contains(['(', ')', '\n']) && !name.contains(" @") && !id.contains(char::is_whitespace) && place.contains(')')).then_some(id)
+  let one = !name.contains(['(', ')', '\n']) && !name.rsplit('@').skip(1).any(|part| part.ends_with([' ', ',', ':', ';']));
+  (one && id.len() == 16 && id.chars().all(|sign| sign.is_ascii_alphanumeric()) && place.contains(')')).then_some(id)
 }
 
 impl Session {
@@ -1179,7 +1180,8 @@ impl Core {
     let (of, program) = (json!(name), one.stand.keys.contains_key(name));
     Some(match kind {
       // All that it does there is for this question when it had no other work as that came, nobody else gave it some since, and it owes no more.
-      "stop" if !program && key.split(' ').next() == Some(&*one.stand.alone) && one.stand.owes.len() < 2 => format!("if {of} in asks:\n  stop({of})\n  if not asks:\n    stop()"),
+      // What it owes it knows alone: a stop right behind another one is written here before that one took its question away.
+      "stop" if !program && key.split(' ').next() == Some(&*one.stand.alone) => format!("if {of} in asks:\n  stop({of})\n  if not asks:\n    stop()"),
       // What a program from elsewhere runs is for its maker one call, which stands still as a whole. What it held itself stays so.
       "pause" if program => format!("if {of} not in held:\n  me.stood = vars(me).get('stood', {{}}) | {{{of}: [k for k, a in calls.items() if a.program == {of} and k not in held]}}\n  for k in [{of}, *me.stood[{of}]]: pause(k)"),
       "resume" if program => format!("if {of} in held:\n  for k in [{of}, *vars(me).get('stood', {{}}).pop({of}, ())]: k in held and resume(k)"),
@@ -1263,10 +1265,12 @@ impl Core {
   }
 
   /// The name for this session: the one that is asked, or the first with a number that no other one of its worktree has, or with none no other
-  /// one here. One in a worktree that furb made is called from another machine by its name alone, so nobody gets that.
+  /// one here, and nobody as its id. One in a worktree that furb made is called from another machine by its name alone, so nobody gets that.
+  /// What ends a name or parts two in a message goes from it, so that `@NAME` there means one.
   fn free(&self, name: &str, tree: Option<&Path>, own: &str) -> String {
-    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && tree.is_none_or(|tree| one.tree() == tree || fleet::grown(id, &one.info.tree))).map(|(_, one)| one.info.name.as_str()).collect();
-    let name = if name.is_empty() { "main" } else { name };
+    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && tree.is_none_or(|tree| one.tree() == tree || fleet::grown(id, &one.info.tree))).map(|(_, one)| one.info.name.as_str()).chain(self.sessions.keys().map(String::as_str)).collect();
+    let name = name.split(|sign: char| sign.is_whitespace() || "@\"(),;:".contains(sign)).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
+    let name = if name.is_empty() { "main" } else { &name };
     let more = (2..=taken.len() + 1).map(|n| format!("{name}{n}"));
     [name.to_owned()].into_iter().chain(more).find(|name| !taken.contains(name.as_str())).unwrap_or_default()
   }
@@ -1341,6 +1345,10 @@ impl Core {
     let meant = if let What::Say { text, .. } = &line.what { meant_in(text).filter(|_| near.is_empty()) } else { None };
     let meant = meant.map(str::to_owned);
     if let Some(id) = &meant {
+      // Another one can bear such an id as its name.
+      if !self.sessions.contains_key(id) && self.leads(id)?.is_none() {
+        return Err(format!("no session has the id {id}: it was removed, or its machine has not answered yet"));
+      }
       line.session.clone_from(id);
     }
     let leads = begins.and_then(|(_, at)| at).map_or_else(|| self.leads(&line.session), |at| Ok(Some((at, String::new()))))?;

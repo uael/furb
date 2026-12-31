@@ -227,8 +227,9 @@ def stays(w):
   there = lambda: [*map(w.past().count, ("Speak low", "Red is", "Root", "Deep")), w.log.count(None)]
   for n, red in (1, 1800), (2, 0):
     for one in "await bash('sleep 9000')", "/compact()": w.go(one)
-    chosen(w, text='pin: for name in ["red"]: await skill(name)  # and no "tone"' if n == 1 else 'pin: await skill("red", True); skill("tone", on=False)')
+    chosen(w, text='pin: name: str = "red"; await skill(name); later = "utf-8"  # and no "tone"' if n == 1 else 'pin: await skill("red", True); skill("tone", on=False)')
     assert [*map(str(w.heap.furb.transcript).count, ("Speak low", "Red is", "Root", "Deep"))] == [0, 1800, 200, 200]
+    assert (w.heap.furb.me.skills, w.heap.furb.me.pinned) == (["red"], ['name: str = "red"; later = "utf-8"'] if n == 1 else [])
     w.go("@Go on")
     assert w.replies() and there() == [0, red, 200, 200, n]
     for one in "stop()", "later = 1": w.go(one)
@@ -278,6 +279,6 @@ prove("kits/compact", {
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
-  stays: [("if one not in on_]", "if 0]"), ("gives += [", "[] and ["), ("[name for one in runs for name in _skills(one)]", 're.findall("[a-z]+", " ".join(runs))'), ('t[0] = "first" if not skill', 't[0] = "past" if not skill'), ("not skill or t[1]", "t[1]"), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
+  stays: [("if one not in on_]", "if 0]"), ("and node not in off", ""), (" if name in known]", "]"), ("(rest := _rest(one))", '"skill(" not in (rest := one)'), ("if not [*_calls(part)]", ""), ('t[0] = "first" if not skill', 't[0] = "past" if not skill'), ("not skill or t[1]", "t[1]"), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
   walks: ("if runs:", "if 1:"),
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})

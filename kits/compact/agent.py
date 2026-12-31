@@ -103,14 +103,20 @@ def _runs(pin):
   try: return bool(ast.parse(pin)) and not (pin.isidentifier() and pin not in names | verbs)
   except SyntaxError: return False
 
+def _calls(tree):
+  """What it gives to skill(), and whether that turns one on."""
+  for node in ast.walk(tree):
+    if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "skill": yield node, getattr((dict(zip(("name", "on"), node.args)) | {one.arg: one.value for one in node.keywords}).get("on"), "value", True)
+
 def _skills(pin):
-  """The skills that it turns on, by what it gives to skill() or to the names in there, as a loop does."""
-  nodes = [*ast.walk(ast.parse(pin))]
-  calls_ = [dict(zip(("name", "on"), node.args)) | {one.arg: one.value for one in node.keywords} for node in nodes if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "skill"]
-  gives = [one["name"] for one in calls_ if "name" in one and getattr(one.get("on"), "value", True)]
-  words = {node.id for one in gives for node in ast.walk(one) if isinstance(node, ast.Name)}
-  gives += [getattr(node, "iter", 0) or node.value for node in nodes if isinstance(node, (ast.For, ast.comprehension, ast.Assign)) and words & {x.id for to in getattr(node, "targets", 0) or [node.target] for x in ast.walk(to) if isinstance(x, ast.Name)}]
-  return [node.value for one in gives for node in ast.walk(one) if isinstance(node, ast.Constant) and isinstance(node.value, str)]
+  """All that stands in quotes in a line that turns a skill on. Its name can reach skill() by any way of Python, so none is followed."""
+  calls_ = [*_calls(tree := ast.parse(pin))]
+  off = {part for node, on in calls_ if not on for part in ast.walk(node)}
+  return [node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str) and node not in off] if any(on for _, on in calls_) else []
+
+def _rest(pin):
+  """What such a line runs beside it."""
+  return pin if "skill(" not in pin else "; ".join(ast.get_source_segment(pin, part) for part in ast.parse(pin).body if not [*_calls(part)])
 
 async def _shrink():
   me.tried = me.used
@@ -136,8 +142,10 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
     keep = [name for one in pins if one not in runs for name in held[one]]
     none = [one for one in pins if one not in runs and not held[one]]
     if runs:
-      me.pinned, mine = [one for one in runs if "skill(" not in one], me.skills if "skills" in kits else []
-      on_ = [name for one in runs for name in _skills(one)]
+      me.pinned, mine = [rest for one in runs if (rest := _rest(one))], me.skills if "skills" in kits else []
+      try: known = await kits["skills"]["_found"]()
+      except Exception: known = mine
+      on_ = [name for one in runs for name in _skills(one) if name in known]
       for name in [one for one in mine if one not in on_]: await skill(name, False)
       mine += [one for one in on_ if one not in mine]
     news.update(who for who, t in transcript if who in _why | me.why and who[0] != "@" and not _replied(who, t) and a.id not in source(who))

@@ -133,15 +133,13 @@ impl Site {
     fs::create_dir_all(&own).at(&own)?;
     let mark = at.join(BEGAN);
     if mark.exists() || tree.commit("HEAD").is_empty() && fs::read_dir(&at).at(&at)?.count() == 1 {
-      // A folder that is new here stands as it does there, for a person who opens it. While the mark stands a kill cut this, and it begins again,
-      // with those of before in the index, so that what is gone at its source by now goes here too.
-      let before = there(fs::read_to_string(&mark)).at(&mark)?.filter(|before| !before.is_empty());
-      let brings = |commit: &str| replace(&mark, commit.as_bytes()).at(&mark);
-      if let Some(before) = &before {
+      // A folder that is new here stands as it does there, for a person who opens it. While the mark stands a kill cut this. It names the commits
+      // whose files can lie here by then, and these go before it names others: what is gone at its source by now would stay else.
+      for before in there(fs::read_to_string(&mark)).at(&mark)?.unwrap_or_default().lines() {
         tree.does(&[], &["read-tree", "--reset", before])?;
-      } else {
-        brings(&origin.commit)?;
+        tree.does(&[], &["read-tree", "--reset", "-u", &tree.does(&[], &["hash-object", "-t", "tree", "/dev/null"])?])?;
       }
+      replace(&mark, format!("{}\n{}", origin.commit, origin.head).as_bytes()).at(&mark)?;
       for (name, value) in [("remote.origin.url", &*origin.url), ("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")].into_iter().filter(|_| !origin.url.is_empty()) {
         tree.does(&[], &["config", "--replace-all", name, value])?;
       }
@@ -150,7 +148,6 @@ impl Site {
         tree.does(&[], &[&["checkout", "-q", "--force"], &*on, &[&*origin.head]].concat())?;
       }
       if origin.his {
-        brings(&origin.commit)?;
         tree.does(&[], &["read-tree", "--reset", "-u", &origin.commit])?;
         tree.does(&[], &["reset", "-q"])?;
         fs::create_dir_all(&info.folder).at(&info.folder)?;

@@ -367,6 +367,7 @@ impl Core {
     };
     match (told, face) {
       (Told::State(mut state), Some(face)) => {
+        state.cwd = self.lies_here(&at, &state.stands, &state.cwd);
         self.moves_here(&at, &mut state.stands);
         for run in &mut state.runs {
           self.named(&mut run.to, &at);
@@ -636,21 +637,22 @@ impl Core {
     }
   }
 
+  /// Where a path of a session there lies here: a worktree that furb made stands for the folder of its project, which is what a person knows,
+  /// and his home there for the one here.
+  fn lies_here(&self, at: &str, one: &Stands, path: &Path) -> PathBuf {
+    let path = if grown(&one.id, &one.tree) && let Ok(rest) = path.strip_prefix(&one.tree) { one.top.join(rest) } else { path.to_owned() };
+    let rest = self.far.get(at).and_then(|far| path.strip_prefix(&far.home).ok());
+    rest.map_or_else(|| path.clone(), |rest| self.hello.home.join(rest)).components().collect()
+  }
+
   /// Gives a session there the name that it has here, and the project of the same folder below his home.
   fn moves_here(&self, at: &str, one: &mut Stands) {
-    let Some(far) = self.far.get(at) else { return };
+    let own = grown(&one.id, &one.tree);
+    let [folder, top, tree] = [&one.folder, &one.top, &one.tree].map(|path| self.lies_here(at, one, path));
+    (one.folder, one.top, one.tree) = (folder, top, if own { PathBuf::new() } else { tree });
     one.name = format!("{}@{at}", one.name);
     self.named(&mut one.on, at);
     at.clone_into(&mut one.at);
-    if grown(&one.id, &one.tree) {
-      // It stands for the folder of its project, which is what a person knows.
-      one.folder = one.top.join(one.folder.strip_prefix(mem::take(&mut one.tree)).unwrap_or(Path::new("")));
-    }
-    for path in [&mut one.folder, &mut one.top, &mut one.tree] {
-      if let Ok(rest) = path.strip_prefix(&far.home) {
-        *path = self.hello.home.join(rest);
-      }
-    }
     if let Some((id, _)) = self.projects.iter().find(|(_, top)| **top == one.top) {
       one.project.clone_from(id);
     }
