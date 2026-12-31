@@ -1,4 +1,4 @@
-"""skills: texts for the tasks that need them. Turn one on before the work that it fits."""
+"""skills: texts for tasks. Turn one on before the work that it fits."""
 COMMANDS = {"skills": "What each skill is for, and which are on"}
 async def HERE(): yield "(known_skills := await skills())"
 async def MINE():  # each skill that was on, the smallest first, up to some 30,000 tokens
@@ -13,7 +13,7 @@ _one, _kept = asyncio.Lock(), asyncio.Lock()
 def _found(): return call("look", "skills", "skills", [me.cwd])
 
 async def skills(find=""):
-  """What each skill is for, or those that hold one of these words."""
+  """What each skill is for, or those with one of these words."""
   rows, room, more, found = [], 9000, collections.Counter(), await _found()
   fits = {name: n for name in found if (n := sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split())) or not find}
   for name in sorted(fits, key=fits.get, reverse=True):

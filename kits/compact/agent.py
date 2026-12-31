@@ -1,4 +1,4 @@
-"""compact: me.used says how many tokens your past had at your last reply."""
+"""compact: me.used is the tokens of your past at your last reply."""
 import base64
 COMMANDS = {"compact": "Shorten the past, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, but you don't"}
 vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": (), "pinned": []} | vars(me))  # cut: where it began. tried: its size at the last ask, or as it began. forgets: when its maker does. unused: what nothing named. pinned: run at each start
@@ -29,7 +29,7 @@ def clear():
   me.sent, me.anew, me.pinned = 0, loop.row, []  # True above: a face tells it from a compact by that
 
 async def past(words, most=5, around=300):
-  """The newest texts with this exact phrase from before a cut, and so many letters around it."""
+  """The newest texts from before a cut with this exact phrase, and letters around it."""
   rows = (await call("furb", {"do": "find", "text": words, "most": most, "before": me.anew or me.cut}))["rows"]
   texts = [" ".join(map(str, (await call("furb", {"do": "whole", "row": row["row"]})).values())) for row in rows]
   return "\n\n".join(text[max(0, text.lower().find(words.lower()) - around):][:2 * around] for text in texts) or f"None holds {words!r}"
