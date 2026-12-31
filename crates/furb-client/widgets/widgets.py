@@ -26,7 +26,7 @@ def looks_on(paper, inks_):
   hues = {k: seen_on(v, panel, 4.9) for k, v in hues.items()}  # so each keeps 4.5 on a line of a change
   tint = lambda k, share: "on:" + mix(paper, hues[k], share)
   return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.9), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#f4efff" if dark else "#180a38",
-    "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
+    "panel": "on:" + panel, "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
     "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": tint("accent", 0.13),
     "float": "on:" + mix(paper, ink, 0.14 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": f"mono {ink} on:" + mix(paper, ink, 0.1), "link": hues["link"] + " under"}
 
@@ -34,6 +34,7 @@ def looks_on(paper, inks_):
 def theme(below):
   looks_ = looks_on(me.paper, tuple(show("inks", luma(me.paper) < 0.18).items()))
   still_ = {} if setting("motion", True) else dict.fromkeys(("glow", "turns"), "")  # with no look of its own such a word stands still
+  if holder().over: still_ |= {k: "on:" + mix(me.paper, looks_[k][3:], 0.4) for k in ("fill", "quiet", *["tab"] * (keys.on != "Beside"))}
   return looks_ | still_ | {f"chip-{kind}": f"{seen_on(looks_[hue], looks_['float'][3:], 4.5)} {looks_['float']}" for kind, hue in dict(picture="keyword", paste="number", file="call", skill="rose", agent="keyword").items()}
 def trouble(what, why="", look="bad", right="", acts=(), on="", lead=None, most=6):
   """What went wrong: its sign alone has the color, then what it means for him, and dim why and what he can do."""
@@ -77,26 +78,30 @@ def halts():
 def screen(below):
   """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
-  told_ = [*unmended(), *[told_of(*each) for each in [*notices, *[[said, look_, n] for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]]]
+  fresh_ = [told_of(*each) for each in notices]
+  stays_ = [*unmended(), *[told_of(said, look_, n) for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
   drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
-  floats, me.tells = drawn_(*(v for v in those if v.floats)), max(1, tall(paged(plate(column(*told_), soft=False)), me.width))
-  whole_ = next((v for v in reversed(those) if v.room), None) or next((under for v in those if v.floats and (under := one(v.was)) and under.room), None)
+  floats = drawn_(*(v for v in those if v.floats))
+  me.above = 0 if fresh() or me.height < 40 else min(max(4, me.laid.get(sight.last, 0)) + 1, me.height // 4)  # his newest block stays over a list
+  whole_ = next((v for v in [*reversed(those), *[one(v.was) for v in those if v.floats]] if v and v.room), None)
+  air = [""] * (me.height >= 24)  # what he reads, types and presses stands apart
+  asks_, typed_ = paged(show("asks in a row", questions()[0])) if whole_ and questions() else None, lambda: [paged(show("list"), lift=True), paged(show("input"))]
+  lies_ = whole_ and whole_.over
+  told_, last_ = [*stays_, *fresh_ * (not lies_)], [paged(centered(plate(column(*fresh_), soft=False)))] if lies_ and fresh_ else air  # what answers him, below a list
+  said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
+  me.around = 6 + tall(column(asks_, paged(said_), *last_), me.width)  # beside a list
   middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
-  air = [""] * (me.height >= 24)  # what he reads, what he types and what the keys do stand apart
-  if middle_ and not whole_.over:
-    under_ = [paged(show("list"), lift=True), paged(show("input")), *air] if whole_.writes else []
-    return column(paged(show("top")), paged(show("asks in a row", questions()[0])) if questions() else "", middle_, paged(column(*(told_ or [""]), *floats)), *under_, paged(show("foot")))
-  over_ = {v: node for v in those if not v.room and not v.floats for node in drawn_(v)}
+  if middle_ and not lies_:
+    return column(paged(show("top")), asks_ or "", middle_, paged(column(*(told_ or [""]), *floats)), *[*typed_(), *air] * whole_.writes, paged(show("foot")))
+  over_ = lambda: {v: node for v in those if not middle_ and not v.room and not v.floats for node in drawn_(v)}
   if not view.talk.come: sight.low = draft.born
-  if not middle_ and is_first(): return opening([*over_.values()], told_, floats)
-  far, told_ = behind if middle_ else lambda node: node, column(plate(column(*told_), soft=False), *air) if told_ else None  # a list over the talk leaves it in its place, half as bright
-  sight.over = column("", told_) if told_ and not middle_ else None
-  if middle_ and told_ and tall(paged(both_ := column(told_, "", middle_)), me.width) < me.height - len(air): middle_, told_ = both_, None  # above the list, where it hides none of its rows
-  told_ = paged(told_, lift=True) if told_ else None
-  drawn = lambda card: [far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
-  made = {"head": [far(paged(show("top"))), far(paged(asked_above())) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else told_], "views": drawn(False), "card": drawn(True),
-    "input": [None if middle_ else paged(show("list"), lift=True), far(paged(show("input"))), paged(middle_, lift=True)], "bar": [*air, told_ if middle_ else None, *floats, paged(show("foot"))]}
+  if not middle_ and is_first(): return opening(over_, [*told_, *last_ * bool(lies_)], floats)
+  far = behind if middle_ else lambda node: node  # a list leaves the talk in its place, half as bright
+  sight.over = column("", said_) if said_ and not middle_ else None
+  drawn = lambda card, over_=over_(): [far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
+  made = {"head": [far(paged(show("top"))), far(paged(asked_above())) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else paged(said_, lift=True)], "views": drawn(False), "card": drawn(True),
+    "input": [asks_, paged(column(said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else paged(show("foot"))]}
   return column(*[node for part in show("frame")["page"] for node in made.get(part, ())])
 @draws("frame")
 def _(below):
@@ -133,7 +138,7 @@ def opening(over_, told_, floats):
   try:
     list_ = show("list")
     airy = [""] * (me.height >= (30 if list_ else 24))  # a list that he opens leaves its keys on the screen
-    asks_ = show("welcome")
+    asks_, over_ = show("welcome"), [*over_().values()]
     free = me.height - tall(column(*over_), me.width) * bool(over_)
     mark = 0 if me.parts else 16 if free >= 38 and me.width >= 50 else 10 if free >= 31 and me.width >= 30 else 0
     said_ = ["", row(middle(), logo(mark), middle()), "", asks_, ""] if mark else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
@@ -141,7 +146,7 @@ def opening(over_, told_, floats):
     at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 12), free - 10)  # 8 rows are for what the start brings
     if not over_: at = sight.first = min(sight.first or at, free - 10) if whole().strip() else max(high + 1, at)
     begun_ = bool(whole().strip() or list_ or at <= high)  # his first letter, or a view that needs room, ends the greeting. The input stays
-    page_ = column(*[] if begun_ else said_, *over_, show("input"), list_, *airy, show("foot"), *told_, *[] if begun_ or over_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
+    page_ = column(*[] if begun_ else said_, *over_, show("input"), list_, *airy, *[show("foot")] * (not holder().over), *told_, *[] if begun_ or over_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
   if list_: at = min(at, me.height - (21 if airy else 17))
@@ -290,7 +295,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); sight.top = 0; made.append(["", text(*shine("loading more", "dim"), lead="  ")])
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
 
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
@@ -470,7 +475,7 @@ def talk(below, s):
   if own and s.to and s.to[:1] != "@" and s.to != "itself": right = [("not read yet  " if s.row in s.talk.state.get("unread", ()) else "read  ", "dim"), *right]
   said_ = whole_of(s)
   to = [(" to everyone" if s.to == "@people" else f" to {s.to}", "dim")] if s.to not in ("", me.who) else []
-  about = [(f" about {short(s.about, 60)}", "dim")] if not re.fullmatch(r"([a-z]+\d+)?", s.about) else []
+  about = [(f" about {short(s.about, 60) if " " in s.about else tailed(homed(s.about), 60)}", "dim")] if not re.fullmatch(r"([a-z]+\d+)?", s.about) else []
   if s.who[:1] == "@":
     (said, things), edge = parted_in(said_), edged("you" if mine else "dim")
     if mine and me.parts: edge["right"], right = pieces(right), None  # beside his words
@@ -522,3 +527,4 @@ def controlled(below, s):
   if agent: then = f"  Open {name_of(agent)} to go on from there"
   elif s.sort == "stop" and of_ and all(b.end is None or (p := s.talk.acts.get(b.by)) in s.talk.log and any(map(stopped, p.shown[-1:])) for b in of_): return None  # the row of the work says so
   return column("", text((f"{who} {did} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon("next" if s.sort == "resume" else did), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))
+

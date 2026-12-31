@@ -127,7 +127,7 @@ def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.l
 @press("unsays", tip="click to take it back into the input", acts=True)
 def unsays(*_):
   """His last message comes back whole, while nobody has read it."""
-  if s := waits_still(): fills(s.text); send("back", row=s.row, then=lambda got, why: why and notice(f"it has already been read: {why}", "warn"))
+  if s := waits_still(): fills(s.text); send("back", row=s.row, then=lambda _, w: w and notice(f"it has already been read: {w}", "warn"))
 def older_line(step):
   """Go through what he sent that holds what he typed, and his draft at its end."""
   if step > 0 and not draft.text and not draft.back:
@@ -742,7 +742,7 @@ def typed(below):
     which = ", ".join(labelled(those[n]) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if 0 <= n < len(those)) if draft.text and does_ == "answer" else ""
     under = text(*send_, *[] if send_ and not which and q.talk.id == view.id else (("  " * bool(send_), ""), ("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint")), right=quiet(), cut=True)
   else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
-  return column(plate(column(edit(shown_, here_ if keys.on != "Search" and (shown_ or does_ == "words" or not own_) else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark, **own_), *["", under] if me.height >= 16 else [under] * bool(send_)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
+  return column(plate(column(edit(shown_, here_ if keys.on != "Search" and not ((v := holder()).room and v.over) and (shown_ or does_ == "words" or not own_) else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark, **own_), *["", under] if me.height >= 16 else [under] * bool(send_)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
   """Who gets what he types, and the `bar`. Where not all fit, the account goes first, then what `goes` names, then the name is cut."""
   frame, (model, level), gap_ = show("frame"), model_now(), 6 if me.width >= 90 else 3
@@ -839,8 +839,9 @@ def foot(below):
   v = holder()
   if tip_ and tip_ is not FAILED: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)  # what it does now keeps its place
   if v.name == "Input": return hints(show("hints"), show("standing"))
-  those = [("up down", "move", "key down")] * (isinstance(v, Sheet) and me.width >= 80 and (not v.field or bool(v.field.those))) + [(name, what) for name, what, _ in v.keys() if what]
-  return hints([k for k in those if k[1] != "close" or me.width >= 90 or not v.over])  # the corner of such a list has it
+  those = [(name, what) for name, what, _ in v.keys() if what]
+  moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < within() - 12  # goes first
+  return hints([("up down", "move", "key down")] * bool(moves_) + those)
 for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_))  # a press on it in the foot opens its list, which comes behind a blank alone
 
 # What he seeks in the talk.

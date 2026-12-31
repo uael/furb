@@ -157,7 +157,7 @@ def holds(step):
       taken = sum(any(p[0] == "imported" for p in i.right) for i in those)
       return [(f"{taken} of {len(those)} imported from other programs" if taken else f"{many(len(those), 'thing')} from other programs in this project", "dim")]
 class Setup(Sheet):
-  title, over, hint = "Set up furb", True, "Or type what you want done"
+  title, hint = "Set up furb", "Or type what you want done"
   def rows(self):
     steps.step, those = "", walk()
     left_ = [step for step in those if step not in kept()]

@@ -7,12 +7,11 @@ def turns(on): does("turns", on, int(settings["port"]))
 def code():
   """The code for the camera, where the window has room for it."""
   rows = known().get("code", {}).get("qr", "").split("\n")
-  return [*rows, ""] if 1 < len(rows) < me.height - 14 - 2 * len(known()["lacks"]) and me.width > 66 else []
+  return [*rows, ""] if 1 < len(rows) < me.height - 19 - 2 * len(known()["lacks"]) and me.width > 60 else []
 
 class Remote(Sheet):
   title, empty = "Your devices", "Looking"
   def stands(self): return super().stands() and (here.on or self.ends())  # a device that comes in begins with the talk
-  heads = property(lambda _: 5 + len(code()) + 3 * bool(known().get("lacks")))
   def head(self):
     s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
     if not s.get("on"): return above

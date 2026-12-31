@@ -16,7 +16,7 @@ Put a fact into a row that exists before you add a row, and a row beside a part 
 - While `me.width < me.wide` the side stands and tells the accounts, so your foot says nothing of them.
 - What he can bring back goes into his past by `keeps(whole())`, with `/run ` before it for Python: the `text` of `state("draft")` alone holds one sign for each paste, picture and file, and its `things` what it stands for. A message that comes back names the session for which it was.
 - To move the page to a thing: `place = state("place")`, then `place.key, place.skip = KEY, rows below the screen`, and once more after `laid`, since a height that was never drawn is a guess.
-- A list of what your kit has, to find by a word and to turn on or off, is a `Sheet` with `over = True` and `said=` in each `item()`, as /kits: it lies over the talk and says the lit row whole above the line over its field, so no row moves. With `room = False` too it stands between the talk and the input, as /rewind, which dims in the talk what would go. Without `over` it takes the page, and the rest of a cut row pushes those below it. Its lit row is held by the name of its `item()`, also in another group.
+- A list to find in by a word is a `Sheet` with `said=` in each `item()`, as /kits: it stands in place of the input and says the lit row whole below its rows, so none moves. `me.width` is its own while it draws. With `room = False` the input stays, as in /rewind, which dims in the talk what would go. Its lit row is held by the name of its `item()`, also in another group.
 - What a press opens below its row: `on=f"more {KEY}"`, with the key of the row on the page, keeps that row in place, and `folds.get(f"more {KEY}")` says whether it is open. Without it, at the end of the page, what opened lies below the screen.
 - The first page, before any word was said, draws `welcome` and no row of the talk: what must show there too, such as how far a beginning is, goes into both, as the kit `setup` does.
 
@@ -44,14 +44,14 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 - Give a column of a table its `w`, and the first words of an `item()` their room by `cell(name, wide, look)`, or each row has other columns.
 - `plate(x, "fill", edge="bar", style="you")` is a card, `plate(x, "float", soft=False)` a menu.
 - What `markdown`, `python`, `inline` and `table` give is kept for the next frame, so make a changed copy of such a node. Text from a command goes through `plain()`, which takes out the signs that steer a terminal.
-- A `Page` counts nothing: `me.room` is the rows that its place had in the last frame. A list that fills the screen by itself counts to `me.height - 7`, less its own head, as `draw()` of `Sheet` does. `text("")` holds an empty piece, and `text()` holds none.
+- A `Page` counts nothing: `me.room` is the rows that its place had in the last frame. `text("")` holds an empty piece, and `text()` holds none.
 - Give `code()` the whole statement and cut the pieces after it, by `by_line()`: a text that was cut first colors all that follows it wrong.
 - A sign can take two columns, so `len()` is no width: `measured()` is.
 
 ## A view that takes the keys
 
 - The answer to a command of your view stands in the talk behind the sheet, so a refusal looks like a press that did nothing. Give `run()` or `send()` a `then=f`: `f(value, why)` hears it, and shows why at the row that he pressed. A verb that does several things raises `Refused` when none was done, or it counts as done.
-- A `Page` or a `Sheet` stands in place of the talk, and neither the input nor the card of a question shows beside it. So what must stay in sight then is a `notice()` or a view with `floats = True`.
+- Beside a `Page` or a `Sheet` neither the input nor the card of a question shows. So what must stay in sight then is a `notice()` or a view with `floats = True`.
 - What a `Page` does not know does nothing, and in a `Sheet` a letter seeks, so none falls into the draft behind it.
 - A view comes back over a new version of its file, a restart and a kill, by its name, since `keys.on` is kept. What it shows must stand in `state()` too: its own attributes begin anew, also at each `show_view()`.
 - `esc` takes one step back, by an `ends()` of yours that ends with `super().ends()`, and its word stands in `keys()`.

@@ -137,7 +137,7 @@ def context_bar(wide, of=None):
   all_, most = of or filling()[1], most_()
   if not most: return [("━" * wide, "line")]  # a share of what nobody knows would be a guess
   hue = "" if reads.open or one("Context").stands() else full(sum(all_.values()) / most) or "dim"  # hues need names beside them
-  signs = [(sign, look_) for said, look_ in bar([(n, hue or (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most) for sign in said]
+  signs = [(s, look_) for said, look_ in bar([(n, hue or (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most) for s in said]
   if wide >= 20 and 0 < (at := compacts_at()) < most: signs[int(wide * at / most)] = "┿", "dim"
   return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda each: each[1])]
 def paid_by():

@@ -15,12 +15,12 @@ def _(said):
   if (m := re.match(r"/([\w:.-]+)(?!\S)", said)) and m[1] in known() and ("command", m[1]) not in doors: send("say", text=said); return True
 
 class Skills(Sheet):
-  empty, over, hint = "Looking for skills", True, "Search skills by name or by what they are for"
-  tells = property(lambda self: 3 if me.width >= 90 else 5)
+  empty, hint = "Looking for skills", "Search skills by name or by what they are for"
+  tells = 4
   def counts(self): return [(f"{n} on", "dim")] if (n := len(on_())) else []
   def rows(self):
-    reads, tokens, made, group, long_ = on_(), sizes(), [], None, sorted(map(len, known())) or [0]
-    wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4], (within() - 4) // 2)
+    reads, tokens, made, group, long_ = on_(), sizes(), [], None, max(map(len, known()), default=0)
+    wide = min(long_, 26, me.width // 3)
     if look("skills", "skills", view.talk.state.get("cwd", me.folder)) is None: return made
     for name, (path, about, _) in sorted(known().items(), key=lambda one: (one[0] not in reads, one[0])):
       now_, about = name in reads, re.sub("^Use (.)", lambda m: m[1].upper(), about)

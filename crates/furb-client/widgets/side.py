@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the session for which it was turned last. files: each file has a row, from file on
+aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. files: each file has a row, from file on
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and me.notes.get("side") is not False and not aside.none else 0
@@ -204,9 +204,10 @@ def _(below, wide, high=0):
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
   rows = [x for gap, part in zip(gaps, parts) for x in ([("", None)] * (gap and airy) + part)]
-  if len(rows) <= high: aside.first = aside.under = 0; aside.seen = view.id; return column(head, *[node for node, _ in rows])
+  lit = f"near {view.id}" if breadth() else one("Beside").at
+  if len(rows) <= high: aside.first = aside.under = 0; aside.seen = lit; return column(head, *[node for node, _ in rows])
   high -= 1
-  if aside.seen != view.id and (at := next((n for n, (_, s) in enumerate(rows) if s and s["id"] == view.id), None)) is not None: aside.seen, aside.first = view.id, at - high + 2 if at >= aside.first + high else min(aside.first, max(0, at - 1))
+  if aside.seen != lit and (at := nth([x[1]["on"] for x, _ in rows], lit, None)) is not None: aside.seen, aside.first = lit, at - high + 2 if at >= aside.first + high else min(aside.first, max(0, at - 1))
   aside.first = max(0, min(aside.first, len(rows) - high))
   seen_, out_ = rows[aside.first:aside.first + high], [s for _, s in [*rows[:aside.first], *rows[aside.first + high:]] if s and asks_now(s)]
   aside.under = len(rows) - aside.first - high
@@ -336,34 +337,25 @@ def _(below):
   made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True)}
   return column(*[made.get(name) or None for name in frame["beside"]], w=inner + 4, **INSET, on="tell side") if breadth() else None
 class Beside(Sheet):  # the same column over the page
-  over, about = True, "Sessions"
-  def nodes(self):
-    return {x[1]["on"]: x for x in self.drawn if x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")}
-  drawn = ()
+  about = "Sessions"
+  def here(self): return [x[1]["on"] for part in list_rows(me.width) for x, _ in part] if self.about == "Sessions" else []
+  def head(self):
+    way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
+    return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*counted(others(alive())) * (self.about == "Sessions")), "  "], cut=True)
   def draw(self):
     if breadth(): keys.on = ""; return None
-    inner = within() - 4
-    way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
-    head = text(way("Sessions"), "   ", way("Usage"), right=way_out(*counted(others(alive())) * (self.about == "Sessions")), cut=True)
-    if self.about == "Usage":
-      made = [show("accounts", inner), show("filling", inner, True)]
-      if sum(tall(x, inner) for x in made if x) > me.height - 9: made[1] = show("filling", inner)
-      return plate(column(head, "", *made), "fill", on="tell sheet")
-    _, _, (_, *self.drawn) = show("sessions", inner, me.height - 9)
-    those = [*self.nodes()]
-    if self.at not in those: self.at = f"near {view.id}" if f"near {view.id}" in those else those[0] if those else ""
-    for on, x in self.nodes().items(): x[1]["fill"] = "tab" if on == self.at else ""
-    return plate(column(head, "", *self.drawn), "fill", on="tell sheet")
+    return super().draw()
+  def lies(self):
+    inner, most, those = me.width - 8, me.height - 2 - me.around, self.here()
+    if those and self.at not in those: self.at = own if (own := f"near {view.id}") in those else those[0]
+    made = show("sessions", inner, most)[2][1:] if those else [show("accounts", inner), show("filling", inner, True)]
+    if not those and sum(tall(x, inner) for x in made if x) >= most: made[1] = show("filling", inner)
+    return column(self.head(), "", *[box([x[0], {**x[1], "fill": ""}, *x[2:]], on=(on := x[1].get("on", "")), fill="mark" * (on == self.at), **BARE) for x in made if x], "", show("foot"))
   def moves(self, by):
-    those = [*self.nodes()]
-    at = nth(those, self.at, -by) + by
-    if at >= len(those) and aside.under: aside.first += by; self.at = ""
-    elif at < 0 and aside.first: aside.first += by; self.at = ""
-    if those and self.at: self.at = those[max(0, min(at, len(those) - 1))]
-  def wheel(self, rows): aside.first += 1 if rows > 0 else -1; self.at = ""
+    if those := self.here(): self.at = those[max(0, min(nth(those, self.at) + by, len(those) - 1))]
   def keys(self):
     other = "Usage" if self.about == "Sessions" else "Sessions"
-    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing()]
+    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing("")]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
   def ends(self): keys.on = ""

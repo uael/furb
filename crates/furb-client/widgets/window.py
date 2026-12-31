@@ -119,21 +119,25 @@ def paged(x, **o):
   """A widget between the two sides of the page, which only the room brings itself."""
   return x and box(x, edge="none", left=edge(), inset=edge(), **o)
 def parted(**o): return text(rest=("─", "line"), **o)
-def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip()}, *x[2:]] if x else x  # what stands behind a list
+def centered(x): return box(x, edge="none", left=(aside_ := max(0, within() - 80) // 2), inset=aside_)
+def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip(), "bar": []}, *x[2:]] if x else x
 def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
   return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: its paper begins where that of a box with a bar does
 def edged(ink): return {"style": ink, "edge": "bar" if ink not in ("you", "line") or setting("edge", True) else "level"}  # his by a setting
 WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")  # the signs that take two columns
 def measured(cell): return sum(len(p[0]) + len(WIDE.findall(p[0])) for p in cell)  # how wide these pieces stand in one row
+def wraps(said, wide): return re.findall(rf"\S.{{0,{max(1, wide - 1)}}}(?!\S)|\S{{{max(1, wide)}}}", WIDE.sub("--", said))  # as the painter
+def fitted(said, rows): return short(said, len(" ".join(wraps(short(said, 999), me.width - 8)[:rows])))  # below a list
 def tall(x, wide):
   """About how many rows a widget takes at that width."""
+  wide -= measured([*x[1].get("before", ()), *x[1].get("after", ())]) + x[1].get("left", 0) + x[1].get("inset", 0); rows = 1
   match x:
-    case ["t", o, cell]: return 1 if o.get("cut") else 1 + max(0, measured(cell) + measured(o.get("lead") or []) - 1) // max(1, wide)
-    case ["c", _, those]: return sum(tall(y, wide) for y in those)
-    case ["r", _, those]: return max((tall(y, wide) for y in those), default=0)
-    case ["b", _, y]: return tall(y, wide - 4)
-  return 1
+    case ["t", o, cell]: rows = 1 if o.get("cut") else max(1, len(wraps("".join(p[0] for p in cell), wide - measured(o.get("lead") or []))))
+    case ["c", _, those]: rows = sum(tall(y, wide) for y in those)
+    case ["r", _, those]: rows = max((tall(y, wide) for y in those), default=0)
+    case ["b", _, y]: rows = tall(y, wide)
+  return min(rows, x[1].get("most") or rows)
 def table(rows, ends=()):
   """Rows of cells, each a list of pieces, the first as the head. ends: "right" or "middle"."""
   if me.parts: return ["table", {"ends": [*ends]}, rows]
@@ -816,7 +820,7 @@ def way_out(*more):
 
 def headed(left, field, *more):
   left, right = pieces(left), pieces(way_out(*more))
-  return row(text(*left, left=2, w=min(5 + measured(left), me.width - 30), cut=True), field, text(*right, w=measured(right)))
+  return row(text(*left, left=2, right="  ", w=min(5 + measured(left), me.width - 30), cut=True), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
   room, title, skip, last = True, "", 0, 1 << 30
@@ -839,13 +843,13 @@ def cell(name, wide, look=""):
   """The first words of a row of a Sheet, in so much room that what comes behind them stands in one column."""
   return (f"{name:<{wide}}", look)
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
-  """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. below: nodes under it, lit. said: what a list over the talk says of it, lit. app: for an app, `about` below its name, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
+  """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. below: nodes under it, lit. said: what it means, lit. app: `about` below its name, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[(key_, what, ours(f)) for key_, what, f in does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
-  """A list in place of the talk: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, hint, lines, wide, tells, reads, slash, alone = False, 0, "Type to find", 28, 999, 2, False, False, ()  # wide: its columns at most. alone: for its question. reads: a press only opens. slash: seeks a path. over: the talk, from the row first. lines: its rows at most. tells: those that say the lit row
-  at, sought, empty, field, heads, opens, seen, places, says, step = "", "", "Nothing here", None, 1, 0, None, None, "", ""  # says, step: a kit leads. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
+  """A list in place of the input: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
+  over, first, full, sized, hint, lines, tells, reads, slash, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, ()  # full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: the row at its top. lines: its rows at most. tells: those that say the lit row
+  at, sought, empty, field, opens, seen, places, says, step = "", "", "Nothing here", None, 0, None, None, "", ""  # says, step: a kit leads. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -860,9 +864,9 @@ class Sheet(Page):
     if dialogs.pop(f.name, None) is not None: me.dirty = True
     if self.alone: self.ends()
   def leaves(self): self.field = None; self.alone and self.ends()
-  def drawn_field(self):
+  def drawn_field(self, each=None):
     f = self.field
-    head = [text((f.said, "warn" if f.text is None and not f.those else "dim"))] * bool(f.said) + [self.writes_in(f.sought, lead=pieces("  "))] * bool(f.sought)
+    head = [text((f.said, "warn" if f.text is None and not f.those else "dim"), lead="  ")] * (bool(f.said) and not (each and f.said.lower() == each.called)) + [self.writes_in(f.sought, lead=pieces("  "))] * bool(f.sought)
     lo = max(0, min(f.pick - 4, len(f.those) - 9))
     if f.those: return column(*head, *[text((str(words_), "bold" if n == f.pick else ""), lead="  ", fill="mark" if n == f.pick else "", on=f"field {n}", cut=True) for n, (_, words_) in enumerate(f.those[lo:lo + 9], lo)])
     return column(*head, self.writes_in("•" * len(f.text) if f.hidden else f.text, most=max(3, me.height // 3), lead=pieces(("› ", "accent"))) if f.text is not None else None)
@@ -888,78 +892,80 @@ class Sheet(Page):
       elif head_: was = self.places.get(i.name) or (head_, -9); self.places[i.name] = (head_, was[1] if was[0] == head_ else me.now)
   def ground(self, i, on_):
     """The ground of a row. One that came under another heading is lit for a moment, so the eye finds it."""
-    share, own = 1 - (me.now - (self.places.get(i.name) or (0, -9))[1]) / 1.2, "mark" if on_ else ""
+    share, own = 1 - (me.now - (self.places.get(i.name) or (0, -9))[1]) / 1.2, "mark" if on_ and not self.field else ""
     if share <= 0 or "accent" not in me.theme or not setting("motion", True): return own
     again(0)
-    return f"{own} on:" + mix(me.theme[own or ("fill" if self.over else "quiet")][3:], me.theme["accent"], 0.3 * share)
+    return f"{own} on:" + mix(me.theme[own or "panel"][3:], me.theme["accent"], 0.3 * share)
   def moves(self, by, turns=False):
     if each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
   def head(self):
-    n, told_ = sum(bool(i.name) for i in self.seen or []), [*self.counts(), (f"   {self.step}", "dim")]
-    if self.over: return text((self.title or self.name, "bold"), (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True)
-    return headed([(self.title or self.name, "bold")], self.writes_in(self.sought, not self.field, hint="type to find", grow=True), *told_)
+    n, high, called_ = sum(bool(i.name) for i in self.seen or []), me.height >= 32, (self.title or self.name, "bold")
+    told_ = [("  ", ""), *self.counts() * (high or me.width > 60), (f"   {self.step}" * bool(self.step), "dim")]
+    hint = self.hint if high else ((left_ := me.width - 23 - measured([called_, *told_])) > 8) * short(self.hint, left_)
+    field = self.writes_in(self.sought, not self.field, hint=hint, grow=True, lead=pieces("  " * high))
+    if high: return column(text(called_, (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True), "", field)
+    return box(headed([called_], field, *told_), edge="none", left=0, inset=2)
   def counts(self): return []
   def drawn_item(self, i, lit):
-    left, right = i.left, spaced(*i.right)
-    if not i.name: return text(*left, right=right, lead="  " * self.over, cut=True)
-    if lit and self.over and left: left = [(left[0][0], f"{left[0][1]} bold", *left[0][2:]), *left[1:]]
+    left, right = i.left, [*spaced(*i.right), *["  "] * bool(i.right)]  # all ends stand below the way out
+    if not i.name: return text(*left, right=right, lead="  ", cut=True)
+    if lit and left: left = [(left[0][0], f"{left[0][1]} bold", *left[0][2:]), *left[1:]]
     return text(*left, right=right, lead="  ", cut=True, fill=self.ground(i, lit), on=f"sheet {i.name}")
   def draw(self):
-    self.arrives(those := self.all_())
-    each, drawn = self.here(those), []
-    if self.over: return self.lies(those, each)
-    at = next((n for n, i in enumerate(those) if i is each), 0)
-    under = [*self.under(each), *([self.drawn_field()] if each and self.field else [])]
-    if each and (room_ := me.width - 8 - measured(each.right) - measured(each.left[:-1])) < measured(each.left[-1:]):  # what is cut in the row where he stands goes on below it
-      words_ = each.left[-1][0]
-      cut_ = words_.rfind(" ", 0, max(0, room_ - 3)) + 1
-      under.insert(0, text(("… " * bool(words_[:cut_].strip()) + words_[cut_:].strip(), "dim")))
-    under_, says_ = column(*under, most=max(4, me.height // 2)), self.leads(left=2)
-    lo, hi, left = at, at + 1, me.height - 7 - self.heads - tall(says_, me.width - 4) - min(under_[1]["most"], tall(under_, me.width - 12))
-    needs = lambda n: 1 + (n < len(those) and not those[n].name)  # a heading has an empty row above it, but for the first of all
-    while (up := lo > 0 and left >= needs(lo)) or hi < len(those) and left >= needs(hi):  # as many as fit around the one where he stands
-      if up and (at - lo < hi - at or hi == len(those) or left < needs(hi)): left -= needs(lo); lo -= 1
-      else: left -= needs(hi); hi += 1
-    if at + 1 < hi < len(those) and not those[hi - 1].name: hi -= 1  # a heading whose rows do not show
-    for i in those[lo:hi]:
-      drawn += [""] * (not i.name and bool(drawn)) + [self.drawn_item(i, i is each)]
-      if i is each and under: drawn.append(box(under_, edge="none", left=4))
-    more = text((f"{lo + 1} to {hi} of {len(those)}", "faint"), left=2) if hi - lo < len(those) else None
-    return column(paged(self.head()), "", paged(says_), paged(column(*drawn or [self.none_(left=2)], more)), grow=True)
+    """In the place of the input, 80 columns wide at most, as me.width says to what makes its rows."""
+    wide = me.width
+    me.width = min(within(), 80)
+    try: made = self.lies()
+    finally: me.width = wide
+    return centered(plate(made, me.theme["panel"], on="tell ground", edge="none" if within() > 80 else "level"))
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
   def under(self, each): return [*(each and (each.below() if callable(each.below) else each.below) or [])]
-  def breadth(self): return within() if me.parts else min(within(), self.wide)
-  def lies(self, those, each):
-    """A list over the talk, on one plate that grows up from the input."""
-    lines, says_ = [], self.leads(left=2)
+  def lies(self):
+    """Its rows. It keeps the height with which it opened, so no search moves what he types nor the talk above it."""
+    self.arrives(those := self.all_())
+    each, lines, says_, air = self.here(those), [], self.leads(left=2), [""] * (me.height >= 36)
     for i in those: lines += [None] * (not i.name and bool(lines)) + [i]
-    room_, beside_ = self.breadth() - 6, (within() - self.breadth()) // 2
-    told_ = each and (each.said() if callable(each.said) else each.said) or ""
-    seen_whole = each and measured(each.left) + measured(each.right) + 4 <= room_ and each.left and each.left[-1][0] == told_
-    said_ = told_ if isinstance(told_, list) else text("" if seen_whole else short(told_, self.tells * room_ - 8), left=2)
-    field = self.drawn_field() if self.field else self.writes_in(self.sought, hint=self.hint, lead=pieces(("› ", "accent")))
-    low_ = column(box(column(*self.under(each), most=max(4, me.height // 3)), edge="none", left=2), said_)
-    foot = ["", low_, *[""] * (1 + self.tells - tall(field, room_) - tall(low_, room_)), parted(), field]  # always as high
-    at, high = lines.index(each) if each else 0, max(3, min(self.lines, me.height - 9 - me.tells - tall(column(says_, *foot), room_)))
+    head_, room_, field = self.head(), me.width - 4, ["", self.drawn_field(each)] if self.field else []
+    whole = lambda i: measured(i.left) + measured(i.right) + 6 <= room_
+    third, low = max(4, me.height // 3), lambda i: box(column(*self.under(i), most=third), **BARE)
+    needs_ = (1 + self.tells) * any(i.said or not whole(i) for i in those)
+    at, anew = lines.index(each) if each else 0, self.sized != (now_ := (me.width, me.height, view.talk.come)) or not (self.sought and self.firm) and (len(lines) > self.full or needs_ > self.low)
+    if anew:
+      self.sized, self.full, self.above, self.low, self.firm = now_, len(lines), me.above, needs_, each and not self.sought
+      for i in those:
+        if i.below and self.low < third: self.low = max(self.low, 1 + tall(low(i), room_))  # so no row goes later
+    left_ = each.left if each else []
+    told_ = each and ((each.said() if callable(each.said) else each.said) or letters(left_[-1:]) * (not self.under(each)))  # what is cut in his row stands whole below
+    said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_ in letters(left_) and whole(each)) else None
+    low_ = column(low(each), said_)
+    self.low, has = max(self.low, (n := tall(low_, room_)) + (n > 0)), tall(low_ := column(low_, *field), room_)  # never lower again
+    foot = ["", low_, *[""] * max(has > 0, self.low - has), show("foot")]
+    below_, more_ = tall(column(*foot), room_), 1 + len(air)  # more_: the row of how many more
+    free = max(3, min(self.lines, me.height - me.around - self.above - tall(column(head_, says_), room_) - below_))
+    if anew:
+      high = min(len(lines), free - more_ * (len(lines) > free))
+      while 3 < high < len(lines) and not (lines[high - 1] and lines[high - 1].name): high -= 1  # no heading ends it
+      self.high = high + more_ * (high < len(lines)) + below_
+    high = max(3, min(self.high - below_, free))  # a field takes its rows from the list
+    high = full if (full := max(self.full, len(lines))) <= high else high - more_
     if at <= self.first: self.first = at - (at > 0 and bool(lines[at - 1]) and not lines[at - 1].name)  # its heading too
-    high += len(lines) <= high + 1  # no row says that there is more
     self.first = max(0, min(max(self.first, at - high + 1), len(lines) - high))
     seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name) for i in lines[self.first + high:])
-    end = max((n for n, i in enumerate(seen_, 1) if i and i.name), default=high) if more else high  # no heading at the end with nothing below it
+    end = max((n for n, i in enumerate(seen_, 1) if i and i.name), default=high) if more else high  # no heading stands last
     ahead_ = [next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip() for i, to in itertools.pairwise(lines[self.first + end:]) if i and to and to.name and not i.name and i.left]
-    ahead_ = next((w for n in range(len(ahead_), 0, -1) if len(w := ", ".join(ahead_[:n]) + ", …" * (n < len(ahead_))) < room_ - 14), "")  # which groups stand below
-    rows = ["" if i is None else self.drawn_item(i, i is each) for i in seen_[:end]]
-    plate_ = plate(column(self.head(), "", says_, *rows or [self.none_(lead="  ")], *[text(icon("more"), (f"{more} more" + f"   {ahead_}" * bool(ahead_), "faint")) if more else ""] * (len(lines) != high), *[""] * (len(seen_) - end), *foot), "fill", on="tell sheet", **{"edge": "none"} if beside_ else {})
-    return box(plate_, edge="none", pad=beside_) if beside_ else plate_  # beside it stands nothing
+    ahead_ = next((w for n in range(len(ahead_), 0, -1) if len(w := ", ".join(ahead_[:n]) + ", …" * (n < len(ahead_))) < room_ - 16), "")
+    rows = ["" if i is None else self.drawn_item(i, i is each) for i in seen_[:end]] or [self.none_(lead="  ")]
+    says_more = [*air, text(icon("more"), (f"{more} more   {ahead_}", "faint"), lead="  ") if more else ""] * (full > high)
+    return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)
   def keys(self):
     i, f = self.here(), self.field
     if f:
       steps = lambda by: setattr(f, "pick", (f.pick + by) % len(f.those))
       return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
-    return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
-      *self.closing("" if self.over and not self.was else "back")]
+    return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, True)), ("down", "", lambda: self.moves(1, True)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
+      *self.closing("back" if self.was else "")]
   def type(self, name, said):
     if said[:1] == "/" and not (self.slash or self.sought or self.field): keys.on = ""; return one("Input").type(name, (state("draft").text and " ") + said)
     if not self.field: self.sought = typed_in(self.sought, name, said)
@@ -1647,7 +1653,7 @@ def draw():
   side = None if me.parts else show("side")
   if (wide := me.wide - (side[1].get("w", 0) if side else me.sided)) != me.width: me.width = wide; me.laid.clear()
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
-  if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if keys.on and one(keys.on).over else side][::-1 if setting("sidebar") == "left" else 1])
+  if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over else side][::-1 if setting("sidebar") == "left" else 1])
   if painted: forgets()
   if status and status[:2] != me.status:
     me.status = status[:2]

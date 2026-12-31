@@ -55,7 +55,7 @@ def every_session():
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
 def top_words(top, look_): return [(basename(top) or "/", look_), (f"  {homed(top)}", "faint")]
 class Sessions(Sheet):
-  over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
+  hint, empty, chosen = "Search sessions", "No other session yet", ()
   def counts(self): return counted(alive())
   def rows(self):
     """Who waits for him, this project by day, his groups, other projects, each with the pinned, what works, then the newest."""
@@ -117,7 +117,7 @@ def begins_in(folder="", name=""):
   begins(name, folder=folder, then=lambda: was and (folder or not said.strip()) and (fills(said), send("remove", was)))
 press("begins", tip="click to start a session there")(begins_in)
 class Projects(Sheet):
-  title, over, slash, hint, empty = "Start in", True, True, "Search, or type a path", "No folder has a session yet. Type a path"
+  title, slash, hint, empty = "Start in", True, "Search, or type a path", "No folder has a session yet. Type a path"
   def rows(self):
     tops = {}
     for s in every_session(): tops.setdefault(top_of(s), []).append(s["last"])
@@ -138,7 +138,7 @@ def _(below, room_):
 
 
 class History(Sheet):
-  title, empty, over, slash, hint, began = "Messages", "You haven't sent anything in this project yet", True, True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
+  title, empty, slash, hint, began = "Messages", "You haven't sent anything in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
   def found(self):
     """What he sent that holds each word of the search, the newest first, by the line that has most of them."""
     words_, seen_, made, all_ = self.sought.lower().split(), set(), [], given("sent", 20, most=500)
@@ -152,12 +152,12 @@ class History(Sheet):
       of_ = stands.get(p.get("in", ""))
       right = [(many(len(lines) - 1, "line") + " more", "faint")] * (len(lines) > 1) + ([(f"   {short(called(of_), 20)}", "dim")] if of_ and of_["id"] != view.id else [])
       lit = {n for w in words_ for m in re.finditer(re.escape(w), line.lower()) for n in range(*m.span())}
-      made.append(item(str(p["at"]), lettered(line[:300], lit, "", ""), right, [("enter", "use it", lambda said=p["text"]: brings(said))], said=" ".join(lines) if len(lines) > 1 else ""))
+      made.append(item(str(p["at"]), lettered(line[:300], lit, "", ""), right, [("enter", "use it", lambda said=p["text"]: brings(said))], said=" ".join(lines)))
     if made or all_ is None or not words_ or self.sought != self.began: return made
     self.sought = ""
     return self.found()
 class Turns(Sheet):
-  title, empty, over, hint = "What you wrote here", "You haven't written here yet", True, "Find in this session"
+  title, empty, hint = "What you wrote here", "You haven't written here yet", "Find in this session"
   def rows(self): return [item(str(p["row"]), (said := " ".join(p["text"].split()))[:300], (clock(p["at"]), "dim"), [("enter", "go there", lambda row=p["row"]: jumps(row))], said=said) for p in given("sent", 20, most=500) or [] if p["in"] == view.id and p.get("row")]
   def type(self, *said): seeks(); one("Search").type(*said)
 def opens_sent(name, **more):
@@ -208,7 +208,7 @@ class Finds(Sheet):
   def type(self, name, said):
     was = self.sought; super().type(name, said); self.at *= self.sought == was
 class Model(Finds):
-  title, empty, over, levels, now = "Change the model", "Looking for models", True, {}, ("", "")
+  title, empty, levels, now, hint = "Change the model", "Looking for models", {}, ("", ""), "Search models"
   those = ()  # the sessions for which he chooses, or none for the one in view
   def level(self, m):
     name, level = self.now
@@ -232,7 +232,7 @@ class Model(Finds):
       those.sort(key=lambda m: (bool(m.get("why")), heads.index(of_(m)), m["name"] != now[0], m["name"].count("/")))
     room_, made, group, shared = within() - 4, [], None, []  # shared: what is true of all models of a group stands at its head alone
     at = self.at if self.at in [m["name"] for m in those] else those[0]["name"] if those else ""
-    broad = min(max([n for m in those if (n := len(m["name"])) <= (24 if room_ < 86 else 44)] or [22]) + 2, room_ * 12 // 20)
+    broad = min(max([n for m in those if (n := len(m["name"])) <= 24] or [22]) + 2, room_ * 3 // 5)
     for m in those:
       if not self.sought.strip() and of_(m) != group:
         group = of_(m)
@@ -360,7 +360,7 @@ def begins_command(c, was=""):
 key("f3")(lambda: begins_command(command_of("effort")))
 SIGNS = (("asks", "Waiting for your answer"), ("paused", "Paused"), ("failed", "Failed"), ("stuck", "Stuck, and needs you"), ("warns", "Works, but not as you set it"), ("stop", "Click to stop"), ("done", "Done"), ("unread", "Has something you haven't read"), ("folded", "Click to open or close a row"), ("close", "Click to close"))
 class Help(Sheet):
-  title, over, hint, lines = "Help", True, "Search keys and commands", 99
+  title, hint, lines = "Help", "Search keys and commands", 99
   def rows(self):
     made, known = [], set()
     row_ = lambda name, what: item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=[("enter", "use it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(each) for each in name.split()]))])
@@ -441,22 +441,19 @@ class Palette(Finds):
     return self.drawn_rows(got)
   def drawn_rows(self, those):
     room_, made, group = within() - 4, [], None
-    slashes = min(20 if room_ >= 86 else 15, max((len(each.slash) for each in those), default=0) + 2)
+    slashes = min(15, max((len(each.slash) for each in those), default=0) + 2)
     for each in those:
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
-      sign_ = 2 * bool(each.sign)
-      wide = (43 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with none its value has it all
+      wide = room_ - slashes * bool(each.slash) - 13 - 2 * bool(each.sign)  # with none its value has it all
       now_ = short(each.now, max(6, wide - len(each.name) - 2))
       name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
-      slash_ = each.slash.ljust(slashes)
-      left = [each.sign, *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), "fills"), (slash_, "faint fills")] if room_ >= 86 and each.slash else [])]
       does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
-      made.append(item(each.slash or each.name, left, [*[(slash_, "faint")] * (room_ < 86 and bool(each.slash)), (f"{each.key:>7}", "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
+      made.append(item(each.slash or each.name, [each.sign, *name_], [(each.slash.ljust(slashes) * bool(each.slash), "faint"), (f"{each.key:>7}", "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
     return made
 THINKS = {"default": "The model decides", "none": "No thinking, answers right away", "minimal": "Barely thinks, answers fastest", "low": "Thinks a little, answers quickly", "medium": "Thinks a while, takes longer", "high": "Thinks hard, takes long", "xhigh": "Thinks harder, takes much longer", "max": "Thinks as much as it can, slowest"}
 class Words(Sheet):
   """What a command can be told: what completes its word, or his own words."""
-  over, slash, of = True, True, None
+  slash, of = True, None
   def found(self):
     c, said = self.of, self.sought.strip()
     self.title, w = phrase(c["about"]), c["words"][0]
@@ -473,7 +470,7 @@ class Words(Sheet):
 key("ctrl+p")(lambda: show_view("Palette"))
 
 class Menu(View):
-  floats, those, pick, was = True, [], 0, ""
+  floats, those, pick, was, over = True, [], 0, "", property(lambda self: (v := one(self.was)) and v.over)
   def stands(self): return bool(self.those) and keys.on == "Menu"
   def draw(self):
     """What has no act is the name of the thing, and lies over that. What stops or removes is red."""
@@ -499,7 +496,7 @@ def _(name, x, y):
   those = [(what, act and as_kit(kit_, act)) for kit_, f, _ in doors.get(("menu", sort), []) for got in [guarded(kit_, f"the menu of {sort}", f, rest_)] if got and got is not FAILED for what, act in got]
   i = sort == "sheet" and isinstance(v := holder(), Sheet) and next((i for i in v.rows() if i.name == rest_), None)
   if i: v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
-  titled_ = called(s) if sort in ("goes", "near", "sheet") and (s := session_of(rest_)) else short(letters(i.left).strip().partition("  ")[0], 40) if i else ""
+  titled_ = called(s) if sort in ("goes", "near", "sheet") and (s := session_of(rest_)) else short(letters(two_sides(i.left, "")[0]).strip().partition("  ")[0], 40) if i else ""
   if any(f for _, f in those): those = [(titled_, None)] * bool(titled_ and those[0][1]) + those
   else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what's in the context", context_), ("all commands", lambda: show_view("Palette"))]
   m.was, m.those, m.pick, m.at = keys.on, those, next(n for n, (_, f) in enumerate(those) if f), (x, y)
