@@ -15,6 +15,7 @@ furb-daemon = { workspace = true }
 furb-machine = { workspace = true }
 furb-protocol = { workspace = true }
 furb-tui = { workspace = true }
+rustix = { workspace = true, features = ["system"] }
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

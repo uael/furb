@@ -18,7 +18,7 @@ const UNUSED: Duration = Duration::from_hours(7 * 24);
 const LARGE: Duration = Duration::from_hours(3 * 24);
 
 /// All that lies in a folder, and nothing for one that is not there.
-pub(crate) fn inside(folder: &Path) -> Vec<PathBuf> { fs::read_dir(folder).into_iter().flatten().filter_map(|one| Some(one.ok()?.path())).collect() }
+pub(crate) fn inside(folder: &Path) -> Vec<PathBuf> { fs::read_dir(folder).into_iter().flatten().flatten().map(|one| one.path()).collect() }
 
 /// What a path takes on the disk with all below it, and its last use. A look into a folder is no use, a change of what lies there is one.
 fn weighs(path: &Path) -> (u64, SystemTime) {

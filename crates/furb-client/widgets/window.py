@@ -511,7 +511,7 @@ def load(name, code, **given):
     doors.clear()
     for each in sorted(made, key=lambda m: m[0] != "furb"): doors.setdefault(each[1:3], []).append((each[0], *each[3:]))
 
-FAILED = object()
+FAILED = []  # as nothing, and no other value is this one
 loaded = {}  # what each kit was loaded from
 def takes_kit(name, code, settings):
   """Load a kit when its code or its settings changed. The programs that it ran beside the window end then."""

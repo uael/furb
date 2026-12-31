@@ -90,7 +90,7 @@ def people_said(): return [(n, each) for n, each in enumerate(page()) if is_a("t
 def asked_above():
   """What a person asked, once it stands above the screen and no other message of his is on it. All of the row is one press."""
   at_, tall, unknown = heights()
-  foot = tall[-2 - (at := at_.get(place.key, len(at_) - 1))] + place.skip  # so many rows stand below the screen
+  foot = tall[-2 - (at := at_.get(place.key, len(at_) - 1))] + place.skip
   first_, said = next((each for each in reversed(people_said()) if tall[-1 - each[0]] > foot), (0, None))
   sight.above = said if said and (said is sight.above and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or tall[-2 - first_] >= foot + me.room) else None
   if not sight.above: return ""

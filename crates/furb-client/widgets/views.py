@@ -1,7 +1,7 @@
 @press("sheet", tip=lambda name: "click to read it" if any(i.name == name and i.below for i in getattr(holder(), "seen", None) or ()) and holder().reads else "click for what enter does there")
 def _(name):
   """A press on a row does what enter does there, or only opens what there is to read before."""
-  if not isinstance(v := holder(), Sheet): return  # it has just closed
+  if not isinstance(v := holder(), Sheet): return
   if any(name != other and me.now - since_ < STOOD for other, (_, since_) in (v.places or {}).items()): return notice("a row has just moved: press again", "warn", 5)  # it was meant for what stood there before
   v.at, v.field = name, None
   if (i := v.here()) and i.name == name and i.does and not (v.reads and i.below): i.does[0][2]()
@@ -221,7 +221,7 @@ class Model(Finds):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ ")); self.now = now
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
     those = [*those, *({**a, "efforts": []} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
-    if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})  # by hand
+    if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
     of_ = lambda m: "More models" if m.get("why") else (m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours").capitalize()
     if self.sought.strip():
       seek = re.compile(".*?".join(map(re.escape, parts)))
@@ -291,7 +291,6 @@ def model_(name: "model" = ""):
   takes_model(name) if name else show_view("Model")
 key("f2")(model_)
 
-# What came while he was away.
 
 away = types.SimpleNamespace(rows=[], asked=False, tells=False)
 @on("goes")
@@ -434,7 +433,7 @@ class Palette(Finds):
     got.sort(key=lambda each: kinds.index(each.group))
     got += deed(f"Find “{short(said, 30)}” in this session", lambda: find_(said), "/find", "Search from the end", "⌃F", "With these words"),
     if not draft.text: got.append(deed(f"Write “{short(said, 30)}” to {view.talk.name or 'furb'}", lambda: fills(said), "", "Puts it into the input without sending it", "", "With these words"))
-    for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)  # scattered letters are a guess
+    for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)
     for path, _ in values({"type": "path"}, said)[:3] if len(said) > 1 else []:
       got.append(deed(tailed(path, min(30, me.width - 20)), lambda path=path: adds(f"@{path} "), about=f"Mentions {path} in your message", group="Files", says="mention it"))
       got[-1].lit = {*places_of(said, got[-1].name)}
@@ -493,7 +492,7 @@ def _(name, x, y):
   sort, _, rest_ = name.removeprefix("tell ").partition(" ")
   m = one("Menu")
   if m.stands(): m.ends()
-  those = [(what, act and as_kit(kit_, act)) for kit_, f, _ in doors.get(("menu", sort), []) for got in [guarded(kit_, f"the menu of {sort}", f, rest_)] if got and got is not FAILED for what, act in got]
+  those = [(what, act and as_kit(kit_, act)) for kit_, f, _ in doors.get(("menu", sort), []) for what, act in guarded(kit_, f"the menu of {sort}", f, rest_) or []]
   i = sort == "sheet" and isinstance(v := holder(), Sheet) and next((i for i in v.rows() if i.name == rest_), None)
   if i: v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
   titled_ = called(s) if sort in ("goes", "near", "sheet") and (s := session_of(rest_)) else short(letters(two_sides(i.left, "")[0]).strip().partition("  ")[0], 40) if i else ""

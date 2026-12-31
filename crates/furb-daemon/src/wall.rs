@@ -42,8 +42,8 @@ impl Site {
     Lets { all: his || places.contains(&"/"), places: all, says: [self.home.0.join("furb.toml"), private.join("furb.toml")].map(|one| real(&one)), programs, home: at.home }
   }
 
-  /// The environment of a program of a kit, and the wall that goes before it when its agent made that kit, which can be gone, or one of which
-  /// `said` names a file. Any other runs free, with no program of such a kit, and gets the wall as `FURB_WALL` when it `tells`.
+  /// The environment of a program of a kit, and the wall that goes before it when its agent made that kit, which can be gone, or one of
+  /// which `said` names a file. Any other runs free, with no program of such a kit, and gets the wall as `FURB_WALL` when it `tells`.
   pub(crate) fn behind(&self, info: &Info, kit: &str, said: &str, mut lets: Lets, mark: &str, tells: bool) -> (Vec<String>, Vec<(String, String)>) {
     let counts = self.counts(info);
     let made = counts.kit(kit).is_err() || counts.homemade(kit) || counts.kits.iter().any(|(name, (folder, _))| counts.homemade(name) && said.contains(&*folder.to_string_lossy()));
@@ -60,7 +60,7 @@ impl Site {
     counts.joined.fill(counts.known).iter().find(|one| one.key == "outside").and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
   }
 
-  /// What goes before a command so it changes only what it may: none on Linux, in another wall or in the home. With no mark nobody hears it.
+  /// What goes before a command so it changes only what it may: none on Linux, in a wall or in the home. With no mark nobody hears it.
   pub(crate) fn wall(&self, info: &Info, lets: &Lets, mark: &str) -> Vec<String> {
     let wall = lets.wall(mark);
     let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).map(|_| self.walls.store(true, Ordering::Relaxed));

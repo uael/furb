@@ -200,7 +200,7 @@ def values(w, low):
     case "title": return [[short(said, 40), "its first words"]] if (said := in_view().get("first")) else []
     case "setting": return [[k["key"], k["title"]] for k in settings_()]
     case "kit": return [[k["name"], k["about"]] for k in me.kits.values()]
-  return [pair for kit_, f, _ in doors.get(("completes", kind), []) for got in [guarded(kit_, kind, f, low)] if got and got is not FAILED for pair in got]
+  return [pair for kit_, f, _ in doors.get(("completes", kind), []) for pair in guarded(kit_, kind, f, low) or []]
 def efforts(): return ["default", *those] if (those := known_now().get("efforts")) else []
 
 def sessions_named(name=None):
@@ -847,7 +847,7 @@ def foot(below):
   kit, tip_ = next(((kit, more_["tip"]) for kit, _, more_ in doors.get(("press", what), []) if more_.get("tip")), ("", ""))
   if callable(tip_): tip_ = guarded(kit, f"what a press on {what} does", tip_, rest)
   v = holder()
-  if tip_ and tip_ is not FAILED: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)  # what it does now keeps its place
+  if tip_: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)  # what it does now keeps its place
   if v.name == "Input": return hints(show("hints"), show("standing"))
   those = [(name, what) for name, what, _ in v.keys() if what]
   moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < within() - 12  # goes first

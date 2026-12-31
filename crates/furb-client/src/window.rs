@@ -9,14 +9,14 @@ use bumpalo::Bump;
 use draw::{Painter, STILL};
 use furb_agent::{Interpreter, Sandbox, Start, Stopped};
 use furb_machine::now;
-use furb_protocol::{Place, at};
+use furb_protocol::{Place, at, hangs, join};
 use hand::Hand;
 use link::Link;
 use rustix::{event::{PollFd, PollFlags, Timespec, poll}, fs::fsync, io::Errno, process::{Pid, WaitOptions, wait, waitpid}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json, value::RawValue};
 use sha2::{Digest as _, Sha256};
-use std::{env, ffi::OsStr, fs::{self, File}, io::{ErrorKind, Write as _}, iter, mem, os::unix::process::CommandExt as _, path::{Path, PathBuf}, process::{self, Command}, sync::mpsc::{self, RecvTimeoutError}, thread, time::{Duration, Instant, SystemTime}};
+use std::{env, ffi::OsStr, fs::{self, File}, io::{self, IsTerminal as _, Write as _}, iter, mem, os::unix::process::CommandExt as _, path::{Path, PathBuf}, process::{self, Command}, sync::mpsc::{self, RecvTimeoutError}, thread, time::{Duration, Instant, SystemTime}};
 
 /// The longest wait. The clock of a wait stands still while the machine sleeps, so what is due is looked up again.
 const LOOK: f64 = 10.0;
@@ -169,8 +169,10 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
       thread::spawn(move || waitpid(Some(id), WaitOptions::empty()));
     }
   }
-  // The terminal first, so that what he types meanwhile comes as it was typed.
-  let (mut face, link, texts) = ((here.face)()?, Link::start(here.place)?, texts(&here.place.root)?);
+  // The first link to another machine comes before the terminal is taken, where `ssh` asks, and says all of it when none comes.
+  let first = at().filter(|_| handed().is_none() && io::stdin().is_terminal()).map(|_| (hangs(), join(place, true)).1).transpose()?;
+  // The terminal at once, so that what he types meanwhile comes as it was typed.
+  let (mut face, link, texts) = ((here.face)()?, Link::start(place, first)?, texts(&here.place.root)?);
   let room = face.room();
   let (told, comes) = mpsc::channel::<()>();
   // To compile the interpreter takes seconds, once for each build of it, and a screen with nothing on it reads as a crash.
@@ -255,7 +257,7 @@ impl Window<'_> {
   /// Puts the lines that wait into the file of this window in one step, and takes it away with the last one.
   fn keeps(&self, lines: &str) -> Result<()> {
     if lines == "[]" {
-      return fs::remove_file(&self.waits).or_else(|why| if why.kind() == ErrorKind::NotFound { Ok(()) } else { Err(why) }).map_err(Fault::at(&self.waits));
+      return fs::remove_file(&self.waits).or_else(|why| if why.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(why) }).map_err(Fault::at(&self.waits));
     }
     let new = self.waits.with_extension("new");
     // It makes no home that somebody deleted.
@@ -386,8 +388,7 @@ impl Window<'_> {
     names.find(|name| !name.is_empty() && *name != b"furb" && name.iter().all(|sign| sign.is_ascii_alphanumeric() || b"-_".contains(sign))).and_then(|name| String::from_utf8(name.to_vec()).ok())
   }
 
-  /// A step with no answer: the widgets begin again in a new sandbox and hear the daemon from the start, and the page stays until then. A
-  /// kit in whose code it ended goes off alone, and what he typed then is heard again.
+  /// A step with no answer: the page stays until the widgets stand in a new sandbox. A kit in whose code it ended goes off alone.
   fn fails(&mut self, why: &str, events: &mut Events) -> Result<()> {
     let mut typed: Vec<Value> = serde_json::from_slice(&mem::take(&mut events.0)).unwrap_or_default();
     let kit = self.runs().filter(|kit| self.off.get(kit) != Some(&Value::Null));

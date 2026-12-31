@@ -47,6 +47,12 @@ LONG = {  # what several stories say in the same words
   "$LOGS": '../h/sessions/*/log',
   "$BOB": 'FURB_AS=@bob furb',
   "$SAVED": 'holds l() { grep -rqsa "$*" ../h/index* ../h/waits; }; l',  # what the window keeps lies on the disk
+  "$NAPS": 'model await bash("sleep',
+  "$ONE": 'furb begin one; furb run one',
+  "$LINE": '{"key": "k", "in": "main", "do":',
+  "$LISTS": 'holds furb sessions | grep',
+  "$YES": '"set", "name": "trust", "value": True, "place":',
+  "$AGAIN": 'kill -9 $DAEMON; furb sessions',
 }
 
 def steps_of(text):

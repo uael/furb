@@ -10,7 +10,6 @@ def bar(parts, wide, of=1.0):
   looks = [next(look_ for end, (_, look_) in zip(ends, parts) if (n + 0.5) * all_ < end * full) for n in range(full)]
   return [*[("━" * len([*some]), look_) for look_, some in itertools.groupby(looks)], ("━" * (wide - full), "line")]
 
-# How a session stands.
 
 def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new session"
 def project_name(s): return basename(top_of(s).rstrip("/")) or "/"
@@ -127,7 +126,6 @@ def counted(those, wide=999):
   return sum(all_, [])
 draws("session", "elsewhere", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
-# The list of them.
 
 draws("logo")(lambda below, top: None)  # a kit gives the logo of a project here, in two columns
 def mark_of(title, top=""):
@@ -241,7 +239,6 @@ def _(rows):
   if not aside.files: return False
   aside.file += 1 if rows > 0 else -1
 
-# What changed, what the accounts have left, and the whole column.
 
 def written_():
   """Each write of work of his: all in the project, and outside of it none in a temporary folder or the home of furb."""
@@ -315,7 +312,7 @@ def _(below, wide):
   those.sort(key=lambda each: each[0] != own)
   if not those: return None
   first = min(max(len(name) for name, *_ in those), wide // 3)
-  ends_ = lambda most, hour: [(f"  {clock(most[2])}" if hour and most[2] else "", "faint"), (f"{min(most[1], 1):>6.0%}", "warn" if most[1] > 0.8 else "dim")]  # when it opens again, and its share
+  ends_ = lambda most, hour: [(f"  {clock(most[2])}" if hour and most[2] else "", "faint"), (f"{min(most[1], 1):>6.0%}", "warn" if most[1] > 0.8 else "dim")]
   line_ = lambda hours: wide - first - 2 - max((measured(ends_(most, hours)) for _, most, _ in those if most), default=0)
   both = line_(True) >= 5
   opens_ = lambda most: most and most[2] and (both or most[1] > 0.8)

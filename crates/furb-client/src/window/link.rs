@@ -1,7 +1,7 @@
 //! link: the daemon and the programs beside a window. For each one thread reads and another writes, so none that hangs holds a key.
 use super::Events;
 use crate::{Fault, Result, face::SECRET};
-use furb_protocol::{Mouth, Place, join};
+use furb_protocol::{Ears, Mouth, Place, join};
 use serde_json::value::RawValue;
 use std::{collections::{HashMap, HashSet}, io::{BufRead as _, BufReader, Read as _, Write as _}, os::unix::{net::UnixStream, process::CommandExt as _}, process::{Command, Stdio}, sync::{Arc, mpsc::{Receiver, SyncSender, channel, sync_channel}}, thread, time::{Duration, Instant}};
 
@@ -51,13 +51,13 @@ pub(super) struct Link {
 }
 
 impl Link {
-  pub(super) fn start(place: &Place) -> Result<Self> {
+  pub(super) fn start(place: &Place, first: Option<(Mouth, Ears)>) -> Result<Self> {
     let ((wakes, wake), (says, hears)) = (UnixStream::pair()?, sync_channel(MOST));
     wakes.set_nonblocking(true)?;
     wake.set_nonblocking(true)?;
     let says = Says(says, Arc::new(wake));
     let (place, own) = (place.clone(), says.clone());
-    thread::spawn(move || holds(&place, &own));
+    thread::spawn(move || holds(&place, &own, first));
     Ok(Self { hears, says, way: None, beside: HashMap::new(), runs: HashSet::new(), wakes, more: false })
   }
 
@@ -156,11 +156,11 @@ impl Link {
 }
 
 /// Joins the daemon again and again, until nobody hears it any more.
-fn holds(place: &Place, says: &Says) {
+fn holds(place: &Place, says: &Says, mut first: Option<(Mouth, Ears)>) {
   let mut missed = 0;
   loop {
     let begun = Instant::now();
-    let why = match join(&place.home, &place.program) {
+    let why = match first.take().map_or_else(|| join(place, false), Ok) {
       Err(why) => why.to_string(),
       Ok((mouth, mut ears)) => {
         let ((gives, takes), (_ends, ended)) = (sync_channel(MOST), channel::<()>());

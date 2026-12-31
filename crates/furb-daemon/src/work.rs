@@ -317,7 +317,7 @@ fn heard(said: &[Value]) -> &[Value] { said.get(..3).filter(|said| said.first().
 fn entry(row: i64, cause: i64, at: f64, call: &[Value]) -> Entry {
   let by = word(call, 1);
   let (by, line) = by.rsplit_once(':').and_then(|(by, line)| Some((by, Some(line.parse().ok()?)))).unwrap_or((by, None));
-  Entry { row, at, cause, key: None, by: Some(by.to_owned()), line, said: call.iter().take(1).chain(call.iter().skip(2)).cloned().collect() }
+  Entry { row, at, cause, key: None, by: Some(by.into()), line, said: call.iter().take(1).chain(call.iter().skip(2)).cloned().collect() }
 }
 
 /// Brings all steps into the log at once, with what the session is and how it stands, and tells what came of them.

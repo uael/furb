@@ -170,7 +170,7 @@ def panel(wide):
   right = lambda n: [(size(n and max(1, n)), "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
   rows = v.largest(wide) if here and breadth() else []
   if cuts_:
-    first = max(0, min(len(cuts_) - 5, nth([row_ for row_, _ in cuts_], past_, 1 << 30)))  # the open one is always among them
+    first = max(0, min(len(cuts_) - 5, nth([row_ for row_, _ in cuts_], past_, 1 << 30)))
     rows += [text(("Earlier contexts", "dim"), ("  kept for you", "faint"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for row_, at in cuts_[first:first + 5]], ""]
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.tab == name else "dim", f"by {name}")
   rows += [text(way("Parts"), *[way("Cache")] * (not past_)), ""]
@@ -213,7 +213,6 @@ def _(below, wide, whole=False):
   return column(*(panel(wide) if open_ else []), text(("Context", "bold"), icon(" open" if open_ else " folded"), right=[*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], cut=True, on="context"),
     text(*context_bar(wide, mine), cut=True, on="context"), costs(wide))
 
-# The page: each part with its text.
 
 ROWS, MOST = 60, 40  # the rows of each piece of a long part alone, and of one among others
 class Context(Page):
@@ -295,7 +294,7 @@ class Context(Page):
     return self.scrolled(self.hid, made_, bar=[sum(rows[:self.at]) + self.hid, me.room, sum(rows)])
   def moves(self, rows):
     """Down by so many rows, to the last one at most, where it stays while more text comes in."""
-    if rows: self.low = rows >= 1 << 20  # of an empty page too
+    if rows: self.low = rows >= 1 << 20
     if rows <= -1 << 20: self.at = self.hid = rows = 0
     if not getattr(self, "shown", None): return
     last, high = len(self.shown) - 1, lambda n, _=0: self.tall(n) or tall(self.shown[n][1](), me.width)  # what no frame showed is measured

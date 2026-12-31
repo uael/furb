@@ -15,7 +15,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - An agent keeps the text of furb with which it began until its past is cut or, after a release, until nothing runs (`renews`), and a value is told once: the case in the engine lands before an event gets a new word.
 - Each folder in `sessions` of the home is one session, by its id, so nothing else stands there. `bash41` is a name in every session: name what stands outside by the path of its job.
 - A question to the log at each event, and a look at a file for each job and client in each round, cost with all of them. `offers()` waits up to 20 s for each provider, once after each changed setting, so no look and no turn of the loop calls it. Ask after the events that can change the answer, by an index. What a session tells of itself stands in `Stand`, which `hears` in `src/stand.rs` moves on with each step. A new field there has a default, and none goes or changes its type, since the furb of before reads it too. A cut of the past holds from its row on: the `begin` waits until no program runs, so replies and a second cut can come before it.
-- An error that goes up by `?` out of a look or a help for later ends the daemon, and the next one at the next look: `note` it and go on.
+- An error that goes up by `?` out of a look or a help for later ends the daemon, and each next one: `note` it and go on.
 - A face has 16 MB unread at most (`UNREAD` in `src/faces.rs`, and no line that it says is longer), where a line counts as 1 MB at most, and is then cut off, and what `furb run` began ends with its link. So what grows by itself, as the output of a command, goes to it by its last bytes alone (`SHOWN` in `src/jobs.rs`), and what a call gave has one room for all its parts (`short` in `src/view.rs`), but not the words of a call: a card reads its options there. A page of the past is a look on another thread.
 - A session has no Python until something comes to it, and none again after `STAYS`, also while its reply or command is open, but while somebody looks at it (`What::Here`), so who must know what it has wakes it. A changed setting or kit reaches it as it wakes, or within a second while it is at work or looked at (`watched` in `src/core.rs`). A kit of furb that changed together with the engine waits as that does, with all files that the agent loaded.
 - What the loop lets go before the disk did it comes back when the disk refuses: a removed session was gone from the list while its files stood.
@@ -23,7 +23,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - While a session begins, its engine holds back what came: `owes` is empty and no reply runs, which looks like rest. So `idle` in `src/stand.rs` counts the words that no reply read.
 - `clock` of a `Stand` says nothing of a person's work, since a kit sets one too: `sleeps` is that of a program. What his words began and only sleeps has no open call either.
 - What comes due for a session by itself stands in `next` of `Session` in `src/core.rs`: the loop sleeps by it and `tick` acts by it, so both change together. One that comes due and on which `tick` may not act makes the loop turn for ever and hear nothing. One that cannot go on tries again, each time 15 s later: its log alone knows whether it has work, since behind a kill the index says how it stood as it opened.
-- The ask of a person is no open call of the agent. It stands in `asked` of its `Stand`, so a stop and an end look there too.
+- The ask of a person is no open call: it stands in `asked` of its `Stand`, so a stop and an end look there too.
 
 ## What was decided
 
@@ -32,7 +32,8 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The daemon asks the login shell for its PATH on a thread of its own at its start, since that can take a second, and again until one comes whole (`paths` in `src/site.rs`; 88; the first answer for good 0: one with a NUL let no command begin).
 - A furb is one folder, program and texts. A newer one begins once the daemon ended, and commands and replies run on meanwhile in processes of their own (90). When it does not serve, `join` of `furb-protocol` begins the one of before, whole, and people read why once. By `exec` between two steps (93) took some 30 repairs.
 - The one to go back to served for an hour, or for 10 s while none of today stands there (`PROVED` and `GOOD` in `src/lib.rs`, `src/before.rs`; 88; the last one 60).
-- The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings that file along, and it names the daemon of the first one (90; the place of the file in the sign too 70: an older daemon has none).
+- The first link to another machine comes before the window takes the terminal, where `ssh` asks, and one that fails ends there with all that it says (88; to open the window for a machine out of reach alone 40: no list of its words was whole).
+- The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings along that of the first one (90; the place of the file in the sign too 70: an older daemon has none).
 - While the system begins no program a command waits as a reply does, and `programs` says why (90; it fails 40: its agent asks a person how to go on). `watch` in `src/jobs.rs` tries again.
 - A command finds the `rm` of furb first, in `bin` (88; in a kit 60; a function of the shell 45), which puts a folder right in a home into the trash (80; refused 62).
 - Where an agent writes stands in the setting `outside`, and `src/wall.rs` holds it: `write()` everywhere, and each command on a Mac by a wall of the system (88; more names beside `rm` 55; a question before each command 0). A refusal says how to ask, and only the owner's answer to that very question lets places in (`lent`), and the first ends the `/` (90; the word of the agent 0). With `/` in the list only the home as a whole is held.
@@ -64,17 +65,17 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 - `Site::changed` looks at the files only while somebody looks on or work runs, since that was nearly all that furb did at rest.
 - **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so: the last whole text of each file stands in the index of the home, and counts until the file can be read again or is deleted.
 - A change of a file that is no TOML is refused, so he mends it by hand (72; written into the last whole text 88).
-- A secret reaches the program of a kit as its place, and only that program reads it. A program or a message that spells a secret out stands in the log, since the log keeps each word: give the place.
+- A secret reaches the program of a kit as its place, and only that program reads it. One spelled out stays in the log: give its place.
 - A kit whose `agent.py` cannot be read is left out until it can, and is named: who judges a file reads it as the one who uses it does. One that lacks it is named once its folder rested for a minute, since who makes a kit writes one file after the other (88; at once 0).
 - When the files of furb go away under an open session, all goes on with the copy that stands in `before` of the home (`Site::root`), and one line says so. A deletion takes a folder entry by entry, so once the program beside them is gone, all that stood before stays (92; a second look for each kit 50, the texts in memory for good 60).
 - `off` acts on what runs (90; a check at the start of a reply alone 30): a reply whose kit was turned off is cut, and a kit that an agent loaded goes also when `off` changes no value. The name of the kit that answers stands in the file `kit` beside `ask.json`. So a reply is cut too when another kit that is on has the same model, and that one answers then (88).
-- Before you tighten what a kind of setting takes, read the `about` of each setting of that kind: a value with a meaning of its own, such as -1 for never, stands there in words alone.
+- Before you tighten a kind of setting, read the `about` of each: a value with a meaning of its own, as -1 for never, stands there in words alone.
 
 What a cloned folder brings is as if it were absent until the person said yes to it.
 
 - While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
-- It is no wall against an agent: one that has `bash` can write the file of the person. It stops what a folder does by itself, before anybody asked for anything. An agent cannot say the yes itself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
+- It stops what a folder does by itself, and is no wall against an agent. He cannot say the yes himself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
 - Before a yes he has to read the settings of the project as they stand there (85; a sentence for each address that gets a key 70).
 
 ## The second copy of a session
@@ -85,4 +86,4 @@ What a cloned folder brings is as if it were absent until the person said yes to
 - No folder is made for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, and nobody reads it. It should be said once (78).
 - The saved memory, the output of commands, the scratch folders and the copies for a way back stay out (80; all 25: one session held 132 GB).
 - From the copy it goes on as after a loss: no command begins again that was under way (92; as if it were the log itself 0: each open command ran a second time, a deploy too).
-- That of a deleted session goes by the act of the person (85; what is missing here goes there too 30: a folder lost by damage would go from the copy too).
+- That of a deleted session goes by the act of the person (85; by what is missing here 30: a folder lost by damage would go too).

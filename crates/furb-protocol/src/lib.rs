@@ -18,7 +18,7 @@ pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, sync::mpsc::{self, RecvTimeoutError, Sender}, thread, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Line {
@@ -489,7 +489,7 @@ pub struct Wrong {
 }
 
 impl Display for Wrong {
-  fn fmt(&self, to: &mut Formatter<'_>) -> fmt::Result { write!(to, "{}{}{}", self.says, if self.why.is_empty() { "" } else { ": " }, self.why) }
+  fn fmt(&self, to: &mut Formatter<'_>) -> fmt::Result { to.write_str(format!("{}: {}", self.says, self.why).trim_end_matches(": ")) }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -852,40 +852,55 @@ pub fn at() -> Option<String> { env::var("FURB_AT").ok().filter(|at| !at.is_empt
 const LINK: &str = r#"exec sh -c 'PATH="$PATH:$HOME/.local/bin"; exec furb link'"#;
 
 /// Links a face with the daemon of another machine, by all that `ssh` knows of it.
-fn far(at: &str) -> Result<(Mouth, Ears)> {
-  let (own, theirs) = UnixStream::pair()?;
-  let ssh = process::Command::new("ssh").args(["-T", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
+fn far(at: &str, asks: bool) -> Result<(Mouth, Ears)> {
+  // It asks at the terminal, whatever stands for stdin.
+  let (quiet, (own, theirs)) = (!asks || File::open("/dev/tty").is_err(), UnixStream::pair()?);
+  let ssh = process::Command::new("ssh").args(quiet.then_some("-oBatchMode=yes")).args(["-T", "-oConnectTimeout=15", "-oServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
   let said = thread::spawn(move || ssh.wait_with_output());
   let mut ears = Ears(BufReader::new(own.try_clone()?));
   // The daemon speaks first, so an end before that is one of `ssh`, or of a machine with no furb.
   if ears.0.fill_buf()?.is_empty() {
     let said = said.join().ok().and_then(io::Result::ok).map_or_default(|out| String::from_utf8_lossy(&out.stderr).into_owned());
-    return Err(Fault(format!("no furb answers at {at}: {}", said.lines().rfind(|line| !line.trim().is_empty()).unwrap_or("ssh ended with no word"))));
+    // A terminal shows all of it. What was wrong nobody works out from these words: `ssh` and the other machine have too many.
+    let why = said.trim().rsplit(|sign| quiet && sign == '\n').next().filter(|why| !why.is_empty()).unwrap_or("ssh ended with no word").trim_end_matches('.');
+    let how = if why.ends_with("refused") { ". On a Mac, turn on Remote Login there: System Settings, General, Sharing".to_owned() } else if quiet { format!(". Type `furb --at {at}` in a terminal to see all that ssh says or asks") } else { String::new() };
+    return Err(Fault(format!("no furb answers at {at}: {why}{how}")));
   }
   Ok((Mouth(own), ears))
 }
 
-/// Links a face with the daemon, and starts one by `program serve` when none serves. It never makes a home again that is gone. With `FURB_AT` it is that of another machine, as `ssh` names it.
+/// What a person reads while no word comes.
+pub const HANGS: &str = "the daemon has not answered for 5 seconds. A new build can take a minute. `furb restart` on its machine begins another, and nothing is lost";
+
+/// Says so after 5 seconds, unless what it gives was dropped by then. The daemon of another machine or of a guest speaks first, which one that hangs never does.
+pub fn hangs() -> Sender<()> {
+  let (linked, links) = mpsc::channel();
+  let first = at().map_or("", |_| "Answer ssh if it asks. Else that machine is out of reach, or ");
+  thread::spawn(move || if links.recv_timeout(Duration::from_secs(5)) == Err(RecvTimeoutError::Timeout) {
+    drop(writeln!(io::stderr(), "\nfurb: {first}{HANGS}"));
+  });
+  linked
+}
+
+/// Links a face with the daemon, and starts one by `program serve` when none serves.
 ///
-/// When one fails at its start, that of before takes its place, which the daemon keeps in `before` of its home. With none, or on a full disk, where none can start, the wait ends at once.
-pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
-  let (mut mouth, mut ears) = if let Some(at) = at() { far(&at)? } else { near(home, program)? };
+/// With `FURB_AT` it is that of another machine, as `ssh` names it, which `asks` at the terminal or never. When one fails at its start, that in `before` of its home takes its place. With none, or on a full disk, the wait ends at once.
+pub fn join(place: &Place, asks: bool) -> Result<(Mouth, Ears)> {
+  let (mut mouth, mut ears) = if let Some(at) = at() { far(&at, asks)? } else { near(place)? };
   // The link of another person, for a door of somebody else and for who looks at furb as a guest does.
   if let Some(who) = env::var("FURB_AS").ok().filter(|who| !who.is_empty()) {
     mouth.say(&Line { key: key(), session: String::new(), by: String::new(), from: None, what: What::As { who } })?;
-    loop {
-      match ears.hear() {
-        // An end here is one like each later one: who called joins again, or says so.
-        Some(Told::Kept { .. }) | None => break,
-        Some(Told::Refused { why, .. }) => return Err(Fault(why)),
-        Some(_) => {}
+    // An end here is one like each later one: who called joins again, or says so.
+    while let Some(told) = ears.hear() && !matches!(told, Told::Kept { .. }) {
+      if let Told::Refused { why, .. } = told {
+        return Err(Fault(why));
       }
     }
   }
   Ok((mouth, ears))
 }
 
-fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
+fn near(Place { home, program, .. }: &Place) -> Result<(Mouth, Ears)> {
   let (begun, mut started, mut failed, mut kills, mut tight) = (Instant::now(), None::<Child>, None::<String>, 0, false);
   let before = home.0.join("before/furb");
   let said = || fs::read_to_string(home.faults()).unwrap_or_default().lines().rfind(|line| !line.starts_with("note: ")).unwrap_or("it says nothing").trim_start_matches("furb: ").to_owned();
@@ -923,7 +938,7 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       // and of furb comes anew for each command, so those of the one that begins it would pile up behind them, one more with each furb.
       let path = env::var_os("PATH").unwrap_or_default();
       serve.env("PATH", env::join_paths(env::split_paths(&path).filter(|one| !one.ends_with("crates/furb-daemon/bin") && ["pyvenv.cfg", "kit.toml"].iter().all(|sign| !one.with_file_name(sign).exists()))).unwrap_or(path));
-      if installed.is_some() || serves != program {
+      if installed.is_some() || serves != *program {
         serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER");
       }
       serve.envs(failed.as_ref().map(|why| ("FURB_WHY", why)));

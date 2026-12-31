@@ -304,7 +304,7 @@ impl Site {
     for (info, stand, opens) in &mut all {
       if *opens > 0 {
         let own = |log: &Log| serde_json::from_str::<(Info, Stand)>(&log.stands().ok()??).ok().filter(|(whose, _)| whose.id == info.id);
-        let (own, last) = Log::reads(&self.folder(&info.id).join("log")).map_or((None, 0), |log| (own(&log), log.last().unwrap_or_default()));
+        let (own, last) = Log::reads(&self.folder(&info.id).join("log")).map_or((None, 0), |log| (own(&log), log.last().unwrap_or(0)));
         // The log of a copy that no step opened yet says how its source stood, but its rows count.
         *stand = own.map_or_else(|| Stand { row: stand.row.max(last), name: info.name.clone(), model: info.model.clone(), chosen: mem::take(&mut stand.chosen), ..Stand::default() }, |(_, own)| own);
       }
@@ -1119,6 +1119,6 @@ impl Index {
   }
 
   pub(crate) fn allow(&self, who: &str, project: &str, may: Option<May>) -> Result<()> {
-    self.does("insert or replace into person(name, project, may) values(?, ?, ?)", params![who, project, json!(may).as_str().unwrap_or_default()])
+    self.does("replace into person(name, project, may) values(?, ?, ?)", params![who, project, json!(may).as_str().unwrap_or_default()])
   }
 }

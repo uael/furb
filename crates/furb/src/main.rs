@@ -3,7 +3,7 @@
 
 use clap::{Args, Parser, Subcommand};
 use furb_machine::{At as _, Fault, Result, job, waited};
-use furb_protocol::{Did, Does, Home, Page, Place, Stands, What, at, join};
+use furb_protocol::{Did, Does, Home, Page, Place, Stands, What, at, hangs, join};
 use serde_json::{Value, json};
 mod link;
 mod page;
@@ -171,8 +171,9 @@ fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_ow
 
 /// Is a face for somebody whose furb runs elsewhere, until he or the daemon ends it.
 fn passes() -> Result<()> {
-  let place = Place::found()?;
-  let (mut mouth, mut ears) = join(&place.home, &place.program)?;
+  let (place, linked) = (Place::found()?, hangs());
+  let (mut mouth, mut ears) = join(&place, true)?;
+  drop(linked);
   thread::spawn(move || mouth.passes(io::stdin()).and_then(|_| mouth.rests()));
   while let Some(line) = ears.line() {
     says(line.trim_end());
@@ -194,7 +195,6 @@ fn main() {
   // A word that nobody reads any more, as behind `| head`, is no fault.
   if let Err(why) = does(Furb::parse()) {
     tells(why);
-    // A script reads by this code that it failed.
     process::exit(1);
   }
 }
@@ -229,7 +229,7 @@ fn does(furb: Furb) -> Result<()> {
     Command::Keep { folder } => job::keep(&folder).at(&folder)?,
     Command::Begin { name, folder, no_folder, model, words: file, paused } => {
       let mut link = Link::new()?;
-      let first = file.map(|file| if file.as_os_str() == "-" { words(&["-".to_owned()]) } else { fs::read_to_string(&file).at(&file) }).transpose()?;
+      let first = file.map(|file| if *file == *"-" { words(&["-".to_owned()]) } else { fs::read_to_string(&file).at(&file) }).transpose()?;
       let one: Stands = serde_json::from_value(link.asks("", What::Begin { folder: if no_folder { PathBuf::new() } else { whole(&folder)? }, name, model, copy: None })?)?;
       if paused {
         link.asks(&one.id, run("pause()"))?;

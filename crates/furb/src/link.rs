@@ -1,7 +1,8 @@
 //! The link of a command to the daemon, and what a person and a command say to each other while it waits.
 
 use furb_machine::{Fault, Result, now, takes};
-use furb_protocol::{Asked, Does, Line, Mouth, Place, State, Stuck, Told, What, at, join, key};
+use furb_protocol::{Asked, Does, HANGS, Line, Mouth, Place, State, Stuck, Told, What, at, hangs, join, key};
+use rustix::system::uname;
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, env, fmt::Display, io::{self, IsTerminal as _}, mem, process::{self, Stdio}, sync::mpsc::{self, Receiver, Sender}, thread, time::{Duration, Instant}};
 
@@ -10,8 +11,6 @@ const TICK: Duration = Duration::from_secs(5);
 
 /// After so long with no model that answers an ask ends.
 const VAIN: Duration = Duration::from_mins(5);
-
-const HANGS: &str = "the daemon has not answered for 5 seconds. One of a new build can take a minute to begin. `furb restart` ends one that hangs and begins another, and nothing is lost";
 
 const NOBODY: &str = "Nobody looks at furb now, and a script waits for you. Decide by yourself, or tell it what only a person can decide";
 
@@ -32,23 +31,15 @@ pub(crate) struct Link {
 
 /// Joins the daemon, and tries for as long as `again` says when that fails.
 fn joined(place: &Place, says: &Sender<Comes>, again: Duration) -> Result<Mouth> {
-  let ((links, linked), place, says) = (mpsc::channel(), place.clone(), says.clone());
-  // The daemon of another machine, and that of a guest, speak before there is a link, which one that hangs never does.
-  thread::spawn(move || {
-    let (begun, mut got) = (Instant::now(), join(&place.home, &place.program));
-    if let Err(why) = &got && !again.is_zero() {
-      tells(format!("{why}. It tries on for {} minutes", again.as_secs() / 60));
-    }
-    while got.is_err() && begun.elapsed() < again {
-      thread::sleep(TICK);
-      got = join(&place.home, &place.program);
-    }
-    links.send(got)
-  });
-  let (mouth, mut ears) = linked.recv_timeout(TICK).or_else(|_| {
-    tells(HANGS);
-    linked.recv()
-  })??;
+  let (begun, says, _linked, mut got) = (Instant::now(), says.clone(), hangs(), join(place, true));
+  if let Err(why) = &got && !again.is_zero() {
+    tells(format!("{why}. It tries on for {} minutes", again.as_secs() / 60));
+  }
+  while got.is_err() && begun.elapsed() < again {
+    thread::sleep(TICK);
+    got = join(place, true);
+  }
+  let (mouth, mut ears) = got?;
   thread::spawn(move || {
     while let Some(told) = ears.hear() && says.send(Comes::Told(told)).is_ok() {}
     says.send(Comes::Gone)
@@ -57,7 +48,7 @@ fn joined(place: &Place, says: &Sender<Comes>, again: Duration) -> Result<Mouth>
 }
 
 /// Tells who gave a command something beside its result, which stands in stdout alone.
-#[expect(clippy::print_stderr, reason = "a script reads stdout as the answer")]
+#[expect(clippy::print_stderr, reason = "stdout is the answer")]
 pub(crate) fn tells(text: impl Display) {
   rewrites("");
   eprintln!("furb: {text}");
@@ -91,8 +82,7 @@ impl Link {
     let from = env::current_dir().and_then(|here| here.canonicalize()).ok().filter(|_| at().is_none());
     let mut by = env::var("FURB_SESSION").unwrap_or_default();
     if at().is_some() && !by.is_empty() {
-      let machine = process::Command::new("uname").arg("-n").output().map_or_default(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned());
-      by = format!("{}@{machine}", env::var("FURB_NAME").unwrap_or(by));
+      by = format!("{}@{}", env::var("FURB_NAME").unwrap_or(by), uname().nodename().to_string_lossy());
     }
     let line = Line { key: key(), session: session.to_owned(), by, from, what };
     let (person, mut waits) = (line.by.is_empty(), Waits { asks: matches!(line.what, What::Ask { .. }), ..Waits::default() });
@@ -207,7 +197,6 @@ impl Waits {
       at += 1;
       let Some(state) = self.all.get(&id) else { continue };
       let by = |name: &str| state.runs.iter().find(|run| run.name == name).map_or("", |run| run.by.as_str());
-      // What a call began before has nothing to do with it.
       let ours = |name: &str, at: f64| if id == first { row(by(name)).min(row(name)) >= self.row } else { at >= since };
       let own = |name: &str| by(name) == "reply";
       let whole = self.asks || id != first;

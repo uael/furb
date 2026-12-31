@@ -81,7 +81,7 @@ def screen(below):
   fresh_ = [told_of(*each) for each in notices]
   stays_ = [*unmended(), *[told_of(said, look_, n) for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
-  drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
+  drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node]
   floats = drawn_(*(v for v in those if v.floats))
   me.above = 0 if fresh() or me.height < 40 else min(max(4, me.laid.get(sight.last, 0)) + 1, me.height // 4)  # his newest block stays above
   whole_ = next((v for v in [*reversed(those), *[one(v.was) for v in those if v.floats]] if v and v.room), None)

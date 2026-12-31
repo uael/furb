@@ -402,6 +402,7 @@ dependencies = [
  "furb-machine",
  "furb-protocol",
  "furb-tui",
+ "rustix",
  "serde",
  "serde_json",
 ]
