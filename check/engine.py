@@ -151,10 +151,12 @@ def _():
   assert len(texts) > 60, "the kits and the skills are read too"
   assert not (found := [(path, it[0]) for path, text in texts.items() if (it := re.search(asks, text))]), found
 
-@law("print() writes where it is told, and refuses an option that nobody knows", "if file: return file.write", "if 0: return file.write")
+@law("print() writes where it is told, and refuses an option that nobody knows", "if file: file.write", "if file: return file.write")
 def _():
   w, _ = start("import io\nf = io.StringIO()\nprint('a', 2, sep='-', end=';', file=f)\nprint('to', 'him', file=sys.stderr)\nprint('It holds', [f.getvalue()])\nprint('c', flash=1)\n")
   assert "It holds ['a-2;']" in w.read and w.read.count("a-2;") == 1 and "to him\n" in w.read and "argument 'flash'" in w.read
+  assert "\n4\n" not in w.read, "what write() gives back is no output"
+also("print() writes where", "if file: file.write", "if 0: file.write")
 
 @law("What is owed is asked for while a kit looks at something and while a program holds itself", "if a.program and not (a.done()", "if not (a.done()")
 def _():

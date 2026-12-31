@@ -105,8 +105,8 @@ def tell(who,what,by='',it='',*end):
 	if(by or who)[:5]=='reply':news.add(who)
 	sets_up([who])or send('told',who,text,*end)
 def print(*x,sep=' ',end='\n',file=None,flush=0):
-	if file:return file.write(sep.join(map(str,x))+end)
-	tell(program.get()or me.name,sep.join((repr if getattr(one,'shown',0)else str)(one)for one in x))
+	if file:file.write(sep.join(map(str,x))+end)
+	else:tell(program.get()or me.name,sep.join((repr if getattr(one,'shown',0)else str)(one)for one in x))
 def on(kind):return lambda f:hooks[kind].append(f)or f
 def start(f,*words):
 	async def apart():program.set('');await came(f(*words))
