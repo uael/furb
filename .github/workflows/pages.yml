@@ -1,6 +1,6 @@
 name: pages
 on:  # Pages of a branch are built at most ten times an hour
-  push: { branches: [main], paths: ["docs/site/**", docs/start.md, docs/kits.md, docs/mark.svg, docs/window.webp] }
+  push: { branches: [main], paths: ["docs/site/**", docs/start.md, docs/kits.md] }
   release: { types: [published] }  # the line of the page then brings another furb
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
@@ -24,11 +24,19 @@ jobs:
     steps:
       - run: |
           curl -fsSL https://uael.github.io/furb/ > page
-          sed -n 's|.*"install"><code>\(.*\)</code>.*|\1|p' page | tee line.sh
+          sed -n 's|.*install"><code>\(.*\)</code>.*|\1|p' page > line.sh
+          grep . line.sh  # red when the page shows none
           sh line.sh
           ~/.local/bin/furb begin new
           ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
-      - if: runner.os == 'Linux'  # the line for a container, with no terminal
+      - if: runner.os == 'Linux'  # what the page Start has for a container, with no terminal
         run: |
-          sed -n 's/&amp;/\&/g; s/ -it//; s|.*"box"><code>\(.*\).</code>.*|\1 begin new \&\& ~/.local/bin/furb run new "print(6 * 7)"'\''|p' page | tee box.sh
-          sh box.sh | grep 42
+          curl -fsSL https://uael.github.io/furb/start.html > page
+          python3 - <<'E'
+          import html, re
+          box, inside = re.findall("<pre><code.*?>(.*?)</code></pre>", html.unescape(open("page").read().partition('id="run-it-in-a-container"')[2]), re.S)[:2]
+          open("box.sh", "w").write(box.replace(" -it ", " -i "))
+          open("inside.sh", "w").write(inside.strip() + " begin new && furb run new 'print(6 * 7)'\n")
+          E
+          cat box.sh inside.sh
+          sh box.sh < inside.sh | grep 42
