@@ -312,18 +312,19 @@ const app=<i class="f">require</i>(<i class="s">"./server"</i>);const s=app.<i c
 </span><span style="--i:0">Call <i class="s">`await tdd(want)`</i>, with the change in one sentence.
 </span></code></pre><button type="button" class="copy">Copy</button></div></div>
 <div><p>When it has to happen, start it yourself:</p>
-<div class="panel line"><pre class="said"><code><i class="c">$</i> <b>furb begin blog</b>
-blog 94cf078c705f6015
-<i class="c">$</i> <b>furb run blog 'await skill("tdd")'</b>
-…
-tdd is on
-<i class="c">$</i> <b>furb run blog 'await tdd("A post marked as a draft is not listed")'</b>
-<i class="good">Done: A post marked as a draft is not listed</i>
-<i class="c">$</i> <b>npm test 2&gt;&amp;1 | tail -9</b>
-<i class="good">✔ a post marked as a draft is not listed (4.175667ms)</i>
-ℹ pass 7
-ℹ fail 0
-…</code></pre><button type="button" class="copy" data-line="furb begin blog
+<div class="panel line"><pre class="said"><code><span style="--i:0"><i class="c">$</i> <b>furb begin blog</b>
+</span><span style="--i:0">blog 94cf078c705f6015
+</span><span style="--i:0"><i class="c">$</i> <b>furb run blog 'await skill("tdd")'</b>
+</span><span style="--i:0">…
+</span><span style="--i:0">tdd is on
+</span><span style="--i:0"><i class="c">$</i> <b>furb run blog 'await tdd("A post marked as a draft is not listed")'</b>
+</span><span style="--i:0"><i class="good">Done: A post marked as a draft is not listed</i>
+</span><span style="--i:0"><i class="c">$</i> <b>npm test 2&gt;&amp;1 | tail -9</b>
+</span><span style="--i:0"><i class="good">✔ a post marked as a draft is not listed (4.175667ms)</i>
+</span><span style="--i:0">ℹ pass 7
+</span><span style="--i:0">ℹ fail 0
+</span><span style="--i:0">…
+</span></code></pre><button type="button" class="copy" data-line="furb begin blog
 furb run blog &#x27;await skill(&quot;tdd&quot;)&#x27;
 furb run blog &#x27;await tdd(&quot;A post marked as a draft is not listed&quot;)&#x27;
 npm test 2&gt;&amp;1 | tail -9">Copy</button></div>
@@ -489,16 +490,17 @@ npm test 2&gt;&amp;1 | tail -9">Copy</button></div>
 </span><span style="--i:0"><i class="k">for</i> n <i class="k">in</i> <i class="f">range</i>(<i class="n">1</i>, <i class="n">16</i>):
 </span><span style="--i:4">    <i class="k">await</i> <i class="f">bash</i>(<i class="s">f"echo {n} &gt;&gt; count; sleep 1"</i>)
 </span></code></pre><button type="button" class="copy">Copy</button></div>
-<div class="panel line"><pre class="said"><code><i class="c">$</i> furb begin one
-one f3a77bab89cf3ac2
-<i class="c">$</i> furb run one "$(cat go.py)" &amp;
-<i class="c">$</i> sleep 7; xargs &lt; count
-<b class="count">1 2 3 4 5 6</b>
-<i class="c">$</i> <i class="bad">kill -9 $(lsof -t ~/.furb/home/socket)</i>
-<i class="c">$</i> sleep 14; xargs &lt; count
-<b class="count"><i class="c">1</i> <i class="c">2</i> <i class="c">3</i> <i class="c">4</i> <i class="c">5</i> <i class="c">6</i> 7 8 9 10 11 12 13 14 15</b>
-<i class="c">$</i> furb run one 'print(kept, n)'
-still here 15</code></pre><button type="button" class="copy" data-line="furb begin one
+<div class="panel line"><pre class="said"><code><span style="--i:0"><i class="c">$</i> furb begin one
+</span><span style="--i:0">one f3a77bab89cf3ac2
+</span><span style="--i:0"><i class="c">$</i> furb run one "$(cat go.py)" &amp;
+</span><span style="--i:0"><i class="c">$</i> sleep 7; xargs &lt; count
+</span><span style="--i:0"><b class="count">1 2 3 4 5 6</b>
+</span><span style="--i:0"><i class="c">$</i> <i class="bad">kill -9 $(lsof -t ~/.furb/home/socket)</i>
+</span><span style="--i:0"><i class="c">$</i> sleep 14; xargs &lt; count
+</span><span style="--i:0"><b class="count"><i class="c">1</i> <i class="c">2</i> <i class="c">3</i> <i class="c">4</i> <i class="c">5</i> <i class="c">6</i> 7 8 9 10 11 12 13 14 15</b>
+</span><span style="--i:0"><i class="c">$</i> furb run one 'print(kept, n)'
+</span><span style="--i:0">still here 15
+</span></code></pre><button type="button" class="copy" data-line="furb begin one
 furb run one &quot;$(cat go.py)&quot; &amp;
 sleep 7; xargs &lt; count
 kill -9 $(lsof -t ~/.furb/home/socket)

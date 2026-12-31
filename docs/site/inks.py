@@ -17,9 +17,13 @@ def code(text, of="python"):
       out += [html.escape(line[last:m.start()], quote=False), f'<i class="{m.lastgroup}">{html.escape(m[0], quote=False)}</i>']; last = m.end()
     return "".join(out) + html.escape(line[last:], quote=False)
   return "\n".join(map(inked, text.split("\n")))
+def hung(rows):
+  "Each row, which goes on below its own beginning where it is too long"
+  plain = lambda row: re.sub("<.*?>", "", row)
+  return "".join(f'<span style="--i:{len(plain(row)) - len(plain(row).lstrip())}">{row}\n</span>' for row in rows)
 def field(text, of="sh", mark=""):
   "What one types, on a plate, or saves, on a panel, with its Copy. Each page makes every such field here, and pages.py refuses a site with another"
-  inside = html.escape(text, quote=False) if of == "sh" else "".join(f'<span style="--i:{len(one) - len(one.lstrip())}">{code(one, of)}\n</span>' for one in text.split("\n"))  # a long line goes on below its own beginning
+  inside = html.escape(text, quote=False) if of == "sh" else hung(code(text, of).split("\n"))
   on, named = "plate" if of == "sh" else "panel", mark and f' class="{mark}"'
   return f'<div class="{on} line"><pre{named}><code>{inside}</code></pre><button type="button" class="copy">Copy</button></div>'
 def shown(text):
@@ -28,4 +32,4 @@ def shown(text):
     if line.startswith("$ ") and not re.search(r", exit \d", line): return f'<i class="c">$</i> {code(line[2:], "sh")}'
     if m := re.match(r"(\s+\d+)( [-+\u2212 ])( .*)$", line): return f'<i class="c">{m[1]}</i>' + (f'<i class="{"new" if "+" in m[2] else "old"}">{m[2]}</i>' if m[2].strip() else m[2]) + code(m[3])
     return re.sub(r"(?<= )([-+\u2212])\d+\b", lambda n: f'<i class="{"new" if n[1] == "+" else "old"}">{n[0]}</i>', html.escape(line, quote=False)) if line.startswith("\u25b8") else html.escape(line, quote=False)
-  return "\n".join(map(inked, text.split("\n")))
+  return hung(map(inked, text.split("\n")))
