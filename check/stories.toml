@@ -2718,6 +2718,11 @@ $ rm -f ../h/sessions/*/heap; furb run main "print(a == b, a[-6:], len(b))"
 see True 40000
 $ furb log main --json > ../all
 holds test $(grep -c '39999..40000' ../all) = 2 && ! grep 'the text' ../all'''
+begins-whole = '''core | The page with which a session opens begins where its first program did, so who opens it inside a long reply sees that work with the title and at the place that who watched it sees
+run [await bash('true') for _ in range(9)]; print('all', 4 + 5)
+see all 9
+run page = $DOES "past", "in": "main", "before": int(program.get()[3:]), "most": 3}); print("it begins with", page["rows"][0].get("kind"), len(page["rows"]) > 9)
+see it begins with run True'''
 told = '''core | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
 $ mkdir ../h2 && if test "$(uname)" = Darwin; then D=$(hdiutil attach -nomount ram://1024000); newfs_apfs $D; until diskutil mount nobrowse -mountPoint "$PWD/../h2" $(diskutil info $D | awk '/APFS Container/ {print $NF}')s1; $WAITS; else sudo -n mount -t tmpfs -o size=500m,uid=$(id -u),mode=700 none ../h2; fi; $WITHIN 20 sh -c 'until df ../h2 | grep -q h2; $WAITS' || exit; $ALONE; mkdir ../h2/before; touch ../h2/before/furb; furb begin one; furb ask one "Before"; furb sessions; furb run one 'a = bash("sleep 20")'; sleep 5; perl $T/check/fills.pl ../h2/fill; until n=$(furb sessions 2>&1 | grep -c "than 64 MiB"); $WAITS; echo C $n; (echo '{"key": "k", "do": "begin", "folder": "'$PWD'", "copy": ["one", null]}'; sleep 1) | furb link | grep '"why"'; furb run one pass & sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; $AGAIN; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"; furb run one 'print("code", (await a).code)'; (echo '{"key": "1", "do": "remove", "in": "one"}'; sleep 2) | furb link > /dev/null; $WITHIN 30 sh -c 'until grep -rls Afterwards ../h2/.Tr*; $WAITS'
 see heard: Before

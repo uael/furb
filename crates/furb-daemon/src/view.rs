@@ -105,9 +105,31 @@ fn differ(old: &str, new: &str) -> (u64, u64) {
   count.values().fold((0, 0), |(came, went), n| (came + n.max(&0).unsigned_abs(), went + n.min(&0).unsigned_abs()))
 }
 
-/// A page of a log for a face: at most `most` rows before one, down to `until` in any case.
+/// So many rows more a page gets at most, to begin where its first program does. Of 100 replies on real logs 99 have fewer than 600.
+const WHOLE: i64 = 1000;
+
+/// The row at which the program began of which this row tells.
+fn began(row: &Row) -> Option<i64> {
+  let (Did::Call { by: name, .. } | Did::Wrote { name, .. } | Did::Told { name, .. } | Did::Ended { name, .. }) = &row.did else { return None };
+  if name.starts_with("reply") || name.starts_with("run") { row_of(name) } else { None }
+}
+
+/// A page of a log for a face: at most `most` rows before one, down to `until` in any case, and on to where its first program began.
+/// A face gives the work of a program its place and its title by the row that began it, so one with no such row draws them otherwise than one that saw it.
+/// With no `most` it holds what a face that comes back lacks, and not one row more: that face has the others.
 pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64) -> Result<(Vec<Row>, bool)> {
-  log.before(before, most, until, |entry| {
-    Some((row(&entry, false, log)?, entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum()))
-  })
+  let read = |before, most, until| {
+    log.before(before, most, until, |entry| {
+      Some((row(&entry, false, log)?, entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum()))
+    })
+  };
+  let (mut rows, mut first) = read(before, most, until)?;
+  let Some(mut top) = rows.first().map(|one| one.row).filter(|_| most > 0) else { return Ok((rows, first)) };
+  let least = top - WHOLE;
+  while let Some(from) = rows.iter().filter_map(began).filter(|from| (least..top).contains(from)).min() {
+    let (mut more, all) = read(top, 0, from)?;
+    more.append(&mut rows);
+    (rows, first, top) = (more, all, from);
+  }
+  Ok((rows, first))
 }
