@@ -369,7 +369,7 @@ IMAGE = re.compile(r"\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$", re.I)
 NAMED = re.compile(r"(?<![\w@$/.~-])(?:@\"[^\"\n]+\"|@[\w.~/-]*[\w/]|\$[a-z][\w:-]{2,})(?![\w/-])")
 SIGN = 0xE000  # the first of the signs that stand for one thing each in a text: a paste, a picture or a file
 
-STANDS = re.compile(f"[{chr(SIGN)}-{chr(SIGN + 999)}]|{NAMED.pattern}")
+STANDS = re.compile(rf"[{chr(SIGN)}-{chr(SIGN + 999)}]|(?<![\w@$/.~-])@[^@()\n]+ \(session (?P<id>\S+) of [^)\n]*\)|{NAMED.pattern}")  # the name of a session can hold blanks
 
 def titled(what):
   rows = what.split("\n")
@@ -415,9 +415,8 @@ def dressed(node, things, key_):
     for m in STANDS.finditer(said) if not on_ else ():
       n, end = ord(m[0][0]) - SIGN, m.end()
       if 0 <= n < len(things): word_ = [label(*things[n]), f"chip-{things[n][0]}", f"pasted {n} {key_}" if things[n][0] == "paste" else f"file {things[n][1]}"]
-      elif m[0][0] == "@" and (to := session_of(its[1] if (its := re.match(r" \(session (\S+) of [^)\n]*\)", said[end:])) else m[0][1:])):
-        word_, end = [f"{icon('agent')[0]}{name_of(to['id'])}", "chip-agent", f"goes {to['id']}"], end + len(its[0] if its else "")
-      elif "/" in m[0] or "." in m[0] or m[0][0] == "$": word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
+      elif m[0][0] == "@" and (to := session_of(m["id"] or m[0][1:])): word_ = [f"{icon('agent')[0]}{name_of(to['id'])}", "chip-agent", f"goes {to['id']}"]
+      elif not m["id"] and re.search("[/.$]", m[0]): word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
       else: continue
       made_ += [[said[at:m.start()], look_], word_]; at = end
     made_.append([said[at:], look_, *on_])
