@@ -1810,7 +1810,7 @@ def tables_have_room(hand):
     assert ("Left out" in h.line("Package")) == (wide > 99) and h.page.count("Left out") == 1, h.page
   h = hand(wide=55); h.says("| Measure | Tasks solved, by the furb of now | Goal of the day |\n|---|---|---|\n| easy | 29 of 30 | 30 |\n| hard | 1 of 30, an earlier form of it | 20 |\n| long | 12 of 30 | 20 |", "main"); h.rest(2); assert "29 of 30" in h.line("easy"), h.page
 
-@law((Work, "folds.setdefault(name, True)", "0"), (Work, "files_.keys() - {path}", "0"), (Work, "files_.keys() - {path}", "1"), (Work, " in folds or tall(", " in () or tall("), (Work, "own=key_"), (Work, "own=a.key"))
+@law((Work, "by_itself.difference_update(", "list("), (Work, "folds.setdefault(name, True)", "0"), (Work, "files_.keys() - {path}", "0"), (Work, "files_.keys() - {path}", "1"), (Work, " in folds or tall(", " in () or tall("), (Work, "own=key_"), (Work, "own=a.key"))
 def names_open(hand):
   """A press on a file that a closed row names opens what that work changed in it, another folds it, and one beside the name opens the row. A small change that stands there by itself folds too."""
   def writes(h, *paths, says="So"):
@@ -1822,5 +1822,6 @@ def names_open(hand):
   h.press("a.py").shows("src/a.py +2 −1 ▾", "+ new src/a.py", "+ end src/a.py", no=["+ new b.py", "1  x"]).press("b.py", 0).shows("+ new src/a.py", "+ new b.py").press("a.py").shows("+ new b.py", no=["+ new src/a.py"]).press("Changed").shows("1  x")
   h = hand(); writes(h, "src/a.py"); once = h.shows("+ new src/a.py").page.count("src/a.py"); h.press("a.py").shows(no=["+ new", "1  x"]).press("a.py").shows("+ new src/a.py", no=["1  x"]); assert h.page.count("src/a.py") == once
   h = hand(); writes(h, "c.py", says=""); writes(h, "d.py"); h.press("c.py").shows("+ new c.py", no=["1  x", "+ new d.py"])
+  h = hand(); one = h.replies("x"); h.ends(h.begin("write", "g.py", ("long " * 20 + "\n") * 6, ".", "", by=one), lines=6).done(one); h.shows("+ long"); h.step(["size", 44, 40]).shows(no=["+ long"]).press("g.py").shows("+ long")  # too narrow for it to stand there by itself
 
 if __name__ == "__main__": prove()

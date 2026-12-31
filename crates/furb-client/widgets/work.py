@@ -318,6 +318,7 @@ def outcome(those):
 by_itself = set()  # each small change that stands below its row with no press
 def altered_below(own, those):
   """What changed in each file whose name he pressed in a closed row, as it was then."""
+  by_itself.difference_update([name for name in by_itself if name.startswith(f"{own}|change ")])  # the row is drawn anew, and says below what stands there now
   files_, made_ = {}, []
   for b in those:
     if b.kind == "write" and b.end is not None and not b.error: files_.setdefault(file_of(b), []).append(b)
