@@ -89,8 +89,11 @@ def lacks(w):
     w.put(at, text)
     assert has() == path, (path, has())
     (w.folder / at).unlink()
-  w.put("home/.codex/config.toml", '[projects."/x"]\ntrust_level = "trusted"\n')
+  for form in 'mcp_servers.red.command = "red"\n', 'mcp_servers = { red = { command = "red" } }\n', '[mcp_servers]\n# mine\nred.command = "red"\n', "mcp_servers = {}\n", '[mcp_servers]\n\n[projects."/x"]\n':
+    w.put("home/.codex/config.toml", form)
+    assert has() == "~/.codex/config.toml" * ("red" in form), (form, has())
   w.put("home/.claude.json", json.dumps({"projects": {"/other": {"mcpServers": one}}}))
+  w.put("home/.config/opencode/opencode.json", '{"projects": ["a"]}')
   assert has() == "", has()
   w.put(".mcp.json", '{"mcpServers": {"red": {"command": "red"}}}')
   without, with_ = asks(w, "found", ".", {"kits.rules.files": []}), asks(w, "found", ".", HELD)

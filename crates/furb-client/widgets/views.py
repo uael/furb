@@ -266,7 +266,7 @@ class Model(Finds):
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ ")); self.now = now
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
-    those = [*those, *({**a, "efforts": []} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
+    those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]) + " models"} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
     of_ = lambda m: "More models" if m.get("why") else show("maker", m["name"].split("/")[0] if "/" in m["name"] else service_of(m) or "yours")
     if self.sought.strip():
@@ -282,14 +282,14 @@ class Model(Finds):
     for m in those:
       if not self.sought.strip() and of_(m) != group:
         group = of_(m)
-        shared = () if me.parts else set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
+        shared = () if me.parts or m.get("why") and sum(of_(each) == group for each in those) == 1 else set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       if me.parts: made.append(self.in_app(m)); continue
-      lit, name = m["name"] == at, m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"]
+      lit, name = m["name"] == at, m.get("called") or m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"]
       bar_ = self.bar(m, lit, room_ - measured(name) - 2)
       wide = broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - measured(bar_) - 2)
       told_ = ", ".join(facts_ := [f for f in facts_of(m) if f not in shared])
-      now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 4
+      now_, left_ = "current  " * (m["name"] == now[0]), room_ - 2 if m.get("why") and is_slim() else room_ - wide - measured(bar_) - 4
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
       made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
@@ -297,7 +297,7 @@ class Model(Finds):
   def in_app(self, m):
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m))
     ways_ = {"ways": [[(show("way", f"orders {to[0]}") or to)[0], "", f"sheet {m['name']}"]]} if to else {"picks": [[each + " effort", "", f"model {m['name']} {each * (each != 'default')}"] for each in levels_of(m)], "picked": self.shown(m) + " effort"} if m["efforts"] else {}
-    return item(m["name"], [m["name"], (" ", "fills"), ("current" * (m["name"] == self.now[0]), "accent")], "", self.does(m), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
+    return item(m["name"], [m.get("called") or m["name"], (" ", "fills"), ("current" * (m["name"] == self.now[0]), "accent")], "", self.does(m), about=m["why"].replace(to[0], "").strip(" .") if to else facts_ + " per million tokens" * ("$" in facts_), **ways_)
   def bar(self, m, lit, room_):
     """How much a model can think: while it is lit each level is a button."""
     if m.get("why") or not m["efforts"]: return []
@@ -327,9 +327,9 @@ READY = re.compile(r"/[a-z_]+( [\w-]+)*")
 def service_of(m): return next((a["of"] for a in me.accounts if a["name"] == m.get("by")), m["kit"])
 def facts_of(m):
   """What a list says of a model: what its short name means now and what it holds, or what it needs first."""
-  if m.get("why"): return [f"not ready: {m['why']}"]
+  if m.get("why"): return [f"sign in with {to[0]}" if (to := READY.search(m["why"])) and "called" in m and m["why"][:13] == "not signed in" else f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
-  return [*filter(None, ("for small jobs: " * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version") or f"by {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
+  return [*filter(None, ("the model for small jobs, now " * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version") or f"account {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
 @press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command

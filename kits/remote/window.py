@@ -59,12 +59,12 @@ class Remote(Sheet):
       self.asks(f"The code that /remote shows on {one['name']}. Your agents can then work there too", types, text="")
     return [item("", ("Your other computers", "bold")),
       *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: begins(f"@{m['machine']}")), ("delete", "remove it here", lambda m=m: (adds(m["machine"], False), acts("parts", m["machine"], then=lambda _, why: notice(why, "bad", 20) if why else seen.clear())))]) for m in those],
-      *[item(f"near {one['name']}", one["name"], ("not added", "dim"), [("enter", "add it", lambda one=one: joins(one))], said="Its sessions then stand in your list, and your agents can start agents there.") if one["url"] else item(f"near {one['name']}", one["name"], ("type /remote there first", "faint")) for one in near or []],
-      *[item("", ("Looking in your network" if near is None else "Install furb on another computer and type /remote there", "faint"))] * (not those and not near)]
+      *[item(f"near {one['name']}", one["name"], ("not added", "dim"), [("enter", "add it", lambda one=one: joins(one))], said="Its sessions then stand in your list, and your agents can start agents there.") if one["url"] else item(f"near {one['name']}", one["name"], ("run /remote in furb on it to connect", "faint")) for one in near or []],
+      *[item("", ("Looking in your network" if near is None else "Install furb on another computer and run /remote there", "faint"))] * (not those and not near)]
   def stands(self): return super().stands() and (here.on or getattr(state("onboard"), "step", "") == "devices" or self.ends())  # a device that comes in begins with the talk
   def head(self):
     s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
-    if s.get("needs"): return column(above, "", says("Open your sessions on your phone and your other computers too. They reach this one over Tailscale, a private network of your own machines, free for personal use.", "dim"), says(NEEDS[s["needs"]][2]))
+    if s.get("needs"): return column(above, "", says("Open your sessions on your phone and your other computers too. They connect to this computer over Tailscale, a private network of your own machines, free for personal use.", "dim"), says(NEEDS[s["needs"]][2]))
     if not s.get("on"): return above
     if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Waiting for Tailscale to give this computer its address. If it stays so, look whether Tailscale is connected" if "url" in s else "Starting the page for your devices", "dim"), "", says("Only devices signed in to your Tailscale account can connect, each with a code that shows up here. A connected device can do everything that you can do on this machine, until you disconnect it here.", "dim"))
     said = s["code"]["code"]
@@ -73,7 +73,7 @@ class Remote(Sheet):
     s = known()
     if not s: return []
     needs = [item("tailscale", said, "", [("enter", word, lambda: helps(s))]) for said, word, _ in [NEEDS[s["needs"]]]] if s.get("needs") else []
-    if not s["on"]: return needs or [item("on", "Let your other devices in", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))]), *self.machines()]
+    if not s["on"]: return needs or [item("on", "Open these sessions on your phone and other computers", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))]), *self.machines()]
     return [*needs, *[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "disconnect it", lambda id=one["id"]: acts("ends", id))]) for one in s["devices"]],
             item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))]), *self.machines() * (not s.get("needs"))]
 

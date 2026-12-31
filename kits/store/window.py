@@ -36,6 +36,15 @@ def _(below, list_, wide):
   if why or others["got"] is None: made.append(item("github", (why or "Checking the kits at GitHub", "warn" if why else "faint"), said=why))
   return made
 
+@press("takes")
+def _(kit):
+  """Its question stands at his input, as that of his command. Who waits for the kit hears `took`, and whether it is on."""
+  def came(got, why):
+    if why: notice(why, "bad", 30)
+    emit("took", kit, " is on" in (got or ""))
+  keys.on = ""
+  run("await install({kit})", then=came, says=f"Add the kit {kit}", kit=kit)
+
 goes_over = types.SimpleNamespace(until=0)  # until when a newer furb takes this window along
 def takes(what):
   goes_over.until = me.now + 60  # a quick one ends before any row is drawn

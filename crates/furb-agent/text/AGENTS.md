@@ -37,4 +37,4 @@ Each line here is paid at each reply of each agent of everybody who uses furb. L
 ## The wall
 
 Before you argue for a line, count in the logs of real sessions how often agents do what it says, and count again once it is in use. No trial asks a real model. And before a line tells agents to do less of something, see in the log who asked for it.
-**Only the owner moves a wall.** A repair that does not fit shows that its idea is wrong: redo the idea. To come below the wall, write the part that is not simple enough again from the one idea that lets a class of cases go. Ask of each line: does a model use it, does it lead to one program that ends the task, and could a kit hold it?
+To come below it, write the part that is not simple enough again from the one idea that lets a class of cases go. Ask of each line: does a model use it, does it lead to one program that ends the task, and could a kit hold it?

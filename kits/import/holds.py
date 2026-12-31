@@ -14,7 +14,7 @@ def _text(path):
 def _json(path):
   """JSON as an editor takes it, with comments and a comma at the end."""
   text = _text(path) or ""
-  if path.endswith(".toml"): return dict.fromkeys(re.findall(r"(?m)^\s*\[(\w+)", text), True)  # python3 can be too old to read more of it
+  if path.endswith(".toml"): return {"mcp_servers": bool(re.search(r"(?m)^\s*(\[\s*)?mcp_servers\s*(\.\s*|=\s*\{\s*|\]\s*(#.*\s*)*)[\w\"'-]", text))}  # its table with a server in it, in each form. python3 can be too old to read TOML
   text = re.sub(r'("(?:\\.|[^"\\])*")|//.*|/\*[\s\S]*?\*/', lambda m: m[1] or "", text)
   try: got = json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
   except ValueError: got = {}

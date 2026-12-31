@@ -55,7 +55,7 @@ def read_as(sort, said):
 def one_of(k):
   return k["type"].removeprefix("list of ").removesuffix("s") if k["type"] != "list" else "text"
 def is_list(sort): return sort == "table" or sort[:4] == "list"
-def setting_(name): return next((k for k in settings_() if k["key"] == name), None)
+def setting_(name): return next((k for k in settings_(name[-3:] == ".on") if k["key"] == name), None)
 def facts_in(k): return f"{k['key']}   {k['type']}, default {in_words(k, k['default'])}"
 def values_of(k): return [True, False] if k["type"] == "yes or no" else k["type"].split(" or ") if " or " in k["type"] and not is_list(k["type"]) else []
 def ways_in(k, value, room):

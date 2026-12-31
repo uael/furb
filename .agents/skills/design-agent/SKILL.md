@@ -4,12 +4,12 @@ description: Use before you change or judge crates/furb-agent/text/engine.py, th
 ---
 # Decisions: how an agent runs
 
-What stands in `crates/furb-agent/text/` is what each model reads, so a decision here is a word in each session. How a decision is taken stands in `design`.
+What stands in `crates/furb-agent/text/` is what each model reads, so a decision here is a word in each session.
 
 ## Who speaks next
 
 An agent has one talk, and an ask is an item in it that is owed. The talk is exactly one of these: it is due, its program runs, it waits on named calls, or it waits on a person. One function,
-`ask_model()`, decides after each event whether it is due. Each step gives the host `running`, `asks`, `held` and `news`, and a client only puts them into words.
+`ask_model()`, decides after each event whether it is due.
 
 ## How an agent runs
 
@@ -21,21 +21,10 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 | Work in the background | A call starts when it is made. When no program awaits it, its end is told once, as soon as the program that began it runs no more | 80. Told at once (58): a reply is paid for a result that the program was about to await |
 | Who is asked | The agent, and not one of its asks: one turn reads all that is new, and names what it owes, whether a person waits for a word, and what runs. News of the work whose program still runs waits for its end. Other news waits for the newest program too, while each statement of it takes under 20 s, so that one reply reads both: once two programs overlapped, each reply had read what the one before the last brought, 4,654 of 18,086 in a day. A person, a question of the agent to himself and a held call wait for nobody. What a kit must do before the next reply holds it by a name in `running`, such as `first memory` | 90, and 20 s 78 against 10 (74), which left 12 of 100 replies beside the newest program and 20 nine, by the logs of a day. A turn for each ask (45): 27 of 90 replies of one run read the word of a helper in a turn of the room, looked where they were and did nothing |
 | An answer of an ask | It ends no work. What still runs goes on, and the talk hears its end | 86. It ends what was started (40): work that was given away dies |
-| A fault | It ends its program alone, with the line and the cause. Names and other programs stay | 92 |
 | A fault of a hook that comes at each event | It is told once, while it stands in the past | 90. Each time (0): one name that a kit bound twice stood 98 times in two short sessions |
-| A statement that raises before it waited | Each call that it made is taken back, since the host starts none before the step is over | 88. Only names are looked up first (60): a value of a wrong type raises just as late |
-| The name of a call | It is bound to the call, until the next compact | 85. Only a call that the program named (50): what a later reply wants to await has no name there |
 | Words of a person that wait while the agent owes an ask | The turn says `a person a say()`, and a `say()` of the reply that read them answers all of them | 88. The turn names none (45): Haiku lost a question in 9 of 14 runs, and in 2 of 20 with them |
-| Which exit codes are no failure | A rule of the folder says it once, in words, and each agent writes `ok=` | 84. A setting for a command (45): the program that one reads then says nothing of a failure that it passes over |
 
-What the model must see of this, beside the code itself:
-
-- A path that starts with `furb://` reads any file that furb ships, the kernel too, so an agent can look up each thing that its text leaves out.
-- A path that starts with `$FURB_HOME/` is in the folder that furb keeps for the person, set or not. 92.
-
-Each of these rules stands in the code. `check/engine.py` says which ones a law or a random order of events holds.
-
-**The code of what an agent calls: `inspect.getsource` (92).** A model types it unasked, it needs no path, and it gives what runs now. What `exec()` makes keeps its text too (84), and `await write((await read(f)).replace("a", "b"))` changes a function by its words (88). A verb of its own for that has 40, and `read("furb://kits/x/agent.py", defined("f"))` 60: it reads the file and not what runs. A traceback has the lines of its own programs and of kits, and none of furb (85).
+**The code of what an agent calls: `inspect.getsource` (92).** A model types it unasked, it needs no path, and it gives what runs now. What `exec()` makes keeps its text too (84), and `await write((await read(f)).replace("a", "b"))` changes a function by its words (88).
 
 **What Python cannot do here is refused with the form that works (88).** Each `[Errno ..` names the verbs that reach files. A question to the disk, as `os.path.exists()`, `glob.glob()` or `shutil.which()`, raises the same (90): its no would be wrong, and one of three real runs looped over no files, did nothing and was done.
 
@@ -58,13 +47,13 @@ The statements of a reply are one program, so an `await` that waits holds back t
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | It yields programs in `FIRST`, `HERE`, `MINE` or `NOW`, by how often they change, each asked for once the one before it ran | 82. All side by side (70): no faster, and none can rest on the one before |
 
-A solved task in front changed nothing, and two turns that define a function and use it again saved a tenth in 20 pairs of tasks. A comment says what a step does: while the engine asked for the thought itself there, Claude stopped 48 of 5,659 replies that began with one.
+Two turns in front that define a function and use it again saved a tenth in 20 pairs of tasks. A comment says what a step does: while the engine asked for the thought itself there, Claude stopped 48 of 5,659 replies that began with one.
 
 ## Compaction
 
 **One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks. All of it in a kit (52) guards no open ask of another kit, and in the core (45) nobody could choose when to compact.
 
-`forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88): of 481 cuts in a day 125 came so, and as long as the old one stayed until that program ended (60), it stood beside the new one, 14,000 tokens in one session. What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. Older forms of rules and skills had become 3.8 of 100 letters that agents read. To write it all into the cache again cost $14 in an hour, and with a start that waits for the next cut (60) a session of 60 days had 11,785 steps to play at each start. The kit decides when, and asks the model what to keep.
+`forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88): of 481 cuts in a day 125 came so, and as long as the old one stayed until that program ended (60), it stood beside the new one, 14,000 tokens in one session. What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. To write it all into the cache again cost $14 in an hour, and with a start that waits for the next cut (60) a session of 60 days had 11,785 steps to play at each start. The kit decides when, and asks the model what to keep.
 Thinking is lost with a compaction and a change of the model, so do both before the hard question.
 Before you lower a limit of the kit `compact`, play real tasks: another harness cost 1.7 times as much with a compaction at 100,800 tokens as at 167,000 ([HarnessTax](https://arxiv.org/html/2612.05657v1), table 34). State in a living Python lost 3 to 4 points where a summary lost 21 ([source](https://arxiv.org/html/2608.21690v1)). So keep parts word for word.
 
@@ -85,15 +74,12 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | A value takes the name of a verb | The text of the engine says that a name hides a verb until `del`. At that moment nothing is told | It is told at once, with the line that brings the verb back (80) |
 | A call that nobody awaits | A bare one is awaited by itself. Of `x = models()` nothing is told | It is told at once, since the function did not run (88) |
 | `x = await ..` that fails | The name stays unbound, and the error bears both ends of the output | The name takes what came, and the program ends there (88) |
-| A reply in words alone | `ask.py` makes it a `say()` | A fault (60): a plain question is paid twice |
 | What tells the date and the time that passed | The line of each turn, and the kit rules after an hour in which nobody spoke | The system text (0): the cache is lost |
 | Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90. By `stuck()` of the kernel, 86 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one. In the engine (60): 230 tokens for each agent |
 
-The kit rules keeps a text only to compare the next change with it, beside the row of the past that has it, and what stands there at a new start is not told again.
-
 ## The words
 
-A name is one that an engineer knows from elsewhere (92). Names of our own (35) read well to who made them: shown alone, `trial` was read as a dry run and `mine` as the agent of the code. The skill `model-text` says how a name is tried.
+The skill `model-text` says how a name is chosen and tried.
 
 | Name | What decided |
 |---|---|

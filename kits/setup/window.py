@@ -70,7 +70,7 @@ def doctor():
 
 WALK = {"accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
   "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Remote", "Your phone and your other machines."), "import": ("Import", "What other tools left here and at home.")}
-WORTH = {"guard": "Asks before risky commands. Without it furb never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps what you ask for on a list. A task stays there until it's done."}
+WORTH = {"guard": "Asks before risky commands, since furb alone never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps what you ask for on a list. A task stays there until it's done."}
 steps = state("onboard", step="", none=False, more=False, since=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, and when he began
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
 def keeps(*those): note("onboard", [*{*kept(), *those}])
@@ -88,6 +88,7 @@ def passes():
   """He takes what this step shows: the next one opens, and behind the last one all of them."""
   after = next_one()
   is_past("signed in")
+  if steps.step != "settings": is_past("setup")
   one("Answer").passes(steps.since)
   keeps(steps.step, *["done"] * (not after))
   enters(after) if after else show_view("Setup", at="start")
@@ -114,7 +115,7 @@ def settings_(v, by):
   side, other = ("left", "right") if setting("sidebar", "right") == "left" else ("right", "left")
   shown = [name for name in ("motion", "kits.store.looks", "edge", "kits.questions.lead") if name in by]
   def all_(): steps.more, v.at = True, next((name for name in by if name not in ("", "model", *shown)), "")
-  tells = lambda *_: notice("ctrl+b shows and hides the sidebar, as the icon in the top corner does", of="setup")
+  tells = lambda *_: notice("ctrl+b or the icon in the top corner shows and hides the sidebar", of="setup")
   asks_ = [goes_on(f"Keep it on the {side}", "Open settings anytime with /config or F6.", first=tells), goes_on(f"Move it to the {other}", name="side", first=lambda: (send("set", name="sidebar", value=other, place="person"), tells())), item("", ("Other defaults", "bold"))]
   return "Which side do you want the sidebar on?" if me.wide >= 110 else "Change these now or later.", [*(asks_ if me.wide >= 110 else [goes_on(then_(), "Open settings anytime with /config or F6.")]), *[by[name] for name in shown],
     *[item("all", "See all settings", does=[("enter", "see them", all_)])] * (not steps.more)]
@@ -131,7 +132,7 @@ def kits_(v, by):
 def devices_(v, by):
   s = look("remote", "stands", every=2) or {"on": True}
   return "" if s["on"] or s.get("needs") else "Do you want your sessions on your phone and your other computers too?", [goes_on(then_() if s["on"] else "Not now", "Open this anytime with /remote.")]
-def import_(v, by): return "Found these from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
+def import_(v, by): return "Found on this machine, from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
 on("strikes")(lambda *_: steps.step and not keys.on and setattr(steps, "more", True))  # who left it for his input finds all by /config
 @on("says")
 def works(said):
@@ -145,7 +146,7 @@ def returns(*_):
 @draws("leads")
 def leads(below, v, those):
   if v.name == "Setup":
-    v.says = "You can change all of this later. Press esc to skip." if set(walk()) - {*kept()} else "You're not signed in yet. Open Accounts to do it." if alone() else "furb is set up."
+    v.says = "You can change all of this later. Press esc to skip." if set(walk()) - {*kept()} else "You're not signed in yet. Open Accounts to sign in." if alone() else "furb is set up."
     return those
   if not steps.step or v.name != WALK[steps.step][0]: return below()
   way = walk()
@@ -168,28 +169,28 @@ def holds(step):
   match step:
     case "accounts":
       ready, also = [a["name"] for a in me.accounts if a["of"] != "local" and (a.get("until") or not a.get("why")) or any(m.get("by") == a["name"] for m in given("models", 60) or [])], show("outside")
-      return [(", then ".join(ready) or "no account yet", "dim" if ready else "warn"), (f". {[*also.values()][0][0]} found" if also else "", "dim")]
+      return [(", then ".join(ready) or "no account yet", "dim" if ready else "warn"), (f". {[*also.values()][0][0]} is on this machine, not connected" if also else "", "dim")]
     case "model": return [(view.talk.state.get("model") or "none yet", "dim")]
     case "settings":
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar", "kits.providers.accounts") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
-      return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {len(own)} changed" * bool(own), "dim")]
+      return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {many(len(own), 'setting')} changed" * bool(own), "dim")]
     case "devices":
       s = look("remote", "stands", every=2) or {}
       return [((many(len(s["devices"]), "device") if s["devices"] else "on, none connected yet") if s.get("on") else "off", "dim")]
     case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on" + f", {len(lacking())} recommended" * bool(lacking()), "dim")]
     case _:
       those = elsewhere()
-      taken = sum(any(p[0] == "imported" for p in i.right) for i in those)
-      return [(f"{taken} of {len(those)} imported" if taken else f"{len(those)} things, such as " * (len(those) > 1) + letters(those[0].left), "dim")]
+      taken = sum(any(p[0] in ("imported", "in use here") for p in i.right) for i in those)
+      return [(f"{taken} of {len(those)} imported" if taken else f"{len(those)} found, not imported yet", "dim")]
 class Setup(Sheet):
-  title, hint, stays = "Set up furb", "Or type what you want done", True
+  title, hint, stays = "Set up furb", "Choose a step, or type what you want", True
   def rows(self):
     steps.step, those = "", walk()
     left_ = [step for step in those if step not in kept()]
     self.opens = those.index(left_[0]) if left_ else 0
     row_ = lambda name, said, does, *left: item(name, [icon("done") if name in kept() and not (name in ("accounts", "model") and alone()) else ("  ", ""), cell(name.capitalize(), 13, "fills"), *left], does=[("enter", "open", does)], said=said)
     return [*[row_(step, WALK[step][1], lambda step=step: enters(step), *holds(step)) for step in those], item("", ("Then", "bold")),
-      item("start", "  Start working", does=[("enter", "start", lambda: (keeps("done"), self.ends()))], said="Run /onboard to come back here."), *[row_(f"/{name}", "", does, (about, "dim")) for name, about, does in (("help", "See every key and command", lambda: order("/help")), ("demo", "Watch furb fix a program", demo))] * (not left_)]
+      item("start", "  Skip for now" if alone() else "  Start working", does=[("enter", "skip" if alone() else "start", lambda: (keeps("done"), self.ends()))], said="furb can't answer until you sign in. " * bool(alone()) + "Run /onboard to come back here."), *[row_(f"/{name}", "", does, (about, "dim")) for name, about, does in (("help", "See every key and command", lambda: order("/help")), ("demo", "Watch furb fix a program", demo))] * (not left_)]
   def ends(self):
     is_past("setup")
     one("Answer").passes(steps.since)

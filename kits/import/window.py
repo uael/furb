@@ -10,9 +10,9 @@ class Import(Sheet):
     for p in got["those"]: made.append(item(p["id"], p["title"], ("imported", "accent") if p["taken"] else "", [("enter", "undo" if p["taken"] else "import", lambda p=p: self.changes(p))], [text((p["why"], "dim")), text(*code("\n".join(p["shows"]), "diff"))]))
     if got["servers"]:
       mcp, on = me.kits.get("mcp"), (me.kits.get("mcp") or {}).get("on")
-      said, *does = (("in use here", "accent"), ("enter", "see them", lambda: show_view("Servers"))) if on else (("off", "dim"), ("enter", "turn the kit mcp on", lambda: send("set", name="kits.mcp.on", value=True, place="person"))) if mcp else (("add", "accent"), ("enter", "add the kit mcp", lambda: presses("takes mcp"))) if (me.kits.get("store") or {}).get("on") else (("needs the kit mcp", "dim"), ("enter", "turn the kit store on, which adds it", lambda: send("set", name="kits.store.on", value=True, place="person")))
-      made.append(item("servers", "MCP servers in " + got["servers"], said, does, [text(("The kit mcp reads them where they stand, so what you change there holds here too." if on else "Agents can use them once the kit mcp is on. It reads each of these files where it is.", "dim"))]))
-    made.append(item("ready", "Make this project ready for furb", ("the agent proposes, you pick", "dim"), [("enter", "begin", lambda: (self.ends(), send("say", text="Make this project ready for furb, with $import-project")))], [text((f"It reads documents, scripts, build and tests{', and what is here for other tools: ' * bool(got['judge'])}{got['judge']}.", "dim"))]))
+      said, *does = (("in use here", "accent"), ("enter", "see them", lambda: show_view("Servers"))) if on else (("off", "dim"), ("enter", "turn the kit mcp on", lambda: presses("sets kits.mcp.on yes"))) if mcp else (("add", "accent"), ("enter", "add the kit mcp", lambda: presses("takes mcp"))) if (me.kits.get("store") or {}).get("on") else (("needs the kit mcp", "dim"), ("enter", "turn the kit store on, which adds it", lambda: presses("sets kits.store.on yes")))
+      made.append(item("servers", "MCP servers in " + got["servers"], said, does, [text(("The kit mcp reads them where they stand, so what you change there holds here too." if on else "Agents can use them once the kit mcp is on.", "dim"))]))
+    made.append(item("ready", "Set up this project for furb", ("the agent suggests changes, you choose", "dim"), [("enter", "begin", lambda: (self.ends(), send("say", text="Set up this project for furb, with $import-project")))], [text((f"It reads documents, scripts, build and tests{', and what is here for other tools: ' * bool(got['judge'])}{got['judge']}.", "dim"))]))
     if talks_: made.append(item("", ("Claude Code sessions", "bold")))
     for id, title, last, at in talks_:
       to = (me.notes.get("import.from") or {}).get(id)
@@ -35,5 +35,5 @@ class Import(Sheet):
     send("begin", "", then=begun, folder=here(), name=short(title, 40))
 @command
 def import_():
-  """Import your setup from Claude Code, Cursor and others, and make this project ready for furb."""
+  """Import your setup from Claude Code, Cursor and others, and set up this project for furb."""
   show_view("Import")

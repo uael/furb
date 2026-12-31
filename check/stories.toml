@@ -3608,7 +3608,7 @@ send /model
 see current
 see quill-small current quill-small-5, 200k context effort
 see quill-small-5, 200k context, $1 in, $5 out per million tokens at list price
-see not ready: not signed in to ChatGPT. /login codex
+see ChatGPT models sign in with /login codex
 send codex
 see Sign in to ChatGPT'''
 version = '''engine | An answer says once when a name stands for another version
@@ -3790,6 +3790,7 @@ see Split my changes
 see set up furb
 key enter
 see no account yet
+see Skip for now
 key enter
 see No account yet. Pick one
 see Claude, billed by use
@@ -3836,7 +3837,7 @@ open 110x40
 see Set up furb
 gone set up furb
 press Set up furb
-see Rules in .cursorrules
+see 1 found, not imported yet
 see Start working
 key right enter
 see Continue to Model
@@ -3867,10 +3868,11 @@ key down
 see ◧
 key enter
 see 4 of 6
-see ctrl+b shows and hides the sidebar
+see ctrl+b or the icon in the top corner
 holds grep -q 'sidebar = "left"' $TOML
 see Recommended
 key enter
+gone ctrl+b or the icon
 see Open Tailscale
 key down
 $ touch ../tailscale.runs
@@ -3880,7 +3882,7 @@ key enter
 holds/20 grep login.tailscale.com/a/x ../opened
 $ touch ../tailscale.in
 window 1
-see Let your other devices in
+see Open these sessions on your phone
 press Not now
 see 6 of 6
 key down enter
@@ -3987,7 +3989,7 @@ model picked = await choose("What shall I make?", {"Find a blank": [90, "In plac
 model await skill("names")\nsay("main has " + await names())
 open 110x45
 send /import
-press Make this project ready
+press Set up this project
 see What shall I make?
 wait
 key space enter
@@ -6427,7 +6429,7 @@ not-ready = '''client window 2 | A model that cannot answer yet says why in the 
 $ printf '\n[kits.providers]\naccounts = [{ name = "chatgpt", of = "codex" }]\n' >> "$TOML"
 open
 send /model
-see not ready: not signed in to ChatGPT
+see ChatGPT models sign in with /login
 send chatgpt
 see Sign in'''
 skills = '''engine window 2 | /skills has those that are on with their size and then each other one, found by a word and turned by a key. After a compact one that is on stands as its file is by then, and one that is off is gone
@@ -7744,7 +7746,7 @@ gone Help
 key f2
 see Change the model
 see current echo 200k context
-see not ready: not signed in to ChatGPT. /login codex
+see ChatGPT models sign in with /login codex
 type ech
 see enter use scripted/echo
 key enter

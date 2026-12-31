@@ -1,9 +1,9 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
-KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, second way", "If the first doesn't work"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models, billed by use"]]
+KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, by approval", "You allow furb on OpenAI's page, if the first way fails"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models, billed by use"]]
 WIDE = 24
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "openrouter": "OpenRouter", "google": "Gemini", "xai": "xAI", "zai": "Z.ai", "deepseek": "DeepSeek", "opencode": "OpenCode Zen", "opencode-go": "OpenCode Go"}  # of which another program may keep a key
-took = types.SimpleNamespace(kit="", at=0)  # the one that he just installed: a busy window hears of it seconds later, and would install it again
+took = types.SimpleNamespace(kit="", at=0, asked=("", "", 0))  # the one that he just installed: a busy window hears of it seconds later, and would install it again
 served = lambda: {a["of"]: 0 for a in me.accounts}
 here_ = lambda kit: kit in me.kits or kit == took.kit and me.now - took.at < 30
 apart = lambda: {name: its for name, its in OUTSIDE.items() if not here_(its[1]) and name not in served()}
@@ -12,9 +12,9 @@ def outside():
   return {of: (NAMES.get(of) or OUTSIDE.get(of, [of.capitalize()])[0], whose) for of, whose in (look("providers", "here", *OUTSIDE, every=60) or {}).items() if of in apart() or whose and of not in served()}
 def services():
   keys = {of: [of, name, f"Your key from {whose}" + ", billed by use" * (of in ("anthropic", "openrouter"))] for of, (name, whose) in outside().items() if whose}
-  return [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in [keys.pop(one[0], one) for one in KNOWN] + [*keys.values()] + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [NAMES.get(of, of)])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
+  return [[of, title, "Add another account" if serving(of) and of != "chatgpt" else about] for of, title, about in [keys.pop(one[0], one) for one in KNOWN] + [*keys.values()] + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [NAMES.get(of, of)])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
 
-QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "Ollama or LM Studio", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
+QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "Ollama, LM Studio", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
 def quiets(a):
   """What stands at an account in place of its limits, or since when they are so."""
   if a.get("twin"): return f"one subscription with {a['twin']}, s signs in to another"
@@ -25,6 +25,7 @@ serving = lambda of: any(a["of"] == of for a in ables())  # one at its limit is 
 def called(at):
   of, _, name = at.partition(" ")
   return next((title for one, title, _ in services() if one == of), of) + f", as {name}" * (name not in ("", of))
+draws("called")(lambda below, at: called(at))
 def ways(begins):
   return [item("at " + name, [cell(title, 21, "fills"), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, title, about in sorted(services(), key=lambda one: (not serving(one[0]), one[0] not in outside())) if name != "chatgpt" or not serving(name)]  # OpenAI lets one account come that way
 draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))])
@@ -47,10 +48,11 @@ class Accounts(Sheet):
       quiet = quiets(a)
       does = [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a))), *[("f", "free reset", lambda a=a: self.asks("Last day of its free reset, as 2026-12-31, or none", lambda day: first(a["name"], day), text=""))] * (a in able and a["of"] != "codex")]
       now_ = ", ".join(["connected"] * (a in able) + ["in use here"] * (a["name"] == own) + ["next"] * (a["name"] == then_))
+      if not name: now_ = many(n, "model") if (n := sum(m.get("by") == a["name"] for m in given("models", 10) or [])) else "not running"
       now_ = (f"back at {clock(a['until'])}", "bold") if a.get("until") else (now_, "good" if a["name"] == own else "dim")
       whose, told_ = quiet * (not why) if not name else f"{a['of']}  {who}".rstrip() if a["of"] != a["name"] else who, a.get("said") or ""
       told_ = f"{why}. {told_}" if told_ not in why else why * (len(why) > 60)  # whole, once lit
-      made.append(item(name, [cell(a["name"] + "  ", 14, "fills"), (whose + "  " * bool(whose and why), "faint"), (why, "warn")], now_, does, [text((told_, "faint"))] if why and told_ else None, said="" if why and told_ else why or quiet))
+      made.append(item(name, [cell(a["name"] + "  ", 14 * (bool(name) or not is_slim()), "fills"), (whose + "  " * bool(whose and why), "faint"), (why, "warn")], now_, does, [text((told_, "faint"))] if why and told_ else None, said="" if why and told_ else why or quiet))
       for limit, share, until in a["limits"]:
         look_ = "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
         bar = [(f"{share:>4.0%} used  ", look_), *show("limit bar", a, WIDE, f"sheet {name} {limit}", (limit, share, until))[2], ("", "")]  # the last piece of a cut row stands below it, once lit, and there a bar says nothing
@@ -86,7 +88,10 @@ class Accounts(Sheet):
     self.asks(f"A name for it, such as work, or enter for {next_}", named, text="")
   def begins(self, service, name="", came=False):  # came: its kit, of which this window may not know yet
     if service == "another" and not name: return self.asks("Its name, such as mistral", lambda said: self.adds("-".join(re.findall(r"\w+", said.lower())) or service), text="")
-    if not came and service in apart(): return takes(OUTSIDE[service][1], service, name)
+    if not came and service in apart():
+      if not (me.kits.get("store") or {}).get("on"): return notice(f"{OUTSIDE[service][0]} comes by a kit of the kit store, which is off. /kits turns it on", "warn", 20)
+      took.asked = service, name, me.now
+      return presses(f"takes {OUTSIDE[service][1]}")
     if service in OUTSIDE and not me.kits.get(kit := OUTSIDE[service][1], {"on": True})["on"]: return order(f"/kits {kit}")
     self.leaves(); self.sought = ""
     self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", other="", offer="", says="Asking for the page")
@@ -130,16 +135,13 @@ def use(name, side=False):
   return "choose its model", lambda: show_view("Model", at=min((m["name"] for m in given("models", 10) or [] if m.get("by") == name), key=lambda n: (n != now, n == "cheap"), default=""))
 press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name: use(name, True)[1]())
 
-@press("takes", tip="click to read what it can do")
-def takes(kit, of="", name=""):
-  """As his command, so its question stands at his input. of: where he signs in at once behind it."""
-  keys.on, since = "", me.now
-  def came(got, why):
-    if why: notice(why, "bad", 30)
-    emit("took")
-    if " is on" in (got or ""): took.kit, took.at = kit, me.now
-    if of and here_(kit): show_view("Accounts", since=since); one("Accounts").begins(of, name, True)  # what it said goes with the page
-  run("await install({kit})", then=came, says=f"Add the kit {kit}", kit=kit)
+@on("took")
+def _(kit, on_):
+  """He signs in at once behind the kit for which he pressed here."""
+  if on_: took.kit, took.at = kit, me.now
+  of, name, since = took.asked
+  if of in OUTSIDE and OUTSIDE[of][1] == kit and here_(kit): show_view("Accounts", since=since); one("Accounts").begins(of, name, True)  # what it said goes with the page
+  took.asked = "", "", 0
 
 draws("outside")(lambda below: outside())
 draws("maker")(lambda below, name: NAMES.get(name) or below())

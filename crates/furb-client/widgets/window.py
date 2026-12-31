@@ -1057,7 +1057,7 @@ class Sheet(Page):
     end = max((n for n, i in enumerate(seen_, 1) if i and i.name and not hasattr((lines[self.first + n:] or [0])[0], "under")), default=high) if more else high  # no heading stands last
     ahead_ = [next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip() for i, to in itertools.pairwise(lines[self.first + end:]) if i and to and to.name and not i.name and i.left]
     rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
-    says_more = [*air, text(icon("more"), (f"{more} more   {short(', '.join(ahead_), room_ - 16)}", "faint"), lead="  ") if more else ""] * (full > high)
+    says_more = [*air, text(icon("more"), (f"{many(more, 'more row')}   {short(', '.join(ahead_), room_ - 21)}", "faint"), lead="  ") if more else ""] * (full > high)
     return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)
   def keys(self):
     i, f = self.here(), self.field
