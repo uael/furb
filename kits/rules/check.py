@@ -3,7 +3,7 @@ import runpy
 from unittest import mock
 from kit import prove
 
-FILES = {"AGENTS.md": "Root rule @more.md", "more.md": "Imported rule", "CLAUDE.md": "@AGENTS.md", ".claude/rules/b.md": "---\npaths:\n  - '*.c'\n---\neep", "home/.agents/AGENTS.md": "His rule", "deep/AGENTS.md": "Deep rule", "deep/er/AGENTS.md": "Deeper rule", "deep/er/a.txt": "one\ntwo\n"}
+FILES = {"AGENTS.md": "Root rule @more.md", "more.md": "Imported rule", "CLAUDE.md": "@AGENTS.md", ".claude/rules/b.md": "---\npaths:\n  - '*.c'\n---\neep", "home/.agents/AGENTS.md": "His rule", "home/.pi/agent/AGENTS.md": "Pi rule", "home/.config/opencode/AGENTS.md": "Open rule", "deep/AGENTS.md": "Deep rule", "deep/er/AGENTS.md": "Deeper rule", "deep/er/a.txt": "one\ntwo\n"}
 
 def whole(w):
   """Each file comes once and whole, also long ones while somebody speaks and a call ends at the birth"""
@@ -130,7 +130,7 @@ def beside(w):
 def rule(w):
   """A rule that somebody changes or takes away comes with the next word, or within a minute of work, and only that once. A change of the agent itself does not"""
   past = w.past("first")
-  assert past.count("Root rule") == past.count("Imported rule") == 1 and "eep" not in past and "# These hold for some paths" in past
+  assert past.count("Root rule") == past.count("Imported rule") == past.count("Pi rule") == past.count("Open rule") == 1 and "eep" not in past and "# These hold for some paths" in past
   w.go(f"me.cwd = {str(w.folder)!r}\nforget()")
   w.put("more.md", "Other rule")
   assert "Other rule" not in w.go("await bash('true')")
@@ -178,5 +178,5 @@ prove("kits/rules", {
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
-  rule: [("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before if", "else {} if"), ("more <= {*files", "{parts[0]} <= {*files")],
+  rule: [('"~/.pi/agent/AGENTS.md", ', ""), ('"~/.config/opencode/AGENTS.md", ', ""), ("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before if", "else {} if"), ("more <= {*files", "{parts[0]} <= {*files")],
 }, files=FILES)

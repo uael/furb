@@ -34,16 +34,16 @@ def plugins():
 
 def skills(cwd):
   """{name: [path, what it is for, whether it came with the project]}, the nearest first."""
-  up, found, kinds = [os.path.abspath(os.path.expanduser(cwd))], {}, (".agents", ".claude", ".codex")
+  up, found = [os.path.abspath(os.path.expanduser(cwd))], {}
   while not os.path.exists(up[-1] + "/.git") and up[-1] != os.path.dirname(up[-1]): up.append(os.path.dirname(up[-1]))
   places = [(one, True) for one in (up if os.path.exists(up[-1] + "/.git") else up[:1])] + [("~", False)]
-  files = [(f"{one}/{kind}/{rest}", foreign, "") for one, foreign in places for rest in ("skills/*/SKILL.md", "commands/**/*.md", "prompts/*.md") for kind in kinds]
+  files = [(f"{one}/{kind}/{rest}", foreign, "") for one, foreign in places for rest in ("skills/*/SKILL.md", "commands/**/*.md", "prompts/*.md") for kind in ".agents .claude .codex .pi .pi/agent .opencode .config/opencode".split()]
   files += [(os.environ[one] + "/kits/*/skills/*/SKILL.md", False, "") for one in ("FURB_ROOT", "FURB_HOME")] + [(folder + "/skills/*/SKILL.md", False, name + ":") for name, folder in plugins()]
   for pattern, foreign, prefix in files:
     for path in sorted(glob.glob(os.path.expanduser(pattern), recursive=True)):
       if path.endswith(".local.md"): continue
       rows, text, wrong = head(path)
-      name = rows["name"] if re.fullmatch(r"[\w:.-]+", rows.get("name", "")) else (os.path.basename(os.path.dirname(path)) if path.endswith("/SKILL.md") else re.sub(r".*/\.\w+/(commands|prompts)/", "", path)[:-3].replace("/", ":"))
+      name = rows["name"] if re.fullmatch(r"[\w:.-]+", rows.get("name", "")) else (os.path.basename(os.path.dirname(path)) if path.endswith("/SKILL.md") else re.sub(r".*/\.\w+/(agent/|opencode/)?(commands|prompts)/", "", path)[:-3].replace("/", ":"))
       about = rows.get("description") or text.strip().split("\n")[0][:200]
       found.setdefault(prefix + name, [path, about + f" (broken: {wrong})" * (bool(wrong) and path.endswith("/SKILL.md")), foreign])
   return found

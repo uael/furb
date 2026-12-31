@@ -6,15 +6,15 @@ CODE = "metadata:\n  furb: tone.py\n"
 FILES = {".git/HEAD": "", ".agents/skills/tone/SKILL.md": skill("tone", "How to speak", "Speak low", CODE), ".agents/skills/tone/tone.py": "def low(text):\n  \"\"\"In small letters.\"\"\"\n  return text.lower()\n",
   "home/kits/far/skills/hail/SKILL.md": skill("hail", "How to greet", "Hail"),
   "home/.claude/skills/red/SKILL.md": skill("red", "About red", "Red is warm"), "home/.claude/skills/tone/SKILL.md": skill("tone", "Another", "Far away"),
-  "home/.claude/skills/red/SKILL.local.md": "Red is far from here",
+  "home/.claude/skills/red/SKILL.local.md": "Red is far from here", "home/.pi/agent/prompts/tidy.md": "Tidy it", "home/.config/opencode/commands/team/look.md": "Look twice", ".opencode/skills/calm/SKILL.md": skill("calm", "How to rest", "Rest"),
   "home/.claude/commands/ship.md": "Ship it well", "home/.claude/commands/ship/beta.md": "Ship to some", "home/.claude/commands/ship.local.md": "Ship by sea", "home/.claude/skills/torn/SKILL.md": "---\nname: [\nText",
   "home/.claude/settings.json": '{"enabledPlugins": {"plug@shop": true, "off@shop": false}}', "home/.claude/plugins/installed_plugins.json": '{"plugins": {"plug@shop": [{"installPath": "home/plug"}]}}'}
 
 def lists(w):
   """The list has the skills of the project, of the person and of his plugins, once each, and marks a broken one"""
   past = w.past("first")
-  for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "ship:beta: Ship to some", "hail: How to greet", "torn: --- (broken: its head has no end)": assert one in past, one
-  assert "Another" not in past
+  for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "ship:beta: Ship to some", "hail: How to greet", "tidy: Tidy it\n", "team:look: Look twice", "calm: How to rest", "torn: --- (broken: its head has no end)": assert one in past, one
+  assert "Another" not in past and ":prompts:" not in past
 
 def stands(w):
   """A skill that came behind a cut while a program ran, or by the first words of a session, stands there once when the new start comes, and its code runs. So does one of which a new memory hears with no cut"""
@@ -111,7 +111,7 @@ prove("kits/skills", {
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: [("if (room := room - len(row)) > 0", "if 1")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}")],
-  lists: [('.replace("/", ":")', "")],
+  lists: [('.replace("/", ":")', ""), (" .pi/agent", ""), ("(agent/|opencode/)?", "")],
   stands: ("tell(program.get() or", "print(program.get() or"),
   asks: [('hand.get()[:1] == "@"', "0"), ('("", "first")', '("",)'), ("_sign(code) in load(ALLOWED)", "load(ALLOWED)"), ("if was and _sign(was)", "if 0 and _sign(was)"), ('for that", ""', 'for that", code'), ("[old, text]", "[text, text]"), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('who[0] != "@" or not named', "not named")],

@@ -10,7 +10,7 @@
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| Which files | AGENTS.md, CLAUDE.md and their .local.md of each folder, `.claude/CLAUDE.md` and `.claude/rules/` there, with what they import as `@path`, one text once | 85. CLAUDE.md only where no AGENTS.md is (60): in three real repositories both stand and differ |
+| Which files | AGENTS.md, CLAUDE.md and their .local.md of each folder, `.claude/CLAUDE.md` and `.claude/rules/` there, at home those of Codex, Pi and OpenCode too, with what they import as `@path`, one text once | 85. CLAUDE.md only where no AGENTS.md is (60): in three real repositories both stand and differ |
 | A rule with `paths:` in its head | That head alone, and that the agent reads the file before it works on such paths | 80. Its whole text (60): one of 28,000 letters stood in a real repository, for paths that most sessions never touch |
 | The first write in a folder with rules | It waits by `pause()`, and its program with it. The nearest rules above it come in a turn beside it, and it goes by itself once that reply has run, unless that said `stop()`. A person never waits, and no line names the folders below | 88. Refused at once (75): the whole reply was paid twice. It waits until the agent lets it go (80): one that is forgotten holds its program for ever. Told after it (62) |
 | What others changed | With each message, and within a minute of work: 4,000 letters for one turn, the smallest first, and the names of the rest. Only of files that the past still shows. No hand is named, since a formatter of the agent changes files too | 89. The names alone (40): 5 of 246 were looked at. With no bound (55): a branch that moved tells its whole diff |
