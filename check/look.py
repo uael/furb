@@ -28,7 +28,7 @@ def lent(sign):
 def drawn(face, screen=None):
   """The screen of a window as an image, drawn twice as large and then halved. A sign that no font has is an empty box, and so is the cell of an image."""
   from PIL import Image, ImageDraw, ImageFont
-  screen, wide, (up, down) = screen or face.screen, round(font(0).getlength("M")), font(0).getmetrics()
+  screen, wide, (up, down) = screen or motion.kept(face.screen), round(font(0).getlength("M")), font(0).getmetrics()
   high, color = up + down, lambda name, other: "#" + (NAMED.get(name.removeprefix("bright"), name) if name != "default" else other)
   made = Image.new("RGB", (screen.columns * wide, screen.lines * high), "#" + face.paper)
   draw, signs = ImageDraw.Draw(made), []
