@@ -169,8 +169,9 @@ def heading(key_, those, shut, wide):
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
   name_ = him and called(him).removesuffix(f"@{at}")
   asks_, at = him and ("asks" if asks_now(him) else "is stuck"), short(at, 16 if not shut else max(5, wide // 6))
-  left_ = min(wide - 5 - len(title[:12]), wide * 2 // 3 - 3) - len((asks_ or "") + at) - 2 * bool(at)  # what ends a row gets two thirds of it at most
-  says = (" ", "") if not shut else (f"  {short(name_, min(14, max(5, left_)))} {asks_}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
+  taken_ = 3 + len((asks_ or "") + at) + 2 * bool(at)
+  left_ = min(14, wide * 2 // 3 - taken_, max(5, wide - 2 - len(title[:12]) - taken_))  # what ends a row gets two thirds of it at most, so a name with no room goes before what it needs
+  says = (" ", "") if not shut else (f"  {short(name_, left_) + ' ' if left_ >= min(5, len(name_)) else ''}{asks_}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
   right_ = [(f"  {at}" * bool(at), "faint"), *[says] * bool(shut or not at)]  # a long folder cuts no machine away
   new_ = [(f"  {at}" * bool(at), "faint"), ("  ", ""), ("New session", "accent", f"begins {top}")]  # it says too on which machine
   return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, where(those[0]) if top else ""), right=right_,

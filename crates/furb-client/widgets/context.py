@@ -59,7 +59,7 @@ def told_as(name, head):
 @functools.lru_cache(60)
 def inked(texts_, lang):
   """These texts in their inks, each in the colors of its language."""
-  return [[[each[0][:2000], *each[1:]] for each in line] for said in texts_ for line in by_line(code(plain(said).strip("\n"), "py" if lang is None else lang))]
+  return [[[each[0][:2000], *each[1:]] for each in line] for said in texts_ for line in by_line(code(said.strip("\n"), "py" if lang is None else lang))]
 
 def output_of(name, first=""):
   """The name of an output: the command that wrote most of it, else what its program did, or its first line."""
@@ -67,13 +67,17 @@ def output_of(name, first=""):
   ran_ = [b for b in a.acts if b.kind == "bash" and b.lines] if a else []
   those = [max(ran_, key=lambda b: b.lines)] if ran_ else [] if not a else a.shown if a.kind in PROGRAMS else [a]
   return "".join(each[0] for each in summed(those)) if those else first or "Output of a program"
+def legible(said):
+  """All of a text as the model reads it: nothing that a terminal would write over or hide goes, each such sign has its picture."""
+  return re.sub(r"[\0-\x08\x0b-\x1f]", lambda m: chr(0x2400 + ord(m[0])), re.sub(r"\r\n?", "\n", said))
 def part_of(kind, title, how, lang, said=None, size_=0, nums=(), name="", late=False):
+  said = said and legible(said)
   return types.SimpleNamespace(kind=kind, title=title, how=how, lang=lang, said=said, texts=(said,), size=size_ or len(said or ""), nums=[*nums], name=name, late=late, tokens=0.0, at=0)
 def said_of(p):
   """All that a part says, or None while a piece of it is on its way."""
   if p.said is None:
     those = [text_at(*each) for each in p.nums]
-    if None not in those: p.texts = (*(those if p.lang is None else map(row_says, those)),); p.said = "\n".join(p.texts)
+    if None not in those: p.texts = (*map(legible, those if p.lang is None else map(row_says, those)),); p.said = "\n".join(p.texts)
   return p.said
 def parts_read():
   """Each part of what the model reads, in order, then what comes with the next reply."""
@@ -272,6 +276,7 @@ class Context(Page):
   def written(self, p, k, head):
     """The same once its text is there, with the number of each line."""
     alone_, rows = self.part is not None, inked(p.texts, p.lang)
+    if not p.said.strip(): return column(*head, text(("no words in it", "faint"), lead="  "), "")
     lo = k * ROWS
     hi = lo + ROWS if alone_ else MOST if len(rows) > MOST + 3 else len(rows)  # no row says that one more follows
     more_ = [text((many(len(rows) - hi, "more line"), "accent"), lead="  ", on=f"reading {p.at}")] if not alone_ and len(rows) > hi else []

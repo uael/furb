@@ -8394,6 +8394,7 @@ window 1
 wait 2
 send And now
 see heard: And now
+see ■ Results
 press ■ Everything
 see You reach the world by calls alone
 key end
