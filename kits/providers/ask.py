@@ -494,12 +494,17 @@ def models():
   settings, told, rows = brings(json.load(sys.stdin)["settings"]), {}, []
 
   def look(service):
-    own, all_ = accounts(service, settings), {}
-    for account in own:
-      try: all_.update(maker(service).models(account, settings))
+    own, found, its = accounts(service, settings), {}, maker(service)
+    helped = lambda account, no: "%s. %s" % (no.rstrip("."), helps(account, no)) if no and not re.search(r"(^| )/[a-z]", no) else no
+
+    def asks(account):
+      try: found[account.name] = its.models(account, settings)
       except (Fault, ValueError, KeyError, OSError) as no:
-        account.out = 1, time.time(), str(no := far(account.name, no))
+        no = far(account.name, no)
+        account.out = 1, time.time(), helped(account, str(no)) if no.kind == "person" else str(no)
         account.learns(said=no.said)
+    side_by_side(asks, own, 13)  # one that is slow shows its older numbers, and hides no other
+    all_ = {name: one for account in own for name, one in found.get(account.name, {}).items()}
     if settings["order"] != "list": own.sort(key=Account.lost)
     down = load(stands("down", service))
     down = "no reply since %s" % CLOCK(down["since"]) if time.time() - down.get("last", 0) < 90 else None
@@ -507,8 +512,7 @@ def models():
       known, end = account.known(), account.ends("")
       limits = {name: [share, to] if (to or end) > time.time() else [0, None] for name, (share, to) in (known.get("limits") or {}).items()}
       if account.free(): limits["free reset"] = 0, min(account.free())
-      no = known.get("no") or ""
-      if no and not re.search(r"(^| )/[a-z]", no): no = "%s. %s" % (no.rstrip("."), helps(account, no))
+      no = helped(account, known.get("no") or "")
       rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
     for name, one in (all_ or own and listed(service) or {}).items():
       full = whole(service, name)
@@ -534,6 +538,8 @@ def login(service, name=""):
   others = [one for one in settings["accounts"] if one["of"] != service or one.get("off") and one["name"] != name]
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
   if out and known not in own: return say(done="no account is named " + name)
+  same = next((one["name"] for one in own if one is not known and stands(one["name"]) == stands(name)), None)
+  if same and not out: return say(done="%s differs from %s in signs alone, and both would share one sign-in. Take a name with another letter or number" % (name, same))
   was = (his := Account(service, known)).known().get("looked")
   try:
     who = own and not asked and his.ready("", 0) and not his.known().get("no") and getattr(maker(service), "signed_in", lambda _: "")(his)

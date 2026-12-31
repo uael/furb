@@ -801,6 +801,9 @@ def at_once(world):
 @play(*ALL)
 def models(world):
   w = world(a="limit 3600", b="")
+  if w.of == "desk":
+    said = w.prints(json.dumps({"settings": w.settings}), "-c", "import threading, ask; both, was = threading.Barrier(2), ask.openai.models; ask.openai.models = lambda one, how: (one.of == 'desk' and both.wait(5), was(one, how))[1]; ask.models()")
+    holds([one["name"] for one in said[-1]["accounts"] if one["of"] == "desk"] == ["a", "b"], "one account waits for the other:", said)
   if w.of == "codex": save(w.at + "/home/providers/lists/codex.json", {"gpt-6-sol": {"price": [5, 30, 0.5, 5]}, "gpt-6-luna": {"price": [1, 6, 0.1, 1], "effort": "high"}, "gpt-6-terra": {"price": [2, 12, 0.2, 2]}})
   w.done()
   holds(w.of != "codex" or '"effort": "high"' in w.sent(), "it is asked with another effort than its list says")
@@ -881,6 +884,9 @@ def login(world):
   said = w.runs("login", "desk", "a", said="sk-secret\n")
   holds(" desk/NAME" in str(said[-1]) and any("set" in one for one in said) and "sk-secret" not in json.dumps(said), said)
   w.settings.update(said[-2]["set"])
+  w.settings["accounts"].append(dict(w.settings["accounts"][0], name="b-c"))
+  holds("differs from b-c" in str(w.runs("login", "desk", "b.c", said="sk-secret\n")), "the key of b.c takes the place of that of b-c")
+  w.settings["accounts"].pop()
   w.runs("login", "desk", "-a")
   holds(not os.listdir(w.at + "/home/providers/keys"), "his key stays on the disk")
   said = w.runs("login", "local")
@@ -1018,7 +1024,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(dict.fromkeys(names, why))", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not')],
-    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
+    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place"), ("if same and not out", "if 0")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
     "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
     "keeps": [(" and time.time() <= t.read + t.maker.KEEPS:", ":"), ("left and left - 1", "left - 1 if left else 0"),
@@ -1044,6 +1050,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
       ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
+    "models.desk": [("side_by_side(asks, own, 13)", "[asks(one) for one in own]")],
     "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass")],
