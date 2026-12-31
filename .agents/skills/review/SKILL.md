@@ -66,7 +66,7 @@ Order them by what a person loses: work that is gone or done twice, then a wrong
 4. why no check saw it, since that is the second thing to repair;
 5. the smallest repair, the other places of its class, and who repairs it, so that no two do.
 
-What you could not show is a suspect. It stands apart, with what you tried.
+A finding that is refuted as it was told is not done: look once more at its place for another cause. What you could not show is a suspect. It stands apart, with what you tried.
 At the end say what you did not read or run.
 
 ## Work that was made without its craft
@@ -80,5 +80,5 @@ After some twenty changes of `crates/furb-agent/text/engine.py`, read it whole o
 - What does it promise that no mechanism in it gives? What does it hold that no person asked for?
 - What is the smallest thing that gives the same to a person? If that was not weighed, it is the first finding.
 - Of a skill run each command. `docs/check.py` sees that a name is there, and never that a sentence is right.
-- Of your own change ask for each case of your list: did I see this one fail before? For most changes this is enough: a second reader at each commit costs more time than it saves.
+- Of your own change ask for each case of your list: did I see this one fail before?
 - When a person will see the change, when others build on it, such as a contract, or when no check can judge it, such as a design or a text that a model reads, let an agent that knows nothing else judge it too. Give it the request and the diff without your reasons: they would lead it past the fault as they led you.
