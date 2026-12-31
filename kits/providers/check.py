@@ -910,7 +910,7 @@ ask.starts()"""
   w.knows("a", whose="a")
   one, said = enters("codex")
   holds("subscription of a," in str(said), "nobody says that both are one subscription:", said)
-  holds("AB-12" in one["says"] and "paste" in one["asks"] and load(w.at + "/home/providers/keys/b.json"), "a code of OpenAI is lost:", one, said)
+  holds("AB-12" in one["asks"] and "paste" in one["asks"] and load(w.at + "/home/providers/keys/b.json"), "a code of OpenAI is lost:", one, said)
   w.puts("late")
   said = w.runs("login", "openrouter")
   holds("given up" in str(said) and "open" not in str(said[:-1]), "a page opens that nobody wants:", said)

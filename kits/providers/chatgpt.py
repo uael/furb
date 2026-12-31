@@ -156,7 +156,7 @@ def looks(account):
     keeps_limits(account, [[one.get("used_percent"), (one.get("limit_window_seconds") or 0) / 60, one.get("reset_at"), one.get("reset_after_seconds")] for one in (plan.get("primary_window") or {}, plan.get("secondary_window") or {})])
     if plan.get("allowed"): account.answers(time.time(), "")  # a limit that OpenAI lifted before its day
   free = [] if "client" in held else [one.get("expires_at") for one in got(API + "/wham/rate-limit-reset-credits", heads=heads(held)).get("credits") or [] if one["status"] == "available"]
-  account.learns(looked=time.time(), who="your subscription", whose=held.get("account"), free=sorted(datetime.datetime.fromisoformat(end.replace("Z", "+00:00")).timestamp() for end in free if end))
+  account.learns(looked=time.time(), who="your ChatGPT plan", whose=held.get("account"), free=sorted(datetime.datetime.fromisoformat(end.replace("Z", "+00:00")).timestamp() for end in free if end))
 
 
 def tends(t):

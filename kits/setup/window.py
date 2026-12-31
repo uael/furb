@@ -16,14 +16,14 @@ def alone():
 def offers(): return [] if talked(page()) or homed(here()) == "~" else look("setup", "offers", here(), every=60)
 @draws("welcome")
 def welcome(below):
-  those, lone = offers(), alone()
+  those, lone, begun = offers(), alone(), show("begins")
   rows = [text((words_, "accent"), lead="  ", on=f"writes {words_}") for words_ in those or []]
-  if lone: rows = [text(("Watch furb fix a program, with no account", "accent"), lead="  ", on="demo"), *rows[:2], *(show("begins") or [])]
-  if None in (those, lone): rows = []
+  if lone: rows = [*(begun or []), text(("Watch furb fix a program, with no account", "accent"), lead="  ", on="demo"), *rows[:2]]
+  if None in (those, lone) or lone and begun is False: rows = []
   if not me.parts and (lone or is_new() or those != []): rows += [""] * (4 - len(rows))  # a place for all, so no row moves when they come
   if is_new():
     left_ = len({*walk()} - {*kept()})
-    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard" * (not lone) + "  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard"), *rows]
+    rows = [text(("Go on with the setup" if kept() else "Set up furb", "accent"), ("  /onboard" * (not lone and not is_slim()) + "  " + (f"{many(left_, 'step')} left" if kept() else "accounts, model and kits"), "faint"), lead="  ", on="orders /onboard"), *rows]
   return column(below(), "", *rows, w=min(60, me.width - 4)) if rows else below()
 draws("offered")(lambda below: ("/onboard", "set up furb") if is_new() and alone() else below())
 @on("strikes")
@@ -102,7 +102,7 @@ def accounts_(v, by):
     steps.none = lone
   for i in [i for i in by.values() if i.does and i.does[0][1] == "choose its model"]: i.does = [("enter", "go on", passes), *i.does[1:]]
   if steps.none: return "No account yet. Pick one to sign in.", [*[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
-  return "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by]] * bool(also)]
+  return "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by], item("", ("Your accounts", "bold"))] * bool(also)]
 def model_(v, by):
   for i in by.values():  # enter takes it for new sessions too, as ctrl+s does
     if does := next((f for key_, _, f in i.does if key_ == "ctrl+s"), None): i.does = [("enter", "take it", lambda f=does: (f(), passes())), *[each for each in i.does if each[0] not in ("enter", "ctrl+s")]]

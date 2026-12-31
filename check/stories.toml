@@ -172,7 +172,7 @@ try home 'a=limit 3600\ntext say("a again")\n' 'b=text say("b goes on")\n'
 go
 see b goes on
 send /usage
-see used in this order
+see in this order
 see 100%
 see back at
 see new at
@@ -182,7 +182,7 @@ key esc
 send More
 see a again
 send /usage
-see used in this order
+see in this order
 key f
 see Last day of its free reset
 send 2099-12-31
@@ -7796,11 +7796,11 @@ see a again
 see a once more
 gone tries again
 send /usage
-see used in this order
+see in this order
 see b quill at its limit until
 gone a quill at its limit until
 key esc
-gone used in this order
+gone in this order
 send And now?
 see tries again
 # The hour is that of b, and a sign-in of a would end the wait at once

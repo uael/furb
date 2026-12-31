@@ -837,6 +837,7 @@ if __name__ == "__main__":
     right = TEXTS[:]
     TEXTS[:] = [t.replace(old, new) for t in right]
     try: scene()
+    except SyntaxError as x: sys.exit(f"the fault of `{text}` is no Python, so it proves nothing: {x}")
     except Exception: sys.stdout.write(f"holds: {text}\n")
     else: sys.exit(f"BLIND: {text}")
     TEXTS[:] = right

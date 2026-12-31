@@ -717,7 +717,7 @@ def one_place(h):
   """The first page stays for who wrote before his session stood, and his words stay in their row."""
   talk, row_ = h.view.talk, lambda: h.page[:h.page.index("Python")].count("\n"); talk.come = False; h.types("a"); was = row_(); talk.come = True; h.types("b").sees("What should we work on"); assert row_() == was
 
-@law((Setup, "None in (those, lone)", "those is None"), (Setup, '(4 ', '(3 '), (Setup, ' is_new() or'), kits=("setup", "providers"))
+@law((Setup, "None in (those, lone)", "those is None"), (Setup, "begun is False", "0"), (Setup, '(4 ', '(3 '), (Setup, ' is_new() or'), kits=("setup", "providers"))
 def keeps_aim(hand):
   """No row of the first page moves under his press, in whatever order its offers come."""
   known = ("models", []), ("setup offers", [*"abcd"]), ("providers here", {"claude": ""})

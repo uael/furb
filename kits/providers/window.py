@@ -1,5 +1,5 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
-KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, second way", "The same plan, if the first doesn't work"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models with one account, billed by use"]]
+KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, second way", "If the first doesn't work"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models, billed by use"]]
 WIDE = 24
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "openrouter": "OpenRouter", "google": "Gemini", "xai": "xAI", "zai": "Z.ai", "deepseek": "DeepSeek", "opencode": "OpenCode Zen", "opencode-go": "OpenCode Go"}  # of which another program may keep a key
@@ -14,7 +14,7 @@ def services():
   keys = {of: [of, name, f"Your key from {whose}" + ", billed by use" * (of in ("anthropic", "openrouter"))] for of, (name, whose) in outside().items() if whose}
   return [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in [keys.pop(one[0], one) for one in KNOWN] + [*keys.values()] + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [of])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
 
-QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
+QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "Ollama or LM Studio", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
 def quiets(a):
   """What stands at an account in place of its limits, or since when they are so."""
   if a.get("twin"): return f"one subscription with {a['twin']}, s signs in to another"
@@ -35,7 +35,7 @@ def leads_to(said, **o):
   """Words with their address, which stands whole over its rows, since a phone opens what a tap finds there."""
   return [text(part, **o) for one in re.split(r"(https://\S+) ?", said) if one for part in ([(one, "link", "link " + one), ("copy the address", "accent", "clip " + one)] if one[:8] == "https://" else [(one, "dim")])]
 class Accounts(Sheet):
-  title, empty, doing, new = "Accounts, used in this order", "No account yet", None, False  # doing: the sign-in that runs, new: one came
+  title, empty, doing, new = "Accounts, in this order", "No account yet", None, False  # doing: the sign-in that runs, new: one came
   def rows(self):
     self.title = "Sign in to " + called(self.doing.at) if self.doing else Accounts.title
     if d := self.doing: return [*[item("", "")] * bool(d.offer), item("yes", (d.offer, "bold"), does=[("enter", d.offer.partition(" ")[0].lower(), lambda: self.types("yes"))]) if d.offer else item("", "")]
@@ -137,7 +137,9 @@ def takes(kit, of="", name=""):
 
 draws("outside")(lambda below: outside())
 @draws("begins")
-def _(below): return [*(below() or []), *[text((f"Use your {title} key from {whose}" if whose else f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {of}", cut=True) for of, (title, whose) in [*outside().items()][:2]]]
+def _(below):  # False until it is known, so no row moves when they come
+  if look("providers", "here", *OUTSIDE, every=60) is None: return False
+  return [*(below() or []), *[text((f"Use your {title} key from {whose}" if whose else f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {of}", cut=True) for of, (title, whose) in [*outside().items()][:2]]]
 
 def serves(): return show("model now").get("by")  # the account that answers here
 def his():
@@ -163,7 +165,7 @@ def _(x):
   if x["open"]: d.page = x["open"]; do("open", x["open"])
   if yes := re.fullmatch("Enter yes to (.+)", x["asks"]): d.offer, v.at = yes[1][:1].upper() + yes[1][1:], "yes"  # by one press
   elif x["asks"]:
-    d.other, said = re.fullmatch(r"(?:(.*https://\S+) (?:and )?)?(.*)", x["asks"]).groups("")  # the address for another device, its field
+    d.other, said = re.fullmatch(r"(?:(.*https://\S+) (?:and )?)?(.*)", x["asks"], re.S).groups("")  # the address for another device, its field
     if d.page and d.page in d.other: d.other = ""
     v.asks(said[:1].upper() + said[1:], v.types, text="")
 @command

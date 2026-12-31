@@ -328,14 +328,14 @@ def by_page(page, port=0, host="localhost", far=False, other=iter(()), told=""):
   back = (short or "http://%s:%d" % (host, server.server_address[1])) + "/auth/callback"
   full, says = page(dict(asks, response_type="code", state=state, redirect_uri=back)), told + "Allow furb on this page"
   if far: hint = ("If your device can't open it, open" if short else "On another device, open") + " %s and enter its code here" % page(asks)
-  else: says, hint = way[0] + "\n\nOn this one, allow furb on this page" if way[0] else says, "If your browser ends on a page that it can't open, paste the whole address of that page"
+  else: hint = way[0] + "\n\n" * bool(way[0]) + "If your browser ends on a page that it can't open, paste the whole address of that page"
   say(open=short or full, says=says, asks=hint)
   with contextlib.suppress(queue.Empty):
     for said in iter(lambda: found.get(timeout=900), ""):
       if isinstance(said, dict): return {}, said
       words = {"code": said} if re.fullmatch(r"[\w-]{36}", said) else dict(urllib.parse.parse_qsl(said.partition("?")[2] * ours(said)))
       if "code" in words: return words, dict(grant_type="authorization_code", code=words["code"], code_verifier=proof, redirect_uri=back)
-      if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
+      if "error" in words: raise Fault("refused", "furb was not allowed there" if words["error"] == "access_denied" else "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
       if said[0] != "/": say(says=says, asks="That holds no code for furb. Digits from a mail go into the page itself. " + hint)
     raise Fault("person", "the sign-in was given up")
   raise Fault("person", "nobody signed in within 15 minutes")
