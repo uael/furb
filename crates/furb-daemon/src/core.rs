@@ -512,7 +512,9 @@ impl Core {
         }
         let id = info.id.clone();
         self.moves(&info.project, &project);
-        info.name = self.free(&info.name, alone(&info, &project), &id);
+        // Who begins one from another machine calls it by its name and this machine, wherever it works.
+        let far = info.by.find('@').is_some_and(|at| at > 0);
+        info.name = self.free(&info.name, (!far).then_some(alone(&info, &project)), &id);
         let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, read: row, since: now, at: now, ..Stand::default() };
         if !self.sessions.contains_key(&id) {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
@@ -1230,9 +1232,9 @@ impl Core {
     }
   }
 
-  /// The name for this session: the one that is asked, or the first with a number that no other one of its worktree has.
-  fn free(&self, name: &str, tree: &Path, own: &str) -> String {
-    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && one.tree() == tree).map(|(_, one)| one.info.name.as_str()).collect();
+  /// The name for this session: the one that is asked, or the first with a number that no other one of its worktree has, or with none no other one here.
+  fn free(&self, name: &str, tree: Option<&Path>, own: &str) -> String {
+    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && tree.is_none_or(|tree| one.tree() == tree)).map(|(_, one)| one.info.name.as_str()).collect();
     let name = if name.is_empty() { "main" } else { name };
     let more = (2..=taken.len() + 1).map(|n| format!("{name}{n}"));
     [name.to_owned()].into_iter().chain(more).find(|name| !taken.contains(name.as_str())).unwrap_or_default()
@@ -1440,7 +1442,7 @@ impl Core {
       }
       What::Name { name } => {
         let id = own()?;
-        let name = self.free(&name, self.sessions.get(&id).map_or(Path::new(""), Session::tree), &id);
+        let name = self.free(&name, self.sessions.get(&id).map(Session::tree), &id);
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
         // A window sends the name of its place at each start, and a kit that hears it sends it back: once 107 times in ten seconds.
         if one.info.name == name && one.stand.name == name {

@@ -6645,6 +6645,8 @@ holds cd ../u/app; furb run judge@box 'print("owes", len(asks))' | grep "owes 0"
 holds/1 pgrep -f "[s]leep 4772"
 $ cd ../u/app; furb run judge@box 'stop()'; furb run lead 'await fork("copy@box")'
 see a copy lives on the machine of its source
+$ mkdir ../u/two; cd ../u/two; $GIT init -q -b main .; echo two > two.txt; furb begin other; furb run other 'print("At two", await start_agent("judge@box", first="x = 2"))'
+see At two judge2@box
 $ cd ../u/app; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box
 see away/app
 see away/new
