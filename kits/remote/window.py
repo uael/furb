@@ -24,6 +24,11 @@ def free(m):
   if m["why"]: return (f"away since {clock(m['seen'])}" if "seen" in m else m["why"], "dim" if "seen" in m else "warn")
   works_, free_ = sum(s["does"] in ("works", "waits") for s in m["sessions"]), max(0, round(m["cores"] - m["load"]))
   return (f"{works_} working, " * bool(works_) + (f"{free_} of {m['cores']} cores free" if free_ else "no core free"), "dim")
+@draws("machines")
+def _(below):
+  """What those that he added do now. One that ssh alone reaches says nothing."""
+  those = {m["machine"]: m for m in fleet()}
+  return [(name, free(m), bool(m["why"])) if (m := those.get(name)) else (name, *more) for name, *more in below()]
 def goes_there(name): do("becomes", ["furb", "--at", name])
 press("machine", tip="click to open furb there")(goes_there)
 def adds(name, on=True):

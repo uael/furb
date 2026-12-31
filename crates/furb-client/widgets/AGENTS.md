@@ -17,7 +17,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 | `views.py` | `/sessions`, `/model`, `/help`, what ctrl+p finds, and the menu of the right button |
 | `parts.py` | the same window for an app: each thing by its name, only what changed, and what a hand did there. `me.parts` says that one draws |
 
-- All files here but `kernel.py` run in one space. `check/hands.py` refuses a name or a press that two of them take, also one of a kit in `kits/`.
+- All files here but `kernel.py` run in one space. `check/hands.py` refuses a name or a press that two of them take, also one of a kit in `kits/`, but no `state()` of one name in two places: `git grep 'state("NAME"'` first.
 - Widgets see a copy of the names of `window.py`, without those that begin with `_`, and it sees none of theirs: change its lists in place, `notices[:] = ...`, and what a `Sheet` needs of the talk `screen()` sets in `me`.
 - `@draws("usable")` of a command gives False where it does nothing now, and None where it is nothing for this window, as the colors of a terminal in an app: then no list names it.
 - No kit has a name here: give a door. `show("gave search", b)` of a widget that nothing defines gives `None`, and `@draws("gave search")` in a kit fills it. A word more to a `show()` raises in each kit that wraps that widget.
@@ -69,7 +69,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - Each folder and each worktree has a heading of its own, and those of one repository stand beside each other (88; one for the whole repository 62). A group that he names takes its place, since a session stands at one place only (80). No row stands below another: who began it says its tip.
 - Archive ends what runs in a session and takes it out of the list. `/sessions` finds it, and a word to it opens it again, so it asks nothing first. To remove one asks (90).
 - What he sent in the other sessions of the project comes by the line `sent` of the daemon (84), for the arrow up and the grey rest, and no key waits for it.
-- A new talk is a session of its own (88, an agent in the same session 60). It carries his draft, `begins_in()`.
+- A new talk is a session of its own (88, an agent in the same session 60). It begins on the machine in view and carries his draft and his model, `begins_in()`.
 - Of more than five that agents began in one folder those have a row that ask him, work, just ended or are in view, and one row opens the rest (90; a row for each 20: 37 agents left no room).
 - A dot says that something came since he last looked (82). `unread()` takes `said` and not `last`, which moves by what furb does by itself (90), so no key, guard or wait hangs on `last`: `held_since()` says since when a reply is held up.
 

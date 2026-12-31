@@ -262,7 +262,7 @@ def found(whole_=False):
   sign, low, _ = at
   low, of_rows = low.lower(), False
   if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (99 if low else nth([*used.used[:3], *FIRST], c["name"], 99), c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
-  elif sign == "@" and re.match(r"/new\s", draft.text): those = [[name, "your other machine"] for name in next((k["value"] for k in (given("settings", 60, "") or {}).get("keys", []) if k["key"] == "machines"), [])]  # of this machine, also with a session of another one in view
+  elif sign == "@" and re.match(r"/new\s", draft.text): those = [[name, "your other machine"] for name, *_ in show("machines")]  # of this machine, also with a session of another one in view
   elif sign == "@":
     those, paths = callable_(), [] if draft.python else as_files(files_for(at[1]))
     if not low and not draft.python: paths = [[inside(path), "file"] for path in [*wrote_here()][:3]] + sorted(paths, key=lambda one: (one[1] != "folder", one[0].lower()))
@@ -577,6 +577,7 @@ def sends(took=False):
   if q and (hasty(q) or does_ not in ("answer", "words")): q = None  # what he had begun before it came is a message
   goes_on()
   if not said: return chosen(q) if q and picks(q) else None
+  if moving.at is not None: moving.sends = True; return  # it goes out there
   if draft.text[:draft.caret].endswith("\\"): return change(draft.caret - 1, draft.caret, "\n")
   if does_ == "goes": fills(""); return goes_to([*to["says"]][0])
   if does_ == "says": empties(said); [send("say", id, text=words_) for id, words_ in to["says"].items()]; return notice(f"sent to {to['name']}" + f", and not to {view.talk.name or 'this session'}" * (view.id not in to["says"]))
@@ -807,7 +808,7 @@ def goes_out(name, to):
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or name_here() and left_ >= min(8, measured(name)) else []
   if made: made["model"] = [(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *made["model"]]
   return [(" " * gap_, ""), *who_, *laid(), *behind_]
-def name_here(): return view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
+def name_here(): return view.talk.name if view.talk.name.removesuffix("@" + in_view().get("at", "")) != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
 def beside_ways(): return within() - 27
 @press("others", tip="click to pick somebody else")
 def _(_):
@@ -1040,7 +1041,7 @@ def closes(n=0):
   keys.on, code_ = "", [*Closing.ways.values()][int(n)]
   if those := code_ and {s["id"] for s in works_here()}: return [run(code_, id, lambda _, w, id=id: untaken(w) if w else those.discard(id) or those or closes()) for id in [*those]]
   if view.id: keeps_state()
-  if is_bare() and not draft.text: send("remove")
+  if is_bare() and not (draft.text or view.talk.log): send("remove")
   do("quit", "")
 for each in ("file", "link"): press(each, tip=lambda it: f"{homed(opened(it))}   click to open it")(lambda it: do("open", it))
 press("clip", tip="click to copy it")(copy)

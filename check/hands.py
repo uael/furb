@@ -458,7 +458,7 @@ def rewritten_stays_his(hand):
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).step(*anew[5:]).rest(3).enter().rest(); assert [one["text"] for one in h.of("say")] == ["There"] and not h.of("answer")
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).rest(3).step(*anew[5:]).rest(3).enter().rest(); assert [one["value"] for one in h.of("answer")] == ["There"] and not h.of("say")
 
-@law((Views, ' and bool(re.fullmatch(r"main\\d*", view.talk.name))', ''), (Views, 'typed.append(now_[len(said):]); fills(said)', 'pass'), (Views, 'typed:', '0:'), (Views, "; keeps_state()"))
+@law((Views, ' and bool(re.fullmatch(r"main\\d*(@.+)?", view.talk.name))', ''), (Views, 'typed.append(now_[len(said):]); fills(said)', 'pass'), (Views, 'typed:', '0:'), (Views, "; keeps_state()"))
 def begins_beside(hand):
   """A session that he named stays when he begins the next one, with no word in it too. What he types before that one is there goes to it, and to the old one goes none of it."""
   for name, goes in ("main", 1), ("reviewer", 0):
@@ -469,6 +469,20 @@ def begins_beside(hand):
     h.key("ctrl+n").types("typed"); h.hears = hears; h.told(given={"key": late[0]["key"], "value": h.brief("new")}); assert '"typed"' in json.dumps(h.notes.get("window.new")), h.notes  # at once, or a kill now loses it
     h.rest(); assert h.draft == "typed" and bool(h.of("remove")) == (not old and not talk), h.draft
     if old or talk: h.goes("main"); assert h.draft == old
+
+@law((Views, 'bool(far_ or setting("machines"))', '1'), (Views, "elif away:", "elif 0:"), (Views, "if else_ and re.search(", "if 0 and re.search("), (Views, "if moves: said = whole()", "if moves: pass"), (Views, "if moves and moving.sends: sends()", "pass"), (Input, "if moving.at is not None: moving.sends = True; return", "0"), (Views, "if at_of(s) == at: "), (Views, "else name + at_of(in_view())", "else name"), (Views, ": those.pop()  # what he chose", ": 0  # what he chose"), (Views, "* (not self.sought)"), (Views, '.removesuffix(f"@{far_}")'))
+def picks_machine(hand):
+  """He picks the machine in the row of the input, once he has a second one. His draft goes there with what he typed and sent meanwhile, one that is away says so, and one that can't have his folder begins in his home. A new session stays on the machine in view."""
+  def with_two(**how):
+    h = hand(wide=70, **how); h.shows("room ▾", "kits ▾", no=["machine"]); h.me.settings = h.settings = [*h.settings, setting("machines", "Machines", "list of text", ["box", "mini"])]
+    h.brings(way='@draws("machines")\ndef _(below): return [(n, ("away since 9:00", "dim"), True) if n == "mini" else (n, *more) for n, *more in below()]\n'); return h
+  h = with_two(); h.step(["size", 68, 40]).shows("this machine ▾  room ▾", no=["kits ▾"]).step(["size", 70, 40]).rest().types("half").press("this machine ▾"); h.shows("Start on", "away since 9:00", "current").key("up", "enter"); h.sees("mini doesn't answer"); assert not h.of("begin")
+  hears, late = h.hears, []; h.hears = lambda line: late.append(line) or [] if line["do"] == "begin" else hears(line)
+  h.types("box").rest().enter(); assert (late[0]["name"], late[0]["folder"]) == ("@box", "/home/ada/room"); h.types(" typed").rest().enter(); h.shows("box ▾", "half typed"); assert not h.of("say")
+  h.told(refused={"key": late[0]["key"], "why": "/home/ada/room: No such file or directory (os error 2)"}); assert late[1]["folder"] == "~"
+  h.stands("new", name="main@box", at="box"); h.hears = hears; h.told(given={"key": late[1]["key"], "value": h.brief("new")}); h.rest(); assert [(one["in"], one["text"]) for one in h.of("say")] == [("new", "half typed")] and h.of("remove"), h.said
+  h = with_two(); h.me.wide = 100; h.stands("far", name="main@box", at="box").stands("lone", folder="/home/ada/lone", top="/home/ada/lone").knows(1); h.goes("far"); h.step(["size", 100, 40]).shows("box ▾", "room ▾", "main ▾", no=["main@box ▾"]).press("room ▾"); h.shows("Start on box in", "~/room", no=["~/lone"])
+  h.key("esc").press("box ▾"); h.shows("Start on").types("this").shows("this machine", "start there", no=["current"]).key("esc", "esc"); h.gives["begin"] = h.brief("far"); h.key("ctrl+n"); assert h.of("begin")[-1]["name"] == "@box"
 
 @law((Work, 'writes_[20000:],', '"",'), (Work, ' and a.wrote is not None'), (Window, 'spoke or self.'))
 def card_as_written(hand):

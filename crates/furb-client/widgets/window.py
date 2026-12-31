@@ -1692,9 +1692,10 @@ def listed_(got, why):
   those = [s for s in got or [] if s["folder"] == me.folder and is_name(s["by"]) and s["does"] != "ended"]
   if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])
   else: begins()
-def begins(name="", model="", folder="", then=None, leaves=None):
+def bars(why): me.barred = why; notice(f"no session starts: {why}", "bad", 60)
+def begins(name="", model="", folder="", then=None, leaves=None, fails=bars):
   def stands_(got, why):
-    if why: me.barred = why; return notice(f"no session starts: {why}", "bad", 60)
+    if why: return fails(why)
     if leaves: leaves()
     lists([got]); goes_to(got["id"])
     if then: then()
