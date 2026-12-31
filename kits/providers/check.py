@@ -499,7 +499,7 @@ def cache(world):
 @play("desk")
 def aloud(world):
   """A model that gives its thought in one form or in both gets it back so with each later request until its server refuses that, also once the answer has begun, and one that gives none gets none. A failure that passes takes nothing away."""
-  w = world(a="thinks y | aloud one | aloud  more | text x = 1\\n\naloud two | text x = 2\\n\ntext x = 3\\n\nbreaks overloaded\nbreaks Unknown upstream server error while generating reasoning\nbreaks reasoning_content is not permitted\ntext x = 4\\n")
+  w = world(a="thinks y | aloud one | aloud  more | text x = 1\\n\naloud two | text x = 2\\n\ntext x = 3\\n\nbreaks overloaded\nbreaks Unknown upstream (server) error while generating reasoning_content\nbreaks Unsupported assistant message status: reasoning_content\ntext x = 4\\n")
   for _ in "1234": w.goes_on(w.done())
   sent = [[(row.get("reasoning_content"), "reasoning_details" in row) for row in one["body"] if isinstance(row, dict) and row.get("role") == "assistant"] for one in w.asked()]
   both, one, none = ("one more", True), ("two", False), (None, False)
@@ -1045,7 +1045,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("if self.begun else", "if self.text else"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
-    "aloud": [('getattr(no, "body", "")', '""'), ("(?![ _](", "(?!9(")],
+    "aloud": [('getattr(no, "body", "")', '""'), ('(?![^".]*?(?<![a-z])(error', "(?!9(error"), (r"[ '`]\w+_\w|", "9|")],
     "used": [*[("> 86400 and os.utime(at", "> 9e99 and os.utime(at")] * (sys.platform == "darwin"),  # Linux itself notes the first read of a day
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),

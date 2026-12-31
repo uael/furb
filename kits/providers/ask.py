@@ -19,6 +19,8 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
+# Words inside of a stream that refuse a part of what was asked, and none that tell a failure of the server: `error` behind the word says the second, and a name of a field, as reasoning_effort, the first
+REFUSED = r'''invalid[ _]request|(invalid|unknown|unsupported)(?![^".]*?(?<![a-z])(error|fail\w*)(?![a-z]))(?=[^".]*[ '`]\w+_\w|(?![^".]*?(?<![a-z])(response|reason|status)(?![a-z])))|not (permitted|supported|allowed)|"(code|status)": "?4(00|04|22)\b'''
 KEY = r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])
 CODE = KEY + r"|(?:[^\s,]+, ?)*\S+ ?\S?=(?!=)|[\w.]+\("
 GLUED = re.compile(r"[.:!?`](?=# |%s)" % CODE)
@@ -448,7 +450,7 @@ def main():
       if no is None: continue
     except (Fault, OSError) as fault:
       no = far(way.service, fault)
-      if not program.text and re.search(r'invalid[ _]request|(invalid|unknown|unsupported)(?![ _](\w+[ _]){0,3}?(error|response|fail|reason|status))|not (permitted|supported|allowed)|"(code|status)": "?4(00|04|22)\b', getattr(no, "body", ""), re.I) and not (no := t.maker.refuses(t, 400, no.body, {})): continue
+      if not program.text and re.search(REFUSED, getattr(no, "body", ""), re.I) and not (no := t.maker.refuses(t, 400, no.body, {})): continue
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
