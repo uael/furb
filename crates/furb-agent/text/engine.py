@@ -12,7 +12,7 @@ Your reply is one Python program, no fence and no prose. Each statement runs as 
 """
 import ast, asyncio, collections, contextvars, difflib, inspect, itertools, json, re, sys, time, types, typing
 from posixpath import join, normpath
-from kernel import Code, Future, Sure, came, define, face, fault, fits, literal, loop, names, out, pack, python, send, share, sleeps, source, statements, stuck, typed, unpack, verbs, written
+from kernel import Code, Future, Sure, came, define, face, fault, fits, literal, loop, names, out, pack, python, send, share, sleeps, source, statements, stuck, task, typed, unpack, verbs, written
 
 class Me(types.SimpleNamespace):
   def __setattr__(self, name, value):  # a folder starts from the one before, as cd does
@@ -96,7 +96,7 @@ def bash(command, stdin="", timeout=600, ok=(0,), show=None):
   return call("bash", "" + command, stdin, float(timeout), me.cwd, ok, made=Out, show=show)
 
 def read(path, show=None):
-  """The Text of a file or a def, or the names in a folder. You read the lines that show picks, else none."""
+  """The Text of a file or a def, or the names in a folder. You read what show picks, else none."""
   if code := callable(path) and inspect.getsource(path): path = f"furb://{path.__module__}/{path.__qualname__}"
   return call("read", path, me.cwd, code, made=Text, show=show)
 
@@ -159,7 +159,7 @@ def forget(keep=(), text=""):
 def sets_up(t): return re.fullmatch("(program )?first(-(text|first|here|mine|now))?", t[0])
 
 async def begin():
-  """Your first programs: the rest of this file, then the steps of its set_up(), each run as a reply."""
+  """Your first programs: the rest of this file, then set_up()."""
   program.set("first")
   running["first"], n, steps, step = asyncio.current_task(), len(transcript), set_up(), ("text", "# My setup" + source("furb").rpartition("\n# My setup")[2])
   me.anew = me.reply = 0
@@ -254,7 +254,7 @@ def receive(kind, *words):
     case ["run", *his]: loop.create_task(run(call("run", *his), *his))
     case ["wrote", id, text] if id in running: written(calls[id], text)
     case ["done", id, value, error, *_] if (a := calls.get(id)) and not a.done():
-      a.heard |= any(not (who := at.get(program)) or who in running and (error or who != a.program) for _, at in a._callbacks)  # so a kit awaits it, a fault or a later program. What else its own waits for is heard once it has it, since gather() keeps it back beside a fault
+      a.heard |= any(not (t := at.get(task)) or not t.done() and (error or t is not running.get(a.program)) for _, at in a._callbacks)  # so a kit awaits it, a fault, a later program or a task that outlives its own. What else its own waits for is heard once it has it, since gather() keeps it back beside a fault
       if id in running: written(a, None if error else ""); value = None  # the end of its text
       try:
         if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + value[1]
@@ -283,7 +283,6 @@ def ask_model():
   mine = {"@" + id for id in running.keys() - thinks}
   owes = "'@" in str(news - asks.keys() - mine)  # what a person asks ends by answer()
   news.intersection_update(mine)
-  me.why = new
   if stuck(): return  # a person is asked
   a = call("reply", f"{time.strftime('%c %z')}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a say()'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks: stop it if new words change it)') * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")
   loop.create_task(run(a))
@@ -333,7 +332,7 @@ async def set_up():
       try:
         if part in kit:
           async for step in kit[part](): yield part, step
-      except Exception as x: yield part, f"raise Refused({f'The kit {name}: {x}. See $FURB_ROOT/kits/README.md'!r})"
+      except Exception as x: yield part, f"raise Refused({f'The kit {name}: {x}'!r})"
   yield part, "# Who I am\nme.name, me.model" + "\n# My names from before\nCode('\\n'.join(crossed))" * bool(crossed)
 
 # What each kit gives me

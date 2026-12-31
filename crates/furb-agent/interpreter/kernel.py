@@ -3,7 +3,7 @@
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
 import _furb, ast, asyncio, builtins, collections, contextvars, functools, gc, inspect, itertools, json, linecache, os, re, sys, traceback, types, typing
 
-out, verbs, turns, kit = [], {}, itertools.count(), contextvars.ContextVar("kit")
+out, verbs, turns, kit, task = [], {}, itertools.count(), contextvars.ContextVar("kit"), contextvars.ContextVar("task")
 main = sys.modules["__main__"] = types.ModuleType("__main__")
 names = vars(main)  # the module in which the programs run
 names["__builtins__"] = verbs
@@ -189,10 +189,12 @@ class Loop(asyncio.BaseEventLoop):
   def time(self): return self.now
   select = _process_events = lambda *_: ()
   def create_task(self, coro, **k):  # one that failed says so, though a name holds it, once who awaits it had his turn
-    (t := Task(coro, **k)).add_done_callback(lambda _: self.call_soon(t.__del__), context=t.get_context())
+    space = (t := Task(coro, **k)).get_context()
+    t.add_done_callback(lambda _: self.call_soon(t.__del__), context=space)
+    space.run(task.set, t)  # who waits, for a call that gather() holds
     if name := k.get("name"):  # a hook or a job, with all that it begins: at this event of the program that begins it
       at = self.row * (furb.running.get(by := furb.program.get(), 0) is asyncio.current_task())
-      t.get_context().run(kit.set, lambda: by if at == self.row else f"@{name}")
+      space.run(kit.set, lambda: by if at == self.row else f"@{name}")
       at or linecache.cache.get(name, "any")[2] or t.cancel()  # it is off
     return t
   def call_exception_handler(self, what):

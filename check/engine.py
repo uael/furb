@@ -217,7 +217,7 @@ def _():
   w.load("old", '"""old: x"""\nsaid = difflib.ndiff, itertools.chain\n')
   assert "said" in w.heap.furb.kits["old"]
 
-@law("What gather() held back beside a fault is told, also what ends later", "(error or who != a.program)", "1")
+@law("What gather() held back beside a fault is told, also what ends later", "(error or t is not running.get(a.program))", "1")
 def _():
   w, _ = start("await asyncio.gather(*map(bash, ('bad', 'quick', 'late')))\n")
   bad, quick, late = [id for id in w.open if id[:4] == "bash"]
@@ -225,9 +225,16 @@ def _():
   w.end(bad, error="Bad")
   w.end(late, error="Late")
   assert [w.past().count(one) for one in ("Bad", "quick ran", "Late")] == [1] * 3
-also("A fault behind that of the first one is told", "who in running and", "")
+also("A fault behind that of the first one is told", "not t.done() and", "")
 
-@law("A call that somebody awaits is not told", "(error or who != a.program)", "0")
+@law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "t is not running.get(a.program)", "running.get(a.program)")
+def _():
+  for code, tells in ("async def both(): await asyncio.gather(bash('one'), bash('two'))\n_ = asyncio.create_task(both())\n", 0), ("_ = asyncio.gather(bash('one'), bash('two'))\n", 1):
+    w, _ = start(code)
+    for id in [id for id in w.open if id[:4] == "bash"]: w.end(id)
+    assert w.past().count("one ran") == tells, w.past()
+
+@law("A call that somebody awaits is not told", "(error or t is not running.get(a.program))", "0")
 def _():
   w, id = start()
   w.part(id, "one, two = bash('one'), bash('two')\ngot = await one\ngot = await asyncio.gather(two, bash('three'), return_exceptions=True)\n")
@@ -241,8 +248,8 @@ def _():
   w.load("web", "async def _looks(): await asyncio.gather(*map(bash, 'ab'))\nstart(_looks)\n")
   for _ in "abc": w.done()
   assert not w.past("bash") and not w.replies()
-also("What a later program gathers is told by nobody else", "(error or who != a.program)", "error")
-also("What a kit gathers is told by nobody", "not (who := at.get(program)) or", "(who := at.get(program)) and")
+also("What a later program gathers is told by nobody else", "(error or t is not running.get(a.program))", "error")
+also("What a kit gathers is told by nobody", "not (t := at.get(task)) or not t.done() and", "(t := at.get(task)) and at.get(program) and not t.done() and")
 also("One that ended before gather() took it is not told", "    self.heard = True\n    return super().result()", "    return super().result()")
 
 @law("A list that says its type as it is written is one of lists", "t = list[*t]", "pass")
@@ -755,7 +762,7 @@ def walk(seed, moment=-1):
 def many(): return [walk(seed) for seed in range(20)]
 law("The past grows only at its end", "me.sent, me.reply = len(transcript)", "me.sent, me.reply = len(transcript) - 1")(many)
 law("The same events make the same agent", "strftime('%c %z')", "time_ns()")(many)
-law("A person is heard at each moment", "  me.why = new", "  transcript[:] = [t for t in transcript if 'word 1;' not in t[1]]; me.why = new")(lambda: [walk(3, moment) for moment in range(40)])
+law("A person is heard at each moment", "  if stuck(): return", "  transcript[:] = [t for t in transcript if 'word 1;' not in t[1]]\n  if stuck(): return")(lambda: [walk(3, moment) for moment in range(40)])
 
 def shows(scene):
   """A red one says what stood there."""
