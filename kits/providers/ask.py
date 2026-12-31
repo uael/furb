@@ -180,7 +180,7 @@ class Try:
   def before(self, n, *more):
     """What the model thought before its words in turn n. It holds only behind the same images. `by` is the account that thought it, and `account` the one that has this past in its cache by now."""
     kept = load(at := self.places[n - 1]) if n and "thought" not in self.without else {}
-    if kept and time.time() - os.stat(at).st_atime > 86400: tidy(lambda: os.utime(at, (time.time(), touched(at))))  # used, for sweep(). When it was written says whether the cache holds it
+    if kept: tidy(lambda: time.time() - os.stat(at).st_atime > 86400 and os.utime(at, (time.time(), touched(at))))  # used, for sweep(), of which another one can take it in this moment. When it was written says whether the cache holds it
     return kept if kept.get("beside") == self.beside(n, *more) and ("others" not in self.without or kept.get("by") == self.account.name) else {}
 
   def marks(self):
@@ -448,7 +448,7 @@ def main():
       if no is None: continue
     except (Fault, OSError) as fault:
       no = far(way.service, fault)
-      if not program.text and re.search(r'invalid|not (permitted|supported|allowed)|unsupported|unknown|"(code|status)": "?4(00|04|22)\b', getattr(no, "body", ""), re.I) and not (no := t.maker.refuses(t, 400, no.body, {})): continue
+      if not program.text and re.search(r'invalid[ _]request|(invalid|unknown|unsupported)(?![ _](\w+[ _])?(error|response|fail|reason|status))|not (permitted|supported|allowed)|"(code|status)": "?4(00|04|22)\b', getattr(no, "body", ""), re.I) and not (no := t.maker.refuses(t, 400, no.body, {})): continue
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
