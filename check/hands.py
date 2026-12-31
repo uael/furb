@@ -1032,12 +1032,12 @@ def begins_with_words(h):
   """A program whose first lines came as words shows the others while it runs."""
   one = h.replies("say('I go')\nsay(f\"It is {await bash('sleep 9')}\")\n" + "\n".join(f"x{n} = {n}" for n in range(9))); h.bash("sleep 9", one, 2); runs = h.working; h.ends(one).state(runs=runs).shows("x0 = 0")
 
-@law((Context, ": context_()", ': 0'), (Context, '= paid + ', '= paid or '))
+@law((Context, ": context_()", ': 0'), (Context, '= paid + ', '= paid or '), (Context, "(KINDS | CACHE)[kind][0]) for", '"dim") for'))
 def unfolds(hand):
-  """The context opens at the side, above its own row, and a press on it again moves no row under the pointer."""
+  """The context opens at the side, above its own row, and a press on it again moves no row under the pointer. Closed too its bar has the ink of each kind."""
   h = filled(hand); at = lambda word: next((n for n, row in enumerate(h.page.split("\n")) if word in row), -1)
   far = at("Context ▾") - at("Parts"); h.press("Cache"); assert at("Context ▾") - at("Parts") == far
-  h.press("Context ▾").sees(no=["Parts"])
+  h.press("Context ▾").sees(no=["Parts"]); assert {"rose", "good", "warn"} <= {p[2] for row in drawn(h.tree) for p in row if p[0][:1] == "━"}
 
 @law((Views, ' = self.now', " = model_now()"), (Window, "if name not in MOVES: v.", "v."))
 def held_arrow(h):
