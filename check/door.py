@@ -6,7 +6,7 @@ python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'    a shell with a
 A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. It reads LENT of his home and TAKES of his environment. On a Mac the system refuses all else: to write or delete outside of it and of WRITES, a socket or a signal to another program, as his furb or his Rex, his clipboard, his screen, and a login, so nothing in there asks a real model. `target/` stands open to `cargo` and what imports play, kit or trial. `LENDS=PATH:PATH` in front names what this run may change too.
 What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`. `WALLS=1` lets `sandbox-exec` out, for what plays a wall, as at GitHub.
 Once the command has ended, by a KILL too, all that it began ends, and the folder goes."""
-import contextlib, ctypes, os, pathlib, pwd, random, re, shutil, subprocess, sys, tempfile, time
+import contextlib, ctypes, os, pathlib, pwd, random, re, resource, shutil, subprocess, sys, tempfile, time
 
 ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home(), sys.platform == "darwin"
 TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED"
@@ -86,6 +86,7 @@ def enters(*command):
   for one in LENT:
     if (HOME / one).exists() and not (to := pathlib.Path(at, one)).exists(): to.parent.mkdir(parents=True, exist_ok=True); to.symlink_to(HOME / one)
   subprocess.Popen([sys.executable, "-B", __file__, "--closes", at, str(os.getpid())], cwd="/", stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
+  if (most := resource.getrlimit(resource.RLIMIT_NPROC))[0] > 0: resource.setrlimit(resource.RLIMIT_NPROC, (most[0] * 2 // 3, most[1]))  # a stand-in that began itself over and over took all 6,000 that this user has, and no other program could begin
   env = {"CARGO_HOME": str(HOME / ".cargo"), "RUSTUP_HOME": str(HOME / ".rustup")}  # by another path all that is compiled would be old
   env.update({name: os.path.expanduser(value) for name, value in os.environ.items() if re.fullmatch(TAKES, name)})
   env["PATH"] = ":".join(one for one in env.get("PATH", os.defpath).split(":") if not os.path.exists(one + "/../kit.toml"))  # else a check meets the programs of the installed kits
