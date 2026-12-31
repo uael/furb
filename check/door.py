@@ -3,7 +3,7 @@
 python3 -B check/door.py COMMAND ..    a script of your own. What imports play, kit or trial goes behind it by itself
 python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'    a shell with a furb of its own, whose session `one` says back what it heard. Its `ask` never answers
 
-A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. It reads LENT of his home and TAKES of his environment. On a Mac the system refuses all else: to write or delete outside of it and of WRITES, a socket or a signal to another program, as his furb or his Rex, his clipboard, his screen, and a login, so nothing in there asks a real model. `target/` stands open to `cargo` and what imports play, kit or trial. `LENDS=PATH:PATH` in front names what this run may change too.
+A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. It reads LENT of his home and TAKES of his environment. On a Mac the system refuses all else: to write or delete outside of it and of WRITES, a socket or a signal to another program, as his furb or his Rex, his clipboard, his keychain, his screen, and a login, so nothing in there asks a real model. `target/` stands open to `cargo` and what imports play, kit or trial. `LENDS=PATH:PATH` in front names what this run may change too.
 What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`. `WALLS=1` lets `sandbox-exec` out, for what plays a wall, as at GitHub.
 Once the command has ended, by a KILL too, all that it began ends, and the folder goes."""
 import contextlib, ctypes, os, pathlib, pwd, random, re, resource, shutil, subprocess, sys, tempfile, time
@@ -35,7 +35,7 @@ def behind(at, *command, lends=()):
 (deny network-outbound (subpath "/"))(allow network-outbound {own} (literal "/private/var/run/mDNSResponder"))
 {"" if free else "(deny signal)(allow signal (target same-sandbox))"}
 (deny appleevent-send)(deny process-exec (literal "/usr/bin/open") (literal "/bin/launchctl") (literal "/usr/bin/pbcopy") (literal "/usr/bin/pbpaste") (literal "/usr/bin/security") (literal "/usr/sbin/screencapture"))(allow process-exec (literal "/bin/ps"){walls} (with no-sandbox))
-(deny mach-lookup (global-name "{os.path.basename(at)}") (global-name-regex #"^com[.]apple[.](audio[.](audiohald|coreaudiod)$|windowserver)"))""", *command
+(deny mach-lookup (global-name "{os.path.basename(at)}") (global-name-regex #"^com[.]apple[.](audio[.](audiohald|coreaudiod)$|windowserver|SecurityServer$|securityd)"))""", *command
 
 def those(at):
   """All that still runs behind this door: a Mac says which process may not ask for its name, and Linux what a process was given."""
