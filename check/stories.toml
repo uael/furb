@@ -5519,7 +5519,12 @@ gone Asking for the page
 send http://127.0.0.1:9/v1
 see The key, its file
 gone Make a key on this page
+type sk-lent-to-nobody-at-all
+see ••••••••
+gone sk-lent
+wait 2
 key esc
+holds ! grep -rq sk-lent $FURB_HOME
 try login
 see exit 0'''
 kinds = '''core | He names a cheap model for small work, the next of his list when it is not there, and one for a project from the next reply on. One that nobody answers for is refused

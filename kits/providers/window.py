@@ -70,6 +70,9 @@ class Accounts(Sheet):
     return column(*head_, box(column(self.leads(), most=max(3, me.height - me.around - tall(column(*head_, *foot), me.width - 4)), named="under", **{"from": self.past}), **BARE), *foot)
   def type(self, name, said):  # what he types while nothing is asked would seek in the list behind it
     if not self.doing or self.field: super().type(name, said)
+  def drawn_field(self, each=None):
+    if self.doing and self.field: self.field.hidden = bool(re.match(r"[\w-]{20}", self.field.text))  # a key, and no address, file or command
+    return super().drawn_field(each)
   def moves(self, by, turns=False):
     if not self.doing: return super().moves(by, turns)
     self.past = read_on("under", self.past, by)
@@ -172,7 +175,7 @@ def _(x):
   elif x["asks"]:
     d.other, said = re.fullmatch(r"(?:(.*https://\S+) (?:and )?)?(.*)", x["asks"], re.S).groups("")  # the address for another device, its field
     if d.page and d.page in d.other: d.other = ""
-    v.asks(said[:1].upper() + said[1:], v.types, text="")
+    v.asks(said[:1].upper() + said[1:], v.types, text="", hidden=True)  # so what he leaves there is kept nowhere
 @command
 def usage():
   """See how much of each limit is used, when it resets, and which account answers."""
