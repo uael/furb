@@ -353,12 +353,13 @@ def like_named(h):
   h.says("Ask @j (session y of o of y/room)", "@ada").rest(); assert h.finds("j of k of (o of y)/room") == "goes y"
   h.show_view("Sessions"); h.rest(1).sees("one/app", "two/app")
 
-@law((Side, 'project_name(s, where)', 'project_name(s)'), (Window, 's.get("tree") != own.get("tree"), ', ''), (Side, '] > 1 and', '] > 0 and'), (Input, '(?:@{re.escape(stands_in(s))})?', ''))
+@law((Side, 'project_name(s, where)', 'project_name(s)'), (Window, 's.get("tree") != own.get("tree"), ', ''), (Side, '] > 1 and', '] > 0 and'), (Side, "not where(each).endswith(end), "), (Input, '(?:@{re.escape(stands_in(s))})?', ''))
 def two_crews(h):
   """Two sessions of one name in two worktrees of a project bear the worktree wherever they are named, and the bare name is the one of his own."""
   h.stands("a", name="log").stands("b", name="log", tree="/home/ada/side", born=h.now + 9).stands("tui").knows(1)
   h.types("@log").sees("session of side", "session of room").types(" One").enter(); h.types("@log@side Two").enter()
-  assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page; h.show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
+  assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
+  h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1); h.show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
 @law((Side, 'or where(s), [])', 'or top_of(s), [])'), (Side, 'me.rests in (', '0 and ('), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"))
 def each_place(h):
@@ -536,7 +537,7 @@ def just_moved(h):
   stops(); h.key("left").sees(no=["sleep 60?"])
   stops(); stops(0.1); h.sees(no=["sleep 60?"])
 
-@law((Window, 'said[:1] == "/" ', "0 "), (Window, '(state("draft").text and " ") + '), (Views, ", slash, hint, empty ", ", _, hint, empty "), (Views, 'each.group != "Here"', "0"), (Input, ' twice_ else', ' 0 else'), (Input, "those.discard(id) or those or closes()", "0"), (Input, 'those.discard(id) or those or '), (Input, "untaken(w) if w else those.discard(id)", "those.discard(id) or w and untaken(w)"), (Input, " or closing()"), (Input, "untaken(w) if w else "), (Input, 'code_ and '), (Input, "not (is_gone()", "(me.linked"), (Input, 'me.may == "command" and '))
+@law((Window, 'said[:1] == "/" ', "0 "), (Window, '(state("draft").text and " ") + '), (Views, ", slash, hint, empty ", ", _, hint, empty "), (Views, 'each.group != "Here"', "0"), (Input, ' twice_ else', ' 0 else'), (Input, "those.discard(id) or those or closes()", "0"), (Input, 'those.discard(id) or those or '), (Input, "untaken(w) if w else those.discard(id)", "those.discard(id) or w and untaken(w)"), (Side, 'own in (s["project"], begun(s)["project"])', 's["project"] == own'), (Input, " or closing()"), (Input, "untaken(w) if w else "), (Input, 'code_ and '), (Input, "not (is_gone()", "(me.linked"), (Input, 'me.may == "command" and '))
 def leads_out(hand):
   """A / in a list begins a command, but where a path is sought. One esc closes a list with words too. A closing window waits for furb."""
   asked = lambda: [key for key, s in h.own["sent"].items() if s.line.get("code") == "stop()"]; h = hand(commands=ALLOW()).types("wait").key("ctrl+p"); assert h.page.count("Here") == 1; h.types("/config").sees("wait /config", no=["Go to"])
@@ -545,7 +546,7 @@ def leads_out(hand):
   del h.hears; h.key("ctrl+y").sends("w()").key("ctrl+y").key("ctrl+d", "3"); one, two = asked(); h.told(given={"key": one, "value": None}); assert not h.asked("quit"); h.told(given={"key": two, "value": None}); assert h.asked("quit"); h.me.may = "speak"; h.key("ctrl+d"); assert h.asked("quit")[1:]
   h.me.may = "command"; h.key("ctrl+d", "2"); assert not h.asked("quit")[2:]; h.key("ctrl+d"); assert h.asked("quit")[2:]
   for refused in 1, 0:
-    h = hand(does="works").stands("kid", does="works").knows(1).key("ctrl+d", "3", "ctrl+z"); one, two = asked()
+    h = hand(does="works").stands("kid", does="works", project="q", by="main").knows(1).key("ctrl+d", "3", "ctrl+z"); one, two = asked()
     h.told(**{"refused": {"key": one, "why": "no right"}} if refused else {"given": {"key": one, "value": None}}).told(given={"key": two, "value": None}); assert bool(h.asked("quit")) != refused
 
 @law((Window, "if not {*w[:1]} <= {*had.names}: "), (Work, 'waits=', 'halted=", which is stuck:", waits='), (Work, 'for until', '-'))
@@ -709,10 +710,12 @@ def seen_still(h):
   """What a list shows for a word stays while the session reads it anew: enter takes the lit name and sends nothing."""
   h.gives["paths"] = ["src/notes.md"]; h.types("@not"); h.gives["paths"] = []; h.rest(24)
   h.enter(); assert h.draft.strip() == "@src/notes.md" and not h.said
-@law((Input, "is_guess(*named_so.seen[0])", "0"), (Window, "log[::-", "log[:-3:-"), (Window, " or is_name(s.who)"))
-def comes_late(h):
+@law((Input, "is_guess(*named_so.seen[0])", "0"), (Input, "min(3, fit - 1)", "3"), (Window, "log[::-", "log[:-3:-"), (Window, " or is_name(s.who)"))
+def comes_late(hand):
   """A command that comes late goes before one that only holds his letters, and what a program did between two skills parts them not."""
   has = lambda *names: (h.state(commands=[{"name": n, "about": "", "kit": "x", "words": []} for n in names]), h.rest())
+  h = hand(high=14); has("bleak", "gleam", "pleat", "sleat"); h.types("/lea").key(*["down"] * 4); h.shows("/sleat")
+  h = hand()
   has("clear"); h.types("/lea").shows("No match for"); has("clear", "learn"); h.sees("/learn", no=["No match for"])
   told = lambda name: (h.makes("told", name=f"skill {name}", text="Do so."), h.tells()); told("tone"); one = h.begin(); h.says("One"); told("look"); h.ends(one).says("Go", "@ada"); told("last"); h.shows("Read the skill last")
 @law((Input, 'THINKS.get(each, "")', '""'), (Input, 'low == "~" or '), (Input, 'basename(low) == ".."', "0"), (Input, ' sign != "@" and as_path(low) != low or'), (Input, ' and not not_here(low)'), (Input, ' not_here(name[1:]) or'), (Input, '(from_ := show("brings", name))', "0"), (Input, "known_now() and not names_: return NO_LEVELS", "0: pass"), (Input, '(NO_LEVELS, "warn")'), (Input, ', "setting"'))
@@ -1799,12 +1802,13 @@ def said_later(hand):
   h = hand(); h.begin("write", "a.py", "x", by=h.replies('await write("a.py", """\nsay("It stands in a file")\n""")\n')); h.rest(2).shows('say("It stands', no=["Will say"])
   h = hand(); one = h.replies('say("The fault was a missing await in (load. Now the tests.")\nawait bash("make")\n'); h.speaks("The fault was a missing await in (load. Now the tests.", by=one); h.tells().bash("make", one, 2); h.rest(2); assert h.page.index("The fault") < h.page.index("make")
 
-@law((Window, ' or within() - 6) if name == "rows"', ' and 0) if name == "rows"'), (Window, " > 26 > ", " > 99 > "), (Window, 'if letters(cells[at]).strip()', ''))
+@law((Window, ' or within() - 6) if name == "rows"', ' and 0) if name == "rows"'), (Window, "and says and", "and 0 and"), (Window, " >> 1] > 24]", " >> 1] > 0]"), (Window, 'if letters(cells[at]).strip()', ''))
 def tables_have_room(hand):
   """In a narrow window a column of sentences stands below each row of a table, with its head, so no name is broken in two."""
   for wide in (50, 120):
     h = hand(wide=wide); h.says("| Package | Was | Left out |\n|---|---|---|\n| compression | 1.7.4 | it rejects the route of the server and one more |\n| dotenv | 16.0.3 | |", "main"); h.rest(2)
     assert ("Left out" in h.line("Package")) == (wide > 99) and h.page.count("Left out") == 1, h.page
+  h = hand(wide=55); h.says("| Measure | Tasks solved, by the furb of now | Goal of the day |\n|---|---|---|\n| easy | 29 of 30 | 30 |\n| hard | 1 of 30, an earlier form of it | 20 |\n| long | 12 of 30 | 20 |", "main"); h.rest(2); assert "29 of 30" in h.line("easy"), h.page
 
 @law((Work, "folds.setdefault(name, True)", "0"), (Work, "files_.keys() - {path}", "0"), (Work, "files_.keys() - {path}", "1"), (Work, " in folds or tall(", " in () or tall("), (Work, "own=key_"), (Work, "own=a.key"))
 def names_open(hand):

@@ -41,9 +41,9 @@ def begun(s):
     s = up
   return s
 def near(below=""):
-  """The open sessions of this project, in the order of the list. below: a folder whose projects count too."""
+  """The open sessions of this project and those that they began elsewhere, in the order of the list. below: a folder whose projects count too."""
   own = in_view().get("project")
-  return [s for those in places().values() for s in those if s["project"] == own or below and top_of(s).startswith(f"{below}/")]
+  return [s for those in places().values() for s in those if own in (s["project"], begun(s)["project"]) or below and top_of(s).startswith(f"{below}/")]
 def pinned(): return me.notes.get("pins") or []
 def in_groups(): return me.notes.get("groups") or {}
 def places():
@@ -96,8 +96,9 @@ def needs(s): return asks_now(s) or cannot(s)
 def waits_on(s):
   """The session for whose answer it waits, one of its own project first."""
   name, _, place = s.get("on", "").partition("@")
-  those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and top_of(each).endswith(place and "/" + place.lstrip("/"))]
-  return name_of(min(those, key=lambda each: [each.get(of) != s.get(of) for of in ("project", "tree")])["id"]) if those else s.get("on", "")
+  end = place and "/" + place.lstrip("/")
+  those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and (where(each).endswith(end) or top_of(each).endswith(end))]
+  return name_of(min(those, key=lambda each: [not where(each).endswith(end), *(each.get(of) != s.get(of) for of in ("project", "tree"))])["id"]) if those else s.get("on", "")
 def busy(s): return does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only in view it turns: nobody reads beside ten that turn."""

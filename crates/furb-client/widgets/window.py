@@ -147,7 +147,8 @@ def table(rows, ends=(), room=0):
   """Rows of cells, each a list of pieces, the first as the head. ends: "right" or "middle". With a room, a column of sentences that would get fewer than 24 cells of it stands below each row."""
   if me.parts: return ["table", {"ends": [*ends]}, rows]
   wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; stay = [*range(len(wide))]; long = sum(wide) > 66
-  while room and (over := sum(wide[n] for n in stay) - 2 - room) > 0 and stay[1:] and wide[widest := max(stay[1:], key=wide.__getitem__)] > 26 > wide[widest] - over: stay.remove(widest)
+  says = [n for n, cells in enumerate(zip(*rows)) if n and sorted(map(measured, cells[1:] or cells))[len(cells) - 1 >> 1] > 24]  # a number with one long cell or head is no column of sentences
+  while room and (over := sum(wide[n] for n in stay) - 2 - room) > 0 and says and wide[widest := max(says, key=wide.__getitem__)] - over < 26: stay.remove(widest); says.remove(widest)
   below = [n for n in range(len(wide)) if n not in stay]; rule = parted() if below else row(parted(w=sum(wide) - 2))
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cells[at]), w=wide[at], inset=2, end=[*ends, *[""] * len(wide)][at]) for at in stay]) for n, cells in enumerate(rows)]
   if below: rest = [column(x, *[text((letters(rows[0][at]) + "  ", "dim"), *cells[at], lead="  ") for at in below if letters(cells[at]).strip()]) for x, cells in zip(rest, rows[1:])]

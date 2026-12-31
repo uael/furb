@@ -347,7 +347,7 @@ def listed(below):
   near_ = [text((f"No match for {sign}{low}. ", "warn"), ("↓ picks the closest one", "dim"), lead="  ", cut=True)] * is_guess(*got[0])
   late_ = [text(*looks_for("files"), lead="  ")] * bool(seeks_ and not unsure(0.3))
   all_rows = fit + 1; fit -= len(near_ + late_)  # each takes the place of a name, so no other one moves
-  lo = max(0, min(at - 3, len(got) - fit))
+  lo = max(0, min(at - min(3, fit - 1), len(got) - fit))
   long_ = sorted(len(w[0]) for w in got)  # the few longest of many names are cut, to give the others room
   wide = named_so.wide = min(max(named_so.wide, long_[-1 if len(got) <= 8 or long_[-1] <= 24 else len(got) * 3 // 4] + 4), me.width // 2)
   says = lambda about: phrase(about) if sign == "/" or about[:4] == "Use " else about.replace("**", "")
