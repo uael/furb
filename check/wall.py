@@ -139,12 +139,14 @@ def main():
   why |= {one.name: (f"{FIRST[one.way]} is red {dead[one.way]}", "") for one in plays if one.way in dead}
   go, took, on = [one for one in plays if one.way not in dead], {}, {}
   left = mine(go, *part, "-kills" * bool(kills)) if part else iter(go)
+  def ends(on, runs):
+    """Those of the plays `on` that ended. With none for ten minutes, and no kit beside them, the wall ends too, since each push waits behind it."""
+    if done := concurrent.futures.wait({*on, *(run for run in runs if not run.done())}, 600, "FIRST_COMPLETED").done: return done & on.keys()
+    print(*(f"{all_[name].hour} {all_[name].who} {name}: it stood still, and nothing beside it ended for 10 minutes" for name in on.values()), sep="\n", flush=True); os._exit(1)
   with concurrent.futures.ProcessPoolExecutor(PLACES) as pool:
     runs = [pool.submit(told, kit) for kit in kits]
     while on.update({pool.submit(timed, one, kills): one.name for one in itertools.islice(left, PLACES + 2 - len(on))}) or on:
-      if not (done := concurrent.futures.wait(on, 600, "FIRST_COMPLETED").done):  # each push waits behind this one
-        print(*(f"{all_[name].hour} {all_[name].who} {name}: it stood still, and nothing beside it ended for 10 minutes" for name in on.values()), sep="\n", flush=True); os._exit(1)
-      for run in done: name = on.pop(run); why[name], took[name] = run.result()
+      for run in ends(on, runs): name = on.pop(run); why[name], took[name] = run.result()
     its = {kit: run.result() for kit, run in zip(kits, runs)}
   if part: those = plays = [one for one in plays if one.name in why]
   new = lambda one, got: got and got[0] != last.get(one.name, [""])[0] and took.get(one.name, 0) < 200  # what stood still for so long holds up each push behind it
@@ -153,7 +155,9 @@ def main():
   print(f"{time.strftime('%H:%M')} Once more, with less beside them:", *(f"\n{'::warning::' * bool(part)}{one.name} was red: {got[0][:300]}" + f"\n::group::what stood there\n{got[1]}\n::endgroup::" * bool(part) for one, got in first), flush=True)  # a play that is red by chance is repaired by its page alone
   with concurrent.futures.ProcessPoolExecutor(3) as pool:
     runs = [pool.submit(told, kit) for kit in fell]
-    for one, got in zip(again, pool.map(judged, again, [kills] * len(again))): why[one.name] = got
+    on = {pool.submit(judged, one, kills): one.name for one in again}
+    while on:
+      for run in ends(on, runs): why[on.pop(run)] = run.result()
     its |= {kit: run.result() for kit, run in zip(fell, runs)}
   for one, got in (pair for kit in kits for pair in its[kit]):
     those.append(one)
