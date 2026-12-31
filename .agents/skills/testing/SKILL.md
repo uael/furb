@@ -51,7 +51,7 @@ The random walks held while each verb of a new kit raised: so each verb has a sc
 
 ## 4. See it fail, for the right reason
 - **Without the repair it fails, and by its own law.** A crash, or another law that breaks, proves nothing on this one, so a planted fault names the law that must see it.
-- **The good case comes first.** A broken setup refuses each bad case too, so a check of a judge ends when the good one is refused.
+- **The good case comes first.** A broken setup refuses each bad case too. A judge that compares first looks twice at what nobody touched.
 - **What is judged is there first.** A check that nothing wrong shows also passes on an empty screen, an empty log and a refusal by another guard than the one that is meant.
 - **A refusal quotes the command.** A law that seeks `moved` in what came of `git mv a b && echo moved` holds when the command failed too.
 - **The guard of an act that harms is tried apart from that act.** Call the judgment alone, or give the act a stand-in, with each way to write the bad case, such as `.` for the folder. One that was tried by the true call let `.` through, and did to everybody what it was made to stop.
