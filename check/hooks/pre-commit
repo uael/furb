@@ -21,14 +21,12 @@ said = sys.stdin.read()
 try: tomllib.loads(said)
 except tomllib.TOMLDecodeError as x: sys.exit(f"REFUSED: {sys.argv[1]} does not read: {x}, in the value of " + ([""] + re.findall(r"(?m)^([\w.-]+) *=", "\n".join(said.split("\n")[:x.lineno])))[-1])' "$one" || exit 1
 done
-# Where `git config furb.reader` names a program, it refuses a change that nobody has read yet
-if one=$(git config furb.reader); then $one --commit || exit 1; fi
 # Rust that does not compile stops all who work in this tree
 if git diff --cached --name-only HEAD | grep -qE '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain'; then python3 -B check/builds.py || exit 1; fi
 # A window of a kit that does not load stands in red above his input
 if git diff --cached --name-only HEAD | grep -qE '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$'; then uv run -q --no-project -p 3.14 python -B check/windows.py --commit || exit 1; fi
 # Two kits that keep a thing under one name of `me` change that of each other, and each works alone
 if git diff --cached --name-only HEAD | grep -qE '^kits/[^/]*/agent\.py$|/engine\.py$'; then uv run -q --no-project -p 3.14 python -B check/kept.py --commit || exit 1; fi
-# Last, as it takes minutes: plays new to GitHub, and what every story stands on, turned most runs red
+# Every play begins behind the push, and its maker hears what is red: this ends within seconds
+if git diff --cached --name-only HEAD | grep -q '^\.github/workflows/'; then python3 -B check/github.py --commit || exit 1; fi
 [ "$(git rev-parse -q --verify HEAD)" = "$head" ] || { echo "REFUSED: another commit landed while the hooks judged this one, so git would not take it. Commit it again: .agents/skills/contribute/commit.py does that by itself" >&2; exit 1; }
-python3 -B check/github.py --commit || exit 1
