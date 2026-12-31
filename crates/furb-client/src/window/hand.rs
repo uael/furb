@@ -141,7 +141,7 @@ impl Hand {
 
   pub(super) fn moved(&mut self, painter: &mut Painter, face: &mut dyn Face, events: &mut Events) -> Result<()> {
     self.still.take_if(|until| *until <= now());
-    self.redraw |= painter.points(self.at.filter(|_| self.points));
+    self.redraw |= painter.points(self.at.filter(|_| self.points && !(self.held.is_some() && painter.marked())));
     let over = self.at.filter(|_| self.held.is_none() && self.still.is_none()).map_or(0, |(x, y)| painter.at(x, y));
     let new = mem::replace(&mut painter.over, over) != over;
     let name = painter.named(over);

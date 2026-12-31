@@ -167,7 +167,7 @@ def heading(key_, those, shut):
   title, top = (stands_in(those[0]), key_) if key_ == where(those[0]) else (key_, "")
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
   says = (" ", "") if not shut else (f"  {short(called(him), 14)} {'asks' if asks_now(him) else 'is stuck'}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
-  return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, top), right=[says], cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [*[("  New session", "accent", f"begins {top}")] * bool(top), *[says] * bool(him and shut)]])
+  return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, top), right=[says], cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [("  New session", "accent", f"begins {top}")] * bool(top)])
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
   if len(those) <= 5: return those
