@@ -1,7 +1,7 @@
 # A release of a commit on main: built and tried on each system. It ends as a draft that only the owners see.
-# To give it to all: raise the version in Cargo.toml, `gh workflow run release.yml`, `-f app=false` for one without the app, look at the draft and press Publish with "Set as the latest release", since README.md takes the latest.
+# To give it to all: raise the version in Cargo.toml, `gh workflow run release.yml`, `-f app=true` for one with the app of the Mac, look at the draft and press Publish with "Set as the latest release", since README.md takes the latest.
 name: release
-on: { workflow_dispatch: { inputs: { app: { type: boolean, default: true } } } }
+on: { workflow_dispatch: { inputs: { app: { type: boolean, default: false } } } }
 permissions: { contents: read }
 env: { GH_TOKEN: "${{ github.token }}", APP: "${{ inputs.app }}" }
 jobs:
