@@ -19,7 +19,7 @@ def link(found):
 def kit(row):
   name, says = (one.strip() for one in row.strip("| ").split(" | ", 1))
   at = re.match(r"\[(.+)\]\(https://github.com/(.+)\)", name)
-  line = f"/install {at[2]}" if at else ""
+  line = "/install " + at[2].removeprefix("uael/furb-") if at else ""
   title = f'<a href="https://github.com/{at[2]}">{html.escape(at[1])}</a>' if at else html.escape(name)
   return f'<li><h3>{title}</h3><p>{html.escape(says, False)}</p>' + (f'<button type="button" class="copy" data-line="{line}"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
 
