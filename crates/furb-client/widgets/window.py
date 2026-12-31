@@ -1,7 +1,7 @@
 """The page is made from facts: what the daemon says of each session, and what he folded or typed."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
-me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
+me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
@@ -355,7 +355,7 @@ GRAMMARS = {
 }
 LANGUAGES = {one: lang for lang, those in {"python": "py pyi python3", "diff": "patch", "rust": "rs", "javascript": "js jsx mjs cjs ts tsx mts cts typescript", "zig": "zon", "toml": "", "shell": "sh bash zsh console", "json": "jsonc json5", "yaml": "yml", "markdown": "md mdx",
   "go": "golang", "c": "h cc cpp cxx hh hpp java cs", "swift": "kt kts kotlin", "ruby": "rb", "lua": "", "css": "scss less", "html": "htm xml svg vue svelte astro"}.items() for one in (lang, *those.split())}
-FILES = {*LANGUAGES, *"txt jsonl sql log lock csv pdf env png jpg jpeg gif webp".split()}  # endings by which a bare name is a file
+FILES = {*LANGUAGES, *"txt jsonl sql log lock conf cfg ini plist csv pdf env png jpg jpeg gif webp".split()}  # endings by which a bare name is a file
 @functools.lru_cache(20)
 def grammar(lang):
   comment, string, other, words_, *own = GRAMMARS[lang]
@@ -1422,6 +1422,7 @@ def goes_to(id, back=False):
   if not back: view.ahead[:] = [each for each in view.ahead if each.id != id]
   view.id, view.talk, view.older = id, t if (t := talks.get(id)) and t.come else follows(id), 0
   do("session", id)
+  me.filed = first  # whether its settings came: those of before are of another session
   asks_settings(); takes_kits(); takes_state(first)
   if words_: state("past").said = [*state("past").said, words_]  # up brings back what he wrote to one that is gone
   shuts_rows(); me.seq, choice.up = me.seq + 1, ""
@@ -1600,7 +1601,7 @@ def hears(said):
     case "sessions": lists(x)
     case "notes": me.seq -= all(k.partition(".")[0] in ("window", "seen") for k in x); me.notes.update(x | {w["name"]: w["value"] for w in on_way("note")})  # what he wrote here since then is newer
     case "settings" if x.get("in", "") in ("", view.id):
-      me.settings, me.wrong = x["keys"], x["wrong"]
+      me.settings, me.wrong, me.filed = x["keys"], x["wrong"], True
       if had := seen.get(json.dumps(["settings", view.id, {}])): had["got"] = x
     case "people": me.people, me.may = x, next((p["may"] for p in x if p["name"] == me.who), me.may)
     case "accounts":

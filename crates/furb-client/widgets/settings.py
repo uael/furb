@@ -1,4 +1,4 @@
-def filed(): return (given("settings", 20) or {}).get("keys") or me.settings
+def filed(): return (given("settings", 20) or {}).get("keys") or me.settings * me.filed
 def settings_(on=False):
   """Each setting as it is now, with what he pressed until the daemon answered. The folder of a kit stands here only where a file names it."""
   pressed = {line["name"]: line["value"] for line in on_way("set") if holds_here(line.get("in"), line["place"])}
@@ -57,7 +57,7 @@ def one_of(k):
 def is_list(sort): return sort == "table" or sort[:4] == "list"
 def setting_(name): return next((k for k in settings_() if k["key"] == name), None)
 def facts_in(k): return f"{k['key']}   {k['type']}, default {in_words(k, k['default'])}"
-def values_of(k): return [True, False] if k["type"] == "yes or no" else k["type"].split(" or ") if " or " in k["type"] else []
+def values_of(k): return [True, False] if k["type"] == "yes or no" else k["type"].split(" or ") if " or " in k["type"] and not is_list(k["type"]) else []
 def ways_in(k, value, room):
   """Each value that a setting can take, the one of now with its own sign, where all of them have room."""
   made = [p for each in values_of(k) for p in (("   ", ""), (f"{icon('picked' if each == value else 'unpicked')[0]}{in_words(k, each)}", "bold accent" if each == value else "", f"sets {k['key']} {told(each)}"))][1:]
@@ -121,7 +121,7 @@ class Config(Values):
       value, waits_ = drafted(k), k["key"] in form.drafts
       those_ = [parts_in(k, v)[0] if isinstance(v, dict) else told(v) for v in value] if isinstance(value, list) else []
       said = "not saved" if waits_ else whole_in(those_, room_) or in_words(k, value)
-      ways_ = k["type"].split(" or ")
+      ways_ = values_of(k) and k["type"].split(" or ") or [k["type"]]
       app_ = {} if not me.parts else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)} if ways_[1:] else {"ways": [[ended_(said, room_), "", f"sheet {k['key']}"]]}
       says_ = f"{k['about']}\n{facts_in(k)}" if self.deep else k["about"].partition(". ")[0]
       made.append(item(k["key"], [(name, "fills"), (ended_(said, max(8, room_)) * (not app_), "warn" if waits_ else "dim")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))

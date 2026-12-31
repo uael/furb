@@ -168,12 +168,13 @@ def heading(key_, those, shut, wide):
   title, top, at = (stands_in(those[0]), key_, those[0].get("at", "")) if key_ == spot_of(those[0]) else (key_, "", "")
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
   name_ = him and called(him).removesuffix(f"@{at}")
-  asks_, at = him and ("asks" if asks_now(him) else "is stuck"), short(at, 16 if not shut else max(5, wide // 5))
-  left_ = wide - 5 - len(title[:12] + (asks_ or "")) - (len(at) + 2) * bool(at)
-  says = (" ", "") if not shut else (f"  {f'{short(name_, min(14, max(5, left_)))} ' * (left_ > 4 or not at)}{asks_}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
+  asks_, at = him and ("asks" if asks_now(him) else "is stuck"), short(at, 16 if not shut else max(5, wide // 6))
+  left_ = min(wide - 5 - len(title[:12]), wide * 2 // 3 - 3) - len((asks_ or "") + at) - 2 * bool(at)  # what ends a row gets two thirds of it at most
+  says = (" ", "") if not shut else (f"  {short(name_, min(14, max(5, left_)))} {asks_}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
   right_ = [(f"  {at}" * bool(at), "faint"), *[says] * bool(shut or not at)]  # a long folder cuts no machine away
+  new_ = [(f"  {at}" * bool(at), "faint"), ("  ", ""), ("New session", "accent", f"begins {top}")]  # it says too on which machine
   return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, where(those[0]) if top else ""), right=right_,
-     cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [(" " * max(2, measured(right_) - 11), ""), ("New session", "accent", f"begins {top}")] * bool(top)])
+     cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [(" " * max(0, measured(right_) - measured(new_)), ""), *new_] * bool(top)])
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
   if len(those) <= 5: return those
@@ -365,7 +366,7 @@ def accounts_part(wide):
   foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_)] if most and not says else []
   if lone: return column("", text(("Accounts", ""), *name_, right=said_, cut=True, on=f"account {lone['name']}"), *foot)
   under_ = lambda xs: [box(x, edge="none", left=2) for x in xs]
-  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends and not (foot and (hour or not most[2]) and x[1].get("on") == f"account {a['name']}")), *name_, said_, stays=under_(mends), foot=foot)
+  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends and not (foot and (hour or till(a) or not most[2]) and x[1].get("on") == f"account {a['name']}")), *name_, said_, stays=under_(mends), foot=foot)
 @press("drawer", tip=lambda name: f"click to {'fold' if is_open(name) else 'open'} it")
 def turns_drawer(name):
   drawers.open = [n for n in open_parts() if n != name] + [name] * (not is_open(name))
