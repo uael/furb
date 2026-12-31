@@ -194,6 +194,8 @@ pub(crate) type Faults = Vec<(Wrong, BTreeSet<String>)>;
 #[derive(Default)]
 struct Face {
   who: String,
+  /// Whether an agent of another machine speaks over it. Its next link finds what it began here by the keys, which bear its id.
+  far: bool,
   /// When it said last that a person looks at it.
   here: f64,
   /// The projects whose list it follows: all for an empty name.
@@ -259,6 +261,20 @@ const SEVERAL: &str = "several sessions are meant by";
 
 /// The folder in which the name of a session is alone: its worktree, or that of its project, also where furb made one for it alone.
 fn alone<'a>(info: &'a Info, top: &'a Path) -> &'a Path { if info.tree.as_os_str().is_empty() || fleet::grown(&info.id, &info.tree) { top } else { &info.tree } }
+
+/// The folder in which its name has to be the only one, or none for all of this machine: who began one from another machine calls it by its
+/// name and this machine, wherever it works, and one with no folder has no other.
+fn among<'a>(info: &'a Info, top: &'a Path, far: bool) -> Option<&'a Path> {
+  let all = far || fleet::grown(&info.id, &info.tree) || info.by.find('@').is_some_and(|at| at > 0) || info.folder.ends_with(format!("{}/no-folder", info.id));
+  (!all).then(|| alone(info, top))
+}
+
+/// The session for which words are that begin with it as a window writes one behind @: `@review notes (session ID of PLACE)`.
+fn meant_in(text: &str) -> Option<&str> {
+  let (name, rest) = text.strip_prefix('@')?.split_once(" (session ")?;
+  let (id, place) = rest.split_once(" of ")?;
+  (!name.contains(['(', ')', '\n']) && !id.contains(char::is_whitespace) && place.contains(')')).then_some(id)
+}
 
 impl Session {
   fn works(&self, row: i64) -> bool { matches!(self.calls.get(&row), Some(Goes::Runs(_))) }
@@ -444,7 +460,7 @@ impl Core {
         self.offers(now, OFFERS);
       }
       Happened::Left { face } => {
-        let (who, seen) = self.faces.remove(&face).map_or_default(|face| (face.who, face.here > 0.0));
+        let (who, seen, far) = self.faces.remove(&face).map_or_default(|face| (face.who, face.here > 0.0, face.far));
         if seen {
           self.gone.insert(who, now);
         }
@@ -454,9 +470,9 @@ impl Core {
         self.waits.retain(|_, one| one.whom != Whom::Face(face));
         self.left(face);
         // A program that a command line ran ends with it. What a person began in a window goes on without that, and so does what an agent on
-        // another machine runs, by whose key its next link finds it again.
+        // another machine runs.
         if !seen {
-          let cut: Vec<(String, String)> = self.sessions.iter().flat_map(|(id, one)| one.prints.iter().filter(|(_, (whom, key))| *whom == Whom::Face(face) && !key.contains(' ')).map(|(name, _)| (id.clone(), name.clone()))).collect();
+          let cut: Vec<(String, String)> = self.sessions.iter().flat_map(|(id, one)| one.prints.iter().filter(|(_, (whom, key))| *whom == Whom::Face(face) && !(far && key.contains(' '))).map(|(name, _)| (id.clone(), name.clone()))).collect();
           for (id, name) in cut {
             self.comes(&id, Came::new(json!(["run", format!("stop({})", json!(name)), "furb", ""])));
           }
@@ -515,9 +531,7 @@ impl Core {
         }
         let id = info.id.clone();
         self.moves(&info.project, &project);
-        // Who begins one from another machine calls it by its name and this machine, wherever it works, and one with no folder has no other.
-        let all = far || info.by.find('@').is_some_and(|at| at > 0) || info.folder.ends_with("no-folder");
-        info.name = self.free(&info.name, (!all).then_some(alone(&info, &project)), &id);
+        info.name = self.free(&info.name, among(&info, &project, far), &id);
         let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, read: row, since: now, at: now, ..Stand::default() };
         if !self.sessions.contains_key(&id) {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
@@ -995,8 +1009,8 @@ impl Core {
     let key = format!("{id} {}", call.row);
     match call.kind() {
       "say" => {
-        // What it asked before these words comes there before them.
-        self.begins_those(id, |row, open| row < call.row && open.kind == "ask");
+        // What it asked before these words, or did there by a line, comes there before them.
+        self.begins_those(id, |row, open| row < call.row && matches!(&*open.kind, "ask" | "furb"));
         if let Ok(Some((at, there))) = self.leads(call.text(1)) {
           let line = self.signs(id, &call.row.to_string(), there, What::Say { text: call.text(3).to_owned(), about: call.text(2).to_owned() });
           if let Err(why) = line.and_then(|line| self.asks(&at, Whom::Nobody, line)) {
@@ -1315,6 +1329,9 @@ impl Core {
     let person = agent.as_ref().map_or(face, |id| self.person(id));
     let who = agent.as_ref().and_then(|id| self.sessions.get(id)).map(|one| one.info.name.clone()).or_else(|| afar.clone()).unwrap_or_else(|| person.clone());
     let (far, near) = (afar.is_some(), agent.clone().or(afar).unwrap_or_default());
+    if let Whom::Face(face) = whom && let Some(face) = self.faces.get_mut(face).filter(|_| far) {
+      face.far = true;
+    }
     // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
     let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
     let begins = if let What::Begin { name, .. } = &line.what { name.rsplit_once('@').map(|(_, at)| (at.to_owned(), self.machine(at).cloned())) } else { None };
@@ -1324,6 +1341,11 @@ impl Core {
     if matches!(line.what, What::Note { .. } | What::Sessions { .. }) {
       // What a window keeps and lists is of its own machine, whichever session it shows.
       line.session.clear();
+    }
+    let meant = if let What::Say { text, .. } = &line.what { meant_in(text).filter(|_| near.is_empty()) } else { None };
+    let meant = meant.filter(|id| self.sessions.contains_key(*id) || self.leads(id).is_ok_and(|one| one.is_some())).map(str::to_owned);
+    if let Some(id) = &meant {
+      line.session.clone_from(id);
     }
     let leads = begins.and_then(|(_, at)| at).map_or_else(|| self.leads(&line.session), |at| Ok(Some((at, String::new()))))?;
     if let Some((at, there)) = leads {
@@ -1395,7 +1417,7 @@ impl Core {
       }
       What::Say { text, about } => {
         // Words that begin with the name of a person who has a right here are for him, and no agent answers them.
-        let first = text.split([' ', ',', ':', '\n']).next().filter(|_| near.is_empty());
+        let first = text.split([' ', ',', ':', '\n']).next().filter(|_| near.is_empty() && meant.is_none());
         let to = first.filter(|to| *to != person && self.right(to, &project).is_some());
         // And those that begin with the name of another session of the project are for that one, by whatever door they came.
         let here = |name: &str| self.sessions.values().filter(|one| one.info.project == project && !one.info.ended && name.split('@').next() == Some(&*one.info.name) && one.bears(name)).collect();
@@ -1464,7 +1486,7 @@ impl Core {
       }
       What::Name { name } => {
         let id = own()?;
-        let name = self.free(&name, self.sessions.get(&id).filter(|one| !fleet::grown(&id, &one.info.tree)).map(Session::tree), &id);
+        let name = self.free(&name, self.sessions.get(&id).and_then(|one| among(&one.info, &one.top, far)), &id);
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
         // A window sends the name of its place at each start, and a kit that hears it sends it back: once 107 times in ten seconds.
         if one.info.name == name && one.stand.name == name {

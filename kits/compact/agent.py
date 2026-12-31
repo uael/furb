@@ -103,6 +103,14 @@ def _runs(pin):
   try: return bool(ast.parse(pin)) and not (pin.isidentifier() and pin not in names | verbs)
   except SyntaxError: return False
 
+def _skills(pin):
+  """The skills that it turns on, by what it gives to skill() or to the names in there, as a loop does."""
+  nodes = [*ast.walk(ast.parse(pin))]
+  gives = [node.args[0] for node in nodes if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "skill" and len(node.args) == 1]
+  words = {node.id for one in gives for node in ast.walk(one) if isinstance(node, ast.Name)}
+  gives += [getattr(node, "iter", 0) or node.value for node in nodes if isinstance(node, (ast.For, ast.comprehension, ast.Assign)) and words & {x.id for to in getattr(node, "targets", 0) or [node.target] for x in ast.walk(to) if isinstance(x, ast.Name)}]
+  return [node.value for one in gives for node in ast.walk(one) if isinstance(node, ast.Constant) and isinstance(node.value, str)]
+
 async def _shrink():
   me.tried = me.used
   try:
@@ -128,7 +136,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
     none = [one for one in pins if one not in runs and not held[one]]
     if runs:
       me.pinned, mine = [one for one in runs if "skill(" not in one], me.skills if "skills" in kits else []
-      on_ = re.findall(r"""["']([\w:-]+)["']""", " ".join(one for one in runs if "skill(" in one))  # also one that a loop names
+      on_ = [name for one in runs for name in _skills(one)]
       for name in [one for one in mine if one not in on_]: await skill(name, False)
       mine += [one for one in on_ if one not in mine]
     news.update(who for who, t in transcript if who in _why | me.why and who[0] != "@" and not _replied(who, t) and a.id not in source(who))

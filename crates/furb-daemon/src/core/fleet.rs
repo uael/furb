@@ -116,9 +116,6 @@ const fn speaks(what: &What) -> bool { matches!(what, What::Say { .. } | What::A
 /// Who said a line, and its row there, for one of an agent.
 fn order(key: &str) -> Option<(&str, i64)> { key.split_once(' ').and_then(|(id, name)| Some((id, row_of(name)?))) }
 
-/// Whether a line waits for a machine that is away. Any other one is refused at once, before it began there.
-const fn waits(what: &What) -> bool { matches!(what, What::Ask { .. } | What::Say { .. } | What::Hold { .. }) }
-
 /// Whether this is the worktree that furb made for a session whose files came from another machine.
 pub(crate) fn grown(id: &str, tree: &Path) -> bool { tree.parent().is_some_and(|one| one.ends_with(Path::new(id).join("tree"))) }
 
@@ -142,6 +139,13 @@ pub(crate) fn links(home: &Home, (link, at, after): (u64, &str, f64), lines: &Re
 }
 
 impl Core {
+  /// Whether a line waits for a machine that is away. Any other one is refused at once, before it began there, but one that the daemon before
+  /// this one said can be under way there.
+  fn waits(&self, whom: &Whom, what: &What) -> bool {
+    let open = |id: &str, name: &str| self.sessions.get(id)?.stand.open.get(&row_of(name)?);
+    matches!(what, What::Ask { .. } | What::Say { .. } | What::Hold { .. }) || matches!(whom, Whom::Call(id, name) if open(id, name).is_some_and(|open| open.since < self.hello.now))
+  }
+
   /// Links with each machine that he added, and forgets each one that he took away.
   pub(super) fn machines(&mut self) {
     let gone: Vec<String> = self.far.keys().filter(|at| !self.limits.machines.contains(*at)).cloned().collect();
@@ -240,9 +244,10 @@ impl Core {
 
   /// Says a line there for an agent here, or for who begins one there, and keeps it until its answer.
   pub(super) fn asks(&mut self, at: &str, whom: Whom, line: Line) -> Result<(), String> {
+    let waits = self.waits(&whom, &line.what);
     let Some(far) = self.far.get_mut(at) else { return Err(format!("no machine is named {at:?}")) };
     let key = line.key.clone();
-    if let Is::Lost(why) = &far.is && !waits(&line.what) {
+    if let Is::Lost(why) = &far.is && !waits {
       return Err(why.clone());
     }
     let goes = match (&line.what, &whom) {
@@ -315,7 +320,7 @@ impl Core {
       told => {
         let Some(said) = far.said.remove(key) else { return };
         let told = told.map_or_else(|why| Told::refused(key, why), |(_, commit)| Told::Given { key: key.to_owned(), value: json!(commit) });
-        return self.ends_there(key, &said, told);
+        self.ends_there(key, &said, told);
       }
     }
     if self.far.get(at).is_some_and(|far| matches!(far.is, Is::Here)) {
@@ -363,8 +368,8 @@ impl Core {
     match (told, face) {
       (Told::State(mut state), Some(face)) => {
         self.moves_here(&at, &mut state.stands);
-        for run in state.runs.iter_mut().filter(|run| !run.to.is_empty() && !run.to.starts_with('@')) {
-          run.to = format!("{}@{at}", run.to);
+        for run in &mut state.runs {
+          self.named(&mut run.to, &at);
         }
         if let Some(looks) = self.far.get_mut(&at).and_then(|far| far.faces.get_mut(&face)) {
           looks.states.insert(state.stands.id.clone(), state.clone());
@@ -461,10 +466,11 @@ impl Core {
 
   /// Shows that a machine is out of reach, refuses what does not wait for it, and gives the keys of what does.
   fn is_lost(&mut self, at: &str, why: &str) -> Vec<String> {
+    // What went there once can be under way.
+    let over: BTreeSet<String> = self.far.get(at).filter(|far| far.since == 0.0).into_iter().flat_map(|far| &far.said).filter(|(_, said)| !self.waits(&said.whom, &said.line.what)).map(|(key, _)| key.clone()).collect();
     let Some(far) = self.far.get_mut(at) else { return Vec::new() };
     far.is = Is::Lost(why.to_owned());
-    // What went there once can be under way.
-    let refused: Vec<_> = if far.since > 0.0 { Vec::new() } else { far.said.extract_if(.., |_, said| !waits(&said.line.what)).collect() };
+    let refused: Vec<_> = far.said.extract_if(.., |key, _| over.contains(key)).collect();
     let keys = far.said.keys().cloned().collect();
     let all: Vec<Stands> = far.stands.keys().filter_map(|id| far.shows(id)).collect();
     let mut halted = Vec::new();
@@ -622,13 +628,19 @@ impl Core {
   /// Each machine that never answered, which no row of the list can say.
   pub(super) fn silent(&self) -> impl Iterator<Item = String> { self.far.values().filter(|far| far.stands.is_empty()).filter_map(|far| if let Is::Lost(why) = &far.is { Some(why.clone()) } else { None }) }
 
+  /// Gives the name of a session, as one there says it, for who reads it here. A person has one name for all, and so has a session on a
+  /// machine that both know.
+  fn named(&self, name: &mut String, at: &str) {
+    if !name.is_empty() && !name.starts_with('@') && !name.rsplit_once('@').is_some_and(|(_, end)| end == here() || self.machine(end).is_some()) {
+      *name = format!("{name}@{at}");
+    }
+  }
+
   /// Gives a session there the name that it has here, and the project of the same folder below his home.
   fn moves_here(&self, at: &str, one: &mut Stands) {
     let Some(far) = self.far.get(at) else { return };
     one.name = format!("{}@{at}", one.name);
-    if !one.on.is_empty() && !one.on.starts_with('@') {
-      one.on = format!("{}@{at}", one.on);
-    }
+    self.named(&mut one.on, at);
     at.clone_into(&mut one.at);
     if grown(&one.id, &one.tree) {
       // It stands for the folder of its project, which is what a person knows.

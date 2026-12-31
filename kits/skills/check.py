@@ -4,7 +4,7 @@ from kit import prove
 def skill(name, about, text, more=""): return f"---\nname: {name}\ndescription: >\n  {about}\n  and more\n{more}---\n{text}\n"
 CODE = "metadata:\n  furb: tone.py\n"
 FILES = {".git/HEAD": "", ".agents/skills/tone/SKILL.md": skill("tone", "How to speak", "Speak low", CODE), ".agents/skills/tone/tone.py": "def low(text):\n  \"\"\"In small letters.\"\"\"\n  return text.lower()\n",
-  "home/kits/far/skills/hail/SKILL.md": skill("hail", "How to greet", "Hail"),
+  "home/kits/far/skills/hail.v2/SKILL.md": skill("hail.v2", "How to greet", "Hail"),
   "home/.claude/skills/red/SKILL.md": skill("red", "About red", "Red is warm"), "home/.claude/skills/tone/SKILL.md": skill("tone", "Another", "Far away"),
   "home/.claude/skills/red/SKILL.local.md": "Red is far from here", "home/.pi/agent/prompts/tidy.md": "Tidy it", "home/.config/opencode/commands/team/look.md": "Look twice", ".opencode/skills/calm/SKILL.md": skill("calm", "How to rest", "Rest"),
   "home/.claude/commands/ship.md": "Ship it well", "home/.claude/commands/ship/beta.md": "Ship to some", "home/.claude/commands/ship.local.md": "Ship by sea", "home/.claude/skills/torn/SKILL.md": "---\nname: [\nText",
@@ -14,7 +14,7 @@ FILES = {".git/HEAD": "", ".agents/skills/tone/SKILL.md": skill("tone", "How to 
 def lists(w):
   """The list has the skills of the project, of the person and of his plugins, once each, and marks a broken one. One that its maker keeps out of it is found by a word"""
   past = w.past("first")
-  for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "ship:beta: Ship to some", "hail: How to greet", "tidy: Tidy it\n", "team:look: Look twice", "calm: How to rest", "torn: --- (broken: its head has no end)": assert one in past, one
+  for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "ship:beta: Ship to some", "hail.v2: How to greet", "tidy: Tidy it\n", "team:look: Look twice", "calm: How to rest", "torn: --- (broken: its head has no end)": assert one in past, one
   assert "Another" not in past and ":prompts:" not in past
   assert "duty" not in past and "duty: Whose duty" in w.go("print(await skills('whose'))")
 
@@ -79,7 +79,7 @@ def says(w):
 def both(w):
   """Two words at once bring each skill that they name once, before the model is asked"""
   w.say("Take $red")
-  w.say("And $red with $hail")
+  w.say("And $red with $hail.v2")
   while ids := [id for id in w.open if id[:5] != "reply"]:
     assert not w.replies()
     w.end(ids[0])

@@ -51,7 +51,7 @@ async def _writes(kind, path="", text="", cwd="", old="", *_):
 
 @on("say")
 async def _named(who, text, *_):
-  named = re.findall(r"(?:^|\s)[$/]([\w:-]+)(?![\w/])", text)
+  named = re.findall(r"(?:^|\s)[$/]([\w:-]+(?:\.[\w-]+)*)(?![\w/])", text)
   if who[0] != "@" or not named: return
   async with _one:
     running["first skills"] = asyncio.current_task()  # no model is asked before that

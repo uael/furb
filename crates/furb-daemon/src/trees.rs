@@ -80,7 +80,7 @@ impl Tree<'_> {
 /// Whether no link carried it, in the words of `furb carries`, and not git refused it.
 pub(crate) fn unreached(at: &str, why: &str) -> bool { ["no furb answers at", "the link to"].iter().any(|one| why.starts_with(&format!("{one} {at}"))) }
 
-/// Stands in a folder that is new here until all files of another machine arrived in it.
+/// Stands in a folder that is new here until all files of another machine arrived in it, and names the commit of those that come.
 pub(crate) const BEGAN: &str = ".git/furb-began";
 
 impl Site {
@@ -133,8 +133,15 @@ impl Site {
     fs::create_dir_all(&own).at(&own)?;
     let mark = at.join(BEGAN);
     if mark.exists() || tree.commit("HEAD").is_empty() && fs::read_dir(&at).at(&at)?.count() == 1 {
-      // A folder that is new here stands as it does there, for a person who opens it. While the mark stands a kill cut this, and it begins again.
-      replace(&mark, b"").at(&mark)?;
+      // A folder that is new here stands as it does there, for a person who opens it. While the mark stands a kill cut this, and it begins again,
+      // with those of before in the index, so that what is gone at its source by now goes here too.
+      let before = there(fs::read_to_string(&mark)).at(&mark)?.filter(|before| !before.is_empty());
+      let brings = |commit: &str| replace(&mark, commit.as_bytes()).at(&mark);
+      if let Some(before) = &before {
+        tree.does(&[], &["read-tree", "--reset", before])?;
+      } else {
+        brings(&origin.commit)?;
+      }
       for (name, value) in [("remote.origin.url", &*origin.url), ("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")].into_iter().filter(|_| !origin.url.is_empty()) {
         tree.does(&[], &["config", "--replace-all", name, value])?;
       }
@@ -143,6 +150,7 @@ impl Site {
         tree.does(&[], &[&["checkout", "-q", "--force"], &*on, &[&*origin.head]].concat())?;
       }
       if origin.his {
+        brings(&origin.commit)?;
         tree.does(&[], &["read-tree", "--reset", "-u", &origin.commit])?;
         tree.does(&[], &["reset", "-q"])?;
         fs::create_dir_all(&info.folder).at(&info.folder)?;

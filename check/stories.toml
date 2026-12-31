@@ -1798,7 +1798,10 @@ $ python3 links.py
 see {"kept":{"key":"word"
 said Go on
 once a red door
-once the last door'''
+once the last door
+$ (echo '{"key": "build one", "in": "main", "do": "run", "code": "await bash(\\"sleep 4791\\")"}'; until pgrep -f "[s]leep 4791"; do sleep 0.1; done) | furb link
+see bash
+holds ! pgrep -f "[s]leep 4791"'''
 newest = '''core 7 | A newer furb takes over while work runs, also by furb restart, in two seconds at most, and no program, command or reply is cut
 model pause 3\nawait bash("sleep 2; echo x >> ran")\nsay("crossed")
 say Go
@@ -3874,7 +3877,7 @@ send Hello
 send /config
 see Fallback models
 gone do you want the sidebar on'''
-answered = '''core window | What a command said on the first page stays there when he looks into his accounts behind it, and goes with the setup that he ends
+answered = '''core window | What a command said on the first page stays there when he looks into his accounts or goes through the setup behind it
 open 110x40
 see What
 send /recap
@@ -3887,7 +3890,7 @@ see The last wish
 send /onboard
 press Start working
 gone Start working
-gone The last wish'''
+see The last wish'''
 names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
 $ cp $TOML ../all && echo > $TOML
 open
@@ -4494,7 +4497,10 @@ begin two
 model v = await ask(str, "Which color?", "two")\nsay("got " + v)
 say Go
 kill daemon
-see got heard: Which color?'''
+see got heard: Which color?
+run a = ask(str, "Before it", "two"); b = call("furb", {"do": "ask", "in": "two", "text": "Beside it", "type": "str"}); say("Behind it", "two"); print("then", await a, await b)
+see then heard
+holds furb run two 't = str(history); print("order", -1 < t.find("Before" + " it") < t.find("Beside" + " it") < t.find("Behind" + " it"))' | grep "order True"'''
 read = '''client window 5 | A message to another session says at its row whether it was read there
 model say("Look at this", "two")\nsay("told")
 open
@@ -6674,7 +6680,8 @@ $ cd ../u/app; furb run lead 'two = ask(str, "Second?", "judge@box")'; until pgr
 holds sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "select said from log where kind = 'run' and key like '% %'" | grep "stop(.*ask"
 holds/1 pgrep -f "[s]leep 4776"
 $ cd ../u/app; furb run lead 'stop(one)'
-holds ! pgrep -f "[s]leep 477[67]"
+holds ! pgrep -f "[s]leep 4776"
+holds ! pgrep -f "[s]leep 4777"
 model await bash("sleep 4774")
 $ cd ../u/app; furb run judge@box 'd = bash("sleep 4772")'; (furb run lead 'c = ask(str, "Beside?", "judge@box"); await c' > ../e 2>&1 &) ; until pgrep -f "[s]leep 4774"; do sleep 0.2; done; furb run lead 'stop(c)'
 holds cd ../u/app; furb run judge@box 'print("owes", len(asks))' | grep "owes 0"
@@ -6687,13 +6694,14 @@ $ cd ../u/app; furb run judge@box 'retire("under"); stop()'; furb run lead 'awai
 see a copy lives on the machine of its source
 $ mkdir ../u/two; cd ../u/two; $GIT init -q -b main .; echo two > two.txt; furb begin other; furb run other 'print("At two", await start_agent("judge@box", first="x = 2"))'
 see At two judge2@box
-$ cd ../u/app; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box; rm ../../away/new/open.txt; touch ../../away/new/.git/furb-began; furb begin again@box; sed s/^/back:/ ../../away/new/open.txt; furb run his@box 'rename("judge")'; furb sessions
+$ cd ../u/app; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; echo more > extra.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box; rm ../../away/new/open.txt extra.txt; git -C ../../away/new for-each-ref --count=1 --format='%(objectname)' refs/furb | tr -d '\n' > ../../away/new/.git/furb-began; furb begin again@box; sed s/^/back:/ ../../away/new/open.txt; test -e ../../away/new/extra.txt || echo it went here too; furb run his@box 'rename("judge")'; furb sessions
 see away/app
 see away/new
 gone tree/
 see open
 see none@box
 see back:open
+see it went here too
 see judge3@box
 $ cd ../u/new; furb begin --no-folder none@box; printf '#!/bin/sh\nsleep 4; echo it sleeps >&2; exit 1\n' > ../../h/ways/bare; kill -9 $DAEMON; (furb run two@bare 'print(42)' > ../g 2>&1 &)
 see none2@box
@@ -6722,6 +6730,9 @@ see got new newer
 $ cd ../u/app/sub; echo newest > ../new.txt; furb run lead 'a = ask(str, "Before it", "judge2@box"); say("Behind it", "judge2@box"); print("then", await a)'
 see then heard
 holds cd ../u/app/sub; furb run judge2@box 't = str(history); print("order", -1 < t.find("Before" + " it") < t.find("Behind" + " it"))' | grep "order True"
+$ cd ../u/app/sub; furb run lead 'a = call("furb", {"do": "send", "in": "judge2@box"}); say("Behind the files", "judge2@box"); print("went", bool(await a))'
+see went True
+holds cd ../u/app/sub; furb log judge2@box | grep "lead@.*: Behind the files"
 $ cd ../u/app/sub; echo made > ../out; furb run lead 'print(await bash_at("box", "cat ../new.txt ../out; pwd; echo kept > ../kept")); print("It is", await bash_at("box", "cat ../kept"))'; furb run lead 'await bash_at("box", "echo no; exit 4")'
 see newest made
 see /tree/app/sub
@@ -6736,7 +6747,7 @@ holds ! pgrep -f "[s]leep 4773"
 $ cd ../u/app/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; do sleep 0.1; done\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
 holds ps -o state= -p $(pgrep -f "[s]leep 4778" | tail -1) | grep T
 holds pgrep -f "[s]leep 4779"
-$ cd ../u/app/sub; touch ../../bin/cut; kill $(cat ../../bin/links); furb run lead 'far = next(a for a in calls.values() if a.id[:4] == "furb" and not a.done()); pause(far.id)'; kill -9 $DAEMON; rm ../../bin/cut
+$ cd ../u/app/sub; touch ../../bin/cut; kill $(cat ../../bin/links); furb run lead 'far = next(a for a in calls.values() if a.id[:4] == "furb" and not a.done()); pause(far.id)'; kill -9 $DAEMON; furb sessions > /dev/null; sleep 2; rm ../../bin/cut
 holds ps -o state= -p $(pgrep -f "[s]leep 4779" | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'resume(far.id)'
 holds ps -o state= -p $(pgrep -f "[s]leep 4779" | tail -1) | grep S
@@ -6834,7 +6845,15 @@ $ furb run judge@red 'rename("wise")'; cd ../other; furb begin judge; furb run w
 log judge@other Over
 $ furb begin judge
 run me.cwd = "../red"; say("Mine", await start_agent("judge"))
-log judge@red Mine'''
+log judge@red Mine
+$ mkdir -p ../b/no-folder; cd ../b/no-folder; echo "it is <$(furb begin judge)>"; furb begin --no-folder first; furb run $(furb begin --no-folder second | cut -d ' ' -f 2) 'rename("first")'; furb sessions
+see it is <judge
+see first2
+gone judge2
+$ furb begin review; furb begin "review notes"; furb say main "@review notes (session $(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])') of p) Look at mine"
+holds furb log "review notes" | grep "heard: .*Look at mine"
+$ furb log review
+gone Look at mine'''
 trees = '''core 2 | Two worktrees of one repository each have a crew of the same names. A name means the one of its own folder, also behind a restart, and that of the other is reached with its folder behind an @
 $ git init -q && $GIT.c commit -q --allow-empty -m a && git worktree add -q ../side && git worktree add -q ../wing
 $ furb begin log; furb begin tui; cd ../side; furb begin log; furb begin tui; furb begin log
