@@ -6451,6 +6451,21 @@ see so woke up
 holds ! furb sessions | grep -w two
 $ furb end two
 holds $WITHIN 20 furb run two "await asyncio.sleep(2); print('slept')" | grep slept'''
+put-away = '''core | A session that he put away while nobody could read its log stays away when furb begins again
+$PAIR
+$ furb run two "bash('sleep 4363')"
+holds $ASLEEP 4363
+kill link
+$ log=$TWO/log; chmod 0 $log; until furb sessions | grep -q "two *halted"; $WAITS; furb end two; furb sessions
+gone two
+kill link
+$ furb sessions; echo listed
+see listed
+gone/3 two
+$ chmod 600 $TWO/log; furb sessions; echo again
+see again
+gone two
+holds/90 ! $ASLEEP 4363'''
 deaf = '''core | Who says something to an agent that cannot go on, or asks it, reads why it was not heard, and a stop ends its commands all the same
 begin two
 $ furb run two "bash('sleep 4327')"

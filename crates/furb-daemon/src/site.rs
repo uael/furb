@@ -1,6 +1,6 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
+use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside, work::unended};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, aside, files::{self, Places, digest, there}, job};
@@ -308,7 +308,10 @@ impl Site {
         let own = |log: &Log| serde_json::from_str::<(Info, Stand)>(&log.stands().ok()??).ok().filter(|(whose, _)| whose.id == info.id);
         let (own, last) = Log::reads(&self.folder(&info.id).join("log")).map_or((None, 0), |log| (own(&log), log.last().unwrap_or(0)));
         // The log of a copy that no step opened yet says how its source stood, but its rows count.
-        *stand = own.map_or_else(|| Stand { row: stand.row.max(last), name: info.name.clone(), model: info.model.clone(), chosen: mem::take(&mut stand.chosen), ..Stand::default() }, |(_, own)| own);
+        *stand = own.map_or_else(|| Stand { row: stand.row.max(last), name: info.name.clone(), model: info.model.clone(), chosen: mem::take(&mut stand.chosen), ..Stand::default() }, |(was, mut own)| {
+          own.unheard.extend(unended(info, &was).into_iter().flatten().map(|came| came.said));
+          own
+        });
       }
     }
     Ok(all)

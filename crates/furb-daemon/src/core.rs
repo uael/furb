@@ -1,7 +1,7 @@
 //! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened
 //! comes in, and what is to be done goes out.
 
-use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{FULL, Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
+use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{FULL, Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{AWAY, Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
@@ -356,8 +356,9 @@ impl Core {
         Phase::Away
       };
       let top = projects.get(&info.project).cloned().unwrap_or_default();
-      let inbox = mem::take(&mut stand.unheard).into_iter().map(|said| Came::new(said.into())).collect();
-      (info.id.clone(), Session { info, top, stand, phase, inbox, ..Session::default() })
+      let inbox: Vec<Came> = mem::take(&mut stand.unheard).into_iter().map(|said| Came::new(said.into())).collect();
+      let ends = inbox.iter().any(|came| came.text(1) == AWAY);
+      (info.id.clone(), Session { info, top, stand, phase, inbox, ends, ..Session::default() })
     }).collect();
     let mut core = Self { hello, roots, still: still.clone(), sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
     if let Some(seen) = seen {
@@ -1319,8 +1320,7 @@ impl Core {
         // A birth holds the program below back, and what is asked meanwhile counts. So this ends at its own row what is owed by then.
         one.inbox.push(Came::set(format!("[answer(Refused({}), id) for id in [*asks]]", json!(why))));
         self.over(&id, asked, &why);
-        // What its kits began has no program, so stop() alone leaves it.
-        self.speaks(&id, (whom, key, full), json!(["run", "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()", "furb", format!("{who} put this session away")]), false, false);
+        self.speaks(&id, (whom, key, full), json!(["run", AWAY, "furb", format!("{who} put this session away")]), false, false);
         if let Some(one) = self.sessions.get_mut(&id) {
           one.ends = true;
         }

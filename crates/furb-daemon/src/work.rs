@@ -594,6 +594,15 @@ fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
   Ok(())
 }
 
+/// Ends all that goes on in a session. What its kits began has no program, so `stop()` alone leaves it.
+pub(crate) const AWAY: &str = "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()";
+
+/// The end of a session that somebody put away while its log could not take it, as its own list says and its log does not.
+pub(crate) fn unended(info: &Info, was: &Info) -> Option<[Came; 2]> {
+  let ends = || [Came::set("[answer(Refused('it was put away before it answered'), id) for id in [*asks]]"), Came::new(json!(["run", AWAY, "furb", "this session was put away"]))];
+  (info.ended && !was.ended).then(ends)
+}
+
 /// Opens the log of a session, or lets it be born.
 fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<Body> {
   let On { site, info, now, .. } = on;
@@ -602,8 +611,11 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   let log = Log::open(&site.folder(&info.id).join("log"))?;
   let stands = log.stands()?;
   let mut stood = stands.as_deref().and_then(|stands| serde_json::from_str::<(Info, Stand)>(stands).ok());
-  if let Some((_, stand)) = stood.take_if(|(whose, _)| whose.id == info.id) {
+  if let Some((was, stand)) = stood.take_if(|(whose, _)| whose.id == info.id) {
     gives.stand = stand;
+    if queue.iter().all(|came| came.text(1) != AWAY) {
+      ahead(queue, unended(info, &was).into_iter().flatten().collect());
+    }
     gives.todo = gives.stand.outbox.iter().filter_map(|row| log.entry(*row).transpose()).collect::<Result<_>>()?;
     gives.commands = log.entry(gives.stand.commands)?.and_then(|one| one.said.get(1).cloned());
     return opened(on, log);
