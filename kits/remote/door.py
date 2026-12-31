@@ -58,7 +58,7 @@ def last(session):
 class Server(http.server.ThreadingHTTPServer): server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
 
 def tailscale(): return shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
-def asks(what, *of): return json.loads(subprocess.run([tailscale(), what, "--json", *of], capture_output=True, text=True, timeout=10).stdout)
+def asks(it, *of): return json.loads(subprocess.run([tailscale(), it, "--json", *of], capture_output=True, text=True, timeout=10).stdout)
 def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -185,7 +185,7 @@ def shows():
       said = ""
       for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", tailscale(), "serve", f"--https={PORT}", f"http://127.0.0.1:{PORT}"], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
         said = "Your code appears here once you allow HTTPS in your Tailscale network, at " + line.strip() if "login.tailscale.com" in line else (said + line)[-600:]
-        site.url, site.why = (f"https://{site.name}:{PORT}", "") if "https://" + site.name in said else ("", said.strip())  # or what it refuses
+        site.url, site.why = (f"https://{site.name}:{PORT}", "") if "https://" + site.name in said else ("", said.strip())  # or a refusal
     except (OSError, ValueError, KeyError, subprocess.SubprocessError): site.why = "Open Tailscale on this machine and on your phone, and sign in on both as yourself. Get it at https://tailscale.com/download"
     time.sleep(5)
 

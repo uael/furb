@@ -63,7 +63,7 @@ class Desk(World):
   def kept(self, name): return json.loads((self.home / "remote" / name).read_text())
   def code(self): return self.until(lambda: "".join(sum(re.findall(r"type (\w{4}) (\w{4})", " ".join(self.face.text().split())), ())), 20, "no code comes")  # a row can be half drawn
   def pairs(self, first=lambda: 0):
-    self.page.goto(f"http://127.0.0.1:{self.port}/#{self.code()}")
+    self.page.goto(f"http://127.0.0.1:{self.port}/#{self.code()}", wait_until="commit")
     first()
     self.sees("One.")
   def shown(self):
@@ -247,11 +247,16 @@ def waits(w):
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'image.png')); all.setData('text/plain', 'image.png'); q('term').dispatchEvent(new ClipboardEvent('paste', { clipboardData: all, bubbles: true }))")
   assert "image.png is on its way" in bar(), bar()
 
-@law("page.html", "setTimeout(() => location.reload(), 1000)", "0")
+@law("page.html", "setTimeout(() => location.reload(), 3000)", "0")
+@law("page.html", "misses = 0; cut", "cut")
 def loads(w):
-  """A page that comes without its terminal says so, and comes again by itself with his code"""
-  w.page.route("**/xterm.css", lambda route: route.abort())
-  w.pairs(lambda: (w.page.wait_for_selector("#lost:not([hidden])"), w.page.unroute("**/xterm.css")))
+  """A page that comes without its terminal says so, and comes again by itself with his code. Another app for a moment is no lost line"""
+  w.page.route("**/xterm.css", (waits := []).append)
+  w.pairs(lambda: (w.page.wait_for_function("performance.getEntriesByName('first-contentful-paint')[0] && lost.innerText.includes('cdn.jsdelivr.net')"), waits[0].abort(), w.page.unroute("**/xterm.css")))
+  w.page.route("**/out?*", lambda route: None)
+  w.page.evaluate("cut.abort(); setTimeout(() => document.dispatchEvent(new Event('visibilitychange')), 900)")
+  w.page.wait_for_timeout(2500)
+  assert w.page.inner_text("#lost") == "Connecting"
 
 @law("door.py", '> one.took.get(page, 0)', "> 0")
 @law("page.html", r'"\x7f".repeat(field.length - n) + ', "")
@@ -261,6 +266,7 @@ def loads(w):
 @law("page.html", '"composition" + what', "what")
 @law("page.html", 'type == "keypress" || ', "")
 @law("page.html", ' || e.inputType == "insertFromPaste"', "")
+@law("page.html", "hidden: false, className", "hidden: true, className")
 def stays(w):
   """A cut line and a page that opens anew leave him where he was, and each letter comes once, also as a phone writes a better guess over his words"""
   w.pairs()
@@ -277,6 +283,7 @@ def stays(w):
   w.page.wait_for_function("flight === null && !queue")
   w.page.evaluate("void (line = fetch, fetch = async (to, ...more) => { const got = await line(to, ...more); if (to[0] == 'o') await wait(1500); return got })")  # the new line answers late, while he types
   w.page.evaluate("cut.abort()")
+  w.page.locator("#lost").wait_for()
   key.type(" ghi jkl", delay=300)
   w.sees("abc def ghi jkl")
   for now in " one", " one too", " one two👍🏽กิ", " one two👍ก": w.page.evaluate("term.textarea.select()"); key.insert_text(now)  # as iOS dictates
@@ -292,15 +299,21 @@ def stays(w):
   assert len(lost) > 1 and w.shown().count("abc") == 1, w.shown()
 
 @law("door.py", 'not (KEPT / "devices" / one.device).exists() or ', "")
+@law("page.html", 'return q("why")', 'return q("code").value = q("why")')
 def ends(w):
-  """One press ends a device and what it had open"""
+  """One press ends a device and what it had open. A wrong code stands there still, with what is wrong"""
   w.pairs()
   w.steps("see unnamed device", "see open now", "key enter")
-  w.page.wait_for_selector("#pair:not([hidden])")
+  w.page.fill("#code", "WRONG")
+  w.page.keyboard.press("Enter")
+  w.page.get_by_text("no longer valid").wait_for()
+  assert w.page.input_value("#code") == "WRONG"
   w.steps("gone unnamed device")
   assert not w.kept("open")["here"], "its window is open"
   w.steps("key esc", "type /remote off", "key enter", "see turn it on")
   w.ends_()
+  w.page.get_by_text("Connect", exact=True).click()
+  w.page.get_by_text("Tailscale on here").wait_for()
 
 @law("door.py", '(("127.0.0.1", PORT)', '(("", PORT)')
 def closed(w):
