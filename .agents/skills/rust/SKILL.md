@@ -28,7 +28,7 @@ Nothing formats this code. Write as its neighbors do: two spaces, and a line tha
 3. **Settle the state**: which cases can be, who owns them, what must outlive a kill. This decides more than all code after it.
 4. **Write the contract and the skeleton**: each signature with its doc comment, as the caller wants to read them, and each thread with what it waits for, since the waits are the shape. Every other body is `todo!()`. It compiles, and on one screen a reader sees who owns what and who waits for whom.
 5. **Change the skeleton until nothing is left to take away.** Two or three rounds cost minutes here and days later. In each one ask: which value is there twice, which field exists only to remember where something stands, which branch exists only since a type permits too much? When a comment needs an "and", or a "must not", cut again.
-6. **Write the bodies.** They should be dull by now. When one is not, go back to 3. The lint on `todo!` keeps an empty one out of a commit.
+6. **Write the bodies.** They should be dull by now. When one is not, go back to 3. A `todo!()` that is left is a warning of clippy, which no commit plays: play it yourself, as below.
 7. **Plant the fault** that step 1 forbids and see the test, the lint or the compiler refuse it for that reason.
 8. **Read the diff as a stranger**, by the list at the end.
 

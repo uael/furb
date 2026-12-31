@@ -697,6 +697,9 @@ def fleet(w):
       if (mode := (w.home / "remote/machines/mini").stat().st_mode & 0o777) != 0o600: raise Red(f"others read the secret of mini: {mode:o}")
       got = subprocess.run([w.home / "ways/mini"], stdin=-3, stdout=-1, timeout=60)  # as git, which says all and then reads
       if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
+      far = 'mkdir ../app; cd ../app; git init -q .; echo open > new.txt; $FURB begin lead; $FURB run lead "print(await bash_at(\'mini\', \'cat new.txt; pwd\'))"'
+      got = subprocess.run(["sh", "-c", far], env={**w.env, "FURB": env["FURB"]}, cwd=w.folder, capture_output=True, text=True, timeout=120)
+      if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
       w.steps("press new session", "see/30 back to your own", "press back to your own", "see/30 One.")
       w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
       w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "key ctrl+e")
