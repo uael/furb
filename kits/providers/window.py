@@ -55,6 +55,10 @@ class Accounts(Sheet):
   def leads(self, **o):
     if not (d := self.doing): return super().leads(**o)
     return column(*leads_to(d.says, **o) * bool(d.page or not self.field), *leads_to(d.page, **o), *[""] * bool(d.page and d.other), *leads_to(d.other, **o))
+  def lies(self):  # a sign-in is no list: its field stands right below what it asks for
+    if not self.doing or self.doing.offer: return super().lies()
+    self.here(self.all_())
+    return column(Page.head(self), "", self.leads(left=2), *(["", self.drawn_field()] if self.field else []), "", show("foot"))
   def adds(self, service):
     if not serving(service) or service == "chatgpt": return self.begins(service)
     had = {a["name"].lower() for a in me.accounts}  # a Mac keeps the keys of Work and work in one file
