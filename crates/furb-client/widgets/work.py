@@ -716,12 +716,13 @@ def quiet_(below, a):
   return not (a.fault or a.halted or a.printed.strip() or any(b.kind == "ask" for b in a.acts)) and (a.end is not None or a.lasted < 0.3)
 @draws("sets")
 def set_(below, those):
-  """Such commands in a row: one line with the last value of each, which opens to all as he typed them."""
+  """Such commands in a row: one line with the last value of each, the newest first, since a narrow window cuts the end. It opens to all as he typed them."""
+  takes = {f"/{c['name']}": len(c.get("words", [])) for c in commands()}
   key_, last, mine = f"run {those[0].key}", {}, those[0].who == me.who
   if those[-1].end is None: again(0.3)
   row_ = lambda said, at, **how: text(*[(f"{those[0].who}  ", "bold")] * (not mine), (said, "dim"), right=[("  ", ""), (clock(at), "faint"), *how.pop("more", [])], cut=True, **how, **INSET)
-  for line in (typed_as(a.code, a.did) for a in those): name = " ".join(line.split()[:1 + (line.count(" ") > 1)]); last.pop(name, None); last[name] = line
-  if not those[1:] or not folds.get(key_): return column("", row_("   ".join(last.values()), those[-1].at, lead=icon("folded") if those[1:] else "  ", on=f"open {key_}" * bool(those[1:])))
+  for line in (typed_as(a.code, a.did) for a in those): (first, *more) = line.split(); name = first, *more[:len(more) > 1 and takes.get(first, 0) > 1]; last.pop(name, None); last[name] = line
+  if not those[1:] or not folds.get(key_): return column("", row_("   ".join([*last.values()][::-1]), those[-1].at, lead=icon("folded") if those[1:] else "  ", on=f"open {key_}" * bool(those[1:])))
   return column("", *[row_(typed_as(a.code, a.did), a.at, lead="  ", on=f"open {key_}", more=[icon(" open")] * (not n)) for n, a in enumerate(those)])
 
 @draws("command")

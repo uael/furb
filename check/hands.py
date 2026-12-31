@@ -1532,18 +1532,20 @@ def first_still(h):
   h.types("a"); brings(9); assert at() == was
   h.key("backspace"); was = at(); h.types("b"); assert at() == was
 
-@law((Work, "a.printed.strip() or any", "any"), (Work, "last.pop(name, None); ", ""), (Work, "a.lasted < 0.3)", "0)"), (Window, ' if show("quiet", each) else None', " if 0 else None"), (Parts, "me.now - s.at < 0.3", "0"))
+@law((Work, "a.printed.strip() or any", "any"), (Work, "last.values()][::-1]", "last.values()]"), (Work, " and takes.get(first, 0) > 1", ""), (Work, "takes.get(first, 0) > 1", "0"), (Work, "a.lasted < 0.3)", "0)"), (Window, ' if show("quiet", each) else None', " if 0 else None"), (Parts, "0 <= me.now - s.at < 0.3", "0"), (Parts, "0 <= me.now - s.at", "me.now - s.at"))
 def sets_in_one_line(h):
   """What he only sets is one quiet line with the last value of each, from its first moment on, and opens to all. An answer or a fault keeps its card."""
   def did(line, says="", **more):
     one = h.begin("run", "me.x = 1", "@ada", line); assert "bold" not in h.finds(line, look=True)
     if says or more: h.makes("told", name=one, text=says, **more)
     h.tells().ends(one); h.rest()
-  h.says("Hi", "@ada"); did("/effort high"); did("/model opus"); did("/effort low"); h.sees("▸ /model opus   /effort low", no=["/effort high"])
-  h.press("/model opus").rest().sees("/effort high", "/effort low", "▾").press("/effort high"); did("/recap", "All is well"); h.sees("All is well"); assert "bold" in h.finds("/recap", look=True)
+  h.says("Hi", "@ada"); did("/effort high"); did("/model opus"); did("/effort low"); h.sees("▸ /effort low   /model opus", no=["/effort high"])
+  h.press("/model opus").rest().sees("/effort high", "/effort low", "▾").press("/effort high"); h.state(commands=ALLOW("bob", "eve"))
+  for line in ("/name blue moon", "/name red sun", "/allow bob read", "/allow eve read"): did(line)
+  h.sees("▸ /allow eve read   /allow bob read   /name red sun", no=["blue"]); did("/recap", "All is well"); h.sees("All is well"); assert "bold" in h.finds("/recap", look=True)
   did("/tone x", fault={"line": 1, "why": "No such tone"}); h.sees("No such tone"); did("/effort max"); h.begin("run", "me.x = 1", "@ada", "/sync"); assert "bold" not in h.finds("/sync", look=True)
   h.rest(2).sees("/effort max", "Running"); assert "bold" in h.finds("/sync", look=True)
-  h.deaf = True; h.sends("/effort high").key("b").sees(no=["/effort high"]).rest(1).sees("/effort high", "sending")
+  h.deaf = True; h.sends("/effort high").key("b").sees(no=["/effort high"]).rest(1).sees("/effort high", "sending").rest(9).sees("isn't responding", "/effort high")
 
 @law((Window, 'any(c["name"] in name.groups() for c in commands())', '1'), (Window, "and only_sets(by))", "and 0)"), (Views, "view.talk.acts.get(o.by, o)", "o"), (Views, " and not a.did)", ")"), (Views, "a.fault or ", ""), (Views, "a.key != ", "0 != "), (Views, " and a.end else None", " and 0"), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""))
 def stays_first(hand):

@@ -252,7 +252,7 @@ def afar(node, name, low, high, parts):
 
 def rows_now():
   if folds != sight.folds: sight.folds = {**folds}; sight.drawn.clear()  # what he opens shows at once, and also while the link is cut
-  new = [s for s in unsent() if not (s.plain and s.text[:1] == "/" and me.now - s.at < 0.3 and not again(0.3))]  # most are done by then and give one quiet line
+  new = [s for s in unsent() if not (s.plain and s.text[:1] == "/" and 0 <= me.now - s.at < 0.3 and not again(0.3))]  # most are done by then and give one quiet line. The clock stands before it while furb is silent
   return [*page(), *new], [*page_keys(), *map(key_of, new)]
 @draws("room")
 def room(below):
