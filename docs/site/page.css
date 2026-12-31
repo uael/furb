@@ -1,9 +1,7 @@
 /* The colors come out of the code of the window by colors.py, and stand here alone. A length in --cell is one letter of the window. */
 @font-face { font-family: Mono; src: url(fonts/jetbrains-mono-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap }
 @font-face { font-family: Mono; src: url(fonts/jetbrains-mono-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap }
-/* Built from these inks of the window: ink="#e8e8f4" accent="#a78bfa" you="#a78bfa" good="#6fd0bd" bad="#f47c95" warn="#eab968" keyword="#b6a6e6" string="#9fcfbf" number="#dcb59c" call="#9dbbe6" rose="#d8a9c2" link="#8ecbff" ink="#1c1a2c" accent="#6d3fdc" you="#6d3fdc" good="#0a7a6c" bad="#c81e4f" warn="#8f5b00" keyword="#7a3fc6" string="#0c7159" number="#a94a12" call="#2a5cc9" rose="#ab3576" link="#1767a6" */
-:root { color-scheme: dark light; --paper: #101010; --text: #d4d4d4; --ink: #e8e8f4; --accent: #a78bfa; --good: #6fd0bd; --bad: #f47c95; --warn: #eab968; --keyword: #b6a6e6; --string: #9fcfbf; --number: #dcb59c; --call: #9dbbe6; --dim: #96969d; --faint: #717177; --line: #3b3b3e; --panel: #232325; --quiet: #1a1a1a; --tab: #444447; --code: #262627 }
-@media (prefers-color-scheme: light) { :root { --paper: #f8f8f8; --text: #181818; --ink: #1c1a2c; --accent: #6d3fdc; --good: #096e61; --bad: #be1c4b; --warn: #885600; --keyword: #7a3fc6; --string: #0b6b55; --number: #a14611; --call: #2a5cc9; --dim: #5f5e68; --faint: #7f7e85; --line: #cccccf; --panel: #e9e8ea; --quiet: #f0f0f1; --tab: #d0d0d3; --code: #e2e2e4 } }
+/*COLORS*/
 :root { --cols: 104; --cell: min(100vw / (var(--cols) + 2), 13.2px); --in: calc(4 * var(--cell)) }
 * { box-sizing: border-box } i { font-style: normal } [hidden] { display: none !important }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
