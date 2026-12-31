@@ -37,7 +37,7 @@ Each of these rules stands in the code. `check/engine.py` says which ones a law 
 
 **The code of what an agent calls: `inspect.getsource` (92).** A model types it unasked, it needs no path, and it gives what runs now. What `exec()` makes keeps its text too (84), and `await write((await read(f)).replace("a", "b"))` changes a function by its words (88). A verb of its own for that has 40, and `read("furb://kits/x/agent.py", defined("f"))` 60: it reads the file and not what runs. A traceback has the lines of its own programs and of kits, and none of furb (85).
 
-**What Python cannot do here should be refused with the form that works (88).** Each `[Errno ..` names the verbs that reach files. But `os.path.exists(path)` gives False for a file that stands, and nobody tells that.
+**What Python cannot do here is refused with the form that works (88).** Each `[Errno ..` names the verbs that reach files. A question to the disk, as `os.path.exists()`, `glob.glob()` or `shutil.which()`, raises the same (90): its no would be wrong, and one of three real runs looped over no files, did nothing and was done.
 
 **Nothing happens to an agent in silence (90).** What furb or a kit adds to a turn, and each change of a name or of the past, is told under the name of who did it. Of a text from nowhere a model makes a wrong picture of what runs it.
 

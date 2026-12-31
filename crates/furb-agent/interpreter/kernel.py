@@ -1,7 +1,7 @@
 """kernel: the Python under furb, which no model reads.
 
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
-import _furb, ast, asyncio, builtins, collections, contextvars, gc, inspect, itertools, json, linecache, re, sys, traceback, types, typing
+import _furb, ast, asyncio, builtins, collections, contextvars, functools, gc, inspect, itertools, json, linecache, os, re, sys, traceback, types, typing
 
 out, verbs, turns, kit = [], {}, itertools.count(), contextvars.ContextVar("kit")
 main = sys.modules["__main__"] = types.ModuleType("__main__")
@@ -124,7 +124,16 @@ def written(a, text):
   if not text: a.parts.put_nowait("")
   a.rest = a.rest[at:]
 
-def fault(x): return "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t)) + "Only bash(), read() and write() reach files" * ("[Errno" in str(x))
+REACH = "Only bash(), read() and write() reach files"
+# Of the disk a program learns nothing here, and exists(), glob() and which() would tell it that as a no. The library may ask for itself.
+def asks(*a, real, **k):
+  at = sys._getframe(1)
+  while str(at.f_globals.get("__name__")).partition(".")[0] in "genericpath posixpath glob os pathlib shutil".split() and at.f_code.co_name != "realpath": at = at.f_back
+  if at.f_globals["__builtins__"] is verbs: raise furb.Refused(REACH)
+  return real(*a, **k)
+for one in "stat", "lstat", "scandir", "access": setattr(os, one, functools.partial(asks, real=getattr(os, one)))
+
+def fault(x): return "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t)) + REACH * ("[Errno" in str(x))
 
 async def came(value): return await value if inspect.iscoroutine(value) else value
 

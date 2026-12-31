@@ -1,7 +1,7 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
 It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
 uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [300 walks, or 1000:2000 of them, with no law where they begin behind 0]"""
-import ast, builtins, functools, json, linecache, pathlib, random, re, sys, time, types
+import ast, builtins, functools, json, linecache, os, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
 HOME = pathlib.Path(__file__).parent.parent / "crates/furb-agent"
@@ -26,8 +26,10 @@ time.strftime = lambda form, at=None, real=time.strftime: real(form, at or time.
 sys.unraisablehook = lambda what: None  # an old heap goes with its programs
 
 compile = functools.lru_cache(999)(compile)  # a world costs its code once
+DISK = {one: getattr(os, one) for one in ("stat", "lstat", "scandir", "access")}
 def heap(kits=()):
   linecache.clearcache()
+  vars(os).update(DISK)  # each kernel wraps them anew, and a thousand of these end in a RecursionError
   one = sys.modules["kernel"] = types.ModuleType("kernel")
   sys.modules.pop("crosses", None)
   engine, text, _ = TEXTS  # text: as boot() of interpreter.c names it
@@ -604,7 +606,21 @@ def _():
   assert ["raised"] in [more for _, _, *more in w.told], w.told
 also("The row at which a program raised says so", '"", "", "raised"', '"", ""')
 also("A program by hand finds the names of the start, however early it comes", '"first" in running and', "0 and")
-also("A fault of open() says what reaches a file", '" * ("[Errno"', '" * 0 * ("[Errno"')
+also("A fault of open() says what reaches a file", 'REACH * ("[Errno"', '0 * REACH * ("[Errno"')
+
+@law("A program that asks the disk hears no wrong no, and what Python asks for itself goes on", '["__builtins__"] is verbs', '["__builtins__"] is None')
+def _():
+  w, _ = start("""import glob, inspect, os, shutil
+def own(): return 5
+for one in os.path.exists, os.path.islink, glob.glob, lambda at: [*os.walk(at)], shutil.which, lambda at: os.access(at, 4), lambda at: eval("os.path.exists(at)", {"os": os, "at": at}):
+  try: print("told", one("/nowhere/*"))
+  except Refused as x: print("so", x)
+print(os.path.realpath("/a/../b"), inspect.getsource(own))
+""")
+  assert w.past().count("so Only bash(), read() and write() reach files") == 7 and "/b def own(): return 5" in w.past(), w.past()[-900:]
+also("A path is made whole with no disk", ' and at.f_code.co_name != "realpath"', "")
+also("The library that asks for a program is no other asker", 'posixpath glob os', "posixpath os")
+also("A tool and a right are asked of the disk too", ' pathlib shutil"', ' pathlib"')
 
 @law("A command that was ended says why", 'error + ". It wrote:" if error else value[0]', "value[0]")
 def _():
