@@ -1,6 +1,6 @@
 """The inks of code as the window of furb draws them, and the fields that one copies, for the first page and for each page of words."""
 import html, re
-QUOTED = r'(?:\b[rf]{1,2})?"""[\s\S]*?"""|(?:\b[rf]{1,2})?"(?:\\.|[^"\\\n])*"|(?:\b[rf]{1,2})?\'(?:\\.|[^\'\\\n])*\''
+QUOTED = r'(?:\b[rf]{1,2})?"""[\s\S]*?"""|(?:\b[rf]{1,2})?\'{3}[\s\S]*?\'{3}|(?:\b[rf]{1,2})?"(?:\\.|[^"\\\n])*"|(?:\b[rf]{1,2})?\'(?:\\.|[^\'\\\n])*\''
 WORDS = "async await def class for in if elif else return raise not and or import from as with while None True False lambda".split()
 FORMS = {
   "python": [("c", r"#.*"), ("s", QUOTED), ("k", rf"\b(?:{'|'.join(WORDS)})\b"), ("n", r"\b\d[\d.]*\b"), ("f", r"\b\w+(?=\()")],
