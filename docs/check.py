@@ -7,6 +7,7 @@ root = pathlib.Path(__file__).resolve().parents[1]
 held = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\n")
 here = {root / one for path in held if (root / path).is_file() for one in (pathlib.Path(path), *pathlib.Path(path).parents)}  # what git ignores stands on this machine alone
 code = "\n".join((root / path).read_text(errors="ignore") for path in held if re.match(r"(crates|kits)/.*\.(py|rs|toml)$", path) and (root / path).is_file())
+said = {*re.findall(r"[\"'/](\w+)", code), *re.findall(r"\b(\w+)=\"[a-z]+\"", code)}  # once, since a search for each command took 15 s
 
 def headings(page):
   """The anchors that GitHub gives the headings of a page."""
@@ -27,7 +28,7 @@ KINDS = {  # what a page names, and whether it is there
   "heading": (r"\]\((?!https?:)([^)\s]*#[^)\s]+)", anchored),
   "path": (r"`(?!kits/watch/)((?:crates|kits|check|docs|\.agents|\.github)/[\w./-]+)(?: [^`\n]*)?`", lambda page, word: (root / word).resolve() in here),
   "name": (r"`(?:\w+::)*([A-Z][\w ,]+|\w+)(?:\(\))?` (?:in|of) `((?:crates|kits|check|docs|release)/[\w./-]+)`", lambda page, word: not (at := root / word.rpartition(" in ")[2]).is_file() or re.search(rf"\b{re.escape(word.rpartition(' in ')[0])}(?!\w)", at.read_text())),  # a law too
-  "command": (r"`/([a-z]+)`", lambda page, word: re.search(rf"[\"'/]{word}\b|\b{word}=\"[a-z]+\"", code) or re.search(rf"(?m)^\| \[.*/uael/furb-.*`/{word}`", page.read_text())),  # or one of the kit outside whose row it is
+  "command": (r"`/([a-z]+)`", lambda page, word: word in said or re.search(rf"(?m)^\| \[.*/uael/furb-.*`/{word}`", page.read_text())),  # or one of the kit outside whose row it is
   "program": (r"(?:`|\w \| )furb ([a-z]+)\b", lambda page, word: re.search(rf"(?m)^  {word.capitalize()}\b", (root / "crates/furb/src/main.rs").read_text())),
   "setting": (r"`kits\.(\w+\.\w+)`", lambda page, word: word.endswith((".on", ".from", ".shown")) or f"[settings.{word.split('.')[1]}]" in ((root / "kits" / word.split(".")[0] / "kit.toml").read_text() if (root / "kits" / word.split(".")[0] / "kit.toml").exists() else "")),
 }
