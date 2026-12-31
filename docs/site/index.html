@@ -15,17 +15,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/jetbrains-mono-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="page.css">
-<script>matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.add("plays")</script>
 <header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><g id="mark" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></g></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">GitHub</a><a class="go" href="./#install">Install</a></header>
 <section class="part first">
 <h1>An open-source coding agent for the terminal that does its work by writing Python.</h1>
 <div class="head">
 <p class="text what">Each program runs while the model is still writing it, so one reply can go through all your files, run the tests and undo what fails. Keep any step as a function.</p>
-<p class="text use">Use it with your <b>Claude or ChatGPT subscription</b>, an API key, OpenRouter or a local model. <span>Anthropic hasn’t approved the use with a Claude plan, so read <a href="#claude">what that means</a> first.</span></p>
+<p class="text use">Works with your <b>Claude or ChatGPT subscription</b>, an API key or a local model. <span>Anthropic <a href="#claude">hasn’t approved it</a> for Claude plans.</span></p>
 <div class="get" id="install">
 <div class="plate line"><pre class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code></pre><button type="button" class="copy">Copy</button></div>
 </div>
-<p class="small note">furb runs commands without asking you first. To let it see one folder only, install it in <a href="#container">a container</a>.</p>
+<p class="small note">It runs commands without asking. <a href="#container">A container</a> limits it to one folder.</p>
 </div>
 <div class="frame">
 <p class="plate ask">Name my screenshots by what they show.</p>
