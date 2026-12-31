@@ -1252,12 +1252,12 @@ def saved_form(hand):
   (Parts, ' 6 +', ' 6 or'))
 def all_open(hand):
   """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below names its groups."""
-  h = hand(high=23); kits_ = {"paint": 4} | dict.fromkeys("cut draw reader rewind tasks threads voice web yarn".split(), 1)
+  h = hand(high=22); kits_ = {"paint": 4} | dict.fromkeys("cut draw reader rewind tasks threads voice web yarn".split(), 1)
   h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}" + "!" * 99 * (kit == "paint"), "number", n + 40) for kit, many in kits_.items() for n in range(many)], *[setting(f"m{n}", f"Memory {n}", "number", n) for n in range(2)]]
   h.links({"kits": [h.kit(name, on=name != "paint") for name in kits_]}).sends("/config")
-  h.shows("Model", "draw 0  40\n  ↓ 13 more   Paint, Reader, Rewind, Tasks, Threads, Voice, Web, Yarn, …\n\nAbout"); was = h.high()
-  for way in [*["down"] * 5, "end", *["up"] * 16]: h.key(way); assert h.high() == was and not re.search(r"\n  [A-Z]\w+(  off)?\n+  ↓", h.page)
-  h.key("home", *["down"] * 5).shows("Paint  off", "!…  42").key("end").shows("Advanced\n  Memory 0  0\n  Memory 1  1\n\n", no=[" more"])
+  h.shows("Model", "cut 0  40\n  ↓ 14 more   Draw, Paint, Reader, Rewind, Tasks, Threads, Voice, Web, …\n\nAbout"); was = h.high()
+  for way in [*["down"] * 6, "end", *["up"] * 16]: h.key(way); assert h.high() == was and not re.search(r"\n  [A-Z]\w+(  off)?\n+  ↓", h.page)
+  h.key("home", *["down"] * 6).shows("Paint  off", "!…  42").key("end").shows("Advanced\n  Memory 0  0\n  Memory 1  1\n\n", no=[" more"])
   h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a.toml", 2, "no kit " * 20]]}).key("home", "home").shows("These lines are ignored"); assert h.tall(h.tree, 120) < 25 and h.high() < was and h.page.index("isn't used") < h.page.index("esc ×")
   h.types("voice").shows("voice 0", no=["Model"]).key("esc").shows(no=["Settings"])
   h = settled(hand, *numbers(9, 1, 1), high=23); h.shows("Number 8.  7", no=[" more"])
