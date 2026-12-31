@@ -193,7 +193,7 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or basename(me.folder) or "furb", *over()]
 
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, none at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, its rows. top: where the screen began then
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, turned=0.0)  # # turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, turned=0.0, free=0, since=0.0, falls=False)  # free: the empty rows at the end, since when so many, and whether the page closes over them. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -259,6 +259,7 @@ def room(below):
   if not rows and (halts() or fresh()): return middle("" if halts() else show("welcome"))
   if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
   settles()
+  sight.falls = me.free > 2 and not before(sight.since + 1)
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
   at_, tall, unknown_ = heights(keys)
@@ -294,7 +295,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not (t.whole or hides()): older(); sight.top = 0; made += [["", text(*shine("loading more", "dim"), lead="  ")]]
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=3 * setting("motion", True) if sight.falls else None, yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
 
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
@@ -358,6 +359,7 @@ def holds(key_, name):
   folds[name] = not folds.get(name)
   opens(f"row {name}", (lambda: holds(key_, name)) if folds[name] else None)
   sight.opened, sight.hold, sight.how = key_, key_, "stays" if "|" in name[:-1] else "opens"  # a line of a program stays
+  sight.since = me.now + 3  # he may press it once more
   me.dirty = True
 
 BEHIND = re.compile(r'<pasted lines="(\d+)">\n|!\[([^\]\n]+)\]\(((?:[^()\n]|\([^()\n]*\))+)\)')

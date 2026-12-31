@@ -79,7 +79,7 @@ pub(crate) struct Painter {
   /// What each of these rows says, as one number, and 0 for an empty one.
   words: Vec<u64>,
   were: Vec<u64>,
-  rest: Rest,
+  rest: isize,
   top: usize,
   /// The columns of the feed. What stands beside it is no part of a mark that goes over it.
   across: Range<usize>,
@@ -135,15 +135,6 @@ impl Run {
 
 /// A row of an item by the number of the item, or a row of the screen by 0.
 type Id = (u64, usize);
-
-/// How the feed stood in the frame before.
-#[derive(Default)]
-struct Rest {
-  /// How many empty rows stood under the end of a list that is taller than the screen.
-  free: isize,
-  /// How many of them are there because he closed something.
-  own: isize,
-}
 
 /// What a drag of the mouse went over. It holds each row that it met, since a text can be longer than the screen.
 struct Drag {
@@ -492,7 +483,7 @@ impl Painter {
     self.words.clear();
     self.moved = 0;
     if other {
-      self.rest = Rest::default();
+      self.rest = 0;
       self.before.clear();
       self.were.clear();
       // The widgets forgot the heights of another size, so they hear them also when they are the same.
@@ -503,7 +494,7 @@ impl Painter {
     let Frame { laid, skip, hits, rows, bar, floats, .. } = frame;
     self.spare.clear();
     // The empty rows under an end that got shorter hold none of the list, and `skip` counts them, so the way up is longer by them.
-    serde_json::to_writer(&mut self.spare, &("laid", laid.as_slice(), skip, rows, hits, self.ids.len().saturating_sub(self.rest.free.unsigned_abs())))?;
+    serde_json::to_writer(&mut self.spare, &("laid", laid.as_slice(), skip, rows, hits, self.ids.len().saturating_sub(self.rest.unsigned_abs()), self.rest))?;
     self.tells = (self.spare != self.news).then_some(self.time + STILL);
     mem::swap(&mut self.spare, &mut self.news);
     if self.moved != 0 {
@@ -1012,8 +1003,8 @@ impl<'a> Frame<'_, 'a> {
   }
 
   /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Rows move by
-  /// the wheel or for what a person seeks. An end that gets shorter leaves empty ones for what comes next, two at most once it is `calm`,
-  /// or those that he made when he closed something, and gives way to `clear`, a widget over it. `first` begins at the first row of that
+  /// the wheel or for what a person seeks. An end that gets shorter leaves empty ones for what comes next. Once it is `calm` the page closes
+  /// over them, so many quarters are left in each frame, but for two. It gives way to `clear`, a widget over it. `first` begins at that
   /// widget, or at the end where all from there on fits, `into` so far into it, as a row and how many it had: a page left at another size.
   /// What is `far` stands below the screen and is only measured. `top` hides so many rows from the first.
   fn feed(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
@@ -1078,7 +1069,8 @@ impl<'a> Frame<'_, 'a> {
     let kept = pairs().find(|(y, row)| votes.get(row + were.len() - y) == best).map(place);
     let any = kept.or_else(|| stays(&|id| id.0 != 0));
     // Another page has none of the empty rows that stood under the one before.
-    let free = any.map_or(0, |_| rest.free);
+    let free = any.map_or(0, |_| *rest);
+    let empty = if let left @ Tree::Number(_) = opts.get("calm") { (free * left.size().cast_signed() / 4).max(2) } else { free.max(rows / 3) };
     let below = if let Some(top) = top {
       (most - top).max(0)
     } else if let Some(row) = begins.filter(|row| most > *row || skip > 0) {
@@ -1093,17 +1085,16 @@ impl<'a> Frame<'_, 'a> {
     } else if skip == 0 && !opts.get("stay").yes() {
       // No row that stood comes down, whatever grows or shrinks between them.
       let least = pairs().filter(|(y, row)| before.get(*y) == ids.get(*row)).map(place).min().unwrap_or(0);
-      any.unwrap_or(0).min(least).clamp(-if opts.get("calm").yes() { rest.own.max(2) } else { free.max(rows / 3) }, 0).min(-clear)
+      any.unwrap_or(0).min(least).clamp(-empty, 0).min(-clear)
     } else if opts.get("still").yes() {
-      any.unwrap_or(hidden).max(-free)
+      any.unwrap_or(hidden).max(-free.min(empty))
     } else {
       hidden - free
     }.min(most);
     let [over, under] = [below.max(0), (-below).max(0)].map(isize::unsigned_abs);
     self.skip = over;
     *moved = any.map_or(0, |place| below - place);
-    rest.free = if most < 0 { 0 } else { under.cast_signed() };
-    rest.own = if held.is_some() { rest.free } else { rest.own.min(rest.free) };
+    *rest = if below == most { 0 } else { under.cast_signed() }; // all of it is there, so none of them is too many
     self.bar = if most > 0 || skip > 0 { opts.get("bar").list() } else { &[] };
     lines.truncate(lines.len() - over);
     let above = lines.len().saturating_sub(high - under.min(high));
@@ -1363,7 +1354,7 @@ mod tests {
 
   /// The first frame after a tall block shrank has too few items, chosen by the heights of the frame before.
   #[test]
-  fn an_end_that_got_shorter_leaves_a_third_empty_once_calm_two_rows_or_those_that_he_made_and_gives_way_to_what_lies_over_it() {
+  fn an_end_that_got_shorter_leaves_a_third_empty_closes_over_it_once_calm_and_gives_way_to_what_lies_over_it() {
     let mut painter = Painter::default();
     let mut free = |opts: &Value, items: &[(&str, usize)]| {
       let items: Vec<_> = items.iter().map(|(key, many)| json!([key, ["t", {}, [[vec![*key; *many].join("\n"), ""]]]])).collect();
@@ -1371,11 +1362,11 @@ mod tests {
       shown(&painter).iter().rev().take_while(|row| row.is_empty()).count()
     };
     let (nine, three, over) = ([("a", 9), ("b", 9)], [("a", 9), ("b", 3)], json!(["t", {}, [["four\nrows\nlie\nthere", ""]]]));
-    let [short, calm, own] = [json!({}), json!({"calm": true}), json!({"calm": true, "hold": "b"})];
-    let way = [free(&short, &nine), free(&short, &three), free(&calm, &three), free(&calm, &nine), free(&own, &three), free(&calm, &three)];
-    assert_eq!(way, [0, 3, 2, 0, 6, 6]);
+    let [short, calm, still, own] = [json!({}), json!({"calm": 3}), json!({"calm": 0}), json!({"hold": "b"})];
+    assert_eq!([free(&short, &nine), free(&short, &three), free(&still, &nine), free(&own, &three), free(&short, &three)], [0, 3, 0, 6, 6]);
+    assert_eq!([free(&calm, &three), free(&calm, &three), free(&calm, &three), free(&short, &nine), free(&own, &three), free(&still, &three)], [4, 3, 2, 0, 6, 2]);
     assert_eq!([free(&short, &nine), free(&short, &[("b", 2)]), free(&short, &[("a", 9), ("b", 2)])], [0, 7, 3]);
-    let clear = json!({"calm": true, "clear": over});
+    let clear = json!({"calm": 3, "clear": over});
     let ways = [free(&calm, &nine), free(&clear, &nine), free(&json!({"clear": over, "skip": 1, "stay": true}), &nine), free(&clear, &nine), free(&calm, &nine)];
     assert_eq!(ways, [0, 3, 2, 3, 2], "a turn of the wheel moves by its own rows alone");
     painter.take(8, 0, true);

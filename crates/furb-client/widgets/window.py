@@ -2,7 +2,7 @@
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={},
+  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, free=0, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
@@ -1625,10 +1625,10 @@ def receive(kind, *x):
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
     case ["cell", size]: me.cell = size
     case ["beside", open_]: me.sided = len(open_)  # of an app: so a kit knows it as in a terminal
-    case ["laid", those, skip, rows, hits, room]:
+    case ["laid", those, skip, rows, hits, room, *free]:
       if not me.laid or bool(skip) != bool(me.skip): me.drawn = -1.0  # its bar and foot are wrong, so the next one shows at once
       if any(me.laid.get(k) != n for k, n in those): me.laid.update(those); laid_[0] = None
-      me.skip, me.rows, me.hits, me.room = skip, rows, hits, room
+      me.skip, me.rows, me.hits, me.room, me.free = skip, rows, hits, room, sum(free)
     case ["paper", color]: me.paper = me.ground = color
     case ["focused", value]: me.focused = bool(value)
     case ["note", said]: notice(said, "bad", 30)

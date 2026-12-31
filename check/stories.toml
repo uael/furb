@@ -4029,15 +4029,16 @@ open
 send Go now
 see word
 still/3 Go now'''
-whole = '''client window 1 | Once the work is over no word of his stays cut off above empty rows
+whole = '''client window 1 | No word of his stays cut off above empty rows, also while work runs
 model say((chr(10) * 2).join("Alpha Beta Gamma Delta Epsilon Zeta Eta".split()))
-model a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\ng = 7\nh = 8\nawait bash("sleep 1")\ni = 9\nj = 10\nk = 11\nl = 12\nsay("It is done")
+model a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\ng = 7\nh = 8\nawait bash("sleep 1")\ni = 9\nj = 10\nk = 11\nl = 12
+model await bash("sleep 40")
 open 74x40
 send My first words
 see Alpha
 send Go
-see It is done
-see My first words'''
+see sleep 40
+see/5 My first words'''
 terminal = '''client year | After months of rows what furb draws makes his terminal hold no more memory
 $ echo iVBORw0KGgoAAAANSUhEUgAAAFAAAAA8CAAAAADUTGJQAAAAG0lEQVR42u3BAQ0AAADCoPdPbQ8HFAAAAAB8GhL8AAFOICKkAAAAAElFTkSuQmCC | base64 -d > shot.png
 model say("""![the door](shot.png)""")\nfor n in range(100): say(f"row {n}")
