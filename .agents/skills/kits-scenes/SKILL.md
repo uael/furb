@@ -64,7 +64,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 
 ## A planted fault
 
-- `BLIND` says that the law holds with the fault too. First ask whether the law comes to that code at all: put a `raise` there.
+- `BLIND` says that the law holds with the fault too. First ask whether the law comes to that code at all: put a `raise` there. When it was seen before, a word that the story waits for comes later now, and the moment that the fault needs is over: wait for a sign of that moment itself.
 - A law that stands in no table is played by nobody, and its fault neither. A second `def` with the name of one further up replaces it: search `def NAME(` before you name one.
 - One that plants by a text that was written anew plants nothing. `prove` and `one.py` say so. When you plant by `replace` yourself, look for the old words first.
 - A second way that comes after some seconds, such as a timer, hides a planted fault: the law then has to bound the time. So does a helper that presses a key again for a busy machine: let it act at the words of that one state alone.

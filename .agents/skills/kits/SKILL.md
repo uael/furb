@@ -26,8 +26,9 @@ Look at what stands in `kits/` and in `/kits` below `Official kits to install` f
 
 Begin from a copy of `green`: `kit.toml`, `agent.py` and `check.py`. A name has small letters, and is no word of the core, also without its last `s`: `git grep -i` names the places first. A repository is named `furb-NAME`, and the kit bears the name without `furb-`.
 
-Read `kits/README.md` whole before you write one. It lists each file, key, door, event and part, and nothing of it stands again here. This is what the craft adds to it:
+Read `kits/README.md` whole before you write one. This adds to it:
 
+- `/kits` shows the first sentence of `about`, and of an installed kit two rows: what he must know before his yes stands in its first 130 letters.
 - The `title` of a setting is one to seven plain words, which the window shows in place of the key.
 - The daemon runs `look.py` itself, for who may command and outside of the wall of an agent: what a kit keeps in `$FURB_HOME` is written there, and nothing else of the person. Neither it nor a program that a window starts by `Program()` needs a `chmod`: each runs by `python3 -B`.
 - Before a `window.py` load the skill `window-widget` for its code, and `window` for how it looks.
@@ -124,7 +125,7 @@ Reach it at the moment of use, by `if "web" in kits:`, and do without it when it
 When a kit takes in another one, gets another name or leaves:
 
 - A kit that takes in another one keeps the names of its `state(..)` and of what stands in `me`, and draws where the larger kit stands by name. Play once that the older one goes before and after the new one comes, with what it kept: `w.step("set", "load('NAME')")` takes a kit away, and `w.step("set", w.loads("NAME", code))` brings it. Seek the older name by `git grep kits/OLD -- check docs`, since a law elsewhere can plant its fault there, and read what others changed in the folder that goes right before yours.
-- A kit that gets a repository of its own is played there alone, by its own `check.py` with `PYTHONPATH=check` of furb. It takes nothing with `_` in front from furb: that needs another way in the kit, or a door that all may use. When its check needs another kit beside it, its README says so.
+- A kit that gets a repository of its own is played there alone, by its own `check.py` with `PYTHONPATH=check` of furb. It takes nothing with `_` in front from furb: that needs another way in the kit, or a door that all may use. What furb asks of such a kit goes out in the kit first: play the new furb with the kit that is public now, since a person has both for a while.
 - Before such a kit leaves, seek what it takes from its place: `folder` is then the clone, with no other kit beside it and no id of a session in it. A program of a kit that comes with furb stands at `$FURB_ROOT/kits/NAME/`. Give its repository a check each week with the newest furb, since a change of furb plays it no more.
 - A kit gets another name by `was` in its `kit.toml`, which keeps what people set, and by `mv`, never by `git mv`: the staged move takes the older folder out of the index that all share. A program that moves with it keeps its right to run, `100755` in `git ls-tree`: `git show` into a draft loses it. What it kept stands in `$FURB_PROJECT` under the name that its `look.py` gives, so keep that name.
 
