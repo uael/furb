@@ -1,4 +1,4 @@
-"""commit.py 'TITLE' PATH[:FROM-TO | :LINE | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it."""
+"""commit.py 'TITLE' PATH[:FROM-TO | :LINE | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it. With --tree in place of the title it commits nothing and prints the last commit and what this one would make of it, as a tree: so its reader sees that and no more."""
 import difflib, os, pathlib, re, subprocess, sys, tempfile, time
 
 def git(*words, fails=False, **more):
@@ -41,6 +41,17 @@ def lines_of(rows, path, name):
   while not rows[last - 1].strip(): last -= 1
   return first + 1, last
 
+def built(those, env):
+  """The last commit, and its tree with these open changes in it, which stands in the index of env then."""
+  git("read-tree", head := git("rev-parse", "HEAD"), env=env)
+  for path in dict.fromkeys(path for path, *_ in those):
+    spans = [name and spans_of(path, name, env) for one, name in those if one == path]
+    if None in spans: git("add", "-A", "--", path, env=env); continue
+    mode, blob = git("ls-tree", head, "--", path).split()[0], git("hash-object", "-w", "--stdin", input=mine(path, spans, env))
+    git("update-index", "--cacheinfo", f"{mode},{blob},{path}", env=env)
+  if (tree := git("write-tree", env=env)) == git("rev-parse", head + "^{tree}"): sys.exit("nothing of this is open")
+  return head, tree
+
 def main():
   if len(sys.argv) < 3: sys.exit(__doc__)
   title, those = sys.argv[1], [re.fullmatch(r"(.+?)(?::(\d+(?:-\d+)?|[A-Za-z_][\w.-]*))?", one).groups() for one in sys.argv[2:]]
@@ -48,14 +59,8 @@ def main():
   hooks = pathlib.Path(git("config", "--default", "check/hooks", "core.hooksPath"))
   for _ in range(9):
     with tempfile.TemporaryDirectory() as folder:
-      env, head = os.environ | {"GIT_INDEX_FILE": folder + "/index"}, git("rev-parse", "HEAD")
-      git("read-tree", head, env=env)
-      for path in dict.fromkeys(path for path, *_ in those):
-        spans = [name and spans_of(path, name, env) for one, name in those if one == path]
-        if None in spans: git("add", "-A", "--", path, env=env); continue
-        mode, blob = git("ls-tree", head, "--", path).split()[0], git("hash-object", "-w", "--stdin", input=mine(path, spans, env))
-        git("update-index", "--cacheinfo", f"{mode},{blob},{path}", env=env)
-      if (tree := git("write-tree", env=env)) == git("rev-parse", head + "^{tree}"): sys.exit("nothing of this is open")
+      env = os.environ | {"GIT_INDEX_FILE": folder + "/index"}; head, tree = built(those, env)
+      if title == "--tree": return print(head, tree)
       (message := pathlib.Path(folder, "message")).write_text(title + "\n")
       code = next((code for hook in ([hooks / "pre-commit"], [hooks / "commit-msg", message]) if hook[0].exists() and (code := subprocess.run(hook, env=env).returncode)), 0)
       if code and git("rev-parse", "HEAD") == head: sys.exit(code)
