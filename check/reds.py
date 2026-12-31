@@ -91,6 +91,7 @@ def ended(commit):
   for limit in itertools.chain([300], itertools.repeat(30)):  # that of an older commit first, else a later push answers for it
     held = [run for run in pushes([], limit)[::-1] if run["conclusion"] not in ("cancelled", "skipped") and not git("merge-base", "--is-ancestor", sha, run["headSha"]).returncode]
     if held and held[0]["status"] == "completed": return held[0]
+    if held: since = time.time()  # between the end of one push and the list of the next none stands there
     if not held and time.time() - since > 60: sys.exit(f"No push to GitHub holds {sha[:9]}, so nothing plays it: push it")
     ends(held[0]["databaseId"]) if held else time.sleep(15)
 
