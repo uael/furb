@@ -53,7 +53,7 @@ Keep three groups: now, next and later. Take them in this order, and the first a
 
 Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
 
-How it looks and feels stands in the first rank of each plan, beside what works. When he will judge a thing by eye, its first step is a picture for him, before any code of it, and one of the terminal, or that moves, is the real window in a pane of his. Nothing is built on it before his own yes to that picture: `weigh` is none, and neither is the first place among rivals, which can all be poor.
+How it looks and feels stands in the first rank of each plan, beside what works. A matter of craft, such as a layout, a text or a chart, its owner decides alone, and no card asks the person for it. When he can't, he is no expert yet: he learns the craft from its best sources, proves by a blind trial that his work got better, and only then draws. The first place among poor rivals proves nothing. The person sees it finished, and what he says of it goes first.
 
 A card that would give him something later, more rarely or not at all names that loss in `his=`, so it never answers itself.
 
@@ -73,7 +73,7 @@ A line holds while its run ends well on the product of now. What was judged on a
 - Play each story of now yourself, from the first screen to the end that he cares about, and in a session of today with all its kits, since a stand-in never shows what fills a real one. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
 - Give two verdicts: does it work, and is it good.
-- For the look and the feel ask a fresh agent with the skills of that craft, since you see what you expect. Only a person says that he likes it.
+- For the look and the feel ask a fresh agent with the skills of that craft, since you see what you expect.
 - Doubt a pass: write down first what would make you say no. A green story stands for its own words alone, so try one state beside it: another agent in between, a new name, an open question.
 - Tell a fault to the owner of its part: what he did, what he saw, what he should have seen. Then write it as a run that fails, so that nobody plays it by hand again.
 
