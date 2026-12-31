@@ -94,7 +94,7 @@ class Service(http.server.BaseHTTPRequestHandler):
     self.end_headers()
     self.wfile.write(json.dumps(value).encode())
   def do_GET(self):
-    if "/late" in self.path: time.sleep(1)
+    if "/late" in self.path: time.sleep(14 if "/later" in self.path else 1)
     plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None, "default_reasoning_level": "low"} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
     known = {"/v1/models": dict(plan, data=[{"id": one, "reasoning": {"supported_efforts": ["high", "low"], "default_effort": "low", "mandatory": one == "m"}, "context_length": 32000, "pricing": {"prompt": "0.000002", "completion": "0.00001", "input_cache_read": "-1"}, "architecture": {"input_modalities": ["image"]}} for one in (["claude-haiku-5-5"] if self.headers["anthropic-version"] and "limit" in self.path else "mn")]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/wham/usage": load(self.plays + "/usage") or {"plan_type": "plus"}, "/backend-api/codex/models": plan,
       "/api.json": {"openai": {"env": ["OPENAI_API_KEY"], "models": {"m": {"reasoning_options": [{"type": "toggle"}, {"type": "effort", "values": ["low", "max"]}]}}}}}.get(self.path.partition("?")[0].replace("/late", ""))
@@ -454,13 +454,16 @@ def fallback(world):
 
 @play("desk")
 def apart(world):
-  """A maker of another kit that hangs, or does not begin, holds up no other one, and its account says so."""
+  """A maker of another kit that hangs, or does not begin, holds up no other one, and its account says so. One that is slow with its list stays signed in."""
   w = world(a="")
+  w.settings["accounts"].append({"name": "slow", "of": "slow", "url": w.url + "/later/v1", "key": {"file": w.at + "/a.key"}})
   w.settings["makers"][-1]["path"] = w.at + "/quill.py"
   for text, why in ("import time\ntime.sleep(99)\n", ""), ("def", "the kit maker does not begin (SyntaxError"):
     w.puts("quill.py", text)
     said = w.runs("models")[-1]
     holds(said["models"]["desk/m"]["by"] == "a" and why in json.dumps(said["accounts"]), said)
+    holds(why or [(one["who"], one["why"]) for one in said["accounts"] if one["of"] == "slow"] == [("no list of its models yet", None)], said["accounts"])
+    w.settings["accounts"] = w.settings["accounts"][:1]
 
 
 @play(*ALL)
@@ -1050,6 +1053,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
       ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
+    "apart": [('  late = "no list', '  late = why = "no list')],
     "models.desk": [("side_by_side(asks, own, 13)", "[asks(one) for one in own]")],
     "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),

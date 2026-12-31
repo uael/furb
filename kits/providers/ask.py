@@ -521,7 +521,9 @@ def models():
       if account.free(): limits["free reset"] = 0, min(account.free())
       no, afar = helped(account, known.get("no") or ""), "at" in account.given
       if afar and not no and not listed(service): continue  # it has none to lend
-      rows.append({"name": account.name, "of": "local" if afar else service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down or (None if account.name in found or all_ or listed(service) else "it gave no list of its models within 13 seconds"), "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
+      why = account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down
+      late = "no list of its models yet" if not why and account.name not in found and not listed(service) else None  # no fault: it answers all the same
+      rows.append({"name": account.name, "of": "local" if afar else service, "who": late or known.get("who"), "why": why, "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
     for name, one in (all_ or own and listed(service) or {}).items():
       full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it
@@ -562,8 +564,9 @@ def login(service, name=""):
     if isinstance(place, dict) and place.get("file", "").startswith(HOME + "/keys/"): tidy(lambda: os.remove(place["file"]))
   (mine := Account(service, given)).learns(signed=time.time(), full={}, shut=0, why="", no="")
   if not out and mine.known().get("looked") == was:  # nobody asked yet whose subscription this is
-    mine.learns(looked=0, whose="")
+    mine.learns(looked=0, told=0, whose="", limits={})
     with contextlib.suppress(Fault, OSError, ValueError, KeyError): maker(service).models(mine, settings)
+    if mine.known().get("no"): return say(done=mine.known()["no"])  # a token that was kept can have ended
   same = None if out else twin(mine, [Account(service, one) for one in own if one is not given] + [mine])
   say(done="", says=name + (" is signed out of furb" if out else " is signed in" + (" to the subscription of %s, so both share its limits. /login %s %s signs in to another" % (same, service, name) if same else "")) if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
 
