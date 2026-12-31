@@ -302,7 +302,7 @@ class World:
     """The newest rows of each log behind a window, since no page says what came between two of its rows."""
     for log in self.home.glob("sessions/*/log") if self.windows else ():
       try:
-        with contextlib.closing(sqlite3.connect(log, timeout=2)) as db: rows = db.execute("""select row, at - (select max(at) from log), substr(said, 1, 120) from log where kind not in ('set', 'clock', 'commands') and said not like '["told","first%' order by row desc limit 24""").fetchall()
+        with contextlib.closing(sqlite3.connect(log, timeout=2)) as db: rows = [(row, at, re.sub(r'{"the text":"(\w{64})"}', lambda one: json.dumps((db.execute("select substr(text, 1, 120) from text where sha = ?", one.groups()).fetchone() or one)[0]), said)[:120]) for row, at, said in db.execute("""select row, at - (select max(at) from log), said from log where kind not in ('set', 'clock', 'commands') and said not like '["told","first%' order by row desc limit 24""")]
       except sqlite3.Error as why: rows = [(0, 0, why)]
       yield "\n".join([f"the log of {log.parent.name}, in seconds before its last row:", *(f"{row} {at:.1f} {said}" for row, at, said in rows[::-1])])
     if self.windows and (asked := self.home / "plays/asked").exists():
