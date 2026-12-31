@@ -5,18 +5,18 @@ What is counted is what git holds, so a file that is moved, renamed or split is 
 bounds.py                what each area holds now, with the files that are not committed yet
 bounds.py --commit       what is about to be committed, as check/hooks/pre-commit asks: a commit that adds above a bound is refused, one that takes away never
 bounds.py --range A..B   each commit of a push, as GitHub asks
-bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same count: those beside this tree, or these. Its license is left out"""
+bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same count: those beside this tree, or these. Its license and its README are left out"""
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["tiktoken", "python-minifier==3.4.0"]
 # ///
 import ast, collections, functools, hashlib, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
 
-TOKENS, LINES = 1_042_000, 27_600  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,300 for the apps alone
-UNREAD = r"(.*/)?[^/]+\.lock$|LICENSE$|docs/site/(?!.*\.py$)"  # lists that a program writes, the license, and the website, which a browser reads
+TOKENS, LINES = 1_032_400, 27_600  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 25,200, and 2,400 for the apps alone
+UNREAD = r"(.*/)?[^/]+\.lock$|(LICENSE|README\.md|CONTRIBUTING\.md)$|docs/(?!(.*/)?AGENTS\.md$|design\.md$|.*\.py$)"  # lists that a program writes, and what people read: the owner of furb wants no page of it short for a bound
 ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
 AREAS = {  # tokens of all files with their tests, lines that ship, and whose files these are: the first pattern that fits takes a file
-  "texts": (300_000, 0, r"(.*/)?(AGENTS|CLAUDE)\.md$|README\.md$|docs/|\.agents/|kits/[^/]+/skills/"),
+  "texts": (300_000, 0, r"(.*/)?(AGENTS|CLAUDE)\.md$|docs/|\.agents/|kits/[^/]+/skills/"),
   "proofs": (200_000, 0, r"check/|\.github/"),
   "models": (30_000, 0, r"kits/(providers|claude|codex|openai)/|kits/PROVIDER\.md$"),
   "tui": (130_000, 7_500, r"crates/furb-(client|tui)/|kits/[^/]+/window\.py$"),
@@ -120,7 +120,7 @@ def kits(folders):
   """Tells what each of these kits holds, and gives what is wrong."""
   if not folders: yield "no folder furb-NAME with a kit.toml stands beside this tree, so nothing was counted"
   for at in map(pathlib.Path, folders):
-    name, files = at.resolve().name.removeprefix("furb-"), {path: raw for path, raw in lying(at).items() if path != "LICENSE"}
+    name, files = at.resolve().name.removeprefix("furb-"), {path: raw for path, raw in lying(at).items() if path not in ("LICENSE", "README.md")}
     if "kit.toml" not in files: yield f"{at} holds no kit"; continue
     own, (tokens, _, read, _) = tomllib.loads(files["kit.toml"].decode()).get("size", {}), map(sum, zip(*(measured(f"kits/{name}/{path}", raw) for path, raw in files.items())))
     most = own.get("tokens", OWN)
