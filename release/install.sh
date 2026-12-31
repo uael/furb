@@ -41,11 +41,10 @@ ours() { grep -qsF com.github.uael.furb "$APP/Contents/Info.plist"; }
 news() {
   awk -v old="$1" '
     $1 == old { found = 1; exit }
-    { $1 = ""; if ($2 == "fix:") mends++; else if (++many <= 8) line[many] = $0 }
+    { $1 = ""; if ($2 == "fix:") mends++; else if (++many <= 8) lines = lines "\n  -" $0 }
     END {
       if (!found || !many && !mends) exit
-      print "New since the one before:"
-      for (n = 1; n <= many && n <= 8; n++) print "  -" line[n]
+      print "New since the one before:" lines
       if (many > 8) print "  and " many - 8 " more"
       if (mends) print "  and " mends " repaired"
     }' "$DATA/$NEW/changes"
@@ -55,6 +54,8 @@ install() {
   system
   before=$(readlink "$LINK" 2> /dev/null || :)
   case $before in "$DATA"/*) before=${before%/furb} ;; *) [ ! -e "$LINK" ] && [ ! -L "$LINK" ] || fail "$LINK is there already and does not come from here. Move it away, and run the same line again" ;; esac
+  # By its commits, since what somebody built here has the number of the release before it
+  ! sed 1d "$before/changes" 2> /dev/null | grep -q "^${NEW##*-} " || fail "this release is older than the furb here, ${before##*/}, so nothing changed. To go back, run  curl -fsSL $FROM/install.sh | sh -s -- --remove  and, in a new terminal, the same line again"
   mkdir -p "$DATA" "$BIN"
   if [ ! -d "$DATA/$NEW" ]; then
     new=$(mktemp -d "$DATA/.new.XXXXXX"); trap 'rm -rf "$new"' EXIT; trap 'exit 1' HUP INT TERM
@@ -92,9 +93,8 @@ install() {
       file=$(shell_file)
       if ! grep -qsF "$MARK" "$file"; then
         mkdir -p "$(dirname "$file")"
-        case $file in *.fish) line='fish_add_path "$HOME/.local/bin"' ;; *) line='export PATH="$HOME/.local/bin:$PATH"' ;; esac
         [ -z "$(tail -c 1 "$file" 2> /dev/null)" ] || echo >> "$file"  # its last line can lack an end
-        printf '%s  %s\n' "$line" "$MARK" >> "$file"
+        printf '%s  %s\n' 'export PATH="$HOME/.local/bin:$PATH"' "$MARK" >> "$file"  # fish reads it too
         echo "$file puts it into the PATH of each new terminal"
       fi
       echo "Next: open a new terminal, go to a folder of yours and type  furb$app"
@@ -105,13 +105,13 @@ install() {
 remove() {
   case "$(readlink "$LINK" 2> /dev/null || :)" in "$DATA"/*) ;; *) fail "no furb stands here that this script brought" ;; esac
   works=$("$LINK" sessions 2> /dev/null | awk '$2 == "works" { print "  " $1 }')
-  [ -z "$works" ] || fail "these sessions still work, and nothing was taken away. End each one by  furb end NAME  and run the same line again:
+  [ -z "$works" ] || fail "these sessions still work, and nothing was taken away. End each by  furb end NAME  and run the same line again:
 $works"
   "$LINK" restart > /dev/null 2>&1 || :  # that ends the daemon, and nothing begins one after it
   rm -f "$LINK"; rm -rf "$DATA" "$HOME/.cache/furb/made"; ! ours || rm -rf "$APP"
   file=$(shell_file)
   if grep -qsF "$MARK" "$file"; then rest=$(grep -vF "$MARK" "$file" || :); printf '%s\n' "$rest" > "$file"; fi  # the file can be a link
-  echo "furb is gone from this machine. Your sessions and settings stay in ${FURB_HOME:-$HOME/.furb}"
+  echo "furb is gone from here, and your sessions and settings stay in ${FURB_HOME:-$HOME/.furb}. Install it again only in a new terminal"
 }
 
 main() {

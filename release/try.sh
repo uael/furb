@@ -28,7 +28,7 @@ if [ $# = 0 ] || [ $target != aarch64-apple-darwin ] || ! ${APP:-true}; then app
 elif [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then app="The app needs macOS 26"
 else app="it is whole"; fi  # APP=false is a release that brings none
 wants "sh $at/new/install.sh; ls ~/Applications && codesign -v --strict ~/Applications/*.app && echo it is whole" "$app" "the app is right"
-wants "sh $at/new/install.sh" "stands here already" "the same one again changes nothing"
+wants "sh $at/new/old.sh; sh $at/new/install.sh" "stands here already" "an older one changes nothing, nor does the same one again"
 wants "sh $at/new/bad.sh; . ~/.profile; furb --version" "thrown away and nothing changed" "an archive that is not the one of the release is refused"
 wants "PATH=$at/kit:\$PATH sh $at/new/install.sh --remove && ! grep installer ~/.profile && echo it is clean" "it is clean" "it goes again, and ~/.profile names it no more"
 [ -n "$(ls "$at/h/.furb/home/sessions")" ] && [ ! -e "$at/h/.local/share/furb" ] && [ ! -e "$at/h/Applications/furb.app" ] && echo "holds: his sessions stay, and nothing else"
