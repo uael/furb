@@ -43,7 +43,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("a program beside the website", [{"docs/site/a.py": words(300001)}], "texts, tokens"),
   ("lines of kits", [{"kits/web/agent.py": "a = 1\n" * int(MOST[2])}], "reserve, lines"),
   ("what main gave", [gives("daemon", lines=100) | MAIN, {RUST: rows(9100)}], ""),
-  ("more than main has", [{"more/a.md": words(150000)}, {"check/given.toml": "[daemon]\ntokens = 40000\n"}], "reserve, tokens"),
+  ("more than main has", [{"more/a.md": words(int(MOST[1]) - 880_000)}, {"check/given.toml": "[daemon]\ntokens = 40000\n"}], "reserve, tokens"),
   ("less, though still above", [{"force": "", ENGINE: doc(6000)}, {ENGINE: doc(5000)}], ""),
   ("elsewhere, though above here", [{"force": "", ENGINE: doc(6000)}, {"docs/a.md": "a"}], ""),
   ("a key that strangers would read", [{"docs/a.md": "ghp_" + "a1B2" * 9} | HOOK], "holds a key of GitHub"),
