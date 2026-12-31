@@ -27,6 +27,7 @@ if sys.argv[1] == "bootout":
   os.kill(loop, signal.SIGKILL)
   job.unlink()
 elif job.exists(): sys.exit(5)
+elif plistlib.load(open(sys.argv[3], "rb")).get("ProcessType") != "Interactive": sys.exit("it would wait behind all that runs here")
 elif os.fork():
   while not job.exists(): time.sleep(0.01)
 else:
@@ -346,9 +347,17 @@ def closed(w):
   with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as out: out.connect(("192.0.2.1", 9)); house = out.getsockname()[0]
   with contextlib.suppress(OSError): socket.create_connection((house, w.port), 3).close(); raise SystemExit(f"somebody listens at {house}")
 
+@law('"ProcessType": "Interactive", ', "", "look.py")
+@law('b"ProcessType" not in', 'b"" not in', "door.py")
 @law("\n  leaves()", "", "door.py")
 def gone(w):
-  """Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
+  """No Mac holds the way in back, also one that an older furb began. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
+  if sys.platform == "darwin":
+    agent, job = next((w.at / "u/Library/LaunchAgents").iterdir()), lambda: subprocess.run(["cat", w.at / "job"], capture_output=True, text=True).stdout
+    was = job()
+    agent.write_bytes(re.sub(rb"\s*<key>ProcessType</key>\s*<string>\w+</string>", b"", agent.read_bytes()))
+    w.dies()
+    w.until(lambda: job() not in ("", was), 20, "the way in of an older furb stays held back")
   w.kill("window")  # one that stands, here or for a phone, begins furb again
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
   with contextlib.suppress(Red): w.ends_(str(w.at))

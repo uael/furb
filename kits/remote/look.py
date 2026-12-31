@@ -64,12 +64,12 @@ def place():
   return next(at for at in (KEPT.parent / "kits/remote", *(up / "kits/remote" for up in furb.parents)) if (at / "door.py").exists())
 def points():
   """One path leads to the door of now, so what begins it at each login stays true. It gives the words and the variables for that."""
-  new, env = KEPT / "kit.new", {name: os.environ[name] for name in os.environ if re.fullmatch("HOME|USER|PATH|SHELL|LANG|FURB_(HOME|ROOT|INTERPRETER)", name)}
-  new.unlink(missing_ok=True); new.symlink_to(place()); new.replace(KEPT / "kit")
+  env = {name: os.environ[name] for name in os.environ if re.fullmatch("HOME|USER|PATH|SHELL|LANG|FURB_(HOME|ROOT|INTERPRETER)", name)}
+  new = KEPT / "kit.new"; new.unlink(missing_ok=True); new.symlink_to(place()); new.replace(KEPT / "kit")
   words = [sys.executable, "-B", str(KEPT / "kit/door.py")]
-  if sys.platform == "darwin":
+  if sys.platform == "darwin":  # with no ProcessType launchd throttles the door and each window behind all that runs here
     AGENT.parent.mkdir(parents=True, exist_ok=True)
-    AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": words, "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "AbandonProcessGroup": True, "StandardErrorPath": str(KEPT / "faults")}))
+    AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": words, "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Interactive", "AbandonProcessGroup": True, "StandardErrorPath": str(KEPT / "faults")}))
   return words, env
 def begins():
   words, env = points()

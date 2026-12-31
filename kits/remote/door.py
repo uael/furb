@@ -5,7 +5,7 @@ An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SES
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
 import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
-from look import KEPT, kept, leaves, place, points, puts
+from look import AGENT, KEPT, kept, leaves, place, points, puts
 
 ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
@@ -208,6 +208,8 @@ def text():
 if __name__ == "__main__" and ON:
   alone = open(KEPT / "lock", "w")
   fcntl.flock(alone, fcntl.LOCK_EX)
+  if AGENT.exists() and b"ProcessType" not in AGENT.read_bytes():  # an older furb began it, held back, and a daemon that it begins stays so
+    subprocess.run([sys.executable, "-B", "-c", "import look; look.begins()"], cwd=HERE, start_new_session=True)  # it ends this door
   threading.Thread(target=serves, daemon=True).start()
   for name in "bin", "notices": (KEPT / name).mkdir(exist_ok=True)
   for name in "open", "xdg-open":

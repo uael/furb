@@ -56,9 +56,9 @@ async function sends() {
   busy = true
   while (id && (flight !== null || queue || want != sized)) {
     if (flight === null) { flight = queue; queue = "" }
-    const size = want
+    const size = want, how = { method: "POST", body: flight, signal: AbortSignal.timeout(8000) }
     try {
-      if (!(await fetch(`in?w=${id}&page=${page}&n=${done + 1}&size=${size}`, { method: "POST", body: flight, signal: AbortSignal.timeout(8000) })).ok) throw 0
+      if (!(await fetch(`in?w=${id}&page=${page}&n=${done + 1}&size=${size}`, how)).ok) throw 0
       done++; flight = null; sized = size
     } catch { await wait(500) }
   }
