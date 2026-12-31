@@ -234,9 +234,9 @@ def _(below, b):
   """All that was asked, each way with what spoke for it, and what holds."""
   if not ways(b): return None
   held = holds_(b)
-  rows = [column(text((o["label"], "bold" if o["label"] in held else ""), ("  chosen" * (o["label"] in held), "accent"), right=(weight_of(o), "dim"), cut=True), box(markdown(closed(o["said"]), 0, "dim"), edge="none", left=2)) for o in ways(b)]
+  rows = [column(text((o["label"], "bold" if o["label"] in held else ""), ("  chosen" * (o["label"] in held), "accent"), right=(weight_of(o), "dim"), cut=True), box(markdown(closed(o["said"]), within() - 11, "dim"), edge="none", left=2)) for o in ways(b)]
   own = [text((v, "bold"), ("  chosen, in their own words", "accent")) for v in held if b.value is not None and v not in [o["label"] for o in ways(b)]]
-  return column(markdown(str(b.words[2])), "", *rows, *own)
+  return column(markdown(str(b.words[2]), within() - 9), "", *rows, *own)
 @draws("stop")
 def _(below, s):
   """An ask that the kit took by itself was not stopped for him."""

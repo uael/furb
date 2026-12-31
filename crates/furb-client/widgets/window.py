@@ -455,8 +455,9 @@ def markdown(said, wide=0, base="", deep=0):
   made, late = marked(said, base), {"picture": picture, "part": part, "quote": quoted, "drawn": by_kit}
   return [*made[:2], [late[x[0]](*x[1:], wide, deep + 1) if x[0] in late else x for x in beside_(made[2], wide or within() - 6)]]
 def by_kit(name, said, below, above, more, wide, deep):  # a kit draws a fence of its name, and "rows" is each table. All words are given
+  wide = wide or within() - 6
   if made := show(f"fence {name}", said, wide): return column(*[""] * above, made, *[""] * more)
-  return table(*below, wide or within() - 6) if name == "rows" else aired(fenced(said, name, below, (wide or within() - 6) - 4), "quiet", edge="none", pad=2)
+  return table(*below, wide) if name == "rows" else aired(fenced(said, name, below, wide - 4), "quiet", edge="none", pad=2)
 def beside_(those, wide):
   """Pictures with nothing but empty rows between them stand side by side, while each of them has 24 columns."""
   made, held = [], []
@@ -1055,9 +1056,8 @@ class Sheet(Page):
     seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name and not hasattr(i, "under")) for i in lines[self.first + high:])
     end = max((n for n, i in enumerate(seen_, 1) if i and i.name and not hasattr((lines[self.first + n:] or [0])[0], "under")), default=high) if more else high  # no heading stands last
     ahead_ = [next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip() for i, to in itertools.pairwise(lines[self.first + end:]) if i and to and to.name and not i.name and i.left]
-    ahead_ = next((w for n in range(len(ahead_), 0, -1) if measured(w := ", ".join(ahead_[:n]) + ", …" * (n < len(ahead_))) < room_ - 16), "")
     rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
-    says_more = [*air, text(icon("more"), (f"{more} more   {ahead_}", "faint"), lead="  ") if more else ""] * (full > high)
+    says_more = [*air, text(icon("more"), (f"{more} more   {short(', '.join(ahead_), room_ - 16)}", "faint"), lead="  ") if more else ""] * (full > high)
     return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)
   def keys(self):
     i, f = self.here(), self.field
@@ -1565,7 +1565,7 @@ def key_of(each): return in_row(each)[0].key
 def only_sets(each):
   """Whether it is a command or a press of a person, on its way too: it asks the agent nothing."""
   name = re.match(r"(?:__builtins__\['(\w+)'\]|(\w+))\(", getattr(each, "code", ""))
-  return bool(getattr(each, "did", "") or name and (not commands() or any(c["name"] in name.groups() for c in commands())))
+  return bool(getattr(each, "did", "") or re.fullmatch(r"me\.\w+ = .+", getattr(each, "code", "").strip()) or name and (not commands() or any(c["name"] in name.groups() for c in commands())))
 def talked(rows): return not all(only_sets(each) for row_ in rows for each in in_row(row_))  # before that the first page stays
 def on_page(key_): return next((row_ for row_ in page() if any(s.key == key_ for s in in_row(row_))), None)
 def page_keys(): return [*settled()[1], *map(key_of, last_rows())]

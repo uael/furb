@@ -78,6 +78,7 @@ def halts():
 def screen(below):
   """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: another page tells nothing of the place in it
+  if not hides() and not talked(page()): older()  # so many commands alone may stand behind a first page
   fresh_ = [told_of(*each) for each in notices]
   stays_ = [*unmended(), *[told_of(said, look_, n) for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]
   those = [v for v in views() if v.name != "Input" and v.stands()]

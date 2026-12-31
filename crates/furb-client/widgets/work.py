@@ -710,11 +710,18 @@ def writes(below, a):
   if code_.strip() and not shut_: return column("", plate(column(head, *lines_of(a, a.shown, [], None, open_, code_))))
   if shut_ or not (a.acts or texts_) or a.lasted >= 1 or not all(for_people(a, t) for t in texts_): return column("", box(head, **BARE))
 
+@still
+def first_said():
+  """The row of the first message, also behind a /clear. What a person did before it he read over the input of the first page."""
+  c = hides()
+  return next((s.row for s in view.talk.log if is_a("talk", s) and s.by[:3] != "run" and s.row > (c.row if c else 0)), END) if view.talk.whole or c else 0
 @draws("quiet")
 def quiet_(below, a):
-  """Whether it is a command of a person that only sets something: it ended well, or began just now, and gives nothing to read."""
-  if not is_a("run", a) or not is_name(a.who) or a.did[:1] != "/" and typed_as(a.code)[:1] != "/": return False
-  return not (a.fault or a.halted or a.printed.strip() or any(b.kind == "ask" for b in a.acts)) and (a.end is not None or a.lasted < 0.3)
+  """Whether it is a command of a person that only sets something: it went well, or began just now, and gives nothing to read, or he read it on the first page."""
+  if not is_a("run", a) or not is_name(a.who): return False
+  read_ = a.end is not None and a.row < first_said() and only_sets(a)
+  return (read_ or typed_as(a.code, a.did)[:1] == "/" and not to_read(a)) and not (a.fault or a.halted) and (a.end is not None or a.lasted < 0.3)
+def to_read(a): return bool(a.printed.strip() or any(b.kind == "ask" for b in a.acts))
 @draws("sets")
 def set_(below, those):
   """Such commands in a row: one line with the last value of each, the newest first, since a narrow window cuts the end. It opens to all as he typed them."""
@@ -722,23 +729,26 @@ def set_(below, those):
   key_, last, mine = f"run {those[0].key}", {}, those[0].who == me.who
   if those[-1].end is None: again(0.3)
   row_ = lambda said, at, **how: text(*[(f"{those[0].who}  ", "bold")] * (not mine), (said, "dim"), right=[("  ", ""), (clock(at), "faint"), *how.pop("more", [])], cut=True, **how, **INSET)
-  for line in (typed_as(a.code, a.did) for a in those): (first, *more) = line.split(); name = first, *more[:len(more) > 1 and takes.get(first, 2) > 1]; last.pop(name, None); last[name] = line
-  if not those[1:] or not folds.get(key_): return column("", row_("   ".join([*last.values()][::-1]), those[-1].at, lead=icon("folded") if those[1:] else "  ", on=f"open {key_}" * bool(those[1:])))
-  return column("", *[row_(typed_as(a.code, a.did), a.at, lead="  ", on=f"open {key_}", more=[icon(" open")] * (not n)) for n, a in enumerate(those)])
+  for line in (typed_as(a.code, a.did) for a in those): (first, *more) = line.split(); name = (first, *more[:len(more) > 1 and takes.get(first, 2) > 1]) if first[0] == "/" else line; last.pop(name, None); last[name] = line
+  opens_ = bool(those[1:]) or to_read(those[0])
+  if not opens_ or not folds.get(key_): return column("", row_("   ".join([*last.values()][::-1]), those[-1].at, lead=icon("folded") if opens_ else "  ", on=f"open {key_}" * opens_))
+  return column("", *[column(row_(typed_as(a.code, a.did), a.at, lead="  ", on=f"open {key_}", more=[icon(" open")] * (not n)), *gave_him(a)) for n, a in enumerate(those)])
+def gave_him(a):
+  """What a program of a person printed, below what it asked him and what still runs."""
+  said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z" * stopped(a), "", plain(a.printed).strip()), a.key)
+  return [*[row_of(a, b, within() - 12) for b in going_in(a)], *["", box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE)] * bool(said)]
+def going_in(a): return [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and is_name(helper(b)))]  # his answer stays there
 
 @draws("command")
 def commanded(below, a):
   if a.who == "furb": return column("", text((short(a.printed, 400), "dim"), lead=icon("came"), **INSET)) if a.printed.strip() else None  # where a copy begins
   line, mine, bad = typed_as(a.code, a.did), a.who == me.who, fault_in(a)
   body = [text((line, "bold" if line[:1] == "/" else "dim"))] if line[:1] == "/" or a.did else [text(*(row_ or [""]), role="code") for row_ in by_line(python(line))]
-  busy = [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and is_name(helper(b)))]  # his answer stays there
-  right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, busy)] if a.lasted >= 0.3 and not each_second() else again(0.3) or None
+  right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, going_in(a))] if a.lasted >= 0.3 and not each_second() else again(0.3) or None
   head, edge = text((a.who or a.talk.name, "bold"), right=right, cut=True) if not mine else None, edged("you" if mine else "dim")
   if not head: (edge if me.parts else body[0][1])["right"] = pieces(right or [])
-  said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z" * stopped(a), "", plain(a.printed).strip()), a.key)
-  if bad: body += ["", trouble(*whys(bad[1]), acts=[("send again", f"orders {line}")] * (line[:1] == "/") + [("edit", f"writes {'/run ' * (line[:1] != '/')}{line}")])] * (mine or not a.did); out_ = None
-  else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE) if said else None
-  return column("", plate(column(head, *body), "fill", **edge), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
+  if bad: body += ["", trouble(*whys(bad[1]), acts=[("send again", f"orders {line}")] * (line[:1] == "/") + [("edit", f"writes {'/run ' * (line[:1] != '/')}{line}")])] * (mine or not a.did)
+  return column("", plate(column(head, *body), "fill", **edge), *gave_him(a)[:len(going_in(a)) if bad else None])
 
 def adds(said): one("Input").type("type", said)
 def copies(said, what="it"): return (f"copy {what}", lambda: copy(said() if callable(said) else said))

@@ -108,7 +108,7 @@ class Answer(View):
   def of(self):
     a = next((in_row(row_)[-1] for row_ in [*page(), *unsent()][::-1]), None) if is_first() else None
     if isinstance(a, Said): return a if show("marks", a) else None  # on its way
-    return a if a and a.key != state("answer", read="").read and (a.end is None and a.lasted >= 0.3 or a.fault or a.printed.strip()) else None
+    return a if a and a.key != state("answer", read="").read and (a.end is None and a.lasted >= 0.3 or a.fault or a.printed.strip() or me.height < 16) else None
   def shut(self): return a if isinstance(a := self.of(), Act) and a.end else None  # what esc can put away
   def passes(self, since=0):
     """What went well is over with the page on which he did it, which opened then."""
