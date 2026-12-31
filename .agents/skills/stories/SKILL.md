@@ -68,7 +68,7 @@ A card that would give him something later, more rarely or not at all names that
 
 ## Whether it holds
 
-A line holds while its run ends well on the product of now. What was judged on a look that he refused since opens again. So does each wish that the product of before had fulfilled, once a rewrite takes its place: a story that says something near closes none of them, and one that names a part of the older product counts by what he wanted with it, never as gone with that part.
+A line holds while its run ends well on the product of now. What was judged on a look that he refused since opens again, and so does each step that an item gave away to a work which is stopped now. So does each wish that the product of before had fulfilled, once a rewrite takes its place: a story that says something near closes none of them, and one that names a part of the older product counts by what he wanted with it, never as gone with that part.
 
 - Play each story of now yourself, from the first screen to the end that he cares about, and in a session of today with all its kits, since a stand-in never shows what fills a real one. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
