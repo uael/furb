@@ -5981,7 +5981,7 @@ see ValueError: no door
 see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see it had no end after 10 seconds'''
-sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right, and by another his words have no edge. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
+sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right or is hidden, a sign in its corner closes and opens it by one press at one place, and by another his words have no edge. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
 model say((chr(10) * 2).join(["Each price stays"] + [f"Row {n}" for n in range(60)]))
 open 150x45
 send Look at it
@@ -5999,7 +5999,17 @@ see enter choose
 key up enter
 size 150x45
 see Sidebar left
-see Sessions ⌃B furb
+see ◧ Sessions furb
+key enter
+see enter choose
+key down down enter
+see Sidebar hidden
+gone ◧ Sessions
+key enter
+see enter choose
+key up up enter
+see Sidebar left
+see ◧ Sessions furb
 key esc esc
 gone Sidebar left
 press kid
@@ -6019,22 +6029,34 @@ point Row 59
 wheel up 9
 gone Row 59
 see Row 40
-key ctrl+b
+press ◧
 gone Sessions
-key ctrl+b
-see Sessions ⌃B furb
+press ◧
+see ◧ Sessions furb
 size 100x45
 gone Sessions
 size 180x45
-see Sessions ⌃B furb
+see ◧ Sessions furb
 window 2
-see Sessions ⌃B kid
+see ◧ Sessions kid
 kill window
 open 140x45
-see Sessions ⌃B kid
+see ◧ Sessions kid
 see ▕
 set edge false
-gone ▕'''
+gone ▕
+press ◧
+gone ◧ Sessions
+kill window
+open 140x45
+see ◧ kid
+press ◧
+see ◧ Sessions kid
+size 70x45
+press ◧
+see Sessions Usage
+key esc
+gone Sessions Usage'''
 groups = '''client window 5 | /kits says how many are on, a kit that he turns moves to the other group at once and he with it, in each window, and one with a fault stands above them with the reason
 kit bad It fails
 kit bad/window.py 1/0\n
@@ -8008,9 +8030,9 @@ model await write("docs/a.md", "a door")\nrecap = 3\nsay("Written")
 send Write it
 see Done
 type @
-see ≡ docs/a.md ◧ docs/ ◧ src/ ≡ a.py ≡ door.png
+see ≡ docs/a.md / docs/ / src/ ≡ a.py ≡ door.png
 key down
-unlike ◧ docs/ | ◧ src/
+unlike / docs/ | / src/
 key ctrl+u
 # A thing in his draft says what it is, a press turns a paste back into text, and the second button takes it out
 type Look at

@@ -212,7 +212,7 @@ def feed(items, skip=0, **o):
 ICONS = {n: (glyph, ink) for n, glyph, ink in (one.replace("_", " ").split(":") for one in """failed:✗:bad stopped:■:dim stuck:■:bad
   warns:!:bold_warn stop:■:faint asks:?:warn paused:‖:dim done:✓:dim todo:□: waits:·:dim unread:◆:accent pinned:▴:faint new:●: notice:●: ticked:[✓]:accent unticked:[_]:dim picked:◉:accent
   unpicked:○:dim folded:▸:faint open:▾:faint rises:▴:accent falls:▾:accent back:←:dim next:→:dim more:↓:faint came:└:faint gave:→:faint
-  swaps:↔:faint drop:✕:faint close:×:dim swatch:■: file:≡:faint folder:◧:faint agent:◇:faint person:◉:faint star:✶:faint""".split())}
+  swaps:↔:faint drop:✕:faint close:×:dim swatch:■: file:≡:faint folder:/:faint agent:◇:faint person:◉:faint star:✶:faint""".split())}
 def places_of(so, name):
   """Where his letters stand in a name that they found: side by side, else each, as far back as can be."""
   so, name = so.lower(), name.lower()

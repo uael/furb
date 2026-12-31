@@ -93,14 +93,14 @@ def screen(below):
   me.around = 6 + tall(column(paged(asks_), paged(said_), *last_), me.width)  # beside a list
   middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
   if middle_ and not lies_:
-    return column(paged(show("top")), paged(asks_) or "", middle_, paged(column(*(told_ or [""]), *floats)), *[*typed_(), *air] * whole_.writes, paged(show("foot")))
+    return column(topped(), paged(asks_) or "", middle_, paged(column(*(told_ or [""]), *floats)), *[*typed_(), *air] * whole_.writes, paged(show("foot")))
   over_ = lambda: {v: node for v in those if not middle_ and not v.room and not v.floats for node in drawn_(v)}
   if not view.talk.come: sight.low = draft.born
   if not middle_ and is_first(): return opening(over_, [*told_, *last_ * bool(lies_)], floats)
   far = behind if middle_ else lambda node: node  # a list leaves the talk in its place, half as bright
   sight.over = column("", said_) if said_ and not middle_ else None
   drawn = lambda card, over_=over_(): [far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
-  made = {"head": [far(paged(show("top"))), far(paged(asked_above())) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else paged(said_, lift=True)], "views": drawn(False), "card": drawn(True),
+  made = {"head": [far(topped()), far(paged(asked_above())) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else paged(said_, lift=True)], "views": drawn(False), "card": drawn(True),
     "input": [paged(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else paged(show("foot"))]}
   return column(*[node for part in show("frame")["page"] for node in made.get(part, ())])
 @draws("frame")
@@ -154,7 +154,7 @@ def opening(over_, told_, floats):
     page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
-  return column(paged(show("top")), column(*[""] * (at if begun_ else at - high)), box(page_, edge="none", left=side, inset=side), column(grow=True, yields=True), *floats)
+  return column(topped(), column(*[""] * (at if begun_ else at - high)), box(page_, edge="none", left=side, inset=side), column(grow=True, yields=True), *floats)
 def before_clear():
   if hides(): return text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
 @draws("welcome")

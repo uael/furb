@@ -1,7 +1,7 @@
 aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. files: each file has a row, from file on
 
 def breadth():
-  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and me.notes.get("side") is not False and not aside.none else 0
+  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and not is_hidden() and not aside.none else 0
 def bar(parts, wide, of=1.0):
   """Shares of a whole as a line, each (share, look). A cell looks as the share at its middle."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
@@ -203,8 +203,7 @@ def _(below, wide, high=0):
   """What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
-  counts_, key_ = [("Sessions", "bold"), *counted(others(alive()), wide - 8)], keyed("ctrl+b")
-  head = text(*counts_, right=(key_, "faint", "key ctrl+b") if measured(counts_) + measured([(key_, "")]) < wide else None, cut=True, on="view sessions")
+  head = text(("Sessions", "bold"), *counted(others(alive()), wide - 8), cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
   rows = [x for gap, part in zip(gaps, parts) for x in ([("", None)] * (gap and airy) + part)]
@@ -360,13 +359,15 @@ def _(below):
   parts_ = {"work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
   made = {name: f() for name, f in parts_.items()}
   aside.none = fresh() and not (those or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
-  left_ = lambda: me.height - sum(tall(x, inner) for x in made.values() if x)
+  heads_ = bool(those) and frame["beside"][:1] == ["sessions"]  # else the sign of the sidebar has a row of its own
+  left_ = lambda: me.height - (not heads_) - sum(tall(x, inner) for x in made.values() if x)
   for name in frame["goes"]:
     if left_() < 9 and not is_open(name) and (name != "accounts" or "'orders " not in str(made[name])): made.pop(name, None)  # what he opened needs the height
   for name in open_parts()[:-1]:
     if left_() < 9 and made.get(name): squeezed.append(name); made[name] = parts_[name]()
   made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True)}
-  return column(*[x if name in ("", "accounts") else box(x, **BARE) for name in frame["beside"] if (x := made.get(name))], w=inner + 4, on="tell side") if breadth() else None
+  if heads_: made["sessions"] = column(cornered(made["sessions"][2][0]), *made["sessions"][2][1:]) if made["sessions"][0] == "c" else made["sessions"]
+  return column(*[box(cornered(text("")), **BARE)] * (not heads_), *[x if name in ("", "accounts") else box(x, **BARE) for name in frame["beside"] if (x := made.get(name))], w=inner + 4, on="tell side") if breadth() else None
 class Beside(Sheet):  # the same column over the page
   about = "Sessions"
   def here(self): return [x[1]["on"] for part in list_rows(me.width) for x, _ in part] if self.about == "Sessions" else []
@@ -394,14 +395,30 @@ def strikes_at(on_):
   if on_[:5] == "near ": keys.on = ""
   if on_: presses(on_)
 press("about", tip="click to show it")(lambda name: setattr(one("Beside"), "about", name))
+def is_hidden(): return me.notes.get("side") is False
 def shows_side():
-  shown = me.notes.get("side") is False
+  shown = is_hidden()
   note("side", shown)
   opens("row side", shows_side if shown else None)
-  if shown and not show("side"): show_view("Beside")
 @key("ctrl+b")
-def _():
+def turns_side():
   """Show or hide the sidebar."""
-  if me.wide >= 110 and not aside.none: shows_side()
-  elif keys.on == "Beside": keys.on = ""
-  else: show_view("Beside")
+  if keys.on == "Beside": keys.on = ""; return
+  if me.wide >= 110 and not aside.none:
+    shows_side()
+    if is_hidden() or show("side"): return
+  show_view("Beside")
+def cornered(x, air=0):
+  """The first row with the sign of the sidebar in its outer corner."""
+  if x[0] != "t": return column(cornered(text(""), air), x)
+  left_, ink = setting("sidebar") == "left", "faint" if breadth() or keys.on == "Beside" else "dim"
+  sign_ = [("◧" if left_ else "◨", f"{ink} aside", "sidebar")]
+  return ["t", {**x[1], **({"lead": pieces([*sign_, (" " * (air + 1), "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), (" " * (air + 2), "", "sidebar"), *sign_])})}, x[2]]
+press("sidebar", tip=lambda _: f"click to {'hide' if breadth() or keys.on == 'Beside' else 'show'} the sidebar   {keyed('ctrl+b')}")(lambda _: turns_side())
+def topped():
+  if me.parts or breadth(): return paged(show("top"))
+  own, near_, wide = edge(), min(2, edge()), me.width
+  me.width -= max(0, near_ + 5 - own)  # what the sign takes from its words
+  try: top_ = show("top")
+  finally: me.width = wide
+  return box(cornered(top_, own - near_), edge="none", **dict(zip(("left", "inset") if setting("sidebar") == "left" else ("inset", "left"), (near_, own))))

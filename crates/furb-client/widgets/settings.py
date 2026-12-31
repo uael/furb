@@ -1,6 +1,7 @@
 def settings_(on=False):
   """Each setting as it is now. The folder of a kit stands here only where a file names it."""
-  return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
+  return [sided(k) if k["key"] == "sidebar" else k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
+def sided(k): return {**k, "type": k["type"] + " or hidden", "value": "hidden" if is_hidden() else k["value"], "of": k}  # that is a note of each person
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
   """In the largest unit that holds them whole, but 60 seconds."""
@@ -23,6 +24,10 @@ def ended_(said, most):
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
   """Change a setting in the file that gives it now, or in his own. It shows until the daemon says no."""
+  if k["key"] == "sidebar":
+    note("side", value != "hidden"); opens("row side")
+    if value == "hidden": return None
+    k = k["of"]
   was, k["value"] = k["value"], k.get("default") if value is None else value
   def comes(got, why):
     if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30, k["key"])

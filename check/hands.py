@@ -1228,6 +1228,14 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"))
+def sign_of_the_side(hand):
+  """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone."""
+  for wide, side in itertools.product((70, 150), ("left", "right")):
+    h = hand(wide=wide); h.settings = [setting("sidebar", "Sidebar", "left or right", side)]; h.told(settings={"in": "", "keys": h.settings, "wrong": []}); h.says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
+    for _ in range(5): assert h.page.count(sign) == 1 and (("Context" if wide > 100 else "Usage") in h.page) == open_ == (f"'{sign}', 'faint" in str(h.tree)), h.page; h.press(sign).rest(); open_ ^= 1
+    h.press(sign).rest().sends("/config sidebar").rest().key("enter", *["down"] * (2 - (side == "right")), "enter").shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
+
 @law((Window, '(not works if name[:4] == "row " else beside)', "1"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)
 def esc_closes(h):
   """esc closes what he opened last by a key, a command or a press, and that alone: while work runs, only what stands beside the talk."""
@@ -1410,7 +1418,7 @@ def accounts_in_a_row(hand):
   h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n'); h.rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
   h = hand(); h.says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Parts").press("Context").sees(no=["Parts"])
 
-@law((Side, "and not aside.none "), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, " or unsent()"), (Side, " fresh()", " is_first()"), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
+@law((Side, "and not aside.none "), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, " or unsent()"), (Side, " fresh()", " is_first()"), (Side, "if is_hidden() or show(", "if 1 or show("), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
   """The side leaves out a lone session, an empty past and the only account, the foot a program with no row. The heads count what else works."""
   h = hand(used=0).accounts(); h.done(h.begin("run", "tell('x')", "@ada")).sees("What should we", no=["Done"])
@@ -1454,7 +1462,7 @@ def first_still(h):
   h.types("a"); brings(9); assert at() == was
   h.key("backspace"); was = at(); h.types("b"); assert at() == was
 
-@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Side, ' if measured(counts_) + measured([(key_, "")]) < wide else None'), (Parts, ", room_ - len(last) - 2"))
+@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Parts, ", room_ - len(last) - 2"))
 def counts_whole(hand):
   """The head of the sessions names each count whole or not at all, and its key goes before the last."""
   for wide, row in ((120, "Sessions"), (54, "/room")):
