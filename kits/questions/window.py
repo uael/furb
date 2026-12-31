@@ -136,8 +136,11 @@ def _(below, q, n):
   those = numbers()
   if len(those) < 2 or q.takes: return below()
   names_, at, free = [one_name(one_, those) if me.parts else unmarked(one_.text) for one_ in those.values()], [*those.values()].index(q), me.width - 2 * edge() - 6
-  for most in range(48 if me.parts else 24, 9, -2):  # a long question gives way, so that the next one keeps its number
-    tabs = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(name_, most) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for (k, one_), name_ in zip(those.items(), names_)]
+  def heads(most, rest):
+    """rest: the letters of each other one, which with none stands by its number alone."""
+    return [[(f"{k}  ", "warn", f"turns {one_.key}"), (short(name_, most) + "    ", "bold", f"turns {one_.key}")] if one_.key == q.key else [(f"{k}  " if rest else f"{k} ", "faint", f"turns {one_.key}"), *[(short(name_, rest) + "    ", "dim", f"turns {one_.key}")] * bool(rest)] for (k, one_), name_ in zip(those.items(), names_)]
+  most = 48 if me.parts else 24
+  for tabs in (*(heads(n, n) for n in range(most, 11, -2)), *(heads(n, 0) for n in range(most, 9, -1))):  # a long question gives way, so that each keeps its number
     if sum(map(measured, tabs)) <= free: break
   while at and sum(map(measured, tabs[:at + 1])) > free: tabs, at = tabs[1:], at - 1  # the one in sight has its place
   return column(text(*sum(tabs, []), cut=True), "")

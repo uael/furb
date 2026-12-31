@@ -1789,12 +1789,13 @@ def app_card(h):
   h.says("Go", to="two"); assert "answers" not in card(); h.clicks(card()["ways"][0][2]); assert "answers" in card()
   h.asks("d", to="two"); assert "'two" in str(card()["tabs"]) and "main: c" in str(card()["tabs"])
 
-@law((Choose, "    if sum(map(measured, tabs)) <= free: break\n", "    break\n"), (Choose, "24, 9, -2)", "10, 9, -2)"), kits=["questions"])
+@law((Choose, "    if sum(map(measured, tabs)) <= free: break\n", "    break\n"), (Choose, "else 24\n", "else 10\n"), (Choose, "heads(n, 0)", "heads(n, 14)"), kits=["questions"])
 def every_tab_in_sight(hand):
-  """In a narrow window a long question gives way in the head of the card, so the number of the next one stays in sight, and in a wide one it keeps its words."""
+  """In a narrow window a long question gives way in the head of the card, and many others stand by their numbers alone, so the number of each stays in sight. In a wide one it keeps its words."""
   long = "Which of the two ways to the station is the shorter one?"
   h = hand(wide=50); h.asks(long, "a", "b"); h.asks(long.replace("station", "harbor"), "a", "b"); h.rest(2); head = next(one for one in h.page.split("\n") if "1  Which" in one); assert "2  Which" in head and len(head) <= 50, h.page
   h = hand(wide=120); h.asks(long, "a", "b"); h.asks("Tea?", "a", "b"); h.rest(2).sees("1  Which of the two ways", "2  Tea?")
+  h = hand(wide=40); [h.asks(long, "a", "b") for _ in range(9)]; h.rest(2).key("tab"); head = next(one for one in h.rest().page.split("\n") if "1 2  Which" in one); assert "3 4 5 6 7 8 9" in head and len(head) <= 40, h.page
 
 @law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (App, ' and not (s.get("on") or s.get("until"))'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
 def app_calls(h):
