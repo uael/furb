@@ -126,7 +126,11 @@ def plate(x, fill="quiet", soft=True, **o):
   return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: as by a bar
 def edged(ink): return {"style": ink, "edge": "bar" if ink not in ("you", "line") or setting("edge", True) else "level"}  # his by a setting
 WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")
-def measured(cell): return sum(len(p[0]) + len(WIDE.findall(p[0])) for p in cell)  # how wide these pieces stand in one row
+JOINED = re.compile("[\u0300-\u036f\U0001f3fb-\U0001f3ff]|\u200d.")  # these stand in the cells of the sign before them
+def measured(cell):
+  """How wide these pieces stand in one row."""
+  those = [p[0] if p[0].isascii() else JOINED.sub("", p[0]) for p in cell]
+  return sum(len(said) + len(WIDE.findall(said)) for said in those)
 def wraps(said, wide): return [row.replace("\0", "") for row in re.findall(rf"\S.{{0,{max(1, wide - 1)}}}(?!\S)|\S{{{max(1, wide)}}}", WIDE.sub("\\g<0>\0", said))]  # as the painter, where a wide sign takes two cells
 def laid_rows(cell, wide, first=0):
   """These pieces in rows of that width, or of another for the first, each with its ink."""
