@@ -8,7 +8,7 @@ use furb_protocol::{Home, May, Model, Place, Setting, Wrong};
 use rusqlite::{Connection, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering}, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 /// Who keeps in the notes what he said yes to: nobody else is named so.
 const TRUST: &str = "trust";
@@ -78,6 +78,9 @@ pub(crate) fn shared(folder: &Path) -> PathBuf {
   };
   of().unwrap_or_else(|| top.to_owned())
 }
+
+/// The worktree in which a folder lies, or nothing for the first one of its repository.
+fn worktree(folder: &Path) -> PathBuf { Some(top(folder)).filter(|tree| **tree != shared(folder)).map_or_default(Path::to_owned) }
 
 fn folder(home: &Path, id: &str) -> PathBuf { home.join("sessions").join(id) }
 
@@ -271,7 +274,7 @@ impl Site {
     info.folder = fs::canonicalize(&info.folder).at(&info.folder)?;
     let folder = shared(&info.folder);
     info.project = self.project(&folder)?;
-    info.tree = Some(top(&info.folder)).filter(|tree| **tree != folder).map_or_default(Path::to_owned);
+    info.tree = worktree(&info.folder);
     if info.model.is_empty() {
       let chosen = copy.as_ref().map_or_else(|| self.counts(info).model(), |(.., model)| model.clone());
       info.model = if chosen.is_empty() { self.offers().first } else { chosen };
@@ -1082,7 +1085,18 @@ impl Index {
       create table if not exists note(who text not null, name text not null, value text not null, primary key(who, name)) strict;")?;
     // One of a furb of before has no place for a worktree.
     if db.prepare("select tree from session").is_err() {
-      db.execute_batch("alter table session add column tree text not null default ''")?;
+      let folders: Vec<String> = db.prepare("select distinct folder from session")?.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+      let whole = db.unchecked_transaction()?;
+      whole.execute_batch("alter table session add column tree text not null default ''")?;
+      for folder in folders {
+        // A folder on a disk that hangs holds no start: its sessions stand in their project then.
+        let ((says, said), at) = (mpsc::channel(), PathBuf::from(&folder));
+        aside("tree", move || drop(says.send(worktree(&at))), |_| ());
+        if let Ok(tree) = said.recv_timeout(Duration::from_millis(500)) && !tree.as_os_str().is_empty() {
+          whole.execute("update session set tree = ?1 where folder = ?2", params![tree.to_string_lossy(), folder])?;
+        }
+      }
+      whole.commit()?;
     }
     Ok(Self(db))
   }

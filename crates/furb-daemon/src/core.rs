@@ -1093,6 +1093,11 @@ impl Core {
       let there: Vec<&Session> = self.sessions.values().filter(|one| one.lies(name) && !one.info.ended && one.info.id != near).collect();
       return if let [one] = *there { Ok(one.info.id.clone()) } else { Err(self.whom(who, name, SEVERAL, &there)) };
     }
+    self.nearest(who, near, from, name, &all)
+  }
+
+  /// The one of these that bear a name which stands nearest to who says it.
+  fn nearest(&self, who: &str, near: &str, from: Option<&Path>, name: &str, all: &[&Session]) -> Result<String, String> {
     let (plain, own) = (!name.contains('@') && !self.sessions.contains_key(name), self.sessions.get(near).map(|one| (one.info.project.as_str(), one.tree())));
     let typed = from.filter(|_| plain && own.is_none()).map(|from| self.place(from));
     let there: Vec<&Session> = all.iter().copied().filter(|one| typed.is_none_or(|typed| typed.is_some_and(|(project, _)| project == one.info.project))).collect();
@@ -1101,7 +1106,7 @@ impl Core {
     let best: Vec<&Session> = there.iter().copied().filter(|one| there.iter().all(|other| rank(other) <= rank(one))).collect();
     let newest = best.iter().max_by(|one, other| one.info.born.total_cmp(&other.info.born));
     let sure = newest.filter(|one| best.iter().all(|other| other.tree() == one.tree()));
-    sure.map(|one| one.info.id.clone()).ok_or_else(|| if best.is_empty() { self.whom(who, name, "no session of this project is named", &all) } else { self.whom(who, name, SEVERAL, &best) })
+    sure.map(|one| one.info.id.clone()).ok_or_else(|| if best.is_empty() { self.whom(who, name, "no session of this project is named", all) } else { self.whom(who, name, SEVERAL, &best) })
   }
 
   /// Its name with the shortest end of its folder that fits no other one. While it is open those that ended do not count.
@@ -1269,8 +1274,9 @@ impl Core {
         let first = text.split([' ', ',', ':', '\n']).next().filter(|_| near.is_empty());
         let to = first.filter(|to| *to != person && self.right(to, &project).is_some());
         // And those that begin with the name of another session of the project are for that one, by whatever door they came.
-        let here = |name: &&str| self.sessions.values().any(|one| one.info.project == project && !one.info.ended && name.split('@').next() == Some(&*one.info.name) && one.bears(name));
-        let named = first.filter(|_| to.is_none()).and_then(|first| first.strip_prefix('@')).filter(here).map(|name| self.meant(&person, &own()?, None, name)).transpose()?;
+        let here = |name: &str| self.sessions.values().filter(|one| one.info.project == project && !one.info.ended && name.split('@').next() == Some(&*one.info.name) && one.bears(name)).collect();
+        let named = first.filter(|_| to.is_none()).and_then(|first| first.strip_prefix('@')).map(|name| (name, here(name))).filter(|(_, those): &(_, Vec<&Session>)| !those.is_empty());
+        let named = named.map(|(name, those)| self.nearest(&person, &own()?, None, name, &those)).transpose()?;
         let who = to.map_or_else(|| who.clone(), |to| format!("{who} to {to}"));
         let who = if about.is_empty() { who } else { format!("{who} about {about}") };
         self.speaks(&named.map_or_else(own, Ok)?, (whom, key, full), json!(["say", who, text]), false, false);

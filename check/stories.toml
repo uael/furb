@@ -6644,7 +6644,11 @@ run me.cwd = "../wing"; got = await start_agent("log"); say("Mine", got); print(
 see it is log@wing and tui@wing
 log log@wing Mine
 $ cd ../wing; furb say log "Behind it"
-log log@wing "heard: Behind it"'''
+log log@wing "heard: Behind it"
+$ kill -9 $DAEMON; $SQL ../h/index "alter table session drop column tree"; cd ../side; furb say log "Behind an old furb"
+log log@side "heard: Behind an old furb"
+$ mkdir ../red; cd ../wing; furb begin seek; furb run log@p 'me.cwd = "'$P'/../red"; await start_agent("seek")'; furb say log@p "@seek Near me"
+log seek@wing "Near me"'''
 ends = '''core | Who loses his right loses what he began by it: what he ran, what his words began, and what his own sessions do. Each agent there reads it once, and a kill right behind it changes nothing
 allow @bob "command"
 $NAPS 4321")
