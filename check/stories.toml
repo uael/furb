@@ -3959,11 +3959,14 @@ key down down d
 see with all that was said there
 key enter
 gone 7301 on imported'''
-servers = '''engine window | The servers of MCP that he keeps at home for another tool stand in /import too. One press brings the kit that reads them, and the row then says that they are in use, or off
+servers = '''engine window | The servers of MCP that he keeps at home for another tool stand in /import too. One press brings the kit that reads them, or first the store that has it, and the row then says that they are in use, or off
 $ mkdir -p ~/.codex && printf '[projects."/x"]\ntrust_level = "trusted"\n[mcp_servers.box]\ncommand = "box"\n' > ~/.codex/config.toml; $HUB
 $ cd ../them/uael; cp -R furb-dew furb-mcp; cd furb-mcp; git add .; $GIT commit -q --allow-empty -m One
 open 100x40
+set kits.store.on false
 send /import
+see config.toml needs the kit mcp
+key enter
 see MCP servers in ~/.codex/config.toml add
 press MCP servers in
 see The kit mcp is on
