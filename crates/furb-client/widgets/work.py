@@ -712,9 +712,11 @@ def writes(below, a):
 
 @still
 def first_said():
-  """The row of the first message, also behind a /clear. What a person did before it he read over the input of the first page."""
-  c = hides()
-  return next((s.row for s in view.talk.log if is_a("talk", s) and s.by[:3] != "run" and s.row > (c.row if c else 0)), END) if view.talk.whole or c else 0
+  """The row of the message or program that opened the talk, also behind a /clear. What a person did before it he read over the input of the first page."""
+  c = hides(); since = c.row if c else 0
+  if not (view.talk.whole or c): return 0
+  said = next((s.row for s in view.talk.log if is_a("talk", s) and s.by[:3] != "run" and s.row > since), END)
+  return min(said, next((a.row for a in view.talk.acts.values() if a.row > since and (a.row >= said or is_a("run", a) and is_name(a.who) and not only_sets(a))), said))
 @draws("quiet")
 def quiet_(below, a):
   """Whether it is a command of a person that only sets something: it went well, or began just now, and gives nothing to read, or he read it on the first page."""
