@@ -76,7 +76,7 @@ def _parts(names, mine=""):
     if (skill := t[1][:10] == "The skill ") or any(text in t[1] for text in back): t[0] = "first" if not skill or t[1][10:].split(",")[0] in getattr(me, "skills", ()) else "gone"  # the next start reads it anew, so it takes of the room
     elif name in names: t[0] = "answered " * bool(over and t[0][:9] != "answered ") + t[0]
     elif over or (name in said or re.match(r"(?!reply|run)[a-z]+\d", t[0])) and ((*t,) in jobs or jobs[t[0]] > 24000 or jobs.update({(*t,): 1, t[0]: len(t[1]) + 200})): t[0] = "gone"  # a job has one name for all it says
-  sizes, stay, his, six = _sizes(rows), [], HIS if mine else _start() * 1.25, itertools.count()
+  sizes, stay, his, six = _sizes(rows), [], HIS if mine else _start() * 1.25, itertools.count(sum(len(_IMAGE.findall(t[1])) for t in rows if t[0] in asks))
   work = room = _room(sizes)
   since = next((n for n, (who, _) in enumerate(transcript) if mine and mine in who), len(rows))  # what came beside the question can still be open
   room -= sum(len(t[1]) / 2.5 for t, (_, one) in zip(rows, transcript) if t[0][0] == "@" and (*_name(one), "")[0] in names)
