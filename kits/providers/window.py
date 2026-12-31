@@ -83,7 +83,7 @@ class Accounts(Sheet):
     seen.clear()
     its = d and d.at in [f"{a['of']} {a['name']}" for a in his()]  # the row of that account, where it has one
     self.at, self.new = "" if not d else (d.at if its else "at " + d.at.split()[0]) if why else "go", self.new or bool(d and value)  # enter retries, or goes on
-    notice(value or f"not signed in: {why}", "good" if value else "bad", 30)
+    notice(value or f"not signed in: {why}", "good" if value else "bad", 30, "signed in" * bool(value))
   def types(self, said):
     if not said.strip(): raise ValueError("nothing is typed, and esc gives the sign-in up")
     self.doing.says, self.doing.offer = "One moment" if self.doing.offer else "Trying what you sent", ""
@@ -95,6 +95,7 @@ class Accounts(Sheet):
   def ends(self):
     if self.doing: return self.leaves()
     self.new = False
+    is_past("signed in")
     super().ends()
 
 def first(name, free=""): run("await first_account({name}, {free})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Free reset of {name}: {free}" if free else f"Use {name} first", name=name, free=free)

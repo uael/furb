@@ -87,6 +87,7 @@ def next_one(): those = [*WALK]; return next((step for step in walk() if those.i
 def passes():
   """He takes what this step shows: the next one opens, and behind the last one all of them."""
   after = next_one()
+  is_past("signed in")
   keeps(steps.step, *["done"] * (not after))
   enters(after) if after else show_view("Setup", at="start")
 def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)

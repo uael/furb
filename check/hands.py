@@ -1514,7 +1514,7 @@ def sets_in_one_line(h):
   h.rest(2).sees("/effort max", "Running"); assert "bold" in h.finds("/sync", look=True)
   h.deaf = True; h.sends("/effort high").key("b").sees(no=["/effort high"]).rest(1).sees("/effort high", "sending")
 
-@law((Window, 'any(c["name"] in name.groups() for c in commands())', '1'), (Views, "a.fault or ", ""), (Views, "a.key != ", "0 != "), (Views, " and a.end else None", " and 0"), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""))
+@law((Window, 'any(c["name"] in name.groups() for c in commands())', '1'), (Window, "and only_sets(by))", "and 0)"), (Views, "view.talk.acts.get(o.by, o)", "o"), (Views, " and not a.did)", ")"), (Views, "a.fault or ", ""), (Views, "a.key != ", "0 != "), (Views, " and a.end else None", " and 0"), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""))
 def stays_first(hand):
   """The first page stays while he sets things up, and says over the input what went wrong. His first words open the talk, with all of it."""
   one_ = lambda: hand().state(commands=[{"name": "rename", "about": "", "kit": "furb", "words": []}]); h = one_(); first = lambda *said, no=(): h.rest().sees("What should we", *said, no=no)
@@ -1524,6 +1524,10 @@ def stays_first(hand):
   h.key("esc"); first(no=["No such name"])
   h.says("Hi").shows("/effort high", "No such name", "Hi", no=["What should we"])
   h = one_(); h.ends(h.begin("run", "make()", "@ada", "")); h.shows("make()", no=["What should we"])
+  for fault in None, {"line": 1, "why": "No network"}:  # a press that asks him and says how it went
+    h = one_(); one = h.begin("run", "await adds('dew')", "@ada", "Add the kit dew"); h.ends(h.begin("ask", "@people", {}, "Add Dew?", by=one), value="yes"); h.speaks("The kit dew is on", by=one); h.tells()
+    h.makes("told", name=one, text="All is on", **{"fault": fault} if fault else {}); h.tells()
+    h.ends(one); first(*["No network"] * bool(fault), no=["dew is on", *["Add the kit", "Add Dew?"] * (not fault)])
 
 @law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Side, "wide - 11)", "wide - 8)"), (Parts, ", room_ - len(last) - 2"))
 def counts_whole(hand):

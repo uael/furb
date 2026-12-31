@@ -3967,6 +3967,10 @@ see The code that the page shows
 send good
 see claude is signed in
 key esc
+gone claude is signed in
+gone Add the kit claude-cli
+gone The kit claude-cli is on
+see What should we work on
 $ echo 'text say("served")' > ../plays/login
 send /login claude
 see enter for claude-2
