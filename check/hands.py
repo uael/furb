@@ -1362,14 +1362,14 @@ def over_talk(hand):
     assert ("2 on" in h.page) == (wide > 44) and ("↑ ↓ move" in h.page) == (wide > 44)
     h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 5" in str(h.tree)) == (wide == 90)
 
-@law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, 'read_on("usage", self.past, by)', "0"), (Side, ', past=0'), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
+@law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, 'read_on("usage", self.past, by)', "0"), (Side, "self.about, self.past = about, 0", "self.about = about"), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
 def in_reach(hand):
   """The arrows bring each session of a narrow list into sight. What he sent opens as high as it is, the lit one whole."""
   h = hand(wide=70, high=24); [h.stands(f"s{n}.") for n in range(20)]; h.knows(1).key("ctrl+b"); beside = h.holder()
   for _ in range(20): h.key("up").sees(beside.at.split()[-1])
   assert "'mark'" in str(h.tree) and h.tall(beside.draw(), 70) < 21
   h.menu(beside.at).sees("s3.").key("esc").clicks("tell ground"); assert "s0" in beside.at and "tell ground" in str(h.tree)
-  h.key("tab").sees("Everything").me.laid.update({"usage": 40, "usage high": 10}); h.key("pagedown"); assert beside.past == 8 and "'from': 8" in str(h.tree); h.key("up"); assert beside.past == 7; h.key("tab", "tab"); assert not beside.past  # what has no room there scrolls
+  h.key("tab").sees("Everything").me.laid.update({"usage": 40, "usage high": 10}); h.key("pagedown"); assert beside.past == 8 and "'from': 8" in str(h.tree); h.key("up"); assert beside.past == 7; h.key("tab", "tab"); assert not beside.past; h.key("down").clicks("about Sessions").clicks("about Usage"); assert not beside.past  # what has no room there scrolls
   h = hand(); h.gives["sent"] = None; h.types("fix 0").key("ctrl+r"); h.gives["sent"] = [{"text": f"fix {n}." + " more" * 20 * (n < 1) + " end", "at": n, "in": "main"} for n in range(9)]; h.rest(24)
   h.key("backspace", "backspace"); assert h.page.count("fix 0.") == 2 and "fix 8." in h.page; h.key("down"); assert h.page.count("fix 1.") == 1
 
@@ -1679,8 +1679,8 @@ def accounts_in_a_row(hand):
     ada = h.me.accounts[0]["limits"][0]; ada[1] = 1.0; h.key("right").rest(); assert re.search(r"Accounts ▸  ada +(until )?\S+ \d\d:\d\d *\n", h.page) and ("until" in h.page) == (high == 40), h.page
     ada[1] = 0.5; h.me.accounts[0]["until"] = h.now + 60; h.key("right").rest(); assert re.search(says, h.page), h.page
     del h.me.accounts[0]["until"]; h.me.accounts[0]["limits"][:] = ["5h", 0, None], ["free reset", 0, h.now + 9e6]; h.key("right").rest(); assert re.search(r"ada +0%", h.page), h.page
-    h.me.accounts[0]["limits"][:] = [ada]; h.key("right").rest().clicks("pace ada\tweek\tdrawer accounts").sees("eve", "Accounts ▾"); assert re.search(r"ada\b.*\d\d:\d\d", h.page), h.page; assert below("no price") == was and below("bob") == 1 and h.page.count("bob") == 1
-    h.me.accounts[0]["told"] = h.now - 1900; h.key("right").rest(); assert "  as of " in h.page and "pace ada" not in str(h.tree), h.page; del h.me.accounts[0]["told"]
+    h.me.accounts[0]["limits"][:] = [ada]; h.key("right").rest().clicks("pace claude ada\tweek\tdrawer accounts").sees("eve", "Accounts ▾"); assert re.search(r"ada\b.*\d\d:\d\d", h.page), h.page; assert below("no price") == was and below("bob") == 1 and h.page.count("bob") == 1
+    h.me.accounts[0]["told"] = h.now - 1900; h.key("right").rest(); assert "  as of " in h.page and "pace claude ada" not in str(h.tree), h.page; del h.me.accounts[0]["told"]
     h.press("Context").sees("Context ▾"); assert ("eve" in h.page) == (high == 40)
     h.press("Accounts"); assert ("Context ▾" in h.page) == (high == 40) == ("eve" not in h.page)
     h.press("Accounts"); h.step(["size", 112, 16]).sees("Context ▾", "not signed in") if high == 18 else h.press("Accounts")
@@ -1699,14 +1699,14 @@ def accounts_in_a_row(hand):
   h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n').rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
   h = hand().says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Context ▾").press("Context").sees("Context ▸")
 
-@law((Side, '1 - (', '('), (Side, "|week"), (Side, ': 168', ': 24'), (Side, 'limit or '), (Side, 'limit[0]]', '"week"]'), kits=["providers"])
+@law((Side, '1 - (', '('), (Side, "|week"), (Side, ': 168', ': 24'), (Side, 'limit or '), (Side, 'limit[0]] ==', '"week"] =='), (Side, '== name.split("\\t")[:2]', '[1:] == name.split("\\t")[1:2]'), kits=["providers"])
 def how_far(hand):
   """The bar of each limit bears a mark at the pace of its time and says there how much of that is over. One whose length nobody knows has none."""
   for name, left, says in ("week", 156, "day 1 of 7, 7% of the week is over"), ("5 h", 3, "hour 3 of 5, 40% of the time is over"), ("Opus", 1, ""), ("week", 0, ""), ("5h", 9, ""):
     h = hand(wide=150).says("Go"); h.me.accounts = [{"name": "ada", "of": "claude", "who": "ada", "limits": [[name, 0.5, left and h.now + left * 3600]]}]; h.key("right").rest()
-    mark = f"pace ada\t{name}\taccount ada"; assert any(mark in piece for row in drawn(h.tree) for piece in row) == bool(says) and says in h.step(["rest", mark, 1, 1]).foot, (name, left, h.foot)
-  h.me.accounts[0]["limits"] = [["5h", 0.2, h.now + 3 * 3600], ["week", 0.5, h.now + 156 * 3600]]; h.show_view("Accounts"); h.key("down").rest()
-  for name, says in ("5h", "hour 3 of 5"), ("week", "day 1 of 7"): mark = f"pace ada\t{name}\tsheet claude ada {name}"; assert any(mark in piece for t in nodes(h.tree) for piece in t[2]) and says in h.step(["rest", mark, 1, 1]).foot, h.foot
+    mark = f"pace claude ada\t{name}\taccount ada"; assert any(mark in piece for row in drawn(h.tree) for piece in row) == bool(says) and says in h.step(["rest", mark, 1, 1]).foot, (name, left, h.foot)
+  h.me.accounts[0]["limits"] = [["5h", 0.2, h.now + 3 * 3600], ["week", 0.5, h.now + 156 * 3600]]; h.me.accounts = [{**h.me.accounts[0], "of": "codex", "limits": [["week", 0.5, h.now + 60]]}, h.me.accounts[0]]; h.show_view("Accounts"); h.key("down").rest()
+  for name, says in ("5h", "hour 3 of 5"), ("week", "day 1 of 7"): mark = f"pace claude ada\t{name}\tsheet claude ada {name}"; assert any(mark in piece for t in nodes(h.tree) for piece in t[2]) and says in h.step(["rest", mark, 1, 1]).foot, h.foot
 
 @law((Side, " and not aside.none)", ")"), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, ', *unsent()])', '])'), (Side, " fresh()", " is_first()"), (Side, 'is_hidden() or', '1 or'), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):

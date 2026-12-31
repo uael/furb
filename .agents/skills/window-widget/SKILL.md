@@ -98,7 +98,7 @@ if key != cache.key: cache.key, cache.rows = key, sorted(...)
 
 - **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, by `functools.lru_cache` on a function of that text or under the name of its call. `short()` cuts before it reads.
 - The first draw of a thing counts too, for a turn of the wheel brings it. Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.
-- Slice a list to the rows that fit before you make nodes.
+- Slice a list to the rows that fit before you make nodes. A table that a file of furb works out as it loads costs a window nothing, since it stands in the snapshot of the widgets.
 - `each_second()` draws at the next second, for seconds that show, and only while something runs. `again(wait)` holds for this step alone: in a hook keep the hour in your state, and let the widget call `again()` until then.
 
 ## A wrap meets other kits

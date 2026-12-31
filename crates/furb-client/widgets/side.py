@@ -322,9 +322,9 @@ def pace_of(limit):
   return gone, f"{unit} {int(gone * count) + 1} of {count}, {gone:.0%} of the {'week' if name == 'week' else 'time'} is over"
 def limit_bar(a, wide, on, limit=None):  # on: what a press on its row does, which its mark does too
   limit, old = limit or fullest(a), read_at(a); share = limit[1]
-  return gauge(bar([(share, "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], wide), wide, 0 if old else pace_of(limit)[0], f"pace {a['name']}\t{limit[0]}\t{on}")
+  return gauge(bar([(share, "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], wide), wide, 0 if old else pace_of(limit)[0], f"pace {a.get('of')} {a['name']}\t{limit[0]}\t{on}")
 draws("limit bar")(lambda below, *how: text(*limit_bar(*how)))
-@press("pace", tip=lambda name: next((pace_of(limit)[1] for a in me.accounts for limit in a.get("limits") or [] if [a["name"], limit[0]] == name.split("\t")[:2]), ""))
+@press("pace", tip=lambda name: next((pace_of(limit)[1] for a in me.accounts for limit in a.get("limits") or [] if [f"{a.get('of')} {a['name']}", limit[0]] == name.split("\t")[:2]), ""))
 def _(name): presses(name.split("\t", 2)[2])
 @draws("accounts")
 def _(below, wide):
@@ -420,14 +420,15 @@ class Beside(Sheet):  # the same column over the page
     else: self.past = read_on("usage", self.past, by)
   def keys(self):
     other = "Usage" if self.about == "Sessions" else "Sessions"
-    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), *self.turning(up=-1, down=1, pageup=-99, pagedown=99) * (self.about != "Sessions"), ("tab", other.lower(), lambda: vars(self).update(about=other, past=0)), *self.closing("")]
+    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), *self.turning(up=-1, down=1, pageup=-99, pagedown=99) * (self.about != "Sessions"), ("tab", other.lower(), lambda: self.shows(other)), *self.closing("")]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
+  def shows(self, about): self.about, self.past = about, 0
   def ends(self): keys.on = ""
 def strikes_at(on_):
   if on_[:5] == "near ": keys.on = ""
   if on_: presses(on_)
-press("about", tip="click to show it")(lambda name: setattr(one("Beside"), "about", name))
+press("about", tip="click to show it")(lambda name: one("Beside").shows(name))
 def is_hidden(): return me.notes.get("side") is False
 def shows_side():
   shown = is_hidden()
