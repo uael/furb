@@ -341,7 +341,7 @@ def for_whom(h):
   h.key("enter", "end").press("@ files"); assert h.draft == "@judge look at it @" and "src/" in h.page
   h.key("ctrl+y"); assert not h.addressed("@judge\ndef f(): 0")[0]
 
-@law((Side, " if borne[end] == 1"), (Side, "of(filter(awake, stands.values())", "of(stands.values()"), (Side, 'every_session', 'stands.values'), (Side, "place and ", "0 and "), (Side, 'top_of(s) != top_of', 'project_name(s) != project_name'), (Input, 're.sub("[()]", "", what)', "what"), (Input, 'rsplit(" of', 'split(" of'), (Input, ".replace(' ', chr(160))"), (Window, "s.get(\"project\") != own.get(\"project\"), ", ""), (Parts, 'm["id"] or ', ''), (Input, 'name_of(s["id"]) if s["id"] in stands else '), (Input, 'f"session of {stands_in(s)}', '"session'))
+@law((Side, " if borne[end] == 1"), (Side, "of(filter(awake, stands.values())", "of(stands.values()"), (Side, 'every_session', 'stands.values'), (Side, "place and ", "0 and "), (Side, 'top_of(s) != top_of', 'project_name(s) != project_name'), (Input, 're.sub("[()]", "", what)', "what"), (Input, 'rsplit(" of', 'split(" of'), (Input, ".replace(' ', chr(160))"), (Parts, 'm["id"] or ', ''), (Input, 'name_of(s["id"]) if s["id"] in stands else '), (Input, 'f"session of {stands_in(s)}', '"session'))
 def like_named(h):
   """Two projects of one name are told apart by the folder above where one is named."""
   for one in "xy": h.stands(one, name="j of k", project=one, top=f"/home/ada/(o of {one})/room")
@@ -986,6 +986,12 @@ def at_rest(hand):
   assert len({h.step(far=0.5).me.drawn for _ in range(200)}) < 16
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
+
+@law((Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''))
+def words_of_a_name(h):
+  """A session whose name has several words goes with its id when he picks it in a sentence, and one word that two projects have means the session of his own."""
+  h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
+  h.stands("far", name="log", project="far", top="/far/ada/room", born=h.now + 9).stands("near", name="log").knows(1); h.types("@log One").enter(); assert h.of("say")[-1]["in"] == "near", h.of("say")[-1]
 
 @law((Window, "19 if said else 3", "19"), (Window, "19 if said else 3", "3"), kits=["providers"])
 def whole_title(hand):

@@ -284,7 +284,7 @@ def takes(to=None):
   name, sort, *id_ = next((w for w in got if to in (w[0], f"{w[0]} {w[1]}")), got[max(lit_name(), 0) % len(got)])
   draft.caret = next((n for n in range(draft.caret, len(draft.text)) if draft.text[n].isspace() or ord(draft.text[n]) >= SIGN), len(draft.text))  # all of the name around the caret goes
   gap = " " * (not draft.text[draft.caret:draft.caret + 1].isspace() and name[-1:] not in "/:")
-  thing = puts_in("session", f"{name} of {sort[11:].replace(' ', chr(160))}", id_[0]) if id_ and sessions_named(name)[0]["id"] != id_[0] else puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) if at[0] == "@" and sort == "file" else ""
+  thing = puts_in("session", f"{name} of {stands_in(stands[id_[0]]).replace(' ', chr(160))}", id_[0]) if id_ and (" " in name or sessions_named(name)[0]["id"] != id_[0]) else puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) if at[0] == "@" and sort == "file" else ""
   change(at[2] - bool(thing), draft.caret, (thing or name) + gap)  # a thing takes the place of its @ too
 press("take", tip="click to use this one")(takes)
 @wheel("take")
