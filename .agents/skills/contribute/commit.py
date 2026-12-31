@@ -19,6 +19,7 @@ def mine(path, spans, env):
 
 def spans_of(path, name, env):
   """The lines of a story or a definition as it stands now, or the place where one stood that is deleted."""
+  if re.fullmatch(r"\d+-\d+", name): return tuple(map(int, name.split("-")))
   new, old = pathlib.Path(path).read_text().splitlines(), subprocess.run(["git", "show", f":{path}"], capture_output=True, check=True, env=env).stdout.decode().splitlines()
   if now := lines_of(new, path, name): return now
   if not (was := lines_of(old, path, name)): sys.exit(f"{path} has no {name}, now or in the last commit")
@@ -42,7 +43,7 @@ def lines_of(rows, path, name):
 
 def main():
   if len(sys.argv) < 3: sys.exit(__doc__)
-  title, those = sys.argv[1], [re.fullmatch(r"(.+?)(?::(?:(\d+)-(\d+)|([A-Za-z_][\w.-]*)))?", one).groups() for one in sys.argv[2:]]
+  title, those = sys.argv[1], [re.fullmatch(r"(.+?)(?::(\d+-\d+|[A-Za-z_][\w.-]*))?", one).groups() for one in sys.argv[2:]]
   os.chdir(git("rev-parse", "--show-toplevel"))
   hooks = pathlib.Path(git("config", "--default", "check/hooks", "core.hooksPath"))
   for _ in range(9):
@@ -50,7 +51,7 @@ def main():
       env, head = os.environ | {"GIT_INDEX_FILE": folder + "/index"}, git("rev-parse", "HEAD")
       git("read-tree", head, env=env)
       for path in dict.fromkeys(path for path, *_ in those):
-        spans = [spans_of(path, name, env) if name else first and (int(first), int(last)) for one, first, last, name in those if one == path]
+        spans = [name and spans_of(path, name, env) for one, name in those if one == path]
         if None in spans: git("add", "-A", "--", path, env=env); continue
         mode, blob = git("ls-tree", head, "--", path).split()[0], git("hash-object", "-w", "--stdin", input=mine(path, spans, env))
         git("update-index", "--cacheinfo", f"{mode},{blob},{path}", env=env)

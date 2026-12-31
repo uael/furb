@@ -15,9 +15,9 @@ All owners edit one folder on `main`, so a half edit of yours stops their builds
 - `await land(title, *paths)` commits these paths alone and pushes. Read `git diff HEAD -- <path>` first: another may have open lines there, which you leave out by naming yours, or build the very same thing.
 - **In a file where another has open lines** put a new row three unchanged lines away from his, leave out each cut that you do not need, and look for the other half of his change: a key that he renamed in a list broke the program that reads it. When both changed the same lines, he commits first and leaves the file closed until he sees your commit.
 - What no build reads is committed apart from Rust, but both sides of a contract go in one commit. A story of `check/stories.toml` goes right after the Rust that it speaks of.
-- Above a bound, where a row counts once for each 140 signs, the hook refuses a commit that adds, and never one that takes away: ask `uv run -q check/bounds.py` before a long proof. Free lines are gone within minutes, so let one program play the proof and commit.
+- Above a bound, where a row counts once for each 140 signs, the hook refuses a commit that adds, and never one that takes away: ask `uv run -q check/bounds.py` before a long proof.
 - Write what others write too by `write()` right after a read, and never by a script that holds an older text.
-- Never take `.git/index.lock` away, though git says to. A file that is there and that `git status` calls deleted was committed by an index of its own: `git reset -q -- <it>`, or the next commit deletes it.
+- Never take `.git/index.lock` away, though git says to.
 
 ## Try it
 

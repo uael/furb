@@ -7,7 +7,7 @@ async def land(title: str, *paths: str):
   for _ in range(9):
     said = await bash(f"{top}python3 -B .agents/skills/contribute/commit.py {words} 2>&1", ok=None, timeout=1800)
     if not said.code: return await bash(f"{top}git push -q 2>&1 && git log -1 --format='%h %s'")
-    trials = re.findall(r"(?m)^ +(python3 -B check/github\.py .+)$", said)
+    trials = [f"{trial} -- {shlex.join(own for one in files.split() for own in [part for part in paths if part.startswith(one + ':')] or [one])}" for trial, files in re.findall(r"(?m)^ +(python3 -B check/github\.py .+?) -- (.+)$", said)]
     if not trials and "REFUSED: nobody read" not in said: break
     came = await bash(top + (" && ".join(trials) or f"$(git config furb.reader) {words}") + " 2>&1", ok=None, timeout=3600)
     if not trials: print(shorten(came, 12000))
