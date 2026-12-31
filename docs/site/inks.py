@@ -1,0 +1,25 @@
+"""The inks of code as the window of furb draws them, for the first page and for each page of words."""
+import html, re
+QUOTED = r'\b[rf]{0,2}"(?:\\.|[^"\\])*"|\b[rf]?\'(?:\\.|[^\'\\])*\'|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+WORDS = "async await def class for in if elif else return raise not and or import from as with while None True False lambda".split()
+FORMS = {
+  "python": [("c", r"#.*"), ("s", QUOTED), ("k", rf"\b(?:{'|'.join(WORDS)})\b"), ("n", r"\b\d[\d.]*\b"), ("f", r"\b\w+(?=\()")],
+  "sh": [("c", r"(?:^|(?<=\s))#.*"), ("s", QUOTED), ("f", r"^[\w./~-]+|(?<=&& )[\w./~-]+|(?<=\| )[\w./~-]+")],
+  "md": [("k", r"^\s*[\w-]+(?=:)"), ("s", r"`[^`]*`"), ("c", r"^---$")],
+}
+def code(text, of="python"):
+  "Code with its inks, line for line. Of another language it stays plain"
+  if of not in FORMS: return html.escape(text, quote=False)
+  form = re.compile("|".join(f"(?P<{name}>{one})" for name, one in FORMS[of]))
+  def inked(line):
+    out, last = [], 0
+    for m in form.finditer(line):
+      out += [html.escape(line[last:m.start()], quote=False), f'<i class="{m.lastgroup}">{html.escape(m[0], quote=False)}</i>']; last = m.end()
+    return "".join(out) + html.escape(line[last:], quote=False)
+  return "\n".join(map(inked, text.split("\n")))
+def shown(text):
+  "What the window of furb says, with the inks of its rows: the code of a change, and how many lines came and went"
+  def inked(line):
+    if m := re.match(r"(\s+\d+)( [-+\u2212 ])( .*)$", line): return f'<i class="c">{m[1]}</i>' + (f'<i class="{"new" if "+" in m[2] else "old"}">{m[2]}</i>' if m[2].strip() else m[2]) + code(m[3])
+    return re.sub(r"(?<= )([-+\u2212])\d+\b", lambda n: f'<i class="{"new" if n[1] == "+" else "old"}">{n[0]}</i>', html.escape(line, quote=False)) if line.startswith("\u25b8") else html.escape(line, quote=False)
+  return "\n".join(map(inked, text.split("\n")))

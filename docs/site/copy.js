@@ -6,6 +6,8 @@ document.addEventListener("click", async it => {
   catch { getSelection().selectAllChildren(line ?? own.querySelector("code") ?? own.closest("table")); says.textContent = /Mac|iP/.test(navigator.platform) ? "Press ⌘C" : "Press Ctrl+C" }
   setTimeout(() => says.textContent = "Copy", 2000)
 })
+// A long address breaks behind a slash and not inside a word
+for (const line of document.querySelectorAll(".line code, main.doc pre code")) line.innerHTML = line.innerHTML.replace(/(\w)\//g, "$1/<wbr>")
 const find = document.getElementById("find")
 if (find) find.oninput = () => {
   const words = find.value.toLowerCase().split(/\s+/)

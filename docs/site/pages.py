@@ -1,6 +1,7 @@
 """The pages Start and Kits of the website, made from start.md and kits.md, and its blog, made from blog/, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
 import datetime, html, pathlib, re, shutil, sys
 import markdown
+from inks import code, shown
 docs, out = map(pathlib.Path, sys.argv[1:3])
 first = (pathlib.Path(__file__).resolve().parent / "index.html").read_text()
 frame = lambda name: re.search(rf"<{name}>.*?</{name}>", first, re.S)[0]
@@ -25,7 +26,7 @@ def kit(row):
 def lay(name, title, about, inner, image="share.png"):
   """One page in the frame of the first one, with what a shared link of it shows."""
   here, says = f"https://uael.github.io/furb/{name}.html", html.escape(about)
-  head = first[:first.index("<header>")]
+  head = re.sub("<script>.*?</script>\n", "", first[:first.index("<header>")])  # that of the first page alone plays its session
   for old, new in [(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>"), (r'(rel="canonical" href=|og:url" content=)".*?"', rf'\1"{here}"'), (r'(name="description" content=|og:description" content=)".*?"', rf'\1"{says}"'),
                    (r'(og:title" content=)".*?"', rf'\1"{html.escape(title)}"'), (r'(og:image" content=".*/)[^/"]+"', rf'\1{image}"')]: head = re.sub(old, new, head)
   top = header.replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
@@ -33,7 +34,11 @@ def lay(name, title, about, inner, image="share.png"):
 
 def drawn(text):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
-  return markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
+  made = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
+  made = re.sub("<pre><code>(?=/)", '<pre><code class="language-sh">', made)  # what one types in furb stands on a plate, as in a shell
+  made = re.sub("(<pre><code>)(.*?)(?=</code>)", lambda found: found[1] + shown(html.unescape(found[2])), made, flags=re.S)
+  made = re.sub(r"<blockquote>(?=\s*<p>(?:<[^>]+>\s*)*Warning)", '<blockquote class="warning">', made)
+  return re.sub(r'(<code class="language-(python|md)">)(.*?)(?=</code>)', lambda found: found[1] + code(html.unescape(found[3]), found[2]), made, flags=re.S)
 
 def page(name, title, about, extra=""):
   text = re.sub(r"\]\(([^)]+)\)", link, (docs / f"{name}.md").read_text())
