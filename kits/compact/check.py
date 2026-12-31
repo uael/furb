@@ -222,7 +222,7 @@ def stays(w):
   there = lambda: [*map(w.past().count, ("Speak low", "Red is", "Root", "Deep")), w.log.count(None)]
   for n, red in (1, 1800), (2, 1800), (3, 0):
     for one in "await bash('sleep 9000')", "/compact()": w.go(one)
-    chosen(w, text='pin: await skill("red")')
+    chosen(w, text='pin: for name in ["red"]: await skill(name)' if n > 1 else 'pin: await skill("red")')
     w.go("@Go on")
     assert w.replies() and there() == [0, red, 200, 200, n]
     for one in "stop()", "later = 1": w.go(one)
@@ -272,6 +272,6 @@ prove("kits/compact", {
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
-  stays: [('t[0] if sets_up(t) else "first"', '"first"'), ("first-mine", "first"), ("if one not in on_]", "if 0]"), (' and t[0] != "gone"', ""), ('t[0] = "first-mine" if', 't[0] = "past" if'), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
+  stays: [('t[0] if sets_up(t) else "first"', '"first"'), ("first-mine", "first"), ("if one not in on_]", "if 0]"), (r'''["']([\w:-]+)["']""", " ".join(one''', r'''skill\(["']([\w:-]+)["']""", " ".join(one'''), (' and t[0] != "gone"', ""), ('t[0] = "first-mine" if', 't[0] = "past" if'), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
   walks: ("if runs:", "if 1:"),
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})

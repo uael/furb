@@ -123,7 +123,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
     none = [one for one in pins if one not in runs and not held[one]]
     if runs:
       me.pinned, mine = [one for one in runs if "skill(" not in one], me.skills if "skills" in kits else []
-      on_ = re.findall(r"""skill\(["']([\w:-]+)""", " ".join(runs))
+      on_ = re.findall(r"""["']([\w:-]+)["']""", " ".join(one for one in runs if "skill(" in one))  # also one that a loop names
       for name in [one for one in mine if one not in on_]: await skill(name, False)
       mine += [one for one in on_ if one not in mine]
     news.update(who for who, t in transcript if who in _why | me.why and who[0] != "@" and not _replied(who, t) and a.id not in source(who))
