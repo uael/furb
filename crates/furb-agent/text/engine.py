@@ -12,7 +12,7 @@ Your reply is one Python program, no fence and no prose. Each statement runs as 
 """
 import ast, asyncio, collections, contextvars, difflib, inspect, itertools, json, re, sys, time, types, typing
 from posixpath import join, normpath
-from kernel import Code, Future, Sure, came, define, face, fault, fits, literal, loop, names, out, pack, python, send, share, sleeps, source, statements, stuck, task, typed, unpack, verbs, written
+from kernel import Code, Future, Sure, came, current, define, face, fault, fits, literal, loop, names, out, pack, python, send, share, sleeps, source, statements, stuck, typed, unpack, verbs, written
 
 class Me(types.SimpleNamespace):
   def __setattr__(self, name, value):  # a folder starts from the one before, as cd does
@@ -162,7 +162,7 @@ def sets_up(t): return re.fullmatch("(program )?first(-(text|first|here|mine|now
 async def begin():
   """Your first programs: the rest of this file, then set_up()."""
   program.set("first")
-  running["first"], n, steps, step = task.get(), len(transcript), set_up(), ("text", "# My setup" + source("furb").rpartition("\n# My setup")[2])
+  running["first"], n, steps, step = current.get(), len(transcript), set_up(), ("text", "# My setup" + source("furb").rpartition("\n# My setup")[2])
   me.anew = me.reply = 0
   recall()  # so a kit that sets it up finds the past
   while step:  # each kit is asked once the steps before it ran
@@ -255,11 +255,11 @@ def receive(kind, *words):
     case ["run", *his]: loop.create_task(run(call("run", *his), *his))
     case ["wrote", id, text] if id in running: written(calls[id], text)
     case ["done", id, value, error, *_] if (a := calls.get(id)) and not a.done():
-      a.waits = [at.get(program) and at[task].done for _, at in a._callbacks]
-      a.heard |= any(not f or error and not f() for f in a.waits)  # so a kit awaits it, or a task that lives has the fault. What else is heard once a task has it, since gather() keeps it back beside a fault
       if id in running: written(a, None if error else ""); value = None  # the end of its text
       try:
         if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + value[1]
+        a.waits = [at.get(program) and at[current].done for _, at in a._callbacks]
+        a.heard |= any(not f or error and not f() for f in a.waits)  # so a kit awaits it, or a task that lives has the fault. What else is heard once a task has it, since gather() keeps it back beside a fault
         if error: raise Refused(error)
         if a.made is Text: texts[value[0]] = value[1]  # until a cut
         if a.made: value = a.made(*value)
@@ -296,7 +296,7 @@ async def run(a, text="", who="", did="", space=names):
   id = a.program = a.id
   program.set(id)
   hand.set(who)
-  running[id], code, own = task.get(), source(id), Sure() if who else None
+  running[id], code, own = current.get(), source(id), Sure() if who else None
   if who: transcript.append([name := f"by the hand of {who}, not yours: {id}", f"# {name}\n" + (did and f"#· {did}\n") + python(text)])
   try:
     if "first" in running and id[:5] != "first": await asyncio.wait([running["first"]])  # its names
@@ -311,7 +311,7 @@ async def run(a, text="", who="", did="", space=names):
     code += a.rest
     written(a, None)  # what came of its last statement
     code and tell(id, f"stopped at line {a.line} {x}", "", "", "stopped")
-    if task.get().cancelling(): settled()
+    if current.get().cancelling(): settled()
   except BaseException as x:
     if row == loop.row:  # a statement that raised before it waited began nothing
       for one in [*calls.values()][before:]: one.cancel()

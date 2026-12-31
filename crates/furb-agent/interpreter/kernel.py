@@ -3,7 +3,7 @@
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
 import _furb, ast, asyncio, builtins, collections, contextvars, functools, gc, inspect, itertools, json, linecache, os, re, sys, traceback, types, typing
 
-out, verbs, turns, kit, task = [], {}, itertools.count(), contextvars.ContextVar("kit"), contextvars.ContextVar("task")
+out, verbs, turns, kit, current = [], {}, itertools.count(), contextvars.ContextVar("kit"), contextvars.ContextVar("current")
 main = sys.modules["__main__"] = types.ModuleType("__main__")
 names = vars(main)  # the module in which the programs run
 names["__builtins__"] = verbs
@@ -13,7 +13,7 @@ def send(kind, *words):
   if words and isinstance(words[-1], furb.Refused): words = *words[:-1], None, str(words[-1])
   by, at = furb.program.get(), sys._getframe()
   while at and at.f_code.co_filename != by: at = at.f_back
-  out.append(json.dumps([kind, f"{by}:{at.f_lineno}" if at else by, *words]))
+  out.append(json.loads(json.dumps([kind, f"{by}:{at.f_lineno}" if at else by, *words])))  # as its words stand now
   for f in furb.hooks["call"] if by else (): contextvars.Context().run(furb.start, f, kind, *words)  # it is no job of who calls
   return f"{kind}{loop.row + len(out)}"
 
@@ -116,10 +116,10 @@ def written(a, text):
   """Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off."""
   a.rest = python(a.rest, False) if text is None else a.rest + text
   at = max((m.start() for m in re.finditer(r"(?m)^(?!(?:else|elif|except|finally)\b)(?:\w+\W|[\"'(\[{@*])", a.rest)), default=0) if text else len(a.rest)
-  part = python(a.rest[:at])
-  if text and part != a.rest[:at]: return
+  part = python(said := a.rest[:at])
+  if text and part != said: return
   if at:
-    a.parts.put_nowait(a.rest[:at])
+    a.parts.put_nowait(said)
     a.id[:3] == "run" or furb.transcript.append([f"program {a.id}", part])
   if not text: a.parts.put_nowait("")
   a.rest = a.rest[at:]
@@ -181,17 +181,17 @@ asyncio.tasks._GatheringFuture.__hash__ = turn
 
 def paused(name):
   """A pause of the agent holds each reply that nobody stopped."""
-  one = furb.running.get(name)  # a start goes on, since what would resume it waits for its end
-  return name in furb.held and str(name)[:5] != "first" or "" in furb.held and str(name)[:5] == "reply" and not (one and one.cancelling())
+  one, sort = furb.running.get(name), str(name)[:5]  # a start goes on, since what would resume it waits for its end
+  return name in furb.held and sort != "first" or "" in furb.held and sort == "reply" and not (one and one.cancelling())
 
 class Loop(asyncio.BaseEventLoop):
   row, waits, create_future = 0, (), Future  # now comes with the first event
   def time(self): return self.now
   select = _process_events = lambda *_: ()
-  def create_task(self, coro, **k):  # one that failed says so, though a name holds it, once who awaits it had his turn
+  def create_task(self, coro, **k):  # one that failed and that nobody awaits says so, though a name holds it. gather() awaits none once it is over
     space = (t := Task(coro, **k)).get_context()
-    t.add_done_callback(lambda _: self.call_soon(t.__del__), context=space)
-    space.run(task.set, t)  # who waits, for a call that gather() holds
+    t.add_done_callback(lambda _: t._asyncio_awaited_by or t._exception and self.call_exception_handler({"exception": t.exception()}), context=space)
+    space.run(current.set, t)  # who waits, for a call that gather() holds
     if name := k.get("name"):  # a hook or a job, with all that it begins: at this event of the program that begins it
       at = self.row * (furb.running.get(by := furb.program.get(), 0) is asyncio.current_task())
       space.run(kit.set, lambda: by if at == self.row else f"@{name}")
@@ -221,7 +221,7 @@ def step(data):
   if event[0] == "say": furb.me.idle, furb.me.about = 0, " ".join(event[2][:99].split())  # until a kit names the work
   exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
-  text = f'{{"calls": [{", ".join(out)}], ' + json.dumps({"clock": sleeps(True), "sleeps": sleeps(), "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})[1:]
+  text = json.dumps({"calls": out, "clock": sleeps(True), "sleeps": sleeps(), "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})
   out.clear()
   return text.encode()
 
@@ -235,7 +235,7 @@ def begin(engine, kits, *_):
   own = furb.call
   share()
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises
-  assert {json.loads(one)[0] for one in out} <= {"told", "commands"}  # a call would have no row
+  assert {kind for kind, *_ in out} <= {"told", "commands"}  # a call would have no row
   out.clear()
 
 def seal():

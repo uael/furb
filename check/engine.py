@@ -211,6 +211,15 @@ def _():
   finally: del KITS["long"]
   assert "It stands in reply" in w.past("first-mine") and w.past().count("It is long. It is") == 25
 
+@law("What a setup runs finds a verb of a kit that has the name of a thing of Python", "stuck, typed", "stuck, current as task, typed")
+def _():
+  KITS["list"] = "def task(title): print('listed ' + title)\nasync def MINE(): yield \"task('Bread')\"\n"
+  try:
+    w, _ = start("forget()\n")
+    w.done()
+  finally: del KITS["list"]
+  assert "listed Bread" in w.past("first-mine"), w.past()
+
 @law("A kit finds each module that the engine has imported once", "difflib, ", "")
 def _():
   w, _ = start()
@@ -232,9 +241,17 @@ def _():
   w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
   lint, test, *others = [id for id in w.open if id[:4] == "bash"]
   w.end(lint)
-  w.end(test, error="Bad")
+  w.end(test, ["$ test a, exit 1", "Bad\n", 1, True])
   for id in others: w.end(id)
   assert [w.past().count(one) for one in ("lint a ran", "lint b ran", "Bad")] == [1, 0, 1], w.past()
+
+@law("A fault that ends a gather() inside another that is over is told once", "t._asyncio_awaited_by or", "1 or")
+def _():
+  w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
+  _, one, _, two = [id for id in w.open if id[:4] == "bash"]
+  w.end(one, error="Bad")
+  w.end(two, error="Worse")
+  assert [w.past().count(one) for one in ("Bad", "Worse")] == [1, 1], w.past()
 
 @law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "(a.heard or all(f() for f in a.waits))", "1")
 def _():
