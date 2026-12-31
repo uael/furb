@@ -393,9 +393,11 @@ def gone(w):
     old = w.at / "u/.config/systemd/user" / next((w.home / "remote").glob("*.service")).name
     old.parent.mkdir(parents=True, exist_ok=True)
     for at, said in (w.home / "remote/unit", '"older"'), (old, "[Service]"):  # the second as after a loss of power in the middle of that step
-      subprocess.run(["pkill", "-f", f"{w.at}/systemctl"])
-      w.dies()
-      try: w.until(lambda: not w.left(f"{w.at}/systemctl"), 5, "what held the way in does not end")
+      def ends():  # a look that was on its way can begin it once more
+        subprocess.run(["pkill", "-f", f"{w.at}/systemctl"])
+        w.dies()
+        return not w.left(f"{w.at}/systemctl")
+      try: w.until(ends, 10, "what held the way in does not end")
       except Red as no: raise Red(f"{no}, {at.name}: {[row[:400] for row in w.left(str(w.at))]}")
       at.write_text(said)
       subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
