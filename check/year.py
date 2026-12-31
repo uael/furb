@@ -18,6 +18,7 @@ BOUNDS = {  # the worst that a day may show, in this Python: that of the closed 
   "one step, ms": 40,
   "memory, MB": 400,
 }
+BEAT = 5.0  # what beat() says on the quickest machine of GitHub, on which each time above is meant. It said 4.7 to 8.7 there on eight of them, and one step then took 20 to 26 of its ms on each, where the clock had said 20 to 44
 DISK = {
   "a start with no saved memory, ms": 4_000,
   "one step, ms": 150,
@@ -26,9 +27,17 @@ DISK = {
   "what a day adds to the disk, kB": 14_000,
 }
 
+def beat():
+  """The quickest of five rounds of what a step mostly does, in ms of the processor: a machine of GitHub is twice as slow as another."""
+  def round_():
+    begun, those = time.process_time(), {f"name{n}": ["bash", f"make part{n}", n] for n in range(4000)}
+    for name, one in json.loads(json.dumps(those)).items(): re.sub(r"(\w+) part(\d+)", r"\2 \1", one[1]).split(); those[name] = one
+    return (time.process_time() - begun) * 1000
+  return min(round_() for _ in range(5))
+
 class Year(engine.World):
   def __init__(self, seed):
-    self.chance, self.worst, self.day, self.count = random.Random(seed), collections.defaultdict(lambda: collections.defaultdict(float)), 0, 0
+    self.chance, self.worst, self.day, self.count, self.beat = random.Random(seed), collections.defaultdict(lambda: collections.defaultdict(float)), 0, 0, beat()
     made = engine.heap
     def heap(kits=()):
       begun, one = time.process_time(), made(kits)  # of the processor, so what runs beside it counts for nothing
@@ -46,7 +55,9 @@ class Year(engine.World):
     engine.heap = heap
     super().__init__()
   def loads(self, name, code): return f"load({name!r}, {code!r}, settings={ {'shown': True} | (SETTINGS if name == 'compact' else {})!r})"
-  def sees(self, what, much): self.worst[what][self.day] = max(self.worst[what][self.day], much)
+  def sees(self, what, much):
+    if what[-2:] == "ms": much *= BEAT / self.beat
+    self.worst[what][self.day] = max(self.worst[what][self.day], much)
   def born(self, *state):
     self.log.clear()
     if state: self.sees("what crosses into a new memory, bytes", len(json.dumps(state)))
@@ -99,6 +110,7 @@ class Year(engine.World):
     self.settle()
     self.step("run", "watch('date', 60)")
     for self.day in range(days):
+      self.beat = beat()
       for moment in sorted(self.chance.randrange(8 * 3600, 23 * 3600) for _ in range(12)):
         self.until(begins + self.day * DAY + moment)
         self.say(f"Day {self.day}: " + "look at this part and say what is so. " * self.chance.choice([1, 3, 12]))
