@@ -578,7 +578,7 @@ def one_row(hand):
   h = hand(wide=40); one = h.replies("t = await read('a')"); h.ends(h.begin("read", "/opt/shop/letters/AGENTS.md", ".", by=one), value="# Rule\n" * 50).done(one).sees("/AGENTS.md", no=["/opt"]).press("/AGENTS.md").sees("40  # Rule", "10 lines below")
   h = hand(wide=60); one = h.replies("# The quotes of all shipped skills are read anew\nawait write('a')"); h.ends(h.begin("write", "quote_all_skills.py", "x", ".", "", by=one, line=2)).done(one); assert len(h.line("quote_all_skills.py")) <= 54
 
-@law((Work, ', "raise Refused("'), (Work, "(b.error or way_(b) not in known_) and "), (Work, " and not one_.cut"), (Work, 'tall(all_ := column(*small_), within(', 'bool(all_ := column(*small_'), (Work, "some.pop()", "break"), (Work, "None or agent_of(b)", "None"), (Work, "asked_[1:]", "0"), (Work, "(len(asked_) == ROLLS + 1)", "0"), (Work, "* bool(asked_[most:])", "* 0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"), (Work, "not FAILS.search(said) and"), (Work, '(?<!/)'), (Work, '/|[', '['), (Work, r"(?::|\s+[–—-])\s+", r"\W+"), (Work, r"(?::|\s+[–—-])\s+", ":::"), (Work, 'open_ or bad ', 'open_ '), (Work, '"))[1', '"))[0'), (Work, "|holds", '?|holds'), (Work, r"(?=[.,:;!)]*(?:\s|\Z))"),
+@law((Work, ', "raise Refused("'), (Work, "(b.error or way_(b) not in known_) and "), (Work, " or one_.cut"), (Work, 'tall(all_ := column(*small_), within(', 'bool(all_ := column(*small_'), (Work, "some.pop()", "break"), (Work, "None or agent_of(b)", "None"), (Work, "asked_[1:]", "0"), (Work, "(len(asked_) == ROLLS + 1)", "0"), (Work, "* bool(asked_[most:])", "* 0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"), (Work, "not FAILS.search(said) and"), (Work, '(?<!/)'), (Work, '/|[', '['), (Work, r"(?::|\s+[–—-])\s+", r"\W+"), (Work, r"(?::|\s+[–—-])\s+", ":::"), (Work, 'open_ or bad ', 'open_ '), (Work, '"))[1', '"))[0'), (Work, "|holds", '?|holds'), (Work, r"(?=[.,:;!)]*(?:\s|\Z))"),
   (Work, "p.code or "), (Work, "n < last_", "0"), (Work, "short(name_of(who), most)", "name_of(who)"), (Work, 'OPTIONS.sub("", code_)', "code_"), (Work, "one_ or"), (Work, r"|[:=] ?0\b"), (Work, "(map(asks_me, those)", '(b.kind == "ask" for b in those'), wide=70)
 def says_itself(h):
   """A closed row shows a small change whole, what each agent found and how far a stopped command came. A failure is red until its agent goes on."""
@@ -1753,5 +1753,18 @@ def tables_have_room(hand):
   for wide in (50, 120):
     h = hand(wide=wide); h.says("| Package | Was | Left out |\n|---|---|---|\n| compression | 1.7.4 | it rejects the route of the server and one more |\n| dotenv | 16.0.3 | |", "main"); h.rest(2)
     assert ("Left out" in h.line("Package")) == (wide > 99) and h.page.count("Left out") == 1, h.page
+
+@law((Work, "folds.setdefault(name, True)", "0"), (Work, "files_.keys() - {path}", "0"), (Work, "files_.keys() - {path}", "1"), (Work, " in folds or tall(", " in () or tall("), (Work, "own=key_"), (Work, "own=a.key"))
+def names_open(hand):
+  """A press on a file that a closed row names opens what that work changed in it, another folds it, and one beside the name opens the row. A small change that stands there by itself folds too."""
+  def writes(h, *paths, says="So"):
+    one = h.replies("x")
+    for path in paths: h.ends(h.begin("write", path, f"new {path}\n" + "same\n" * 9 + f"end {path}\n", ".", "old\n" + "same\n" * 9, by=one), lines=2, gone=1)
+    h.done(one)
+    if says: h.says(says).rest(2)
+  h = hand(); writes(h, "src/a.py", "b.py"); h.sees("Changed a.py +2 −1, b.py", no=["new src"])
+  h.press("a.py").shows("src/a.py +2 −1 ▾", "+ new src/a.py", "+ end src/a.py", no=["+ new b.py", "1  x"]).press("b.py", 0).shows("+ new src/a.py", "+ new b.py").press("a.py").shows("+ new b.py", no=["+ new src/a.py"]).press("Changed").shows("1  x")
+  h = hand(); writes(h, "src/a.py"); once = h.shows("+ new src/a.py").page.count("src/a.py"); h.press("a.py").shows(no=["+ new", "1  x"]).press("a.py").shows("+ new src/a.py", no=["1  x"]); assert h.page.count("src/a.py") == once
+  h = hand(); writes(h, "c.py", says=""); writes(h, "d.py"); h.press("c.py").shows("+ new c.py", no=["1  x", "+ new d.py"])
 
 if __name__ == "__main__": prove()
