@@ -117,7 +117,8 @@ def handed():
 def stays():
   """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
   UNIT.write_text(unit())
-  LINK.unlink(missing_ok=True)  # a furb of 31 December wrote it there itself, and systemd links no other beside it
+  if LINK.is_file():  # a furb of 31 December wrote it there itself, and systemd links no other beside it. In one step, so that a loss of power leaves what a start reads
+    new = LINK.with_suffix(".new"); new.unlink(missing_ok=True); new.symlink_to(UNIT); new.replace(LINK)
   if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", "--force", str(UNIT)], ["restart", UNIT.name])):
     UNIT.unlink()
     subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)

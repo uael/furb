@@ -379,6 +379,7 @@ def closed(w):
 @law('b"bootout" not in', 'b"" not in', "door.py", MAC)
 @law("if not handed() if", "if 0 if", "door.py", not MAC)
 @law(" and (not LINK.exists() or LINK.read_text() == unit())", "", "look.py", not MAC)
+@law("; new.symlink_to(UNIT); new.replace(LINK)", "; LINK.unlink()", "look.py", not MAC)
 def gone(w):
   """The way in that an older furb began is taken over by what holds it now: no Mac holds it back, and Linux begins it again. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
   w.kill("window")  # one that stands, here or for a phone, begins furb again
@@ -394,10 +395,12 @@ def gone(w):
     for at, said in (w.home / "remote/unit", '"older"'), (old, "[Service]"):  # the second as after a loss of power in the middle of that step
       subprocess.run(["pkill", "-f", f"{w.at}/systemctl"])
       w.dies()
-      w.until(lambda: not w.left(f"{w.at}/systemctl"), 5, "what held the way in does not end")
+      try: w.until(lambda: not w.left(f"{w.at}/systemctl"), 5, "what held the way in does not end")
+      except Red as no: raise Red(f"{no}, {at.name}: {[row[:400] for row in w.left(str(w.at))]}")
       at.write_text(said)
       subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
       w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, f"nothing begins the way in again over an older {at.name}")
+  if not MAC: assert old.is_symlink(), "a loss of power in the middle of that step leaves nothing that begins the way in"
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
   w.dies()  # so nothing of his furb is left to end the job
   with contextlib.suppress(Red): w.ends_(str(w.at))
