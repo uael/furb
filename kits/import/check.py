@@ -42,11 +42,11 @@ def long(w):
 HELD = {"kits.rules.files": ["AGENTS.md"], "kits.mcp.servers": {}, "kits.mcp.on": False, "kits.rules.on": True}
 def back(w):
   """An import can be taken back, one of 0.5.0 too, and what somebody changed since stays"""
-  w.put(".cursor/mcp.json", '{"mcpServers": {"red": {"command": "red", "env": {"KEY": "abc123"}},}} // mine')
+  w.put(".cursor/mcp.json", '{"mcpServers": {"red": {"command": "red", "env": {"KEY": "abc123"}}, "two": {"command": ["two", "x"]},}} // mine')
   found = asks(w, "found", ".", HELD)
   assert "with KEY" in str(found["those"][0]["shows"]) and "abc123" not in str(found["those"][0]["shows"]), found
   now = {**HELD, **asks(w, "take", ".", ".cursor/mcp.json", HELD, [])["sets"]}
-  assert now["kits.mcp.servers"] == {"red": {"command": "red", "env": {"KEY": "abc123"}}} and now["kits.mcp.on"]
+  assert now["kits.mcp.servers"] == {"red": {"command": "red", "env": {"KEY": "abc123"}}, "two": {"command": "two", "args": ["x"]}} and now["kits.mcp.on"]
   now["kits.mcp.servers"]["own"] = {"url": "x"}
   assert (got := asks(w, "undo", ".", ".cursor/mcp.json", now, [*now])["sets"]) == {"kits.mcp.servers": {"own": {"url": "x"}}, "kits.mcp.on": None}, got
   asks(w, "take", ".", ".cursor/mcp.json", HELD, [])

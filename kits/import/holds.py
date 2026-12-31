@@ -30,7 +30,8 @@ def _keeps(kept):
 
 def _server(one):
   """A server in the words of .mcp.json."""
-  made = {"command": one.get("command"), "args": one.get("args"), "env": one.get("env"), "url": one.get("url") or one.get("httpUrl"), "headers": one.get("headers")}
+  first, *more = one["command"] if isinstance(one.get("command"), list) and one["command"] else [one.get("command")]
+  made = {"command": first, "args": [*more, *(one.get("args") or [])], "env": one.get("env"), "url": one.get("url") or one.get("httpUrl"), "headers": one.get("headers")}
   return json.loads(re.sub(r"\$\{env:(\w+)\}", r"${\1}", json.dumps({key: value for key, value in made.items() if value})))
 
 def _shows(one):
