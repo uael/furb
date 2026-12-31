@@ -6,7 +6,7 @@ use furb_log::{Entry, Log, Step, packs, shrinks};
 use furb_machine::files::digest;
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use std::{env, fs, path::PathBuf, process};
+use std::{env, fs, path::PathBuf, process, thread};
 
 fn place(name: &str) -> PathBuf {
   let folder = env::temp_dir().join(format!("furb-log-{name}-{}", process::id()));
@@ -78,12 +78,17 @@ fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
   keeps(&mut log, &[step(1, &json!(["say", "@ada", "Hi"]), &[begin]), step(3, &json!(["done", "read7", [read, lives], null]), &[])]);
   Log::open(&spare).unwrap().follow(&path).unwrap();
   Connection::open(&path).unwrap().execute_batch("drop table pack; drop table packed").unwrap(); // no newer furb opened it
+  let early = Log::reads(&path).unwrap();
   assert!(!packs(&path).unwrap(), "the only life of an agent stays as it is");
   keeps(&mut log, &[step(4, &json!(["born", "x"]), &[]), step(5, &json!(["done", "read9", [lives], null]), &[])]);
   let whole = |log: &Log| (1..6).map(|row| log.whole(log.entry(row).unwrap().unwrap().said).unwrap()).collect::<Vec<_>>();
   let before = whole(&log);
-  assert_eq!([(); 3].map(|()| packs(&path).unwrap()), [true, true, false], "what crossed, then what was read, and no more");
-  assert!(whole(&log) == before, "who has it open reads the same");
+  let both = [path.clone(), path.clone()].map(|path| thread::spawn(move || packs(&path).unwrap()));
+  assert!(both.into_iter().any(|one| one.join().unwrap()));
+  while packs(&path).unwrap() {}
+  let count = |question| Connection::open(&path).unwrap().query_row(question, [], |r| r.get::<_, i64>(0)).unwrap();
+  assert_eq!([count("select count(*) from pack"), count("select count(distinct pack) from packed")], [2, 2], "what crossed, then what was read, each once");
+  assert!(whole(&log) == before && whole(&early) == before, "who has it open reads the same");
   assert_eq!(log.find("seen seen", 99, 9).unwrap().iter().map(|one| one.row).collect::<Vec<_>>(), [3]);
   let plain = |path| Connection::open(path).unwrap().query_row("select group_concat(length(text)) from text", [], |r| r.get::<_, String>(0)).unwrap();
   assert_eq!(plain(&path), "5000", "what the life of now names stands by itself");
@@ -103,6 +108,10 @@ fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
   Connection::open(&twin).unwrap().execute_batch("drop table pack; drop table packed").unwrap();
   let old = Log::reads(&twin).unwrap();
   assert!(old.text("0").is_err() && old.find("nothing of it", 99, 9).unwrap().is_empty());
+  let other = folder.join("other");
+  Connection::open(&other).unwrap().execute_batch("create table born(one); insert into born values(1)").unwrap();
+  let bytes = fs::read(&other).unwrap();
+  assert!(packs(&other).is_err() && shrinks(&other).is_err() && fs::read(&other).unwrap() == bytes, "what another program made stays as it is");
   let new = folder.join("new");
   Log::open(&new).unwrap().follow(&twin).unwrap();
   assert_eq!(Log::open(&new).unwrap().last().unwrap(), 3);

@@ -128,9 +128,6 @@ impl Log {
       db = Connection::open_in_memory()?;
       db.execute_batch(include_str!("tables.sql"))?;
     }
-    if !db.table_exists(None, "packed")? {
-      db.execute_batch("create temp table packed(sha text primary key, pack integer, at integer, size integer)")?; // no newer furb opened it
-    }
     db.pragma_update(None, "mmap_size", i64::MAX)?;
     Ok(Self { db, path: path.to_owned(), read: RefCell::default() })
   }
@@ -286,9 +283,9 @@ impl Log {
     // Each text is read with its own row: all at once a word said just now came after 3.5 s in a log of 1 GB, and so after 0.1 s.
     let (text, written) = (text.to_ascii_lowercase(), serde_json::to_string(text)?.to_ascii_lowercase());
     let written = written.get(1..written.len() - 1).unwrap_or_default();
+    let packed = if self.has_packs()? { format!("exists(select 1 from json_tree(said) as part join packed on sha = part.atom where part.key = '{APART}')") } else { "0".to_owned() };
     let mut look = self.asks(&format!("select {FIELDS}, instr(lower(said), ?2) or exists(select 1 from json_tree(said) as part join text on sha = part.atom where part.key = '{APART}' and instr(lower(text), ?3)) as plain
-      from log not indexed where row < ?1 and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash')
-      and (plain or exists(select 1 from json_tree(said) as part join packed on sha = part.atom where part.key = '{APART}')) order by row desc"))?;
+      from log not indexed where row < ?1 and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash') and (plain or {packed}) order by row desc"))?;
     let (mut rows, mut found, mut packs) = (look.query(params![before, written, text])?, Vec::new(), BTreeMap::new());
     while found.len() < most && let Some(row) = rows.next()? {
       let mut near: bool = row.get(7)?;
@@ -324,7 +321,7 @@ impl Log {
       return Ok(text);
     }
     let lacks = || Fault(format!("{} lacks the text {sha}", self.path.display()));
-    let (pack, at, size) = self.packed(sha)?.ok_or_else(lacks)?;
+    let (pack, at, size) = if self.has_packs()? { self.packed(sha)? } else { None }.ok_or_else(lacks)?;
     let mut read = self.read.borrow_mut();
     let [last, other] = &mut *read;
     if last.0 != pack {
@@ -336,6 +333,9 @@ impl Log {
     }
     last.1.get(at..at + size).and_then(|text| str::from_utf8(text).ok()).map(str::to_owned).ok_or_else(lacks)
   }
+
+  /// Whether it has the tables of the packs by now, which one of a furb of before gets once a newer one opens it.
+  fn has_packs(&self) -> Result<bool> { Ok(self.db.table_exists(Some("main"), "packed")?) }
 
   /// In which pack a text stands, from where on and how long it is.
   fn packed(&self, sha: &str) -> Result<Option<(i64, usize, usize)>> {
@@ -419,13 +419,19 @@ impl Log {
   }
 }
 
-/// Makes one pack of what only an earlier life of the agent names, while others read and write there, and says whether it did. What goes into
-/// one is no less than a pack holds.
+/// A log that stands, for a work on its files alone, or none where nothing was written yet.
+fn stands_at(path: &Path) -> Result<Option<Log>> {
+  let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+  db.busy_timeout(Duration::from_secs(60))?;
+  Ok(if begins(&db, "It stays as it is")? { None } else { Some(Log { db, path: path.to_owned(), read: RefCell::default() }) })
+}
+
+/// Makes one pack of what only an earlier life of the agent names, and says whether there was enough for one.
 ///
-/// A text of before that a row names anew meanwhile stays in its pack, so none is lost: each stands apart by itself, or in a pack.
+/// Others read and write there meanwhile, and when one packs the same, that pack stands. A text of before that a row names anew stays in its
+/// pack, so none is lost: each stands apart by itself, or in a pack.
 pub fn packs(path: &Path) -> Result<bool> {
-  let log = Log { db: Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?, path: path.to_owned(), read: RefCell::default() };
-  log.db.busy_timeout(Duration::from_secs(60))?;
+  let Some(log) = stands_at(path)? else { return Ok(false) };
   log.db.execute_batch(&[COMMITS, include_str!("tables.sql")].concat())?;
   let now = log.db.unchecked_transaction()?;
   let Some(born) = log.born(log.last()?)? else { return Ok(false) };
@@ -480,7 +486,9 @@ pub fn packs(path: &Path) -> Result<bool> {
   to.execute("insert into pack(said) values(?)", [said])?;
   let one = to.last_insert_rowid();
   for (sha, at, size) in &pack.names {
-    to.prepare_cached("insert or ignore into packed values(?, ?, ?, ?)")?.execute(params![sha, one, at, size])?;
+    if to.prepare_cached("insert or ignore into packed values(?, ?, ?, ?)")?.execute(params![sha, one, at, size])? == 0 {
+      return Ok(true);
+    }
     to.prepare_cached("delete from text where sha = ?")?.execute([sha])?;
   }
   for (row, said) in begins {
@@ -492,7 +500,7 @@ pub fn packs(path: &Path) -> Result<bool> {
 
 /// Gives the disk what a log holds for nothing, once that is half of it. Who writes there waits meanwhile.
 pub fn shrinks(path: &Path) -> Result<()> {
-  let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+  let Some(Log { db, .. }) = stands_at(path)? else { return Ok(()) };
   let (free, all): (i64, i64) = db.query_row("select freelist_count, page_count from pragma_freelist_count, pragma_page_count", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
   if free * 2 > all {
     db.execute_batch(&[COMMITS, "vacuum; pragma wal_checkpoint(truncate);"].concat())?;
