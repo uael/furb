@@ -4,7 +4,7 @@ python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH .
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
 With --times each plays so often at once on one core of its own, where one falls that waits for nothing, but not one whose two sides can change places. With --alone one after the other on all cores, for a play with a browser or a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named.
-python3 -B check/github.py --all -- PATH ..     all that check/needs.py says a PATH can turn red, for a change of what all stand on. What main has red already is not yours.
+python3 -B check/github.py --all -- PATH ..     all that check/needs.py says a PATH can turn red, for a change of what all stand on. What main has red already is not yours, nor what falls by chance there and then holds alone with your files.
 With --kills the daemon dies at moments of chance, as each night.
 python3 -B check/github.py --commit     what the index still owes, for the hook
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
@@ -108,6 +108,13 @@ def begins(said, tree, head):
   if claims := ran("git", "ls-remote", "origin", f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", "origin", "--delete", *claims)
   return run
 
+def again(*those):
+  """Which of these stories are red once more. Where no machine said it the trial ends here, since silence is no green."""
+  got = subprocess.run([sys.executable, "-B", __file__, *those], capture_output=True, text=True, cwd=ROOT)
+  red = {*re.findall(r"(?m)^RED (\S+)$", got.stdout)}
+  if got.returncode and not red: sys.exit(f"Nobody could say whether these fall by chance, {' '.join(those)[:300]}: {got.stderr.strip()[-600:]}")
+  return red
+
 def main(words):
   if words == ["--commit"]: sys.exit("\n".join(f"REFUSED: red at GitHub it would stop the commits of everybody, so it plays there first:\n  python3 -B check/github.py {one}" for one in owes()) or 0)
   mac, whole, times = "--mac" in words, "--all" in words, next((one[8:] for one in words if one[:8] == "--times="), "")
@@ -147,7 +154,7 @@ def main(words):
     if (how := reds.gh("api", f"repos/{REPO}/actions/runs/{run}", "-q", ".conclusion").strip()) != "success":
       reds.shown({"databaseId": run})
       mine = fell(run) - fell(next(one for one in reds.pushes([]) if one["conclusion"] in ("failure", "success"))["databaseId"])
-      if left := sorted(mine & {*marked(head)}): mine -= {*re.findall(r"(?m)^RED (\S+)", ran(sys.executable, "-B", __file__, "--times=12", *left, fails=True))}  # what falls by chance can have held there
+      if (left := mine & {*marked(head)}) and (chance := again("--times=12", *sorted(left))): mine -= chance - again("--times=3", "--alone", *sorted(chance), *words)  # one core alone can be too few for it on main too
       if mine or how != "failure": sys.exit(f"{how}. Red here and not on main: {', '.join(sorted(mine))}")
     if not kills: keeps(whole=time.time(), all=own)
     return print("Each story holds that holds on main")
