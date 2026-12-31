@@ -58,7 +58,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | Its `FIRST` names each value and the def that gives it | 84. A setting (50): each agent then has to be told |
 
-It stands there for the cache, for the origin of each text and for the form of a reply: with first programs of its own, a look or a solved task, and with none, haiku and sonnet took 17 to 24 replies alike. The text of the engine says what a comment is for: what a step does. Until 29 December it asked for the thought itself there, and Claude stopped 48 of 5,659 replies that began with 200 letters of one, and 30 of 24,983 with less.
+It stands there for the cache, for the origin of each text and for the form of a reply: a solved task in front changed nothing, and two turns that define a function and use it again saved a tenth in 20 pairs of tasks. A comment says what a step does: while the engine asked for the thought itself there, Claude stopped 48 of 5,659 replies that began with one.
 
 ## Compaction
 
