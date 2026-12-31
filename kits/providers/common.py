@@ -50,7 +50,7 @@ def private(path):
 
 def save(path, value):
   """Write a file whole or not at all."""
-  part = "%s.%d" % (path, os.getpid())
+  part = "%s.%d.%d" % (path, os.getpid(), threading.get_ident())  # two accounts are asked at once in one program
   with private(part) as file: file.write(value if isinstance(value, str) else json.dumps(value))
   os.replace(part, path)
 

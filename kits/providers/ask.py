@@ -515,7 +515,7 @@ def models():
       limits = {name: [share, to] if (to or end) > time.time() else [0, None] for name, (share, to) in (known.get("limits") or {}).items()}
       if account.free(): limits["free reset"] = 0, min(account.free())
       no = helped(account, known.get("no") or "")
-      rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
+      rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down or (None if account.name in found or all_ or listed(service) else "it gave no list of its models within 13 seconds"), "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
     for name, one in (all_ or own and listed(service) or {}).items():
       full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it
