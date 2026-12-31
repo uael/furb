@@ -315,9 +315,7 @@ impl Face for Term {
     [self.stdin.as_fd(), self.signals.get_read().as_fd()]
   }
 
-  fn due(&self) -> Option<f64> {
-    self.rest.due()
-  }
+  fn due(&self) -> Option<f64> { self.rest.due() }
 
   fn read<'a>(&mut self, came: bool, arena: &'a Bump) -> Option<List<'a, Input<'a>>> {
     let mut sized = false;

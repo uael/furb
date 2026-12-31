@@ -104,13 +104,13 @@ def box(x, title=None, edge="round", style="", pad=0, **o):
   if edge == "none": return framed(before=air, after=air)
   rule = lambda start, said, end: text(*pieces(said), lead=(start, style), right=(end, style), rest=("─", style), cut=True)
   return column(rule("╭─", title, "╮"), ["b", {"before": side("│ "), "after": side(" │")}, *nodes([x])], rule("╰─", None, "╯"), **o)
-def aired(x, fill, **o):
+def aired(x, fill, under=True, **o):
   """A box on its own paper, with half a row above and below, a whole one beside a bar, since no line is half as high."""
   if me.parts: return box(x, fill=fill, **o)
   ink = (fill[3:] if fill[:3] == "on:" else fill + "-air") + " aside"
   air = lambda sign: row(*[text((" ", "on:none"), w=1)] * (o.get("edge") == "level"), text(rest=(sign, ink)))
   if o.get("edge") == "bar": return box(column("", x, ""), fill=fill, **o)
-  return column(air("▄"), box(x, fill=fill, **o), air("▀"), **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
+  return column(air("▄"), box(x, fill=fill, **o), *[air("▀")] * under, **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
 def edge():
   if me.parts: return 0
   return max(2 if me.width >= 50 else 0, (me.width - 160) // 2)
@@ -123,9 +123,9 @@ def centered(x): return box(x, edge="none", left=(aside_ := max(0, within() - 80
 def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip(), "bar": []}, *x[2:]] if x else x
 def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
-  return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: its paper begins where that of a box with a bar does
+  return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: as by a bar
 def edged(ink): return {"style": ink, "edge": "bar" if ink not in ("you", "line") or setting("edge", True) else "level"}  # his by a setting
-WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")  # the signs that take two columns
+WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")
 def measured(cell): return sum(len(p[0]) + len(WIDE.findall(p[0])) for p in cell)  # how wide these pieces stand in one row
 def wraps(said, wide): return re.findall(rf"\S.{{0,{max(1, wide - 1)}}}(?!\S)|\S{{{max(1, wide)}}}", WIDE.sub("--", said))  # as the painter
 def fitted(said, rows): return short(said, len(" ".join(wraps(short(said, 999), me.width - 8)[:rows])))  # below a list
@@ -530,7 +530,7 @@ def takes_kits():
   """Bring each kit that is on, that of an agent in its session alone. One whose code cut a step waits for other code or for off and on."""
   was, off, me.kits = me.kits, {**me.off}, {name: each for (name, of), each in all_kits.items() if of in ("", view.id)}
   for name, each in {**dict.fromkeys(was, {}), **me.kits}.items():
-    code = (me.newer and loaded.get(name, [""])[0] or each.get("window", "")) if each.get("on") else ""  # once a newer furb is here a kit stays: what comes can call what only that one has
+    code = (me.newer and loaded.get(name, [""])[0] or each.get("window", "")) if each.get("on") else ""  # a kit stays beside a newer furb
     if code and me.off.get(name, "") in (None, code): me.off[name], code = code, ""
     elif each: me.off.pop(name, None)
     guarded(name, "window.py", takes_kit, name, code if me.now >= me.bare else "", each.get("settings") or {})
@@ -610,13 +610,13 @@ def keeps_state():
   me.dirty, me.saved = False, me.now
   if not me.linked: [sent.pop(k) for k, s in [*sent.items()] if s.line.get("name") == f"window.{view.id}"]
   if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = json.loads(json.dumps(kept_now())); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk first, or the window after a kill says the older one over it
-def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": now_})  # window.rs has it for a step that is cut, until the daemon does
+def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": now_})  # window.rs holds it
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
 def waits():
   """What has no answer stands on this disk too, with what he writes over a cut link: the window after a kill says it again by its keys."""
   those = [s.line for s in sent.values() if s.line["do"] in ("say", "ask", "answer", "run", "note") and not s.got]
   if me.linked and all(line["do"] == "note" for line in those): those = [line for line in those if line in (me.waits or ())]  # kept
-  if me.waits not in (None, those): me.waits = those; out[:] = [["waits", those, None], *[o for o in out if o[0] != "waits"]]  # in front of what goes to furb, and the last one alone
+  if me.waits not in (None, those): me.waits = those; out[:] = [["waits", those, None], *[o for o in out if o[0] != "waits"]]  # goes first
 def is_off(command=""):
   """What the screen says while kits of the window are off. With a command only when one of them has it."""
   those = [name for name, each in me.kits.items() if (name in me.off or me.bare) and each["on"] and re.search(rf"(?m)^@command.*\n(?:@.*\n)*def {re.escape(command)}", each.get("window", "")) or not command and name in me.off]
@@ -790,10 +790,20 @@ def to_shut(works, beside):
   """How esc closes what he opened last and sees, or None. While work runs esc stops that, and leaves the page."""
   return next((shut for name, shut, id in shuts if (not works if name[:4] == "row " else beside) and id == view.id), None)
 
+drawers = state("drawers", open=None)  # the parts of the side that he opened, the last one last
+def open_parts(): return drawers.open if drawers.open is not None else ["context"] * bool(kept.get("reads", {}).get("open"))  # as up to 0.5.1500
+squeezed = []  # those of them for which there is no room now
+def is_open(name): return name in open_parts() and name not in squeezed
+def drawer(name, title, rows, *facts, stays=(), **o):
+  """A part of the side as one row, below what stays. Open, its rows stand above that row on a plate, so one more press there folds it."""
+  if not is_open(name): return box(column(*stays, text((title, ""), icon(" folded"), *facts, cut=True, on=f"drawer {name}", **o)), **BARE)
+  head = text((title, "bold"), icon(" open", "dim"), on=f"drawer {name}")
+  return aired(column(*rows, *stays, head), "quiet", False, edge="none", pad=2)
+
 class View:
   """What can have the keys, for as long as stands() says so."""
   name, kit, room, over, floats, was, writes = "", "furb", False, False, False, "", False
-  beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: right of the talk. tools: its keys as buttons. led: the section he comes to, by the time. field: what he writes
+  beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: the talk. tools: its keys. led: a section, by the time
   # room: in place of the talk. writes: his input stays, for what this does not take. floats: over all. was: the view under it
   def __init_subclass__(cls):
     if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.__name__}.{odd[0]} is a method, and for furb it is a value: give it another name")
@@ -857,7 +867,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
 class Sheet(Page):
   """A list in place of the input: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, full, sized, hint, lines, tells, reads, slash, stays, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, False, ()  # stays: with all in it as high as lines says, in each step of a kit. full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: its top row. lines: how many at most. tells: those for the lit one
-  at, sought, empty, field, opens, seen, places, says, step, free, past = "", "", "Nothing here", None, 0, None, None, "", "", 99, 0  # says, step: a kit leads. past: how far he read below his row. places: heading of each row, when. opens: which is lit first. seen: its rows until a key
+  at, sought, empty, field, opens, seen, places, says, step, free, past = "", "", "Nothing here", None, 0, None, None, "", "", 99, 0  # says, step: a kit leads. past: how far he read below his row. places: heading of each row, when. opens: lit first. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -947,7 +957,7 @@ class Sheet(Page):
       for i in those:
         if i.below and self.low < third: self.low = max(self.low, 1 + tall(low(i), room_))  # so no row goes later
     left_ = each.left if each else []
-    told_ = each and ((each.said() if callable(each.said) else each.said) or letters(left_[-1:]) * (not self.under(each)))  # what is cut in his row stands whole below
+    told_ = each and ((each.said() if callable(each.said) else each.said) or letters(left_[-1:]) * (not self.under(each)))  # cut in his row
     said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_.removesuffix(".") in letters(left_) and whole(each)) else None
     low_ = column(low(each), said_)
     self.low, has = max(self.low, (n := tall(low_, room_)) + (n > 0)), tall(low_ := column(low_, *field), room_)  # never lower again
@@ -1040,12 +1050,11 @@ def presses(name, *how):
   for kit, f, _ in reversed(doors.get(("press", what), [])):
     if guarded(kit, f"a press on {what}", f, rest) is not False: return
 
-# The sessions.
 
 class Act:
   """A program (its kind is reply or run) or a call that one made. end is None while it runs."""
   end = wrote = value = fault = exit = left = ways = asked = None
-  error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
+  error = code = printed = out = thinks = who = did = halted = ""  # halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times, folded = 1, ()  # so many replies that failed before a word, as one row, and the keys of its texts that wait
   known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: tokens that a reply read. known: letters of its code in rows. upto: bytes of its output here, the first since heard. last: the row of its end. cut: what its words lack, as left of its value
@@ -1089,7 +1098,7 @@ class Talk:
     self.first = self.last = self.ordered = 0  # ordered: so many things of its log stand in their order
     self.whole = self.asking = self.come = False
     self.half, self.kept = None, {}  # the text that the network cut last, and by the key of one that said it again the key it took over
-    self.orders, self.holds, self.greens = [], {}, {}  # commands from before it knew any, by its name each pause and resume, and by its program the last check that went well
+    self.orders, self.holds, self.greens = [], {}, {}  # typed before it knew any, pauses by name, the last good check by program
   @property
   def name(self): return self.state.get("name") or stands.get(self.id, {}).get("name", "")
   def itself(self, ask_):
@@ -1186,7 +1195,7 @@ class Talk:
   def over(self, a):
     """How it ended, by the last of its ends that is part of the past."""
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
-    if r.get("stopped") == a.name and not a.halted: r = {**r, "stopped": "", "error": "", "fails": False}  # furb let go of an answer whose program raised, or that new words met before its first
+    if r.get("stopped") == a.name and not a.halted: r = {**r, "stopped": "", "error": "", "fails": False}  # new words met it, or a fault
     a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = [r[of] for of in "error value code lines gone cause row".split()]
     a.took, back_ = r.get("read", 0), a.error[:28] == "cut: the agent went back to "
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or back_ or len(a.ends) < 2 and a.halted
@@ -1240,7 +1249,7 @@ class Talk:
       went = r["name"] in runs or (a := self.acts.get(r["name"])) and a.code and not a.error  # it can be over already
       if r.get("stuck") and went and not runs.get(r["name"], {}).get("stuck") and (r["stuck"].get("turn") or me.now - r["since"] >= 2):  # where another account steps in he has to read which one is out
         said, why_ = (r["stuck"]["why"], "") if r["stuck"].get("turn") else (f"It went on after {seconds(me.now - r['since'])}", re.sub(r"^/[\w -]+\. |(\. [^.]*)? /\w+$", "", r["stuck"]["why"]))
-        if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text, had.more = said, why_  # it was held up again since then
+        if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text, had.more = said, why_
         else: self.notes(min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, said, "done", held=r["name"], more=why_)
     for name, r in runs.items():
       if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0])); self.ties(a)
@@ -1251,7 +1260,7 @@ class Talk:
 
 left = set()  # the sessions that it follows no more
 talks, stands = {}, {}  # each session that this window follows, and how each one stands that a person has
-view = types.SimpleNamespace(id="", talk=Talk(""), was=[], ahead=[], older=0)  # the session in view, where he was before, and from where he went back, each by stood(). older: the row of the /clear before which he reads
+view = types.SimpleNamespace(id="", talk=Talk(""), was=[], ahead=[], older=0)  # was, ahead: places by stood(). older: he reads before it
 news = types.SimpleNamespace(live=False, **(NEWS := dict(first="", past="", line="", start="", opens=True)))  # first: the row at the top next. past: the words to whose end he went. line: the row with the line over it. opens: he comes back
 seen = {}  # what the daemon gave last to each thing that this window asked
 sent = {}  # what was said to the daemon and has no answer yet, by its key
@@ -1500,7 +1509,6 @@ def order(line):
   if why := show("lacks", line): return notice(why, "warn", of="order")
   run(as_call(next(c for c in commands() if c["name"] == name), rest)[0])
 
-# What comes in, and what goes out.
 
 def hears(said):
   (kind, x), = said.items()
@@ -1591,7 +1599,7 @@ def listed_(got, why):
   if view.id or me.opens or me.begins: return
   me.begins = True
   those = [s for s in got or [] if s["folder"] == me.folder and is_name(s["by"]) and s["does"] != "ended"]
-  if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])  # where words came last or what he began last
+  if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])
   else: begins()
 def begins(name="", model="", folder="", then=None):
   def stands_(got, why):

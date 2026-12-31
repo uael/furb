@@ -857,6 +857,7 @@ press tries again
 see Nothing is lost
 see private is at its
 see b is at its
+press Accounts
 name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
 gone stuck
 size 120x42
@@ -4614,7 +4615,7 @@ sent look at @gone.md now
 $ rm gone.md
 window 1
 type look at 
-see look at @here.md now Accounts
+see look at @here.md now ▕ ▕ Prompt
 key right
 send  again
 see heard: look at @here.md now again'''
@@ -7431,7 +7432,8 @@ see b goes on
 see b goes on with
 see a is at its limit until
 gone It went on after
-see Accounts resets used
+see Accounts ▸ b
+press Accounts
 see 100%
 send More
 see still b
@@ -8521,11 +8523,11 @@ see 1 asks you 1 working
 see kid-07 a loop while
 press more ▸
 see more ▾
-see ↓ 6 more
+see ↓ 4 more
 wheel down 9 more ▾
 gone ? kid-11
-see ↑ 6 more 1 asks you
-wheel up 20 ↑ 6 more
+see ↑ 4 more 1 asks you
+wheel up 20 ↑ 4 more
 see ? kid-11
 press ▪ p
 gone kid-07 a loop

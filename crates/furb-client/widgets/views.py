@@ -428,7 +428,7 @@ class Palette(Finds):
       each.lit, each.group = {n for _, places_ in fits for n in places_}, "Commands" if each.group in ("Here", "More") else each.group
       got.append((sum(score for score, _ in fits) + 2 * (each.group == "Settings") - 0.3 * (each.slash[1:] in FIRST) - 0.5 * (each.slash[1:] in used.used), max(score for score, _ in fits), each))
     near_, other, loose = [sorted((g for g in got if (g[1] >= 2) + (g[1] >= 4) == n), key=lambda g: g[0]) for n in range(3)]
-    got = [each for _, _, each in sorted([*near_, *other[:max(0, 5 - len(near_))]], key=lambda g: g[0])]  # a word of what a thing is for brings a crowd, so it fills what few names leave
+    got = [each for _, _, each in sorted([*near_, *other[:max(0, 5 - len(near_))]], key=lambda g: g[0])]  # words of `about` bring a crowd
     kinds = [*dict.fromkeys(each.group for each in got)]
     got.sort(key=lambda each: kinds.index(each.group))
     got += deed(f"Find “{short(said, 30)}” in this session", lambda: find_(said), "/find", "Search from the end", "⌃F", "With these words"),

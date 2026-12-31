@@ -88,7 +88,7 @@ def screen(below):
   air = [""] * (me.height >= 24)  # what he reads, types and presses stands apart
   asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [paged(show("list"), lift=True), paged(show("input"))]
   lies_ = whole_ and whole_.over
-  told_, last_ = [*stays_, *fresh_ * (not lies_)], [paged(centered(plate(column(*fresh_), soft=False)))] if lies_ and fresh_ else air  # what answers him, below a list
+  told_, last_ = [*stays_, *fresh_ * (not lies_)], [paged(centered(plate(column(*fresh_), soft=False)))] if lies_ and fresh_ else air
   said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
   me.around = 6 + tall(column(paged(asks_), paged(said_), *last_), me.width)  # beside a list
   middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)

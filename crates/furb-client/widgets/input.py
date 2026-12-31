@@ -542,7 +542,7 @@ def sends(took=False):
   if does_ == "goes": fills(""); return goes_to([*to["says"]][0])
   if does_ == "says": empties(said); [send("say", id, text=words_) for id, words_ in addressed(said)[0]["says"].items()]; return notice(f"sent to {to['name']}" + f", and not to {view.talk.name or 'this session'}" * (view.id not in to["says"]))
   if does_ == "begins" and draft.asked == "removed": empties(); return begins(then=lambda: send("say", text=said))
-  if does_ != "order" and (does_ == "begins" or draft.asked and draft.asked not in [each.key for each in on_card()[:1]]):  # somebody removed or answered first, so his words mean something else now
+  if does_ != "order" and (does_ == "begins" or draft.asked and draft.asked not in [each.key for each in on_card()[:1]]):  # it was answered
     draft.asked, why, then_ = ("removed", f"{view.talk.name} was removed", "sends this to a new session") if does_ == "begins" else ("", "The question you wrote this for is over", "answers the current one" if q else f"sends it to {view.talk.name}")
     return notice(f"{why}. {keyed('enter')} again {then_}", "warn")
   if emit("says", said): to_end(); return empties(said)  # a kit had a use for it, as one message for several questions

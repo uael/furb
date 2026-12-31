@@ -262,7 +262,6 @@ def summed(those, most=90):
     else: words_ = lit_words(some[0], 40) if len(of_) == 1 else [(f"{verb} {many(len(of_), thing)}", "dim")]
     made_ += lowers(words_, ", ") if made_ else words_
   return made_
-# What work was for, what it came to, and who mended it.
 
 @functools.lru_cache(2000)
 def remarks(code_):

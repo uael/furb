@@ -1,5 +1,4 @@
-//! solid: a mark of a few strokes as a round body in braille. It turns once, then a light goes along its strokes, by the clock alone.
-//! `logo()` in `crates/furb-client/widgets/widgets.py` gives its form and colors.
+//! solid: the mark of `logo()` in widgets.py as a round body in braille. It turns once, then a light goes along its strokes, by the clock.
 use super::draw::mix;
 use crate::{face::{Cell, GAP}, tree::Tree};
 use std::f64::consts::{PI, TAU};
@@ -89,9 +88,7 @@ impl Solid {
     }).collect()
   }
 
-  pub(super) fn moves(&self) -> bool {
-    self.since > 0.0
-  }
+  pub(super) fn moves(&self) -> bool { self.since > 0.0 }
 
   /// The sign and the ink of each cell at that time, and how much light falls on each half of a cell of the page around it, for `lights`.
   pub(super) fn now(&self, time: f64) -> (Vec<(u32, u32)>, Vec<f64>) {

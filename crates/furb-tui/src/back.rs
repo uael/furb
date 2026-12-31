@@ -1,5 +1,4 @@
-//! back: how this window comes back once the terminal began anew, as after a restart of the machine. That gives each window a secret, with
-//! which it hears by OSC 7577 which command opens the session again.
+//! back: once the terminal began anew it opens this session again, by the command that the window told it by OSC 7577 with its secret.
 use furb_client::face::SECRET;
 use furb_machine::now;
 use furb_protocol::{Place, at};

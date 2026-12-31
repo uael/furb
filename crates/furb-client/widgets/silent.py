@@ -1,4 +1,3 @@
-# A daemon that gives no answer, as after a sleep or on a machine that is full.
 
 asks_it = types.SimpleNamespace(at=0.0)  # since when a question waits that anything alive answers at once
 def mute():

@@ -26,7 +26,7 @@ def numbers():
   [held.setdefault(nums[q.key][0], q) for q in those if q.key in nums]
   for q in those:
     if held.get(nums.get(q.key, [0])[0]) is q: continue
-    was = sorted(nums.items(), key=lambda one_: one_[0].split(" ")[0] != q.talk.id)  # several can ask the same words, so first that of its own session, and none that an open question holds
+    was = sorted(nums.items(), key=lambda one_: one_[0].split(" ")[0] != q.talk.id)  # its own session first: several can ask the same
     again_ = [n for _, (n, said) in was if said == q.text and n not in held]
     nums[q.key] = [(again_ or [max([n for n, _ in nums.values()], default=0) + 1])[0], q.text]; held[nums[q.key][0]] = q
   return dict(sorted(held.items()))
@@ -89,7 +89,7 @@ def _(below, q):
   if not any("weight" in o for o in those): return below()
   mine_, several, final = has_keys(q), q.form["kind"] == "many", q.form.get("final")
   at = stands_at(q) if mine_ else 0
-  on_, at = at if gives(q) == "answer" else -1, -1 if gives(q) == "words" else max(at, 0)  # what is lit is what enter gives. With none, the first one shows what speaks for it all the same
+  on_, at = at if gives(q) == "answer" else -1, -1 if gives(q) == "words" else max(at, 0)  # enter gives the lit one. None: the first shows
   shown_ = those[at].get("shows") if 0 <= at < len(those) else ""
   wide = me.width - 2 * edge() - 6
   beside_ = any(o.get("shows") for o in those) and wide >= 82

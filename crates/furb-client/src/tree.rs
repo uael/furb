@@ -51,18 +51,14 @@ impl<'a> Tree<'a> {
     if let Self::Text(text) = self { text } else if let Self::Deep = self { DEEP } else { "" }
   }
 
-  pub(crate) fn yes(self) -> bool {
-    matches!(self, Self::Yes(true))
-  }
+  pub(crate) fn yes(self) -> bool { matches!(self, Self::Yes(true)) }
 
   pub(crate) fn number(self) -> f64 {
     if let Self::Number(number) = self { number } else { 0.0 }
   }
 
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a size is small, and one below zero is none")]
-  pub(crate) fn size(self) -> usize {
-    self.number() as usize
-  }
+  pub(crate) fn size(self) -> usize { self.number() as usize }
 }
 
 /// The memory for what is read, and how many levels may still come.

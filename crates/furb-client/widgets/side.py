@@ -233,7 +233,7 @@ def told_of_session(name):
   told_ = in_one(called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{name_of(s['by'])} started it")
   room_ = within() - len(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())
-  return in_one(told_, short(for_, room_) if room_ > 12 and for_ != called(s) else "", "click to go there" * (not is_here(s)))  # what it is for goes before what he knows
+  return in_one(told_, short(for_, room_) if room_ > 12 and for_ != called(s) else "", "click to go there" * (not is_here(s)))
 @press("goes", "near", tip=told_of_session)
 def _(name):
   if s := session_of(name): goes_to(s["id"])
@@ -305,11 +305,13 @@ class Changes(Page):
   def heard(self, _, why): self.comes, self.why = not why, why or ""
 @menu("changed")
 def _(path): return [("open it", lambda: opens_changed(path)), ("see what changed in it", lambda: changes(path)), ("mention it in your message", lambda: adds(f"@{inside(path)} ")), copies(path, "its path")] if path else []
+def ends_(share, until): return [(f"  {clock(until)}" if until else "", "faint"), (f"{min(share, 1):>6.0%}", "warn" if share > 0.8 else "")]
+def fullest(a): return max(a.get("limits") or [], key=lambda each: (each[1], each[1] >= 1 and each[2] or 0), default=None)
 @draws("accounts")
 def _(below, wide):
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
   own = known_now().get("by")  # it stands first and in ink, also with no limit to show
-  those = [(a, max(a.get("limits") or [], key=lambda each: each[1], default=None), show("account", a, room_)) for a in me.accounts]
+  those = [(a, fullest(a), show("account", a, room_)) for a in me.accounts]
   silent = {}
   for a, most, says in those:
     if a["name"] == own and not most and not says and (any(m or s for _, m, s in those) or not breadth()): says = text(("in use", "dim"))
@@ -318,27 +320,53 @@ def _(below, wide):
   those.sort(key=lambda each: each[0] != own)
   if not those: return None
   first = min(max(len(name) for name, *_ in those), wide // 3)
-  ends_ = lambda most, hour: [(f"  {clock(most[2])}" if hour and most[2] else "", "faint"), (f"{min(most[1], 1):>6.0%}", "warn" if most[1] > 0.8 else "dim")]
-  line_ = lambda hours: wide - first - 2 - max((measured(ends_(most, hours)) for _, most, _ in those if most), default=0)
-  both = line_(True) >= 5
+  line_ = lambda hours: wide - first - 2 - max((measured(ends_(most[1], hours and most[2])) for _, most, _ in those if most), default=0)
+  both = line_(True) >= 3
   opens_ = lambda most: most and most[2] and (both or most[1] > 0.8)
   def left_(most, says):
     if not most: return [says]
     share, hour = most[1], opens_(most)
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
-    return text(*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "dim")], line), w=line), text(*ends_(most, hour), end="right", grow=True)
+    return text(*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "dim")], line), w=line), text(*ends_(share, hour and most[2]), end="right", grow=True)
   return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used" * any(most for _, most, _ in those), "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(most, says), on=f"account {name}") for name, most, says in those], "")
+def accounts_part(wide):
+  """The account in use as one row, else the one at its limit that begins anew first, and above it each that he has to mend. A press opens them all."""
+  rows_ = lambda x: [z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]
+  those = [x for x in rows_(show("accounts", wide - 2) or column()) if x[0] != "t" or x[2] and x[2][0][0] not in ("Accounts", "")]
+  if not those: return None
+  if not any(x[0] == "r" for x in those): return box(column(text(("Accounts  ", ""), *those[0][2], **those[0][1]), *those[1:]), **BARE)  # none yet
+  mends_ = lambda x: "'orders " in str(x)
+  till = lambda a: not mends_(show("account", a, wide)) and ((most := fullest(a)) and most[1] >= 1 and most[2] or a is not own and a.get("until"))  # the one in use can be at the limit of another model
+  own = next((a for a in me.accounts if a["name"] == show("model now").get("by")), None)
+  lone = next((a for a in me.accounts if not those[1:] and those[0][1].get("on") == f"account {a['name']}"), None)
+  a = own or min(filter(till, me.accounts), key=till, default=None) or lone or {}
+  most, says, mends = fullest(a), a and show("account", a, wide), [x for x in those if mends_(x)]
+  if mends and not those[1:]: return box(mends[0], **BARE)
+  name_ = [(f"  {short(a['name'], wide // 3)}", "dim")] if a else []
+  hour = a and wide >= 28 + len(name_[0][0])
+  said_ = [(f"  {'until ' * hour}{clock(till(a))}", "bad")] if a and till(a) else ends_(most[1], hour and most[2]) if most and not says else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
+  if lone: return box(text(("Accounts", ""), *name_, right=said_, cut=True, on=f"account {lone['name']}"), **BARE)
+  under_ = lambda xs: [box(x, edge="none", left=2) for x in xs]
+  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends), *name_, right=said_, stays=under_(mends))
+@press("drawer", tip=lambda name: f"click to {'fold' if is_open(name) else 'open'} it")
+def turns_drawer(name):
+  drawers.open = [n for n in open_parts() if n != name] + [name] * (not is_open(name))
+  opens(f"side {name}", (lambda: turns_drawer(name)) if name in drawers.open else None)
 @draws("side")
 def _(below):
   aside.none = False
   if (inner := breadth() - 4) < 0: return None
-  those, frame, made = others(filter(awake, stands.values())), show("frame"), {"work": show("work", inner), "accounts": show("accounts", inner), "context": show("filling", inner)}
+  those, frame, squeezed[:] = others(filter(awake, stands.values())), show("frame"), []
+  parts_ = {"work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
+  made = {name: f() for name, f in parts_.items()}
   aside.none = fresh() and not (those or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
   left_ = lambda: me.height - sum(tall(x, inner) for x in made.values() if x)
   for name in frame["goes"]:
-    if left_() < 9: made.pop(name, None)  # an open context needs the height
+    if left_() < 9 and not is_open(name) and (name != "accounts" or "'orders " not in str(made[name])): made.pop(name, None)  # what he opened needs the height
+  for name in open_parts()[:-1]:
+    if left_() < 9 and made.get(name): squeezed.append(name); made[name] = parts_[name]()
   made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True)}
-  return column(*[made.get(name) or None for name in frame["beside"]], w=inner + 4, **INSET, on="tell side") if breadth() else None
+  return column(*[x if name in ("", "accounts") else box(x, **BARE) for name in frame["beside"] if (x := made.get(name))], w=inner + 4, on="tell side") if breadth() else None
 class Beside(Sheet):  # the same column over the page
   about = "Sessions"
   def here(self): return [x[1]["on"] for part in list_rows(me.width) for x, _ in part] if self.about == "Sessions" else []

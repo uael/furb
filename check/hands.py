@@ -1199,7 +1199,7 @@ def esc_closes(h):
     h.key("esc"); assert stood() == start
   h.key("ctrl+b"); closed = stood(); h.key("ctrl+b"); assert stood() == start; h.key("esc"); assert stood() == closed
   h.key("ctrl+b").key(*["backspace"] * 4).sends("/context").press("Changed  6 files").press("Changed 7 files")
-  opened = lambda: (h.reads.open, h.aside.files, any(h.folds.values()))
+  opened = lambda: (h.is_open("context"), h.aside.files, any(h.folds.values()))
   one = h.begin(); h.key("esc"); assert opened() == (True, False, True)
   h.ends(one).key("esc", "esc"); assert opened() == (False, False, False)
 
@@ -1338,11 +1338,36 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rest(3).rest(2).sees("Running 5s"); assert h.page.count("make()") == 1
 
+@law((Side, "if x not in mends"), (Side, ", stays=under_(mends)"), (Side, "if left_() < 9 and made.get(name): squeezed.append(name); ", "if 0: "), (Side, "[n for n in open_parts() if n != name] + [name] * (not is_open(name))", "[] if is_open(name) else [*open_parts(), name]"), (Side, "wide >= 28 + len(name_[0][0])", "1"), (Side, "if lone:", "if 0:"), (Side, "if lone:", "if not those[1:]:"), (Side, ' if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]'), (Side, 'sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)', "len(those)"), (Side, " or min(filter(till, me.accounts), key=till, default=None)"), (Side, "a and till(a)", "a and not own and till(a)"), (Side, "a and till(a)", "0"), (Side, ' or a is not own and a.get("until")'), (Side, "a is not own and "), (Side, "each[1] >= 1 and each[2] or 0", "0"), (Side, "each[1] >= 1 and each[2] or 0", "each[2] or 0"), (Side, 'not mends_(show("account", a, wide)) and '), (Side, "not those[1:] and those[0][1]", "0 and those[0][1]"), (Side, "if mends and not those[1:]: return box(mends[0], **BARE)", "0"), (Side, '[z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]', "x[2]"), (Side, " and (name != \"accounts\" or \"'orders \" not in str(made[name]))"), (Window, '["context"] * bool(kept.get("reads", {}).get("open"))', "[]"), kits=("providers",))
+def accounts_in_a_row(hand):
+  """The account in use is one row, below each that he has to mend. A press opens all above that row, so one more folds them. Where two open parts have no room the older one folds."""
+  for wide, high, says in (150, 40, r"Accounts ▸  ada  \S+ \d\d:\d\d   50%"), (112, 22, "Accounts ▸  ada   50%"):
+    h = hand(wide=wide, high=high); one = lambda name, *used, **more: {"name": name, "of": "claude", "who": name, "limits": [["week", share, h.now + 90000] for share in used], **more}
+    h.me.accounts = [one("ada", 0.5), one("eve", 0.25), one("bob", why="/login claude")]; h.says("Go").rest(); below = lambda word: h.page.partition(word)[2].count("\n") - h.page.partition("Accounts")[2].count("\n")
+    h.sees("not signed in", no=["eve"]); was = below("no price"); assert below("bob") == 1 and re.search(says, h.page), h.page
+    ada = h.me.accounts[0]["limits"][0]; ada[1] = 1.0; h.key("right").rest(); assert re.search(r"Accounts ▸  ada +(until )?\S+ \d\d:\d\d *\n", h.page) and ("until" in h.page) == (high == 40), h.page
+    ada[1] = 0.5; h.me.accounts[0]["until"] = h.now + 60; h.key("right").rest(); assert re.search(says, h.page), h.page
+    del h.me.accounts[0]["until"]; h.me.accounts[0]["limits"][:] = ["5h", 0, None], ["free reset", 0, h.now + 9e6]; h.key("right").rest(); assert re.search(r"ada +0%", h.page), h.page
+    h.me.accounts[0]["limits"][:] = [ada]; h.press("Accounts").sees("eve", "Accounts ▾"); assert below("no price") == was and below("bob") == 1 and h.page.count("bob") == 1
+    h.press("Context").sees("Parts"); assert ("eve" in h.page) == (high == 40)
+    h.press("Accounts"); assert ("Parts" in h.page) == (high == 40) == ("eve" not in h.page)
+    h.press("Accounts"); h.step(["size", 112, 20]).sees("Parts", "not signed in") if high == 22 else h.press("Accounts")
+  def has(*those): h.me.accounts = [*those]; return h.key("right").rest()
+  h.press("Context"); h.state(model="far/away").rest().sees("Accounts ▸3")
+  has(one("ada", 1.0), *h.me.accounts[1:]); assert re.search(r"Accounts ▸  ada +\S+ \d\d:\d\d *\n", h.page), h.page
+  has(one("ada"), one("eve"), one("bob", who="", why="/login claude")).sees("Accounts ▸2").press("Accounts").sees("Accounts ▾").press("Accounts")
+  for more in {}, {"limits": [["5h", 1.0, h.now + 60], ["week", 1.0, h.now + 90000]]}: has(*[one(name, **more or {"until": h.now + 90000, "why": "full"}) for name in ("ada", "eve")]); assert re.search(r"Accounts ▸  ada +(until )?\S+ \d\d:\d\d *\n", h.page), h.page
+  has(one("bob", 1.0, why="/login claude", limits=[["week", 1.0, h.now + 60]]), one("ada", 1.0), one("eve", 0.5)).sees("bob", "Accounts ▸  ada")
+  has(one("ada", 0.5), one("eve", who="", why="/login claude")).sees("Accounts  ada")
+  has(one("bob", why="/login claude")).sees("bob", "not signed in", no=["Accounts"])
+  h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n'); h.rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
+  h = hand(); h.says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Parts").press("Context").sees(no=["Parts"])
+
 @law((Side, "and not aside.none "), (Side, " and not aside.none:", ":"), (Side, ' or made["context"]'), (Side, ' or any(a.get("limits") for a in me.accounts)'), (Side, "fresh() and "), (Views, " or unsent()"), (Side, " fresh()", " is_first()"), (Side, "shown and not ", "0 and "), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "those and show(", "show("), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
   """The side leaves out a lone session, an empty past and the only account, the foot a program with no row. The heads count what else works."""
   h = hand(used=0).accounts(); h.done(h.begin("run", "tell('x')", "@ada")).sees("What should we", no=["Done"])
-  h.me.notes["side"] = False; h.rest().key("ctrl+b").sees("Usage").key("ctrl+b").stands("b").knows(1).sees("Sessions", no=["Context", "in use"])
+  h.me.notes["side"] = False; h.rest().key("ctrl+b").sees("Usage").key("ctrl+b").stands("b").knows(1).sees("Sessions", no=["Context", "Accounts"])
   h.stands("b", does="works").knows(1).sees("Sessions  1 working")
   hand().sees("What should we", "Context", no=["Sessions"])
   for goes in ("sends", "says"): h = hand(used=0); getattr(h, goes)("Go"); assert h.me.width < h.me.wide
@@ -1355,7 +1380,7 @@ def one_frame(hand):
   kit = '@draws("frame")\ndef _(below): return {"page": ["input", "talk"], "beside": ["context", "accounts"], "bar": ["effort", "model"], "goes": ["context", "effort"]}'
   def turned(**how): h = hand(**how).accounts(["week", 0.5, 0]).brings(kit=kit); return h
   h = turned(); h.says("Go").rest(); at = h.page.index; assert at("Context") < at("Accounts") and at("Message main") < h.page.rindex("Go") and "high  opus" in h.page
-  turned(high=14).sees("Accounts", no=["Context"]); assert "high" not in turned(wide=45).line("Python") and (app := turned(**APP).parts())["frame"]["goes"] and re.search("Context.*Accounts", str(app["beside"]))
+  turned(high=11).sees("Accounts", no=["Context"]); assert "high" not in turned(wide=45).line("Python") and (app := turned(**APP).parts())["frame"]["goes"] and re.search("Context.*Accounts", str(app["beside"]))
 
 @law((Parts, "(sight.turned or me.began)", "me.began"), (Parts, 'luma(me.paper) < 0.18,', 'True,'), (Parts, ' if setting("motion", True) and looks() else 0'), (Parts, " or at <= high"), (Parts, ' if me.ground else []'))
 def logo_of_the_theme(hand):

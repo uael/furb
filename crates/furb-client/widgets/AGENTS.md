@@ -23,6 +23,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - No kit has a name here: give a door. `show("gave search", b)` of a widget that nothing defines gives `None`, and `@draws("gave search")` in a kit fills it. A word more to a `show()` raises in each kit that wraps that widget.
 - What enter does with his draft, and for whom, says `aims()` alone: enter, the card, the row under the input and the foot ask it (88; each by itself 0: his words went to another session).
 - `show("side")` runs first and sets `me.width`. Each screen shows `top` and `foot`, since kits wrap these, and all but a view in place of the talk show `input`.
+- A part of the side that opens is a `drawer()`: closed one row with its facts, open its rows above that same row, so the pointer still stands on it. Ask `is_open(name)` and never `drawers.open`: where two have no room the older one folds until there is.
 - What answers his act stands below an open list, and what stood there before above it, half as bright.
 - What went wrong is drawn by `trouble()`. `whys()` parts a line at its first colon or sentence, so a play waits for `it failed no net`. Of `me.faults`, which the daemon tells whole at each change, one that stops work and has a `why` is the card, each other is a row, and one of a setting draws nothing, since `ignored()` has it.
 - `[words(x)] * bool(x)` works `words(x)` out also when nothing is there: write `[words(x)] if x else []`.

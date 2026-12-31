@@ -354,9 +354,7 @@ impl Painter {
     above.iter().rfind(|id| id.0 > 0).map_or((self.id(y), x), |id| (*id, if *id == self.id(y) { x } else { self.across.end }))
   }
 
-  pub(crate) fn marked(&self) -> bool {
-    self.drag.is_some()
-  }
+  pub(crate) fn marked(&self) -> bool { self.drag.is_some() }
 
   /// Begin to mark at this place, a row and how far it is from the left, or mark nothing.
   pub(crate) fn mark(&mut self, from: Option<(usize, usize)>) {
@@ -702,9 +700,7 @@ impl Painter {
 }
 
 impl<'a> Frame<'_, 'a> {
-  fn list<T>(&self) -> List<'a, T> {
-    List::new_in(self.arena)
-  }
+  fn list<T>(&self) -> List<'a, T> { List::new_in(self.arena) }
 
   fn all<T>(&self, items: impl IntoIterator<Item = T>) -> List<'a, T> {
     List::from_iter_in(items, self.arena)

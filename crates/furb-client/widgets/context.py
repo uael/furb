@@ -12,7 +12,7 @@ CACHE = {  # each way in which the last reply was paid
   "Added to cache": ("accent", "what the next reply can read from it"),
   "Not cached": ("warn", "read again at full price"),
 }
-reads = state("reads", open=False, tab="Parts")  # the panel, which stands open or folded at the side
+reads = state("reads", tab="Parts")  # the panel at the side
 texts = {}  # what each part says, by its session, the past of which it is, its place and its size
 known = types.SimpleNamespace(got=None, of=None, parts=[], at=None, rate=1 / 3)  # rate: how many tokens a letter takes, by the last reply
 
@@ -109,7 +109,7 @@ def parts_read():
     if x.row <= (cut_.row if cut_ else s.get("read", 0)): continue
     if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", python_row(x.name, x.printed.rstrip()), late=True)] * bool(x.printed)
     elif x.sort == "talk" and not x.own: made_.append(part_of("Messages", x.who, "", "md", python_row(x.who, x.text), late=True))
-  for n, p in enumerate(made_): p.at, p.tokens = n, p.size * (used / whole_ if used and whole_ and not past_ else known.rate)  # all of them together are what the panel says
+  for n, p in enumerate(made_): p.at, p.tokens = n, p.size * (used / whole_ if used and whole_ and not past_ else known.rate)
   known.got, known.of, known.parts = got, of, made_
   return made_
 worked = types.SimpleNamespace(of=None, wide=0, got={})
@@ -204,12 +204,12 @@ def costs(wide):
 @draws("filling")
 def _(below, wide, whole=False):
   """Its share, its bar and its cost, below what fills it while it is open. whole: also while folded."""
-  (_, all_), open_ = filling(), reads.open or whole
+  (_, all_), open_ = filling(), is_open("context") or whole
   used, whole_ = filled()
   if not used and not open_: return None
   mine = paid_by() if open_ and reads.tab == "Cache" and not fresh_cut() and not past_of() else all_
   counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")] if not open_ or not whole_ else []
-  return column(*(panel(wide) if open_ else []), text(("Context", "bold"), icon(" open" if open_ else " folded"), right=[*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], cut=True, on="context"),
+  return column(*[""] * (open_ and not whole), *(panel(wide) if open_ else []), text(("Context", "bold" * bool(open_)), icon(" open" if open_ else " folded"), right=[*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], cut=True, on="context"),
     text(*context_bar(wide, mine), cut=True, on="context"), costs(wide))
 
 
@@ -343,7 +343,7 @@ def _(n): shows_context(part=int(n))
 @press("by", tip=lambda name: "what's in the context" if name == "Parts" else "what the last reply read from the cache")
 def _(name): reads.tab = name
 press("paid", tip=lambda name: CACHE[name][1])(lambda _: None)
-def anew_at(row_): return not one("Context").stands() and (c := hides()) and cut_at(c.row) == int(row_)  # beside the talk it leads there, and in the context to what the model read then
+def anew_at(row_): return not one("Context").stands() and (c := hides()) and cut_at(c.row) == int(row_)  # beside the talk it leads there
 @press("past", tip=lambda row_: "click to see what was here before /clear" if anew_at(row_) else "what the model read before it compacted   click to " + ("go back to the current one" if past_of() == int(row_) else "open it"))
 def _(row_):
   if anew_at(row_): remembers(); return goes_older()
@@ -361,10 +361,10 @@ def jumps(row_):
 @command
 def context_():
   """See what's in the context, and everything the model reads."""
-  if breadth(): reads.open = not reads.open; opens("side context", context_ if reads.open else None)
+  if breadth(): turns_drawer("context")
   elif one("Context").stands(): keys.on = ""
   else: shows_context()
 key("f4")(context_)
-press("context", tip=lambda _: in_one(f"{size(knows('used') or 0)} of {size(most_())}" if most_() else "", f"compacts at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if reads.open else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
+press("context", tip=lambda _: in_one(f"{size(knows('used') or 0)} of {size(most_())}" if most_() else "", f"compacts at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if is_open("context") else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
 @menu("context")
-def _(_): return [("fold it" if reads.open else "show what's in it", context_), ("read everything", lambda: shows_context(whole=True))]
+def _(_): return [("fold it" if is_open("context") else "show what's in it", context_), ("read everything", lambda: shows_context(whole=True))]

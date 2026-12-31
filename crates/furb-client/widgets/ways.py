@@ -43,7 +43,6 @@ def place_of(each):
 press("back", tip=lambda _: "click to see what was here before /clear" if to_older() else f"click to go back to {place_of(view.was[-1])}" if view.was else "")(lambda _: goes_back())
 press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}" if view.ahead else "")(lambda _: goes_ahead())
 
-# A way that leads to one row of the talk.
 
 leapt = types.SimpleNamespace(key="", on="", until=0.0)
 def leaps(key_, on=""):
