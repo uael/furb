@@ -290,7 +290,7 @@ def takes(to=None):
   got, at = found(), word()
   if not got: return
   if not to and hand.pick < 0 and is_guess(*got[0]): hand.pick = 0; return  # a tab lights it first
-  name, sort, *id_ = next((w for w in got if to in (w[0], f"{w[0]} {w[1]}")), got[max(lit_name(), 0) % len(got)])
+  name, sort, *id_ = next((w for said in ("{0} {1}", "{0}") for w in got if said.format(*w) == to), got[max(lit_name(), 0) % len(got)])
   draft.caret = next((n for n in range(draft.caret, len(draft.text)) if draft.text[n].isspace() or ord(draft.text[n]) >= SIGN), len(draft.text))  # all of the name around the caret goes
   gap = " " * (not draft.text[draft.caret:draft.caret + 1].isspace() and name[-1:] not in "/:")
   thing = puts_in("session", f"{name} of {stands_in(stands[id_[0]]).replace(' ', chr(160))}", id_[0]) if id_ and (" " in name or sessions_named(name)[0]["id"] != id_[0]) else puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) if at[0] == "@" and sort == "file" else ""
