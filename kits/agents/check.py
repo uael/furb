@@ -35,12 +35,14 @@ def fails(w):
   assert "log2@wing" in w.go("me.cwd = '/far/wing'\nprint(await start_agent('log'))") and "= 'log2', '7', 1," in w.furb.did("run")[-1]["code"]
 
 def bounds(w):
-  """Of those that an agent began twelve stand at once and no more, and one that ended makes room"""
+  """Of those that an agent began twelve stand at once and no more, and one that ended makes room. One that may begin none reads who can"""
   w.go("me.cwd = '/far/wing'")
   for count in 12, 13:
     got = w.go("await asyncio.gather(*[start_agent(f'a{n}') for n in range(20)], return_exceptions=True)")
     assert len(w.furb.did("begin")) == count and "No more agents" in got
     w.furb.stand[0]["tree"] = "/far/swing"  # one of its name in a folder that only ends so
+  w.step("set", "me.by, me.deep = 'main', 9")
+  assert "Ask main to begin one" in w.go("await start_agent('b')") and len(w.furb.did("begin")) == 13
 
 def pauses(w):
   """A pause of an agent holds those that it began, and its end lets them go on"""
@@ -142,7 +144,7 @@ prove("kits/agents", {
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("[*those][:3]", "those"),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  bounds: [("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
+  bounds: [("me.by and me.deep", "0 and me.deep"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),
   seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],
