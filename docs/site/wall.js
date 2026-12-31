@@ -4,7 +4,7 @@ const prog = document.querySelector(".prog"), whole = prog.innerHTML, narrow = m
 const end = document.querySelector(".ending p"), all = [...wall.children], names = all.map(one => one.lastElementChild.innerHTML), words = told.innerHTML
 const rest = () => {
   all.forEach((one, n) => { one.className = ""; one.style.height = ""; one.lastElementChild.innerHTML = names[n] })
-  prog.innerHTML = whole; prog.style.height = end.style.visibility = ""; told.innerHTML = words; told.className = ""; clock.hidden = true; again.hidden = false; document.documentElement.classList.remove("plays")
+  prog.innerHTML = whole; prog.style.height = end.style.visibility = ""; told.innerHTML = words; told.className = ""; clock.hidden = true; again.hidden = false; told.parentElement.style.height = ""; document.documentElement.classList.remove("plays")
 }
 async function play(patience = Infinity) {
   const asked = performance.now(), run = await (await fetch("play/wall.json")).json()
@@ -12,7 +12,7 @@ async function play(patience = Infinity) {
   all.map(one => one.offsetHeight).forEach((high, n) => { all[n].style.height = high ? high + "px" : "" })  // so nothing below moves when the names come
   all.forEach(one => { one.className = "was"; one.lastElementChild.innerHTML = one.dataset.old.replace(/\S+/g, "<i>$&</i>") })  // a line breaks between words, and never in a date
   prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = ""; end.style.visibility = "hidden"
-  if (narrow.matches) { told.innerHTML = ""; told.className = "line-now" }  // beside the pictures there is room for the program itself
+  if (narrow.matches) { again.hidden = false; told.parentElement.style.height = told.parentElement.offsetHeight + "px"; told.innerHTML = ""; told.className = "line-now" }  // beside the pictures there is room for the program itself
   clock.hidden = false; again.hidden = true; document.documentElement.classList.remove("plays")
   const begun = performance.now()
   let next = 0, step = 0
