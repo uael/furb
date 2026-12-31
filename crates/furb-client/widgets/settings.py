@@ -90,6 +90,7 @@ class Config(Values):
     made, of = [], None
     if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(tailed(f"{homed(file)}:{line}", me.width // 2), ""), ("  ", ""), (why, "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))], said=why) for file, line, why in me.wrong]]
     for k in those:
+      if of == "General" != kit_(k): made.append(item("version", [("Version", "fills"), (me.build, "dim")], does=[("enter", "copy", lambda: copy(f"furb {me.build}"))], said=lambda: text(("The furb that runs here, by its number, its commit and its day", "dim"), left=2, inset=2)))
       if kit_(k) != of: of = kit_(k); made.append(item("", [(title_of(of), "bold dim fills"), ("off" * (not (me.kits.get(of) or {}).get("on", True)), "faint")]))
       name, room_ = short(name_(k), me.width - 20), me.width - 12 - len(name_(k))
       value, waits_ = drafted(k), k["key"] in form.drafts

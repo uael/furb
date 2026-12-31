@@ -1527,7 +1527,7 @@ def hears(said):
   (kind, x), = said.items()
   match kind:
     case "hello":
-      me.who, me.home, me.furb_home, me.root, me.offset = x["you"], x["home"].rstrip("/"), x.get("furb_home") or x["home"] + "/.furb/home", x["root"], x["zone"]
+      me.who, me.home, me.furb_home, me.root, me.build, me.offset = x["you"], x["home"].rstrip("/"), x.get("furb_home") or x["home"] + "/.furb/home", x["root"], x.get("build", ""), x["zone"]
       me.own = me.own or not me.at and me.built or me.root
       me.newer = me.root if me.root != me.own else me.newer  # installed below this window. The daemon names it only after the kits
       me.folder = me.folder or me.home  # on another machine he begins at his home there

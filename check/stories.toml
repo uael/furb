@@ -5961,6 +5961,17 @@ type 10 minutes
 see thinks silently
 key esc
 see Aside'''
+this-furb = '''client window | The settings say which furb runs, by its number, its commit and its day, and enter copies that
+open
+see What
+send /config
+see General
+type version
+see Version 0.
+key enter
+see copied
+gone Search settings
+see furb 0.'''
 values = '''client window 5 | The settings stand in one column, and a list opens in a view of its own, where each value changes and goes alone
 open
 send /config
