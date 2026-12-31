@@ -993,20 +993,24 @@ def words_of_a_name(h):
   h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
   h.stands("far", name="log", project="far", top="/far/ada/room", born=h.now + 9).stands("near", name="log").knows(1); h.types("@log One").enter(); assert h.of("say")[-1]["in"] == "near", h.of("say")[-1]
 
-@law((Window, "19 if said else 3", "19"), (Window, "19 if said else 3", "3"), kits=["providers"])
+@law((Window, "min(19, measured([[said]]) + 2)", "19"), (Window, "min(19, measured([[said]]) + 2)", "1"), (Window, "max(8, free", "max(0, free"), (Window, " * (free - w > 8)"), (Window, "min(6, me.width // 12)", "6"), kits=["providers"])
 def whole_title(hand):
-  """The title of a list in a low and narrow window is whole until he seeks there, and then what he types has the room."""
-  h = hand(wide=55, high=28); h.show_view("Accounts"); h.rest()
-  wide = lambda: next(o["w"] for _, o, *words in nodes(h.tree, "t") if "w" in o and "in this order" in str(words))
-  assert wide() > 26; h.types("anthropic"); h.rest(); assert wide() < 24
+  """The title of a list in a low window is whole where what he types leaves it the room, and gives way to that in a narrow one. A hint with no room is left out."""
+  def head(wide, *said):
+    h = hand(wide=wide, high=28); h.show_view("Accounts"); h.rest(); [h.types(one) for one in said]; h.rest()
+    field = [o for _, o, *_ in nodes(h.tree, "e")][-1]
+    return next(o["w"] for _, o, *words in nodes(h.tree, "t") if "w" in o and "in this order" in str(words)), field["hint"]
+  whole = head(55)[0]; assert head(55, "a")[0] == whole == head(42)[0] and not head(42)[1]
+  assert head(32, "a")[0] > head(42, "anthropic of a max plan")[0] > head(32, "anthropic of a max plan")[0] == 8
 
-@law((Window, " and not (me.focused and me.drawn < me.quick <= me.now)", ""), (Window, "kit_now() == holder().kit", "keys.on and holder().kit"), (Window, ' == holder().kit != "furb"', ""), (Window, "(alone_ or me.near != me.now and not", "(me.near != me.now and not"))
+@law((Window, " and not (me.focused and me.drawn < me.quick <= me.now)", ""), (Window, "me.quick if me.focused and me.drawn < me.quick else 1e300", "1e300"), (Window, "kit_now() == holder().kit", "keys.on and holder().kit"), (Window, ' == holder().kit != "furb"', ""), (Window, "(alone_ or me.near != me.now and not", "(me.near != me.now and not"))
 def plays_a_game(hand):
   """A page of a kit that has the keys is drawn as soon as it asks. One of furb is not, though a kit asks as often, nor any that nobody looked at for ten minutes."""
   clock = '@draws("status")\ndef _(below): again(0.12); return below()\n'
   h = hand().brings(game='class Game(Page):\n  def body(self): again(0.12); return [text("It runs")]\nclass Still(Page):\n  def body(self): return [text("It stands")]\n', clock=clock)
   frames = lambda name: h.show_view(name) or h.rest() and len({h.step(far=0.04).me.drawn for _ in range(50)})
   assert frames("Game") > 13 and frames("Still") < 12 and frames("Sessions") < 12
+  h.show_view("Game"); h.rest().step(far=1); assert h.me.drawn == h.now; h.step(["told", {"sessions": [h.brief("main") | {"model": "swift"}]}], far=0.05); assert 0.11 < h.me.due - h.me.drawn < 0.13
   h.show_view("Game"); h.rest(700); h.me.spent = 9e7; assert len({h.step(far=0.04).me.drawn for _ in range(50)}) < 4
 
 @law((Window, ".seq - 1", ".seq"), (Window, "me.seq -= got in ", "0 and "), (Window, "me.seq -= not ", "not "))

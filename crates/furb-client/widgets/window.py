@@ -854,11 +854,14 @@ class View:
   def wheel(self, rows): return False
   def turning(self, **by): return [(name, "", lambda by=by: self.moves(by)) for name, by in (by or {"up": -1, "down": 1}).items()]
 def way_out(*more):
-  return [*more, ("      esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
+  return [*more, (" " * min(6, me.width // 12) + "esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
 def headed(left, said, field, *more):
   left, right = pieces(left), pieces(way_out(*more))
-  return row(text(*left, left=2, right="  ", w=min(5 + measured(left), me.width - measured(right) - (19 if said else 3)), cut=True), field, text(*right, w=measured(right)))
+  free = me.width - 6 - measured(right)  # a plate takes six
+  w = min(4 + measured(left), max(8, free - (min(19, measured([[said]]) + 2) if said else 1)))  # what he types has its place before the title
+  field[1]["hint"] = short(field[1].get("hint", ""), free - w) * (free - w > 8)
+  return row(text(*left, left=2, right="  ", w=w, cut=True), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
   room, title, skip, last = True, "", 0, 1 << 30
@@ -941,9 +944,9 @@ class Sheet(Page):
   def head(self):
     n, high, called_ = sum(bool(i.name) for i in self.seen or []), me.height >= 32, (self.title or self.name, "bold")
     self.free = me.width - (29 if high else 33 + measured([called_]))
-    told_ = [("  ", ""), *(those := self.counts()) * (measured(those) <= self.free), (f"   {self.step}" * bool(self.step), "dim")]
-    hint = self.hint if high else ((left_ := me.width - 23 - measured([called_, *told_])) > 8) * short(self.hint, left_)
-    field = self.writes_in(self.sought, not self.field, hint=hint, grow=True, lead=pieces("  " * high))
+    those = self.counts()
+    told_ = [*(those and [("  ", ""), *those]) * (measured(those) <= self.free), (f"   {self.step}" * bool(self.step), "dim")]
+    field = self.writes_in(self.sought, not self.field, hint=self.hint, grow=True, lead=pieces("  " * high))
     if high: return column(text(called_, (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True), "", field)
     return box(headed([called_], self.sought, field, *told_), edge="none", left=0, inset=2)
   def counts(self): return []
@@ -1723,7 +1726,7 @@ def draw():
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
   if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
-  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not (me.focused and me.drawn < me.quick <= me.now)): again(me.drawn + rest_ - me.now); return None
+  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not (me.focused and me.drawn < me.quick <= me.now)): again(min(me.drawn + rest_, me.quick if me.focused and me.drawn < me.quick else 1e300) - me.now); return None
   keeps_notices(lambda n: n[2] > me.now)
   if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
