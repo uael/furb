@@ -5,9 +5,14 @@ OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his pres
 served = lambda: {a["of"]: 0 for a in me.accounts}
 apart = lambda: {name: its for name, its in OUTSIDE.items() if its[1] not in me.kits and name not in served()}
 outside = lambda: {name: its for name, its in apart().items() if name in (look("providers", "here", *OUTSIDE, every=60) or [])}
-services = lambda: [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in KNOWN + [[of, its[0], "Your Claude plan"] for of, its in apart().items()] + [[of, OUTSIDE.get(of, [of])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
+services = lambda: [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in KNOWN + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [of])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
 
 QUIET = {"chatgpt": "chatgpt.com/settings/usage shows its limits", "local": "models of Ollama, LM Studio or llama.cpp while one runs", "billed by use": "no limit, each reply is billed"}  # what tells no limits, by its service or by who it is
+def quiets(a):
+  """What stands at an account in place of its limits, or since when they are so."""
+  if a.get("twin"): return f"one subscription with {a['twin']}, s signs in to another"
+  if a["limits"]: return f"limits as of {clock(a['told'])}" if a.get("told") and me.now - a["told"] > 1800 else ""
+  return QUIET.get(a["of"]) or QUIET.get(a.get("who"), "limits unknown")
 serving = lambda of: any(a["of"] == of for a in ables())  # one at its limit is his too
 
 def called(at):
@@ -19,17 +24,21 @@ draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *w
 
 draws("went on")(lambda below, a, b: (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1])
 
-def leads(said): return [text((part, "link", "link " + part) if part[:8] == "https://" else (part, "dim")) for line in said.split("\n") for part in re.split(r"(https://\S+) ?", line) if part or not line]
+def leads_to(said, **o):
+  """Words with their address: a long one stands short, since he presses it or copies it and never types it."""
+  short_ = lambda url: url if len(url) < 50 else url[8:].partition("/")[0] + "/…"
+  return [text(*[(short_(part), "link", "link " + part), ("   copy the address", "accent", "clip " + part)] if part[:8] == "https://" else [(part, "dim")], **o) for part in re.split(r"(https://\S+) ?", said) if part]
 class Accounts(Sheet):
   title, empty, doing, new = "Accounts, used in this order", "No account yet", None, False  # doing: the sign-in that runs, new: one came
   def rows(self):
-    if d := self.doing: return [item("doing", ("Sign in to " + called(d.at), "bold"), below=[*leads(d.says) * bool(d.page or not self.field), *leads(d.page) * bool(d.page), *leads("\n".join(["", d.other][not d.page:]))])]
+    self.title = "Sign in to " + called(self.doing.at) if self.doing else Accounts.title
+    if d := self.doing: return [*[item("", "")] * bool(d.offer), item("yes", (d.offer, "bold"), does=[("enter", d.offer.partition(" ")[0].lower(), lambda: self.types("yes"))]) if d.offer else item("", "")]
     given("models", 10)  # the daemon then tells how they stand
     made, own, able = [], serves(), ables()
     then_ = next((a["name"] for a in able if a["name"] != own and not a.get("why") and any(b["name"] == own and b["of"] == a["of"] for b in able)), "")
     for a in his():
       name, why, who = f"{a['of']} {a['name']}" * (a["of"] != "local"), a.get("why") or "", a.get("who") or ""  # a local one takes no press
-      quiet = "" if a["limits"] else QUIET.get(a["of"]) or QUIET.get(who, "limits unknown")
+      quiet = quiets(a)
       does = [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a))), *[("f", "free reset", lambda a=a: self.asks("Last day of its free reset, as 2026-12-31, or none", lambda day: first(a["name"], day), text=""))] * (a in able and a["of"] != "codex")]
       now_ = ", ".join(["connected"] * (a in able) + ["in use here"] * (a["name"] == own) + ["next"] * (a["name"] == then_))
       now_ = (f"back at {clock(a['until'])}", "bold") if a.get("until") else (now_, "good" if a["name"] == own else "dim")
@@ -42,6 +51,9 @@ class Accounts(Sheet):
         if limit == "free reset": bar, until = [(f"until {clock(until)}", "good")], 0
         made.append(item(f"{name} {limit}", [cell(f"  {limit}  ", 14, "fills"), *bar], (f"new at {clock(until)}" if until else "", "faint"), does))
     return [*[item("go", "Continue", does=[("enter", "continue", self.ends)])] * self.new, *made, item("", ("Add an account" if able else "Sign in", "bold")), *ways(self.adds)]
+  def leads(self, **o):
+    if not (d := self.doing): return super().leads(**o)
+    return column(*leads_to(d.says, **o) * bool(d.page or not self.field), *leads_to(d.page, **o), *[""] * bool(d.page and d.other), *leads_to(d.other, **o))
   def adds(self, service):
     if not serving(service) or service == "chatgpt": return self.begins(service)
     had = {a["name"].lower() for a in me.accounts}  # a Mac keeps the keys of Work and work in one file
@@ -55,7 +67,7 @@ class Accounts(Sheet):
     if not came and service in apart(): return takes(OUTSIDE[service][1], service, name)
     if service in OUTSIDE and not me.kits.get(kit := OUTSIDE[service][1], {"on": True})["on"]: return order(f"/kits {kit}")
     self.leaves(); self.sought = ""
-    self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", other="", says="Asking for the page")
+    self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", other="", offer="", says="Asking for the page")
     send("login", "", then=lambda value, why: self.came(d, value, why), service=service, name=name)
     d.key = f"{me.id}.{me.count}"  # that of this line
   def signs_out(self, a): send("login", "", then=lambda value, why: self.came(None, value, why), service=a["of"], name="-" + a["name"])
@@ -68,10 +80,11 @@ class Accounts(Sheet):
     notice(value or f"not signed in: {why}", "good" if value else "bad", 30)
   def types(self, said):
     if not said.strip(): raise ValueError("nothing is typed, and esc gives the sign-in up")
-    self.doing.says = "One moment"
+    self.doing.says, self.doing.offer = "One moment" if self.doing.offer else "Trying what you sent", ""
     send("types", "", of=self.doing.key, text=said)
   def leaves(self):
-    d, self.doing, self.field, self.at = self.doing, None, None, "go" * self.new  # what he has already stands in sight
+    d, self.doing, self.field = self.doing, None, None
+    if d and self.new: self.at = "go"  # what he has already stands in sight
     if d and d.key: send("types", "", then=lambda *_: None, of=d.key, text="")  # it can be over by now
   def ends(self):
     if self.doing: return self.leaves()
@@ -121,7 +134,7 @@ def _(below, a, wide):
   if a not in his(): return
   why = a.get("why") or ""
   if "/login" in why: return text(("not signed in", "warn"), right=("  /login", "accent") if wide >= 21 else None, on=f"orders /login {a['of']} {a['name']}", cut=True)
-  if not a["limits"] and (why or a.get("who") and a["name"] != serves()): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else (a["who"] if a["who"] in QUIET else "limits unknown", "faint"), cut=True)
+  if not a["limits"] and (why or a.get("twin") or a.get("who") and a["name"] != serves()): return text((f"until {clock(a['until'])}" if a.get("until") else why.partition(" since ")[0], "warn") if why else (a["who"] if a["who"] in QUIET else f"limits of {a['twin']}" if a.get("twin") else "limits unknown", "faint"), cut=True)
 
 @on("signs")
 def _(x):
@@ -129,7 +142,8 @@ def _(x):
   if not (d := v.doing) or d.key != x["key"]: return send("types", "", then=lambda *_: None, of=x["key"], text="")  # one that he left before it was there, or that is over
   d.says = x["says"] or d.says
   if x["open"]: d.page = x["open"]; do("open", x["open"])
-  if x["asks"]:
+  if yes := re.fullmatch("Enter yes to (.+)", x["asks"]): d.offer, v.at = yes[1][:1].upper() + yes[1][1:], "yes"  # by one press
+  elif x["asks"]:
     d.other, said = re.fullmatch(r"(?:(.*https://\S+) (?:and )?)?(.*)", x["asks"]).groups("")  # the address for another device, its field
     if d.page and d.page in d.other: d.other = ""
     v.asks(said[:1].upper() + said[1:], v.types, text="")

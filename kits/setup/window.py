@@ -94,8 +94,9 @@ def then_(): return f"Continue to {next_one().capitalize()}" if next_one() else 
 def accounts_(v, by):
   if v.doing: return "", []
   also = show("outside") or ()
-  if steps.none and not alone(): v.at = "go"  # he signed in
-  steps.none = alone()
+  if (lone := alone()) is not None:  # behind each try it is asked anew
+    if steps.none and not lone: v.at = "go"  # he signed in
+    steps.none = lone
   for i in [i for i in by.values() if i.does and i.does[0][1] == "choose its model"]: i.does = [("enter", "go on", passes), *i.does[1:]]
   if steps.none: return "No account yet. Pick one to sign in.", [*[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
   return "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by]] * bool(also)]
@@ -130,10 +131,10 @@ def leads(below, v, those):
   if not steps.step or v.name != WALK[steps.step][0]: return below()
   way = walk()
   v.says, rows = globals()[steps.step + "_"](v, {i.name: i for i in those})
-  v.was, v.stays, v.title, v.step = "Setup", True, steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
+  v.was, v.stays, v.title, v.step = "Setup", True, v.title if getattr(v, "doing", None) else steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
   if v.sought: return those
   first, stood = {"model", *(i.name for i in rows if i.name)}, vars(v).get("stood")  # the model had its own step
-  if each := next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
+  if each := steps.step != "accounts" and next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
     so = each.name, each.does[0][1], str(each.left[1:2])
     if not stood or stood[0] != v.at: v.stood = so
     elif stood != so: each.does = [("enter", then_()[0].lower() + then_()[1:], passes), *each.does[1:]]
