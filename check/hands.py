@@ -1430,7 +1430,7 @@ def says_what_is_new(hand):
   h = hand(used=0).accounts(["week", 0.5, 0]).shows("What should we", "Accounts")
   h = hand(used=0).key("ctrl+b").state(does="halted", why="x").shows("Usage")
 
-@law((Parts, 'show("frame")["page', '["head", "talk", "input", "bar'), (Side, 'frame["beside"]', '("sessions", "accounts", "context")'), (Side, 'frame["goes"]', "()"), (Input, 'frame["bar"]', '("model", "effort")'), (Input, "if free_() < 8: made.pop(part, None)", "pass"), (App, '  yield "frame", show("frame")\n'), (App, 'show("frame").get("beside", [])', 'made'))
+@law((Parts, 'show("frame")["page', '["head", "talk", "input", "bar'), (Side, 'in frame["beside"]', 'in ("sessions", "accounts", "context")'), (Side, 'frame["goes"]', "()"), (Input, 'frame["bar"]', '("model", "effort")'), (Input, "if free_() < 8: made.pop(part, None)", "pass"), (App, '  yield "frame", show("frame")\n'), (App, 'show("frame").get("beside", [])', 'made'))
 def one_frame(hand):
   """A kit says for each face what stands where, and what goes first where room is short."""
   kit = '@draws("frame")\ndef _(below): return {"page": ["input", "talk"], "beside": ["context", "accounts"], "bar": ["effort", "model"], "goes": ["context", "effort"]}'
@@ -1468,7 +1468,7 @@ def counts_whole(hand):
   """The head of the sessions names each count whole or not at all, and its key goes before the last."""
   for wide, row in ((120, "Sessions"), (54, "/room")):
     h = hand(wide=wide).stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}).stands("c", does="works", last=0).knows(1)
-    assert h.line(row).rstrip().endswith("1 asks you  1 unread") and "quiet" not in h.page
+    assert h.line(row).rstrip(" ◨").endswith("1 asks you  1 unread") and "quiet" not in h.page
 
 ASIDE = 'class Aside(Page):\n  beside = True\n  def body(self): return [text("It stands beside")]\n@command\ndef aside():\n  """A page beside the talk"""\n  show_view("Aside")\n'
 
