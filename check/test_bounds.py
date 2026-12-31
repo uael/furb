@@ -25,7 +25,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("another number by the word of main", [{"check/bounds.py": loose} | MAIN | HOOK], ""),
   ("larger wholes", [{"check/bounds.py": WIDER}], f"all, tokens: {int(MOST[1]):,} to 3,000,000; all, lines: {int(MOST[2]):,} to 90,000"),
   ("an owner who gives himself of the reserve", [gives("daemon", tokens=10000)], "daemon, tokens: 160,000 to 170,000"),
-  ("an area that counts less", [{"docs/a.md": words(5000)}, {"check/bounds.py": BOUNDS.replace("docs/|", "")}], "texts, tokens: 5,000 less are counted"),
+  ("an area that counts less", [{".agents/a.md": words(5000)}, {"check/bounds.py": BOUNDS.replace("\\.agents/|", "")}], "texts, tokens: 5,000 less are counted"),
   ("an area that gets another name", [gives("daemon", tokens=100) | MAIN, {"check/bounds.py": BOUNDS.replace('"daemon"', '"crates"')} | gives("crates", tokens=100) | MAIN], ""),
   ("a word of main for another change", [gives("daemon", tokens=100) | MAIN, gives("daemon", tokens=200)], "only main changes"),
   ("an open edit of the bounds", [{ENGINE: doc(5000), "open:check/bounds.py": loose} | HOOK], "engine whole"),
