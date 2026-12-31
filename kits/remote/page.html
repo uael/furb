@@ -174,14 +174,13 @@ term.attachCustomKeyEventHandler(({ type, keyCode, key, code, metaKey, ctrlKey, 
   return metaKey ? /^([acxz]|Enter|Backspace|Arrow.+)$/i.test(key) : !(/^(F5|F11|F12|Insert)$/.test(key) || pc && ctrlKey && (/^[-=+0v]$/i.test(key) || shiftKey && /^[a-z]$/i.test(key)))
 })
 onbeforeunload = e => { if (held) { held = false; e.preventDefault(); shows("A browser keeps ctrl+W. Installed as an app, furb gets it") } }
-term.parser.registerOscHandler(52, said => { copies(decodeURIComponent(escape(atob(said.split(";")[1])))); return true })
-term.parser.registerOscHandler(22, said => { screen_.style.cursor = said; return true })
+const osc = (n, does) => term.parser.registerOscHandler(n, said => { does(said); return true })
+osc(8, () => 0)  // furb opens an address by a press itself, and xterm would ask him first and open it once more
+osc(52, said => copies(decodeURIComponent(escape(atob(said.split(";")[1])))))
+osc(22, said => screen_.style.cursor = said)
 term.onTitleChange(said => document.title = said || "furb")
-term.parser.registerOscHandler(7791, said => {
-  const got = /^https?:/.test(said) ? open(said) || shows("Open " + said, null, said) : shows(said + " stands on your machine")
-  got.opener = null
-  return true
-})
+const opens = said => open(said) || shows("Open " + said, null, said)
+osc(7791, said => (/^https?:/.test(said) ? opens(said) : shows(said + " stands on your machine")).opener = null)
 
 // A question calls him here while this device is locked. What waits no more goes from its screen as he comes and as he leaves.
 const worker = navigator.serviceWorker?.register("worker.js"), lets = () => window.Notification?.permission == "granted"

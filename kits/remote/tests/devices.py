@@ -378,7 +378,8 @@ def both(w):
 @law("page.html", "kittyKeyboard: true", "kittyKeyboard: false")
 @law("page.html", "term.loadAddon(new Unicode", "0 && term.loadAddon(new Unicode")
 @law("page.html", ".catch(() => shows(", ".catch(() => 0 && shows(")
-@law("page.html", "got.opener = null", "0")
+@law("page.html", "osc(8,", "osc(88,")
+@law("page.html", ").opener = null", ")")
 @law("page.html", "if (held)", "if (0)")
 @law("page.html", "F5|R", "F5")
 @law("door.py", "[0] + one.title", "[0]")
@@ -409,10 +410,10 @@ def desk(w):
   key.type("Third")
   w.sees("Third")
   assert js("copied") == ["Signs", "Sign"]
-  with w.context.expect_page() as there: drags("http")
-  assert there.value.evaluate("[opener, document.referrer]") == [None, ""]
   asked = []
   w.page.on("dialog", lambda one: (asked.append(one.type), one.dismiss()))
+  with w.context.expect_page() as there: drags("http")
+  assert there.value.evaluate("[opener, document.referrer]") == [None, ""]
   for one in ("Control", "Shift", "R"): key.down(one)
   w.page.reload()
   w.sees("Third")
