@@ -33,7 +33,7 @@ def plugins():
       for one in sorted(glob.glob(os.path.expanduser("~/.codex/plugins/cache/%s/%s/*" % (shop, name))), key=os.path.getmtime)[-1:]: yield name, one
 
 def skills(cwd):
-  """{name: [path, what it is for, whether it came with the project, whether its maker says that no model takes it by itself]}, the nearest first."""
+  """{name: [path, what it is for, whether it came with the project]}, the nearest first."""
   up, found = [os.path.abspath(os.path.expanduser(cwd))], {}
   while not os.path.exists(up[-1] + "/.git") and up[-1] != os.path.dirname(up[-1]): up.append(os.path.dirname(up[-1]))
   places = [(one, True) for one in (up if os.path.exists(up[-1] + "/.git") else up[:1])] + [("~", False)]
@@ -45,8 +45,12 @@ def skills(cwd):
       rows, text, wrong = head(path)
       name = rows["name"] if re.fullmatch(r"[\w:.-]+", rows.get("name", "")) else (os.path.basename(os.path.dirname(path)) if path.endswith("/SKILL.md") else re.sub(r".*/\.\w+/(agent/|opencode/)?(commands|prompts)/", "", path)[:-3].replace("/", ":"))
       about = rows.get("description") or text.strip().split("\n")[0][:200]
-      found.setdefault(prefix + name, [path, about + f" (broken: {wrong})" * (bool(wrong) and path.endswith("/SKILL.md")), foreign, rows.get("disable-model-invocation") == "true"])
+      found.setdefault(prefix + name, [path, about + f" (broken: {wrong})" * (bool(wrong) and path.endswith("/SKILL.md")), foreign])
   return found
+
+def hidden(cwd):
+  """Those whose maker says that no model takes them by itself. A look of its own, since an open window of an older furb takes three values of each skill."""
+  return [name for name, (path, *_) in skills(cwd).items() if head(path)[0].get("disable-model-invocation") == "true"]
 
 def letters(cwd): return {name: len(load(path)) + len(load(path[:-3] + ".local.md")) for name, (path, *_) in skills(cwd).items()}
 

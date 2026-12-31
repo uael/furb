@@ -113,7 +113,7 @@ prove("kits/skills", {
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: [("if (room := room - len(row)) > 0", "if 1")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}")],
-  lists: [(" and not found[name][3]", ""), ('.replace("/", ":")', ""), (" .pi/agent", ""), ("(agent/|opencode/)?", "")],
+  lists: [(" and name not in hidden", ""), ('.replace("/", ":")', ""), (" .pi/agent", ""), ("(agent/|opencode/)?", "")],
   stands: ("tell(program.get() or", "print(program.get() or"),
   asks: [('hand.get()[:1] == "@"', "0"), ('("", "first")', '("",)'), ("_sign(code) in load(ALLOWED)", "load(ALLOWED)"), ("if was and _sign(was)", "if 0 and _sign(was)"), ('for that", ""', 'for that", code'), ("[old, text]", "[text, text]"), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('who[0] != "@" or not named', "not named")],

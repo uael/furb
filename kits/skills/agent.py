@@ -14,8 +14,8 @@ def _found(): return call("look", "skills", "skills", [me.cwd])
 
 async def skills(find=""):
   """What each skill is for, or those with one of these words."""
-  rows, room, more, found = [], 9000, collections.Counter(), await _found()
-  fits = {name: n for name in found if (n := sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split())) or not find and not found[name][3]}
+  rows, room, more, found, hidden = [], 9000, collections.Counter(), await _found(), [] if find else await call("look", "skills", "hidden", [me.cwd])
+  fits = {name: n for name in found if (n := sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split())) or not find and name not in hidden}
   for name in sorted(fits, key=fits.get, reverse=True):
     row = f"{name}{' (on)' * (name in me.skills and program.get()[:5] != 'first')}: {found[name][1]}"
     if (room := room - len(row)) > 0: rows.append(row)
@@ -32,7 +32,7 @@ async def skill(name: "skill", on=True):
     return f"{name} is off"
   found = await _found()
   if name not in found: raise Refused(f"No skill {name}. Near: {difflib.get_close_matches(name, found, 5, 0.4)}")
-  path, _, foreign, _ = found[name]
+  path, _, foreign = found[name]
   async with _kept: text, code, allowed, wrong = await call("look", "skills", "text", [path])
   if code and foreign and not allowed:  # his own word is his yes, and no start waits for one
     if hand.get()[:1] == "@" or program.get()[:5] not in ("", "first") and await ask(bool, f"The skill {name} came with this project and brings code. May it run here from now on?\n{path}", "@people"): await call("look", "skills", "allow", ["", code])
