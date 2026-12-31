@@ -52,7 +52,7 @@ On the site a text has 18 px, a note 16 and a program 14. Headings are bold and 
 ## A chart
 
 - It begins at zero, and furb is violet and all others are grey.
-- Its numbers stand in columns at the right, with one head above all of them. What failed is hatched thinly in `bad`, so that violet stays the strongest mark.
+- Its numbers stand in columns at the right, with one head above all of them. What failed is an outline in `bad`, so that violet stays the strongest mark.
 - Beside it stand how many runs it comes from and where furb loses.
 
 ## Two that were wrong
