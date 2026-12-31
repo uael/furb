@@ -21,7 +21,7 @@ def kit(row):
   own, to = re.fullmatch(r"\[(.+)\]\((.+)\)", name).groups()
   line = "" if to.startswith(BLOB) else "/install " + to.removeprefix("https://github.com/").removeprefix("uael/furb-")  # one that comes with furb stands in its folder
   title = f'<a href="{to.replace("/blob/", "/tree/")}">{html.escape(own)}</a>'
-  return f'<li><h3>{title}</h3><p>{html.escape(says, False)}</p>' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
+  return f'<li><h3>{title}</h3>{markdown.markdown(says)}' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
 
 def lay(name, title, about, inner, image="share.png"):
   """One page in the frame of the first one, with what a shared link of it shows."""
