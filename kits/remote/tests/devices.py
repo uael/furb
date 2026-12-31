@@ -358,10 +358,13 @@ def ends(w):
   w.page.get_by_text("Tailscale on here").wait_for()
 
 @law('(("127.0.0.1", PORT)', '(("", PORT)', "door.py")
+@law('''if not (device := self.device()): return self.says(401)
+    os.utime(KEPT / "devices" / device)
+    self.says(200, json''', "self.says(200, json", "door.py")
 def closed(w):
   """Who is no device of his gets nothing, and no port is open to the house or the world"""
   his, code = {"X_Forwarded_For": "100.1.1.1", "Tailscale_User_Login": "me@x", "Host": f"box.ts.net:{w.port}"}, w.code()  # furb: public
-  assert w.asks_("/", **his) == w.asks_("/icon.png", **his) == 200 and w.asks_("/out?at=0&size=70x50", **his) == 401 and w.asks_("/in?w=1&n=1&size=70x50", "x", **his) == 401
+  assert w.asks_("/", **his) == w.asks_("/icon.png", **his) == 200 and w.asks_("/out?at=0&size=70x50", **his) == w.asks_("/now", **his) == w.asks_("/link", **his) == 401 and w.asks_("/in?w=1&n=1&size=70x50", "x", **his) == 401
   for bad in {"Tailscale_User_Login": "you@x"}, {"Tailscale_User_Login": ""}, {"Host": "evil.com"}, {"Origin": "https://evil.com"}: assert w.asks_("/", **{**his, **bad}) == 403, bad
   assert w.asks_("/pair", "WRONG", **his) == 403 and w.asks_("/pair", code, **his) == 200
   w.step("see pixel")
@@ -689,9 +692,6 @@ Server(("::1", door.PORT), door.Site).serve_forever()
 """
 @law('"secret": secret}), 0o600', '"secret": secret}), 0o644', "look.py")
 @law("every=every, to=lives_here())", "every=every)", "window.py")
-@law('''if not (device := self.device()): return self.says(401)
-    os.utime(KEPT / "devices" / device)
-    self.says(200, json''', "self.says(200, json", "door.py")
 @law("  over.set()", "  os._exit(0)", "way.py")
 def fleet(w):
   """Another computer of his comes in by the code that it shows, with no ssh. Its sessions stand in his list, he begins and ends one there and comes back, and one that sent him away or sleeps says so"""
