@@ -6741,6 +6741,7 @@ holds ! pgrep -f "[s]leep 4771"
 model await bash("sleep 4775")
 $ cd ../u/app; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until pgrep -f "[s]leep 4775"; do sleep 0.2; done; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
 holds/60 ! pgrep -f "[s]leep 4775"
+holds/60 cd ../u/app; ! furb sessions --json | tr -d ' \n' | grep -q '"does":"works"'
 model bash("sleep 4776")
 $ cd ../u/app; furb run lead 'one = ask(str, "First of two?", "judge@box")'; until pgrep -f "[s]leep 4776"; do sleep 0.2; done
 model bash("sleep 4777")
