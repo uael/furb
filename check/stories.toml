@@ -1816,7 +1816,7 @@ $ export FURB_HOME=~/.furb/home FURB=~/.local/bin/furb; USER=ada FURB_ROOT=$R FU
 see .local/bin/furb serve
 see it takes nothing of a job
 see furb/2"
-$ export FURB_HOME=~/.furb/home FURB=~/.local/bin/furb FURB_ROOT=~/.local/share/furb/1; pid=$(lsof -t $FURB_HOME/socket); kill $pid; while kill -0 $pid $MUTE; $WAITS; $FURB serve $MUTE & until lsof -t $FURB_HOME/socket $MUTE; $WAITS; $FURB link < /dev/null | grep -o 'furb/[12]"'; $FURB run one 'print(await bash("furb sessions > ../s && echo [$FURB_OWNER]"))'
+$ export FURB_HOME=~/.furb/home FURB=~/.local/bin/furb FURB_ROOT=~/.local/share/furb/1; pid=$(lsof -t $FURB_HOME/socket); kill $pid; while kill -0 $pid $MUTE; $WAITS; until lsof -t $FURB_HOME/socket $MUTE; do $FURB serve $MUTE & sleep 0.1; done; $FURB link < /dev/null | grep -o 'furb/[12]"'; $FURB run one 'print(await bash("furb sessions > ../s && echo [$FURB_OWNER]"))'
 see furb/2"
 see [@ada]'''
 named = '''core 7 | Each session opens again by its name where it worked, also after its folder was renamed and another one stands in its place. When it is gone a command there says so and what he can do
@@ -6659,20 +6659,37 @@ holds ! pgrep -f "[s]leep 4771"
 model await bash("sleep 4775")
 $ cd ../u/app; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until pgrep -f "[s]leep 4775"; do sleep 0.2; done; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
 holds/60 ! pgrep -f "[s]leep 4775"
+model bash("sleep 4776")
+$ cd ../u/app; furb run lead 'one = ask(str, "First of two?", "judge@box")'; until pgrep -f "[s]leep 4776"; do sleep 0.2; done
+model bash("sleep 4777")
+$ cd ../u/app; furb run lead 'two = ask(str, "Second?", "judge@box")'; until pgrep -f "[s]leep 4777"; do sleep 0.2; done; furb run lead 'stop(two)'
+holds sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "select said from log where kind = 'run' and key like '% %'" | grep "stop(.*ask"
+holds/1 pgrep -f "[s]leep 4776"
+$ cd ../u/app; furb run lead 'stop(one)'
+holds ! pgrep -f "[s]leep 477[67]"
 model await bash("sleep 4774")
 $ cd ../u/app; furb run judge@box 'd = bash("sleep 4772")'; (furb run lead 'c = ask(str, "Beside?", "judge@box"); await c' > ../e 2>&1 &) ; until pgrep -f "[s]leep 4774"; do sleep 0.2; done; furb run lead 'stop(c)'
 holds cd ../u/app; furb run judge@box 'print("owes", len(asks))' | grep "owes 0"
 holds/1 pgrep -f "[s]leep 4772"
-$ cd ../u/app; furb run judge@box 'stop()'; furb run lead 'await fork("copy@box")'
+model print(await ask(str, "Below?", await start_agent("under")))
+model await ask(str, "Which color?", to="@people")
+$ cd ../u/app; furb run judge@box 'stop()'; (furb ask judge@box "Who knows?" > ../f 2>&1 &)
+holds grep "under@box asks: Which color?" ../u/f
+$ cd ../u/app; furb run judge@box 'retire("under"); stop()'; furb run lead 'await fork("copy@box")'
 see a copy lives on the machine of its source
 $ mkdir ../u/two; cd ../u/two; $GIT init -q -b main .; echo two > two.txt; furb begin other; furb run other 'print("At two", await start_agent("judge@box", first="x = 2"))'
 see At two judge2@box
-$ cd ../u/app; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box
+$ cd ../u/app; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box; rm ../../away/new/open.txt; touch ../../away/new/.git/furb-began; furb begin again@box; sed s/^/back:/ ../../away/new/open.txt; furb run his@box 'rename("judge")'; furb sessions
 see away/app
 see away/new
 gone tree/
 see open
-see none@box'''
+see none@box
+see back:open
+see judge3@box
+$ cd ../u/new; furb begin --no-folder none@box; printf '#!/bin/sh\nsleep 4; echo it sleeps >&2; exit 1\n' > ../../h/ways/bare; kill -9 $DAEMON; (furb run two@bare 'print(42)' > ../g 2>&1 &)
+see none2@box
+holds grep "no furb answers at bare: it sleeps" ../u/g'''
 fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, also when no link carries it at first, a command runs there on the files of now, and a stop ends it there
 run print("it", "stands")
 see it stands
@@ -6681,10 +6698,10 @@ set machines ["box", "guest"]
 holds cd ../u/app/sub; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
 $ cd ../u/app/sub; furb run lead 'print("At once", *sorted(await asyncio.gather(start_agent("judge@box"), start_agent("judge@box"))))'
 see At once judge2@box judge3@box
-model await bash("cat ../new.txt >> one.txt; echo more > more.txt; touch ../../../../../../u/bin/cut"); answer("changed", [*asks][-1])
+model await bash("cat ../new.txt >> one.txt; echo more > more.txt; sleep 3"); answer("changed", [*asks][-1])
 model pass
 model pass
-$ cd ../u/app/sub; (until test -e ../../bin/cut; do sleep 0.2; done; sleep 2; rm ../../bin/cut) & furb run lead 'print("got", await ask(str, "Change it", "judge@box"))'; git status --short; furb log lead --json > ../../said
+$ cd ../u/app/sub; (until ls ../../../h2/sessions/*/tree/app/sub/more.txt; do sleep 0.2; done; touch ../../bin/cut; sleep 5; rm ../../bin/cut) > ../../e 2>&1 & furb run lead 'print("got", await ask(str, "Change it", "judge@box"))'; git status --short; furb log lead --json > ../../said
 see got changed
 see  M one.txt ?? ../new.txt
 gone more.txt
@@ -6694,8 +6711,11 @@ see more one open new
 model answer(await bash("cat ../new.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " > ../merged; cat ../new.txt"), [*asks][-1])
 $ cd ../u/app/sub; echo newer > ../new.txt; furb run lead 'print("got", await ask(str, "Read it", "judge2@box"))'
 see got new newer
+$ cd ../u/app/sub; echo newest > ../new.txt; furb run lead 'a = ask(str, "Before it", "judge2@box"); say("Behind it", "judge2@box"); print("then", await a)'
+see then heard
+holds cd ../u/app/sub; furb run judge2@box 't = str(history); print("order", -1 < t.find("Before" + " it") < t.find("Behind" + " it"))' | grep "order True"
 $ cd ../u/app/sub; echo made > ../out; furb run lead 'print(await bash_at("box", "cat ../new.txt ../out; pwd; echo kept > ../kept")); print("It is", await bash_at("box", "cat ../kept"))'; furb run lead 'await bash_at("box", "echo no; exit 4")'
-see newer made
+see newest made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
@@ -6705,6 +6725,18 @@ $ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.i
 holds ps -o state= -p $(pgrep -f "[s]leep 4773" | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb"))'
 holds ! pgrep -f "[s]leep 4773"
+$ cd ../u/app/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; do sleep 0.1; done\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
+holds ps -o state= -p $(pgrep -f "[s]leep 4778" | tail -1) | grep T
+holds pgrep -f "[s]leep 4779"
+$ cd ../u/app/sub; touch ../../bin/cut; kill $(cat ../../bin/links); furb run lead 'far = next(a for a in calls.values() if a.id[:4] == "furb" and not a.done()); pause(far.id)'; kill -9 $DAEMON; rm ../../bin/cut
+holds ps -o state= -p $(pgrep -f "[s]leep 4779" | tail -1) | grep T
+$ cd ../u/app/sub; furb run lead 'resume(far.id)'
+holds ps -o state= -p $(pgrep -f "[s]leep 4779" | tail -1) | grep S
+holds/1 ps -o state= -p $(pgrep -f "[s]leep 4778" | tail -1) | grep T
+$ cd ../u/app/sub; furb run lead 'stop(far.program)'
+holds ! pgrep -f "[s]leep 4779"
+$ furb run judge@box '[stop(k) for k in [*calls] if k[:4] == "bash"]'
+holds ! pgrep -f "[s]leep 4778"
 $ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
 see Your folder is no repository of git
 $ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'

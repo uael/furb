@@ -18,7 +18,7 @@ pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Output, Stdio}, sync::mpsc::{self, RecvTimeoutError, Sender}, thread::{self, JoinHandle}, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Read as _, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Output, Stdio}, sync::mpsc::{self, RecvTimeoutError, Sender}, thread::{self, JoinHandle}, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Line {
@@ -920,8 +920,20 @@ pub fn far(home: &Home, at: &str, asks: bool) -> Result<(Mouth, Ears)> {
   let way = Some(home.0.join("ways").join(at)).filter(|way| !at.contains('/') && way.is_file());
   let args = quiet.then_some("-oBatchMode=yes").into_iter().chain(["-T", "-oConnectTimeout=15", "-oServerAliveInterval=15", "--", at, LINK]).filter(|_| way.is_none());
   let program = way.as_deref().unwrap_or(Path::new("ssh"));
-  let ssh = process::Command::new(program).envs(silent.into_iter().flatten()).args(args).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at(program)?;
-  let mut ears = Ears { first: None, lines: BufReader::new(own.try_clone()?), ssh: Some(thread::spawn(move || ssh.wait_with_output())) };
+  let (mut says, its) = UnixStream::pair()?;
+  let mut ssh = process::Command::new(program).envs(silent.into_iter().flatten()).args(args).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs.try_clone()?)).stderr(OwnedFd::from(its.try_clone()?)).spawn().at(program)?;
+  let said = thread::spawn(move || {
+    let mut said = Vec::new();
+    says.read_to_end(&mut said).map(|_| said)
+  });
+  // Another program that begins at this moment can hold these open too on a Mac, and what `ssh` leaves behind for the next link does. So
+  // the end of the process ends them, and no end of a file.
+  let ends = move || {
+    let status = ssh.wait();
+    theirs.shutdown(Shutdown::Write).and(its.shutdown(Shutdown::Write))?;
+    Ok(Output { status: status?, stdout: Vec::new(), stderr: said.join().unwrap_or_else(|_| Ok(Vec::new()))? })
+  };
+  let mut ears = Ears { first: None, lines: BufReader::new(own.try_clone()?), ssh: Some(thread::spawn(ends)) };
   // The daemon speaks first, but for what the shell there prints as it starts. An end before that is one of `ssh`, or of a machine with no furb.
   ears.first = iter::from_fn(|| ears.line()).find_map(|mut line| line.find("{\"hello\":").map(|at| line.split_off(at)));
   if ears.first.is_none() {

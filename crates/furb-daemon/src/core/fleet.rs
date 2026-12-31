@@ -110,6 +110,12 @@ impl Far {
   }
 }
 
+/// Whether somebody who said this line waits for what comes of it.
+const fn speaks(what: &What) -> bool { matches!(what, What::Say { .. } | What::Ask { .. } | What::Run { .. } | What::End) }
+
+/// Who said a line, and its row there, for one of an agent.
+fn order(key: &str) -> Option<(&str, i64)> { key.split_once(' ').and_then(|(id, name)| Some((id, row_of(name)?))) }
+
 /// Whether a line waits for a machine that is away. Any other one is refused at once, before it began there.
 const fn waits(what: &What) -> bool { matches!(what, What::Ask { .. } | What::Say { .. } | What::Hold { .. }) }
 
@@ -201,7 +207,7 @@ impl Core {
   /// Passes a line to a session there. A face hears what comes of it by a link of its own.
   pub(super) fn passes(&mut self, whom: &Whom, at: &str, line: Line) -> Result<(), String> {
     let Whom::Face(face) = *whom else { return self.asks(at, whom.clone(), line) };
-    let (opens, words) = (matches!(line.what, What::Open { .. }), matches!(line.what, What::Say { .. } | What::Ask { .. } | What::Run { .. } | What::End));
+    let (opens, words) = (matches!(line.what, What::Open { .. }), speaks(&line.what));
     let Some(far) = self.far.get_mut(at) else { return Ok(()) };
     let looks = far.faces.entry(face).or_default();
     if opens || matches!(line.what, What::Close) {
@@ -257,7 +263,12 @@ impl Core {
   /// Says there what waits for it, behind the files that it needs.
   fn goes(&mut self, at: &str, key: &str) {
     let Some(far) = self.far.get_mut(at) else { return };
-    let (way, Some(said)) = (far.link, far.said.get_mut(key)) else { return };
+    let (way, Some(said)) = (far.link, far.said.get(key)) else { return };
+    // Who reads his words there has them in their order, so they wait for the files of a question that he asked before.
+    if order(key).is_some_and(|(id, row)| far.said.iter().any(|(other, one)| one.files == Files::Go && one.line.session == said.line.session && order(other).is_some_and(|(by, before)| by == id && before < row))) {
+      return;
+    }
+    let Some(said) = far.said.get_mut(key) else { return };
     // Those of a question go along where both work on the same project, which the list there says.
     if let (Files::Stay, What::Ask { .. }, Whom::Call(id, _)) = (said.files, &said.line.what, &said.whom) && far.grown.contains(&said.line.session) && let (Some(one), Some(there)) = (self.sessions.get(id), far.stands.get(&said.line.session)) && one.top == there.top {
       said.files = Files::Go;
@@ -276,11 +287,21 @@ impl Core {
     });
   }
 
+  /// Says there what the same agent said to that session behind a question, once this waits for no files any more.
+  fn frees(&mut self, at: &str, key: &str, session: &str) {
+    let Some((far, (id, row))) = self.far.get(at).filter(|far| matches!(far.is, Is::Here)).zip(order(key)) else { return };
+    let mut later: Vec<(i64, String)> = far.said.iter().filter(|(_, one)| one.line.session == session).filter_map(|(other, _)| order(other).filter(|(by, after)| *by == id && *after > row).map(|(_, after)| (after, other.clone()))).collect();
+    later.sort_unstable();
+    for (_, key) in later {
+      self.goes(at, &key);
+    }
+  }
+
   /// The files went, or did not. A question goes on without them, and nothing else does.
   pub(super) fn sent(&mut self, at: &str, key: &str, told: Result<(Line, String), String>) {
     let Some(far) = self.far.get_mut(at) else { return };
     let Some(said) = far.said.get_mut(key) else { return };
-    let asks = matches!(said.line.what, What::Ask { .. });
+    let (asks, session) = (matches!(said.line.what, What::Ask { .. }), said.line.session.clone());
     match told {
       Ok((line, _)) if asks || matches!(line.what, What::Begin { .. }) => (said.line, said.files) = (line, Files::Went),
       // They go once it answers again.
@@ -299,6 +320,7 @@ impl Core {
     }
     if self.far.get(at).is_some_and(|far| matches!(far.is, Is::Here)) {
       self.goes(at, key);
+      self.frees(at, key, &session);
     }
   }
 
@@ -341,6 +363,9 @@ impl Core {
     match (told, face) {
       (Told::State(mut state), Some(face)) => {
         self.moves_here(&at, &mut state.stands);
+        for run in state.runs.iter_mut().filter(|run| !run.to.is_empty() && !run.to.starts_with('@')) {
+          run.to = format!("{}@{at}", run.to);
+        }
         if let Some(looks) = self.far.get_mut(&at).and_then(|far| far.faces.get_mut(&face)) {
           looks.states.insert(state.stands.id.clone(), state.clone());
         }
@@ -428,6 +453,9 @@ impl Core {
     let keys = self.is_lost(at, &format!("{why}. furb tries again by itself"));
     if tells {
       self.late(at, &keys);
+      let Some((far, Is::Lost(why))) = self.far.get(at).map(|far| (far, &far.is)) else { return };
+      let waits = far.faces.iter().filter(|(_, looks)| looks.lines.iter().any(|line| speaks(&line.what)));
+      self.acts.extend(waits.map(|(face, _)| Act::Tell { face: *face, told: Told::Notice(why.clone()) }));
     }
   }
 
@@ -541,8 +569,8 @@ impl Core {
           waits = true;
           continue;
         }
-        if how == "stop" {
-          far.said.remove(key);
+        if how == "stop" && let Some(said) = far.said.remove(key) {
+          self.frees(&at, key, &said.line.session);
         }
       }
       let line = self.signs(id, &row.to_string(), String::new(), What::Hold { of: key.to_owned(), how: how.to_owned() });
@@ -598,6 +626,9 @@ impl Core {
   fn moves_here(&self, at: &str, one: &mut Stands) {
     let Some(far) = self.far.get(at) else { return };
     one.name = format!("{}@{at}", one.name);
+    if !one.on.is_empty() && !one.on.starts_with('@') {
+      one.on = format!("{}@{at}", one.on);
+    }
     at.clone_into(&mut one.at);
     if grown(&one.id, &one.tree) {
       // It stands for the folder of its project, which is what a person knows.

@@ -1,6 +1,6 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside, work::unended};
+use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside, trees::BEGAN, work::unended};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, aside, files::{self, Places, digest, there}, job};
@@ -278,6 +278,10 @@ impl Site {
     // One folder has one name, also behind a link.
     info.folder = fs::canonicalize(&info.folder).at(&info.folder)?;
     let folder = shared(&info.folder);
+    if origin.is_none() && folder.join(BEGAN).exists() {
+      // By its end the other machine sends them again.
+      return Err(Fault(format!("not all files of {} arrived from the other machine. Begin it from there once more, or delete {BEGAN} to go on without them (os error 2)", folder.display())));
+    }
     info.project = self.project(&folder)?;
     info.tree = worktree(&info.folder);
     if info.model.is_empty() {

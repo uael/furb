@@ -71,7 +71,7 @@ def doctor():
 WALK = {"accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
   "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Remote", "Your phone and your other machines."), "import": ("Import", "What other tools left in this project.")}
 WORTH = {"guard": "Asks before risky commands. Without it furb never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps what you ask for on a list. A task stays there until it's done."}
-steps = state("onboard", step="", none=False, more=False)  # the one in which he is, whether nobody was signed in there yet, and whether he wants to see all settings
+steps = state("onboard", step="", none=False, more=False, since=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, and when he began
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
 def keeps(*those): note("onboard", [*{*kept(), *those}])
 def is_new(): return view.talk.come and "done" not in kept() and (bool(kept()) or len(stands) < 2)
@@ -88,7 +88,7 @@ def passes():
   """He takes what this step shows: the next one opens, and behind the last one all of them."""
   after = next_one()
   is_past("signed in")
-  one("Answer").passes()
+  one("Answer").passes(steps.since)
   keeps(steps.step, *["done"] * (not after))
   enters(after) if after else show_view("Setup", at="start")
 def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
@@ -190,10 +190,12 @@ class Setup(Sheet):
       item("start", "  Start working", does=[("enter", "start", lambda: (keeps("done"), self.ends()))], said="Run /onboard to come back here."), *[row_(f"/{name}", "", does, (about, "dim")) for name, about, does in (("help", "See every key and command", lambda: order("/help")), ("demo", "Watch furb fix a program", demo))] * (not left_)]
   def ends(self):
     is_past("setup")
-    one("Answer").passes()
+    one("Answer").passes(steps.since)
     super().ends()
   def type(self, _, said): return not said  # his first word begins the work, and a key with no letter does nothing
 @command
 def onboard():
   """Set up furb step by step: accounts, model, sidebar, kits."""
-  enters(steps.step) if steps.step else show_view("Setup")
+  if steps.step: return enters(steps.step)
+  steps.since = me.now
+  show_view("Setup")

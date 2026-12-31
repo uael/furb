@@ -5,7 +5,7 @@
 //! `in` what came and `out` what it gives back. What came back stands under the name of its session, as `refs/furb/judge@box`.
 
 use crate::{core::fleet::grown, kits::runs, pool::held, settings::text, site::{Info, Site, shared, top}};
-use furb_machine::{At as _, Fault, GIT, Result, files::{digest, there}};
+use furb_machine::{At as _, Fault, GIT, Result, files::{digest, replace, there}};
 use furb_protocol::{Line, Origin, What, key};
 use serde_json::{Value, json};
 use std::{fs, mem, path::{Path, PathBuf}, process::Command, time::Duration};
@@ -80,6 +80,9 @@ impl Tree<'_> {
 /// Whether no link carried it, in the words of `furb carries`, and not git refused it.
 pub(crate) fn unreached(at: &str, why: &str) -> bool { ["no furb answers at", "the link to"].iter().any(|one| why.starts_with(&format!("{one} {at}"))) }
 
+/// Stands in a folder that is new here until all files of another machine arrived in it.
+pub(crate) const BEGAN: &str = ".git/furb-began";
+
 impl Site {
   fn repository(&self, info: &Info, more: &[&Path]) -> Option<Tree<'_>> {
     let at = top(&info.folder).to_owned();
@@ -128,21 +131,25 @@ impl Site {
     let tree = self.repository(&Info { folder: at.clone(), ..info.clone() }, &[&own]).ok_or_else(|| Fault(format!("the files of {} did not arrive", origin.top)))?;
     there(fs::remove_dir_all(&own)).at(&own)?;
     fs::create_dir_all(&own).at(&own)?;
-    if tree.commit("HEAD").is_empty() && fs::read_dir(&at).at(&at)?.count() == 1 {
-      // A folder that is new here stands as it does there, for a person who opens it.
+    let mark = at.join(BEGAN);
+    if mark.exists() || tree.commit("HEAD").is_empty() && fs::read_dir(&at).at(&at)?.count() == 1 {
+      // A folder that is new here stands as it does there, for a person who opens it. While the mark stands a kill cut this, and it begins again.
+      replace(&mark, b"").at(&mark)?;
       for (name, value) in [("remote.origin.url", &*origin.url), ("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")].into_iter().filter(|_| !origin.url.is_empty()) {
         tree.does(&[], &["config", "--replace-all", name, value])?;
       }
       let on = if origin.branch.is_empty() { vec!["--detach"] } else { vec!["-B", &*origin.branch] };
       if !origin.head.is_empty() {
-        tree.does(&[], &[&["checkout", "-q"], &*on, &[&*origin.head]].concat())?;
+        tree.does(&[], &[&["checkout", "-q", "--force"], &*on, &[&*origin.head]].concat())?;
       }
       if origin.his {
         tree.does(&[], &["read-tree", "--reset", "-u", &origin.commit])?;
         tree.does(&[], &["reset", "-q"])?;
+        fs::create_dir_all(&info.folder).at(&info.folder)?;
         made.insert(info.id.clone());
-        return fs::create_dir_all(&info.folder).at(&info.folder);
+        return fs::remove_file(&mark).at(&mark);
       }
+      fs::remove_file(&mark).at(&mark)?;
     }
     tree.does(&[], &["worktree", "prune"])?;
     for name in tree.finds(&["for-each-ref", "--format=%(refname)", "refs/furb/in", "refs/furb/out"]).lines().filter(|name| name.rsplit('/').next().is_some_and(|id| !self.folder(id).exists())) {
@@ -179,13 +186,16 @@ impl Site {
 
   /// Takes the worktree of a session that is over away, and keeps all that stood there as a commit.
   pub(crate) fn fells(&self, info: &Info) -> Result<()> {
-    if !grown(&info.id, &info.tree) || !info.tree.exists() {
+    if !grown(&info.id, &info.tree) {
       return Ok(());
     }
-    self.gives(info)?;
     // Under another name first, so a kill leaves no half of it that a start takes for the whole.
     let gone = info.tree.with_added_extension("gone");
     there(fs::remove_dir_all(&gone)).at(&gone)?;
+    if !info.tree.exists() {
+      return Ok(());
+    }
+    self.gives(info)?;
     fs::rename(&info.tree, &gone).and_then(|()| fs::remove_dir_all(&gone)).at(&gone)
   }
 
