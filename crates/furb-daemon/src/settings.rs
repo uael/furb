@@ -140,7 +140,6 @@ pub(crate) fn joined(files: impl IntoIterator<Item = (PathBuf, String)>) -> Join
 /// Refuses a text that is no TOML by the number of its line: the line itself can hold a key.
 pub(crate) fn whole(path: &Path, text: &str) -> Result<()> { torn(text).map_or(Ok(()), |(line, why)| Err(Fault(format!("{}:{line} cannot be read: {why}", path.display())))) }
 
-/// The line at which a text is no TOML, and why.
 pub(crate) fn torn(text: &str) -> Option<(usize, String)> { Document::parse(text).err().map(|why| (why.span().map_or(1, |at| line(text, at.start)), why.message().to_owned())) }
 
 fn line(text: &str, at: usize) -> usize { text.bytes().take(at).filter(|byte| *byte == b'\n').count() + 1 }

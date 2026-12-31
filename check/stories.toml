@@ -322,6 +322,21 @@ see two, which waits for sleep 367.1
 press two
 see Count the doors
 see sleep 367.1'''
+walled-kit = '''core real | What a kit of one session alone runs writes no further than its agent: a program, a look and a maker. One of the person does, and it and he find no program of that
+set outside []
+file ../own/look.py #!/usr/bin/env python3\nimport json, os\nOWN, KEEPS = {}, 0\ndef does(): return [os.system("(echo > ~/letters || echo > $FURB_HOME/kits/x) 2>&-") > 0, "FURB_WALL" in os.environ, "own/bin" in os.environ["PATH"]]\ndef accounts(*_): return [{"name": "look"}]\ndef begin(_): yield json.dumps({"text": f"say('More {does()}')", "end": 0}).encode()\ndef hear(_, one): return one.items()\n__name__ == "__main__" and print(does())
+file ../own/kit.toml provider = {with = "providers", maker = "look.py", models = ["look/*"]}\n
+file ../own/agent.py pass
+$ mkdir -p ../h/kits ../own/bin; cp -r ../own ../h/kits/his; echo 'name = "kits"' >> ../own/kit.toml
+run await call("furb", {"do": "set", "name": "kits.own.from", "value": "../../../own", "place": "session"})
+holds furb run main 'kits["kits"]'
+holds furb run main 'print("own/bin" in str(await bash("echo $PATH")))' | grep False
+model on = "kits", "his"\nsay("".join([str(await call("bash", "", "", 60, ".", [0], [kits[one]["folder"] + "/look.py"], made=Out)) for one in on] + [str(await call("look", one, "does", [])) for one in on]))
+$ furb say main Go
+log main "| .[TF]"
+$ (echo '{"key": "m", "do": "set", "in": "main", "name": "model", "value": "look/x", "place": "session"}\n{"key": "k", "do": "look", "in": "main", "kit": "own", "name": "does", "words": []}'; sleep 2) | furb link > ../link; furb say main More
+log main "| More"
+holds grep 'write anywhere' ../link || furb log main | cat - ../link | grep -cF -e ':[true,false,true]' -e '| More [True, False, True]' -e '[True, False, True][False, True, False][True, False, True][False, True, False]' | grep 3'''
 walled = '''core window | An agent writes only into its project. For any other folder it asks him, his one yes lasts, and he takes it back in the settings
 $ mkdir ~/letters; echo his > ~/his
 set outside [{"what": "/"}]
@@ -333,6 +348,7 @@ wait
 key enter
 holds grep -x his ~/his && grep hers ~/letters/b ~/b/b
 holds furb log main | grep -cE "so not: (~/his lies outside|only @)" | grep 2
+see Done
 model try: await write("~/letters/c", "hers")\nexcept Exception: say("Shut")
 send /config
 see Search
@@ -4953,7 +4969,7 @@ $ at=$(echo ../h/sessions/*) old=~/.cache/furb/made; touch $at/writes/write1; to
 kill daemon
 holds/40 test $(grep -cE '(write1|made/.*|stopped): Perm' ../h/faults) = 3
 run await bash("mkdir shut; chmod 400 shut"); me.cwd = "shut"; await bash("ls")
-see bash: Permission denied
+log main "shut: Perm"
 $ $ALONE; trap '' XFSZ; ulimit -Sn 13; ulimit -f 40000; furb begin one; furb run one pass; for n in 1 2 3; do furb run one 'say("y" * 45000000)'; done; furb sessions; kill -9 $(lsof -t $FURB_HOME/lock); furb sessions
 see one halted: rusqlite: disk I/O error
 see one rests'''

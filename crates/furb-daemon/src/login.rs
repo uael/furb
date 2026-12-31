@@ -1,6 +1,6 @@
 //! A sign-in at a provider. The program of a kit does it, as `kits/PROVIDER.md` says, and nothing that the person types stays here.
 
-use crate::{pool::held, core::{Happened, Whom}, looks, settings::{each, text}, site::{Asks, Info, Site}};
+use crate::{pool::held, core::{Happened, Whom}, kits::python, looks, settings::{each, text}, site::{Asks, Info, Site}};
 use furb_machine::{Fault, Result};
 use furb_protocol::{Scope, Told};
 use serde_json::{Value, json};
@@ -27,7 +27,7 @@ impl Logins {
   fn talks(&self, site: &Site, of: &(u64, String), (service, name): (&str, &str), say: &impl Fn(Happened)) -> Result<String> {
     let info = Info::default();
     let Asks { by: kit, program, settings, .. } = site.provider(&info, &format!("{service}/"))?;
-    let mut child = site.python(&info).arg(program).args(["login", service, name])
+    let mut child = python(&[], site.env(&info, false)).arg(program).args(["login", service, name])
       .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     let (Some(mut gives), Some(takes)) = (child.stdin.take(), child.stdout.take()) else { return Ok(String::new()) };
     writeln!(gives, "{}", json!({"settings": settings}))?;

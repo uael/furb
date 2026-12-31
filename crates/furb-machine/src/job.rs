@@ -11,10 +11,9 @@
 //! With a full disk the supervisor waits for room to write how its command ended. When the folder of the job is moved or deleted, nobody
 //! can hear of the command any more, so the supervisor ends it.
 //!
-//! When a supervisor is killed, the command goes on, and [`run`] starts another one. That one never starts the command again: a command
-//! runs at most once. It waits for the command itself, whatever files that one closed, under the same limits, and a [`stop`] still reaches
-//! it. Only the exit code is lost, so the job ends as [`How::Lost`]. After a loss of power it ends so too, and the last bytes of `out` can
-//! be missing.
+//! When a supervisor is killed, the command goes on, and [`run`] starts another one, which never starts the command again: it runs at most
+//! once. It waits for the command itself, whatever files that one closed, under the same limits, and a [`stop`] still reaches it. Only the
+//! exit code is lost, so the job ends as [`How::Lost`]. After a loss of power it ends so too, and the last bytes of `out` can be missing.
 //!
 //! # The files of a job
 //!
@@ -127,9 +126,8 @@ pub fn guard(folders: &Receiver<PathBuf>, tells: impl Fn(&Path, &str)) { supervi
 
 /// Asks a job to end, and returns at once. For one that has ended, or that has no folder, it changes nothing.
 ///
-/// The wish is a file, so no kill loses it, and a command that has not begun never runs. Within 250 ms the command and what it
-/// started in its process group get the signal TERM. What is left of them gets KILL as soon as the command itself has ended, and after two
-/// seconds in any case.
+/// The wish is a file, so no kill loses it, and a command that has not begun never runs. Within 250 ms the command and what it started in
+/// its process group get the signal TERM, and what is left of them KILL once the command itself ended, after two seconds at most.
 pub fn stop(folder: &Path) -> io::Result<()> { folder::stop(folder) }
 
 /// Says that a job is paused, or that it goes on, and returns at once.
@@ -152,8 +150,7 @@ pub fn stop_all(jobs: &Path, supervisor: Supervisor<'_>) -> io::Result<()> { fol
 
 /// Reads `out` or `err` as text.
 ///
-/// Of a file larger than 1 MiB it gives the first and the last 512 KiB, with a line between them that says how much is left out and where
-/// all of it stands.
+/// Of a file over 1 MiB it gives the first and the last 512 KiB, with a line between them that says how much is left out and where it is.
 ///
 /// A file that cannot be read gives the reason in its place, in brackets.
 pub fn output(path: &Path) -> Output { output::output(path) }

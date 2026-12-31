@@ -1,8 +1,7 @@
 //! The one truth of a session: all that happened to its agent, in one file of SQLite.
 //!
 //! An *event* is what came to the agent. A *call* is what its programs asked for because of it. An event and its calls are one *step*,
-//! which the log holds whole or not at all. All rows stand in one line of numbers, and a call is named by its kind and its row, as
-//! `bash12`.
+//! which the log holds whole or not at all. All rows stand in one line of numbers, and a call is named by its kind and row: `bash12`.
 //!
 //! An agent *began* where a row `born` stands, at its birth and at each new beginning of its memory. The events after the last one, played
 //! again, give the agent as it is. What stood before is there to read alone.
@@ -19,9 +18,8 @@ use std::{fs, mem, ops::RangeInclusive, path::{Path, PathBuf}, process::Command,
 /// The letters `furb`, as the `application_id` of the file, so no file of another program is taken for a log.
 const FURB: i32 = i32::from_be_bytes(*b"furb");
 
-/// The version of all that a home keeps of its sessions: each row of a log with its events and calls, the index, what `crosses.py` brings
-/// into a new memory, and what a daemon says to an engine that was born before it. The next one opens no session of a stranger, so a person
-/// says yes to it first.
+/// The version of all that a home keeps of its sessions: each row of a log, the index, what `crosses.py` brings into a new memory, and what
+/// a daemon says to an engine born before it. The next one opens no session of a stranger, so a person says yes to it first.
 ///
 /// None is needed for a table more, for one more item at the end of an event or a call, for another `Stand` or for another saved memory: a
 /// daemon that cannot read one of these two works it out anew from the rows.
@@ -43,8 +41,7 @@ const PAST: &str = "me.history";
 
 /// The log of one session, open to write. One alone has it.
 ///
-/// In a process that has one open nothing but SQLite opens its file: the close of any other handle on
-/// it frees all locks of that process there, and two could write.
+/// While one is open only SQLite opens its file: the close of another handle frees all locks of this process there, and two could write.
 #[derive(Debug)]
 pub struct Log {
   db: Connection,
@@ -69,7 +66,6 @@ pub struct Entry {
 
 impl Entry {
   pub fn kind(&self) -> &str { self.text(0) }
-  /// The word at a place, when it is a text.
   pub fn text(&self, at: usize) -> &str { word(&self.said, at) }
   pub fn name(&self) -> String { format!("{}{}", self.kind(), self.row) }
 }
@@ -77,7 +73,6 @@ impl Entry {
 /// The word at a place, or an empty text.
 pub fn word(said: &[Value], at: usize) -> &str { said.get(at).and_then(Value::as_str).unwrap_or_default() }
 
-/// The number at a place, or 0.
 pub fn number(said: &[Value], at: usize) -> i64 { said.get(at).and_then(Value::as_i64).unwrap_or(0) }
 
 #[derive(Clone, Debug)]
@@ -115,8 +110,7 @@ impl Log {
     Ok(Self { db, path: path.to_owned() })
   }
 
-  /// Opens a log beside the one who writes there, to read alone. Where nothing stands yet, as before the first step of a session, it is an
-  /// empty one.
+  /// Opens a log beside the one who writes there, to read alone. Where nothing stands yet, as before its first step, it is empty.
   pub fn reads(path: &Path) -> Result<Self> {
     let stands = there(fs::metadata(path)).at(path)?.is_some();
     let mut db = if stands { Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)? } else { Connection::open_in_memory()? };
@@ -130,7 +124,6 @@ impl Log {
 
   pub fn path(&self) -> &Path { &self.path }
 
-  /// The number of the last row, or 0.
   pub fn last(&self) -> Result<i64> { Ok(self.db.query_row("select coalesce(max(row), 0) from log", [], |r| r.get(0))?) }
 
   /// Keeps some steps at once, with what the session is and how it stands after them, so that a log alone is enough to have it back.
@@ -367,8 +360,7 @@ impl Log {
 
 /// What is wrong with the log at a path, or nothing when each part of it can be read.
 ///
-/// That reads all of it. A fault says that nobody can read it now, as with no
-/// right to it or on a disk that fails: it can be whole, so nothing may take its place.
+/// That reads all of it. A fault says that nobody can read it now, as with no right to it: it can be whole, so nothing may take its place.
 pub fn damage(path: &Path) -> Result<Option<String>> {
   let said = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).and_then(|db| db.query_row("pragma quick_check(1)", [], |r| r.get::<_, String>(0)));
   match said {

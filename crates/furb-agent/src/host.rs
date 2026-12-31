@@ -51,8 +51,7 @@ fn config() -> Result<Config> {
 /// macOS: 44 MB for each daemon and each window.
 fn stands(path: &Path) -> Result<&'static [u8]> {
   let file = File::open(path).at(path)?;
-  // SAFETY: Who builds or installs an interpreter puts a new file in the place of the old one and changes none, so these
-  // bytes stay as they are.
+  // SAFETY: Who builds or installs an interpreter puts a new file in the place of the old one and changes none, so these bytes stay.
   #[expect(unsafe_code, reason = "no safe call maps a file, and read they take 12 MB of each process for good")]
   let bytes = unsafe { Mmap::map(&file) }.at(path)?;
   Ok(Box::leak(Box::new(bytes)))

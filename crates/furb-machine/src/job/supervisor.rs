@@ -218,7 +218,7 @@ fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
       } else if why.kind() == io::ErrorKind::NotFound {
         format!("{program} is not on this machine, or not in the PATH of your shell. Install it\n")
       } else {
-        format!("{program}: {why}\n")
+        format!("{program} in {}: {why}\n", spec.cwd.display())
       };
       roomy(|| open(folder, if spec.apart { "err" } else { "out" })?.write_all(why.as_bytes()))?;
       return Ok((How::Failed, 127));

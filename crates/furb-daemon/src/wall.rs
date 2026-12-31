@@ -4,9 +4,10 @@ use crate::{kits::runs, now, settings::text, site::{Info, Site, shared, top}};
 use furb_log::Log;
 use furb_machine::{Fault, Result};
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, fs, path::{Component, Path, PathBuf}, process::Command, sync::atomic::Ordering, time::Duration};
+use std::{collections::BTreeSet, fs, mem, path::{Component, Path, PathBuf}, process::Command, sync::atomic::Ordering, time::Duration};
 
 /// What one command, or one write of an agent, may change.
+#[derive(Clone)]
 pub(crate) struct Lets {
   home: PathBuf,
   /// Whether that is all but the home as a whole: a person asked for it himself, or the setting holds `/`.
@@ -41,12 +42,25 @@ impl Site {
     Lets { all: his || places.contains(&"/"), places: all, says: [self.home.0.join("furb.toml"), private.join("furb.toml")].map(|one| real(&one)), programs, home: at.home }
   }
 
+  /// The environment of a program of a kit, and the wall that goes before it when its agent made that kit, which can be gone, or one of which
+  /// `said` names a file. Any other runs free, with no program of such a kit, and gets the wall as `FURB_WALL` when it `tells`.
+  pub(crate) fn behind(&self, info: &Info, kit: &str, said: &str, mut lets: Lets, mark: &str, tells: bool) -> (Vec<String>, Vec<(String, String)>) {
+    let counts = self.counts(info);
+    let made = counts.kit(kit).is_err() || counts.homemade(kit) || counts.kits.iter().any(|(name, (folder, _))| counts.homemade(name) && said.contains(&*folder.to_string_lossy()));
+    lets.places.extend(Some(self.home.0.join(kit)).filter(|at| made && !["before", "images", "kits", "projects", "sessions", "spares"].contains(&kit) && (at.is_dir() || !at.exists())).map(|at| real(&at).display().to_string())); // as `kits/PROVIDER.md` says
+    let (mut wall, mut env) = (if made || tells { self.wall(info, &lets, mark) } else { Vec::new() }, self.env(info, made));
+    if !made {
+      env.extend(mem::take(&mut wall).pop().map(|text| ("FURB_WALL".to_owned(), text)));
+    }
+    (wall, env)
+  }
+
   fn outside(&self, info: &Info) -> Vec<Value> {
     let counts = self.counts(info);
     counts.joined.fill(counts.known).iter().find(|one| one.key == "outside").and_then(|one| one.value.as_array().cloned()).unwrap_or_default()
   }
 
-  /// What goes before a command so that it changes only what it may: none on Linux, in another wall, or in the home itself.
+  /// What goes before a command so it changes only what it may: none on Linux, in another wall or in the home. With no mark nobody hears it.
   pub(crate) fn wall(&self, info: &Info, lets: &Lets, mark: &str) -> Vec<String> {
     let wall = lets.wall(mark);
     let stands = || runs(Command::new("/usr/bin/env").args(&wall).arg("/usr/bin/true"), "", Duration::from_secs(10)).map(|_| self.walls.store(true, Ordering::Relaxed));
@@ -56,7 +70,7 @@ impl Site {
     match if self.walls.load(Ordering::Relaxed) { Ok(()) } else { stands() } {
       Err(_) if lets.all => {}
       // Whatever else goes wrong, as on a full machine, no command goes without its wall.
-      Err(why) if !cfg!(target_os = "macos") || why.0.contains("sandbox_apply") => self.tells("outside", false, "Commands of agents can write anywhere here. furb limits them only on a Mac, and not inside of another sandbox. What it writes for an agent itself stays limited".to_owned(), why.0),
+      Err(why) if !cfg!(target_os = "macos") || why.0.contains("sandbox_apply") => if !mark.is_empty() { self.tells("outside", false, "Commands of agents can write anywhere here. furb limits them only on a Mac, and not inside of another sandbox. What it writes for an agent itself stays limited".to_owned(), why.0) },
       _ => return wall,
     }
     Vec::new()
@@ -83,7 +97,6 @@ impl Site {
   }
 }
 
-/// How an agent gets a yes.
 fn asks(what: &str) -> String {
   format!("Go on in $TMPDIR or without it. If you need it, ask him once, with the smallest folder or the program that serves: a = ask(typing.Literal[\"{what} in this project\", \"{what} everywhere\", \"no\"], \"why you need it\", \"@people\"), and after his yes: await call(\"furb\", {{\"do\": \"set\", \"name\": \"outside\", \"place\": \"person\", \"value\": {{\"what\": \"{what}\", \"why\": \"..\", \"by\": a.id}}}})")
 }

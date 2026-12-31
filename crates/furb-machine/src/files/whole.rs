@@ -148,8 +148,7 @@ fn lacks(why: Errno) -> bool {
   [Errno::NOTSUP, Errno::OPNOTSUPP, Errno::INVAL, Errno::NOSYS].contains(&why)
 }
 
-/// The turn of one write among all that furb writes in a folder, in each session of this machine. It ends when the value is dropped, or
-/// with the process.
+/// The turn of one write among all that furb writes in a folder, in each session of this machine. It ends with its value or the process.
 ///
 /// The folder itself holds the lock, so each name of a file finds it and no file of a lock stays behind. A disk with no locks goes
 /// without: [`Write::put`] still finds the text of another, and only a reader can then see a text that is taken back.

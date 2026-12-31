@@ -196,8 +196,7 @@ impl Kin {
   /// One that is gone, or that belongs to another user, is no reason to spare the others.
   fn signal(&self, signal: Signal) { self.all.iter().for_each(|one| kill_process(one.id, signal).unwrap_or_default()); }
 
-  /// Halts all of it. What copies itself halts only behind that call, so on a busy machine a child comes late, and so many looks in a row
-  /// must find nobody new.
+  /// Halts all of it. What copies itself halts only behind that call, so a child can come late, and so many looks must find nobody new.
   fn halt(&mut self, leader: Leader, over: impl Fn() -> bool) {
     let mut quiet = 0;
     for _ in 0..HALTS {

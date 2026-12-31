@@ -246,7 +246,6 @@ pub enum Told {
   Removed(String),
   /// What this person keeps, by name: all of it after [`Told::Hello`], then what changes. Null is what he forgot.
   Notes(BTreeMap<String, Value>),
-  /// The settings changed, in a file or by a face.
   Settings(Box<Settings>),
   /// Who has a right here, after [`Told::Hello`] and at each change.
   People(Vec<Person>),
@@ -257,7 +256,6 @@ pub enum Told {
     key: String,
     /// A page to open for the person, or an empty text.
     open: String,
-    /// What he does there.
     says: String,
     /// What he has to type, or an empty text.
     asks: String,
@@ -323,7 +321,6 @@ pub enum Does {
   Waits,
   /// Its saved memory is gone, so its past plays again, and [`Stands::why`] says how far it is, as `40%`. Then it goes on as before.
   Opens,
-  /// A person has to answer it.
   Asks,
   Paused,
   /// It cannot go on, and [`Stands::why`] says why.
@@ -337,9 +334,7 @@ pub struct Stands {
   pub id: String,
   /// Its name, one alone in its project.
   pub name: String,
-  /// The id of its project.
   pub project: String,
-  /// The folder in which it began.
   pub folder: PathBuf,
   /// The folder of its project, which bears its name. For each worktree of a repository it is the folder of the repository.
   pub top: PathBuf,
@@ -447,7 +442,6 @@ pub struct Command {
   pub name: String,
   pub kit: String,
   pub about: String,
-  /// What it takes, in this order.
   pub words: Vec<Word>,
 }
 
@@ -457,7 +451,6 @@ pub struct Word {
   /// Its type, as Python writes it, or an empty text.
   #[serde(default, rename = "type")]
   pub kind: String,
-  /// Its few values, when it has them.
   pub choices: Vec<Value>,
   pub must: bool,
 }
@@ -597,7 +590,6 @@ pub enum Did {
     gone: u64,
     /// How many tokens a reply read.
     read: u64,
-    /// Who answered an ask.
     #[serde(default)]
     who: String,
   },
@@ -650,7 +642,6 @@ pub enum Scope {
   Project,
   /// What is private of the project, beside the sessions.
   Private,
-  /// That of the one session.
   Session,
 }
 
@@ -716,7 +707,6 @@ pub struct Account {
   /// Its service, as `codex`.
   pub of: String,
   pub who: String,
-  /// When it serves again.
   pub until: Option<f64>,
   pub kit: String,
   /// Each limit that it has: its name, the share that is used, from 0 to 1, and when it begins anew.
@@ -724,7 +714,6 @@ pub struct Account {
   /// Why it cannot be used, or an empty text.
   #[serde(default)]
   pub why: String,
-  /// What its service said of that.
   #[serde(default)]
   pub said: String,
 }

@@ -3,6 +3,7 @@
 uv run -q --no-project -p 3.14 python -B check/test_door.py    outside of the door alone."""
 import concurrent.futures, os, pathlib, signal, subprocess, sys, tempfile, time
 
+os.environ.pop("GITHUB_ACTIONS", None)  # with it a wall stands free
 HERE = pathlib.Path(__file__).resolve().parent
 MAC = sys.platform == "darwin"
 TRIES = """

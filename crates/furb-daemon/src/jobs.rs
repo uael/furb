@@ -115,22 +115,23 @@ impl Job {
     let folder = place(&self.site, &self.info.id, &call.name());
     // Two homes can hold the same session, so its whole path is in it.
     let mark = format!("furb {:.16}", files::digest(folder.as_os_str().as_encoded_bytes()));
-    let (lets, mut env) = (self.site.lets(&self.info, self.his), self.site.env(&self.info));
+    let (lets, mut env) = (self.site.lets(&self.info, self.his), self.site.env(&self.info, !self.his));
     let mut wall = self.site.wall(&self.info, &lets, &mark);
     let held = !wall.is_empty();
-    env.push(("FURB_CALL".to_owned(), call.name()));
     let mut program: Vec<String> = call.said.get(6).map_or_else(|| Ok(Vec::new()), |by| serde_json::from_value(by.clone()))?;
     if let Some(path) = program.first() {
+      let kit = Path::new(path).strip_prefix(&self.site.used).ok().and_then(|rest| rest.iter().nth(1)?.to_str());
       // The system gives a text with no `#!` to a shell, line by line.
-      if !Path::new(path).starts_with(&self.site.used) || path.contains("..") || fs::read_to_string(path).is_ok_and(|text| !text.starts_with("#!")) {
+      let Some(kit) = kit.filter(|_| !path.contains("..") && fs::read_to_string(path).map_or(true, |text| text.starts_with("#!"))) else {
         return Err(Fault(format!("{path} is no program of a kit that begins with `#!`, so no command goes to it")));
-      }
-      // It gets the wall as a text, since none begins in another: a kit that holds more puts up one with both.
-      env.extend(mem::take(&mut wall).pop().map(|text| ("FURB_WALL".to_owned(), text)));
+      };
+      // A kit that holds more puts up a wall with both.
+      (wall, env) = self.site.behind(&self.info, kit, "", lets.clone(), &mark, true);
       program.push(call.text(1).to_owned());
     } else {
       program = shell(call.text(1));
     }
+    env.push(("FURB_CALL".to_owned(), call.name()));
     let spec = Spec { program: [wall, program].concat(), cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
     job::roomy(|| job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())])).at(&folder)?;
     let mut from = 0;
@@ -146,8 +147,7 @@ impl Job {
     Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder, tells))
   }
 
-  /// Runs a job to its end, and `hears` what it writes until that says it is enough. While the system begins no program it says so, and
-  /// tries again.
+  /// Runs a job to its end, and `hears` what it writes until that is enough. While the system begins no program it says so and tries on.
   fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
     let runs = || {
       let (site, place, left, (says, ends)) = (Arc::clone(&self.site), folder.to_owned(), self.left.clone(), mpsc::channel());
@@ -222,8 +222,9 @@ impl Job {
         let log = self.log()?;
         let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
         let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")}).to_string();
-        let program = ["python3", "-BS", &program.display().to_string()].map(str::to_owned).to_vec();
-        let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
+        let (wall, env) = self.site.behind(&self.info, &by, &settings.to_string(), self.site.lets(&self.info, false), "", false);
+        let program = ["python3", "-BS", &program.display().to_string()].map(str::to_owned);
+        let spec = Spec { program: [&wall[..], &program].concat(), cwd: folder.to_owned(), env, memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
         return job::roomy(|| job::make(folder, &spec, &[("ask.json", ask.as_bytes()), ("kit", format!("{name}\n{by}").as_bytes())])).at(folder);
       } else {
         format!("/kits. No kit that is on asks {model}")

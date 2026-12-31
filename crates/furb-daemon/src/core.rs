@@ -177,7 +177,6 @@ struct Face {
   here: f64,
   /// The projects whose list it follows: all for an empty name.
   list: Option<String>,
-  /// What it heard last to be wrong.
   wrong: Option<Vec<Wrong>>,
 }
 

@@ -1,8 +1,7 @@
 //! The daemon: it owns each session of a person on a machine.
 //!
-//! One loop takes what happened, one thing after the other, and [`core`] says what follows. All that takes time has a thread of its own:
-//! the Python of a session with its log in [`work`], commands and replies in [`jobs`], what a face wants to read in [`looks`], and the
-//! faces themselves.
+//! One loop takes what happened, one thing after the other, and [`core`] says what follows. All that takes time has a thread of its own: a
+//! session's Python with its log in [`work`], commands and replies in [`jobs`], what a face reads in [`looks`], and each face.
 //!
 //! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work,
 //! and begins its open calls again: a command or a reply that still runs is found by its folder, and none runs twice.
@@ -171,7 +170,6 @@ struct Shell {
   site: Arc<Site>,
   says: Sender<Happened>,
   steps: Pool,
-  /// What waits for the disk alone.
   reads: Pool,
   /// What waits for a program of a kit.
   asks: Pool,

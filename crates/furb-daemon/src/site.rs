@@ -296,7 +296,6 @@ impl Site {
     Ok(folder)
   }
 
-  /// The last row of a session, or 0.
   pub(crate) fn row(&self, id: &str) -> i64 { Log::reads(&self.folder(id).join("log")).and_then(|log| log.last()).unwrap_or_default() }
 
   /// Each session as it stood last, and how often in a row it was opened. Above 0 its log says how it stood, or with no row cannot be read.
@@ -476,7 +475,7 @@ impl Site {
     let known = settings::known(&kits);
     joined.judge(&known);
     joined.wrong.extend(waits);
-    let mut counts = Counts { joined, kits, was, known, broken: BTreeMap::new() };
+    let mut counts = Counts { joined, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml") };
     for (name, (file, line, why)) in counts.clashes(&root) {
       let Some((folder, _)) = counts.kits.get(&name) else { continue };
       // Who makes a kit writes one file after the other.
@@ -584,9 +583,10 @@ impl Site {
   pub(crate) fn roots(&self) -> Places { Places { folder: PathBuf::new(), home: env::home_dir().map_or_default(|home| fs::canonicalize(&home).unwrap_or(home)), furb: self.root(), kept: self.home.0.clone(), own: None } }
 
   /// What each program of furb finds in its environment, on top of that of the daemon.
-  pub(crate) fn env(&self, info: &Info) -> Vec<(String, String)> {
+  pub(crate) fn env(&self, info: &Info, made: bool) -> Vec<(String, String)> {
     // A kit can bring programs, which stand before those of the machine, and between them the `rm` that deletes no home.
-    let bins = self.counts(info).lives().map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir()).chain([self.root().join("crates/furb-daemon/bin")]).map(|bin| bin.display().to_string()).chain([self.path()]).collect::<Vec<_>>();
+    let counts = self.counts(info);
+    let bins = counts.lives().filter(|(name, _)| made || !counts.homemade(name)).map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir()).chain([self.root().join("crates/furb-daemon/bin")]).map(|bin| bin.display().to_string()).chain([self.path()]).collect::<Vec<_>>();
     let mut all = vec![("PATH", bins.join(":")), ("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string())];
     if !info.id.is_empty() {
       all.extend([("FURB_USER_HOME", self.roots().home.display().to_string()), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
@@ -806,7 +806,12 @@ impl Site {
     let model = self.offers().named(&counts.joined, word);
     let found = counts.answers(&model).and_then(|(_, (name, by))| {
       let (folder, kit) = counts.kits.get(by)?;
-      Some(Asks { model: model.clone(), name: name.to_owned(), by: by.to_owned(), program: folder.join(kit.pointer("/provider/program")?.as_str()?), settings: counts.given(by, kit) })
+      let mut settings = counts.given(by, kit);
+      // A maker of its agent runs in the wall, where that of an account can need more, so only its own models bring it.
+      if let Some(makers) = settings.get_mut("makers").and_then(Value::as_array_mut).filter(|_| !counts.homemade(name)) {
+        makers.retain(|one| !counts.homemade(&settings::text(one, "kit")));
+      }
+      Some(Asks { model: model.clone(), name: name.to_owned(), by: by.to_owned(), program: folder.join(kit.pointer("/provider/program")?.as_str()?), settings })
     });
     found.ok_or_else(|| Fault(format!("no kit that is on asks the model {model:?}")))
   }
@@ -835,6 +840,8 @@ pub(crate) struct Counts {
   pub(crate) was: BTreeMap<String, String>,
   pub(crate) known: Vec<Setting>,
   broken: BTreeMap<String, String>,
+  /// The settings of that session alone.
+  own: PathBuf,
 }
 
 impl Counts {
@@ -894,7 +901,7 @@ impl Counts {
   /// What a kit reads: its settings, and as `makers` what other kits that are on bring to its program.
   pub(crate) fn given(&self, name: &str, kit: &Value) -> Value {
     let makers = self.brings().filter(|(_, _, _, by)| *by == name).filter_map(|(one, folder, kit, _)| {
-      let path = folder.join(kit.pointer("/provider/maker")?.as_str()?);
+      let path = folder.join(Path::new(kit.pointer("/provider/maker")?.as_str()?).file_name()?);
       Some(json!({"kit": one, "path": path, "models": kit.pointer("/provider/models"), "settings": self.joined.kit(one, kit)}))
     });
     let (makers, mut given) = (makers.collect::<Vec<_>>(), self.joined.kit(name, kit));
@@ -903,6 +910,9 @@ impl Counts {
     }
     given
   }
+
+  /// Whether an agent made a kit, since its session alone has it.
+  pub(crate) fn homemade(&self, name: &str) -> bool { self.joined.keys.get(&format!("kits.{name}.from")).and_then(|said| said.last()).is_some_and(|one| one.1 == self.own) }
 
   /// Whether a kit is on. Each one that is here is, until he turns it off.
   pub(crate) fn on(&self, name: &str) -> bool { !self.broken.contains_key(name) && !self.off(name) }
