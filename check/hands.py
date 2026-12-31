@@ -1863,7 +1863,7 @@ def reads_all(hand):
   assert [tap() for _ in range(5)] == [3, 6, 9, 10, 0]
   laid(); h.step(["wheel", "wheeldown", "reads", 1]); assert at() == 1; h.key("down", "up"); assert at() < 0
 
-@law((Work, 't[4] == "yet" or awaits(a, t)', 'awaits(a, t)'), (Work, 'if "\\n" in a.code[t[1]:t[5]]', 'if 0'), (Work, ':t[5]].split', ':t[0]].split'), (Work, "or awaits(a, t)"), (Work, ', is_late(a, t)) for', ', 0) for'), (Work, 'each[1] == one[1] <', 'one[1] >'), (Work, ' and each[0] in said'), (Work, r"(?<!\blen\()"), (Work, ' and t[4] != "yet"'), (Work, " and not deep_"), (Work, '"[^\\n]', '"\\Z'), (Work, 'm["f"]', '0'), (Work, 'bare_[c.', 'code_[c.'), (Work, '?)?', '?)'), (Work, 'or len(code_)', 'or at'), (Work, "(?:[^{}]|\\{[^{}]*\\})*+", "[^{}]*"), (Work, "not bare_[m.start():at].strip()", '0'))
+@law((Work, 't[4] == "yet" or awaits(a, t)', 'awaits(a, t)'), (Work, ') + 1 or t[0]]', ') * 0 or t[0]]'), (Work, 'bare(a.code).rfind("say(", t[1], t[5])', 't[5]'), (Work, ':t[5]].split', ':t[0]].split'), (Work, "or awaits(a, t)"), (Work, ', is_late(a, t)) for', ', 0) for'), (Work, 'each[1] == one[1] <', 'one[1] >'), (Work, ' and each[0] in said'), (Work, r"(?<!\blen\()"), (Work, ' and t[4] != "yet"'), (Work, " and not deep_"), (Work, '"[^\\n]', '"\\Z'), (Work, 'm["f"]', '0'), (Work, 'bare_[c.', 'code_[c.'), (Work, '?)?', '?)'), (Work, 'or len(code_)', 'or at'), (Work, "(?:[^{}]|\\{[^{}]*\\})*+", "[^{}]*"), (Work, "not bare_[m.start():at].strip()", '0'))
 def said_later(hand):
   """Words written before a command and said behind it stand as not said until then, and in the place where they come."""
   h = hand(); text = "All done. The build is fixed and the tests pass, nothing else left to do."
@@ -1877,6 +1877,7 @@ def said_later(hand):
   h = hand(); h.says("Go", "@ada"); one = h.begin(); code = ""
   for more in f'report = """{text * 3}"""\n', "count = 1", "\nsay(report)\n": h.grows(one, more, len(code)); code += more; h.rest(1); assert (h.page + "count = 1").index("All done") > h.page.find("count = 1")
   h.shows("count = 1")
+  h = hand(); h.says("Go", "@ada"); one = h.begin(); h.grows(one, f'report = """{text}"""\nsay(\n  report\n)\nawait bash("make")\n'); h.bash("make", one, 5); h.rest(2); assert h.page.index("All done") < h.page.index("make"), h.page
   h = hand(); h.says("Go", "@ada"); one = h.begin(); h.grows(one, f'await bash("make")\nsay("{text}")\n'); h.bash("make", one, 1); h.rest(2); assert h.page.index("make") < h.page.index("All done"), h.page
   for said in 'say("The sum is " + (await it).strip())', 'say(f"The sum is. {await it}")', 'await it\nsay("The sum is " + str(round(total, 2)))', 'await it\nsay(f"The sum is. {", ".join(f"{x}" for x in those)}")':
     h = hand(); h.bash("make", h.replies(said + "\n"), 1); h.rest(2).shows("Will say", "The sum is")
