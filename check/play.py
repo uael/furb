@@ -1,6 +1,7 @@
 """One play of a story on the real furb, in a home of its own: what a person types or presses, what the model writes, and what he then sees.
 
-uv run -q --no-project -p 3.14 --with pyte python -B check/play.py work-day.beside [--kills]    each step, and at a fault all that stood there
+uv run -q --no-project -p 3.14 --with pyte python -B check/play.py work-day.beside [--kills] [--held]    each step, and at a fault all that stood there
+With --held one side alone stands still at moments of chance. A red one names what plays it again, as --held=12:window:1.38:0.3: the step, the side, its seconds, and how long after the step began.
 
 A play is the lines below the head of a story in check/stories.toml. Each line is a step, /9 behind its verb gives it 9 seconds in place of 20, and `model*5` does it five times:
   model CODE            the next reply of the model, with \n between its lines. A line `pause 2`, `thinks why`, `waits why` as one that is held up, or `done cut: why` is no code. With none left it says "heard: " and the words
@@ -67,6 +68,9 @@ def folded(words, page):
   return next((f", but over two rows: {words[:n]} | {words[n + 1:]}" for n, sign in enumerate(words) if sign == " " and re.search(rf"{re.escape(words[:n])}.*\n[ ▕▐]*{re.escape(words[n + 1:])}", page)), "")
 
 class Red(Exception): pass
+
+HELD = next((one[7:] for one in sys.argv if one[:6] == "--held"), None)
+HALTS = r"STOP|CONT|\^T|pause|cputime|claim|NEWER|\bcargo|\$UV|/tests/|check/(?!scripted|ssh|maker)\w+\.py"  # what a play stops itself nothing else may stop
 
 def named(kit): return pathlib.Path(kit).expanduser().resolve().name.removeprefix("furb-")
 
@@ -191,13 +195,22 @@ class Window:
   def brief(self): return "\n".join(re.sub(r" {4,}", "   ", row) for row in self.text().split("\n") if row.strip())
   def once(self, text): return " ".join(self.text().split()).count(text)
 
-def sweeps(*those):
-  """Ends each process that names one of these folders in its command or its environment, which alone names the home of a daemon, and what they began, since a Mac shows no environment of a script of /bin/sh. It says whether one was there."""
+def theirs(*those):
+  """Each process that names one of these folders in its command or its environment, which alone names the home of a daemon, with these words, and what they began, since a Mac shows no environment of a script of /bin/sh."""
   rows = [row.split(None, 2) for row in subprocess.run(["ps", *(["-axEww"] if sys.platform == "darwin" else ["axeww"]), "-o", "pid=,ppid=,command="], capture_output=True, text=True, errors="replace").stdout.splitlines()]
   ours = {pid for pid, _, *said in rows if said and any(str(at) in said[0] for at in those)} - {str(os.getpid())}
   while more := {pid for pid, by, *_ in rows if by in ours} - ours: ours |= more
-  for pid, sign in [(pid, sign) for sign in (signal.SIGSTOP, signal.SIGKILL) for pid in ours]:  # all stand still first, else a shell goes on behind the `sleep` that ended before it
-    with contextlib.suppress(OSError): os.kill(int(pid), sign)
+  return {int(pid): " ".join(said) for pid, _, *said in rows if pid in ours}
+
+def signs(sign, those):
+  for pid in those:
+    with contextlib.suppress(OSError): os.kill(pid, sign)
+
+def sweeps(*those):
+  """Ends them, and says whether one was there."""
+  ours = theirs(*those)
+  signs(signal.SIGSTOP, ours)  # all stand still first, else a shell goes on behind the `sleep` that ended before it
+  signs(signal.SIGKILL, ours)
   return bool(ours)
 
 def clears(at):
@@ -225,7 +238,7 @@ class World:
     (self.home / "furb.toml").write_text(f'model = "scripted/{self.model}/model.py"\n[kits.scripted]\nfrom = "{self.env["FURB_ROOT"]}/check/scripted"\n' + "".join(f"[kits.{name}]\n" for name in outside))  # the kit on trial stands last, so its check.py appends its settings
     (self.folder / "a.py").write_text("x = 1\ny = 2\n")
     subprocess.run("git init -qb main && git add a.py && git -c user.name=a -c user.email=a@b commit -qm one", shell=True, cwd=self.folder, check=True)
-    self.told, self.names, self.windows, self.face, self.link_, self.programs, self.daemon = [], [], [], None, None, 0, None
+    self.told, self.names, self.windows, self.face, self.link_, self.programs, self.daemon, self.held, self.hand = [], [], [], None, None, 0, None, [], None
     self.lock = threading.Lock()
     self.service = way == "wire" and service.Service(self)
     if way == "count": self.folder, self.env = root, {**os.environ, "FURB_HOME": str(self.home)}  # else a kill in it begins a daemon in the home of who runs this
@@ -266,6 +279,25 @@ class World:
         self.kill()
     self.killer = threading.Thread(target=go, daemon=True)
     self.killer.start()
+  def holds_back(self, n, line):
+    """One side alone stands still for a moment of chance, so what it gives comes behind what the others give, an order that twelve on one slow core never show. A step that promises a time waits until nobody does."""
+    (verb, _, within), busy = line.split(" ")[0].partition("/"), self.hand and self.hand.is_alive()
+    if verb in ("quick", "still", "calm", "moves", "reads", "kill", "wait", "passes") or verb != "holds" and within and float(within) < 10:
+      if busy: self.hand.join(); time.sleep(0.5)
+    elif not busy and verb not in ("model", "file", "set") and (how := next((one for one in HELD.split(",") if one.split(":")[0] == str(n)), "") if HELD else f"{n}:{random.choice(('daemon', 'window', 'model', 'command'))}:{random.uniform(0.3, 2):.2f}:{random.choice((0, 0, 0.05, 0.3))}" * (random.random() < 0.6)):
+      self.hand = threading.Thread(target=self.halts, args=(how, *how.split(":")[1:]), daemon=True)
+      self.hand.start()
+  def halts(self, how, side, seconds, later):
+    time.sleep(float(later))
+    end, stood = time.monotonic() + float(seconds), set()
+    try:
+      while (left := end - time.monotonic()) > 0:
+        those = {self.serves()} - {0} if side == "daemon" else {one.process.pid for one in self.windows[-1:]} if side == "window" else {pid for pid, said in theirs(self.at).items() if "FURB_JOB=" in said and ("/scripted/" in said) == (side == "model")}
+        stood |= (new := those - stood)
+        signs(signal.SIGSTOP, new)
+        time.sleep(left if stood and side in ("daemon", "window") else min(left, 0.03))  # a command is met as it begins
+    finally: signs(signal.SIGCONT, stood)
+    if stood: self.held.append(how)
   def logs(self):
     """The newest rows of each log behind a window, since no page says what came between two of its rows."""
     for log in self.home.glob("sessions/*/log") if self.windows else ():
@@ -447,6 +479,7 @@ class World:
     self.face.put("zebra")
     self.until(lambda: "zebra" in re.sub(r"[\s▕]", "", self.face.text()), 9, f"it takes no words any more: {went[-12:]}")
   def end(self):
+    if self.hand: self.hand.join()
     if self.link_: self.link_.over = True
     for one in self.windows: one.end()
     self.kill()
@@ -484,15 +517,16 @@ def play(story, kills=0, tell=lambda line: None, kits=()):
   world.wary = not any(one[:3] == "see" and "failed" in one for one in story.steps)
   try:
     if kills: world.kills(kills)
-    for line in story.steps:
+    for n, line in enumerate(story.steps, 1):
       tell(line)
+      if HELD is not None: world.holds_back(n, line)
       world.step(line)
       world.raises()
   except (Red, SystemExit, OSError, subprocess.TimeoutExpired, AttributeError, IndexError) as fault:
     shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens
     shown = re.sub(r"(?m)^(.+)(\n\1$)+", r"\1 (again and again)", shown)
     faults = (world.home / "faults").read_text()[-600:] if (world.home / "faults").exists() else ""
-    return f"at `{line}`: {fault}", "\n".join([shown[-4000:], faults, *world.told, *world.logs()])
+    return f"at `{line}`: {fault}", "\n".join([shown[-4000:], faults, *world.told, *world.logs(), "What stood still plays again by --held=" + ",".join(world.held) if world.held else ""])
   finally: world.end()
 
 def tells(name, says, why="", as_="RED"):
@@ -548,6 +582,7 @@ if __name__ == "__main__":
     for story in those:
       print(f"{story.name}: {story.says}")
       if "--slow" in sys.argv and not any(re.match("key|send|press|menu|drag|wheel", step) for step in story.steps): print("green: no hand of his is in it, before which --slow rests"); continue
+      if HELD is not None and (story.way == "count" or re.search(HALTS, "\n".join(story.steps))): print("green: it stops something itself, so --held lets it be"); continue
       why = play(story, 5 if "--kills" in sys.argv else 0, lambda line: print("  " + line, flush=True)) if story.steps or story.way == "model" else ("it has no play yet: write its steps below it in check/stories.toml", "")
       print(f"RED {why[0]}{old}\n{why[1]}" if why else f"green{old}")
       bad += bool(why)
