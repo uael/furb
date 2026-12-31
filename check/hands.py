@@ -1002,15 +1002,15 @@ def words_of_a_name(h):
   h.types("Ask @rev").rest().clicks("take review of tests"); h.types("again").enter(); said = h.of("say")[-1]["text"]; h.key("up"); h.rest(); assert h.whole() == said and "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page
   h.key("ctrl+u"); h.types("@rev").rest().clicks("take review of tests"); h.types("Two").rest().clicks("others"); assert h.whole() == "@ Two", h.whole()
 
-@law((Window, "min(19, measured([[said]]) + 2)", "19"), (Window, "min(19, measured([[said]]) + 2)", "1"), (Window, "max(8, free", "max(0, free"), (Window, " * (free - w > 8)"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
+@law((Window, " - measured([[said]])", ""), (Window, "free - 1 -", "free - 2 -"), (Window, "max(8, free", "max(0, free"), (Window, " * (measured([[hint]]) <= free - w)"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
 def whole_title(hand):
-  """The title of a list in a low window is whole where what he types leaves it the room, and gives way to that in a narrow one. A hint with no room is left out."""
-  def head(wide, *said):
-    h = hand(wide=wide, high=28); h.show_view("Accounts"); h.rest(); [h.types(one) for one in said]; h.rest()
-    field = [o for _, o, *_ in nodes(h.tree, "e")][-1]
-    return next(o["w"] for _, o, *words in nodes(h.tree, "t") if "w" in o and "in this order" in str(words)), field["hint"]
-  whole = head(55)[0]; assert head(55, "a")[0] == whole == head(42)[0] and not head(42)[1]
-  assert head(32, "a")[0] > head(42, "anthropic of a max plan")[0] > head(32, "anthropic of a max plan")[0] == 8
+  """What he types in the head of a list stands there whole before its title does, which loses no letter that has room. A hint stands whole or not at all."""
+  def head(wide, said=""):
+    h = hand(wide=wide, high=28); h.show_view("Accounts"); h.rest(); said and h.types(said); h.rest()
+    w = next(o["w"] for _, o, *words in nodes(h.tree, "t") if "w" in o and "in this order" in str(words)); assert w == 8 or said in h.page, h.page
+    return w, [o for _, o, *_ in nodes(h.tree, "e")][-1]["hint"]
+  (whole, hint), letters = head(70), "abcdefghijklmnopqrstuvwxy"; assert hint and [head(43, said)[0] - whole for said in ("", "a", "ab")] == [0, 0, -1]
+  assert {head(wide)[1] for wide in (55, 43, 32)} <= {hint, ""} and not head(43)[1] and head(55, letters)[0] > head(32, letters)[0] == 8
 
 @law((Window, " and not (me.focused and me.drawn < me.quick <= me.now)", ""), (Window, "me.quick if me.focused and me.drawn < me.quick else 1e300", "1e300"), (Window, "kit_now() == holder().kit", "keys.on and holder().kit"), (Window, ' == holder().kit != "furb"', ""), (Window, "(alone_ or me.near != me.now and not", "(me.near != me.now and not"))
 def plays_a_game(hand):

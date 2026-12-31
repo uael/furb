@@ -864,8 +864,8 @@ def way_out(*more):
 def headed(left, said, field, *more):
   left, right = pieces(left), pieces(way_out(*more))
   free = me.width - 6 - measured(right)  # a plate takes six
-  w = min(4 + measured(left), max(8, free - (min(19, measured([[said]]) + 2) if said else 1)))  # what he types has its place before the title
-  field[1]["hint"] = short(field[1].get("hint", ""), free - w) * (free - w > 8)
+  w, hint = min(4 + measured(left), max(8, free - 1 - measured([[said]]))), field[1].get("hint", "")  # what he types and the caret come before the title
+  field[1]["hint"] = hint * (measured([[hint]]) <= free - w)
   return row(text(*left, left=2, right="  ", w=w, cut=True), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
