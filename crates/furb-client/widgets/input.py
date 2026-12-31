@@ -835,7 +835,7 @@ def standing(below):
     if fresh() or stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and a.kind in PROGRAMS and stays(a) and not for_itself(a)), None)): return []
     over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
-    word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"
+    word_ = "Stopped" if last.halted or control_of(last) == "stop" else "Failed" if wrong(last) or fault_in(last) else "Done"
     if me.parts and word_ == "Stopped": return [("Go on", "", "speaks Go on")]  # its row says the rest
     return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()

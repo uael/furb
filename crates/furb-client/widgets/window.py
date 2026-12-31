@@ -219,6 +219,10 @@ def own_words(q, n):
   said = ("Answer with your draft", "accent") if could_answer(q) else ("Type your own answer", "faint")
   return text(said, lead=numbered(n, False), fill="fill", on=f"ownwords {q.key}") if q.form.get("free") and not writes_own(q) else None
 def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why for good
+CONTROL = r"(?:if '' in held: )?(stop|pause|resume|tell)\(.*\)(?:\nstop\(\))?|if \".+\" (?:not )?in (?:asks|held):\n[\s\S]*?\b(stop|pause|resume)\([\s\S]*"
+def control_of(a):
+  """What a program does that is one act on the work, also as furb writes it for an agent that waits elsewhere."""
+  return m[1] or m[2] if a.kind == "run" and (m := re.fullmatch(CONTROL, a.code.strip())) else ""
 def for_itself(a): return a.kind == "run" and a.who == a.talk.name  # a command of the agent or a kit did: its output says what came of it
 def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middle(), grow=True, **o) if x else column(grow=True)
 def feed(items, skip=0, **o):
@@ -1143,6 +1147,7 @@ def said_in(r):
   if r["did"] == "said": return re.sub(r"\n\[[^\n]* asks[^\n]*\]\Z", "", r["text"]) if r.get("ask") else r["text"]
   w = r["words"]; return w[2] if r["kind"] == "say" else f"It can't be done: {w[2]}" if w[2:] else told(w[1])
 END = 1e9  # the place behind all that is over
+def is_asked(name): return bool(re.fullmatch(r".+\.ask\d+", name))
 CONTROLS = {"stop": "Stopped", "pause": "Paused", "resume": "Resumed"}
 class Talk:
   """One session as this window follows it: how it stands, and the rows of its past that are here."""
@@ -1205,7 +1210,7 @@ class Talk:
     if kind in CONTROLS:  # one act of his is one row, whatever it ends
       had = self.latest(kind, lambda s: s.cause == r["cause"])
       if not had: return self.adds(row, at, "", w[0] if w else "", sort=kind, cause=r["cause"], by=by, names=w[:1])
-      if not {*w[:1]} <= {*had.names}: had.text = ""; had.names += w[:1]  # to stop a call ends what waits there too, by the same name
+      if not {*w[:1]} <= {*had.names}: had.text *= is_asked(had.text); had.names += w[:1]  # to stop a call ends what waits there too, by the same name
       return
     a = self.acts[r["name"]] = Act(self, r["name"], kind, by, r.get("line"), w, at, row)
     a.cut = r["left"]

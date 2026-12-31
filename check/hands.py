@@ -1483,6 +1483,16 @@ def no_kit_pause(hand):
   assert h.page.count("You paused") == 1
   h = hand(); acts("stop", h.begin("run", "stop()", "furb", ""), ""); h.sees(no=["stopped"])
 
+@law((Window, "had.text *= is_asked(had.text)", 'had.text = ""'), (Window, r'|if \".+\" (?:not )?in (?:asks|held)', "|if no"), (Parts, " and not is_asked(s.text)", ""), (Input, 'control_of(last) == "stop"', "0"))
+def ended_from_elsewhere(hand):
+  """An agent stops what it asked of this one: the page and its foot say so, with no code that furb writes for that."""
+  for word, code in ("stop", 'if "lead.ask5" in asks:\n  stop("lead.ask5")\n  if not asks:\n    stop()'), ("pause", 'if "lead.run5" not in held:\n  for k in ["lead.run5"]: pause(k)'):
+    h = hand().says("Go"); one = h.replies("bash('sleep 60')"); two = h.bash("sleep 60", one); run = h.begin("run", code, "lead", "")
+    for of in ("lead.ask5", two) * (word == "stop"): h.makes("call", name="stop#", kind="stop", by=run, line=3, words=[of], cause=run); h.tells()
+    h.done(run)
+    if word == "stop": h.ends(two, error="stopped", stopped=run, who="lead").done(one); h.sees("lead stopped its question", "Stopped")
+    h.sees(no=["lead.", " in held"])
+
 @law((Input, ' " * (len("Preparing") - len(word_))', '"'), (Input, ' " ", "', ' "", "'))
 def foot_still(h):
   """What the foot offers keeps its place while the word before it goes from Thinking to Working with its seconds."""
