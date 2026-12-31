@@ -12,7 +12,7 @@
 
 furb is a coding agent. Every reply from the model is a Python program, and furb starts running it while the model is still writing. In the recording it fixes a flaky test in 29 seconds: two replies read the files, a third fixed and tested the code, and a fourth told the result. The test failed with 22 of 50 hash seeds before, and with none after.
 
-In our test of ten tasks, with one try each, it solved as many as Claude Code and Codex and one fewer than Pi, and cost 11 to 43% less at list price. [How we measured](#numbers)
+We gave it ten feature requests, one try each. At list price it cost 28 to 34% less than Claude Code and 43% less than Codex, and solved as many. Against Pi it cost 8 to 10% less and solved one fewer. [How we measured](#numbers)
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb fixes a test that fails now and then, adds a row with the test results to its own window, and changes a price limit: the row turns red, then green."></picture>
 
