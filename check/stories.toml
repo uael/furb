@@ -3590,10 +3590,12 @@ $ (for n in 1 2; do echo '{"key":"k","do":"begin","folder":"'$PWD'","copy":["mai
 see 2 "name":"main2"'''
 login = '''core 2 | A sign-in at a terminal opens the page, takes what he types, and tells a wrong code
 kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]
-kit acme/ask.py says = lambda line: print("{%s}" % line, flush=True)\ninput()\nsays('"open": "https://acme", "says": "Sign in there"')\nsays('"asks": "The code"')\nsays('"done": "%s", "says": "It knows him"' % ("" if input() == "blue" else "no such code"))
+kit acme/ask.py says = lambda line: print("{%s}" % line, flush=True)\ninput()\nsays('"says": "The page can take a while"')\nsays('"open": "https://acme", "says": "Sign in there"')\nsays('"says": "It wants the code of that page", "asks": "The code"')\nsays('"done": "%s", "says": "It knows him"' % ("" if input() == "blue" else "no such code"))
 file bin/open #!/bin/sh\necho opened $1 > pages
 $ chmod +x bin/open; ln -s open bin/xdg-open; export PATH="$PWD/bin:$PATH"; for code in blue red; do echo $code | $WITHIN 20 furb login acme; done; cat pages
+see The page can take a while
 see Sign in there:
+see It wants the code of that page
 see It knows him
 see no such code
 see opened https://acme'''

@@ -123,6 +123,8 @@ impl Link {
                 tells(format!("{says}:\n\n  {open}\n"));
                 // With no desktop here he opens it where he has one.
                 drop(process::Command::new(if cfg!(target_os = "macos") { "open" } else { "xdg-open" }).arg(&open).stdout(Stdio::null()).stderr(Stdio::null()).status());
+              } else if !says.is_empty() {
+                tells(says);
               }
               if !asks.is_empty() {
                 tells(format!("{asks}:"));
@@ -133,9 +135,7 @@ impl Link {
             Told::State(state) => {
               next.extend(waits.stands(*state));
               waits.stuck.iter().filter(|(_, new)| self.told.insert(new.why.clone())).for_each(|(_, new)| tells(shell(&new.why)));
-              if !waits.open.is_empty() && person && io::stdin().is_terminal() {
-                self.types();
-              }
+              if !waits.open.is_empty() && person && io::stdin().is_terminal() { self.types(); }
             }
             Told::Refused { key, .. } if waits.seen.contains(&key) => {}
             Told::Refused { why: text, .. } | Told::Notice(text) => tells(text),
