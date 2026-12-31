@@ -124,13 +124,13 @@ def receive(kind,*words):
 			held.discard(who[0])
 			if wants:asks[who]=wants[0]
 			it=f"said{loop.row}";verbs[it]=text;tell(who,text,'reply'*(' to @'not in who),it)
-		case'run',*his:loop.create_task(run(call('run',*his),*his))
+		case'run',*his:loop.create_task(run(call(kind,*his),*his))
 		case'wrote',id,text if id in running:written(calls[id],text)
 		case'done',id,value,error,*_ if(a:=calls.get(id))and not a.done():
 			if id in running:written(a,None if error else'');value=None
 			try:
 				if'bash'in id and value and value.pop():error=(error+'. It wrote:'if error else value[0])+'\n'+value[1]
-				a.waits=[at.get(program)and at[current].done for(_,at)in a._callbacks];a.heard|=any(not f or error and not f()for f in a.waits)
+				a.waits=a._callbacks[:];a.heard|=any(not at.get(program)or error and not(at[current].done()or'completion'in str(f))for(f,at)in a.waits)
 				if error:raise Refused(error)
 				if a.made is Text:texts[value[0]]=value[1]
 				if a.made:value=a.made(*value)
@@ -140,9 +140,9 @@ def receive(kind,*words):
 	for f in hooks[kind]:start(f,*words)
 def ask_model():
 	for a in[*calls.values()]:
-		if a.done()and a.program not in running and(a.heard or all(f()for f in a.waits)):calls.pop(a.id).heard or(got:=a.exception()or a.result())is None or tell(a.id,got,a.program)
+		if a.done()and a.program not in running and(a.heard or all(at[current].done()for(_,at)in a.waits)):calls.pop(a.id).heard or(got:=a.exception()or a.result())is None or tell(a.id,got,a.program)
 	if me.anew and not running:return send('begin',*pack())
-	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not(a.done()or a.id in asks)};thinks=[id for(id,a)in outside.items()if id[:5]=='reply'and not source(id)+a.rest and loop.time()<a.at+10];person,own="'@"in str(new),asks.keys()&calls
+	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not(a.done()or a.id in asks)};thinks=[id for(id,a)in outside.items()if'reply'in id and not source(id)+a.rest and loop.time()<a.at+10];person,own="'@"in str(new),asks.keys()&calls
 	if''in held or'@'in held and not own or'first'in''.join(running)or''.join(outside).count('reply')>(person*2 or me.reply in new)or not new and(outside or sleeps()or not{*asks,*running}-held):return
 	if me.reply in running and not(person or own or held&calls.keys())and loop.time()<(at:=calls[me.reply].since+20):return loop.call_at(at,int)
 	for id in thinks:running[id].cancel()
@@ -158,7 +158,7 @@ async def run(a,text='',who='',did='',space=names):
 		if'first'in running and id[:5]!='first':await asyncio.wait([running['first']])
 		while(part:=await a.parts.get()):
 			row,line,code=0,code.count('\n'),source(id,code+part)
-			while(late:=[b for b in calls.values()if b.id[:5]=='reply'and b.at>a.at and not(line or b.done())]):await asyncio.wait(late)
+			while(late:=[b for b in calls.values()if'reply'in b.id and b.at>a.at and not(line or b.done())]):await asyncio.wait(late)
 			for node in statements('\n'*line+part,id):
 				a.line,a.since,row,before=node.lineno,loop.time(),loop.row,len(calls);got=eval(compile(ast.Module([node]),id,'exec',ast.PyCF_ALLOW_TOP_LEVEL_AWAIT),space,own)
 				if got:await got

@@ -227,7 +227,7 @@ def _():
   w.load("old", '"""old: x"""\nsaid = difflib.ndiff, itertools.chain\n')
   assert "said" in w.heap.furb.kits["old"]
 
-@law("What gather() held back beside a fault is told, also what ends later", "error and not f()", "not f()")
+@law("What gather() held back beside a fault is told, also what ends later", "error and not (at[current].done()", "not (at[current].done()")
 def _():
   w, _ = start("await asyncio.gather(*map(bash, ('bad', 'quick', 'late')))\n")
   bad, quick, late = [id for id in w.open if id[:4] == "bash"]
@@ -235,9 +235,9 @@ def _():
   w.end(bad, error="Bad")
   w.end(late, error="Late")
   assert [w.past().count(one) for one in ("Bad", "quick ran", "Late")] == [1] * 3
-also("A fault behind that of the first one is told", "error and not f()", "error")
+also("A fault behind that of the first one is told", "error and not (at[current].done()", "error and not (0")
 
-@law("What a gather() inside another held back beside a fault is told once", "error and not f()", "not f()")
+@law("What a gather() inside another held back beside a fault is told once", "error and not (at[current].done()", "not (at[current].done()")
 def _():
   w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
   lint, test, *others = [id for id in w.open if id[:4] == "bash"]
@@ -245,6 +245,13 @@ def _():
   w.end(test, ["$ test a, exit 1", "Bad\n", 1, True])
   for id in others: w.end(id)
   assert [w.past().count(one) for one in ("lint a ran", "lint b ran", "Bad")] == [1, 0, 1], w.past()
+
+@law("A command that fails is told once, though a program only waits for its end", '"completion" in str(f)', "0")
+def _():
+  for code in "await asyncio.wait([bad])\n", "await asyncio.wait([bad])\nawait bad\n", "async for one in asyncio.as_completed([bad]): pass\n":
+    w, _ = start("bad = bash('bad')\n" + code)
+    w.end([*w.open][-1], ["$ bad, exit 1", "Bad\n", 1, True])
+    assert w.past().count("Bad\n") == 1, (code, w.past())
 
 @law("A fault that ends a gather() inside another that is over is told once", "t._asyncio_awaited_by or", "1 or")
 def _():
@@ -254,14 +261,14 @@ def _():
   w.end(two, error="Worse")
   assert [w.past().count(one) for one in ("Bad", "Worse")] == [1, 1], w.past()
 
-@law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "(a.heard or all(f() for f in a.waits))", "1")
+@law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "(a.heard or all(at[current].done() for _, at in a.waits))", "1")
 def _():
   for code, tells in ("async def both(): await asyncio.gather(bash('one'), bash('two'))\n_ = asyncio.create_task(both())\n", 0), ("_ = asyncio.gather(bash('one'), bash('two'))\n", 1):
     w, _ = start(code)
     for id in [id for id in w.open if id[:4] == "bash"]: w.end(id)
     assert w.past().count("one ran") == tells, w.past()
 
-@law("A call that somebody awaits is not told", "error and not f()", "0")
+@law("A call that somebody awaits is not told", "error and not (at[current].done()", "0 and (0")
 def _():
   w, id = start()
   w.part(id, "one, two = bash('one'), bash('two')\ngot = await one\ngot = await asyncio.gather(two, bash('three'), return_exceptions=True)\n")
@@ -280,8 +287,8 @@ def _():
   w.reply("bash('seen')\n")
   w.done()
   assert "seen ran" not in w.past(), w.past()
-also("What a later program gathers is told by nobody else", "(a.heard or all(f() for f in a.waits))", "1")
-also("What a kit gathers is told by nobody", "not f or error", "f and error")
+also("What a later program gathers is told by nobody else", "(a.heard or all(at[current].done() for _, at in a.waits))", "1")
+also("What a kit gathers is told by nobody", "not at.get(program) or error", "at.get(program) and error")
 also("One that ended before gather() took it is not told", "    self.heard = True\n    return super().result()", "    return super().result()")
 
 @law("One replace() takes many changes of a text, each once, and one that does not stand there changes nothing", "      self = Text(self.path, str.replace(self, old, new), self.disk)\n    return self", "    return Text(self.path, str.replace(self, old, new), self.disk)")
@@ -816,6 +823,9 @@ def shows(scene):
   except AssertionError as x: sys.stdout.write(getattr(x.__traceback__.tb_next.tb_frame.f_locals.get("w"), "past", str)()[-6000:]); raise
 
 if __name__ == "__main__":
+  ships = re.search(r"Python-(3\.\d+)", (HOME / "interpreter/interpreter.lock").read_text())[1]
+  if ships != "%d.%d" % sys.version_info[:2]:  # an older asyncio keeps edges of a gather() that is over, and a law on it is red for nothing
+    os.execvp("uv", ["uv", "run", "-q", "--no-project", "-p", ships, "--with", "python-minifier==3.4.0", "python", "-B", *sys.argv])
   faulthandler.dump_traceback_later(300, exit=True)  # a law that never ends says where, before who plays it ends it with no word
   once = sys.argv[1:] == ["--once"]  # for check/quick.py: no planted fault, no walk, and what is made of the engine is only written
   walks = range(*map(int, ("0" if once else (sys.argv[1:] or ["300"])[0]).split(":")))
