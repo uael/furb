@@ -7,7 +7,7 @@ async def land(title: str, *paths: str):
   said = await bash(f"{top}python3 -B .agents/skills/contribute/commit.py {shlex.join([title, *paths])} 2>&1", ok=None, timeout=1800)
   if said.code: raise Refused(shorten(said, 6000))
   await bash(f"{top}{{ git push -q 2>&1 || {{ sleep 2; git push -q 2>&1; }} || {{ sleep 5; git push -q 2>&1; }}; }}")
-  return next(row for row in reversed(said.lines) if row.endswith(title.split("\n")[0].strip()))  # never the newest commit, which can be of another by now
+  return next(row for row in reversed(said.lines) if re.match("[0-9a-f]{7,} ", row))  # as commit.py names it: the newest commit can be of another by now, and git joins the rows of a title
 
 async def swaps(path: str, *pairs: tuple):
   """Put each new text in the place of the old one, which stands there once, in a file of a clone or a copy: `await swaps(f"{at}/a.py", (old, new), (old2, new2))`. It shows nothing, waits for no rules, and changes nothing when one old text stands there never or twice. In the tree of all it is write()."""
