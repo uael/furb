@@ -17,15 +17,17 @@ def nothing(why): sys.exit(print(f"No real session was judged: {why}"))
 
 def asked(*lines):
   """What the daemon of this person answers to these lines. An older one that knows them not holds no new furb back."""
-  got = {}
-  with contextlib.suppress(OSError), subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, stderr=-3, text=True, env=os.environ | {"FURB_HOME": str(HOME)}) as link:  # its socket is shut for the commands of an agent
-    late = threading.Timer(60, link.kill); late.start()
-    print(*(json.dumps({**line, "key": f"lives.{n}"}) for n, line in enumerate(lines)), sep="\n", file=link.stdin, flush=True)
-    for line in link.stdout:
-      (kind, x), = json.loads(line).items()
-      if kind in ("given", "refused"): got[x["key"]] = x
-      if len(got) == len(lines): break
-    late.cancel(); link.kill()
+  got, end = {}, time.monotonic() + 60
+  while len(got) < len(lines) and time.monotonic() < end:  # a daemon that goes over to a newer furb ends its links, and the next one answers within seconds
+    with contextlib.suppress(OSError), subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, stderr=-3, text=True, env=os.environ | {"FURB_HOME": str(HOME)}) as link:  # its socket is shut for the commands of an agent
+      late = threading.Timer(60, link.kill); late.start()
+      print(*(json.dumps({**line, "key": f"lives.{n}"}) for n, line in enumerate(lines)), sep="\n", file=link.stdin, flush=True)
+      for line in link.stdout:
+        (kind, x), = json.loads(line).items()
+        if kind in ("given", "refused"): got[x["key"]] = x
+        if len(got) == len(lines): break
+      late.cancel(); link.kill()
+    if len(got) < len(lines): time.sleep(1)
   if len(got) < len(lines): nothing("no daemon answered in time")
   if lines[0]["do"] != "look" and (whys := [x["why"] for x in got.values() if "why" in x]): nothing(f"the daemon refused, {whys[0]}")
   return [got[f"lives.{n}"].get("value") for n in range(len(lines))]
