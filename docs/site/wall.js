@@ -16,11 +16,11 @@ async function play(patience = Infinity) {
   again.hidden = false; told.parentElement.style.height = told.parentElement.offsetHeight + "px"  // as high as with the button of its end
   if (narrow.matches) { told.innerHTML = ""; told.className = "line-now" }  // beside the pictures there is room for the program itself
   clock.hidden = false; again.hidden = true; document.documentElement.classList.remove("plays")
-  const begun = performance.now()
+  const begun = performance.now(), wide = innerWidth
   let next = 0, step = 0
   const draw = () => {
     const at = performance.now() - begun
-    if (at >= run.over + 200) return rest()
+    if (at >= run.over + 200 || innerWidth != wide) return rest()  // each height above was measured in this width
     let real = at, fast = false
     for (const [from, to] of run.fast) { real += Math.max(0, Math.min(at, to) - from) * 7; fast ||= at > from && at < to }
     all.forEach((one, n) => {
