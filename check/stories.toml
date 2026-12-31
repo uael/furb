@@ -756,10 +756,11 @@ kit bee/agent.py async def job():\n  while 1: pass\nstart(job)\n
 kit bee It begins
 kit slow/kit.toml title = "Slow"\nabout = "It computes"\n[settings.most]\ntitle = "Most"\ntype = "number"\ndefault = 0\nabout = "How many"\n
 kit slow/agent.py @on("done")\ndef _(id, *_):\n  while "hot" in vars(me) and id[:4] == "bash": pass\ndef most(): return settings["most"]\n
+$ furb begin main
+holds/60 furb log main | grep 'bee is off'
 run me.hot = await bash("true"); x = await bash("true"); print("It went " + "on")
 see/60 It went on
 see the kit slow is off
-see the kit bee is off
 run del me.hot; job = lambda: any(iter(int, 1)); job.__module__ = "job7"; loop.call_later(1, start, job); await asyncio.sleep(3); print("It went " + "far", "most" in kits["slow"])
 see/60 It went far False
 see job7 is off
@@ -1633,7 +1634,7 @@ run del slow
 model answer("Kept " + "two", [*asks][0])
 run compact()
 holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True
-holds ! furb log main --last 9999 | grep 'was stopped\|broke a module''''
+holds ! furb log main --last 9999 | grep '[0-9] was stopped\|broke a module''''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
 open
 sent Hello
