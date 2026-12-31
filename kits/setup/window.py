@@ -192,7 +192,7 @@ class Setup(Sheet):
     is_past("setup")
     one("Answer").passes()
     super().ends()
-  def type(self, *_): return False  # his first word begins the work
+  def type(self, _, said): return not said  # his first word begins the work, and a key with no letter does nothing
 @command
 def onboard():
   """Set up furb step by step: accounts, model, sidebar, kits."""
