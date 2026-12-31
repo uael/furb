@@ -26,7 +26,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `release/` | the archives, the line that installs one, and what tries both | `.github/workflows/release.yml` |
 | `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` |
 
-Each part has one owner, for good. The pages of the owners alone say who has what, `print(await crew())` shows them, and the longest place counts.
+Each part has one owner, for good. The skills `role-NAME` alone say who has what, `print(await crew())` shows them, and the longest place counts. Such a skill holds what a role is for, what it decides and what shows that it is done well, and never a day or what is under way: that stands on the list.
 
 A kit in `kits/` is on for everybody, until a person turns it off, and a release brings no kit from anywhere else. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories. All else, the website too, stays in this one. `product` says what comes next and who has it, and `dx` whether it holds.
 
@@ -63,6 +63,7 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 - **When you cannot do all of what was asked, say so at once**, with what does not fit. Several orders that exclude each other go back to who gave them.
 - **It holds when the real program showed it**, and not a stand-in or a word of an agent. A check that never failed on a planted fault has proved nothing.
 - **A failure says what is wrong and what one can do.** Nothing waits, drops or repairs in silence.
+- **What costs money begins, and what people can do with furb goes, only by a yes of the person.**
 - This repository is read by strangers: no name, account, private path, key or word of a person.
 
 ## Where a rule goes
