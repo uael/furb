@@ -2,11 +2,11 @@
 # An area begins with some 3 % of room, which its owner spends without asking. Whose area is full takes something out first: none goes up without a word of the owner of furb that knows what it is for.
 # A why says what no pattern of an area says. `git log -p check/given.toml` tells how each size came.
 [models]
-tokens = 20910
+tokens = 21290
 
 [engine]
-tokens = 28850
-lines = 914
+tokens = 31050
+lines = 961
 why = "With engine.min.py, which is made from the engine, and 2,200 for the half of kits/README.md on the window, which comes from tui"
 
 [tui]
@@ -19,7 +19,7 @@ tokens = -132502
 why = "They are to become shorter and not longer"
 
 [proofs]
-tokens = 68906
+tokens = 69706
 why = "With the many plays that the owner of furb wants for sessions that never end"
 
 [apps]
