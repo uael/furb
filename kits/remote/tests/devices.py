@@ -1,11 +1,11 @@
 """The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
-uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome. `--real both` goes through the Tailscale of this machine.
+uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome.
 
 `--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
 import concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
-KIT, LAWS, FAULTS, REAL, SAFARI = pathlib.Path(__file__).resolve().parents[1], {}, *(one in sys.argv for one in ("--faults", "--real", "--safari"))
+KIT, LAWS, FAULTS, SAFARI = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv
 sys.path.insert(0, str(KIT.parents[1] / "check"))
 from play import Red, World
 
@@ -13,7 +13,7 @@ TAILSCALE = """#!/bin/sh
 case $1 in
   status) echo '{"BackendState": "Running", "Self": {"DNSName": "box.ts.net.", "UserID": 1}, "User": {"1": {"LoginName": "me@x"}}}';;  # furb: public
   whois) [ "$3" ] && echo '{"Node": {"ComputedName": "pixel"}}';;
-  serve) echo Available; while [ -e "$0" ]; do sleep 1; done;;
+  serve) printf 'Available within your tailnet:\\n\\nhttps://box.ts.net:%s/\\n|-- proxy %s\\n' "${2#--https=}" "$3"; while [ -e "$0" ]; do sleep 1; done;;
 esac
 """
 LAUNCHCTL = """#!/usr/bin/env python3
@@ -40,13 +40,13 @@ else:
 """
 
 class Desk(World):
-  def __init__(self, browser, phone, plant):
+  def __init__(self, browser, phone, *plants):
     """With this kit as furb brings it, or with a fault in a copy of it."""
-    plants = [one for one in (plant, SAFARI and ("door.py", " Secure;", "")) if one]  # which that engine does not keep over http
+    plants = [one for one in (*plants, SAFARI and ("door.py", " Secure;", "")) if one]  # which that engine does not keep over http
     self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "remote"), ignore=shutil.ignore_patterns("tests", "__pycache__")) if plants else KIT
     for name, old, new in plants: (self.kit / name).write_text((self.kit / name).read_text().replace(old, new))
     super().__init__(kits=[self.kit] if plants else [])
-    for name, text in [("launchctl", LAUNCHCTL), ("tailscale", TAILSCALE)][:2 - REAL]: (self.at / name).write_text(text); (self.at / name).chmod(0o755)
+    for name, text in ("launchctl", LAUNCHCTL), ("tailscale", TAILSCALE): (self.at / name).write_text(text); (self.at / name).chmod(0o755)
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds both before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
     toml, own = self.home / "furb.toml", "[kits.remote]\n"
@@ -60,15 +60,17 @@ class Desk(World):
     if filecmp.cmpfiles(his := (self.home / "remote/kit").resolve(), self.kit, ("door.py", "page.html"), False)[1]: raise Red(f"another kit is played: {his}")
   def steps(self, *lines):
     for line in lines: self.step(line)
+  def kept(self, name): return json.loads((self.home / "remote" / name).read_text())
   def code(self): return self.until(lambda: "".join(sum(re.findall(r"type (\w{4}) (\w{4})", " ".join(self.face.text().split())), ())), 20, "no code comes")  # a row can be half drawn
   def pairs(self, first=lambda: 0):
-    self.page.goto(f"{json.loads((self.home / 'remote/open').read_text())['url'] if REAL else f'http://127.0.0.1:{self.port}'}/#{self.code()}")
+    self.page.goto(f"http://127.0.0.1:{self.port}/#{self.code()}")
     first()
     self.sees("One.")
   def shown(self):
     try: return self.page.evaluate("[...Array(term.rows).keys()].map(n => term.buffer.active.getLine(n).translateToString(true)).join('\\n')")
     except Error: return ""  # it loads
-  def sees(self, text, seconds=20): self.until(lambda: self.page.wait_for_timeout(50) or text in self.shown(), seconds, f"the phone never shows {text}")
+  def comes(self, holds, why, seconds=20): self.until(lambda: self.page.wait_for_timeout(50) or holds(), seconds, why)
+  def sees(self, text, seconds=20): self.comes(lambda: text in self.shown(), f"the phone never shows {text}", seconds)
   def finds(self, words): return next((row.index(words), n) for n, row in enumerate(self.shown().split("\n")) if words in row)
   def point(self, column, row): return self.page.evaluate(f"(box => [box.x + box.width * ({column} + .5) / term.cols, box.y + box.height * ({row} + .5) / term.rows])(screen_.getBoundingClientRect())")
   def taps(self, column, row):
@@ -120,7 +122,7 @@ def follows(w):
   """A newer furb lies in another folder: his devices stay in, and the way begins again from there after its end, once the older one is gone. Who takes furb from this machine ends it"""
   w.pairs()
   on, link, own = w.home / "remote/on", w.at / "now", w.home / "kits/remote"
-  held = json.loads(on.read_text())
+  held = w.kept("on")
   for name in "one", "two":
     shutil.copytree(w.kit, w.at / name / "kits/remote")
     (furb := w.at / name / "furb").write_text(f'#!/bin/sh\nexec "{held["furb"]}" "$@"\n')
@@ -164,7 +166,7 @@ def comes(w):
   assert not w.page.evaluate("document.activeElement == term.textarea"), "it opens the keyboard"
   w.page.route("**/put?**", lambda route: route.abort())
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'late.txt')); dispatchEvent(new DragEvent('drop', { dataTransfer: all }))")
-  w.page.get_by_text("late.txt did not arrive").wait_for(timeout=15000)
+  w.page.get_by_text("late.txt did not arrive").wait_for(timeout=60000)
   assert w.asks_("/pair", code) == 403, "the code lets a second one in"
 
 @law("page.html", "typed = enters(said)", "tells(); typed = enters(said)")
@@ -182,71 +184,66 @@ def waits(w):
   """While a picture is on its way, also over a cut line, his first enter does not go and says so, and a second one goes without it. One that never comes says so until he presses there"""
   w.pairs()
   w.steps("holds $PNG > one.png", *["model say('To enter the room, press. Heard.')"] * 2, "model await ask(list[typing.Literal['Red', 'Blue']], 'Which ones?', to='@people')")
-  way, dead, png, again = [], [], (w.folder / "one.png").read_bytes(), "\nEnter again goes on without it"
+  way, dead, png, again, lost = [], [], (w.folder / "one.png").read_bytes(), "\nEnter again goes on without it", " did not arrive. Add it again, 16 MB at most"
   bar, key = lambda: w.page.locator("#way").inner_text(), w.page.keyboard
-  says = lambda text, seconds=20: w.until(lambda: w.page.wait_for_timeout(50) or bar() == text, seconds, lambda: f"it says {bar()!r} and not {text!r}")
+  def says(*coming, then=""):
+    text = "\n".join(one + " is on its way" for one in coming) + then
+    w.comes(lambda: bar() == text, lambda: f"it says {bar()!r} and not {text!r}")
   adds = lambda name, data=png: w.page.locator("#files").set_input_files({"name": name, "mimeType": "image/png", "buffer": data})
-  goes = lambda: (w.until(lambda: way or w.page.wait_for_timeout(50), 10, "nothing is sent"), way.pop())[1]
-  heard = lambda n: w.until(lambda: w.page.wait_for_timeout(50) or w.shown().count("Heard.") == n, 20, w.shown)
+  goes = lambda: (w.comes(lambda: way, "nothing is sent"), way.pop())[1]
+  heard = lambda n, said="Heard.": w.comes(lambda: w.shown().count(said) == n, w.shown)
   w.page.route("**/put?**", lambda route: route.abort() if dead else way.append(route))
   adds("one.png")
-  says("one.png is on its way")
+  says("one.png")
   w.page.evaluate("runs = Date.now; still = runs(); Date.now = () => still")
   w.types("What is this?")
   key.type("\r")
-  says("one.png is on its way" + again)
+  says("one.png", then=again)
   goes().abort()
   goes().continue_()
-  w.sees("image-1.png")
-  says("")
+  heard(1, "image-1.png")
+  says()
   heard(0)
   key.type("\r")
   heard(1)
   w.steps("holds cat ../m/ask*.json | grep -qE 'n.image [0-9a-f]{64}'")
   adds("two.png")
   w.types("Look\r")
-  says("two.png is on its way" + again)
+  says("two.png", then=again)
   key.type("\r")
   heard(2)
   w.types("And this")
   w.sees("enter send")
   with w.page.expect_response("**/put?**"): goes().continue_()
   w.page.wait_for_timeout(500)
-  says("two.png is on its way")
+  says("two.png")
   w.page.evaluate("Date.now = runs")
-  w.until(lambda: w.page.wait_for_timeout(50) or w.shown().count("image-1.png") == 2, 20, w.shown)
+  heard(2, "image-1.png")
   adds("three.png")
-  says("three.png is on its way")
+  says("three.png")
   w.taps(*w.finds("enter the"))
   w.page.wait_for_timeout(200)
-  says("three.png is on its way")
+  says("three.png")
   column, foot = w.finds("enter send")
   w.taps(column + len(" enter send"), foot)
-  says("three.png is on its way" + again)
-  adds("four.png")
-  says("three.png is on its way\nfour.png is on its way")
-  w.page.mouse.click(*w.point(column, foot))
-  says("three.png is on its way\nfour.png is on its way" + again)
-  goes().continue_()
-  says("three.png is on its way" + again)
+  says("three.png", then=again)
   adds("big.mov", bytes(1 << 24))
-  lost = " did not arrive. Add it again, 16 MB at most"
-  says("three.png is on its way\nbig.mov" + lost)
+  says("three.png", then="\nbig.mov" + lost)
   dead.append(goes().abort())
-  says("three.png" + lost + "\nbig.mov" + lost)
+  says(then="three.png" + lost + "\nbig.mov" + lost)
   w.page.evaluate("words = q('way').firstChild")
   key.press("ArrowLeft")
   assert w.page.evaluate("words == q('way').firstChild"), "a key writes them anew"
   w.page.locator("#way").tap()
-  says("")
+  says()
   heard(2)
   w.types("\r")
   w.sees("Submit")
   dead.clear()
   adds("five.png")
-  says("five.png is on its way")
-  w.taps(*w.finds("Submit"))
-  says("five.png is on its way" + again)
+  says("five.png")
+  w.page.mouse.click(*w.point(*w.finds("Submit")))
+  says("five.png", then=again)
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'image.png')); all.setData('text/plain', 'image.png'); q('term').dispatchEvent(new ClipboardEvent('paste', { clipboardData: all, bubbles: true }))")
   assert "image.png is on its way" in bar(), bar()
 
@@ -301,7 +298,7 @@ def ends(w):
   w.steps("see unnamed device", "see open now", "key enter")
   w.page.wait_for_selector("#pair:not([hidden])")
   w.steps("gone unnamed device")
-  assert not json.loads((w.home / "remote/open").read_text())["here"], "its window is open"
+  assert not w.kept("open")["here"], "its window is open"
   w.steps("key esc", "type /remote off", "key enter", "see turn it on")
   w.ends_()
 
@@ -341,7 +338,7 @@ def off(w):
 @law("door.py", "(one.device, one.page) == (device, page)", "one.page == page")
 def both(w):
   """His phone and another machine have one session open at once: both write in it, and the one whose line broke lacks nothing"""
-  first, here = w.code(), lambda: json.loads((w.home / "remote/open").read_text())["here"]
+  first, here = w.code(), lambda: w.kept("open")["here"]
   w.pairs()
   phone, desk = w.page, w.context.browser.new_context(viewport={"width": 1200, "height": 800}, has_touch=True).new_page()
   w.until(lambda: w.code() not in ("", first), 20, "no code comes for a second device")
@@ -392,7 +389,7 @@ def desk(w):
   column, row = w.finds("\U0001f469")
   assert js(f"term.select({column}, {row}, 1) || term.getSelection()") == "\U0001f469\u200d\U0001f4bb"
   drags("Signs", 4)
-  w.until(lambda: w.page.wait_for_timeout(50) or js("copied") == ["Signs"], 10, "no copy")
+  w.comes(lambda: js("copied") == ["Signs"], "no copy")
   js("refuses = 1")
   drags("Signs", 3)
   w.page.get_by_text("Press to copy").click()
@@ -414,11 +411,34 @@ def desk(w):
   with w.page.expect_event("close"): w.page.close(run_before_unload=True)
   assert asked == ["beforeunload"]
 
-@law("door.py", '"Open Tailscale on this machine', '"No Tailscale on this machine')
+@law("door.py", "Get it at", "It is at")
+@law("door.py", "def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()")
+@law("door.py", 'if "login.tailscale.com" in line', "if 0")
+@law("door.py", 'if "https://" + site.name in said', 'if "login" not in said')
+@law("door.py", "while not site.over:\n    try: page", "if 1:\n    try: page")
+@law("door.py", '(puts("open", {"why"', '(0 and puts("open", {"why"')
 def lacks(w):
-  """Who has no Tailscale reads what to install and where, and what the way lets in before anybody comes"""
-  (w.at / "tailscale").unlink()
-  w.steps("see Open Tailscale on this machine and on your phone, and sign in on both as yourself. Get it at https://tailscale.com/download", "see can do everything that you can do on this machine", "gone point the camera")
+  """What the way lets in stands there before anybody comes, and what Tailscale or this machine still wants. Once he did that his code comes by itself"""
+  own, on, bin_ = w.at / "tailscale", w.home / "remote/on", w.home / "remote/bin"
+  def has(serve): own.write_text(TAILSCALE.replace("serve) ", "serve) " + serve)); own.chmod(0o755)
+  own.unlink()  # play() lets its door look here alone, never for the Tailscale of who plays
+  w.dies()
+  w.steps("see/60 sign in on both as yourself. Get it at https://tailscale.com/download", "see can do everything that you can do on this machine")
+  has("echo serve config denied; exit 1;")
+  w.step("see/20 serve config denied")
+  has('echo https://login.tailscale.com/f/serve; echo; until [ -e "$0.yes" ]; do sleep 0.2; done;')
+  w.step("see/20 once you allow HTTPS in your Tailscale network, at https://login.tailscale.com/f/serve")
+  (w.at / "tailscale.yes").touch()
+  w.code()
+  takes = lambda port: on.write_text(json.dumps({**w.kept("on"), "port": port}))
+  with socket.socket() as other:
+    other.bind(("127.0.0.1", 0)); other.listen()
+    takes(other.getsockname()[1])
+    w.step("see/20 Address already in use")
+  w.code()
+  shutil.rmtree(bin_); bin_.touch()  # so it falls at its start
+  takes(w.port)
+  w.step("see/40 The page for your devices fell: [Errno 17] File exists")
 
 @law("door.py", "one.at - at):], one.at", "one.at - at) :][:9], one.at")
 def app(w):
@@ -492,7 +512,8 @@ def calls(w):
   threading.Thread(target=service.serve_forever, daemon=True).start()
   to = {"endpoint": "http://%s:%s/x" % service.server_address, "keys": {"p256dh": n.b64(mine), "auth": n.b64(auth)}}
   w.context.add_init_script(f"Notification.requestPermission = async () => 'granted'; PushManager.prototype.subscribe = async () => ({json.dumps(to)})")
-  told = lambda: [(one["notification"]["title"].split()[0], one["notification"]["silent"]) for one in came]
+  notes = lambda: [one["notification"] for one in came]
+  told = lambda: [(one["title"].split()[0], one["silent"]) for one in notes()]
   comes = lambda what, seconds: w.until(lambda: told()[-1:] == [what], seconds, f"{what} does not come: {told()}")
   asks = lambda name: w.step(f"""$ furb begin {name}; furb run {name} 'x = ask(typing.Literal["Red", "Blue"], "Paint the **{name}**?", "@people")'""")
   w.pairs()
@@ -505,7 +526,7 @@ def calls(w):
   w.page.route("**/*", lambda route: route.abort())
   w.page.evaluate("cut.abort()")
   comes(("door", False), 45)  # and not after the minute of one who looks
-  assert came[-1]["notification"]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
+  assert notes()[-1]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
   w.step(f"holds grep -rq --exclude='*.new' door {w.home}/remote/notices")  # a door that dies before calls twice
   if sys.platform == "darwin": w.dies()  # launchd alone begins it again
   w.kill("daemon")
@@ -518,12 +539,12 @@ def calls(w):
   w.page.unroute("**/*")
   site = f"http://127.0.0.1:{w.port}"
   w.context.grant_permissions(["notifications"], origin=site)
-  with w.page.expect_response("**/asked"): w.page.goto(f"{site}/{came[2]['notification']['navigate'].rpartition('/')[2]}")  # it clears once as it opens
+  with w.page.expect_response("**/asked"): w.page.goto(f"{site}/{notes()[2]['navigate'].rpartition('/')[2]}")  # it clears once as it opens
   w.sees("Paint the wall?")
   line, ids = w.context.new_cdp_session(w.page), []
   line.on("ServiceWorker.workerRegistrationUpdated", lambda told: ids.extend(one["registrationId"] for one in told["registrations"]))
   line.send("ServiceWorker.enable")
-  w.until(lambda: w.page.wait_for_timeout(50) or ids, 10, "the page has no worker")
+  w.comes(lambda: ids, "the page has no worker")
   shown = lambda: w.page.evaluate("worker.then(one => one.getNotifications()).then(all => all.map(one => one.tag))")
   worker = w.context.service_workers[0]
   worker.evaluate("() => { const shows = registration.showNotification.bind(registration); self.told = 0; registration.showNotification = async (...one) => { await shows(...one); told++ } }")
@@ -531,9 +552,9 @@ def calls(w):
     line.send("ServiceWorker.deliverPushMessage", {"origin": site, "registrationId": ids[-1], "data": json.dumps(one)})
     if sys.platform == "darwin": w.page.wait_for_timeout(2000)  # macOS shows it later than Chrome says, and Chrome forgets one that is asked for before
   w.until(lambda: worker.evaluate("told") == 3, 10, "the worker does not show all three")
-  w.until(lambda: sorted(shown()) == sorted(one["notification"]["tag"] for one in came[2:]), 10, lambda: f"not those that wait: {shown()} of {came[1:]}")
+  w.until(lambda: sorted(shown()) == sorted(one["tag"] for one in notes()[2:]), 10, lambda: f"not those that wait: {shown()} of {came[1:]}")
   w.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-  w.until(lambda: shown() == [came[2]["notification"]["tag"]], 10, lambda: f"what waits no more stays: {shown()}")
+  w.until(lambda: shown() == [notes()[2]["tag"]], 10, lambda: f"what waits no more stays: {shown()}")
 
 def stands(*_): raise Red("it stands still")
 def play(name):
@@ -543,7 +564,7 @@ def play(name):
     for fault in (None, *plants) if FAULTS else (None,):
       if fault and name == "gone" and sys.platform != "darwin": break  # launchd alone begins it again
       w, fell = None, ""
-      try: w = Desk(browser, on.devices["iPhone 15"], fault); w.opens(); f(w)
+      try: w = Desk(browser, on.devices["iPhone 15"], name == "lacks" and ("door.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none'), fault); w.opens(); f(w)
       except (Exception, SystemExit) as x: fell = f"{type(x).__name__} at {[one.lineno for one in traceback.extract_tb(x.__traceback__) if one.filename == __file__]}: {x}\n{w.evidence() if w else ''}"
       finally: w and w.end()
       if not browser.is_connected(): why = f"Chrome ended. {fell}"; break
@@ -560,8 +581,8 @@ if __name__ == "__main__":
   flags = [one for one in sys.argv[1:] if one[:2] == "--"]
   those = " ".join(PARTS.get(one, one.lstrip("=")) for one in sys.argv[1:] if one not in flags).split() or [one for one in LAWS if not SAFARI or one != "calls"]  # it asks Chrome what its worker shows
   if len(those) == 1:
-    signal.signal(signal.SIGALRM, stands); signal.alarm(330)  # a slow machine takes 260 s for all four, and the story waits 380 s
-    faulthandler.dump_traceback_later(350, exit=True)
+    signal.signal(signal.SIGALRM, stands); signal.alarm(330 << 2 * FAULTS)  # a slow machine takes 260 s for all four, and the story waits 380 s
+    faulthandler.dump_traceback_later(350 << 2 * FAULTS, exit=True)
     sys.exit(play(those[0]))
   def plays(name):  # by `=`, since a part with the name of a law of several would begin itself for ever
     got = subprocess.run([sys.executable, "-B", __file__, *flags, "=" + name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

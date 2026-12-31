@@ -2,15 +2,15 @@
 
 An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, X-Window its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him.
 
-It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here. notices.py calls his devices when an agent asks."""
+It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
 import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, shutil, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
 from look import KEPT, kept, leaves, place, points, puts
 
 ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
-TAILSCALE = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 site = types.SimpleNamespace(name="-", owner="-", url="", why="", over=False)
+sys.excepthook = lambda *why: (puts("open", {"why": f"The page for your devices fell: {why[1]}"}), sys.__excepthook__(*why))
 held = os.pipe()  # its end closes it, and what reads there ends with all that it began: on a Mac tailscale is a shell around the program
 
 class Window:
@@ -57,7 +57,8 @@ def last(session):
 
 class Server(http.server.ThreadingHTTPServer): server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
 
-def asks(what, *of): return json.loads(subprocess.run([TAILSCALE, what, "--json", *of], capture_output=True, text=True, timeout=10).stdout)
+def tailscale(): return shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+def asks(what, *of): return json.loads(subprocess.run([tailscale(), what, "--json", *of], capture_output=True, text=True, timeout=10).stdout)
 def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -181,13 +182,21 @@ def shows():
       got = asks("status")
       if got["BackendState"] != "Running": raise ValueError
       site.name, site.owner = got["Self"]["DNSName"].rstrip("."), got["User"][str(got["Self"]["UserID"])]["LoginName"]
-      url = site.url = f"https://{site.name}:{PORT}"
       said = ""
-      for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", TAILSCALE, "serve", f"--https={PORT}", f"http://127.0.0.1:{PORT}"], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
-        said = (said + line)[-600:]
-        site.url, site.why = "" if "login.tailscale.com" in said else url, said  # it asks him to allow HTTPS there, once
+      for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", tailscale(), "serve", f"--https={PORT}", f"http://127.0.0.1:{PORT}"], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
+        said = "Your code appears here once you allow HTTPS in your Tailscale network, at " + line.strip() if "login.tailscale.com" in line else (said + line)[-600:]
+        site.url, site.why = (f"https://{site.name}:{PORT}", "") if "https://" + site.name in said else ("", said.strip())  # or what it refuses
     except (OSError, ValueError, KeyError, subprocess.SubprocessError): site.why = "Open Tailscale on this machine and on your phone, and sign in on both as yourself. Get it at https://tailscale.com/download"
     time.sleep(5)
+
+def serves():
+  """Another program may hold the port for a while."""
+  while not site.over:
+    try: page = Server(("127.0.0.1", PORT), Site)
+    except Exception as x: site.why = f"Set another port for this kit in /settings. {PORT} does not open: {x}"; time.sleep(5)
+    else:
+      for one, words in (shows, ()), (notices.follows, (site, windows)): threading.Thread(target=one, args=words, daemon=True).start()
+      page.serve_forever()
 
 def text():
   """Where this text lies and when it was written, or 0 once he turned this kit off, or took it or his furb away."""
@@ -199,10 +208,7 @@ def text():
 if __name__ == "__main__" and ON:
   alone = open(KEPT / "lock", "w")
   fcntl.flock(alone, fcntl.LOCK_EX)
-  try: threading.Thread(target=Server(("127.0.0.1", PORT), Site).serve_forever, daemon=True).start()
-  except OSError as x: site.why = f"Port {PORT} of this machine: {x.strerror}. Set another one for this kit in /settings"
-  else:
-    for one, words in (shows, ()), (notices.follows, (site, windows)): threading.Thread(target=one, args=words, daemon=True).start()
+  threading.Thread(target=serves, daemon=True).start()
   for name in "bin", "notices": (KEPT / name).mkdir(exist_ok=True)
   for name in "open", "xdg-open":
     at = KEPT / "bin" / name
