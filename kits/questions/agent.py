@@ -6,7 +6,7 @@ async def MINE():
 vars(me).update({"away": "", "took": []} | vars(me))
 
 def choose(question, options: dict, many=False, his="", within=0, to="@people"):
-  """Let a person decide, never in prose. Await one of your options, or a list with many=True. His own words end your program, so that you read them. Weigh first: {"red": [90, "its pros and cons", "a preview"]}, each in Markdown, where a fence `diff` and ![](shot.png) show. One of 70 or more is taken at once when no other has 70 or it leads by 20, and he can take it back. Not with his="The branch is gone for good", which says why nobody can undo it. With within=3600 your best holds after so many seconds with no answer."""
+  """Let a person decide, never in prose, and ask(str, .., "@people") for what he tells in his own words. Await one of your options, or a list with many=True. His own words end your program, so that you read them. Weigh first: {"red": [90, "its pros and cons", "a preview"]}, each in Markdown, where a fence `diff` and ![](shot.png) show. One of 70 or more is taken at once when no other has 70 or it leads by 20, and he can take it back. Not with his="The branch is gone for good", which says why nobody can undo it. With within=3600 your best holds after so many seconds with no answer."""
   rows = [{"value": name, "label": name, "weight": weight, "said": why, "shows": "\n\n".join(more)} for name, (weight, why, *more) in sorted(options.items(), key=lambda one: -one[1][0])]
   top, next_, *_ = [*(row["weight"] for row in rows), 0]
   if me.away and his: raise Refused(f"{me.away} is asked nothing now. Go on without it, and say so at the end")
@@ -58,6 +58,12 @@ def _read(ways, many, got):
   got = [*got] if many else ["".join(got)]
   if own := [one for one in got if one not in ways]: raise Refused("Nothing is chosen. Act on his words first, and choose() again while it is open:\n" + "\n".join(own))
   return got if many else got[0]
+
+def say(text, to="", about=""):
+  said = re.sub(r"```.*?(```|$)|`[^`]*`|“[^”]*”|«[^»]*»|\"[^\"\n]*\"|^ *>[^\n]*", "", str(text).strip(), flags=re.S | re.M)
+  if len(said) > 80 and re.search(r"\?(\W*$|\s)", re.split(r"\n\s*\n", said)[-1]) and to[:1] in ("", "@") and program.get() and not (hand.get() or vars(me).get("voice") or any(hasattr(b, "his") and not b.done() for b in calls.values())):
+    raise Refused("Nothing is said yet: a question in prose is no card that he can answer. Ask by choose(), or by await ask(str, 'What happened then?', '@people') for his own words, and say() the rest with no question")
+  return below["say"](text, to, about)
 
 def ask(answer_type, message, to=""):
   if me.away and to[:1] == "@" and program.get(): raise Refused(f"{me.away} is asked nothing now. What you may decide goes by choose(), which keeps it for him. What needs his own yes is left out, and said at the end")

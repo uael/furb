@@ -63,4 +63,15 @@ def at_once(w):
   w.go("+5")
   assert w.replies() == asked
 
-prove("kits/questions", {alone: [("next_ < 70 or ", ""), (' and settings["lead"] < 101', "")], at_once: [("since = -20", "since += 0"), (" and not a.heard", "")], close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
+def prose(w):
+  """A message that ends by asking a person something is refused with the calls for it. One that quotes a question, goes on behind it, is short, speaks to an agent or stands beside an open card goes out"""
+  rest = "The page is up, each of its links works, on a phone too, and its text is shorter by a third. "
+  asks = rest + "Do you want it in blue as well? Then I begin."
+  assert "'@people') for his own words" in w.go(f"say({asks!r})") and not w.said, w.said
+  goes = (rest + "The card says “Which color? Say one” twice", ""), (asks + "\n\nI go on with the rest", ""), ("Shall I begin?", ""), (asks, "log")
+  for n, (text, to) in enumerate(goes): assert w.go(f"say({text!r}, {to!r})") and len(w.said) == n + 1, (text, w.said)
+  w.go("one = ask(str, 'Which color?', '@people')")
+  w.go(f"say({asks!r})")
+  assert len(w.said) == 5, w.said
+
+prove("kits/questions", {prose: [("len(said) > 80 and ", ""), ("“[^”]*”|", ""), ("said)[-1])", "said)[0])"), (' and to[:1] in ("", "@")', ""), (' or any(hasattr(b, "his") and not b.done() for b in calls.values())', ""), ('raise Refused("Nothing', 'print("Nothing')], alone: [("next_ < 70 or ", ""), (' and settings["lead"] < 101', "")], at_once: [("since = -20", "since += 0"), (" and not a.heard", "")], close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
