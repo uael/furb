@@ -74,9 +74,9 @@ def apart(at):
 def inside(): return "DOOR" in os.environ and (not MAC or ctypes.CDLL(None).sandbox_check(os.getpid(), None, 0) == 1)
 
 def folder(begins):
-  """Its name is as short as those of a person: a long one broke the rows in which a play looks for a word."""
+  """Its name is as short as those of a person: a long one broke the rows in which a play looks for a word. It has no digit, as `f1/38` holds the `1/3` of a count, and no vowel, so it is no word."""
   while True:
-    with contextlib.suppress(FileExistsError): os.mkdir(at := f"{begins}{random.randrange(256):02x}", 0o700); return at
+    with contextlib.suppress(FileExistsError): os.mkdir(at := begins + "".join(random.choices("bcdfghjkmnpqrstvwxz", k=2)), 0o700); return at
 
 def enters(*command):
   """Goes behind the door with this command, which keeps the number of this process."""
