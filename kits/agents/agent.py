@@ -1,4 +1,4 @@
-"""agents: others beside you, each a session that people see. Do your own part, and take one for a judgment, a large reading, or work that would hold you up. A new one knows only what you tell it, so it judges well, a copy all that you know. Share a long list: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person asks: rename(name), recap("2h"), pause_others(on)."""
+"""agents: others beside you, each a session that people see. Do your own part, and take one for a judgment, a large reading or work that holds you up. A new one knows only what you tell it, so it judges well, a copy all that you know. Share a long list: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person asks: rename(name), recap("2h"), pause_others(on)."""
 import shlex
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 async def FIRST(): yield "# The machine\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
@@ -18,7 +18,7 @@ async def models(find=""):
 _new = []  # those that just begin, which no list has yet
 
 async def start_agent(name, model="", first="", copy=False):
-  """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. judge@box works on his other machine, in your files. Its changes come back as a commit."""
+  """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program for there: "del transcript[:-2]" leaves a judge no rules, skills or kits. judge@box works in your files on his other machine, and its changes come back as a commit."""
   full = lambda: len(me.began + _new) >= settings["most"]
   if full():
     open_ = await _furb("sessions")

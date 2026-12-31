@@ -24,7 +24,7 @@ async def skills(find=""):
   return "\n".join(rows) or f"No skill is about {find!r}"
 
 async def skill(name: "skill", on=True):
-  """Turn a skill on: you read it, and its code runs. It stays until on=False, and through a compact if you name it."""
+  """You read a skill, and its code runs. It stays until on=False, and through a compact if you name it."""
   if not on:
     if name in me.skills: me.skills.remove(name)
     held.discard(f"{name} skill")

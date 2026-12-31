@@ -171,7 +171,7 @@ also("The turn says what is owed", "[*asks, *['a person a say()']", "[*['a perso
 def _():
   w, _ = start("(known_rules := await rules())\nknown_rules\nprint([one async for one in set_up()])\n")
   begun = [row for row in w.sent if w.heap.furb.sets_up(row)]
-  assert w.sent[0][1][:10] == "# My setup" and w.sent[:len(begun)] == begun and "async def set_up(" in w.sent[0][1] and "async def FIRST():\n    ..." in w.past("first-text") and "set_up()" in TEXTS[0].partition("\n# My setup")[0]
+  assert w.sent[0][1][:10] == "# My setup" and w.sent[:len(begun)] == begun and "async def set_up(" in w.sent[0][1] and "def FIRST" not in w.past("first-text") and "def rules" in w.past("first-text") and "set_up()" in TEXTS[0].partition("\n# My setup")[0]
   w.done()
   *own, yields = [line for who, line in w.heap.furb.transcript if who[:5] == "reply"]
   assert own[0] == own[1] and own[0][:14] == "known_rules = " and own[0] in [line for _, line in begun]
@@ -184,7 +184,7 @@ def _():
   assert "it is mine" in w.past()
   same = [row for row in begun if "first-now" not in row[0]]
   assert w.sent[:len(same)] == same and w.log.count(None) == 2
-also("Why the next programs come stands in the words of a kit", '(one.name in SETS_UP or', "(")
+also("A kit shows its verbs, and set_up() alone says what comes at a start", ' and ast.get_docstring(one)]', "]")
 
 @law("A start that a reply has read since the cut stays word for word, and what is new in it stands behind all", "if furb.me.sent or", "if")
 def _():

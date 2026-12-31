@@ -65,12 +65,10 @@ def python(text, ran=True):
   except Exception: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
   return text
 
-SETS_UP = "FIRST", "HERE", "MINE", "NOW"  # where the next programs of a setup come from
-
 def face(name, words=True):
   """The verbs of a kit as a model reads them, or with no words only what it can call. Of one that is not shown it reads what it is for."""
   node = shown(ast.parse(source(name)))
-  can = [one for one in node.body if getattr(one, "name", "FIRST") not in SETS_UP]
+  can = [one for one in node.body if hasattr(one, "name")]
   if can and not furb.kits[name]["settings"]["shown"]: can = node.body = node.body[:1]
   if not words or len(node.body) < 2: node.body = can  # its words alone give nobody a thing to do
   return Code(ast.unparse(node))
@@ -79,7 +77,7 @@ def shown(node):
   """A kit, a class or a def with its words, and all in it that has some."""
   words = node.body[:ast.get_docstring(node) is not None]
   if "args" in node._fields: node.body = words or [ast.Expr(ast.Constant(...))]
-  else: node.body = words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and (one.name in SETS_UP or one.name[0] != "_" and ast.get_docstring(one))]
+  else: node.body = words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and one.name[0] != "_" and ast.get_docstring(one)]
   return node
 
 async def steps_of(first):

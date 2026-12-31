@@ -6,7 +6,7 @@ async def MINE():
 vars(me).update({"away": "", "took": []} | vars(me))
 
 def choose(question, options: dict, many=False, his="", within=0, to="@people"):
-  """Let a person decide, never in prose. Await one of your options, or a list with many=True. His own words end your program, so that you read them. Weigh first: {"red": [90, "its pros and cons", "a preview"]}, each in Markdown, where a fence `diff` and ![](shot.png) show. One of 70 or more is taken at once when it is the only such one or leads by 20, and he can take it back. Not with his="The branch is gone for good", which is why nobody can undo it. With within=3600 your best holds when nobody answered for so many seconds."""
+  """Let a person decide, never in prose. Await one of your options, or a list with many=True. His own words end your program, so that you read them. Weigh first: {"red": [90, "its pros and cons", "a preview"]}, each in Markdown, where a fence `diff` and ![](shot.png) show. One of 70 or more is taken at once when no other has 70 or it leads by 20, and he can take it back. Not with his="The branch is gone for good", which says why nobody can undo it. With within=3600 your best holds after so many seconds with no answer."""
   rows = [{"value": name, "label": name, "weight": weight, "said": why, "shows": "\n\n".join(more)} for name, (weight, why, *more) in sorted(options.items(), key=lambda one: -one[1][0])]
   top, next_, *_ = [*(row["weight"] for row in rows), 0]
   if me.away and his: raise Refused(f"{me.away} is asked nothing now. Go on without it, and say so at the end")
@@ -65,7 +65,7 @@ def ask(answer_type, message, to=""):
   return _his((message, to), answer_type is str, begin) if to[:1] == "@" else begin()
 
 def away(task=""):
-  """For a person who goes away or wants to be asked nothing: choose() takes the best answer until he writes again."""
+  """For a person who goes away or wants no questions: choose() takes the best until he writes again."""
   his = hand.get()[:1] == "@" and hand.get()
   me.away = his or next((name for name, _ in history[::-1] if name[0] == "@"), "@people")
   for a in calls.values():  # an open card is taken too, but for what nobody can undo

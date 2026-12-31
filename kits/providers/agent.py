@@ -1,4 +1,4 @@
-"""providers: which account answers. /usage shows a person how much of each limit is used, /login signs in and /logout out."""
+"""providers: which account answers. /usage shows a person his limits, /login signs in and /logout out."""
 
 async def first_account(name: "account", free=""):
   """Put an account first, for a person who asks, or say when its free reset ends, as free="2026-12-31" or "none"."""

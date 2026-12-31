@@ -1,4 +1,4 @@
-"""store: brings what you lack here, such as a search of the web or a real browser, by a kit that the person agrees to. It also updates, takes away and publishes one."""
+"""store: brings what you lack, such as a search of the web or a real browser, by a kit that the person agrees to. It also updates, removes and publishes one."""
 import json, shlex
 COMMANDS = {"install": "Install a kit: an official one by its name, or owner/furb-name, of which you first see what it can do"}
 
