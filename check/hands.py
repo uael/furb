@@ -845,7 +845,7 @@ def whole_links(hand):
 def reads_on(h):
   """The arrows and the wheel show what of a sign-in's address has no room."""
   h.show_view("Accounts"); h.rest(); v = h.one("Accounts"); at = lambda name="from": max(node[1].get(name, 0) for node in nodes(h.tree, "c"))
-  v.doing = types.SimpleNamespace(at="codex", key="", page="https://a.example/" + "b" * 2900, other="", says=""); v.asks("Paste it", print, text=""); h.rest()
+  v.doing = types.SimpleNamespace(at="codex", key="", offer="", page="https://a.example/" + "b" * 2900, other="", says=""); v.asks("Paste it", print, text=""); h.rest()
   h.lays(0, [["under", 30], ["under high", 9]]).key("down", "down"); assert at() == 2 and at("most") == 9; h.step(["wheel", "wheeldown", "", 3]); assert at() == 5; h.key(*["pagedown"] * 9); assert at() == 22; h.key("up"); assert at() == 21; v.field = None; h.key("up"); assert not at()
   v.rows = lambda: [h.item("a", "A"), h.item("b", "B")]; h.types("a"); assert at("most") == 8; v.begins("codex"); assert not v.sought
 
