@@ -1147,7 +1147,7 @@ def over_talk(hand):
   for wide in (90, 40):
     h = hand(wide=wide, high=30); h.links({"kits": [*map(h.kit, "ab")]}).sends("/kits").rest()
     assert ("2 on" in h.page) == (wide > 44) and ("↑ ↓ move" in h.page) == (wide > 44)
-    h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 3" in str(h.tree)) == (wide == 90)
+    h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 5" in str(h.tree)) == (wide == 90)
 
 @law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
 def in_reach(hand):

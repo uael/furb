@@ -135,24 +135,26 @@ def logo(rows):
 @press("logo", tip="turn it again")
 def turns_again(*_): sight.turned = me.now
 def opening(over_, told_, floats):
-  wide, me.width = me.width, min(me.width, 84)  # the words of the greeting stand in the middle, and all else has the whole width
-  try: asks_ = show("welcome")
-  finally: aside_, me.width = (wide - me.width) // 2, wide
-  airy, over_ = [""] * (me.height >= 24), [*over_().values()]
-  free = me.height - tall(column(*over_), me.width) * bool(over_)
-  mark = 0 if me.parts else 16 if free >= 38 and me.width >= 50 else 10 if free >= 31 and me.width >= 30 else 0
-  said_ = ["", row(middle(), logo(mark), middle()), "", asks_, ""] if mark else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
-  high = tall(asks_, me.width - 2 * aside_) + 3 + mark
-  at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 12), free - 10)  # 8 rows are for what the start brings
-  if not over_: at = sight.first = min(sight.first or at, free - 10) if whole().strip() else max(high + 1, at)
-  typed_, foot_ = show("input"), [*[show("foot")] * (not holder().over), *told_]
-  room_ = lambda *those: free - 1 - tall(column(typed_, *those, *foot_), me.width)  # below the head
-  sight.below = room_() - at
-  list_ = show("list")  # over what stands below the input, with its keys still on the screen
-  at = max(0, min(at, room_(list_)))
-  begun_ = at <= high  # no letter of his ends the greeting, only what has no other place
-  page_ = column(*[] if begun_ else [box(column(*said_), edge="none", left=aside_, inset=aside_)], *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
-  return column(topped(), column(*[""] * (at if begun_ else at - high)), paged(page_), column(grow=True, yields=True), *floats)
+  wide, me.width = me.width, min(me.width, 84)  # one column in the middle
+  try:
+    airy = [""] * (me.height >= 24)
+    asks_, over_ = show("welcome"), [*over_().values()]
+    free = me.height - tall(column(*over_), me.width) * bool(over_)
+    mark = 0 if me.parts else 16 if free >= 38 and me.width >= 50 else 10 if free >= 31 and me.width >= 30 else 0
+    said_ = ["", row(middle(), logo(mark), middle()), "", asks_, ""] if mark else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
+    high = tall(asks_, me.width) + 3 + mark
+    at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 12), free - 10)  # 8 rows are for what the start brings
+    if not over_: at = sight.first = min(sight.first or at, free - 10) if whole().strip() else max(high + 1, at)
+    typed_, foot_ = show("input"), [*[show("foot")] * (not holder().over), *told_]
+    room_ = lambda *those: free - 1 - tall(column(typed_, *those, *foot_), me.width)  # below the head
+    sight.below = room_() - at
+    list_ = show("list")  # over what stands below the input, with its keys still on the screen
+    at = max(0, min(at, room_(list_)))
+    begun_ = at <= high  # no letter of his ends the greeting, only what has no other place
+    page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
+    side = (wide - me.width) // 2 + edge()
+  finally: me.width = wide
+  return column(topped(), column(*[""] * (at if begun_ else at - high)), box(page_, edge="none", left=side, inset=side), column(grow=True, yields=True), *floats)
 def before_clear():
   if hides(): return text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
 @draws("welcome")
