@@ -152,8 +152,8 @@ Load `kits-scenes` before you write it: it holds what a law can do and what fool
 
 ## 11. Before you commit
 
-1. Play the whole life once by `check/kit.py`: use it, let it fail, take it away and bring it back, a compaction. Read what the agent reads.
+1. In seconds: the laws that your change touches, by its `check.py`, and once by `check/kit.py` what is new, as the agent reads it: used, failed, off and on again, behind a compaction. What a person sees you look at in the real window. All else plays behind the push, and none of it holds a commit.
 2. Read the verb with its docstring alone, as one who knows nothing else: when do you call it, and what do you get?
-3. `check/wall.py NAME` proves what you touched, and `check/bounds.py` counts it. An agent reads 1,000 tokens of a kit at most. A repository of its own is counted by `uv run -q check/bounds.py --kits FOLDER`, without its license and its `README.md`: 10,000 tokens, or what its `kit.toml` says, as `size = { tokens = 12000, why = "it reads the sessions of five programs" }`. That number goes up by a word of the owner of furb alone, as each bound of furb. When it carries too much, redo its idea: what moves to where nothing counts it is no cut, and a power that would go waits for his yes, also one that no log shows in use.
+3. `check/bounds.py` counts it. An agent reads 1,000 tokens of a kit at most. A repository of its own is counted by `uv run -q check/bounds.py --kits FOLDER`, without its license and its `README.md`: 10,000 tokens, or what its `kit.toml` says, as `size = { tokens = 12000, why = "it reads the sessions of five programs" }`. That number goes up by a word of the owner of furb alone, as each bound of furb. When it carries too much, redo its idea: what moves to where nothing counts it is no cut, and a power that would go waits for his yes, also one that no log shows in use.
 4. Write a skill into `skills/` when a verb needs more than its docstring: how to do the work well with it, and not what the verb does.
 5. Ask last what a person sees of it: nobody trusts a kit that works in silence, and one that tells each step is turned off.
