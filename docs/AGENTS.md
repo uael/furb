@@ -1,6 +1,6 @@
 # docs: what a person can do with furb, and where it goes
 
-`product` owns these pages but `kits.md`, which is `engine`'s, `designer` the website in `docs/site` and each picture, logo and film. `product` weighs what comes next over all owners: each has his next items from it, by their names and unasked. What is open stands on the list of furb, and what furb promises in `check/stories.toml`, whose head and `check/wall.py` say the rest. Load the skill `stories` before you change either.
+`product` owns these pages but `kits.md`, which is `kits`'s, `designer` the website in `docs/site` and each picture, logo and film. `product` weighs what comes next over all owners: each has his next items from it, by their names and unasked. What is open stands on the list of furb, and what furb promises in `check/stories.toml`, whose head and `check/wall.py` say the rest. Load the skill `stories` before you change either.
 
 | You | Do |
 |---|---|
