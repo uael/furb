@@ -155,7 +155,7 @@ start(_due)
 @on("begin")
 def _large(state="", rows={}, *_):
   if not state or rows["me.anew"][0] == "me.anew = 1": return start(_due)  # the daemon brought its whole past
-  use = f"{rows['me.history']}{[str(base64.b64decode(rows[k][1]), errors='ignore') for k in rows if not isinstance(names.get(k, ''), str)]}"
+  use = f"{rows['me.history']}{me.pinned}{[str(base64.b64decode(rows[k][1]), errors='ignore') for k in rows if not isinstance(names.get(k, ''), str)]}"
   was, me.cut, me.used, me.unused = {*me.unused}, loop.row, 0, []
   those = sorted([(len(rows[k][1]), k) for k in rows if not isinstance(names.get(k), Call | type | types.FunctionType | None)])[::-1]
   all = sum(size for size, _ in those)

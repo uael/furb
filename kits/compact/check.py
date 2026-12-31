@@ -72,12 +72,12 @@ def finds(w):
     assert ["Green it is" in w.past(), "Red it is" in w.past(), w.replies()] == [0, later, later]
 
 def heavy(w):
-  """The names that cross stand in the past after a cut. Once all together are large, the largest end and are told when nothing named them at two cuts: no text that stays, no class and no program since the last one. Used or bound anew one counts from new, and a small one stays"""
+  """The names that cross stand in the past after a cut. Once all together are large, the largest end and are told when nothing named them at two cuts: no text that stays, no pin, no class and no program since the last one. Used or bound anew one counts from new, and a small one stays"""
   w.go("suite = bash('printf %1600000s q')\nawait suite")
-  w.go("price = 4\nfar, near, big, data = ('x' * 1600000 for _ in range(4))\nsmall = 'y' * 3000\nclass cut: at = lambda: [*(big[n] for n in (0, 1))] + ['" + "z" * 30000 + "']\nforget()")
+  w.go("price = 4\nfar, near, big, data, kept = ('x' * 1600000 for _ in range(5))\nme.pinned = ['print(kept[-1:], 1)']\nsmall = 'y' * 3000\nclass cut: at = lambda: [*(big[n] for n in (0, 1))] + ['" + "z" * 30000 + "']\nforget()")
   assert "price = 4\nfar: str  # 1600000 long" in w.past("first")
   for n in range(2): w.go("print(data[0])\nforget((), 'The rest stands in near')")
-  assert "Nothing named 1 names at two cuts, so they are ended: far" in w.past("past") and "False x x" in w.go("print('far' in globals(), near[0], cut.at()[0])")
+  assert "Nothing named 1 names at two cuts, so they are ended: far" in w.past("past") and "False True x x" in w.go("print('far' in globals(), 'ke' + 'pt' in globals(), near[0], cut.at()[0])")
   assert "q stands" in w.go("print(suite.result()[-1:], 'stands')")
   w.go("far = 'z' * 1600000")
   w.go("@Go on with data")
@@ -260,7 +260,7 @@ prove("kits/compact", {
   once: ("int(id[5:]) < me.anew", "me.anew"),
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [(" - around", ""), (' or rows["me.anew"][0] == "me.anew = 1"', ""), ("if n > at or sets_up(t) or t[0].split()[-1] in asks]", "]"), ("n > at or", ""), ("news.intersection_update(", "list("), ("or sets_up(t) or t[0]", "or t[0]"), (', "", "", True)', ")")],
-  heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
+  heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{me.pinned}", ""), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
   many: [("[:int(2e9 / len(use))]", "")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ('its[0] if who[0] == "@" else _key(who)', "its[0]"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("(min(his, start / 2) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
