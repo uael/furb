@@ -65,7 +65,7 @@ A function with no first line is a fault, since a person could not be offered it
 
 ## An agent that speaks to another session
 
-Each agent is a session. It reaches another one by its name, as `ask(str, "..", "kits")` or `say("..", "kits")`, or by `furb ask NAME` in a command, and both belong to one person. When several bear the name, that of its own project is meant. The one that hears it has to read who spoke.
+Each agent is a session. It reaches another one by its name, as `ask(str, "..", "kits")` or `say("..", "kits")`, or by `furb ask NAME` in a command, and both belong to one person. When several bear the name, that of its own worktree is meant, then one that it began itself, then that of its project. The one that hears it has to read who spoke.
 
 | Question | Taken | Weight, and the strongest other |
 |---|---|---|
@@ -114,4 +114,4 @@ A right to speak is worth the account of the owner, since an agent does what it 
 | Somebody opens it while it is removed | It is taken away once no thread has it (`leaves` in `crates/furb-daemon/src/core.rs`), and each face hears `Told::Removed`. For a lock on a file that can go: who takes it compares its number on the disk with that of its path, and tries anew when they differ |
 | `pause` of an ended or silent one | It is refused: its work would go on at the next opening, and he believes that it is paused |
 | A daemon hangs | `furb repair` ends it by its process, since that asks no socket (`takes` of `furb-machine`), and commands and replies go on |
-| A name that two sessions have | In one project the second gets a number. In two projects it is allowed, and the list and the window show the project behind it. `kits@old/app` has as much of its path as tells two alike apart. A name that fits both reaches nobody, and who said it reads these two (90; the newest one 0: words went to the other project in silence) |
+| A name that two sessions have | In one worktree the second gets a number. In two worktrees, as those of two crews, or in two projects it is allowed, and the list and the window show the folder behind it. `kits@old/app` has as much of its path as tells two alike apart. A name that fits both reaches nobody, and who said it reads these two (90; the newest one 0: words went to the other project in silence) |

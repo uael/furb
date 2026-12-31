@@ -335,12 +335,15 @@ pub enum Does {
 pub struct Stands {
   /// Its id, which never changes and is the same on each machine.
   pub id: String,
-  /// Its name, one alone in its project.
+  /// Its name, one alone in its worktree.
   pub name: String,
   pub project: String,
   pub folder: PathBuf,
   /// The folder of its project, which bears its name. For each worktree of a repository it is the folder of the repository.
   pub top: PathBuf,
+  /// Its worktree, where that is another folder, and its name stands with this one behind an `@` for who is elsewhere.
+  #[serde(default)]
+  pub tree: PathBuf,
   /// Who began it: a person, or the id of a session.
   pub by: String,
   pub does: Does,

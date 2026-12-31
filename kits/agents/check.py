@@ -8,8 +8,9 @@ class Furb:
     self.lines.append(line)
     row = {"id": "1", "top": "/near", "name": "red", "does": "works", "since": 0, "last": 5, "by": "main", "model": "opus/high", "cost": 1.5, "why": "", "question": "", "first": "Paint the door", "said": None}
     if line["do"] == "begin":
-      self.stand.append(row | {"name": line["name"] + "2"})
-      return self.stand[-1]
+      far = line["folder"] == "/far/wing"  # a worktree, whose agents bear its folder for those elsewhere
+      self.stand.append(row | {"name": line["name"] + "2", "by": "7", "tree": line["folder"] if far else ""})
+      return self.stand[-1] | {"name": line["name"] + "2" + "@wing" * far}
     if line["do"] == "run" and "1/0" in line["code"]: raise Exception("ZeroDivisionError")
     if line["do"] == "run": (self.held.discard if "resume()" in line["code"] else self.held.add if "pause()" in line["code"] else id)(line["in"])
     if line["do"] == "models": return [{"name": "gone", "why": "no account"}, *({"name": f"router/maker/long-name-{n}", "by": "router"} for n in range(400)), {"name": "opus", "by": "own"}]
@@ -27,13 +28,15 @@ def consults(w):
   assert "True" in w.go("=true") and w.furb.did("end")[0]["in"] == "main-copy2" and not w.heap.furb.me.began
 
 def fails(w):
-  """An agent whose first program fails is asked nothing and ends, and who began it reads why. One that begins reads its own name"""
+  """An agent whose first program fails is asked nothing and ends, and who began it reads why. One that begins reads its own name, and in another worktree by which id it reaches who began it"""
   got = w.go("print(await consult(bool, 'Is it red?', start_agent('judge', first='1/0')))")
   assert "ZeroDivisionError" in got and not w.asked and w.furb.did("end")[0]["in"] == "judge2" and not w.heap.furb.me.began
   assert "judge" in w.go("print(await start_agent('judge', first='x = 1'))") and "me.name, " in w.furb.did("run")[-1]["code"]
+  assert "log2@wing" in w.go("me.cwd = '/far/wing'\nprint(await start_agent('log'))") and "= 'log2', '7', 1," in w.furb.did("run")[-1]["code"]
 
 def bounds(w):
   """Of those that an agent began twelve stand at once and no more, and one that ended makes room"""
+  w.go("me.cwd = '/far/wing'")
   for count in 12, 13:
     got = w.go("await asyncio.gather(*[start_agent(f'a{n}') for n in range(20)], return_exceptions=True)")
     assert len(w.furb.did("begin")) == count and "No more agents" in got
@@ -137,8 +140,8 @@ prove("kits/agents", {
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("[*those][:3]", "those"),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  bounds: [("me.began + _new)", "me.began)"), (' if one["name"] in me.began', "")],
-  fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by")],
+  bounds: [("me.began + _new)", "me.began)"), (' if any(who.partition("@")[0] == one["name"] and (one.get("tree") or one["top"]).endswith(who.partition("@")[2]) for one in open_)', ""), ('one.get("tree") or ', "")],
+  fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),
   seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),

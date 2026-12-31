@@ -89,6 +89,9 @@ pub(crate) struct Info {
   pub(crate) model: String,
   pub(crate) project: String,
   pub(crate) folder: PathBuf,
+  /// Its worktree, where that is another folder than the one of its project. One from before names had room there has none.
+  #[serde(default)]
+  pub(crate) tree: PathBuf,
   pub(crate) by: String,
   pub(crate) born: f64,
   pub(crate) ended: bool,
@@ -268,6 +271,7 @@ impl Site {
     info.folder = fs::canonicalize(&info.folder).at(&info.folder)?;
     let folder = shared(&info.folder);
     info.project = self.project(&folder)?;
+    info.tree = Some(top(&info.folder)).filter(|tree| **tree != folder).map_or_default(Path::to_owned);
     if info.model.is_empty() {
       let chosen = copy.as_ref().map_or_else(|| self.counts(info).model(), |(.., model)| model.clone());
       info.model = if chosen.is_empty() { self.offers().first } else { chosen };
@@ -725,7 +729,9 @@ impl Site {
     while let Some((id, to)) = next {
       let from = all.remove(&id).unwrap_or_else(|| to.clone());
       let by = params![id, from.to_string_lossy(), to.to_string_lossy()];
-      index.does("update session set folder = ?3 || substr(folder, length(?2) + 1) where project = ?1 and substr(folder || '/', 1, length(?2) + 1) = ?2 || '/'", by)?;
+      for at in ["folder", "tree"] {
+        index.does(&format!("update session set {at} = ?3 || substr({at}, length(?2) + 1) where project = ?1 and substr({at} || '/', 1, length(?2) + 1) = ?2 || '/'"), by)?;
+      }
       index.does("insert or replace into project(id, folder) values(?1, ?3)", by)?;
       next = all.iter().find(|(_, at)| **at == to).and_then(|(id, at)| Some((id.clone(), beside(at, marks.get(id)?)?)));
     }
@@ -1074,6 +1080,10 @@ impl Index {
       create table if not exists project(id text primary key, folder text not null unique) strict;
       create table if not exists person(name text not null, project text not null, may text not null, primary key(name, project)) strict;
       create table if not exists note(who text not null, name text not null, value text not null, primary key(who, name)) strict;")?;
+    // One of a furb of before has no place for a worktree.
+    if db.prepare("select tree from session").is_err() {
+      db.execute_batch("alter table session add column tree text not null default ''")?;
+    }
     Ok(Self(db))
   }
 
@@ -1085,8 +1095,8 @@ impl Index {
 
   /// Keeps what a session is, and with which state it is `born`: until its log has a row, that alone says whether its model was given.
   pub(crate) fn put(&self, info: &Info, born: Option<&Stand>) -> Result<()> {
-    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9) on conflict(id) do update set name = ?2, project = ?4, by = ?6, ended = ?8",
-      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended, born.map(serde_json::to_string).transpose()?])
+    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand, tree) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10) on conflict(id) do update set name = ?2, project = ?4, by = ?6, ended = ?8",
+      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended, born.map(serde_json::to_string).transpose()?, info.tree.to_string_lossy()])
   }
 
   pub(crate) fn remove(&self, id: &str) -> Result<()> {
@@ -1109,8 +1119,8 @@ impl Index {
 
   /// Each session with how it stood as it rested last, and how often the daemon opened it since.
   fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
-    self.asks("select id, name, model, project, folder, by, born, ended, stand, busy from session order by born", [], |r| {
-      let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };
+    self.asks("select id, name, model, project, folder, by, born, ended, stand, busy, tree from session order by born", [], |r| {
+      let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), tree: r.get::<_, String>(10)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };
       let stand = r.get::<_, Option<String>>(8)?.and_then(|text| serde_json::from_str::<Stand>(&text).ok()).unwrap_or_default();
       let busy = r.get::<_, u32>(9)?.max(u32::from(stand.row == 0));
       Ok((info, stand, busy))

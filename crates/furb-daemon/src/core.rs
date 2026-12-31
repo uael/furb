@@ -260,7 +260,7 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), by: self.info.by.clone(), does, why, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      id: self.info.id.clone(), name: self.info.name.clone(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), by: self.info.by.clone(), does, why, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
@@ -296,8 +296,11 @@ impl Session {
   /// When its agent wants to be woken. One that was put away is woken only for a program that runs, as for who asked it since.
   fn clock(&self) -> Option<f64> { self.stand.clock.filter(|_| !self.info.ended || !self.stand.running.is_empty()) }
 
+  /// The folder in which its name is alone: its worktree, or that of its project.
+  fn tree(&self) -> &Path { if self.info.tree.as_os_str().is_empty() { &self.top } else { &self.info.tree } }
+
   /// Whether its folder is this one, by any end of its path.
-  fn lies(&self, end: &str) -> bool { !end.is_empty() && self.top.ends_with(end) }
+  fn lies(&self, end: &str) -> bool { !end.is_empty() && self.tree().ends_with(end) }
 
   /// Whether a name means it: its id, its own, one of before, which its agent has until it hears the new one, or that with its folder.
   fn bears(&self, name: &str) -> bool { [&self.info.id, &self.info.name, &self.stand.name].into_iter().chain(&self.stand.was).any(|one| one == name) || name.strip_prefix(&*self.info.name).and_then(|end| end.strip_prefix('@')).is_some_and(|end| self.lies(end)) }
@@ -483,14 +486,13 @@ impl Core {
         }
         let id = info.id.clone();
         self.moves(&info.project, &project);
-        info.name = self.free(&info.name, &info.project, &id);
+        info.name = self.free(&info.name, if info.tree.as_os_str().is_empty() { &project } else { &info.tree }, &id);
         let stand = Stand { name: info.name.clone(), model: info.model.clone(), chosen, row, read: row, since: now, at: now, ..Stand::default() };
         if !self.sessions.contains_key(&id) {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
         }
-        let one = self.sessions.entry(id.clone()).or_insert_with(|| Session { info, stand, top: project, ..Session::default() });
-        let value = json!(one.stands());
-        self.tell(&whom, Told::Given { key, value });
+        self.sessions.entry(id.clone()).or_insert_with(|| Session { info, stand, top: project, ..Session::default() });
+        self.begun(&whom, key, &id);
         self.steps(&id, true);
         self.show(&id);
       }
@@ -595,8 +597,10 @@ impl Core {
     for id in self.those(|one| one.info.project == project) {
       let Some(one) = self.sessions.get_mut(&id) else { continue };
       to.clone_into(&mut one.top);
-      if let Ok(rest) = one.info.folder.strip_prefix(&from) {
-        one.info.folder = to.join(rest).components().collect();
+      for at in [&mut one.info.folder, &mut one.info.tree] {
+        if let Ok(rest) = at.strip_prefix(&from) {
+          *at = to.join(rest).components().collect();
+        }
       }
       self.show(&id);
     }
@@ -1081,36 +1085,45 @@ impl Core {
     if names.is_empty() { format!("no session is named {name:?}") } else { format!("{why} {name:?}. Say whom you mean: {}", Vec::from_iter(names).join(", ")) }
   }
 
-  /// The session that a name means: one that bears it now, in the project of who says it first. Or else the one open in the folder of this
-  /// name. One typed in a folder reaches no other project in silence, and one that fits several alike means none.
+  /// The session that a name means: one that bears it now, in the worktree of who says it first, then in his project. Or else the one open in
+  /// the folder of this name. One typed in a folder reaches no other project in silence, and one that fits several alike means none.
   fn meant(&self, who: &str, near: &str, from: Option<&Path>, name: &str) -> Result<String, String> {
     let all: Vec<&Session> = self.sessions.values().filter(|one| one.bears(name)).collect();
     if all.is_empty() {
       let there: Vec<&Session> = self.sessions.values().filter(|one| one.lies(name) && !one.info.ended && one.info.id != near).collect();
       return if let [one] = *there { Ok(one.info.id.clone()) } else { Err(self.whom(who, name, SEVERAL, &there)) };
     }
-    let (plain, own) = (!name.contains('@') && !self.sessions.contains_key(name), self.sessions.get(near).map(|one| &one.info.project));
-    let typed = from.filter(|_| plain && own.is_none()).map(|from| self.project(from));
-    let there: Vec<&Session> = all.iter().copied().filter(|one| typed.is_none_or(|typed| typed == Some(&one.info.project))).collect();
-    // One that it began itself comes first, also beside another one of this name in its own project.
-    let rank = |one: &Session| (one.info.name == name, one.info.by == near && !one.info.ended, plain && Some(&one.info.project) == own, !one.info.ended);
+    let (plain, own) = (!name.contains('@') && !self.sessions.contains_key(name), self.sessions.get(near).map(|one| (one.info.project.as_str(), one.tree())));
+    let typed = from.filter(|_| plain && own.is_none()).map(|from| self.place(from));
+    let there: Vec<&Session> = all.iter().copied().filter(|one| typed.is_none_or(|typed| typed.is_some_and(|(project, _)| project == one.info.project))).collect();
+    let (project, tree) = own.or(typed.flatten()).filter(|_| plain).unzip();
+    let rank = |one: &Session| (one.info.name == name, tree == Some(one.tree()), one.info.by == near && !one.info.ended, project == Some(one.info.project.as_str()), !one.info.ended);
     let best: Vec<&Session> = there.iter().copied().filter(|one| there.iter().all(|other| rank(other) <= rank(one))).collect();
     let newest = best.iter().max_by(|one, other| one.info.born.total_cmp(&other.info.born));
-    let sure = newest.filter(|one| best.iter().all(|other| other.info.project == one.info.project));
+    let sure = newest.filter(|one| best.iter().all(|other| other.tree() == one.tree()));
     sure.map(|one| one.info.id.clone()).ok_or_else(|| if best.is_empty() { self.whom(who, name, "no session of this project is named", &all) } else { self.whom(who, name, SEVERAL, &best) })
   }
 
   /// Its name with the shortest end of its folder that fits no other one. While it is open those that ended do not count.
   fn whole(&self, one: &Session) -> String {
-    let alone = |end: &&Path| !self.sessions.values().any(|other| other.top != one.top && (one.info.ended || !other.info.ended) && other.top.ends_with(end));
-    let end = one.top.ancestors().skip(1).filter_map(|up| one.top.strip_prefix(up).ok()).find(alone).unwrap_or(&one.top);
+    let alone = |end: &&Path| !self.sessions.values().any(|other| other.tree() != one.tree() && (one.info.ended || !other.info.ended) && other.tree().ends_with(end));
+    let end = one.tree().ancestors().skip(1).filter_map(|up| one.tree().strip_prefix(up).ok()).find(alone).unwrap_or(one.tree());
     format!("{}@{}", one.info.name, end.display())
   }
 
-  /// The name of a session for another one: in another project its folder stands behind it, since one of the same name can be there too.
+  /// The name of a session for another one: in another worktree or project its folder stands behind it, since one of the same name can be there too.
   fn called(&self, id: &str, to: &str) -> String {
     let Some(one) = self.sessions.get(id) else { return String::new() };
-    if self.sessions.get(to).is_none_or(|to| to.info.project == one.info.project) { one.info.name.clone() } else { self.whole(one) }
+    if self.sessions.get(to).is_none_or(|to| to.tree() == one.tree()) { one.info.name.clone() } else { self.whole(one) }
+  }
+
+  /// Says that a session stands. An agent gets the name by which it reaches that one from its own folder.
+  fn begun(&mut self, whom: &Whom, key: String, id: &str) {
+    let Some(mut stands) = self.sessions.get(id).map(Session::stands) else { return };
+    if let Whom::Call(by, _) = whom {
+      stands.name = self.called(id, by);
+    }
+    self.tell(whom, Told::Given { key, value: json!(stands) });
   }
 
   /// Ends what somebody began who lost his right: his runs, his asks, the work of his sessions, and what his words began if he spoke last.
@@ -1136,16 +1149,20 @@ impl Core {
     }
   }
 
-  /// The name for this session: the one that is asked, or the first with a number that no other one of the project has.
-  fn free(&self, name: &str, project: &str, own: &str) -> String {
-    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && one.info.project == project).map(|(_, one)| one.info.name.as_str()).collect();
+  /// The name for this session: the one that is asked, or the first with a number that no other one of its worktree has.
+  fn free(&self, name: &str, tree: &Path, own: &str) -> String {
+    let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && one.tree() == tree).map(|(_, one)| one.info.name.as_str()).collect();
     let name = if name.is_empty() { "main" } else { name };
     let more = (2..=taken.len() + 1).map(|n| format!("{name}{n}"));
     [name.to_owned()].into_iter().chain(more).find(|name| !taken.contains(name.as_str())).unwrap_or_default()
   }
 
-  /// The project in which a folder lies, as far as anybody knows it by now.
-  fn project(&self, folder: &Path) -> Option<&String> { self.projects.iter().filter(|(_, top)| folder.starts_with(top)).max_by_key(|(_, top)| top.as_os_str().len()).map(|(id, _)| id) }
+  /// The project and the worktree in which a folder lies, as far as anybody knows them by now.
+  fn place(&self, folder: &Path) -> Option<(&str, &Path)> {
+    let trees = self.sessions.values().map(|one| (one.info.project.as_str(), one.tree()));
+    let all = self.projects.iter().map(|(id, top)| (id.as_str(), top.as_path())).chain(trees);
+    all.filter(|(_, top)| !top.as_os_str().is_empty() && folder.starts_with(top)).max_by_key(|(_, top)| top.as_os_str().len())
+  }
 
   /// What somebody may do in a project, and with an empty one in all of them.
   fn right(&self, who: &str, project: &str) -> Option<May> {
@@ -1205,7 +1222,7 @@ impl Core {
     // Who follows a question goes to who has it, by its key.
     let session = if line.session.is_empty() { agent } else { Some(self.asked(&line.key).map_or_else(|| self.meant(&person, &near, line.from.as_deref(), &line.session), |(to, _)| Ok(to))?) };
     let project = match &line.what {
-      What::Begin { folder, .. } if session.is_none() => self.project(folder).cloned().unwrap_or_default(),
+      What::Begin { folder, .. } if session.is_none() => self.place(folder).map_or_default(|(project, _)| project.to_owned()),
       _ => session.as_ref().and_then(|id| self.sessions.get(id)).map_or_default(|one| one.info.project.clone()),
     };
     self.may(&person, &project, &line.what)?;
@@ -1252,7 +1269,8 @@ impl Core {
         let first = text.split([' ', ',', ':', '\n']).next().filter(|_| near.is_empty());
         let to = first.filter(|to| *to != person && self.right(to, &project).is_some());
         // And those that begin with the name of another session of the project are for that one, by whatever door they came.
-        let named = first.filter(|_| to.is_none()).and_then(|first| first.strip_prefix('@')).and_then(|name| self.sessions.values().find(|one| one.info.name == name && one.info.project == project && !one.info.ended)).map(|one| one.info.id.clone());
+        let here = |name: &&str| self.sessions.values().any(|one| one.info.project == project && !one.info.ended && name.split('@').next() == Some(&*one.info.name) && one.bears(name));
+        let named = first.filter(|_| to.is_none()).and_then(|first| first.strip_prefix('@')).filter(here).map(|name| self.meant(&person, &own()?, None, name)).transpose()?;
         let who = to.map_or_else(|| who.clone(), |to| format!("{who} to {to}"));
         let who = if about.is_empty() { who } else { format!("{who} about {about}") };
         self.speaks(&named.map_or_else(own, Ok)?, (whom, key, full), json!(["say", who, text]), false, false);
@@ -1278,7 +1296,7 @@ impl Core {
       }
       What::Begin { folder, name, model, copy } => {
         let folder = self.folder(&near, folder);
-        let mut info = Info { id: digest(full.as_bytes()).chars().take(16).collect(), name, model, project: String::new(), folder, by: if self.sessions.contains_key(&near) { near } else { person.clone() }, born: now, ended: false };
+        let mut info = Info { id: digest(full.as_bytes()).chars().take(16).collect(), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if self.sessions.contains_key(&near) { near } else { person.clone() }, born: now, ended: false };
         let copy = match copy {
           Some((name, row)) => {
             let of = self.meant(&person, &info.by, line.from.as_deref(), &name)?;
@@ -1290,14 +1308,15 @@ impl Core {
           }
           None => None,
         };
-        match self.sessions.get(&info.id).map(|one| json!(one.stands())) {
-          Some(value) => self.tell(whom, Told::Given { key, value }),
-          None => self.acts.push(Act::Begin { whom: whom.clone(), key, info, copy }),
+        if self.sessions.contains_key(&info.id) {
+          self.begun(whom, key, &info.id);
+        } else {
+          self.acts.push(Act::Begin { whom: whom.clone(), key, info, copy });
         }
       }
       What::Name { name } => {
         let id = own()?;
-        let name = self.free(&name, &project, &id);
+        let name = self.free(&name, self.sessions.get(&id).map_or(Path::new(""), Session::tree), &id);
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
         // A window sends the name of its place at each start, and a kit that hears it sends it back: once 107 times in ten seconds.
         if one.info.name == name && one.stand.name == name {
@@ -1416,8 +1435,8 @@ impl Core {
   /// The sessions of a folder, or of all. From here on this face hears of each that changes.
   fn list(&mut self, whom: &Whom, who: &str, folder: Option<&Path>, ended: bool) -> Value {
     // For a face it is the folder of a project already, or no project is there.
-    let exact = |folder: &Path| self.projects.iter().find(|(_, top)| *top == folder).map(|(id, _)| id);
-    let list = folder.map_or_default(|folder| if matches!(whom, Whom::Face(_)) { exact(folder) } else { self.project(folder) }.cloned().unwrap_or_else(|| "none".to_owned()));
+    let exact = |folder: &Path| self.projects.iter().find(|(_, top)| *top == folder).map(|(id, _)| id.as_str());
+    let list = folder.map_or_default(|folder| if matches!(whom, Whom::Face(_)) { exact(folder) } else { self.place(folder).map(|(project, _)| project) }.unwrap_or("none").to_owned());
     let all: Vec<Stands> = self.sessions.values().filter(|one| self.right(who, &one.info.project).is_some() && (list.is_empty() || one.info.project == list) && (ended || !one.away())).map(Session::stands).collect();
     if let Whom::Face(face) = whom && let Some(face) = self.faces.get_mut(face) {
       face.list = Some(list);

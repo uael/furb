@@ -19,13 +19,16 @@ _new = []  # those that just begin, which no list has yet
 async def start_agent(name, model="", first="", copy=False):
   """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. It stays until retire(name)."""
   full = lambda: len(me.began + _new) >= settings["most"]
-  if full(): me.began = [*dict.fromkeys(one["name"] for one in await _furb("sessions") if one["name"] in me.began)]
+  if full():
+    open_ = await _furb("sessions")
+    me.began = [who for who in me.began if any(who.partition("@")[0] == one["name"] and (one.get("tree") or one["top"]).endswith(who.partition("@")[2]) for one in open_)]
   if full() or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin. Ask or retire one of {me.began}, or do it yourself")
   _new.append(name)
   try: got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)
   finally: _new.remove(name)
   me.began.append(got["name"])
-  try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {got['name']!r}, {me.name!r}, {me.deep + 1}, []\n{first}\n", did=f"began {got['name']}")
+  own, _, far = got["name"].partition("@")  # one in another folder has an owner of my name beside it, perhaps, so it knows me by my id
+  try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {own!r}, {got['by'] if far else me.name!r}, {me.deep + 1}, []\n{first}\n", did=f"began {got['name']}")
   except Refused as x:
     retire(got["name"])
     raise Refused(f"{got['name']} ended again, since its first program failed:\n{x}") from None

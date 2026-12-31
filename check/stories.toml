@@ -6586,6 +6586,24 @@ log judge@other Over
 $ furb begin judge
 run me.cwd = "../red"; say("Mine", await start_agent("judge"))
 log judge@red Mine'''
+trees = '''core 2 | Two worktrees of one repository each have a crew of the same names. A name means the one of its own folder, also behind a restart, and that of the other is reached with its folder behind an @
+$ git init -q && $GIT.c commit -q --allow-empty -m a && git worktree add -q ../side && git worktree add -q ../wing
+$ furb begin log; furb begin tui; cd ../side; furb begin log; furb begin tui; furb begin log
+see log2
+gone tui2
+$ furb run log@side 'say("To mine", "tui"); say("Across", "tui@p")'; cd ../side; furb say tui "Typed here"
+log tui@side "log.*To mine"
+log tui@p "log@side.*Across"
+log tui@side "heard: Typed here"
+$ furb log tui@p; cd ../wing; furb say main "From the wing"; furb say tui Whose
+gone To mine
+see tui@side
+kill link
+run me.cwd = "../wing"; got = await start_agent("log"); say("Mine", got); print("it is", got, "and", (await start_agent("tui")))
+see it is log@wing and tui@wing
+log log@wing Mine
+$ cd ../wing; furb say log "Behind it"
+log log@wing "heard: Behind it"'''
 ends = '''core | Who loses his right loses what he began by it: what he ran, what his words began, and what his own sessions do. Each agent there reads it once, and a kill right behind it changes nothing
 allow @bob "command"
 $NAPS 4321")
