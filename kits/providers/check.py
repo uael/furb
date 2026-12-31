@@ -96,7 +96,7 @@ class Service(http.server.BaseHTTPRequestHandler):
   def do_GET(self):
     if "/late" in self.path: time.sleep(1)
     plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None, "default_reasoning_level": "low"} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
-    known = {"/v1/models": dict(plan, data=[{"id": one, "reasoning": {"supported_efforts": ["high", "low"], "default_effort": "low", "mandatory": one == "m"}, "context_length": 32000, "pricing": {"prompt": "0.000002", "completion": "0.00001", "input_cache_read": "-1"}, "architecture": {"input_modalities": ["image"]}} for one in (["claude-haiku-5-5"] if self.headers["anthropic-version"] and "limit" in self.path else "mn")]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
+    known = {"/v1/models": dict(plan, data=[{"id": one, "reasoning": {"supported_efforts": ["high", "low"], "default_effort": "low", "mandatory": one == "m"}, "context_length": 32000, "pricing": {"prompt": "0.000002", "completion": "0.00001", "input_cache_read": "-1"}, "architecture": {"input_modalities": ["image"]}} for one in (["claude-haiku-5-5"] if self.headers["anthropic-version"] and "limit" in self.path else "mn")]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/wham/usage": load(self.plays + "/usage") or {"plan_type": "plus"}, "/backend-api/codex/models": plan,
       "/api.json": {"openai": {"env": ["OPENAI_API_KEY"], "models": {"m": {"reasoning_options": [{"type": "toggle"}, {"type": "effort", "values": ["low", "max"]}]}}}}}.get(self.path.partition("?")[0].replace("/late", ""))
     if "wrong" in (self.headers["Authorization"] or "wrong" * ("/late" in self.path)): return self.gives(401, {"error": {"message": "no such key"}})
     self.gives(200 if known else 404, known)
@@ -775,6 +775,19 @@ def models(world):
   for one, its in {"desk": {"openrouter/m": "low", "openrouter/n": None}, "codex": {small: "low"}}.get(w.of, {}).items(): holds(said["models"][one]["effort"] == its, "its usual effort:", said)
   holds(said["models"][small]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
   holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (None if w.of == "desk" else small), "of two that he pays by use one is taken, or the only one is not:", said)
+
+
+@play("codex")
+def left(world):
+  """What is left stands there with no reply, also once OpenAI began a limit anew before its day. Two names of one subscription say so, and one of them shows its limits."""
+  w, now = world(a="", b=""), time.time()
+  for name in "ab": w.knows(name, limits={"week": [0.78, now + 5e5]}, full={"all": now + 5e5}, why="at its weekly limit", parked=now - 9)
+  w.puts("usage", json.dumps({"rate_limit": {"allowed": True, "primary_window": {"used_percent": 0, "limit_window_seconds": 604800, "reset_at": 2e9}, "secondary_window": None}}))
+  rows = [one for one in w.runs("models")[-1]["accounts"] if one["of"] == w.of]
+  holds([one["limits"] for one in rows] == [{"week": [0, 2e9]}] * 2 and not any(one["why"] or one["twin"] for one in rows) and rows[0]["told"] >= now, rows)
+  for name in "ab": w.knows(name, looked=now, whose="x", limits={"week": [0.5, 2e9]})
+  rows = [one for one in w.runs("models")[-1]["accounts"] if one["of"] == w.of]
+  holds([(one["twin"], [*one["limits"]]) for one in rows] == [(None, ["week"]), (rows[0]["name"], [])], rows)
 
 
 @play("chatgpt")

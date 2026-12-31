@@ -131,16 +131,19 @@ def refuses(t, status, body, headers):
 
 def limits(account, headers):
   """Each answer says how much of each limit is used."""
+  keeps_limits(account, [[headers.get("x-codex-%s-%s" % (which, key)) for key in ("used-percent", "window-minutes", "reset-at", "reset-after-seconds")] for which in ("primary", "secondary")])
+
+
+def keeps_limits(account, told):
   windows = {}
-  for which in "primary", "secondary":
-    used, minutes, resets, after = (headers.get("x-codex-%s-%s" % (which, key)) for key in ("used-percent", "window-minutes", "reset-at", "reset-after-seconds"))
+  for used, minutes, resets, after in told:
     hours = int(minutes or 0) // 60  # a plan with one limit names the other with 0 minutes
-    if used and hours and (resets or after): windows["%d h" % hours if hours < 24 else "week" if hours == 168 else "%d days" % (hours // 24)] = float(used) / 100, float(resets or time.time() + float(after))
+    if used is not None and hours and (resets or after): windows["%d h" % hours if hours < 24 else "week" if hours == 168 else "%d days" % (hours // 24)] = float(used) / 100, float(resets or time.time() + float(after))
   if windows: account.learns(limits=windows, resets=max(end for _, end in windows.values()))
 
 
 def looks(account):
-  """The models of the account, and until when each free reset stands that he has not used. A person alone uses one up."""
+  """The models of the account, what is left, and until when each free reset stands that he has not used. A person alone uses one up."""
   held, known, costs = credential(account), listed(account.of), {}
   said = got(base(held) + "/models" + ("" if "client" in held else "?client_version=" + VERSION), heads=heads(held))["models"]
   if any(not (known.get(one["slug"]) or {}).get("price") for one in said) and time.time() - account.known().get("priced", 0) > 86400:
@@ -148,8 +151,12 @@ def looks(account):
     account.learns(priced=time.time())
   lists(account.of, {one["slug"]: {"reads": (one.get("context_window") or one.get("max_context_window") or 0) * (one.get("effective_context_window_percent") or 95) // 100 or None,
     "efforts": [level["effort"] for level in one.get("supported_reasoning_levels") or []], "effort": one.get("default_reasoning_level"), "takes": one.get("input_modalities") or ["image"], "price": priced(costs.get(one["slug"]) or {}) or (known.get(one["slug"]) or {}).get("price")} for one in said if one.get("visibility") == "list"})
+  if "client" not in held:
+    plan = got(API + "/wham/usage", heads=heads(held)).get("rate_limit") or {}
+    keeps_limits(account, [[one.get("used_percent"), (one.get("limit_window_seconds") or 0) / 60, one.get("reset_at"), one.get("reset_after_seconds")] for one in (plan.get("primary_window") or {}, plan.get("secondary_window") or {})])
+    if plan.get("allowed"): account.answers(time.time(), "")  # a limit that OpenAI lifted before its day
   free = [] if "client" in held else [one.get("expires_at") for one in got(API + "/wham/rate-limit-reset-credits", heads=heads(held)).get("credits") or [] if one["status"] == "available"]
-  account.learns(looked=time.time(), who="your subscription", free=sorted(datetime.datetime.fromisoformat(end.replace("Z", "+00:00")).timestamp() for end in free if end))
+  account.learns(looked=time.time(), who="your subscription", whose=held.get("account"), free=sorted(datetime.datetime.fromisoformat(end.replace("Z", "+00:00")).timestamp() for end in free if end))
 
 
 def tends(t):

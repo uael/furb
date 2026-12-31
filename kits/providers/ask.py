@@ -481,6 +481,11 @@ def sweep():
       if time.time() - touched(one.path) > 30 * 86400: tidy(lambda: os.remove(one.path))
 
 
+def twin(account, own):
+  """The account before it that is the same subscription, by what their maker tells."""
+  return next((one.name for one in own[:own.index(account)] if one.known().get("whose") and one.known()["whose"] == account.known().get("whose")), None)
+
+
 def models():
   """Print which models there are, who would answer for each, and what is known of each account."""
   settings, told, rows = brings(json.load(sys.stdin)["settings"]), {}, []
@@ -501,7 +506,7 @@ def models():
       if account.free(): limits["free reset"] = 0, min(account.free())
       no = known.get("no") or ""
       if no and not re.search(r"(^| )/[a-z]", no): no = "%s. %s" % (no.rstrip("."), helps(account, no))
-      rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "said": known.get("said"), "until": end if end > time.time() else None, "limits": limits})
+      rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
     for name, one in (all_ or own and listed(service) or {}).items():
       full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it
@@ -537,8 +542,9 @@ def login(service, name=""):
   if own + others != settings["accounts"]: say(set={"accounts": own + others})
   for place in known.values() if out else ():
     if isinstance(place, dict) and place.get("file", "").startswith(HOME + "/keys/"): tidy(lambda: os.remove(place["file"]))
-  Account(service, given).learns(signed=time.time(), full={}, shut=0, why="", no="")
-  say(done="", says=name + (" is signed out of furb" if out else " is signed in") if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
+  (mine := Account(service, given)).learns(signed=time.time(), full={}, shut=0, why="", no="")
+  same = None if out else twin(mine, [Account(service, one) for one in own if one is not given] + [mine])
+  say(done="", says=name + (" is signed out of furb" if out else " is signed in" + (" to the subscription of %s, so both share its limits. /login %s %s signs in to another" % (same, service, name) if same else "")) if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
 
 
 def starts(): {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()

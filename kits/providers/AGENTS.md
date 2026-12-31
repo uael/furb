@@ -33,7 +33,7 @@ What holds for each provider of models stands in the skill `design-providers`, w
 ## ChatGPT
 
 - The source of truth for each address, header and field is the program codex, which is open: https://github.com/openai/codex, `codex-rs/backend-client` for limits and resets and `codex-rs/protocol/src/models.rs` for the parts of a message.
-- `tends` in `chatgpt.py` asks for the free resets once an hour, after a reply said `done`: `available` is the `status` of one that he can still use, and only the count stands in `/wham/usage`. `.../consume` uses one up: furb never asks that, since the person presses each reset himself.
+- `tends` in `chatgpt.py` asks for the free resets once an hour, after a reply said `done`: `available` is the `status` of one that he can still use, and only the count stands in `/wham/usage`, which tells with no reply what is left of each limit. `.../consume` uses one up: furb never asks that, since the person presses each reset himself.
 - **A reply is asked as the call of one custom tool, with the past as calls and their outputs** (92): 1 of 16 first turns of gpt-6-luna had no program that parses, and 7 of 16 as text (0), where 15 of 16 stayed empty after an empty reply. It costs 114 tokens more in each ask.
 
 - `parted` in `common.py` takes what a person says and what somebody asks out of the output of a call, as the skill decides, for each service with calls. All else stays in it, since the server lets go of what the model thought before each message.

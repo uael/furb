@@ -170,8 +170,14 @@ class Account:
   def known(self): return dict(load(self.path + ".json"), **self.held)
   def changes(self): return changes(self.path + ".json", self.held)
   def learns(self, **more):
+    if "limits" in more: more.setdefault("told", time.time())  # so an old number can say so
     with self.changes() as known: known.update(more)
   def stale(self, seconds): return time.time() - self.known().get("looked", 0) > seconds
+  def belongs(self, its):
+    """Learns whose sign-in this is, by a digest. With another one in its place nothing holds that was learned of the one before."""
+    mark = hashlib.sha256(its.encode()).hexdigest()
+    if self.known().get("mark", mark) != mark: self.learns(signed=time.time(), looked=0, told=0, limits={}, full={}, shut=0, why="", no="", whose="")
+    self.learns(mark=mark)
   def why(self): return self.out[2] or self.known().get("why") or "not signed in"
 
   def ends(self, name):
