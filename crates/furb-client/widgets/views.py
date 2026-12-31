@@ -232,7 +232,7 @@ class Model(Finds):
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
     those = [*those, *({**a, "efforts": []} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
-    of_ = lambda m: "More models" if m.get("why") else show("maker", m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours")
+    of_ = lambda m: "More models" if m.get("why") else show("maker", m["name"].split("/")[0] if "/" in m["name"] else service_of(m) or "yours")
     if self.sought.strip():
       seek = re.compile(".*?".join(map(re.escape, parts)))
       those = sorted((m for m in those if seek.search(f"{m['name']} {m.get('version') or ''}".lower())), key=lambda m: (not m["name"].lower().startswith(parts[0]), not basename(m["name"].lower()).startswith(parts[-1]), len(m["name"])))
@@ -288,11 +288,12 @@ def sets_level(to):
   v.at, v.levels = name, {**v.levels, name: level_ * (level_ != "default")}
 def levels_of(m): return ["default"] * (not m.get("effort")) + m["efforts"]  # or it has its name
 READY = re.compile(r"/[a-z_]+( [\w-]+)*")
+def service_of(m): return next((a["of"] for a in me.accounts if a["name"] == m.get("by")), m["kit"])
 def facts_of(m):
   """What a list says of a model: what its short name means now and what it holds, or what it needs first."""
   if m.get("why"): return [f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
-  return [*filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in m["name"].split("/")), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
+  return [*filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
 @press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command

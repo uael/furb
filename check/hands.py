@@ -951,11 +951,12 @@ def signs_in(hand):
     h.lays(0, [["under", 30], ["under high", 9]]); h.key("down", "down"); assert under()["from"] == 2
     v.field, v.step = None, "1 of 5"; h.types("zz").rest().sees("1 of 5"); assert not v.sought
 
-@law((Providers, "return bool(ables()) and", "return 0 and"), (Providers, 'lambda: show_view("Model") if self.picks() else self.ends()', "self.ends"), (Providers, 'and not view.talk.state.get("model")', ""), (Providers, "NAMES.get(name) or below()", "below()"), (Providers, "[NAMES.get(of, of)]", "[of]"), (Views, 'm["name"].partition("/")[2] or m["name"]', 'm["name"].removeprefix(f"{group.lower()}/")'), kits=["providers"])
+@law((Providers, "return bool(ables()) and", "return 0 and"), (Providers, 'lambda: show_view("Model") if self.picks() else self.ends()', "self.ends"), (Providers, 'and not view.talk.state.get("model")', ""), (Providers, "NAMES.get(name) or below()", "below()"), (Providers, "[NAMES.get(of, of)]", "[of]"), (Views, 'else service_of(m) or', 'else m["kit"] or'), (Views, ', service_of(m)))', "))"), (Views, 'm["name"].partition("/")[2] or m["name"]', 'm["name"].removeprefix(f"{group.lower()}/")'), kits=["providers"])
 def picks_a_model(hand):
   """A key that he pays by use leads from its sign-in to the models, and where one answers already back to the page. Each maker has the name that it gives itself."""
   h = hand(model="", high=44); v = h.one("Accounts"); h.gives["models"] = [h.gives["models"][0] | {"name": "openai/one", "by": "openai"}, h.gives["models"][0] | {"name": "zai/two", "by": "zai"}]; h.told(accounts=[{"name": "openai", "of": "openai", "limits": []}])
   h.show_view("Accounts"); v.new = True; h.seen.clear(); h.shows("Choose a model", "OpenAI "); h.key("home").enter().shows("Change the model", "OpenAI", "Z.ai", no=["zai/two"])
+  h.gives["models"] += [h.gives["models"][0] | {"name": "small", "by": "openai", "kit": "providers"}, h.gives["models"][0] | {"name": "tall", "by": "work", "kit": "providers"}]; h.told(accounts=[{"name": name, "of": "openai", "limits": []} for name in ("openai", "work")]); h.rest(61).shows("small", "by work", no=["Providers", "by openai"])
   h.key("esc").state(model="openai/one"); h.show_view("Accounts"); v.new = True; h.shows("Continue", no=["Choose a model"]); h.key("home").enter().shows(no=["Accounts, in this order", "Change the model"])
 
 @law((Views, '(beside, "accent"), '), (Views, '[("effort ", "dim")] + '), (Views, ' * (not m.get("effort"))'), wide=70)
