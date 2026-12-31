@@ -151,7 +151,8 @@ jobs:
           curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
           export PATH="$HOME/.local/bin:$PATH"
           furb begin review --model openrouter/anthropic/claude-sonnet-5.6
-          git diff "origin/$GITHUB_BASE_REF" | furb ask review "Find the worst problem in this change." -
+          git diff "origin/$GITHUB_BASE_REF" |
+            furb ask review "Find the worst problem in this change." -
 ```
 
 The machine is a new one each time, so the name `review` is always free there. Other CI systems work too, furb takes the key from the usual variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Keep the `timeout-minutes`, furb itself never gives up on an answer.
