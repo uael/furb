@@ -38,6 +38,7 @@ def beat():
 class Year(engine.World):
   def __init__(self, seed):
     self.chance, self.worst, self.day, self.count, self.beat = random.Random(seed), collections.defaultdict(lambda: collections.defaultdict(float)), 0, 0, beat()
+    self.cut = ""
     made = engine.heap
     def heap(kits=()):
       begun, one = time.process_time(), made(kits)  # of the processor, so what runs beside it counts for nothing
@@ -48,6 +49,9 @@ class Year(engine.World):
         calls = inner(data)
         took = (time.process_time() - begun) * 1000
         gc.enable()
+        if cut := next((text for who, text in one.furb.transcript if who == "program past"), ""):
+          if cut != self.cut: self.sees("past after a compact, characters", self.long())  # what comes later was read since
+          self.cut = cut
         self.sees("a new memory, ms" if '["begin"' in data[:80] or b'["begin"' in calls else "one step, ms", took)  # what packs an agent for his new memory belongs to it
         return calls
       one.step = step
@@ -62,8 +66,6 @@ class Year(engine.World):
     self.log.clear()
     if state: self.sees("what crosses into a new memory, bytes", len(json.dumps(state)))
     super().born(*state)
-    rows = self.heap.furb.transcript
-    if state: self.sees("past after a compact, characters", sum(len(text) for _, text in rows[:next((n for n, (who, _) in enumerate(rows, 1) if who == "past"), None)]))  # what came behind the cut was read since
     gc.collect()  # the heap before: that of the closed box goes whole
   def long(self): return sum(len(text) for _, text in self.heap.furb.transcript)
   def end(self, id, value=None, error=None):
