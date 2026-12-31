@@ -5,7 +5,7 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 at=$(mktemp -d /tmp/fi.XXXXXX 2> /dev/null || mktemp -d "${TMPDIR:?}/fi.XXXXXX"); at=$(cd "${at:?}" && pwd -P)  # one after the other: `cd ""` stays where it is, and the end takes this folder away
 his() { env -i HOME="$at/h" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/sh TERM=dumb LANG=C.UTF-8 sh -c "cd ~/p; $1" 2>&1; }
-trap 'his "~/.local/bin/furb restart" > /dev/null || :; rm -rf "$at"' EXIT
+trap 'his "~/.local/bin/furb restart" > /dev/null || :; FURB_ASKED=1 rm -rf "$at"' EXIT
 . "$root/release/shared.sh"
 
 mkdir -p "$at/h/p" "$at/kit"; printf '#!/bin/sh\n: ${FURB_ASKED:?into the trash}; exec /bin/rm "$@"' > "$at/kit/rm"; chmod +x "$at/kit/rm"
@@ -32,3 +32,36 @@ wants "sh $at/new/old.sh; sh $at/new/install.sh" "stands here already" "an older
 wants "sh $at/new/bad.sh; . ~/.profile; furb --version" "thrown away and nothing changed" "an archive that is not the one of the release is refused"
 wants ". ~/.profile; furb begin 'a {b}' && furb run 'a {b}' 'bash(\"sleep 99\"); await bash(\"sleep 1\")'; sh $at/new/install.sh --remove 2>&1 | sed -n 's/^  a {b}:  //p' | sh && PATH=$at/kit:\$PATH sh $at/new/install.sh --remove && ! grep installer ~/.profile && echo it is clean" "it is clean" "it stays while a session has a command at work, goes by what it says then, and ~/.profile names it no more"
 [ -n "$(ls "$at/h/.furb/home/sessions")" ] && [ ! -e "$at/h/.local/share/furb" ] && [ ! -e "$at/h/Applications/furb.app" ] && echo "holds: his sessions stay, and nothing else"
+
+# Now all of it, as somebody who had more than one home, shell and guest, with a window open and a command at work
+printf '%s\n' '#!/usr/bin/env python3
+import os, pty, sys
+if sys.argv[1] == "-": os.setsid(); os.execvp(sys.argv[2], sys.argv[2:])
+child, fd = pty.fork()
+if not child: os.execvp(sys.argv[2], sys.argv[2:])
+said = seen = b" "
+while said:
+  try: said = os.read(fd, 9999)
+  except OSError: break  # so ends a terminal on Linux
+  os.write(1, said); seen = (seen + said)[-20:]
+  if seen.endswith(b"all of it: "): os.write(fd, sys.argv[1].encode() + b"\n")
+sys.exit(os.waitpid(child, 0)[1] >> 8)' > "$at/kit/types"; chmod +x "$at/kit/types"
+all() { echo "$at/kit/types $1 sh -c 'cat $at/new/install.sh | FURB_HOME=${2:-~/k} sh -s -- --remove-all'"; }  # `-` is an agent, with no terminal
+wants "rm -rf letters ../letters; echo 'alias a=b' > ~/.zshrc; for one in sh zsh; do SHELL=/bin/\$one sh $at/new/install.sh; done; mkdir -p ~/.ssh ~/.cache/furb-voice ~/Library/LaunchAgents ~/.furb/home/kits/a ~/.furb/home/providers/keys; printf 'ssh-ed25519 mine\nrestrict,command=\"furb link\" ssh-ed25519 his furb:@ada\n' > ~/.ssh/authorized_keys; echo '<plist/>' > ~/Library/LaunchAgents/furb.a.plist; echo key | tee ~/.furb/home/providers/keys/a.key > ~/.furb/home/providers/keys/a.lock; echo '# folder = \"~/.claude-two\"' >> ~/.furb/home/furb.toml; mv ~/k ~/large; ln -s large ~/k
+  . ~/.profile; furb begin works && furb run works 'bash(\"exec sleep 4179\")' && { $at/kit/types '' sh -c 'stty cols 90 rows 30; exec furb works' < /dev/null > $at/seen 2>&1 & } && until grep -q works $at/seen; do sleep 0.2; done; pgrep -f 'sleep 417[9]' > /dev/null && echo all of it runs" "all of it runs" "a second first start, with all that a person adds to it"
+wants "$(all -)" "only a person at a terminal can say yes to this, so nothing was deleted" "a command of an agent has no terminal for the yes"
+wants "mkdir ~/sessions; $(all yes '~/'); rmdir ~/sessions" "$at/h holds your home folder, so nothing was deleted" "a home of furb that is his own folder is refused"
+wants "mkdir -p ~/work/sessions; echo mine > ~/work/letter; $(all no '~/work'); rm -r ~/work" "and so all that stands in $at/h/work: letter sessions" "it names all that stands in a folder that he chose"
+wants "$(all no); ls ~/.furb/home/providers/keys" "a.key" "any other word than yes deletes nothing"
+wants "$(all yes) > $at/said; echo \"rows that say it: \$(grep -cE 'Sessions: [2-9].* Sign-ins: 1[.]|rm -rf .*/[.]claude-two' $at/said)\"; cat $at/said" "rows that say it: 2" "it says what goes, of each home, and names what stays"
+left="find ~ -type f -o -type l | grep -v '/com.apple.python/.*[.]framework/' | sort; cat ~/.zshrc ~/.ssh/authorized_keys; ls -A ~ | grep -v Library; pgrep -lf 'sleep 417[9]|$at/h/[.]' || echo nothing runs"
+stood="$at/h/.ssh/authorized_keys
+$at/h/.zshrc
+alias a=b
+ssh-ed25519 mine
+.ssh
+.zshrc
+p
+nothing runs"
+sleep 1; wants "$left" "$stood" "nothing of furb is left, and what was there before stays"
+wants "sh $at/new/install.sh; $(all yes); echo 'export A # from the installer of furb' >> ~/.zshrc; $(all yes); $left" "$stood" "so it is where furb never ran, and where one row is all that was left"
