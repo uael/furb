@@ -1932,6 +1932,14 @@ see the newest furb
 see the same kill
 see is lost wherever it stood: {'gen': 'generator'}
 gone Traceback'''
+full-memory = '''core 7 | A cut comes also when what an agent holds fills its memory: all that fits comes along, the largest names go, and the agent reads which, also behind a kill
+run big = {n: bytes([n]) * (30 << 20) for n in range(9)}; globals().update({f"big{n}": v for n, v in big.items()}); del big; small = [41]; print("all " + "stand")
+see all stand
+$ furb run main 'forget((), "short")'; furb run main 'print(small[0] + 1, "and", [n for n in range(9) if type(globals()[f"big{n}"]) is bytes])' > ../was; cat ../was
+see 42 and
+log main "is lost wherever.*big[0-9].*do not fit"
+$ kill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; furb run main 'print(small[0] + 1, "and", [n for n in range(9) if type(globals()[f"big{n}"]) is bytes])' > ../then; cmp ../was ../then && echo "the same"
+see the same'''
 newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, or nobody can read a text of furb for a moment, the session goes on by the one before with all that it had, and says so, also when a kit fails in the same birth
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' $MUTE &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n
 $SCRIPT

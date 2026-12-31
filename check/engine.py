@@ -545,6 +545,18 @@ now = up()
 also("The text of a newer furb stands as it is behind what an agent kept of the older one", '"" if file[:5] in ("furb", "first") or file in furb.kits else ', "")
 also("Two that share a thing share it behind a cut", "if id(one) in DICTS", "if 0")
 
+@law("What is too large for a new memory goes from the largest on, with its size, and all else comes along", "key=size.get)[::-1]", "key=size.get)")
+def _():
+  was, (w, _) = TEXTS[2], start("small, words, sums, number = [41], 'x' * 4_000_000, (*range(1_000_000),), 1 << 32_000_000\n")
+  w.loses = True
+  TEXTS[2] += "\ndef bytes(n):\n  if n > 24_000_000: raise MemoryError\n"
+  try:
+    w.step("run", "forget()")
+    w.done()
+  finally: TEXTS[2] = was
+  w.step("run", "print('has', small, [k for k in ('words', 'sums', 'number') if isinstance(globals()[k], (str, tuple, int))])")
+  assert re.search(r"has \[41\] \['\w+'\]", w.told[-1][1]) and w.past("furb").count(" MB do not fit") == 2, (w.told[-1], w.past("furb")[-900:])
+
 @law("What cannot cross goes and is named, all else comes along, and each fault says what it was", "return gone, (type(x).__name__,)", "return str, ()")
 def _():
   w, _ = start("""import threading

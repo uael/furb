@@ -35,8 +35,12 @@ pub(crate) struct Host {
 }
 
 /// A step that asks for more ends there: what goes on in a full memory leaves no next step any room. Programs have three quarters of it.
+/// `cut` is the engine as it packs all names for a new memory: it hears that this one is full, and leaves the largest behind.
 impl ResourceLimiter for Host {
   fn memory_growing(&mut self, _: usize, to: usize, _: Option<usize>) -> wasmtime::Result<bool> {
+    if self.runs == "cut" {
+      return Ok(to <= 1 << 30);
+    }
     ensure!(self.again || to <= if self.runs.is_empty() { 1 << 30 } else { 3 << 28 }, "its memory is full");
     Ok(true)
   }

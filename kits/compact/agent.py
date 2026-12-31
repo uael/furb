@@ -169,12 +169,12 @@ start(_due)
 @on("begin")
 def _large(state="", rows={}, *_):
   if not state or rows["me.anew"][0] == "me.anew = 1": return start(_due)  # the daemon brought its whole past
-  use = f"{rows['me.history']}{me.pinned}{[str(base64.b64decode(rows[k][1]), errors='ignore') for k in rows if not isinstance(names.get(k, ''), str)]}"
+  use = b"\n".join([f"{rows['me.history']}{me.pinned}".encode(), *(base64.b64decode(rows[k][1]) for k in rows if not isinstance(names.get(k, ""), str | bytes))])
   was, me.cut, me.used, me.unused = {*me.unused}, loop.row, 0, []
   those = sorted([(len(rows[k][1]), k) for k in rows if not isinstance(names.get(k), Call | type | types.FunctionType | None)])[::-1]
   all = sum(size for size, _ in those)
   for size, k in those[:int(2e9 / len(use))]:  # the largest first: a step ends by force once it computed some twenty times that
-    if all > 2e6 and k not in use: me.unused.append(k)  # fewer letters cost nothing. The data of a def names all that it asks for
+    if all > 2e6 and k.encode() not in use: me.unused.append(k)  # fewer letters cost nothing. The data of a def names all that it asks for
     all -= size
   for k in (old := [k for k in me.unused if k in was]): names.pop(k)
   if old: tell("past", f"Nothing named {len(old)} names at two cuts, so they are ended: {', '.join(old[:30])}{' ..' * (len(old) > 30)}")

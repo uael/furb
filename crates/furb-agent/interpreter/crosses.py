@@ -188,7 +188,7 @@ class Pickler(pickle.Pickler):
     state, items, pairs = (*got[2:], None, None, None)[:3]
     return instance, (kind, (tuple(x),) if isinstance(x, tuple) else got[1][1:]), (state, list(items or ()), list(pairs or ())), None, None, grows
 
-def plain(v, deep=3): return type(v) in (int, float, complex, bool, str, bytes, type(None)) or deep and type(v) in (list, tuple, set, dict) and len(v) < 60 and all(plain(one, deep - 1) for one in [*v, *(v.values() if type(v) is dict else ())])
+def plain(v, deep=3): return type(v) in (int, float, complex, bool, type(None)) or len(v) < 300 and (type(v) in (str, bytes) or deep and type(v) in (list, tuple, set, dict) and all(plain(one, deep - 1) for one in [*v, *(v.values() if type(v) is dict else ())]))
 
 def head(k, v):
   """As shown() of the kernel, of what lives."""
@@ -208,7 +208,7 @@ sets_up = getattr(furb, "sets_up", lambda t: 0)  # an older memory has none
 
 def pack():
   """All names as one graph: its head, and the part of each."""
-  _furb.library(" ")  # no program is at fault here
+  _furb.library(" cut")  # a full memory raises from here on
   own = {k: v for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())] if k[:2] != "__" and k != "_" and not (isinstance(v, furb.Call) and v.done() and k == v.id)}
   while True:  # without who fails, also as it loads, which would hold back all
     p = Pickler(f := io.BytesIO())
@@ -218,7 +218,15 @@ def pack():
       for k, v in own.items(): ends.append(p.dump(v) or f.tell())
       all = pickle.Unpickler(io.BytesIO(f.getvalue()))
       for k in "", "", *own: all.load()
+      del all
+      bytes(4 * f.tell())  # what the parts take, and the new memory
       break
+    except MemoryError:  # without the largest quarter
+      p = f = all = None  # room first, or what follows raises too
+      size = {k: sys.getsizeof(v) for k, v in own.items()} | dict(zip(own, map(int.__sub__, ends[2:], ends[1:])))
+      if (most := sum(size.values()) / 4) < 1e6: raise
+      for k in sorted(size, key=size.get)[::-1]:
+        if most > 0: most -= size[k]; own[k] = By(gone, (f"its {size[k] >> 20} MB do not fit",))
     except Exception as why:
       if not k: raise
       own[k] = By(gone, (repr(why),))
