@@ -133,8 +133,11 @@ def _(below, q, n):
   """The other questions stand by their numbers in the head of the card: one message can answer several, as 1 red, 2 blue."""
   those = numbers()
   if len(those) < 2 or q.takes: return below()
-  tabs, at = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(one_name(one_, those) if me.parts else unmarked(one_.text), 48 if me.parts else 24) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for k, one_ in those.items()], [*those.values()].index(q)
-  while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one in sight has its place
+  names_, at, free = [one_name(one_, those) if me.parts else unmarked(one_.text) for one_ in those.values()], [*those.values()].index(q), me.width - 2 * edge() - 6
+  for most in range(48 if me.parts else 24, 9, -2):  # a long question gives way, so that the next one keeps its number
+    tabs = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(name_, most) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for (k, one_), name_ in zip(those.items(), names_)]
+    if sum(map(measured, tabs)) <= free: break
+  while at and sum(map(measured, tabs[:at + 1])) > free: tabs, at = tabs[1:], at - 1  # the one in sight has its place
   return column(text(*sum(tabs, []), cut=True), "")
 @draws("ways")
 def _(below, q): return [("later", "", "key ctrl+l"), *[*[("answer with your words", "", "key tab")] * could_answer(q), ("go there", "", f"near {q.talk.id}")] * (q.talk.id != view.id)]  # an app has no foot

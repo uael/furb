@@ -128,7 +128,7 @@ def begins_in(folder="", name=""):
     if view.id == from_ and (now_ := whole()) != said and now_.startswith(said): typed.append(now_[len(said):]); fills(said)
   def comes():
     if was and (folder or not said.strip()): fills(said); send("remove", was)
-    if typed: fills(whole() + typed[0])
+    if typed: fills(whole() + typed[0]); keeps_state()  # in one go with the draft that it left, or a kill between the two loses it
   begins(name, folder=folder, then=comes, leaves=leaves)
 press("begins", tip="click to start a session there")(begins_in)
 class Projects(Sheet):

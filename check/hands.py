@@ -446,7 +446,7 @@ def rewritten_stays_his(hand):
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).step(*anew[5:]).rest(3).enter().rest(); assert [one["text"] for one in h.of("say")] == ["There"] and not h.of("answer")
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).rest(3).step(*anew[5:]).rest(3).enter().rest(); assert [one["value"] for one in h.of("answer")] == ["There"] and not h.of("say")
 
-@law((Views, ' and bool(re.fullmatch(r"main\\d*", view.talk.name))', ''), (Views, 'typed.append(now_[len(said):]); fills(said)', 'pass'), (Views, 'if typed: fills', 'if 0: fills'))
+@law((Views, ' and bool(re.fullmatch(r"main\\d*", view.talk.name))', ''), (Views, 'typed.append(now_[len(said):]); fills(said)', 'pass'), (Views, 'if typed: fills', 'if 0: fills'), (Views, 'typed[0]); keeps_state()', 'typed[0])'))
 def begins_beside(hand):
   """A session that he named stays when he begins the next one, with no word in it too. What he types before that one is there goes to it, and to the old one goes none of it."""
   for name, goes in ("main", 1), ("reviewer", 0):
@@ -454,8 +454,8 @@ def begins_beside(hand):
   for old, talk in ("", 0), ("", 1), ("half", 0), ("half", 1):
     h = hand(); h.stands("new"); talk and h.says("Hello"); h.types(old); hears, late = h.hears, []
     h.hears = lambda line: late.append(line) or [] if line["do"] == "begin" else hears(line)
-    h.key("ctrl+n").types("typed"); h.hears = hears; h.told(given={"key": late[0]["key"], "value": h.brief("new")}); h.rest()
-    assert h.draft == "typed" and bool(h.of("remove")) == (not old and not talk), h.draft
+    h.key("ctrl+n").types("typed"); h.hears = hears; h.told(given={"key": late[0]["key"], "value": h.brief("new")}); assert '"typed"' in json.dumps(h.notes.get("window.new")), h.notes  # at once, or a kill now loses it
+    h.rest(); assert h.draft == "typed" and bool(h.of("remove")) == (not old and not talk), h.draft
     if old or talk: h.goes("main"); assert h.draft == old
 
 @law((Work, '[writes_[20000:], ""]', '["", ""]'), (Work, ' and a.wrote is not None'), (Window, "self.spoke or self.last", "self.last"))
@@ -1740,6 +1740,13 @@ def app_card(h):
   h.goes("two"); card = lambda: h.parts()["card"]; assert "near main" in str(card())
   h.says("Go", to="two"); assert "answers" not in card(); h.clicks(card()["ways"][0][2]); assert "answers" in card()
   h.asks("d", to="two"); assert "'two" in str(card()["tabs"]) and "main: c" in str(card()["tabs"])
+
+@law((Choose, "    if sum(map(measured, tabs)) <= free: break\n", "    break\n"), (Choose, "24, 9, -2)", "10, 9, -2)"), kits=["questions"])
+def every_tab_in_sight(hand):
+  """In a narrow window a long question gives way in the head of the card, so the number of the next one stays in sight, and in a wide one it keeps its words."""
+  long = "Which of the two ways to the station is the shorter one?"
+  h = hand(wide=50); h.asks(long, "a", "b"); h.asks(long.replace("station", "harbor"), "a", "b"); h.rest(2); head = next(one for one in h.page.split("\n") if "1  Which" in one); assert "2  Which" in head and len(head) <= 50, h.page
+  h = hand(wide=120); h.asks(long, "a", "b"); h.asks("Tea?", "a", "b"); h.rest(2).sees("1  Which of the two ways", "2  Tea?")
 
 @law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (App, ' and not (s.get("on") or s.get("until"))'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
 def app_calls(h):
