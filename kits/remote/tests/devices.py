@@ -379,7 +379,7 @@ def closed(w):
 @law('b"bootout" not in', 'b"" not in', "door.py", MAC)
 @law("if not handed() if", "if 0 if", "door.py", not MAC)
 @law(" and (not LINK.exists() or LINK.read_text() == unit())", "", "look.py", not MAC)
-@law("; new.symlink_to(UNIT); new.replace(LINK)", "; LINK.unlink()", "look.py", not MAC)
+@law("takes(LINK, lambda new: new.symlink_to(UNIT))", "LINK.unlink()", "look.py", not MAC)
 def gone(w):
   """The way in that an older furb began is taken over by what holds it now: no Mac holds it back, and Linux begins it again. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
   w.kill("window")  # one that stands, here or for a phone, begins furb again

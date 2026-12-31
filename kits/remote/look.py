@@ -37,9 +37,13 @@ def kept(name):
   try: return json.loads((KEPT / name).read_text())
   except (OSError, ValueError): return {}
 def puts(name, value):
-  new = (KEPT / name).with_suffix(".new")
-  new.write_text(json.dumps(value))
-  new.replace(KEPT / name)
+  takes(KEPT / name, lambda new: new.write_text(json.dumps(value)))
+def takes(at, makes):
+  """A file or a link comes whole in the place of the older one, also from two windows at once or when the power goes."""
+  new = at.with_name(f"{at.name}.{os.getpid()}")
+  makes(new)
+  held = os.open(new, os.O_RDONLY); os.fsync(held); os.close(held)
+  new.replace(at)
 def age(name):
   try: return time.time() - (KEPT / name).stat().st_mtime
   except OSError: return 1e9
@@ -87,11 +91,10 @@ def place():
 def points():
   """One path leads to the door of now, so what begins it at each start stays true. It gives the words for that."""
   env = {name: os.environ[name] for name in os.environ if re.fullmatch("HOME|USER|PATH|SHELL|LANG|FURB_(HOME|ROOT|INTERPRETER)", name)}
-  new = KEPT / "kit.new"; new.unlink(missing_ok=True); new.symlink_to(place()); new.replace(KEPT / "kit")
+  takes(KEPT / "kit", lambda new: new.symlink_to(place()))
   words = [sys.executable, "-B", str(KEPT / "kit/door.py")]
-  at = KEPT / "begin.new"
-  at.write_text("#!/bin/sh\n" + "".join(f"export {name}={shlex.quote(said)}\n" for name, said in env.items()) + f"exec {shlex.join(words)} 2>>{shlex.quote(str(KEPT / 'faults'))}\n")
-  at.chmod(0o700); at.replace(KEPT / "begin")
+  said = "#!/bin/sh\n" + "".join(f"export {name}={shlex.quote(said)}\n" for name, said in env.items()) + f"exec {shlex.join(words)} 2>>{shlex.quote(str(KEPT / 'faults'))}\n"
+  takes(KEPT / "begin", lambda new: (new.write_text(said), new.chmod(0o700)))
   if sys.platform == "darwin":  # with no ProcessType launchd throttles the door and each window behind all that runs here. It begins for ever what ended, so once `on` or the text of the door is gone, for longer than an update takes, the job takes itself away. A StandardErrorPath would bring that folder back
     AGENT.parent.mkdir(parents=True, exist_ok=True)
     AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": ["/bin/sh", "-c", f'[ -e "$3" ] || sleep 3; [ -e "$0" ] && [ -e "$3" ] && exec "$@" 2>>"${{0%on}}faults"; rm "{AGENT}"; launchctl bootout {HIS}/{LABEL}', str(KEPT / "on"), *words], "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Interactive", "AbandonProcessGroup": True}))
@@ -116,9 +119,9 @@ def handed():
   return kept("unit") == unit() and (not LINK.exists() or LINK.read_text() == unit())
 def stays():
   """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
-  UNIT.write_text(unit())
-  if LINK.is_file():  # a furb of 31 December wrote it there itself, and systemd links no other beside it. In one step, so that a loss of power leaves what a start reads
-    new = LINK.with_suffix(".new"); new.unlink(missing_ok=True); new.symlink_to(UNIT); new.replace(LINK)
+  takes(UNIT, lambda new: new.write_text(unit()))
+  if LINK.is_file():  # a furb of 31 December wrote it there itself, and systemd links no other beside it
+    takes(LINK, lambda new: new.symlink_to(UNIT))
   if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", "--force", str(UNIT)], ["restart", UNIT.name])):
     UNIT.unlink()
     subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
