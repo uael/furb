@@ -33,7 +33,7 @@ def odd(w):
   assert w.past("first-here").count("Deep rule") == 1
 
 def holds(w):
-  """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits. Of a copy only the other lines come, and a write waits for them where they say more"""
+  """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits. Of a copy only the other lines come, and a write waits for them where they say more. One that is the same to the letter holds nothing and tells nothing"""
   for n in range(120): w.put(f"own/p{n:03}/AGENTS.md", f"Rule {n}.")
   w.go("forget()")
   w.go("await read('deep/AGENTS.md', span())")
@@ -52,6 +52,12 @@ def holds(w):
   writes = lambda *at: w.go(f"me.cwd = {str(link)!r}\nawait asyncio.gather(*[write(at + '/x', 'x') for at in {at}])")
   writes("first", "lib")
   w.go("pass")
+  w.put("same/AGENTS.md", "Two.\nThree.\nOld.")  # to the letter what it holds of another folder
+  writes("same")
+  assert "same" in there() and not w.state["held"]
+  writes("first")  # the older folder comes last now
+  w.go(f"me.cwd = {str(w.folder / 'same')!r}\nawait write('y', 'y')")  # and it works in the copy
+  assert (w.folder / "same/y").exists() and w.past().count("Three.") == 1 and "Gone or like" not in w.past()
   (w.folder / "lib").rename(w.folder / "core")
   w.put("core/AGENTS.md", "Five.\nSix.\nEight.")
   writes("less", "clone", "short", "form", "core")
@@ -171,15 +177,15 @@ def rule(w):
   look, path = runpy.run_path(w.kits["rules"] / "look.py"), str(w.folder / "more.md")
   w.put(path, "")
   w.put(path + "s", "Red")
-  both = dict.fromkeys([path + "s", path], [look["digest"]("Red")])
+  both = dict.fromkeys([path, path + "s"], [look["digest"]("Red")])
   with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert not {*both} & {*look["now"](str(w.folder), [], ["more.md"], both, {})[0]}
 
 prove("kits/rules", {
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [one for _, one in transcript]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
-  holds: [("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("(one not in new or new[one][0])", "True"), ("loop.row if twin and", "loop.row if 0 and"), ("named.get(spot(path), full(path))", "full(path)"), ("{spot(path): full(path) for path in reversed(rules)}", "{place(path): full(path) for path in rules}")],
-  stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
+  holds: [('for path in [*rules, "~/.agents/AGENTS.md"', 'for path in ["~/.agents/AGENTS.md", *list(rules) * 0'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and")],
+  stays: [("*sum(near.values(), [])]", "]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("[-2:]", "")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
   rule: [('"~/.pi/agent/AGENTS.md", ', ""), ('"~/.config/opencode/AGENTS.md", ', ""), ("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before if", "else {} if"), ("more <= {*files", "{parts[0]} <= {*files")],

@@ -99,7 +99,7 @@ async def _tells(at=""):
     new, changed = await _look(me.read_rules)
     for path, (text, own, parts) in new.items():
       known = own if path in me.read_rules else any(text in said for _, said in transcript[:me.sent])
-      twin = next((one for one, (had, *_) in me.read_rules.items() if path not in me.read_rules and (one not in new or new[one][0]) and len(_says(had) & _says(text)) * 2 > max(len(_says(had)), len(_says(text)))), "")  # of a copy he reads what is other there
+      twin = next((one for one, (had, *_) in me.read_rules.items() if path not in me.read_rules and len(_says(had) & _says(text)) * 2 > max(len(_says(had)), len(_says(text)))), "")  # of a copy he reads what is other there
       old, row, _ = me.read_rules.get(twin or path, ("", 0 if known else loop.row, ()))
       me.read_rules[path] = text, loop.row if twin and _says(text) - _says(old) else row, parts
       if not known: tell(_short(path), _rows(old, text, twin) if old and text else text or "Gone or like another now: its own words hold no more")
