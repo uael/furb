@@ -67,7 +67,7 @@ def _room(sizes):
 def _replied(who, one): return who not in asks and _name(one) and re.fullmatch(r"(?!.* about \S+$)(.*[. ])?ask\d+", who)
 
 def _parts(names, mine=""):
-  """What stays: the newest work in any case, named parts that fit, of the words of people the named, the unread and the newest, and the newest six images. With no answer to go by more of them stay."""
+  """What stays: the newest work in any case, named parts that fit, of the words of people the named, the unread and the newest, and six images, those of an open question first. With no answer to go by more of them stay."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
   was, jobs, said = [*map(tuple, rows := _rows())], collections.Counter(), {_key(who) for who, one in transcript if _name(one)}
   for t, (_, one) in zip(rows[::-1], transcript[::-1]):
