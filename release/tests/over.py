@@ -7,16 +7,18 @@ TREE = pathlib.Path(__file__).resolve().parents[2]
 AT = TREE / "target/over"
 TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-darwin", "Linux": "-unknown-linux-musl"}[platform.system()]
 FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried", "any-client.remote"
+# No way leads back to 0.5.0: it cannot read the long texts that a newer furb keeps apart in a log, and a person let that go. Each later one can.
+BACK = """
+$ old="env -u FURB_ROOT OLD"; furb run one 'late = twice(4)'; furb restart; $old run one 'print("back", twice(kept), late)'; $old ask one "And here?"; $old restart; furb run one 'print("forth", twice(kept), late)'
+see back 82 8
+see heard: And here?
+see forth 82 8"""
 OVER = """daemon real 1 | Who works in OLD goes on in this one, with each name that his session holds
 $ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'def twice(n): return 2 * n'; $old run one 'text = await read("AGENTS.md"); many = {"a": [1, {2: 3}]}; kept = 41; b = bash("sleep 6; echo $((42 + 1))")'; furb restart; echo Shout >> AGENTS.md; { furb run one 'forget([], "cut")'; furb ask one "What is it?"; furb run one 'print("it kept", twice(kept), text.path[-9:], many["a"][1], await b)'; furb log one; } 2>&1
 see/1 it kept 82 AGENTS.md {2: 3} 43
 see heard: What is it?
 gone Traceback
-gone You go on in the memory of before
-$ old="env -u FURB_ROOT OLD"; furb run one 'late = twice(4)'; furb restart; $old run one 'print("back", twice(kept), late)'; $old ask one "And here?"; $old restart; furb run one 'print("forth", twice(kept), late)'
-see back 82 8
-see heard: And here?
-see forth 82 8
+gone You go on in the memory of before""" + BACK + """
 
 client window 1 | In a window of OLD he answers a question, opens each view and writes on, under this one
 $ ln -s OLD ../now; printf '#!/bin/sh\\nexec env -u FURB_ROOT $P/../now "$@"' > ../furb; chmod +x ../furb
@@ -60,7 +62,7 @@ def tried(still, *words, **env):
 
 def plays(still, olds=(), first=FIRST):
   """Why FIRST is red on a packed furb, or OVER from one of the older ones."""
-  got = tried(still, sys.executable, "-B", "-c", PLAYS, "\n\n".join(OVER.replace("OLD", str(one)) for one in olds), *first)
+  got = tried(still, sys.executable, "-B", "-c", PLAYS, "\n\n".join((OVER.replace(BACK, "") if "/v0.5.0/" in str(one) else OVER).replace("OLD", str(one)) for one in olds), *first)
   return got.returncode and got.stderr[-9000:]
 
 def main(new, *olds):
