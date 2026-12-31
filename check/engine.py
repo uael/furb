@@ -111,6 +111,7 @@ class World:
   def say(self, text, who="@ada", *wants): self.step("say", who, text, *wants)
   def last(self, kind="reply"): return [id for id in self.open if id.startswith(kind)][-1]
   def end(self, id, value=None, error=None, *by):
+    """The end of a call. A command that fails by its code brings no error but a value, [title, text, code, True], so play a fault in both forms."""
     kind, what, *rest = self.open.pop(id)
     if value is None and not error:
       if kind == "bash": value = [f"$ {what}, exit 0", what + " ran\n", 0]
