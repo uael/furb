@@ -46,7 +46,12 @@ def blog(files):
   told = []
   for file in sorted(files, reverse=True):
     day, name = file.stem[:10], file.stem[11:]
-    title, by, start = re.match(r"# (.+)\n+\*(.+?), .+\*\n+((?:.+\n)+)", text := file.read_text()).groups()
+    text = rest = file.read_text()
+    has = []
+    for lacks, form in ("its first line, # title", r"# (.+)\n+"), ("its line *Writer, day*", r"\*(.+?), .+\*\n+"), ("a first paragraph", r"(?!#)((?:.+\n)+)"):
+      if not (m := re.match(form, rest)): sys.exit(f"{file.name} lacks {lacks}")
+      has.append(m[1]); rest = rest[m.end():]
+    title, by, start = has
     about = " ".join(re.sub("<.*?>", "", html.unescape(drawn(start))).split())
     image = f"{name}.png" if file.with_name(f"{name}.png").exists() else "share.png"
     lay(name, title, about, f"<article class=\"post\">\n{drawn(text)}\n</article>", image)
