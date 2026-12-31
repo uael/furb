@@ -226,7 +226,7 @@ def stays(w):
   there = lambda: [*map(w.past().count, ("Speak low", "Red is", "Root", "Deep")), w.log.count(None)]
   for n, red in (1, 1800), (2, 0):
     for one in "await bash('sleep 9000')", "/compact()": w.go(one)
-    chosen(w, text='pin: for name in ["red"]: await skill(name)  # and no "tone"')
+    chosen(w, text='pin: for name in ["red"]: await skill(name)  # and no "tone"' if n == 1 else 'pin: await skill("red", True); skill("tone", on=False)')
     assert [*map(str(w.heap.furb.transcript).count, ("Speak low", "Red is", "Root", "Deep"))] == [0, 1800, 200, 200]
     w.go("@Go on")
     assert w.replies() and there() == [0, red, 200, 200, n]

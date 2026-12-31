@@ -6744,6 +6744,14 @@ $ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.i
 holds ps -o state= -p $(pgrep -f "[s]leep 4773" | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb"))'
 holds ! pgrep -f "[s]leep 4773"
+$ kill $(cat ../u/bin/links); sleep 1
+holds cd ../u/app/sub; furb run lead 'print(await bash_at("box", "echo linked | tr a-z A-Z"))' | grep LINKED
+$ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4784")' > ../../code; (furb run lead - < ../../code > ../../g 2>&1 &)
+holds pgrep -f "[s]leep 4784"
+$ kill $(cat ../u/bin/links); sleep 3
+holds/1 pgrep -f "[s]leep 4784"
+$ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
+holds ! pgrep -f "[s]leep 4784"
 $ cd ../u/app/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; do sleep 0.1; done\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
 holds ps -o state= -p $(pgrep -f "[s]leep 4778" | tail -1) | grep T
 holds pgrep -f "[s]leep 4779"
@@ -6853,7 +6861,13 @@ gone judge2
 $ furb begin review; furb begin "review notes"; furb say main "@review notes (session $(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])') of p) Look at mine"
 holds furb log "review notes" | grep "heard: .*Look at mine"
 $ furb log review
-gone Look at mine'''
+gone Look at mine
+$ id=$(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])'); furb run "$(furb begin copied | cut -d ' ' -f 2)" "rename('$id')"; furb say main "@review notes (session $id of p) Look by id"; furb say main "@review @review notes (session $id of p) Look at both"; furb say main "@review (session 0123456789abcdef of p) Look at none"
+see no session is named "0123456789abcdef"
+holds furb log "review notes" | grep "heard: .*Look by id"
+holds furb log review | grep "heard: .*Look at both"
+$ furb log "review notes"
+gone Look at both'''
 trees = '''core 2 | Two worktrees of one repository each have a crew of the same names. A name means the one of its own folder, also behind a restart, and that of the other is reached with its folder behind an @
 $ git init -q && $GIT.c commit -q --allow-empty -m a && git worktree add -q ../side && git worktree add -q ../wing
 $ furb begin log; furb begin tui; cd ../side; furb begin log; furb begin tui; furb begin log

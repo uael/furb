@@ -114,7 +114,7 @@ impl Far {
 const fn speaks(what: &What) -> bool { matches!(what, What::Say { .. } | What::Ask { .. } | What::Run { .. } | What::End) }
 
 /// Who said a line, and its row there, for one of an agent.
-fn order(key: &str) -> Option<(&str, i64)> { key.split_once(' ').and_then(|(id, name)| Some((id, row_of(name)?))) }
+pub(super) fn order(key: &str) -> Option<(&str, i64)> { key.split_once(' ').and_then(|(id, name)| Some((id, row_of(name)?))) }
 
 /// Whether this is the worktree that furb made for a session whose files came from another machine.
 pub(crate) fn grown(id: &str, tree: &Path) -> bool { tree.parent().is_some_and(|one| one.ends_with(Path::new(id).join("tree"))) }

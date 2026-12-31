@@ -106,7 +106,8 @@ def _runs(pin):
 def _skills(pin):
   """The skills that it turns on, by what it gives to skill() or to the names in there, as a loop does."""
   nodes = [*ast.walk(ast.parse(pin))]
-  gives = [node.args[0] for node in nodes if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "skill" and len(node.args) == 1]
+  calls_ = [dict(zip(("name", "on"), node.args)) | {one.arg: one.value for one in node.keywords} for node in nodes if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "skill"]
+  gives = [one["name"] for one in calls_ if "name" in one and getattr(one.get("on"), "value", True)]
   words = {node.id for one in gives for node in ast.walk(one) if isinstance(node, ast.Name)}
   gives += [getattr(node, "iter", 0) or node.value for node in nodes if isinstance(node, (ast.For, ast.comprehension, ast.Assign)) and words & {x.id for to in getattr(node, "targets", 0) or [node.target] for x in ast.walk(to) if isinstance(x, ast.Name)}]
   return [node.value for one in gives for node in ast.walk(one) if isinstance(node, ast.Constant) and isinstance(node.value, str)]

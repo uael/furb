@@ -194,8 +194,6 @@ pub(crate) type Faults = Vec<(Wrong, BTreeSet<String>)>;
 #[derive(Default)]
 struct Face {
   who: String,
-  /// Whether an agent of another machine speaks over it. Its next link finds what it began here by the keys, which bear its id.
-  far: bool,
   /// When it said last that a person looks at it.
   here: f64,
   /// The projects whose list it follows: all for an empty name.
@@ -269,11 +267,12 @@ fn among<'a>(info: &'a Info, top: &'a Path, far: bool) -> Option<&'a Path> {
   (!all).then(|| alone(info, top))
 }
 
-/// The session for which words are that begin with it as a window writes one behind @: `@review notes (session ID of PLACE)`.
+/// The session for which words are that begin with it as a window writes one behind @: `@review notes (session ID of PLACE)`. A second @
+/// behind a blank begins another name, so the first one has no id.
 fn meant_in(text: &str) -> Option<&str> {
   let (name, rest) = text.strip_prefix('@')?.split_once(" (session ")?;
   let (id, place) = rest.split_once(" of ")?;
-  (!name.contains(['(', ')', '\n']) && !id.contains(char::is_whitespace) && place.contains(')')).then_some(id)
+  (!name.contains(['(', ')', '\n']) && !name.contains(" @") && !id.contains(char::is_whitespace) && place.contains(')')).then_some(id)
 }
 
 impl Session {
@@ -460,7 +459,7 @@ impl Core {
         self.offers(now, OFFERS);
       }
       Happened::Left { face } => {
-        let (who, seen, far) = self.faces.remove(&face).map_or_default(|face| (face.who, face.here > 0.0, face.far));
+        let (who, seen) = self.faces.remove(&face).map_or_default(|face| (face.who, face.here > 0.0));
         if seen {
           self.gone.insert(who, now);
         }
@@ -470,9 +469,9 @@ impl Core {
         self.waits.retain(|_, one| one.whom != Whom::Face(face));
         self.left(face);
         // A program that a command line ran ends with it. What a person began in a window goes on without that, and so does what an agent on
-        // another machine runs.
+        // another machine runs: its key says whose it is, and the next link asks for it again.
         if !seen {
-          let cut: Vec<(String, String)> = self.sessions.iter().flat_map(|(id, one)| one.prints.iter().filter(|(_, (whom, key))| *whom == Whom::Face(face) && !(far && key.contains(' '))).map(|(name, _)| (id.clone(), name.clone()))).collect();
+          let cut: Vec<(String, String)> = self.sessions.iter().flat_map(|(id, one)| one.prints.iter().filter(|(_, (whom, key))| *whom == Whom::Face(face) && fleet::order(key).is_none()).map(|(name, _)| (id.clone(), name.clone()))).collect();
           for (id, name) in cut {
             self.comes(&id, Came::new(json!(["run", format!("stop({})", json!(name)), "furb", ""])));
           }
@@ -1211,7 +1210,7 @@ impl Core {
     let typed = from.filter(|_| plain && own.is_none()).map(|from| self.place(from));
     let there: Vec<&Session> = all.iter().copied().filter(|one| typed.is_none_or(|typed| typed.is_some_and(|(project, _)| project == one.info.project))).collect();
     let (project, tree) = own.or(typed.flatten()).filter(|_| plain).unzip();
-    let rank = |one: &Session| (one.info.name == name, tree == Some(one.tree()), one.info.by == near && !one.info.ended, project == Some(one.info.project.as_str()), !one.info.ended);
+    let rank = |one: &Session| (one.info.id == name, one.info.name == name, tree == Some(one.tree()), one.info.by == near && !one.info.ended, project == Some(one.info.project.as_str()), !one.info.ended);
     let best: Vec<&Session> = there.iter().copied().filter(|one| there.iter().all(|other| rank(other) <= rank(one))).collect();
     let newest = best.iter().max_by(|one, other| one.info.born.total_cmp(&other.info.born));
     let sure = newest.filter(|one| best.iter().all(|other| other.tree() == one.tree()));
@@ -1329,9 +1328,6 @@ impl Core {
     let person = agent.as_ref().map_or(face, |id| self.person(id));
     let who = agent.as_ref().and_then(|id| self.sessions.get(id)).map(|one| one.info.name.clone()).or_else(|| afar.clone()).unwrap_or_else(|| person.clone());
     let (far, near) = (afar.is_some(), agent.clone().or(afar).unwrap_or_default());
-    if let Whom::Face(face) = whom && let Some(face) = self.faces.get_mut(face).filter(|_| far) {
-      face.far = true;
-    }
     // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
     let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
     let begins = if let What::Begin { name, .. } = &line.what { name.rsplit_once('@').map(|(_, at)| (at.to_owned(), self.machine(at).cloned())) } else { None };
@@ -1343,7 +1339,7 @@ impl Core {
       line.session.clear();
     }
     let meant = if let What::Say { text, .. } = &line.what { meant_in(text).filter(|_| near.is_empty()) } else { None };
-    let meant = meant.filter(|id| self.sessions.contains_key(*id) || self.leads(id).is_ok_and(|one| one.is_some())).map(str::to_owned);
+    let meant = meant.map(str::to_owned);
     if let Some(id) = &meant {
       line.session.clone_from(id);
     }
