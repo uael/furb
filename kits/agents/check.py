@@ -55,6 +55,7 @@ def bounds(w):
     w.furb.stand[0]["tree"] = "/far/swing"  # one of its name in a folder that only ends so
   w.step("set", "me.by, me.deep = 'main', 9")
   assert "Ask main to begin one" in w.go("await start_agent('b')") and len(w.furb.did("begin")) == 13
+  assert "Ask blue (2) to begin one" in w.go("me.by = '2'\nawait start_agent('b')")  # of another worktree it knows the id alone
 
 def pauses(w):
   """A pause of an agent holds those that it began, and its end lets them go on"""
@@ -160,7 +161,7 @@ prove("kits/agents", {
   knows: ("[*those][:3]", "those"),
   far: [("finally: free.append(name)", "finally: 0"), ("free.pop() if free", "free[0] if free"), ("if code != \"0\"", "if 0")],
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  bounds: [("me.by and me.deep", "0 and me.deep"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
+  bounds: [("me.by and me.deep", "0 and me.deep"), ('one["id"] == me.by', "0"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),
   seeks: [("find.lower().split()", "()"), ('one["does"] == "ended", ', ""), ("found[:30]", "found"), ("bool(one['why'])", "0")],
