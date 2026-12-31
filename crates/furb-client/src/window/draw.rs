@@ -1192,7 +1192,7 @@ impl<'a> Frame<'_, 'a> {
   fn edit(&mut self, node: Tree<'a>, opts: Tree<'a>, wide: usize) -> Rows<'a> {
     let (value, caret, lead) = (node.at(2).text(), node.at(3).size(), self.cells(opts.get("lead")));
     let edge = span(&lead);
-    let inner = wide.saturating_sub(edge).max(2);
+    let (inner, most) = (wide.saturating_sub(edge).max(2), opts.get("most").size().max(1));
     let (mut cells, mut places, mut at) = (self.list(), self.list(), 0);
     let gap = empty();
     let inks = opts.get("inks").list();
@@ -1215,7 +1215,8 @@ impl<'a> Frame<'_, 'a> {
     }
     if caret >= at {
       // the hint begins where the first letter will stand, so the caret stands on it, and one behind the end nowhere
-      let hint = self.said(if value.is_empty() { opts.get("hint").text() } else { "" }, "faint");
+      let mut hint = self.said(if value.is_empty() { opts.get("hint").text() } else { "" }, "faint");
+      if most == 1 && span(&hint) > inner { hint.clear(); }  // whole or not at all
       cells.extend(if hint.is_empty() { bumpalo::vec![in self.arena; gap] } else { hint });
       if caret == at && let Some(cell) = cells.get_mut(places.len()) {
         cell.style.marks |= CARET;
@@ -1224,7 +1225,6 @@ impl<'a> Frame<'_, 'a> {
     }
     let rows = breaks(self.arena, &cells, (inner, inner), (true, |at, _| cells.get(at).is_some_and(blank)));
     self.rows = self.all(rows.iter().map(|row| places.get(row.start).copied().unwrap_or(at))).into_bump_slice();
-    let most = opts.get("most").size().max(1);
     let stands = cells.iter().position(|cell| cell.style.marks & CARET != 0).and_then(|at| rows.iter().position(|row| row.contains(&at))).unwrap_or(rows.len().saturating_sub(1));
     let top = (stands + 1).saturating_sub(most);
     let mut lines = self.list();
@@ -1385,6 +1385,12 @@ mod tests {
     assert_eq!(painter.base.iter().map(|cell| if cell.style.ink == 0 { '.' } else { 'x' }).collect::<String>(), "xxx....xxxxx..");
     let row = painter.line(0);
     assert!(row[2].on != row[3].on && row[3].on == row[4].on && row[4].on != row[5].on);
+  }
+
+  #[test]
+  fn a_hint_in_one_row_stands_whole_or_not_at_all() {
+    let hinted = |wide| drawn(&json!(["e", {"hint": "type to find", "lead": [["  ", ""]]}, "", 0]), wide, 1).1;
+    assert_eq!([hinted(14), hinted(13)], [["  type to find"], [""]]);
   }
 
   /// Each word had a light of its own, and one that came or went made another one flash.

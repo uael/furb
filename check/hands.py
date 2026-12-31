@@ -989,7 +989,7 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
-@law((Parts, r"|(?<=\w)@(?=\w)"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'whole(only="session")', "draft.text"), (Input, 'len(whole(slice(n))) >= named', 'n >= named'))
+@law((Parts, r"|(?<=\w)@(?=\w)"), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, 'text_ = re.sub(', 're.sub('), (Input, 'whole(only="session")', "draft.text"), (Input, 'len(whole(slice(n))) >= named', 'n >= named'), (Input, "what if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_", "what"))
 def words_of_a_name(h):
   """A session whose name has several words goes with its id when he picks it in a sentence, reaches whom the row under the input names, comes back whole with the arrow up, and one word that two projects have means the session of his own."""
   h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
@@ -999,7 +999,8 @@ def words_of_a_name(h):
   assert picks_it("@a.py is broken, ask @rev", "now")[-1] == ("main", "@a.py is broken, ask @review of tests"), h.of("say")[-1]
   assert picks_it("@judge ask @rev", "now")[-1] == ("judge", "@judge ask @review of tests"), h.of("say")[-1]
   assert [to for to, _ in picks_it("@judge @rev", "Both")[-2:]] == ["judge", "z"]; h.shows("sent to judge and review of tests")
-  h.types("Ask @rev").rest().clicks("take review of tests"); h.types("again").enter(); said = h.of("say")[-1]["text"]; h.key("up"); h.rest(); assert h.whole() == said and "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page
+  h.types("Ask @rev").rest().clicks("take review of tests"); h.types("again").enter(); said = h.of("say")[-1]["text"]; h.key("up"); h.rest(); assert h.whole() == said and "Ask @review of tests again" in h.page.replace("\u00a0", " "), h.page
+  h.stands("y", name="review of tests").knows(1); assert "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page; h.stands("y", name="other").knows(1)
   h.key("ctrl+u"); h.stands("afar", name="review notes@box", at="box", top="/far/ada/room").knows(1); h.types("@review").rest().clicks("take review notes@box"); h.types("look").enter(); said = h.of("say")[-1]; h.key("up"); h.rest(); assert said["in"] == "afar" and h.whole() == said["text"] and "(session" not in h.page, (said, h.whole())
   h.key("ctrl+u"); h.types("@rev").rest().clicks("take review of tests"); h.types("Two").rest().clicks("others"); assert h.whole() == "@ Two", h.whole()
 
@@ -1012,15 +1013,16 @@ def picked_file_gets_nothing(h):
   h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").key("home", *["right"] * 4, "backspace").enter(); said = h.of("say")[-1]["text"]; assert said.startswith("Ask @review of tests (session z of "), said
   h.key("up"); h.rest(); assert h.whole() == said and "(session" not in h.page, h.page
 
-@law((Window, " - measured([[said]])", ""), (Window, "free - 1 -", "free - 2 -"), (Window, "max(8, free", "max(0, free"), (Window, " * (measured([[hint]]) <= free - w)"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
+@law((Window, "2 + measured([[said]])", "2"), (Window, " + (caret >= len(said))", " + 1"), (Window, " + (caret >= len(said))"), (Window, " if w > 7 else", " if w > 3 else"), (Window, "takes_ + measured(right) > wide", "0"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
 def whole_title(hand):
-  """What he types in the head of a list stands there whole before its title does, which loses no letter that has room. A hint stands whole or not at all."""
-  def head(wide, said=""):
-    h = hand(wide=wide, high=28); h.show_view("Accounts"); h.rest(); said and h.types(said); h.rest()
-    w = next(o["w"] for _, o, *words in nodes(h.tree, "t") if "w" in o and "in this order" in str(words)); assert w == 8 or said in h.page, h.page
-    return w, [o for _, o, *_ in nodes(h.tree, "e")][-1]["hint"]
-  (whole, hint), letters = head(70), "abcdefghijklmnopqrstuvwxy"; assert hint and [head(43, said)[0] - whole for said in ("", "a", "ab")] == [0, 0, -1]
-  assert {head(wide)[1] for wide in (55, 43, 32)} <= {hint, ""} and not head(43)[1] and head(55, letters)[0] > head(32, letters)[0] == 8
+  """What he types in the head of a list stands there whole before any of its title does, which loses no letter that has room. The caret takes a place of its own at the end alone."""
+  def head(wide, said="", *keys, view="Accounts"):
+    h = hand(wide=wide, high=28); h.show_view(view); h.rest(); said and h.types(said).key(*keys); h.rest()
+    those = next(one[2] for one in nodes(h.tree, "r") if any(x[0] == "e" for x in one[2])); w, right = those[0][1]["w"], those[2][1]["w"]
+    assert "esc" in str(those[2]) and measured_(h, said) + (not keys) <= wide - 6 - w - right, (w, right, wide); return w
+  def measured_(h, said): return h.own["measured"]([[said, ""]])
+  letters = "abcdefghijklmnopqrstuvwxy"; whole = head(70); assert [head(43, said) - whole for said in ("", "a", "ab")] == [0, 0, -1] and head(43, "ab", "left") == whole
+  assert head(55, letters) > 7 and head(32, letters[:15]) == head(32, letters[:10]) == 2; head(48, letters + "zzz", view="Kits")
 
 @law((Window, " and not (me.focused and me.drawn < me.quick <= me.now)", ""), (Window, "me.quick if me.focused and me.drawn < me.quick else 1e300", "1e300"), (Window, "kit_now() == holder().kit", "keys.on and holder().kit"), (Window, ' == holder().kit != "furb"', ""), (Window, "(alone_ or me.near != me.now and not", "(me.near != me.now and not"))
 def plays_a_game(hand):
@@ -1415,7 +1417,7 @@ def narrow_within(h):
   one = "```wide\nx\n```"; h.brings(way='@draws("fence wide")\ndef _(below, said, wide): return text(f"{wide} columns")\n')
   h.says("\n\n".join(["> " + one.replace("\n", "\n> "), "> > " + one.replace("\n", "\n> > "), f"<details open><summary>All of it</summary>\n\n{one}\n\n</details>"]), "main").rest()
   wide = [int(n) for n in re.findall(r"(\d+) columns", h.page)]; assert wide[0] > 50 and [n - wide[0] for n in wide] == [0, -2, -2], h.page
-  assert [h.own["measured"]([[said, ""]]) for said in ("Café", "Cafe\u0301", "👩\u200d👧", "👍🏽", "漢字")] == [4, 4, 2, 2, 4]
+  assert [h.own["measured"]([[said, ""]]) for said in ("Café", "Cafe\u0301", "👩\u200d👧", "👍🏽", "漢字", "1\ufe0f\u20e3", "✅", "⚡\ufe0f", "❤\ufe0f", "👁\ufe0f", "🧔\u200d♂\ufe0f", "🇫🇷")] == [4, 4, 2, 2, 4, *[2] * 7]
 
 @law((Views, "a row has just moved: "), (Settings, '+ ".from', '+ ".at'), (Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"), (Settings, "{2}[", "["), (Settings, "(?=[^a-z])"), (Window, '.removesuffix(".")'))
 def grouped(h):

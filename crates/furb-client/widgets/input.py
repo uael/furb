@@ -4,7 +4,10 @@ hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, again=("", "", 0.0),
 WIDTH = 6, 800  # so many lines, or letters, of a paste are one thing
 DROPS = re.compile(r"(~|/).*/?[^/]+\.\w{1,8}$|(~|/(Users|home|root|tmp|private|Volumes|mnt|media|opt|var|etc|srv|usr))/.*[^/]|(?i:[^\s:]+/[^/]+\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$)")  # so /api/v1/users stays the words that it is
 def thing_at(sign, of=draft): return of["things"][n] if 0 <= (n := ord(sign) - SIGN) < len(of["things"]) else None
-def words_in(kind, what, name): return f"@{what}".replace(" ", "\u00a0") if kind == "session" else label(kind, what, name)
+def words_in(kind, what, name):
+  """How a thing stands in what he writes, an agent with its place only where another has its name."""
+  if kind != "session": return label(kind, what, name)
+  return f"@{what if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_}".replace(" ", "\u00a0")
 def puts_in(kind, what, name=""):
   if kind == "picture" and not name: name = f"image-{1 + sum(t[0] == 'picture' and chr(SIGN + n) in draft.text for n, t in enumerate(draft.things))}.{IMAGE.search(what)[1].lower().replace('jpeg', 'jpg')}"
   draft.things = [*draft.things, [kind, what, name]]

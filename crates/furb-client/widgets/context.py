@@ -280,7 +280,7 @@ class Context(Page):
     those = self.those()
     name = those[0].title if self.part is not None and those else self.kind or "Everything"
     left = [("Context", "bold")] if self.folded() else [(name, "bold"), (f" of {view.talk.name}" * bool(view.talk.name) * (me.width >= 100), "dim"), (f"  {hours_of(self.past)}" if self.past else "", "warn"), (f"  {many(len(those), 'part')}  {size(sum(p.tokens for p in those))} tokens", "dim")]
-    return headed(left, self.sought, self.writes_in(self.sought, hint="type to find", grow=True)) if self.finds else text(*left, right=way_out(), left=2, cut=True)
+    return headed(left, self.writes_in(self.sought, hint="type to find", grow=True), within()) if self.finds else text(*left, right=way_out(), left=2, cut=True)
   def body(self): return [draws_() for _, draws_ in self.items()]  # for an app, which scrolls by itself
   def tall(self, n): return me.laid.get(self.shown[n][0])
   def draw(self):

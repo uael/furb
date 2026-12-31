@@ -125,8 +125,8 @@ def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
   return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: as by a bar
 def edged(ink): return {"style": ink, "edge": "bar" if ink not in ("you", "line") or setting("edge", True) else "level"}  # his by a setting
-WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")
-JOINED = re.compile("[\u0300-\u036f\U0001f3fb-\U0001f3ff]|\u200d.")  # these stand in the cells of the sign before them
+WIDE = re.compile("[\u1100-\u115f⌚⌛⏩-⏬⏰⏳◽◾☔☕♈-♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓-❕❗➕-➗➰➿⬛⬜⭐⭕\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f191-\U0001f19a\U0001f201-\U0001f265\U0001f300-\U0001faff]")
+JOINED = re.compile(f"[\u0300-\u036f\u20e3\U0001f3fb-\U0001f3ff]|\u200d.\ufe0f?|(?<={WIDE.pattern})\ufe0f")  # these stand in the cells of the sign before them, where a narrow one gets its second by \ufe0f
 def measured(cell):
   """How wide these pieces stand in one row."""
   those = [p[0] if p[0].isascii() else JOINED.sub("", p[0]) for p in cell]
@@ -865,12 +865,13 @@ class View:
 def way_out(*more):
   return [*more, ("   esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
-def headed(left, said, field, *more):
-  left, right = pieces(left), pieces(way_out(*more))
-  free = me.width - 6 - measured(right)  # a plate takes six
-  w, hint = min(4 + measured(left), max(8, free - 1 - measured([[said]]))), field[1].get("hint", "")  # what he types and the caret come before the title
-  field[1]["hint"] = hint * (measured([[hint]]) <= free - w)
-  return row(text(*left, left=2, right="  ", w=w, cut=True), field, text(*right, w=measured(right)))
+def headed(left, field, wide, *more):
+  """The head of a list, so wide. What he types stands there first, then the way out, then what else is told, and the title gets what is left."""
+  _, _, said, caret = field
+  left, right, takes_ = pieces(left), pieces(way_out(*more)), 2 + measured([[said]]) + (caret >= len(said))
+  if takes_ + measured(right) > wide: right = pieces(way_out())
+  w = min(4 + measured(left), wide - measured(right) - takes_ + 2)
+  return row(text(*left, left=2, right="  ", w=w, cut=True) if w > 7 else text("", w=2), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
   room, title, skip, last = True, "", 0, 1 << 30
@@ -957,7 +958,7 @@ class Sheet(Page):
     told_ = [*(those and [("  ", ""), *those]) * (measured(those) <= self.free), (f"   {self.step}" * bool(self.step), "dim")]
     field = self.writes_in(self.sought, not self.field, hint=self.hint, grow=True, lead=pieces("  " * high))
     if high: return column(text(called_, (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True), "", field)
-    return box(headed([called_], self.sought, field, *told_), edge="none", left=0, inset=2)
+    return box(headed([called_], field, me.width - 6, *told_), edge="none", left=0, inset=2)
   def counts(self): return []
   def drawn_item(self, i, lit):
     left, right = i.left, [*spaced(*i.right), *["  "] * bool(i.right)]  # all ends stand below the way out
