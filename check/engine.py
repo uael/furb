@@ -217,7 +217,7 @@ def _():
   w.load("old", '"""old: x"""\nsaid = difflib.ndiff, itertools.chain\n')
   assert "said" in w.heap.furb.kits["old"]
 
-@law("What gather() held back beside a fault is told, also what ends later", "(error or t is not running.get(a.program))", "1")
+@law("What gather() held back beside a fault is told, also what ends later", "error and not f()", "not f()")
 def _():
   w, _ = start("await asyncio.gather(*map(bash, ('bad', 'quick', 'late')))\n")
   bad, quick, late = [id for id in w.open if id[:4] == "bash"]
@@ -225,16 +225,25 @@ def _():
   w.end(bad, error="Bad")
   w.end(late, error="Late")
   assert [w.past().count(one) for one in ("Bad", "quick ran", "Late")] == [1] * 3
-also("A fault behind that of the first one is told", "not t.done() and", "")
+also("A fault behind that of the first one is told", "error and not f()", "error")
 
-@law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "t is not running.get(a.program)", "running.get(a.program)")
+@law("What a gather() inside another held back beside a fault is told once", "error and not f()", "not f()")
+def _():
+  w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
+  lint, test, *others = [id for id in w.open if id[:4] == "bash"]
+  w.end(lint)
+  w.end(test, error="Bad")
+  for id in others: w.end(id)
+  assert [w.past().count(one) for one in ("lint a ran", "lint b ran", "Bad")] == [1, 0, 1], w.past()
+
+@law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "(a.heard or all(f() for f in a.waits))", "1")
 def _():
   for code, tells in ("async def both(): await asyncio.gather(bash('one'), bash('two'))\n_ = asyncio.create_task(both())\n", 0), ("_ = asyncio.gather(bash('one'), bash('two'))\n", 1):
     w, _ = start(code)
     for id in [id for id in w.open if id[:4] == "bash"]: w.end(id)
     assert w.past().count("one ran") == tells, w.past()
 
-@law("A call that somebody awaits is not told", "(error or t is not running.get(a.program))", "0")
+@law("A call that somebody awaits is not told", "error and not f()", "0")
 def _():
   w, id = start()
   w.part(id, "one, two = bash('one'), bash('two')\ngot = await one\ngot = await asyncio.gather(two, bash('three'), return_exceptions=True)\n")
@@ -248,8 +257,13 @@ def _():
   w.load("web", "async def _looks(): await asyncio.gather(*map(bash, 'ab'))\nstart(_looks)\n")
   for _ in "abc": w.done()
   assert not w.past("bash") and not w.replies()
-also("What a later program gathers is told by nobody else", "(error or t is not running.get(a.program))", "error")
-also("What a kit gathers is told by nobody", "not (t := at.get(task)) or not t.done() and", "(t := at.get(task)) and at.get(program) and not t.done() and")
+  w.load("sees", "@on('call')\ndef _sees(kind, *_): kind == 'bash' and [*calls.values()][-1].add_done_callback(print)\n")
+  w.say("Go on")
+  w.reply("bash('seen')\n")
+  w.done()
+  assert "seen ran" not in w.past(), w.past()
+also("What a later program gathers is told by nobody else", "(a.heard or all(f() for f in a.waits))", "1")
+also("What a kit gathers is told by nobody", "not f or error", "f and error")
 also("One that ended before gather() took it is not told", "    self.heard = True\n    return super().result()", "    return super().result()")
 
 @law("One replace() takes many changes of a text, each once, and one that does not stand there changes nothing", "      self = Text(self.path, str.replace(self, old, new), self.disk)\n    return self", "    return Text(self.path, str.replace(self, old, new), self.disk)")

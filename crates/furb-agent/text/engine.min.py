@@ -18,7 +18,7 @@ class Text(str):
 	def lines(self):return self.removesuffix('\n').split('\n')if self else[]
 	def replace(self,old,new=None,count=1):
 		'count=0 takes each.'
-		for(old,new)in[(old,new)]if isinstance(old,str)else old.items():
+		for(old,new)in(old if new is None else{old:new}).items():
 			if not(n:=self.count(old))or count not in(0,n):raise Refused(f"{self.path} holds this {n} times: {old[:200]!r}. Nearest: {difflib.get_close_matches(min(old.split("\n"),key=self.count),self.lines)}")
 			self=Text(self.path,str.replace(self,old,new),self.disk)
 		return self
@@ -33,7 +33,7 @@ def defined(*names):
 	head=rf"(\s*)(?:[\w()]+ )*?(?:def|class|fn|func|function|struct|enum|trait|impl|mod|type|interface|const)\b(?: \(.*?\))?[^(={{:;]*?\b(?:{"|".join(names)or"\\w+"})\b"
 	def how(rows):
 		for(n,row)in enumerate(rows,1):
-			if(m:=re.match(head,row)):body=itertools.takewhile(re.compile(rf"{m[1]}[\s)\]}}{{]|\s*$").match,rows[n:]if names else());yield from range(n,n+1+len([*body]))
+			if(m:=re.match(head,row)):yield from range(n,n+1+len([*itertools.takewhile(re.compile(rf"{m[1]}[\s)\]}}{{]|\s*$").match,rows[n:]if names else())]))
 	return how
 class Out(Text):
 	'What a command wrote, stderr too.'
@@ -41,7 +41,7 @@ class Out(Text):
 	code=property(lambda self:self.disk)
 	def __repr__(self):return super().__repr__()if self.shown else f"{self.path}\n{self}"
 class Call(Future):
-	'`await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote.';heard,rest,line=False,'',0
+	'`await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote.';heard,rest,line,waits=False,'',0,()
 	def __init__(self,id,made=None,show=None):super().__init__();self.id,self.made,self.show,self.program,self.parts,self.at=id,made,show,program.get(),asyncio.Queue(),loop.time()
 	def __repr__(self):return self.id
 	def result(self):self.heard=True;return super().result()
@@ -80,9 +80,9 @@ def resume(name=''):held.remove(str(name));send('resume',str(name))
 def forget(keep=(),text=''):stay={*keep,*asks,*news,*running}-{program.get()};transcript[:]=sorted([t for t in transcript if(by:=t[0])[0]=='@'or stay&{by,by.split().pop()}or sets_up(t)],key=lambda t:not sets_up(t));transcript.append(['program past',f"forget({[*keep]}, {literal((text:=shorten(text)))})"]);send('told','past',text);me.sent,me.anew=0,loop.row
 def sets_up(t):return re.fullmatch('(program )?first(-(text|first|here|mine|now))?',t[0])
 async def begin():
-	'Your first programs: the rest of this file, then set_up().';program.set('first');running['first'],n,steps,step=asyncio.current_task(),len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);me.anew=me.reply=0;recall()
+	'Your first programs: the rest of this file, then set_up().';program.set('first');running['first'],n,steps,step=task.get(),len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);me.anew=me.reply=0;recall()
 	while step:a=Call(f"first-{step[0]}".lower());a.set_result(None);a.rest=step[1]+'\n';written(a,'');await loop.create_task(run(a,space=globals()));step=await anext(steps,None)
-	new=[*filter(sets_up,transcript[n:])];transcript[n:]=[t for t in transcript[n:]if not sets_up(t)]
+	new=[*filter(sets_up,transcript[n:])];transcript[n:]=itertools.filterfalse(sets_up,transcript[n:])
 	for t in transcript:
 		if sets_up(t)and t not in new:t[0]='gone'
 	transcript[me.sent:me.sent]=rows=[t for t in new if t not in transcript]
@@ -127,7 +127,7 @@ def receive(kind,*words):
 		case'run',*his:loop.create_task(run(call('run',*his),*his))
 		case'wrote',id,text if id in running:written(calls[id],text)
 		case'done',id,value,error,*_ if(a:=calls.get(id))and not a.done():
-			a.heard|=any(not(t:=at.get(task))or not t.done()and(error or t is not running.get(a.program))for(_,at)in a._callbacks)
+			a.waits=[at.get(program)and at[task].done for(_,at)in a._callbacks];a.heard|=any(not f or error and not f()for f in a.waits)
 			if id in running:written(a,None if error else'');value=None
 			try:
 				if'bash'in id and value and value.pop():error=(error+'. It wrote:'if error else value[0])+'\n'+value[1]
@@ -140,7 +140,7 @@ def receive(kind,*words):
 	for f in hooks[kind]:start(f,*words)
 def ask_model():
 	for a in[*calls.values()]:
-		if a.done()and a.program not in running:calls.pop(a.id).heard or(got:=a.exception()or a.result())is None or tell(a.id,got,a.program)
+		if a.done()and a.program not in running and(a.heard or all(f()for f in a.waits)):calls.pop(a.id).heard or(got:=a.exception()or a.result())is None or tell(a.id,got,a.program)
 	if me.anew and not running:return send('begin',*pack())
 	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not(a.done()or a.id in asks)};thinks=[id for(id,a)in outside.items()if id[:5]=='reply'and not source(id)+a.rest and loop.time()<a.at+10];person,own="'@"in str(new),asks.keys()&calls
 	if''in held or'@'in held and not own or'first'in''.join(running)or''.join(outside).count('reply')>(person*2 or me.reply in new)or not new and(outside or sleeps()or not{*asks,*running}-held):return
@@ -152,7 +152,7 @@ def ask_model():
 	if owes:news.add('@'+a.id)
 	me.sent,me.reply=len(transcript),a.id
 async def run(a,text='',who='',did='',space=names):
-	id=a.program=a.id;program.set(id);hand.set(who);running[id],code,own=asyncio.current_task(),source(id),Sure()if who else None
+	id=a.program=a.id;program.set(id);hand.set(who);running[id],code,own=task.get(),source(id),Sure()if who else None
 	if who:transcript.append([(name:=f"by the hand of {who}, not yours: {id}"),f"# {name}\n"+(did and f"#· {did}\n")+python(text)])
 	try:
 		if'first'in running and id[:5]!='first':await asyncio.wait([running['first']])
@@ -164,7 +164,7 @@ async def run(a,text='',who='',did='',space=names):
 				if got:await got
 	except asyncio.CancelledError as x:
 		code+=a.rest;written(a,None);code and tell(id,f"stopped at line {a.line} {x}",'','','stopped')
-		if asyncio.current_task().cancelling():settled()
+		if task.get().cancelling():settled()
 	except BaseException as x:
 		if row==loop.row:
 			for one in[*calls.values()][before:]:one.cancel()
@@ -177,10 +177,10 @@ def span(lo=1, hi=-1):
   return lambda rows: range(1, len(rows) + 1)[lo - (lo > 0):hi if hi > 0 else hi + 1 or None]
 
 def grep(pattern, around=0):
-  return lambda rows: {m for n, row in enumerate(rows, 1) if re.search(pattern, row) for m in range(n - around, n + around + 1)}
+  return lambda rows: {n + m for n, row in enumerate(rows, 1) if re.search(pattern, row) for m in range(-around, around + 1)}
 
 async def set_up():
-  """My next programs, the most lasting first: FIRST for all my sessions here, HERE for the folder, MINE for what I alone hold, NOW for what each start changes."""
+  """FIRST holds for all my sessions, HERE for this folder, MINE for me alone, NOW until the next start."""
   for part in "FIRST", "HERE", "MINE", "NOW":
     if part == "HERE": yield part, f"# My folder\nme.cwd = {me.cwd!r}"
     for name, kit in [*kits.items()]:
