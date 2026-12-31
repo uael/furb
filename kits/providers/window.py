@@ -139,7 +139,7 @@ draws("outside")(lambda below: outside())
 @draws("begins")
 def _(below):  # False until it is known, so no row moves when they come
   if look("providers", "here", *OUTSIDE, every=60) is None: return False
-  return [*(below() or []), *[text((f"Use your {title} key from {whose}" if whose else f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {of}", cut=True) for of, (title, whose) in [*outside().items()][:2]]]
+  return [*(below() or []), *[text((f"Use your {title} key from {whose}" if whose else f"Sign in with {title}", "accent"), lead="  ", on=f"orders /login {of}") for of, (title, whose) in [*outside().items()][:2]]]
 
 def serves(): return show("model now").get("by")  # the account that answers here
 def his():
