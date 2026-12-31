@@ -109,9 +109,9 @@ class Answer(View):
     if isinstance(a, Said): return a if show("marks", a) else None  # on its way
     return a if a and a.key != state("answer", read="").read and (a.end is None and a.lasted >= 0.3 or a.fault or a.printed.strip()) else None
   def shut(self): return a if isinstance(a := self.of(), Act) and a.end else None  # what esc can put away
-  def passes(self):
-    """What went well is over with the page on which he did it."""
-    if (a := self.shut()) and not a.fault: state("answer").read = a.key
+  def passes(self, since=0):
+    """What went well is over with the page on which he did it, which opened then."""
+    if (a := self.shut()) and not a.fault and a.at >= since: state("answer").read = a.key
   def stands(self): return bool(self.of())
   def draw(self): return column(drawn_row(self.of()), "")
 def begins_in(folder="", name=""):

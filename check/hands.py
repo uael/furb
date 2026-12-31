@@ -1624,7 +1624,7 @@ def sets_in_one_line(h):
   h.rest(2).sees("/effort max", "Running"); assert "bold" in h.finds("/sync", look=True)
   h.deaf = True; h.sends("/effort high").key("b").sees(no=["/effort high"]).rest(1).sees("/effort high", "sending").rest(9).sees("isn't responding", "/effort high")
 
-@law((Window, 'any(c["name"] in name.groups() for c in commands())', '1'), (Views, " and not a.fault: ", ": "), (Views, "read = a.key\n  def st", "read\n  def st"), (Views, "a.fault or ", ""), (Views, "a.key != ", "0 != "), (Views, " and a.end else None", " and 0"), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""))
+@law((Window, 'any(c["name"] in name.groups() for c in commands())', '1'), (Views, " and not a.fault and ", " and "), (Views, "read = a.key\n  def st", "read\n  def st"), (Views, "a.fault or ", ""), (Views, "a.key != ", "0 != "), (Views, " and a.end else None", " and 0"), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""))
 def stays_first(hand):
   """The first page stays while he sets things up, and says over the input what went wrong. His first words open the talk, with all of it."""
   one_ = lambda: hand().state(commands=[{"name": "rename", "about": "", "kit": "furb", "words": []}]); h = one_(); first = lambda *said, no=(): h.rest().sees("What should we", *said, no=no)

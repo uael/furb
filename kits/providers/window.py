@@ -106,7 +106,7 @@ class Accounts(Sheet):
     if self.doing: return self.leaves()
     self.new = False
     is_past("signed in")
-    one("Answer").passes()
+    one("Answer").passes(vars(self).get("since", 0))
     super().ends()
 
 def first(name, free=""): run("await first_account({name}, {free})", then=lambda got, why: (setattr(me, "did", me.now), keys.on == "Accounts" and notice(why or got, "bad" if why else "good", 30, "first")), says=f"Free reset of {name}: {free}" if free else f"Use {name} first", name=name, free=free)

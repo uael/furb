@@ -3867,6 +3867,20 @@ send Hello
 send /config
 see Fallback models
 gone do you want the sidebar on'''
+answered = '''core window | What a command said on the first page stays there when he looks into his accounts behind it, and goes with the setup that he ends
+open 110x40
+see What
+send /recap
+see The last wish
+send /login
+see Accounts
+key esc
+gone Accounts
+see The last wish
+send /onboard
+press Start working
+gone Start working
+gone The last wish'''
 names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
 $ cp $TOML ../all && echo > $TOML
 open

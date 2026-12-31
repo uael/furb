@@ -1045,7 +1045,7 @@ def show_view(name, **more):
   """Open a Page or a Sheet by its name, with these attributes. One that an agent opens while he writes takes none of his keys."""
   if not me.acting and state("draft").text: return
   v = one(name)
-  vars(v).clear(); vars(v).update(more)  # it opens as it was made
+  vars(v).clear(); vars(v).update({"since": me.now} | more)  # it opens as it was made
   view.ahead[:] = [each for each in view.ahead if not each.name]  # it takes the place of those that he went back from
   keys.on = name
 

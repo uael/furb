@@ -112,7 +112,7 @@ def settings_(v, by):
   side, other = ("left", "right") if setting("sidebar", "right") == "left" else ("right", "left")
   shown = [name for name in ("motion", "kits.store.looks", "edge", "kits.questions.lead") if name in by]
   def all_(): steps.more, v.at = True, next((name for name in by if name not in ("", "model", *shown)), "")
-  tells = lambda *_: notice("ctrl+b shows and hides the sidebar, as the icon in the top corner does")
+  tells = lambda *_: notice("ctrl+b shows and hides the sidebar, as the icon in the top corner does", of="setup")
   asks_ = [goes_on(f"Keep it on the {side}", "Open settings anytime with /config or F6.", first=tells), goes_on(f"Move it to the {other}", name="side", first=lambda: (send("set", name="sidebar", value=other, place="person"), tells())), item("", ("Other defaults", "bold"))]
   return "Which side do you want the sidebar on?" if me.wide >= 110 else "Change these now or later.", [*(asks_ if me.wide >= 110 else [goes_on(then_(), "Open settings anytime with /config or F6.")]), *[by[name] for name in shown],
     *[item("all", "See all settings", does=[("enter", "see them", all_)])] * (not steps.more)]
@@ -188,6 +188,10 @@ class Setup(Sheet):
     row_ = lambda name, said, does, *left: item(name, [icon("done") if name in kept() and not (name in ("accounts", "model") and alone()) else ("  ", ""), cell(name.capitalize(), 13, "fills"), *left], does=[("enter", "open", does)], said=said)
     return [*[row_(step, WALK[step][1], lambda step=step: enters(step), *holds(step)) for step in those], item("", ("Then", "bold")),
       item("start", "  Start working", does=[("enter", "start", lambda: (keeps("done"), self.ends()))], said="Run /onboard to come back here."), *[row_(f"/{name}", "", does, (about, "dim")) for name, about, does in (("help", "See every key and command", lambda: order("/help")), ("demo", "Watch furb fix a program", demo))] * (not left_)]
+  def ends(self):
+    is_past("setup")
+    one("Answer").passes()
+    super().ends()
   def type(self, *_): return False  # his first word begins the work
 @command
 def onboard():
