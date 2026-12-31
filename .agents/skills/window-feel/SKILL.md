@@ -144,7 +144,7 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 
 ## One idea more than was asked
 
-With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back.
+With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold, within the view and the wish that the work is about: nothing else on the screen changes. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back.
 
 ## Sources
 - The light over a word has the form of the one in [opencode](https://github.com/anomalyco/opencode), `shimmer-text.tsx`, MIT.
