@@ -28,7 +28,7 @@ class Text(str):
 		rows[lo-1:hi]=Text('',text).lines;return Text(self.path,'\n'.join(rows+['']),self.disk)
 	def insert(self,line,text):return self.edit(line,line-1,text)
 	def append(self,text):return self.insert(len(self.lines)+1,text)
-	def show(self,how):'how gives numbers, as span. @12: line 12 is next.';here={0,*how((rows:=self.lines))};lines=[f"@{n}\n"*(n-1 not in here)+row for(n,row)in enumerate(rows,1)if n in here];return'\n'.join([f"{self.path}, {len(lines)} of {len(rows)} lines",*lines])
+	def show(self,how):'how gives numbers, as span. @12: line 12 next.';here={0,*how((rows:=self.lines))};lines=[f"@{n}\n"*(n-1 not in here)+row for(n,row)in enumerate(rows,1)if n in here];return'\n'.join([f"{self.path}, {len(lines)} of {len(rows)} lines",*lines])
 def defined(*names):
 	head=rf"(\s*)(?:[\w()]+ )*?(?:def|class|fn|func|function|struct|enum|trait|impl|mod|type|interface|const)\b(?: \(.*?\))?[^(={{:;]*?\b(?:{"|".join(names)or"\\w+"})\b"
 	def how(rows):
@@ -53,7 +53,7 @@ def call(kind,*words,made=None,show=None):
 	id=send(kind,*words);calls[id]=names[id]=a=Call(id,made,show);return a
 def bash(command,stdin='',timeout=600,ok=(0,),show=None):'A shell command in me.cwd. A code that ok lacks raises with the output, but for a search that finds nothing. ok=None takes each.';return call('bash',''+command,stdin,float(timeout),me.cwd,ok,made=Out,show=show)
 def read(path,show=None):
-	'The Text of a file or a def, or the names in a folder. You read what show picks, else none.'
+	'The Text of a file or def, or the names in a folder. You read what show picks, else none.'
 	if(code:=callable(path)and inspect.getsource(path)):path=f"furb://{path.__module__}/{path.__qualname__}"
 	return call('read',path,me.cwd,code,made=Text,show=show)
 def write(path,text=None):'write(text) puts a changed Text in place, a def too, and write(path, text) any str.';text=path if text is None else Text(path,text);old,code={*text.disk.split('\n')},source(program.get());return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
@@ -66,7 +66,7 @@ def answer(value,id):
 def say(text,to='',about=''):'To your project or one, about a call or "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again.';settled();send('say',to,about,str(text))
 def settled():news.difference_update({(who:=program.get()),'@'+who})
 def stop(name=''):
-	'End a program, call or ask, else all that runs.';name,own=str(name),program.get()
+	'End a program, call or ask, or all.';name,own=str(name),program.get()
 	if(his:=name[:5]in'reply'and hand.get()[:1]=='@'):held.add('@')
 	asks.pop(name,None)
 	for(k,a)in calls.items():
@@ -80,7 +80,7 @@ def resume(name=''):held.remove(str(name));send('resume',str(name))
 def forget(keep=(),text=''):stay={*keep,*asks,*news,*running}-{program.get()};transcript[:]=sorted([t for t in transcript if(by:=t[0])[0]=='@'or stay&{by,by.split().pop()}or sets_up(t)],key=lambda t:not sets_up(t));transcript.append(['program past',f"forget({[*keep]}, {literal((text:=shorten(text)))})"]);send('told','past',text);me.sent,me.anew=0,loop.row
 def sets_up(t):return re.fullmatch('(program )?first(-(text|first|here|mine|now))?',t[0])
 async def begin():
-	'Your first programs: the rest of this file, then set_up().';program.set('first');running['first'],n,steps,step=current.get(),len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);me.anew=me.reply=0;recall()
+	program.set('first');running['first'],n,steps,step=current.get(),len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);me.anew=me.reply=0;recall()
 	while step:a=Call(f"first-{step[0]}".lower());a.set_result(None);a.rest=step[1]+'\n';written(a,'');await loop.create_task(run(a,space=globals()));step=await anext(steps,None)
 	new=[*filter(sets_up,transcript[n:])];transcript[n:]=itertools.filterfalse(sets_up,transcript[n:])
 	for t in transcript:
@@ -104,7 +104,9 @@ def tell(who,what,by='',it='',*end):
 	text=(repr if isinstance(what,Text)else str)(what);there=[name for(name,t)in transcript if text[500:]and by!='reply'and who[:3]!='run'and text.strip()in t and not(sets_up([who])and sets_up([name]))];shown=len(text)+sum(len(t)for(name,t)in transcript[me.sent:]if name==who);text=f"It stands in {there[-1]}"if there else shorten(text,*[2000]*(shown>120000));transcript.append([who,text])if text==what and isinstance(what,Code)else note(who,text,it,what)
 	if(by or who)[:5]=='reply':news.add(who)
 	sets_up([who])or send('told',who,text,*end)
-def print(*x,sep=' ',**_):tell(program.get()or me.name,sep.join((repr if getattr(one,'shown',0)else str)(one)for one in x))
+def print(*x,sep=' ',end='\n',file=None,flush=0):
+	if file:return file.write(sep.join(map(str,x))+end)
+	tell(program.get()or me.name,sep.join((repr if getattr(one,'shown',0)else str)(one)for one in x))
 def on(kind):return lambda f:hooks[kind].append(f)or f
 def start(f,*words):
 	async def apart():program.set('');await came(f(*words))

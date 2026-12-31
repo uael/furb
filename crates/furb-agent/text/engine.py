@@ -50,7 +50,7 @@ class Text(str):
   def insert(self, line, text): return self.edit(line, line - 1, text)
   def append(self, text): return self.insert(len(self.lines) + 1, text)
   def show(self, how):
-    """how gives numbers, as span. @12: line 12 is next."""
+    """how gives numbers, as span. @12: line 12 next."""
     here = {0, *how(rows := self.lines)}
     lines = [f"@{n}\n" * (n - 1 not in here) + row for n, row in enumerate(rows, 1) if n in here]
     return "\n".join([f"{self.path}, {len(lines)} of {len(rows)} lines", *lines])
@@ -97,7 +97,7 @@ def bash(command, stdin="", timeout=600, ok=(0,), show=None):
   return call("bash", "" + command, stdin, float(timeout), me.cwd, ok, made=Out, show=show)
 
 def read(path, show=None):
-  """The Text of a file or a def, or the names in a folder. You read what show picks, else none."""
+  """The Text of a file or def, or the names in a folder. You read what show picks, else none."""
   if code := callable(path) and inspect.getsource(path): path = f"furb://{path.__module__}/{path.__qualname__}"
   return call("read", path, me.cwd, code, made=Text, show=show)
 
@@ -127,7 +127,7 @@ def say(text, to="", about=""):
 def settled(): news.difference_update({who := program.get(), "@" + who})
 
 def stop(name=""):
-  """End a program, call or ask, else all that runs."""
+  """End a program, call or ask, or all."""
   name, own = str(name), program.get()
   if his := name[:5] in "reply" and hand.get()[:1] == "@": held.add("@")  # a person, who speaks next
   asks.pop(name, None)
@@ -159,8 +159,7 @@ def forget(keep=(), text=""):
 
 def sets_up(t): return re.fullmatch("(program )?first(-(text|first|here|mine|now))?", t[0])
 
-async def begin():
-  """Your first programs: the rest of this file, then set_up()."""
+async def begin():  # his first programs: the rest of this file, then set_up()
   program.set("first")
   running["first"], n, steps, step = current.get(), len(transcript), set_up(), ("text", "# My setup" + source("furb").rpartition("\n# My setup")[2])
   me.anew = me.reply = 0
@@ -213,7 +212,9 @@ def tell(who, what, by="", it="", *end):
   if (by or who)[:5] == "reply": news.add(who)
   sets_up([who]) or send("told", who, text, *end)  # begin() tells what the setup read
 
-def print(*x, sep=" ", **_): tell(program.get() or me.name, sep.join((repr if getattr(one, "shown", 0) else str)(one) for one in x))
+def print(*x, sep=" ", end="\n", file=None, flush=0):
+  if file: return file.write(sep.join(map(str, x)) + end)
+  tell(program.get() or me.name, sep.join((repr if getattr(one, "shown", 0) else str)(one) for one in x))
 
 def on(kind):
   return lambda f: hooks[kind].append(f) or f

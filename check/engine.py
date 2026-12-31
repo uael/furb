@@ -1,7 +1,7 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
 It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
 uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [300 walks, or 1000:2000 of them, with no law where they begin behind 0]"""
-import ast, builtins, faulthandler, functools, gc, json, linecache, os, pathlib, random, re, sys, time, types
+import ast, builtins, contextlib, faulthandler, functools, gc, json, linecache, os, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
 HOME = pathlib.Path(__file__).parent.parent / "crates/furb-agent"
@@ -36,6 +36,9 @@ def heap(kits=()):
   exec(compile(text, "kernel", "exec"), vars(one))
   one.compile = compile
   one.begin(engine, kits)
+  def step(data, real=one.step):
+    with contextlib.redirect_stderr(None): return real(data)  # the box has none
+  one.step = step
   return one
 
 class World:
@@ -147,6 +150,11 @@ def _():
   texts = {"engine.py": TEXTS[0]} | {str(p.relative_to(root)): p.read_text() for how in ("kits/**/*.py", "kits/**/*.md", "kits/*/kit.toml", ".agents/skills/*/SKILL.md") for p in root.glob(how)}
   assert len(texts) > 60, "the kits and the skills are read too"
   assert not (found := [(path, it[0]) for path, text in texts.items() if (it := re.search(asks, text))]), found
+
+@law("print() writes where it is told, and refuses an option that nobody knows", "if file: return file.write", "if 0: return file.write")
+def _():
+  w, _ = start("import io\nf = io.StringIO()\nprint('a', 2, sep='-', end=';', file=f)\nprint('to', 'him', file=sys.stderr)\nprint('It holds', [f.getvalue()])\nprint('c', flash=1)\n")
+  assert "It holds ['a-2;']" in w.read and w.read.count("a-2;") == 1 and "to him\n" in w.read and "argument 'flash'" in w.read
 
 @law("What is owed is asked for while a kit looks at something and while a program holds itself", "if a.program and not (a.done()", "if not (a.done()")
 def _():
