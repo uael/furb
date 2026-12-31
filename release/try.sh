@@ -14,7 +14,7 @@ if [ $# = 0 ]; then
 else mkdir "$at/new"; cp "$1"/* "$at/new"; sed "s|^FROM='[^']*'|FROM='file://$at/new'|" "$1/install.sh" > "$at/new/install.sh"; fi
 old=$(git -C "$root" log --first-parent --format=%h --abbrev=9 -1 --skip 3)
 sed "s/ NEW='[^']*'/ NEW='0.0.1-$old'/" "$at/new/install.sh" > "$at/new/old.sh"
-sed -e "s/ NEW='[^']*'/ NEW='9.9.9-bad'/" -e "s/^\(SUMS='\)\{0,1\}[0-9a-f]\{64\} /0000 /" -e "s/SUMS='[0-9a-f]\{64\} /SUMS='0000 /" "$at/new/install.sh" > "$at/new/bad.sh"
+sed -e "s/ NEW='[^']*'/ NEW='9.9.9-bad'/" -e "s/[0-9a-f]\{64\}/0000/" "$at/new/install.sh" > "$at/new/bad.sh"
 
 wants "sh $at/new/old.sh" "Next: open a new terminal" "one command installs it"
 wants ". ~/.profile; furb begin one && furb run one 'kept = 41'; furb run one 'print((await bash(\"command -v rm\")).split(), kept + 1)'" "daemon/bin/rm'] 42" "a new terminal finds it, and a session of it runs a program"
@@ -30,5 +30,5 @@ else app="it is whole"; fi  # APP=false is a release that brings none
 wants "sh $at/new/install.sh; ls ~/Applications && codesign -v --strict ~/Applications/*.app && echo it is whole" "$app" "the app is right"
 wants "sh $at/new/old.sh; sh $at/new/install.sh" "stands here already" "an older one changes nothing, nor does the same one again"
 wants "sh $at/new/bad.sh; . ~/.profile; furb --version" "thrown away and nothing changed" "an archive that is not the one of the release is refused"
-wants "PATH=$at/kit:\$PATH sh $at/new/install.sh --remove && ! grep installer ~/.profile && echo it is clean" "it is clean" "it goes again, and ~/.profile names it no more"
+wants ". ~/.profile; furb begin 'a {b}' && furb run 'a {b}' 'bash(\"sleep 99\"); await bash(\"sleep 1\")'; sh $at/new/install.sh --remove 2>&1 | sed -n 's/^  a {b}:  //p' | sh && PATH=$at/kit:\$PATH sh $at/new/install.sh --remove && ! grep installer ~/.profile && echo it is clean" "it is clean" "it stays while a session has a command at work, goes by what it says then, and ~/.profile names it no more"
 [ -n "$(ls "$at/h/.furb/home/sessions")" ] && [ ! -e "$at/h/.local/share/furb" ] && [ ! -e "$at/h/Applications/furb.app" ] && echo "holds: his sessions stay, and nothing else"

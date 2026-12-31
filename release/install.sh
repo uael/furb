@@ -104,8 +104,9 @@ install() {
 
 remove() {
   case "$(readlink "$LINK" 2> /dev/null || :)" in "$DATA"/*) ;; *) fail "no furb stands here that this script brought" ;; esac
-  works=$("$LINK" sessions 2> /dev/null | awk '$2 == "works" { print "  " $1 }')
-  [ -z "$works" ] || fail "these sessions still work, and nothing was taken away. End each by  furb end NAME  and run the same line again:
+  # Each but one at rest: a command can run behind a pause or a question too. No quote of a text in JSON stands bare, so that parts them
+  works=$("$LINK" sessions --json 2> /dev/null | awk -v RS='[{]"id":"' 'NR > 1 && !/"does":"(rests|ended)"/ { match($0, /"name":"([^"\\]|\\.)*"/); print "  " substr($0, RSTART + 8, RLENGTH - 9) ":  furb end " substr($0, 1, 16) }')
+  [ -z "$works" ] || fail "these sessions still work or wait for you, and nothing was taken away. End each, and run the same line again:
 $works"
   "$LINK" restart > /dev/null 2>&1 || :  # that ends the daemon, and nothing begins one after it
   rm -f "$LINK"; rm -rf "$DATA" "$HOME/.cache/furb/made"; ! ours || rm -rf "$APP"
