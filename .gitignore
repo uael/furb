@@ -1,5 +1,6 @@
 target
 *.local.md
+*.local.py
 __pycache__
 /interpreter
 /took
