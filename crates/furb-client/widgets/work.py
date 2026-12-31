@@ -603,13 +603,16 @@ def texts_of(code_):
       if "(" in m[0]: at = re.compile(rf"[ \t\n]*(?:#[^\n]*\n[ \t\n]*)*[+{',' * bool(listed)}]?[ \t\n]*").match(code_, at).end()
     open_, short_, call = each and not each["over"], len(said) < 60, m
     if m["name"]:
-      if not long_ or listed or (at < len(code_) if short_ else not is_prose(said)): continue
+      if not long_ or listed or sum(map(bare_[:m.start()].count, '([{')) > sum(map(bare_[:m.start()].count, ')]}')) or (at < len(code_) if short_ else not is_prose(said)): continue
       call = next((c for c in SAYS.finditer(bare_, at) if re.search(rf"(?<!\blen\()\b{m['name']}\b", bare_[c.end():call_at(bare_, c.end())[1]])), None)
     commas, ends_ = call_at(bare_, call.end("say")) if call else ((), None)
     people = None if open_ or not ends_ else not any(AGENT.match(code_, n, ends_) for n in commas)
     made_.append((m.start(), at, re.sub(r"\S+\Z", "", said) if open_ else said, people if call or not short_ else False, "" if call and (call.re is OPENS or call["top"] is not None) else "if" if call else "yet", ends_ or len(code_)))
   return made_
-def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words and from this line
+def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words are said and from this line
+def is_late(a, t):
+  """Whether these words stand below their program: behind work, or under a name that a later say() can give. What is written after them then moves neither."""
+  return t[4] == "yet" or awaits(a, t) or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:t[0]])[0])
 def spoken(code_):
   """A program as it comes, without what only says words, whose lines are empty, and these texts."""
   texts_ = texts_of(code_)
@@ -628,7 +631,7 @@ def unsaid(a): return [t for t in texts_of(a.code) if for_people(a, t) and key_i
 @draws("key")
 def key_said(below, a, said):
   """The key of these words while written, and whether they wait for work: the text that begins so, or the next of unknown beginning."""
-  got = [(re.split("…", t[2])[0].strip()[:60], t[5], key_in(a, t), awaits(a, t)) for t in texts_of(a.code) if key_in(a, t) not in a.said]
+  got = [(re.split("…", t[2])[0].strip()[:60], t[5], key_in(a, t), is_late(a, t)) for t in texts_of(a.code) if key_in(a, t) not in a.said]
   one = next((one for one in sorted(got, key=lambda one: not one[0]) if one[0] in said), None)
   if one: a.said += [each[2] for each in got if each[1] == one[1] < len(a.code) and each[0] in said]; return one[2:]  # say() can hold more
 def will_say(a, t):
@@ -651,7 +654,7 @@ def lost(below, a, under):
   """What an answer had said when it was cut, as no say() brings it any more, with why below where no row says that."""
   texts_ = [t for t in unsaid(a) if t[2].strip() and not never_sure(a, t)]
   a.lost = a.lost or bool(texts_)
-  made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[4], key=key_in(a, t), late=awaits(a, t), lost=True) for t in texts_ if not stands_half(a, t)]
+  made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[4], key=key_in(a, t), late=is_late(a, t), lost=True) for t in texts_ if not stands_half(a, t)]
   if made_ and not under: w = halted_by(a) if a.halted else plain(a.error).removeprefix("cut: "); made_[-1].why = w[:1].upper() + w[1:]
   return made_
 @draws("spread")
@@ -671,7 +674,7 @@ def spread(below, a):
       waits_ = key_ in folded_
     if waits_: a.folded += key_,
     if waits_ and "…" in said_ and not (said_ := re.match(r"(?s)(?:.*(?:(?<!\d)[.!?](?=\s)|\n))?", said_.partition("…")[0])[0].rstrip()): continue  # no sentence without its end
-    late_ = bool(waits_) or awaits(a, t)
+    late_ = is_late(a, t)
     (below_ if late_ else above_).append(Said(a.talk, a.row, a.at, a.talk.name, said_, by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[4], key=key_, late=late_))
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
 def reasons(why):

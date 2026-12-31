@@ -436,6 +436,26 @@ def waits_while_he_writes(hand):
   h = hand(); h.brings(hears='on = state("hears", on=True)\n@draws("speaks")\ndef _(_): return on.on\n'); comes(h); h.key("tab").rest(3).sees("it opens once", no=["blue"]); h.own["state"]("hears").on = False; h.key("left").rest(3).sees("blue")
   h = hand().types("half"); h.told(faults=[{"of": "programs", "stops": True, "says": "furb can't start any program.", "why": "nul byte"}]); h.rest(3).sees("No agent can go on", no=["Restart"]); h.key("tab").sees("Restart")
   h = hand(**APP).step(["draft", "half", 4, 1]); h.asks("Which?", "red", "blue"); h.rest(3); card = h.parts()["card"]; assert "answers" not in card; h.clicks(card["ways"][0][2]).rest(); assert "answers" in h.parts()["card"] and not h.draft
+@law((Input, 'if (q := asked_here()) and hasty(q): came[q.key][1] = True', 'pass'))
+def rewritten_stays_his(hand):
+  """A message that he had begun stays one when a program takes its first word back and writes it anew at once. Once he saw it empty, what he writes answers."""
+  anew = [*[["key", "backspace"]] * 5, *[["type", sign] for sign in "There"]]
+  h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).step(*anew[5:]).rest(3).enter().rest(); assert [one["text"] for one in h.of("say")] == ["There"] and not h.of("answer")
+  h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).rest(3).step(*anew[5:]).rest(3).enter().rest(); assert [one["value"] for one in h.of("answer")] == ["There"] and not h.of("say")
+
+@law((Work, 't[4] == "yet" or awaits(a, t)', 'awaits(a, t)'), (Work, ' or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:t[0]])[0])'), (Work, "sum(map(bare_[:m.start()].count, '([{')) > sum(map(bare_[:m.start()].count, ')]}'))", "0"), (Window, 'o.sort == "stop" and o.by[:5] != "reply"', 'o.sort == "stop"'))
+def rows_keep_places(hand):
+  """While a program is written its words and its code keep their order, whatever comes behind them, and so do two programs when one stops the other."""
+  text = "You read a page that somebody sent you today.\nSay in plain words what it is for.\nThen name the first thing that you doubt."
+  for code, first in (f'# Two readers\nask_ = """{text}"""\nsaid_ = {{}}\nasync def one_of(who):\n  got_ = await who(ask_)\n', "said_"), (f'said_ = {{}}\nask_ = """{text}"""\nsay(ask_)\nmore_ = 1\n', "said_"), (f'await task("Read it",\n  want="""{text}""",\n  steps=["one"])\nx = 1\n', "task("):
+    h = hand(); one, at, seen_ = h.begin(), 0, set()
+    for line in code.splitlines(True):
+      h.grows(one, line, at); at += len(line.encode())
+      if first in h.page and "You read" in h.page: seen_.add(h.page.index(first) < h.page.index("You read"))
+    assert seen_ == {True} and h.page.find("steps=") in (-1, max(h.page.find("steps="), h.page.index("You read"))), (code, h.page)
+  h = hand(); one = h.replies('old_ = 1\nawait bash("sleep 9")\n'); run = h.bash("sleep 9", one, 2); two = h.begin(); h.grows(two, f'stop("{one}")\nnew_ = await bash("ls")\n').rest()
+  was = h.page.index("new_ =") < h.page.index("old_ ="); h.makes("call", name="stop#", kind="stop", by=two, line=1, words=[one]); h.tells().rest(); assert (h.page.index("new_ =") < h.page.index("old_ =")) == was, h.page
+
 @law((Input, "draft.asked * (draft.asked != q.key)", '""'), (Input, 'draft.asked in ("", q.key)', "1"), kits=["questions"])
 def words_keep_their_question(hand):
   """What he wrote for a question that somebody else answered goes nowhere by itself, also once he answered the next one."""
@@ -1750,7 +1770,7 @@ def reads_all(hand):
   assert [tap() for _ in range(5)] == [3, 6, 9, 10, 0]
   laid(); h.step(["wheel", "wheeldown", "reads", 1]); assert at() == 1; h.key("down", "up"); assert at() < 0
 
-@law((Work, ':t[5', ':t[0'), (Work, "or awaits(a, t)"), (Work, ', awaits(a, t)', ', 0'), (Work, 'each[1] == one[1] <', 'one[1] >'), (Work, ' and each[0] in said'), (Work, r"(?<!\blen\()"), (Work, ' and t[4] != "yet"'), (Work, " and not deep_"), (Work, '"[^\\n]', '"\\Z'), (Work, 'm["f"]', '0'), (Work, 'bare_[c.', 'code_[c.'), (Work, '?)?', '?)'), (Work, 'or len(code_)', 'or at'), (Work, "(?:[^{}]|\\{[^{}]*\\})*+", "[^{}]*"), (Work, "not bare_[m.start():at].strip()", '0'))
+@law((Work, ':t[5', ':t[0'), (Work, "or awaits(a, t)"), (Work, ', is_late(a, t)) for', ', 0) for'), (Work, 'each[1] == one[1] <', 'one[1] >'), (Work, ' and each[0] in said'), (Work, r"(?<!\blen\()"), (Work, ' and t[4] != "yet"'), (Work, " and not deep_"), (Work, '"[^\\n]', '"\\Z'), (Work, 'm["f"]', '0'), (Work, 'bare_[c.', 'code_[c.'), (Work, '?)?', '?)'), (Work, 'or len(code_)', 'or at'), (Work, "(?:[^{}]|\\{[^{}]*\\})*+", "[^{}]*"), (Work, "not bare_[m.start():at].strip()", '0'))
 def said_later(hand):
   """Words written before a command and said behind it stand as not said until then, and in the place where they come."""
   h = hand(); text = "All done. The build is fixed and the tests pass, nothing else left to do."
@@ -1758,6 +1778,7 @@ def said_later(hand):
   h.ends(two).rest(2).shows(no=["Will say"]); assert h.page.index("bash(") < h.page.index("All done")
   for work, late in ("await it\nsay(report)", 1), ('say("Now the tests, then the report.")\nawait it\nsay(report)', 1), ("await it\nif 1:\n  say(report)", 1), ("await it\nfor r in [report]: say(r)", 1), ('say(f"It has {len(report)} letters.")\nawait it\nsay(report)', 1), ("if 1: say(report)", 0), ('say(f"So: {report}")', 0):
     h = hand(); one = h.replies(f'report = """{text}"""\n{work}\nawait bash("sleep 60")\n'); h.speaks("So: " + text, by=one, line=3); h.tells().bash("sleep 60", one, 6); h.rest(2); assert (h.page.index("bash(") < h.page.index("All done")) == late and "So: …" not in h.page, h.page
+  h = hand(); one = h.begin(); h.grows(one, f'report = """{text}"""\nawait bash("make")\n').bash("make", one, 2); h.rest(2).shows("Will say")
   h = hand(); one = h.begin(); h.grows(one, f'await bash("make")\nreport = """{text} And').bash("make", one, 1); h.rest(2).shows("All done")
   h = hand(); one = h.replies(f'report = """{text}"""\nsay(f"It has {{size(report)}} letters.")\nawait bash("make")\nsay(report)\n'); h.speaks("It has 9 letters.", by=one, line=2); h.tells().bash("make", one, 3); h.rest(2).shows("All done")
   for said in 'say("The sum is " + (await it).strip())', 'say(f"The sum is. {await it}")', 'await it\nsay("The sum is " + str(round(total, 2)))', 'await it\nsay(f"The sum is. {", ".join(f"{x}" for x in those)}")':

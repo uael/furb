@@ -1464,7 +1464,7 @@ def stays(o):
 def rows_in(log, live=False):
   """The rows of the page: words where they were said, work above the next ones, what runs last. live: with texts that grow."""
   rows, made, at, up, cut, said = [], [*log], {}, {}, collections.defaultdict(list), {}  # up: above which row a program stays
-  first, his = 0, [2 * END] * 2  # where the next reply begins, and his next message with the place that none before it passes
+  first, his = 0, [2 * END] * 2  # where the replies behind it begin, and his next message with the place that none before it passes
   for o in reversed(log):
     now = END + o.row
     if isinstance(o, Act):
@@ -1474,7 +1474,7 @@ def rows_in(log, live=False):
       words = [x for x in those if x is not o]; made += words; words += cut[o.key]
       for x in words: at[x.key] = min(now, k - 0.002) if not x.late else now if x.writes and o.key in up and not kept else k + 0.002
       at[o.key] = k
-      if o.kind != "run" and (o.code or o.error or o.end is None): first = min(k, said.get(o.key, k), *[at[x.key] for x in words])
+      if o.kind != "run" and (o.code or o.error or o.end is None): first = min(first or k, k, said.get(o.key, k), *[at[x.key] for x in words])
     elif o.sort == "talk" and is_name(o.who) and o.by[:5] != "reply": his = o.row, at.setdefault(o.key, min(first or now, his[1]) - 0.02)
     else:
       at[o.key] = said[o.by] = o.row
@@ -1482,7 +1482,7 @@ def rows_in(log, live=False):
       if o.lost: cut[o.by].append(o)
       elif o.late: up[o.by] = o.row - 0.01
       if o.sort in CONTROLS and o.by[:5] != "reply": first = o.row
-      if o.sort == "stop": up |= dict.fromkeys(o.names, o.row - 0.5)
+      if o.sort == "stop" and o.by[:5] != "reply": up |= dict.fromkeys(o.names, o.row - 0.5)
   kin = lambda each: ("step", isinstance(each, Act) and bool(unwritten(each))) if is_step(each) else ("sets", each.who) if show("quiet", each) else None
   for each in sorted(made, key=lambda o: at[o.key]):
     if isinstance(each, Act) and (not each.works or for_itself(each)) and show("empty", each) or isinstance(each, Said) and (each.sort in {"told", *CONTROLS} or each.to == "itself") and show(each.sort, each) is None: continue
