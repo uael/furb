@@ -46,12 +46,13 @@ On the site a text has 18 px, a note 16 and a program 14. Headings are bold and 
 
 - It is drawn from the cells of a real session, in the first theme, dark and light. It is never painted by hand, and no color of it is changed to fit a page.
 - It stands in a line of 1 px, with no bar of a system around it.
+- In an example the request caps the frame. The result stands at the left and its program at the right, and the few lines of which the text speaks stand on `panel`.
 - The words of a run stay as they were written. What is left out shows as three dots.
 
 ## A chart
 
 - It begins at zero, and furb is violet and all others are grey.
-- The number stands at the end of its bar, and what failed is hatched in `bad`.
+- Its numbers stand in columns at the right, with one head above all of them. What failed is hatched thinly in `bad`, so that violet stays the strongest mark.
 - Beside it stand how many runs it comes from and where furb loses.
 
 ## Two that were wrong

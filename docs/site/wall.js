@@ -1,17 +1,17 @@
 // The recorded run plays once as the page opens, and again by its button. Its end stands in the page itself, so it is there with no script and with reduced motion
 const wall = document.querySelector(".wall"), told = document.querySelector(".told span"), clock = document.querySelector(".clock"), again = document.querySelector(".again")
 const prog = document.querySelector(".prog"), whole = prog.innerHTML, narrow = matchMedia("(max-width: 1079.98px)")
-const end = document.querySelector(".ending p"), all = [...wall.children], names = all.map(one => one.lastElementChild.innerHTML), words = told.innerHTML
+const end = document.querySelector(".ending p"), renamed = document.querySelector(".renamed"), all = [...wall.children], names = all.map(one => one.lastElementChild.innerHTML), words = told.innerHTML
 const rest = () => {
   all.forEach((one, n) => { one.className = ""; one.style.height = ""; one.lastElementChild.innerHTML = names[n] })
-  prog.innerHTML = whole; prog.style.height = end.style.visibility = ""; told.innerHTML = words; told.className = ""; clock.hidden = true; again.hidden = false; told.parentElement.style.height = ""; document.documentElement.classList.remove("plays")
+  prog.innerHTML = whole; prog.style.height = end.style.visibility = renamed.style.visibility = ""; told.innerHTML = words; told.className = ""; clock.hidden = true; again.hidden = false; told.parentElement.style.height = ""; document.documentElement.classList.remove("plays")
 }
 async function play(patience = Infinity) {
   const asked = performance.now(), run = await (await fetch("play/wall.json")).json()
   if (performance.now() - asked > patience) return rest()
   all.map(one => one.offsetHeight).forEach((high, n) => { all[n].style.height = high ? high + "px" : "" })  // so nothing below moves when the names come
   all.forEach(one => { one.className = "was"; one.lastElementChild.innerHTML = one.dataset.old.replace(/\S+/g, "<i>$&</i>") })  // a line breaks between words, and never in a date
-  prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = ""; end.style.visibility = "hidden"
+  prog.style.height = prog.offsetHeight + "px"; prog.innerHTML = ""; end.style.visibility = renamed.style.visibility = "hidden"
   if (narrow.matches) { again.hidden = false; told.parentElement.style.height = told.parentElement.offsetHeight + "px"; told.innerHTML = ""; told.className = "line-now" }  // beside the pictures there is room for the program itself
   clock.hidden = false; again.hidden = true; document.documentElement.classList.remove("plays")
   const begun = performance.now()
