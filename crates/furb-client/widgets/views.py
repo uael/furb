@@ -209,7 +209,7 @@ def known_now():
 draws("model now")(lambda below: known_now())  # for a kit
 def takes_model(name, level="", those=(), new=False, says=""):
   """The next reply takes it, at once after one that failed, and new sessions by new, or while he has set none."""
-  whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
+  whole_, k = name + f"/{level}" * bool(level), setting_("model") or {"key": "model", "value": None}
   if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in models() if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents use {whole_} too. Change that in /config"))
   for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)
   keys.on = ""

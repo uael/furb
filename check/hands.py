@@ -1285,7 +1285,7 @@ def still_rows(hand):
   h = hand(); lists(h, "ann"); h.types("an").shows("ann", "Use “an” as typed"); assert h.tall(["t", {}, [["abcde fghij klmno", ""]]], 10) == 3
   h = hand(high=30); c = lists(h, "ann"); c["words"][0]["choices"] += [f"bob{n}" for n in range(8)]; h.key("up").shows("ann", "bob7"); c["about"] = "Some words"; h.key("up").shows("ann", "bob7", "Some words")
 
-@law((Settings, " *settings_()"), (Settings, ', sought=one("Config").sought'), (Settings, "(LookupError, TypeError)", "NameError"), (Settings, ']), ""', ']), self.sought'), (Settings, "- 6 - wide", "- 8 - wide"))
+@law((Settings, "in filed() * (", "in [] * ("), (Settings, ', sought=one("Config").sought'), (Settings, "(LookupError, TypeError)", "NameError"), (Settings, ']), ""', ']), self.sought'), (Settings, "- 6 - wide", "- 8 - wide"))
 def saved_form(hand):
   """A form that he saves stands as he wrote it, also when the settings came anew before the yes. Once another window took it away its list stands. A value has the row up to its end."""
   settled(hand, setting("own", "Own.", "list", ["y" * 86]), wide=100).enter().shows("y" * 86)
@@ -1307,6 +1307,17 @@ def all_open(hand):
   h.types("voice").shows("voice 0", no=["Model"]).key("esc").shows(no=["Settings"])
   h = settled(hand, *numbers(9, 1, 1), high=23); h.shows("Number 8.  7", no=[" more"])
   h = hand(high=12).stands("a").stands("b").stands("far", project="x", top="/x/harbor").knows().sends("/sessions").shows(" more   harbor")
+
+@law((Settings, "!= 2", "!= 9"), (Settings, "[value == ways_[0]]", "[0]"), (Settings, '"change" if got is None', '"turn it" if got is None'), (Settings, "flips_to({}, sort, value)", '"change"'), (Settings, 'pressed.get(k["key"], k["value"])', 'k["value"]'), (Settings, " < 14", " < 99"), (Views, 'k["value"] == "" and '), (Settings, ' or line["place"] == "person"'))
+def one_of_two(hand):
+  """Of two values enter takes the other, says before which one, and never opens a list. Of three it does. Two presses before an answer count both."""
+  h = settled(hand, setting("bars", "Bars", "wide or thin", "wide", words={"thin": "very thin", "wide": "wide as a door"}), setting("many", "Many", "red or blue or green", "red"), setting("bits", "Bits", "list of yes or no", [True]), setting("model", "Model", "model", ""))
+  h.sees("change to very thin").enter(); assert h.settings[0]["value"] == "thin"; h.sees("enter to wide as a door  ").enter(); assert h.settings[0]["value"] == "wide"
+  held, hears = [], h.hears; holds = h.hears = lambda line: held.append(line) or [] if line["do"] == "set" else hears(line); h.enter().enter(); assert [one["value"] for one in held] == ["thin", "wide"]
+  h.step(*(["told", one] for one in hears(held[0]))).rest(1).sees("change to very thin").step(["told", {"refused": {"key": held[1]["key"], "why": "no room"}}]).rest(1).sees("no room", "enter to wide as a door  "); h.hears = hears
+  h.own["me"].may = "read"; h.enter().rest(1).sees("only read here", "enter to wide as a door  "); h.own["me"].may = "command"
+  h.key("down").sees("enter change  ").enter().sees("blue").key("esc", "down", "enter").sees("turn off").enter(); assert h.settings[2]["value"] == [False]
+  h.key("esc", "esc"); h.hears = holds; [h.goes(name).sends(f"/model {one['name']}") for name, one in zip(("main", "kid"), h.gives["models"])]; assert len(held) == 3
 
 @law((Views, "a row has just moved: "), (Settings, '+ ".from', '+ ".at'), (Window, "share <= 0 ", "1 "), (Views, "name != other and me.now - since_ < STOOD", "0"), (Views, "not isinstance(v := holder(), Sheet)", "not (v := holder())"), (Settings, "far(part[1][0])", "0"), (Settings, "{2}[", "["), (Settings, "(?=[^a-z])"), (Window, '.removesuffix(".")'))
 def grouped(h):
@@ -1347,7 +1358,7 @@ def sign_of_the_side(hand):
   for wide, side in itertools.product((70, 150), ("left", "right")):
     h = hand(wide=wide); h.settings = [setting("sidebar", "Sidebar", "left or right", side)]; h.told(settings={"in": "", "keys": h.settings, "wrong": []}); h.says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
     for _ in range(5): assert h.page.count(sign) == 1 and (("Context" if wide > 100 else "Usage") in h.page) == open_ == (f"'{sign}', 'faint" in str(h.tree)), h.page; h.press(sign).rest(); open_ ^= 1
-    h.press(sign).rest().sends("/config sidebar").rest().key("enter", *["down"] * (2 - (side == "right")), "enter").shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
+    h.press(sign).rest().sends("/config sidebar").rest().key(side).shows("Sidebar", "hidden", f"to {side}").enter().shows("Sidebar", side).key("enter", "enter", side).shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
     if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Your agents" in h.page and "'◧', 'faint" in str(h.tree); h.press("◧").rest().sees("stays open for this step"); assert h.me.notes["side"] is False
 
 @law((Window, '(not works if name[:4] == "row " else beside)', "1"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)

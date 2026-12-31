@@ -6152,20 +6152,15 @@ see /p Sessions
 size 100x16
 send /config sidebar
 see Sidebar right
+see change to left
 key enter
-see enter choose
-key up enter
 size 150x45
 see Sidebar left
 see ◧ Sessions furb
-key enter
-see enter choose
-key down down enter
+key left
 see Sidebar hidden
 gone ◧ Sessions
 key enter
-see enter choose
-key up up enter
 see Sidebar left
 see ◧ Sessions furb
 key esc esc

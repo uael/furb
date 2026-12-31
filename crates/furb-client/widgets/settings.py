@@ -1,6 +1,9 @@
+def filed(): return (given("settings", 20) or {}).get("keys") or me.settings
 def settings_(on=False):
-  """Each setting as it is now. The folder of a kit stands here only where a file names it."""
-  return [sided(k) if k["key"] == "sidebar" else k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
+  """Each setting as it is now, with what he pressed until the daemon answered. The folder of a kit stands here only where a file names it."""
+  pressed = {line["name"]: line["value"] for line in on_way("set") if line.get("in") == view.id or line["place"] == "person"}
+  those = [{**k, "value": k["default"] if (now_ := pressed.get(k["key"], k["value"])) is None else now_} for k in filed() if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
+  return [sided(k) if k["key"] == "sidebar" else k for k in those]
 def sided(k): return {**k, "type": k["type"] + " or hidden", "value": "hidden" if is_hidden() else k["value"], "of": k}  # that is a note of each person
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
@@ -23,21 +26,20 @@ def ended_(said, most):
   return short(last, most) if len(last) >= most and " " not in last else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
-  """Change a setting in the file that gives it now, or in his own. It shows until the daemon says no."""
+  """Change a setting in the file that gives it now, or in his own."""
   if k["key"] == "sidebar":
     note("side", value != "hidden"); opens("row side")
     if value == "hidden": return None
     k = k["of"]
-  was, k["value"] = k["value"], k.get("default") if value is None else value
+  name = k["key"]; k["value"] = now_ = k.get("default") if value is None else value  # for one more press in this step
   def comes(got, why):
-    if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30, k["key"])
-    is_past(k["key"])
-    undrafts(k["key"]); me.did = me.now
-    for one_ in (k, *settings_(True), *settings_()):  # they can have come anew since he pressed
-      if one_["key"] == k["key"]: one_.update(got or {"value": value})
+    for one_ in filed() * (not why):
+      if one_["key"] == name: one_.update(got or {"value": now_})
+    if why: return notice(f"{name}: {why}", "bad", 30, name)
+    is_past(name); undrafts(name); me.did = me.now
     holds_()
-  path = (k.get("file") or (setting_(k["key"].rpartition(".")[0] + ".from") or {}).get("file") or [""])[0]  # beside its kit
-  send("set", then=comes, name=k["key"], value=value, place=place or ("session" if view.id in path else "private" if re.search(r"/projects/\w{12}/furb", path) else "project" if "/.furb/furb.toml" in path and path.startswith(me.folder) else "person"))
+  path = (k.get("file") or (setting_(name.rpartition(".")[0] + ".from") or {}).get("file") or [""])[0]  # beside its kit
+  send("set", then=comes, name=name, value=value, place=place or ("session" if view.id in path else "private" if re.search(r"/projects/\w{12}/furb", path) else "project" if "/.furb/furb.toml" in path and path.startswith(me.folder) else "person"))
 def read_as(sort, said):
   said = said.strip()
   if sort in ("number", "seconds"):
@@ -63,6 +65,15 @@ def named_value(said):
   try: return name, json.loads(value)
   except ValueError: return name, value
 def placed(n): return str(n + 1 if type(n) is int else n)
+def other(k, sort, value):
+  """Of two, or None where there are more. The sidebar has two sides, and hidden it comes back where it stood."""
+  if "of" in k: sort, value = k["of"]["type"], [*{*k["of"]["type"].split(" or ")} - {k["of"]["value"]}][0] if value == "hidden" else value
+  ways_ = sort.split(" or ")
+  return None if len(ways_) != 2 else not value if sort == "yes or no" else ways_[value == ways_[0]]
+def flips_to(k, sort, value):
+  """What enter does to a value, so nobody presses blind. A long word would push other keys out of the foot."""
+  got = other(k, sort, value); to = in_words({**k, "type": sort}, got)
+  return ("turn off", "turn on")[got] if type(got) is bool else "change" if got is None else f"{'change ' * (len(to) < 14)}to {to}"
 class Values(Sheet):
   lines = 99
   def room_of(self, names): return min(max(map(len, names), default=0) + 3, (me.width - 4) * 5 // 8)  # all values have one column
@@ -75,7 +86,7 @@ class Values(Sheet):
     parts = [(head_, sorted(those, key=far)) for head_, those in parts if those]
     return [i for head_, those in sorted(parts, key=lambda part: far(part[1][0])) for i in head_ + those]
   def asks_for(self, said, k, sort, value, then):
-    if sort == "yes or no": return then(not value)
+    if (got := other(k, sort, value)) is not None: return then(got)
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
     self.asks(said, lambda typed: then(read_as(sort, {w: v for v, w in k.get("words", {}).items()}.get(typed, typed))), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
@@ -112,7 +123,7 @@ class Config(Values):
   def does(self, k, name):
     those = k["type"].split(" or ")
     turns = lambda by: sets(k, those[(those.index(k["value"]) + by) % len(those)])
-    return [("enter", ("turn off" if k["value"] else "turn on") if k["type"] == "yes or no" else "change" if not is_list(k["type"]) else "open" if drafted(k) else "add one", lambda: self.changes(k, name)), *[("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts), *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (k["value"] in those[:-1] + those[1:])]
+    return [("enter", flips_to(k, k["type"], k["value"]) if not is_list(k["type"]) else "open" if drafted(k) else "add one", lambda: self.changes(k, name)), *[("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts), *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (k["value"] in those[:-1] + those[1:])]
   def changes(self, k, name):
     if is_list(k["type"]):
       form.of, form.path = k["key"], []
@@ -151,7 +162,7 @@ class Form(Values):
   def does(self, those, n, sort, value):
     def puts(f, at): self.changes(f); self.at = str(at)
     many_ = isinstance(those, list) and len(those) > 1
-    return [("enter", "open" if is_list(sort) else "change", lambda: self.takes_up(n, value, sort)), ("delete", "remove", lambda: puts(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n), n and n - 1 if many_ else None)), *[("alt+up", "move up", lambda: puts(lambda v: v.insert(n - 1, v.pop(n)), n - 1))] * bool(many_ and n)]
+    return [("enter", "open" if is_list(sort) else flips_to({}, sort, value), lambda: self.takes_up(n, value, sort)), ("delete", "remove", lambda: puts(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n), n and n - 1 if many_ else None)), *[("alt+up", "move up", lambda: puts(lambda v: v.insert(n - 1, v.pop(n)), n - 1))] * bool(many_ and n)]
   def holds_at(self, n, value): self.changes(lambda v: v.__setitem__(n, value))
   def rows(self):
     if not self.k(): return []
