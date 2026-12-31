@@ -87,6 +87,12 @@ def heavy(w):
     assert "z" in w.go("await bash('true')\nprint(far[0])")
   assert "xy" in w.go("print(data[0] + small[0])")
 
+def many(w):
+  """Of thousands of names a cut looks for as many as one step can, the largest first"""
+  w.go("globals().update({f'n{n}': str(n) * 200 for n in range(6000)}, words=[f'w{n}' for n in range(100000)])")
+  for _ in range(2): w.go("forget()")
+  assert "False True" in w.go("print('n5998' in globals(), 'n3000' in globals())")
+
 def keeps(w):
   """What it names stays word for word or is named where it finds no room, what a person wants kept is in the question, and a kit that fails there is told"""
   w.step("set", "load('bad', 'def BEFORE(): return 1/0')")
@@ -230,6 +236,7 @@ prove("kits/compact", {
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [(" - around", ""), (' or rows["me.anew"][0] == "me.anew = 1"', ""), ("if n > at or sets_up(t) or t[0].split()[-1] in asks]", "]"), ("n > at or", ""), ("news.intersection_update(", "list("), ("or sets_up(t) or t[0]", "or t[0]"), (', "", "", True)', ")")],
   heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
+  many: [("[:int(2e9 / len(use))]", "")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ("== (name,)", "== name"), ('who[0] != "@" and _name', "_name"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [(') < 0: t[0] = "gone"', ") < 0: pass"), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
   long: ('[:8] == "too long"', '[:8] == "too"'),

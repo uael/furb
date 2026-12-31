@@ -103,7 +103,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
 
 @on("done")
 async def _full(id, value, error, *_):
-  me.unused = [k for k in me.unused if k not in str([t for t in transcript if id in t[0]])]
+  said = str([t for t in transcript if id in t[0]]); me.unused = [k for k in me.unused if k not in said]
   if id[:5] != "reply" or int(id[5:]) < me.anew: return
   if _must: _why.update(me.why)
   if not error: me.tried = min(me.tried, me.used)  # one that was cut, and one can begin over the limit, which no cut mends
@@ -125,10 +125,10 @@ start(_due)
 def _large(state="", rows={}, *_):
   if not state or rows["me.anew"][0] == "me.anew = 1": return start(_due)  # the daemon brought its whole past
   use = f"{rows['me.history']}{[str(base64.b64decode(rows[k][1]), errors='ignore') for k in rows if not isinstance(names.get(k, ''), str)]}"
-  was, me.cut, me.used, me.unused = me.unused, loop.row, 0, []
+  was, me.cut, me.used, me.unused = {*me.unused}, loop.row, 0, []
   those = sorted([(len(rows[k][1]), k) for k in rows if not isinstance(names.get(k), Call | type | types.FunctionType | None)])[::-1]
   all = sum(size for size, _ in those)
-  for size, k in those:
+  for size, k in those[:int(2e9 / len(use))]:  # the largest first: a step ends by force once it computed some twenty times that
     if all > 2e6 and k not in use: me.unused.append(k)  # fewer letters cost nothing. The data of a def names all that it asks for
     all -= size
   for k in (old := [k for k in me.unused if k in was]): names.pop(k)
