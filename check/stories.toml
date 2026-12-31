@@ -6658,7 +6658,7 @@ see away/new
 gone tree/
 see open
 see none@box'''
-fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, a command runs there on the files of now, and a stop ends it there
+fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, also when no link carries it at first, a command runs there on the files of now, and a stop ends it there
 run print("it", "stands")
 see it stands
 $ $BOX; mkdir -p ../h/ways ../away ../u/app/sub ../u/bare; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; sed 's/^HOME/FURB_AS=@bob HOME/' ../h/ways/box > ../h/ways/guest; chmod +x ../h/ways/*; cd ../u/app; $GIT init -q -b main .; echo one > sub/one.txt; $GIT add .; $GIT commit -qm one; echo open >> sub/one.txt; echo new > new.txt; furb begin lead --in sub; cd ../bare; furb begin plain
@@ -6666,9 +6666,10 @@ set machines ["box", "guest"]
 holds cd ../u/app/sub; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
 $ cd ../u/app/sub; furb run lead 'print("At once", *sorted(await asyncio.gather(start_agent("judge@box"), start_agent("judge@box"))))'
 see At once judge2@box judge3@box
-model await bash("cat ../new.txt >> one.txt; echo more > more.txt"); answer("changed", [*asks][-1])
+model await bash("cat ../new.txt >> one.txt; echo more > more.txt; touch ../../../../../../u/bin/cut"); answer("changed", [*asks][-1])
 model pass
-$ cd ../u/app/sub; furb run lead 'print("got", await ask(str, "Change it", "judge@box"))'; git status --short; furb log lead --json > ../../said
+model pass
+$ cd ../u/app/sub; (until test -e ../../bin/cut; do sleep 0.2; done; sleep 2; rm ../../bin/cut) & furb run lead 'print("got", await ask(str, "Change it", "judge@box"))'; git status --short; furb log lead --json > ../../said
 see got changed
 see  M one.txt ?? ../new.txt
 gone more.txt

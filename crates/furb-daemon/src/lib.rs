@@ -280,12 +280,17 @@ impl Shell {
         });
       }
       Act::Sends { at, key, line, info } => self.there(&self.asks, info.clone(), true, move || {
-        let told = caught(|| site.sends(&at, &info, line)).map_err(|why| why.0);
-        say(Happened::Sent { at, key, told });
+        let asks = matches!(line.what, What::Ask { .. });
+        say(match caught(|| site.sends(&at, &info, line)) {
+          Err(Fault(why)) if asks && trees::unreached(&at, &why) => Happened::Dropped { at, why },
+          told => Happened::Sent { at, key, told: told.map_err(|why| why.0) },
+        });
       }),
       Act::Fetches { at, key, info, name, value } => self.there(&self.asks, info.clone(), true, move || {
-        let told = caught(|| site.fetches(&at, &info, &name, &value)).map_err(|why| format!("What {name} changed there did not come back: {why}. It stands in its folder there"));
-        say(Happened::Fetched { at, key, told });
+        say(match caught(|| site.fetches(&at, &info, &name, &value)) {
+          Err(Fault(why)) if trees::unreached(&at, &why) => Happened::Dropped { at, why },
+          told => Happened::Fetched { at, key, told: told.map_err(|why| format!("What {name} changed there did not come back: {why}. It stands in its folder there")) },
+        });
       }),
       Act::Begin { whom, key, mut info, copy, origin } => {
         // One that comes from elsewhere can take minutes.

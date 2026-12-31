@@ -73,6 +73,8 @@ pub(crate) enum Happened {
   Sent { at: String, key: String, told: Result<(Line, String), String> },
   /// What an agent reads of the files that came back with an answer.
   Fetched { at: String, key: String, told: Result<String, String> },
+  /// The link of its own by which git carries files to or from a machine failed, so what waited for them goes again.
+  Dropped { at: String, why: String },
   /// What a link to another machine says, or why it ended.
   Linked { link: u64, told: Result<Box<Told>, String> },
 }
@@ -570,6 +572,7 @@ impl Core {
       Happened::Linked { link, told } => self.linked(link, told, now),
       Happened::Sent { at, key, told } => self.sent(&at, &key, told),
       Happened::Fetched { at, key, told } => self.fetched(&at, &key, told),
+      Happened::Dropped { at, why } => self.dropped(&at, &why, now),
     }
     self.tidies(now);
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {

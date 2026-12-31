@@ -77,6 +77,9 @@ impl Tree<'_> {
   }
 }
 
+/// Whether no link carried it, in the words of `furb carries`, and not git refused it.
+pub(crate) fn unreached(at: &str, why: &str) -> bool { ["no furb answers at", "the link to"].iter().any(|one| why.starts_with(&format!("{one} {at}"))) }
+
 impl Site {
   fn repository(&self, info: &Info, more: &[&Path]) -> Option<Tree<'_>> {
     let at = top(&info.folder).to_owned();

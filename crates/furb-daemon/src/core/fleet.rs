@@ -405,6 +405,13 @@ impl Core {
     }
   }
 
+  /// Its link can hold on where git got none, and what waits goes only over a new one. One that ended already tries by itself.
+  pub(super) fn dropped(&mut self, at: &str, why: &str, now: f64) {
+    if self.far.get(at).is_some_and(|far| matches!(far.is, Is::Here)) {
+      self.loses(at, why, now);
+    }
+  }
+
   fn loses(&mut self, at: &str, why: &str, now: f64) {
     let Some(far) = self.far.get_mut(at) else { return };
     let had = matches!(far.is, Is::Here);
