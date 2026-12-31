@@ -374,6 +374,13 @@ def each_place(h):
   h.clicks("project /home/ada/room"); h.shows("▪ room  k5 asks", no=["? k5"])
   assert [one[0] for one in h.over("project /home/ada/room")[1]] == ["  New session"]  # beside it who asks would cover the name
 
+@law((Side, "not (up := stands.get(s[\"by\"])) or not awake(up)", "not (up := stands.get(s[\"by\"]))"), (Side, "filter(awake, stands.values()), key", "stands.values(), key"), (Views, " and awake(by_)", ""))
+def takes_its_place(hand):
+  """A session that goes on for one that is over stands where that one stood, as one that he began. The old one is found by a search alone."""
+  h = hand(wide=150, high=44); h.stands("boss-old", does="ended").stands("boss", by="boss-old", since=h.now - 60); [h.stands(f"kid{n}", by="boss", since=h.now - 60) for n in range(6)]
+  h.knows(1).shows("  boss", "6 more", no=["boss-old"])
+  h.sends("/sessions").shows("of boss", no=["of boss-old"]).types("boss-old").shows("boss-old  room  ended")
+
 @law((Work, r"\d[\d,.]* total\Z|"), (Window, 'and a.by', 'and 0'), (Work, ' and not (b.kind == "ask" and b.what == b.talk.name)'))
 def names_all_work(h):
   """The sum of a wc is no result, and what an agent asks itself has no row."""
