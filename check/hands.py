@@ -620,17 +620,18 @@ def on_its_way(hand):
     h = hand(); h.deaf = late; h.key("ctrl+z"); late or h.begin("run", "pause()", "@ada"); h.key("ctrl+z"); late and h.links(); h.begin("run", "resume()", "@ada"); late or h.key("ctrl+z"); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"] + ["pause()"] * (not late)
   h = hand(); one = h.begin("run", "pause()", "@ada"); runs = h.working; h.ends(one).state(runs=runs).sends("/resume"); assert h.of("run")[-1]["code"] == "resume()"  # a new session runs it again
 
-@law((Input, 'long_so or low', 'low'), (Input, "(fit + 1) * unsure()", '0'), (Input, "or named_so.open "), (Input, 'or is_first()'), (Input, 'named_so.wide,', '0,'))
+@law((Input, 'long_so or low', 'low'), (Input, "(fit + 1) * unsure()", '0'), (Input, "or named_so.open "), (Input, '0 if is_first() else named_so', 'named_so'), (Input, 'named_so.wide,', '0,'))
 def held_open(hand):
   """The list behind @ has its height before the files come, so no row moves then. Late ones stand before all sessions."""
-  h = hand().stands("judge").knows().changes("docs/a.md")
+  h = hand().stands("judge").knows().changes("docs/a.md").says("Go")
   row = lambda name="≡ docs/a.md", said="@": (rows := [r.strip() for r in h.page.split("\n")]).index(said) - max(n for n, r in enumerate(rows) if name in r)
   comes = lambda *those: h.told(given={"key": h.sent("paths")[-1]["key"], "value": [*those]})
   h.deaf = True; h.types("@"); was = row()
   h.now += 1; comes(*(f"docs/{n}.md" for n in range(20)))
   assert row() == was and row("docs/0.md") == was - 1
   h.types("ju").rest(); was = row("◇ judge", "@ju"); comes(); assert row("◇ judge", "@ju") == was
-  h = hand().types("/"); spots = lambda: (h.page[:h.page.index("esc close")].count("\n"), next(o["w"] for _, o, cell in nodes(h.tree, "t") if cell[:1] == [["/", "bold"]])); was = spots(); h.types("quit"); assert spots() == was
+  h = hand(high=40).types("/"); wide = lambda: next(o["w"] for _, o, cell in nodes(h.tree, "t") if cell[:1] == [["/", "bold"]]); was = wide(); h.types("quit"); assert wide() == was and h.own["named_so"].rows == 1
+  h = hand().stands("judge").knows(); h.deaf = True; h.types("@"); assert h.own["named_so"].rows == 1  # below the input nothing moves, so no row waits for them
 
 @law((Parts, "draft.born == sight.low", "0"))
 def one_place(h):
@@ -1463,16 +1464,16 @@ def logo_of_the_theme(hand):
   h.looks(); assert not logo()[4]; left = h.now; h.looks(True); assert logo()[4] > left
   assert "What should we" not in str(hand(high=28).opening(lambda: dict.fromkeys(range(16), ""), [], []))
 
-@law((Parts, "free - 1 - tall", "free - tall"), (Parts, "or over_ or list_ else", "or over_ else"), (Input, "sight.below - 3 if is_first() else "), (Input, "not is_first() or sight.below > fit + 2", "1"), (Input, " - len(near_)"), (Parts, "at = max(0, min(at, room_(list_)))", "0"), (Parts, "begun_ = at <= high", "begun_ = whole().strip()"))
+@law((Parts, "free - 1 - tall", "free - tall"), (Parts, "or over_ or list_ else", "or over_ else"), (Input, "sight.below - 4 if is_first() else "), (Input, "not is_first() or sight.below > fit + 2", "1"), (Parts, "at = max(0, min(at, room_(list_)))", "0"), (Parts, "begun_ = at <= high", "begun_ = whole().strip()"))
 def greeting_stays(hand):
   """The logo, the question and what the first page offers keep their rows while he writes, and a list lies below the input. Only a window too low for both gives the list their place."""
   for wide, high in (120, 40), (80, 24), (70, 28), (70, 55), (80, 16):
     h = hand(wide=wide, high=high); stands = lambda: [n for n, row in enumerate(h.page.split("\n")) if "What should" in row]; was = stands(); assert was
     for said in "a", "Make a plan", "", "/", "/zzz", "/modle":
-      h.key("ctrl+u").types(said).rest(); assert stands() == (was if high > 16 or said[:1] != "/" else []), (wide, high, said)
+      h.key("ctrl+u").types(said).rest(); assert stands() == (was if high > 16 or said != "/" else []), (wide, high, said)
       assert h.own["tall"](h.tree, wide) + sum(o["rows"] - 1 for _, o, *_ in nodes(h.tree, "s")) <= high, (wide, high, said)
 
-@law((Parts, 'mark + 12', '0'), (Parts, 'min(sight.first or at, free - 10)', 'at'), (Parts, " whole().strip()", ' 0'))
+@law((Parts, 'mark + 11', '0'), (Parts, 'min(sight.first or at, free - 10)', 'at'), (Parts, " whole().strip()", ' 0'))
 def first_still(h):
   """The input of the first page keeps its row while the start brings what to do there, and as he begins to write or takes that back."""
   at = lambda: h.sight.first; was = at(); brings = lambda many: h.brings(kit=f'@draws("welcome")\ndef _(below): return column(below(), *["to do"] * {many})')

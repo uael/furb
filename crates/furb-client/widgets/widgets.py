@@ -143,7 +143,7 @@ def opening(over_, told_, floats):
     mark = 0 if me.parts else 16 if free >= 38 and me.width >= 50 else 10 if free >= 31 and me.width >= 30 else 0
     said_ = ["", row(middle(), logo(mark), middle()), "", asks_, ""] if mark else [text(("furb", "bold accent"), lead="  "), "", asks_, ""]
     high = tall(asks_, me.width) + 3 + mark
-    at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 12), free - 10)  # 8 rows are for what the start brings
+    at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 11), free - 10)  # 7 rows are for what the start brings
     if not over_: at = sight.first = min(sight.first or at, free - 10) if whole().strip() else max(high + 1, at)
     typed_, foot_ = show("input"), [*[show("foot")] * (not holder().over), *told_]
     room_ = lambda *those: free - 1 - tall(column(typed_, *those, *foot_), me.width)  # below the head
