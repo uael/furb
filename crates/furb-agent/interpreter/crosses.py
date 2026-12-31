@@ -224,10 +224,11 @@ def pack():
     except MemoryError:  # without the largest, up to a quarter
       ends += [f.tell()] * len(own)  # also what the one that failed had written
       p = f = all = None  # room first, or what follows raises too
-      size = {k: max(sys.getsizeof(v), hi - lo) for (k, v), lo, hi in zip(own.items(), ends[1:], ends[2:])}
-      if (most := sum(size.values()) / 4) < 1e6: raise
+      size = {k: n for (k, v), lo, hi in zip(own.items(), ends[1:], ends[2:]) if not isinstance(v, By) and ((n := max(sys.getsizeof(v), hi - lo)) > 1e6 or k[:3] != "me.")}
+      if not size: raise
+      most = max(sum(size.values()) / 4, 1e6)  # small ones go at once, beside what else fills it
       for k in sorted(size, key=size.get)[::-1]:
-        own[k] = By(gone, (f"over {size[k] >> 20} MB do not fit",))
+        own[k] = By(gone, (f"{size[k]:,} bytes do not fit",))
         if (most := most - size[k]) < size[k]: break
     except Exception as why:
       if not k: raise

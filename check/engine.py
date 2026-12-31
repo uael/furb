@@ -555,7 +555,19 @@ def _():
     w.done()
   finally: TEXTS[2] = was
   w.step("run", "print('has', small, [k for k in ('words', 'sums', 'number') if isinstance(globals()[k], (str, tuple, int))])")
-  assert re.search(r"has \[41\] \['\w+'\]", w.told[-1][1]) and w.past("furb").count(" MB do not fit") == 2, (w.told[-1], w.past("furb")[-900:])
+  assert re.search(r"has \[41\] \['\w+'\]", w.told[-1][1]) and w.past("furb").count(" bytes do not fit") == 2, (w.told[-1], w.past("furb")[-900:])
+
+@law("Where something else fills the memory all names go, are named, and the agent goes on", "most = max(sum(size.values()) / 4, 1e6)", "if (most := sum(size.values()) / 4) < 1e6: raise")
+def _():
+  was, (w, _) = TEXTS[2], start("small, words = [41], 'x' * 300_000\n")
+  w.loses = True
+  TEXTS[2] += "\ndef bytes(n):\n  if n > 60_000: raise MemoryError\n"
+  try:
+    w.step("run", "forget()")
+    w.done()
+  finally: TEXTS[2] = was
+  w.step("run", "print('goes on', me.name, 'words' in globals() and isinstance(words, str))")
+  assert re.search(r"goes on \w+ False", w.told[-1][1]) and w.past("furb").count(" bytes do not fit") == 2, (w.told[-1], w.past("furb")[-900:])
 
 @law("What cannot cross goes and is named, all else comes along, and each fault says what it was", "return gone, (type(x).__name__,)", "return str, ()")
 def _():
