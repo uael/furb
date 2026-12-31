@@ -9,9 +9,9 @@
 
 use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, caught}, site::{FULL, Info, Site}};
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
-use furb_protocol::{Hello, Place, Told, What};
+use furb_protocol::{Hello, Line, Place, Told, What};
 use rustix::process::setsid;
-use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, ptr, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 mod before;
 mod core;
@@ -197,18 +197,14 @@ impl Shell {
     });
   }
 
-  /// A line of threads does it, or a thread of its own while its folder does not answer, so nobody else waits for that.
+  /// A line of threads waits for it, but only a moment for what reads, as any path can be asked for, and while its folder does not answer.
   fn there(&self, pool: &Pool, Info { id, folder, .. }: Info, first: bool, work: impl FnOnce() + Send + 'static) {
-    let site = Arc::clone(&self.site);
-    pool.does(&id, first, move || if site.away([&folder]).is_empty() { work() } else { aside("away", work, |_| ()) });
-  }
-
-  fn looks(&self, what: &What) -> &Pool {
-    match what {
-      What::Set { .. } | What::Settings => &self.sets,
-      What::Models | What::Look { .. } => &self.asks,
-      _ => &self.reads,
-    }
+    let (site, reads) = (Arc::clone(&self.site), ptr::eq(pool, &raw const self.reads));
+    pool.does(&id, first, move || {
+      let (ends, ended) = mpsc::channel::<()>();
+      aside("does", move || drop((work(), ends)), |_| ());
+      while ended.recv_timeout(Duration::from_millis(200)) == Err(RecvTimeoutError::Timeout) && !reads && site.away([&folder]).is_empty() {}
+    });
   }
 
   fn does(&self, act: Act) -> Result<()> {
@@ -218,8 +214,9 @@ impl Shell {
     match act {
       act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers(_)) => {
         let (pool, info, first) = match &act {
-          Act::Look { of, line, .. } => (self.looks(&line.what), of.info.clone(), of.first),
-          Act::Settings(info) => (&self.reads, info.clone(), false),
+          Act::Look { of, line: Line { what: What::Set { .. } | What::Settings, .. }, .. } => (&self.sets, of.info.clone(), of.first),
+          Act::Look { of, line: Line { what: What::Models | What::Look { .. }, .. }, .. } => (&self.asks, of.info.clone(), of.first),
+          Act::Look { of, .. } => (&self.reads, of.info.clone(), of.first),
           Act::Offers(_) => (&self.asks, Info::default(), false),
           _ => (&self.reads, Info::default(), false),
         };
@@ -340,11 +337,7 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
         say(Happened::Due);
       }
     }
-    Act::Watch { all, projects } => {
-      if let Some(seen) = site.watch(&all, &projects) {
-        say(Happened::Watched(Box::new(seen)));
-      }
-    }
+    Act::Watch { all, projects } => say(Happened::Watched(site.watch(&all, &projects).map(Box::new))),
     Act::Settings(info) => say(Happened::Follows { id: info.id.clone(), told: Told::Settings(Box::new(looks::settings(site, &info))) }),
     Act::Offers(within) => say(Happened::Offers(site.renewed(within))),
     _ => {}

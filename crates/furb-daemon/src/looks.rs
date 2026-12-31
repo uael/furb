@@ -1,6 +1,6 @@
 //! What a face asks for that only the disk knows. Each look has a thread, and the loop goes on meanwhile.
 
-use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, led}, stand::line as first, view};
+use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, is_kit, led}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
 use furb_machine::{At as _, files::digest};
 use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Setting, Settings, Spoken, Told, What};
@@ -140,7 +140,7 @@ pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Sc
   let Counts { mut known, was, .. } = site.counts(info);
   // By its line `from` furb learns of a kit, so none is known before it.
   if let Some(kit) = led(name, value, &path) {
-    let (kit, folder) = kit?;
+    let (kit, folder) = site.near(vec![kit.clone()], &mut Vec::new()).into_iter().find(is_kit).ok_or_else(|| Fault(format!("no kit.toml stands in {}, or it does not answer", kit.1.display())))?;
     known.extend(knows(&[(kit, (folder, Value::Null))].into()));
   }
   let setting = known.iter().find(|one| one.key == name).ok_or_else(|| Fault(format!("no setting is named {name}")))?;

@@ -62,7 +62,7 @@ pub(crate) enum Happened {
   /// A session has its folder, the model that the settings chose if nobody named one, and the last row of its past when it is a copy.
   Begun { whom: Whom, key: String, chosen: String, row: i64, info: Info, project: PathBuf },
   Answered { whom: Whom, told: Told },
-  Watched(Box<Watched>),
+  Watched(Option<Box<Watched>>),
   Due,
   Offers(Offers),
   Tick,
@@ -211,6 +211,8 @@ pub(crate) struct Core {
   waits: BTreeMap<String, Waits>,
   /// When it looked last whether a setting or a kit changed.
   looked: f64,
+  /// Until when no other look begins while the last one has no end, since one can hang.
+  out: f64,
   offered: f64,
   tidied: f64,
   kits: Vec<Kit>,
@@ -351,7 +353,7 @@ impl Core {
     }).collect();
     let mut core = Self { hello, roots, still: still.clone(), sessions, projects, people, looked: now, tidied: now - HOUR + 10.0, ..Self::default() };
     if let Some(seen) = seen {
-      core.happens(Happened::Watched(Box::new(seen)), now);
+      core.happens(Happened::Watched(Some(Box::new(seen))), now);
     }
     for id in still {
       core.comes(&id, Came::set("pause()"));
@@ -365,7 +367,7 @@ impl Core {
 
   /// The next moment at which something comes due by itself.
   pub(crate) fn next(&self, now: f64) -> Option<f64> {
-    let watch = self.watches(now).map(|every| self.looked + every);
+    let watch = self.watches(now).map(|every| self.out.max(self.looked + every));
     self.sessions.values().filter_map(Session::next).chain(watch).min_by(f64::total_cmp)
   }
 
@@ -495,7 +497,9 @@ impl Core {
         }
       }
       Happened::Due => self.looked = 0.0,
-      Happened::Watched(seen) => {
+      Happened::Watched(None) => self.out = 0.0,
+      Happened::Watched(Some(seen)) => {
+        self.out = 0.0;
         let Watched { changed, kits, limits, wrong, moved } = *seen;
         // What went comes first, since a window can keep both by one name.
         let mut news: Vec<Kit> = self.kits.iter().filter(|one| !kits.iter().any(|new| new.name == one.name && new.folder == one.folder)).map(|one| Kit { on: false, window: String::new(), ..one.clone() }).collect();
@@ -513,22 +517,21 @@ impl Core {
         for (project, folder) in moved {
           self.moves(&project, &folder);
         }
-        if !changed {
-          return;
+        if changed {
+          self.acts.push(Act::Offers(0.0));
+          self.acts.extend(self.sessions.values().filter(|one| !one.faces.is_empty()).map(|one| Act::Settings(one.info.clone())));
+          for id in self.those(Session::watched) {
+            self.renews(&id, false);
+            self.steps(&id, true);
+          }
+          self.places();
         }
-        self.acts.push(Act::Offers(0.0));
-        self.acts.extend(self.sessions.values().filter(|one| !one.faces.is_empty()).map(|one| Act::Settings(one.info.clone())));
-        for id in self.those(Session::watched) {
-          self.renews(&id, false);
-          self.steps(&id, true);
-        }
-        self.places();
       }
       Happened::Tick => self.tick(now),
     }
     self.tidies(now);
-    if self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every) {
-      self.looked = now;
+    if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
+      (self.looked, self.out) = (now, now + 10.0);
       let all: Vec<_> = self.sessions.values().filter(|one| one.watched() || !one.faces.is_empty()).map(|one| one.info.clone()).collect();
       let projects = all.iter().filter_map(|info| self.projects.get_key_value(&info.project)).map(|(id, folder)| (id.clone(), folder.clone())).collect();
       self.acts.push(Act::Watch { all, projects });

@@ -101,10 +101,8 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
 
 fn differ(old: &str, new: &str) -> (u64, u64) {
   let mut count = HashMap::<&str, i64>::new();
-  new.lines().for_each(|line| *count.entry(line).or_default() += 1);
-  old.lines().for_each(|line| *count.entry(line).or_default() -= 1);
-  let sum = |sign: i64| count.values().map(|n| (n * sign).max(0).unsigned_abs()).sum();
-  (sum(1), sum(-1))
+  for (text, sign) in [(new, 1), (old, -1)] { text.lines().for_each(|line| *count.entry(line).or_default() += sign); }
+  count.values().fold((0, 0), |(came, went), n| (came + n.max(&0).unsigned_abs(), went + n.min(&0).unsigned_abs()))
 }
 
 /// A page of a log for a face: at most `most` rows before one, down to `until` in any case.

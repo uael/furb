@@ -8,12 +8,14 @@ use furb_protocol::{Home, May, Model, Place, Setting, Wrong};
 use rusqlite::{Connection, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 /// Who keeps in the notes what he said yes to: nobody else is named so.
 const TRUST: &str = "trust";
 /// Who keeps in the notes by which mark the disk knows the folder of each project.
 const PLACE: &str = "place";
+/// Which copy furb keeps of a kit on a disk that can go away, for a start without it.
+const KEPT: &str = "kept";
 /// Who keeps in the notes what each file of settings said when it was whole last.
 const WHOLE: &str = "whole";
 const OWNER: &str = "owner";
@@ -23,9 +25,8 @@ const ASKED: &str = "asked";
 const SPARE: &str = "spare";
 /// So often in a row the daemon can end while one opens, and the next one still opens it at once.
 pub(crate) const TWICE: u32 = 2;
-/// So long a folder may take to answer, and for so long an answer counts.
+/// So long a folder may take to answer. No answer counts for the next act, since a disk can go away in between.
 const SILENT: Duration = Duration::from_secs(2);
-const FRESH: Duration = Duration::from_secs(1);
 pub(crate) const FULL: &str = "the disk has less than 64 MiB left, so furb takes nothing new until there is room";
 /// The end of the name of a folder that goes into the trash.
 const GONE: &str = ".gone";
@@ -129,9 +130,8 @@ pub(crate) struct Site {
   pub(crate) walls: AtomicBool,
   /// How little room the disk has: 1 when people have to hear so, and 2 when nothing new is kept.
   scarce: AtomicU8,
-  /// When each folder answered, or since when it does not, and what tells of a new answer.
-  asked: Mutex<BTreeMap<PathBuf, Result<Instant, Instant>>>,
-  answered: Condvar,
+  /// Since when each folder that was asked has no answer, and what tells of one.
+  asked: Arc<(Mutex<BTreeMap<PathBuf, Instant>>, Condvar)>,
   /// Who holds it alone begins, ends or removes the folder of a job.
   pub(crate) jobs: Mutex<()>,
   /// Who holds it alone writes a second copy or takes one away.
@@ -145,6 +145,7 @@ impl Site {
     ["sessions", "projects"].iter().try_for_each(|name| fs::create_dir_all(home.0.join(name))).at(&home.0)?;
     let (index, fault) = Index::open(&home.0)?;
     let whole = Mutex::new(index.notes(WHOLE)?.into_iter().filter_map(|(path, text)| Some((path.into(), text.as_str()?.into()))).collect());
+    let marks = index.notes(KEPT)?.into_iter().filter_map(|(at, mark)| Some((at.into(), (0, mark.as_str()?.into(), Vec::new())))).collect();
     let said = env::var("USER").ok();
     let owner = index.notes(OWNER)?.into_keys().next().unwrap_or_else(|| format!("@{}", said.as_deref().unwrap_or(OWNER)));
     // A start writes nothing twice, since the disk can be full.
@@ -154,7 +155,7 @@ impl Site {
     let (index, faults) = (Mutex::new(index), Mutex::new((fault.map(|(says, why)| ("index".to_owned(), wrong("index", false, says, why))).into_iter().collect(), false)));
     let (interpreter, used) = (Arc::new(Interpreter::new(&interpreter, &cache)?), cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
+    Ok(Self { home, owner, own: root, program, interpreter, older: Mutex::default(), cache, used, marks: Mutex::new(marks), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), walls: AtomicBool::new(false), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Arc::default() })
   }
 
   /// Keeps the Python of this furb for the sessions that begin with it, since a later one can bring another, and of one that kept none.
@@ -231,25 +232,24 @@ impl Site {
     let mut faults = held(&self.faults);
     faults.1 &= faults.0.remove(name).is_none();
   }
-  /// Which of these folders do not answer within two seconds, as on a network disk that is away.
-  pub(crate) fn away<'a>(self: &Arc<Self>, folders: impl IntoIterator<Item = &'a PathBuf>) -> BTreeSet<PathBuf> {
+  /// Which of these folders do not answer within two seconds, as on a disk that is away.
+  pub(crate) fn away<'a>(&self, folders: impl IntoIterator<Item = &'a PathBuf>) -> BTreeSet<PathBuf> {
     let folders: BTreeSet<&PathBuf> = folders.into_iter().collect();
-    let mut asked = held(&self.asked);
+    let mut asked = held(&self.asked.0);
     for &folder in &folders {
-      if asked.get(folder).is_none_or(|one| one.is_ok_and(|at| at.elapsed() > FRESH)) {
-        let (site, folder, since) = (Arc::clone(self), folder.clone(), Instant::now());
-        asked.insert(folder.clone(), Err(since));
+      if !asked.contains_key(folder) {
+        asked.insert(folder.clone(), Instant::now());
+        let (all, folder) = (Arc::clone(&self.asked), folder.clone());
         aside("away", move || {
           drop(fs::metadata(&folder));
-          held(&site.asked).insert(folder, Ok(Instant::now()));
-          site.answered.notify_all();
-          // Once it is back, the next look says so.
-          held(&site.faults).1 &= since.elapsed() < SILENT;
+          held(&all.0).remove(&folder);
+          all.1.notify_all();
         }, |_| ());
       }
     }
-    let asked = self.answered.wait_timeout_while(asked, SILENT, |asked| asked.iter().any(|(one, at)| folders.contains(one) && at.is_err_and(|at| at.elapsed() < SILENT))).unwrap_or_else(PoisonError::into_inner).0;
-    asked.iter().filter(|(one, at)| folders.contains(one) && at.is_err()).map(|(one, _)| one.clone()).collect()
+    let waits = |asked: &mut BTreeMap<PathBuf, Instant>| asked.iter().any(|(one, at)| folders.contains(one) && at.elapsed() < SILENT);
+    let asked = self.asked.1.wait_timeout_while(asked, SILENT, waits).unwrap_or_else(PoisonError::into_inner).0;
+    asked.iter().filter(|(one, at)| folders.contains(one) && at.elapsed() >= SILENT).map(|(one, _)| one.clone()).collect()
   }
   pub(crate) fn private(&self, project: &str) -> PathBuf { self.home.0.join("projects").join(project) }
   pub(crate) fn index(&self) -> MutexGuard<'_, Index> { held(&self.index) }
@@ -404,7 +404,7 @@ impl Site {
   /// What a project brings, as one digest: its settings, and each file of the kits that they name. Behind it the copy of each folder.
   fn brought(&self, file: &Path, text: &str) -> Result<(String, BTreeMap<PathBuf, PathBuf>)> {
     let (mut all, mut copies) = (text.to_owned(), BTreeMap::new());
-    for (name, folder) in named(&settings::joined([(file.to_owned(), text.to_owned())])) {
+    for (name, folder) in self.named(&settings::joined([(file.to_owned(), text.to_owned())]), &mut Vec::new()) {
       let mark = self.keeps(&name, &folder)?;
       all.extend(["\0", &name, " ", &mark]);
       copies.insert(folder, self.used.join(mark).join(name));
@@ -458,12 +458,9 @@ impl Site {
     if root != self.own {
       waits.push((self.own.clone(), 1, format!("the files of furb are gone, so it goes on with their copy in {}", root.display())));
     }
-    let own = [root.join("kits"), self.home.0.join("kits")];
-    let lie = own.iter().flat_map(|all| inside(all)).filter_map(|path| {
-      path.join("kit.toml").exists().then(|| Some((path.file_name()?.to_str()?.to_owned(), path.clone())))?
-    });
+    let lie: BTreeMap<_, _> = inside(&root.join("kits")).into_iter().filter_map(called).chain(self.own(&mut waits)).filter(is_kit).chain(self.named(&joined, &mut waits)).collect();
     let (mut kits, mut was) = (BTreeMap::new(), BTreeMap::new());
-    for (lies, folder) in lie.chain(named(&joined)).collect::<BTreeMap<String, PathBuf>>() {
+    for (lies, folder) in lie {
       // What came with the project runs from the copy to which he said yes, so nothing that changed or came since does.
       let folder = copies.get(&folder).cloned().unwrap_or(folder);
       let says = settings::table(&self.said(&folder.join("kit.toml"), &mut waits).unwrap_or_default());
@@ -520,16 +517,16 @@ impl Site {
   /// Keeps a kit as it stands now, and gives the digest of all its files. An agent works with the copy that it loaded, so its `agent.py`
   /// and what that calls are of one version, whatever takes the place of the kit.
   fn keeps(&self, name: &str, folder: &Path) -> Result<String> {
-    let (version, mut marks) = (self.version(), held(&self.marks));
-    if let Some((_, mark, _)) = marks.get(folder).filter(|(of, mark, _)| *of == version && self.used.join(mark).join(name).exists()) {
+    let (version, mut files) = (self.version(), Vec::new());
+    if let Some((_, mark, _)) = held(&self.marks).get(folder).filter(|one| one.0 == version && self.used.join(&one.1).join(name).exists()) {
       return Ok(mark.clone());
     }
-    let mut files = Vec::new();
     before::below(folder.to_owned(), PathBuf::new(), &mut files)?;
     files.sort();
     // One that goes at this moment, as that of an editor, is none of it.
     let texts: Vec<_> = files.iter().filter_map(|(from, to)| Some((to, fs::read(from).ok()?))).collect();
     let mark = digest(&texts.iter().flat_map(|(to, text)| format!("{} {}\n", to.display(), digest(text)).into_bytes()).collect::<Vec<_>>());
+    let mut marks = held(&self.marks);
     for (to, text) in texts {
       let to = self.used.join(&mark).join(name).join(to);
       // Another home can write it at this moment, and the power can go before the disk has it.
@@ -538,14 +535,17 @@ impl Site {
         fs::create_dir_all(new.parent().unwrap_or(&new)).and_then(|()| fs::write(&new, text)).and_then(|()| fs::set_permissions(&new, Permissions::from_mode(0o755))).and_then(|()| fs::rename(&new, &to)).at(&to)?;
       }
     }
-    marks.insert(folder.to_owned(), (version, mark.clone(), files.into_iter().map(|(from, _)| from).collect()));
+    let was = marks.insert(folder.to_owned(), (version, mark.clone(), files.into_iter().map(|(from, _)| from).collect()));
+    if self.far(folder) && was.is_none_or(|(_, was, _)| was != mark) {
+      self.index().note(KEPT, &folder.to_string_lossy(), &json!(mark))?;
+    }
     Ok(mark)
   }
 
-  /// The copy of a kit that an agent has, while it stands. One that none asks for goes after two weeks.
+  /// The copy of a kit, while it stands. One that nobody asks for goes after two weeks.
   pub(crate) fn copy(&self, mark: &str, name: &str) -> Option<PathBuf> {
     let copy = self.used.join(mark).join(name);
-    fs::File::open(copy.join("agent.py")).and_then(|one| one.set_modified(SystemTime::now())).ok()?;
+    fs::File::open(copy.join("kit.toml")).and_then(|one| one.set_modified(SystemTime::now())).ok()?;
     Some(copy)
   }
 
@@ -653,9 +653,9 @@ impl Site {
 
   /// What a face and the sessions need of the settings, the kits and the projects, when any of it is not as at the last look.
   pub(crate) fn watch(self: &Arc<Self>, infos: &[Info], projects: &BTreeMap<String, PathBuf>) -> Option<Watched> {
-    let away = self.away(projects.values());
+    let away = self.away(projects.values().chain(infos.iter().map(|info| &info.folder)));
     let there = |project: &String| projects.get(project).is_none_or(|folder| !away.contains(folder));
-    let infos = &*infos.iter().filter(|info| there(&info.project)).cloned().collect::<Vec<_>>();
+    let infos = &*infos.iter().filter(|info| there(&info.project) && !away.contains(&info.folder)).cloned().collect::<Vec<_>>();
     let moved: Vec<(String, PathBuf)> = projects.iter().filter(|(id, _)| there(id)).filter_map(|(id, folder)| Some((id.clone(), self.moved(id, folder).ok()??))).collect();
     let (changed, scarce) = (self.changed(infos), self.room());
     self.scarce.store(scarce, Ordering::Relaxed);
@@ -665,14 +665,11 @@ impl Site {
       1 => few("1 GiB left. Under 64 MiB furb begins nothing new"),
       _ => few("64 MiB left, so furb begins nothing new until there is room. What runs goes on"),
     }
-    let (faults, told) = {
-      let mut faults = held(&self.faults);
-      (faults.0.clone(), mem::replace(&mut faults.1, true))
-    };
+    let (faults, told) = { let mut all = held(&self.faults); (all.0.clone(), mem::replace(&mut all.1, away.is_empty())) };
     if changed.is_none() && moved.is_empty() && away.is_empty() && told {
       return None;
     }
-    let silent = away.iter().map(|folder| wrong("folder", true, format!("{} does not answer, as a network disk that is away. What works there waits, and all else goes on", folder.display()), String::new()));
+    let silent = away.iter().filter(|one| !one.ancestors().skip(1).any(|up| away.contains(up))).map(|one| wrong("folder", true, format!("{} does not answer, as a network disk that is away. What works there waits, and all else goes on", one.display()), String::new()));
     let mut settings = BTreeMap::<String, BTreeSet<String>>::new();
     for info in infos.iter().chain([&Info::default()]) {
       for (path, line, why) in self.counts(info).joined.wrong {
@@ -734,6 +731,33 @@ impl Site {
     Ok(id)
   }
 
+  fn named(&self, joined: &Joined, waits: &mut Waits) -> BTreeMap<String, PathBuf> {
+    let all = joined.keys.iter().filter_map(|(key, said)| said.last().and_then(|(from, file, _)| led(key, from, file))).collect();
+    self.near(all, waits).into_iter().filter(is_kit).collect()
+  }
+
+  /// What lies in `kits` of the home, which can be a link itself.
+  fn own(&self, waits: &mut Waits) -> Vec<(String, PathBuf)> {
+    let own = self.near(vec![(String::new(), self.home.0.join("kits"))], waits);
+    self.near(own.iter().flat_map(|(_, at)| inside(at)).filter_map(called).collect(), waits)
+  }
+
+  /// Whether a kit lies where a disk can go away. Nobody asks for one in the home, in furb or in a copy, but `../it` leads out of these.
+  fn far(&self, at: &Path) -> bool { at.iter().any(|one| one == "..") || ![&self.home.0, &self.own, &self.used].iter().any(|one| at.starts_with(one)) || at.ancestors().take(2).any(Path::is_symlink) }
+
+  /// Where each kit is read: in its folder or, while that does not answer, in the copy that furb keeps of it.
+  pub(crate) fn near(&self, all: Vec<(String, PathBuf)>, waits: &mut Waits) -> Vec<(String, PathBuf)> {
+    let away = self.away(all.iter().map(|(_, at)| at).filter(|at| self.far(at)));
+    all.into_iter().filter_map(|(name, at)| {
+      if !away.contains(&at) {
+        return Some((name, at));
+      }
+      let copy = held(&self.marks).get(&at).and_then(|is| self.copy(&is.1, inside(&self.used.join(&is.1)).pop()?.file_name()?.to_str()?));
+      waits.push((at, 1, format!("it does not answer, as a disk that is away{}", copy.as_ref().map_or("", |_| ", so furb goes on with its copy"))));
+      Some((name, copy?))
+    }).collect()
+  }
+
   /// Looks at each file that these sessions read from, and says whether one changed since the last look: nothing when none did or is new.
   fn changed(&self, infos: &[Info]) -> Option<bool> {
     let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
@@ -745,14 +769,20 @@ impl Site {
         folders.insert(folder.clone());
       }
     }
-    files.extend(held(&self.marks).values().flat_map(|(_, _, files)| files.clone()));
-    // A kit that comes or goes changes the time of this folder, but its `kit.toml` can come last.
     let own = self.home.0.join("kits");
-    files.extend(inside(&own).iter().map(|one| one.join("kit.toml")).chain([own]));
+    // Each kit that was read, also for a session at rest, and nothing below one that does not answer.
+    let read = held(&self.marks).iter().filter(|(_, one)| !one.2.is_empty()).map(|(kit, one)| (kit.clone(), one.2.clone())).chain([(own.clone(), vec![own])]).collect::<BTreeMap<_, _>>();
+    let away = self.away(read.keys().filter(|one| self.far(one)));
+    files.extend(read.into_iter().filter(|(kit, _)| !away.contains(kit)).flat_map(|(_, its)| its));
+    // A kit that comes or goes changes the time of this folder, but its `kit.toml` can come last.
+    files.extend(self.own(&mut Vec::new()).into_iter().map(|(_, at)| at.join("kit.toml")));
+    // Which ones are silent counts as a file, so each that goes or comes back is a change.
+    let silent: Vec<_> = held(&self.asked.0).iter().filter(|(_, at)| at.elapsed() >= SILENT).map(|(one, _)| one.clone()).collect();
+    let quiet = (Some((BuildHasherDefault::<DefaultHasher>::default().hash_one(silent), UNIX_EPOCH)), PathBuf::new());
     let rests = |one: PathBuf| (before::stamp(&one).filter(|_| !grows(&one)), one);
-    let files: Vec<_> = files.into_iter().map(|path| (before::stamp(&path), path)).chain(folders.into_iter().map(rests)).collect();
+    let files: Vec<_> = files.into_iter().map(|at| (before::stamp(&at), at)).chain(folders.into_iter().map(rests)).chain([quiet]).collect();
     let (mut changed, mut new, mut seen) = (false, false, held(&self.seen));
-    for (is, path) in files {
+    for (is, path) in files.into_iter().filter(|one| !one.1.starts_with(&self.used)) { // a copy stays, and has a new time after each use
       match seen.insert(path, is) {
         Some(was) => changed |= was != is,
         None => new = true,
@@ -893,6 +923,8 @@ impl Counts {
 /// Whether a file came into a folder or went in the last minute, in which a model writes 200 lines.
 fn grows(folder: &Path) -> bool { before::stamp(folder).is_some_and(|(_, at)| at.elapsed().is_ok_and(|one| one < Duration::from_mins(1))) }
 
+/// What counts as not there: the file, its line and why.
+type Waits = Vec<(PathBuf, usize, String)>;
 /// The digest of the kit in each folder, with the version for which it holds, and its files.
 type Marks = BTreeMap<PathBuf, (u64, String, Vec<PathBuf>)>;
 
@@ -940,17 +972,15 @@ fn spares(home: &Path) -> (PathBuf, Option<PathBuf>) {
   (named.clone().filter(|one| one.is_dir()).unwrap_or_else(|| home.join("spares")), named)
 }
 
-fn named(joined: &Joined) -> BTreeMap<String, PathBuf> {
-  joined.keys.iter().filter_map(|(key, said)| said.last().and_then(|(from, file, _)| led(key, from, file)?.ok())).collect()
-}
-
 /// The kit that a setting names by its folder, which counts from the project or the folder of its file.
-pub(crate) fn led(key: &str, from: &Value, file: &Path) -> Option<Result<(String, PathBuf)>> {
+pub(crate) fn led(key: &str, from: &Value, file: &Path) -> Option<(String, PathBuf)> {
   let name = key.strip_prefix("kits.")?.strip_suffix(".from").filter(|name| names(name))?;
   let near = file.parent().map(|near| if near.ends_with(".furb") { near.parent().unwrap_or(near) } else { near })?;
-  let folder = near.join(his(from.as_str()?));
-  Some(if folder.join("kit.toml").exists() { Ok((name.to_owned(), folder)) } else { Err(Fault(format!("no kit.toml stands in {}", folder.display()))) })
+  Some((name.to_owned(), near.join(his(from.as_str()?))))
 }
+
+fn called(at: PathBuf) -> Option<(String, PathBuf)> { Some((at.file_name()?.to_str()?.to_owned(), at)) }
+pub(crate) fn is_kit((_, at): &(String, PathBuf)) -> bool { at.join("kit.toml").exists() }
 
 /// Whether a kit can have a name. It becomes a folder of its copy, so it is none that leads out of there.
 fn names(name: &str) -> bool { !name.is_empty() && !name.starts_with('.') && !name.contains('/') }

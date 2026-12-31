@@ -2573,16 +2573,30 @@ see Ended
 holds ! kill -0 $(cat pid)'''
 
 [light]
-hung = '''core | A project on a disk that answers no more holds up nobody else, as furb runs or begins
+hung = '''core | A project, a worktree or a kit on a disk that answers no more holds up nobody else, as furb runs or begins, and is named
 said Hello
-$ mkdir ../h2 && cd ../h2 && furb begin away; (furb run away "await bash('sleep 60.7')" $MUTE &); sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; for n in $(seq 300); do [ -e ../free ] && exit; sleep 0.2; done' > ../hang 2>&1 &
+$ git init -q && $GIT.c commit -q --allow-empty -m a && mkdir -p ../h2/shop/.furb && git worktree add -q ../h2/tree; cd ../h2; for n in mine link its late; do mkdir $n; echo 'default = true' > $n/kit.toml; echo "def $n(): return 'it is on'" > $n/agent.py; touch -t 202601010000 $n; done; mv late ..; echo 'name = "other"' >> link/kit.toml; mkdir -p ../q/.furb; cd shop; furb begin shop; furb begin tree --in ../tree; furb begin q --in ../../q
+$ printf '[kits.mine]\nfrom = "../h2/mine"\n' >> ../h/furb.toml; ln -s $(realpath ../h2/link) ../h/kits/link; printf '[kits.its]\nfrom = "../h2/its"\n' > ../q/.furb/furb.toml; furb run q@q '$DOES "set", "name": "trust", "value": True, "place": "project"})'
+holds furb run main 'print(mine(), link())' | grep on.*on
+holds furb run q@q 'print(its())' | grep on
+$ for one in shop@shop tree; do (furb run $one "await bash('sleep 600')" $MUTE &); done; (cd ../h2/link; until [ -e $P/../back ]; $WAITS; echo "def link(): return 'it is back'" > agent.py) $MUTE & sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; for n in $(seq 4500); do [ -e ../free ] && exec 3>&- && umount -l ../h2 && exit; sleep 0.2; done' > ../hang 2>&1 &
 holds test $(uname) = Darwin || grep h2 /proc/mounts
-$ for n in $(seq 9); do PWD=$P/../h2 $WITHIN 60 furb run away "print($n)" $MUTE & done; sleep 3; $WITHIN 9 furb say main One
-log main 'began say.*heard: One'
+$ for n in $(seq 9); do $WITHIN 60 furb run shop@shop "print($n)" $MUTE & done; sleep 3; $WITHIN 9 furb say main One
+log/60 main 'heard: One'
+$ mv ../late ../h/kits
+holds furb run main 'print(late(), mine(), link())' | grep on.*on.*on
+holds (echo '{"key": "k", "do": "settings", "in": "main"}'; sleep 2) | furb link > ../said; test $(uname) = Darwin || (grep 'h2/tree does not answer' ../said && grep h2/mine:1 ../said)
 kill daemon
 $ $WITHIN 9 furb say main Two
-log main 'began say.*heard: Two'
-$ touch ../free; ls ../h2'''
+log main 'heard: Two'
+holds furb run main 'print(mine(), link())' | grep on.*on
+holds furb run q@q 'print(its())' | grep on
+$ touch ../back; sleep 3; touch ../free; $WITHIN 20 sh -c 'until furb run main "print(link())" | grep back; $WAITS'
+see it is back'''
+hung-path = '''core | Who asks for a path that never answers, as on a disk that is away, holds up no other question
+said Hello
+$ mkfifo ../pipe
+holds (for n in $(seq 6); do echo '{"key": "'$n'", "do": "bytes", "in": "main", "path": "'$P/../pipe'"}'; done; echo '{"key": "p", "do": "find", "in": "main", "text": "Hello", "most": 9}'; sleep 3) | furb link | grep '"key":"p"''''
 gone = '''core | A daemon whose home was deleted ends by itself, with all that it began
 $ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && echo $DAEMON > ../pid && until pgrep -f "sleep $(cat ../n)"; $WAITS && rm -rf ../h2 && echo deleted
 see deleted
@@ -6375,6 +6389,8 @@ holds furb sessions | grep 'two.*scripted//'
 do $TRUST
 $ $WITHIN 15 sh -c 'until furb run main "print(digs())"; $WAITS'
 see it digs
+$ echo >> ../h/furb.toml; (echo '{"key": "k", "do": "open", "in": "main"}'; sleep 6) | furb link > ../told
+holds/1 test $(grep -c '^{"settings"' ../told) -lt 3
 begin three
 holds furb sessions | grep 'three.*scripted/echo'
 holds (echo '{"key": "k", "in": "three", "do": "settings"}'; sleep 1) | furb link | grep p/mine/agent.py

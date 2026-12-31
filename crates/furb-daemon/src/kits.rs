@@ -69,7 +69,7 @@ fn ends(program: &mut Command, stdin: &str, most: Duration) -> Result<Option<Str
       Some(end) => break end,
       None if begun.elapsed() > most => {
         let _gone = kill_process_group(Pid::from_child(&child), Signal::KILL);
-        child.wait()?;
+        aside("waits", move || drop(child.wait()), |_| ()); // in a disk that is away it dies only once that answers
         return Ok(None);
       }
       None => thread::sleep(Duration::from_millis(3)),
