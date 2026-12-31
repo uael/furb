@@ -624,19 +624,19 @@ class State(dict):
     super().__setitem__(k, v); me.dirty = True; me.seq += any(kept.get(name) is self for name in of_kits)  # rows of a kit show it at once
   __setattr__ = __setitem__
 kept, firsts, of_kits = {}, {}, set()  # what the view of a session keeps, what each state holds with nothing kept, and which a kit brought
+def as_kept(value): return json.loads(json.dumps(value))  # as it comes back from the daemon
 def state(name, **first):
   """The state of a widget in the session that he sees. The daemon holds it, so each window of his has it."""
   if loading != "furb" and name not in firsts: of_kits.add(name)
-  firsts[name] = {**firsts.get(name, {}), **first}
-  each = kept.setdefault(name, State())
-  for k, v in first.items(): each.setdefault(k, v)
+  each, firsts[name] = kept.setdefault(name, State()), {**firsts.get(name, {}), **as_kept(first)}
+  for k, v in as_kept(first).items(): each.setdefault(k, v)  # two copies, or a list that grows in place is its own first value and never kept
   return each
 came = state("came")  # by the key of a question that he looks at: since when, and whether what he writes is older than it
 def keeps_state():
   """Say what the view keeps to the daemon. While the link is cut the newest word on it waits alone."""
   me.dirty, me.saved = False, me.now
   if not me.linked: [sent.pop(k) for k, s in [*sent.items()] if s.line.get("name") == f"window.{view.id}"]
-  if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = json.loads(json.dumps(kept_now())); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk first, or the window after a kill says the older one over it
+  if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = as_kept(kept_now()); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk first, or the window after a kill says the older one over it
 def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": now_})  # window.rs holds it
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
 def waits():
@@ -662,7 +662,7 @@ def takes_state(first=False):
   for name in [name for name in kept if name not in firsts]: del kept[name]
   for name in {*firsts, *had}:
     each = kept.setdefault(name, State())
-    each.clear(); each.update(json.loads(json.dumps(firsts.get(name, {}))) | had.get(name, {}))
+    each.clear(); each.update(as_kept(firsts.get(name, {})) | had.get(name, {}))
   me.dirty = bool(early_)  # what he wrote before it stood is kept too
   if first: emit("joins", early_)
 COPIES = """tr -d '"' | base64 --decode | if [ "$SSH_CONNECTION" ]; then [ "$TMUX" ] && tmux load-buffer -w -; else LC_CTYPE=UTF-8 pbcopy || wl-copy || xclip -sel c || xsel -ib; fi >/dev/null 2>&1"""

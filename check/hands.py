@@ -704,6 +704,12 @@ def ends_so(hand):
   h.ends(h.replies("x"), stopped="@ada").done(h.begin("bash", "x")); assert "Stopped" in h.foot
   for by, word in ("@ada", "Stopped"), ("lead", "Stopped"), ("", "Done"): h = hand(); h.says("Go"); one = h.replies("bash('make')"); two = h.begin("bash", "make", by=one); h.done(one).rest(); h.ends(two, error="stopped", stopped=by or one); h.state(does="rests").rest(); assert word in h.foot, h.foot  # what ran on behind its reply
 
+@law((Window, "**as_kept(first)}", "**first}; as_kept = lambda x: x"))
+def grows_in_place(hand):
+  """What a kit adds to a list in place is kept, and the next session begins with none of it."""
+  h = hand().stands("kid"); h.brings(lays='laid = state("lays", rows=[])\n@press("lays")\ndef _(what): laid.rows += [what]\n'); h.clicks("lays blue")
+  assert h.own["kept_now"]()["lays"]["rows"] == ["blue"]; h.goes("kid"); assert h.own["state"]("lays").rows == []; h.goes("main"); assert h.own["state"]("lays").rows == ["blue"]
+
 @law((Parts, "controls_of(key_, s) and ", "0 and "), (Window, "; self.open.add(name)"))
 def on_its_way(hand):
   """A pause counts until its program ends."""
