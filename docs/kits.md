@@ -67,7 +67,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 
 | Kit | What it does |
 | --- | --- |
-| [Claude](https://github.com/uael/furb-claude-cli) | Lets Claude answer in furb with your subscription. Opus, Sonnet, Haiku and Fable run through the Claude Code on your machine. We don't know whether Anthropic's terms allow that, and they could restrict your account. |
+| [Claude](https://github.com/uael/furb-claude-cli) | Runs Claude with your subscription through Claude Code. Anthropic hasn't officially approved this and could restrict your account. You get Opus, Sonnet, Haiku and Fable. |
 | [Editors](https://github.com/uael/furb-acp) | Lets you use furb inside Zed and other editors. It speaks the Agent Client Protocol, and also lets another coding agent answer in furb, such as Codex. |
 
 ## How the window looks
