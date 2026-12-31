@@ -829,7 +829,7 @@ def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None, down
   rows, arrow, less = [*rows], icon(" open" if open_ else " folded"), me.tight + 1
   if open_ and me.tight > 0 and rows[1:]:  # else the painter takes the end of the part, where another one can stand
     while rows[1:] and less > 0: last_ = rows.pop(); less -= tall(last_, 36)
-    rows.append(text(("more", "faint"), lead=[("  ", ""), ("… ", "faint")], on=last_[1].get("on", "")))
+    rows.append(text(("more", "faint"), lead=[("  ", ""), ("… ", "faint")], on=on or last_[1].get("on", "")))  # where the title leads, all of them stand
   way, rows = [(*arrow, f"drawer {name}")] * bool(rows) if down else [arrow], rows * open_
   head = text(*([(title, "bold" * open_)] if isinstance(title, str) else title), *way, *facts[:-1], right=facts[-1] if facts else None, cut=True, on=on or f"drawer {name}")
   return column("", *[*rows, ""] * (bool(rows) and not down), *stays, head, *rows * down, *foot)
