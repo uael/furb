@@ -9,10 +9,10 @@ import collections, concurrent.futures, contextlib, copy, itertools, os, pathlib
 import play
 
 END = b"\x1b[?2026l"
-SPIN = set("⣇⡏⠟⠻⢹⣸⣴⣦")  # what shows that work goes on is made to change
+SPIN = set("⣇⡏⠟⠻⢹⣸⣴⣦")  # what says that work goes on has to change
 BACK = 0.3  # seconds within which a cell that comes back was a flash
-NEAR = 1  # rows below the last one that went up: the lower edge of a plate
-CELLS = 12  # the fewest cells of a flash: a word that goes to the next row as the text grows is shorter
+NEAR = 1  # rows of the lower edge of a plate
+CELLS = 12  # the fewest cells of a flash: a word that wraps is shorter
 LATE = 0.05  # seconds from an input to its frame, three frames of a display
 
 def kept(screen, at=0, last=None):
@@ -38,7 +38,7 @@ class Film:
   def looks(self):
     while self.tape:
       at, got = self.tape.popleft()
-      self.loose += got.count(b"\x1b[2J")  # a screen that is emptied shows nothing until all of it is drawn again
+      self.loose += got.count(b"\x1b[2J")  # an emptied screen shows nothing until it is drawn again
       self.stream.feed(got)
       if got[-len(END):] == END: self.frames.append(kept(self.w.screen, at, self.frames[-1]))
     return self.frames
@@ -72,11 +72,11 @@ def soft(one, two):
 
 def flashes(frames, keys):
   """{frame: (how many cells came back in it with no key between, the row with most)}."""
-  made, was = {}, {}  # a cell to each value that it left a moment ago, with when that was
+  made, was = {}, {}  # each value that a cell left a moment ago, with when
   for nth, (a, b) in enumerate(zip(frames, frames[1:]), 1):
     if a.size != b.size: was.clear(); continue
-    # Rows that scroll pass others, which is no flash. A short one, or one that grows or gets its time, begins as it did.
-    far = [0, *moves(a, b, 4)]  # what grows between two rows moves the one above it further than the one below. One short row alone can be all that is left of a page
+    # Rows that scroll pass others, which is no flash. One that is short, grows or gets its time begins as it did.
+    far = [0, *moves(a, b, 4)]  # what grows between two rows moves the upper one further. One short row can be all that is left of a page
     if moved := [y for down in range(min(far), max(far) + 1) if down for y, text in enumerate(a.texts) if re.search(r"[\w▀]", text) and 0 <= y + down < len(b.texts) and b.texts[y + down].startswith(text.rstrip()) for y in (y, y + down)]:
       was = {at: had for at, had in was.items() if at[0] > max(moved) + NEAR}
     back = collections.Counter()
@@ -85,7 +85,7 @@ def flashes(frames, keys):
       for x, (one, two) in enumerate(zip(old, new)):
         if one == two or one[0] in SPIN or two[0] in SPIN or soft(one, two): continue
         left = [(had, at) for had, at in was.get((y, x), ()) if b.at - at < BACK] + [(one, b.at)]
-        # one back over several others was gone too, unless a key began it, but a light changes its ink alone
+        # one back over several others was gone too, unless by a key, but a light changes its ink alone
         if any(had == two and (n == len(left) - 2 or any((other[0], other[2]) != (two[0], two[2]) for other, _ in left[n + 1:])) and not any(at - LATE * (n < len(left) - 2) <= t <= b.at for t, _ in keys) for n, (had, at) in enumerate(left[:-1])): back[y] += 1
         if not moved or y > max(moved) + NEAR: was[y, x] = left
     if back.total() >= CELLS: y = back.most_common(1)[0][0]; made[nth] = back.total(), f"{a.texts[y].strip()[:70]!r} -> {b.texts[y].strip()[:70]!r}"
@@ -109,7 +109,7 @@ def judged(name, frames, keys, took, may=lambda down: False, loose=0):
 
 SOME = "amber basin cedar delta ember fjord grove harbor island jasper kettle lantern meadow nickel orchard pepper quarry ribbon saddle timber umber valley willow yarrow zephyr anchor bridge candle dagger engine feather garnet hammer indigo jungle".split()
 def parts(many, of="answer"):
-  """Paragraphs with no two rows alike, since repeated ones seem to move."""
+  """Paragraphs with no two rows alike: equal ones seem to move."""
   some = random.Random(of)
   return "\n\n".join(f"Part {n} of the {of} tells of " + ", ".join(some.choice(SOME) + " " + some.choice(SOME) for _ in range(12)) + "." for n in range(1, many + 1))
 SLOW = """
@@ -182,7 +182,7 @@ def wheels(kit):
     for name, way in ("up", 1), ("down", -1):
       film, turns, went, far = Film(w), [], {}, 0
       for n in range(1, 41):
-        turns.append((time.monotonic(), lambda f, n=n: went[f.at] >= 3 * n))  # its own three rows, and not those of a turn before it
+        turns.append((time.monotonic(), lambda f, n=n: went[f.at] >= 3 * n))  # its own three rows, not those of a turn before
         world.step(f"wheel {name} 1")
         time.sleep(0.03)
       time.sleep(0.5)
@@ -230,7 +230,7 @@ def reads(kit):
     return "\n".join([*told, a]), broke + b
 
 def ends(kit, size, half):
-  """The end of a reply moves no row that he reads, and takes none away: an answer behind a command, before one, and two around one."""
+  """The end of a reply moves no row that he reads and takes none: an answer behind a command, before one, and two around one."""
   long = lambda of, many=14: f'say("""{parts(many, of)}""")'
   told, broke = [], []
   ways = {"first": f"# slowly\ngot = await bash('sleep 1.5; echo one; sleep {3.2 if size == '70x55' else 2.5}')\n{long('first').replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second')}\nmore = await bash('sleep 1; echo two')", "last": long("last"), "third": f"# slowly\n{long('third')}\nmore = await bash('sleep 2; echo two')\n{long('fourth', 3)}"}
@@ -251,7 +251,7 @@ def ends(kit, size, half):
 
 SCENARIOS = {f.__name__: f for f in (ends, reads, streams, wheels, resizes, hovers)}
 GROWS = '@draws("top")\ndef grows(below): return column(below(), text("one row more")) if running() and int(me.now * 2) % 2 else below()\n'
-PLANTS = {  # each fault as the window.py of a kit, and the law that must see it
+PLANTS = {  # each fault as a window.py, and its law
   **dict.fromkeys(("streams", "reads", "ends"), ("jump", GROWS)),
   "resizes": ("jump", 'seen = []\n@draws("top")\ndef twice(below):\n  if not seen or seen[-1][0] != me.width: seen.append((me.width, me.now))\n  if me.now - seen[-1][1] < 0.15: again(0.05); return column(below(), text("one row too many"))\n  return below()\n'),
   "wheels": ("late", 'were = []\n@draws("screen")\ndef old(below):\n  were.append((me.now, below())); again(0.02)\n  while len(were) > 1 and were[1][0] <= me.now - 0.25: were.pop(0)\n  return were[0][1]\n'),

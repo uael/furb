@@ -285,7 +285,7 @@ INLINE = re.compile(r"\\(?P<sign>[!-/:-@\[-`{-~])|(?P<ticks>`+)(?!`)(?P<code>[^\
   r"|~~(?=\S)(?P<strike>.+?)~~|\[\^(?P<note>\w+)\]|!?\[(?P<label>(?:`[^`\n]+`|\\.|\[[^\[\]\n]*\]|[^\[\]\\`\n])+)\]"
   r"\(<?(?P<link>(?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+[\"'][^\n)]*)?\)|<?(?P<bare>https?://[^\s<>\]|`]+?)(?:>|(?=[.,;:!?*_'\"…)]*(?:[\s<>\]|`]|$)))")
 RAISED = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-def inline(line, base="", on=None):  # what stands in bold, leaning and struck words and in the name of a link is read the same way
+def inline(line, base="", on=None):  # words in bold, leaning, struck and in the name of a link are read the same way
   made, at = [], 0
   for m in INLINE.finditer(line):
     how, said = m.lastgroup, m[m.lastgroup]
@@ -348,7 +348,7 @@ def code(said, lang=""):
     seek = end
   return [p for p in [*made, [said[at:], ""]] if p[0]]
 def python(said): return code(said, "py")
-READS = 160  # the most columns of a line of words: all of the page, since a person refused fewer beside free space
+READS = 160  # the most columns of a line of words, since a person refused fewer beside free space
 def changed(code):
   return [[l, {"+": "good", "-": "bad", "@": "faint"}.get(l[:1], "")] for l in code.splitlines(True)]
 FUSED = {chr(int(whole.split()[1], 16)) for n in range(0x2000) if (whole := unicodedata.decomposition(chr(n)))[:1] not in ("", "<") and " " in whole}  # the marks that stand within a letter
@@ -646,7 +646,7 @@ def is_past(of): keeps_notices(lambda n: n[3] != of)
 def setting(key_, usual_=None):
   return next((k["value"] for k in me.settings if k["key"] == key_), usual_)
 OPENER = """case $1 in http*) [ "$BROWSER" ] && "$BROWSER" "$1" && exit;; *) [ -e "$1" ] || { echo "there is no $1" >&2; exit 1; };; esac
-[ "$(uname)" = Darwin ] && by=open || by=xdg-open; $by "$1" >/dev/null 2>&1 || { echo "nothing here opens $1" >&2; exit 1; }"""  # BROWSER goes first: a terminal that he uses from elsewhere names one there that opens it where he sits
+[ "$(uname)" = Darwin ] && by=open || by=xdg-open; $by "$1" >/dev/null 2>&1 || { echo "nothing here opens $1" >&2; exit 1; }"""  # BROWSER goes first: a terminal used from elsewhere names one there that opens it where he sits
 def do(kind, *x):
   """Ask the window for an act. "open" brings an address, or a file of this machine, up beside it."""
   if kind != "open": return out.append([kind, *x, None, None][:3])
@@ -849,7 +849,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
 class Sheet(Page):
   """A list in place of the input: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, full, sized, hint, lines, tells, reads, slash, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, ()  # full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: the row at its top. lines: its rows at most. tells: those that say the lit row
-  at, sought, empty, field, opens, seen, places, says, step = "", "", "Nothing here", None, 0, None, None, "", ""  # says, step: a kit leads. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
+  at, sought, empty, field, opens, seen, places, says, step, free = "", "", "Nothing here", None, 0, None, None, "", "", 99  # says, step: a kit leads. places: heading of each row, when. opens: first lit row, -1 the last. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -900,7 +900,8 @@ class Sheet(Page):
     if each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
   def head(self):
     n, high, called_ = sum(bool(i.name) for i in self.seen or []), me.height >= 32, (self.title or self.name, "bold")
-    told_ = [("  ", ""), *self.counts() * (high or me.width > 60), (f"   {self.step}" * bool(self.step), "dim")]
+    self.free = me.width - (29 if high else 33 + measured([called_]))
+    told_ = [("  ", ""), *(those := self.counts()) * (measured(those) <= self.free), (f"   {self.step}" * bool(self.step), "dim")]
     hint = self.hint if high else ((left_ := me.width - 23 - measured([called_, *told_])) > 8) * short(self.hint, left_)
     field = self.writes_in(self.sought, not self.field, hint=hint, grow=True, lead=pieces("  " * high))
     if high: return column(text(called_, (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True), "", field)
@@ -1108,7 +1109,7 @@ class Talk:
   def tells(self, row, at, name, said, left):
     """What furb or a kit tells the agent alone. He sees failures, and which files and skills it read. A kit draws its by draws("told")."""
     had = name[:6] == "skill " and next((s for s in self.log[::-1] if s.row < row and (is_a("note", s) and s.names or s.who[:1] == "@")), None)
-    if had and is_a("note", had):  # he named several, which come one after the other, and a program can begin between them
+    if had and is_a("note", had):  # he named several, which come one by one, and a program can begin between them
       had.names += name[6:],
       had.text, had.more = f"Read the skills {', '.join(had.names[:-1])} and {had.names[-1]}", ""
     elif name == "fault":
@@ -1349,10 +1350,10 @@ def older(until=None, then=None):
   send("past", then=comes, before=t.first, most=200, until=until)
 def pages(page_):
   t = talks.setdefault(page_["in"], Talk(page_["in"]))
-  if not t.come: me.near = me.now  # what he opened shows at once
+  if not t.come: me.near = me.now
   for r in page_["rows"]: guarded("furb", "a row", t.hear, r) and emit("row", t, r)
-  for name in {*t.loose} & {*t.acts}: [(guarded("furb", "a row", t.goes, t.acts[name], r), emit("late row", t, r)) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page, and its first rows too
-  if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)  # older pages
+  for name in {*t.loose} & {*t.acts}: [(guarded("furb", "a row", t.goes, t.acts[name], r), emit("late row", t, r)) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page
+  if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda each: each.row)
   [t.again(a) for a in running(t) if a.parts]; t.ordered = len(t.log)  # once for a page: a program of 80 kB comes in hundreds of pieces
   t.whole = t.whole or page_.get("first", False)
   t.come = t.come or t.whole or bool(page_["rows"])  # of one that asks him from elsewhere only the question came
@@ -1444,7 +1445,7 @@ def settled():
   rows, at = rows_in(log := [*filter(stays, view.talk.log)])
   n = next((n for n, a in enumerate(rows) if at[key_of(a)] >= END or isinstance(a, Act) and (a.works or a.end is None)), len(rows))
   return rows[:n], [*map(key_of, rows[:n])], [o for o in log if at[o.key] >= at[key_of(rows[n])]] if n < len(rows) else []
-def last_rows(): return rows_in(settled()[2], True)[0]  # as it is now
+def last_rows(): return rows_in(settled()[2], True)[0]
 def page(): return [*settled()[0], *last_rows()]
 def in_row(row_): return row_ if isinstance(row_, list) else [row_]
 def key_of(each): return in_row(each)[0].key
@@ -1511,7 +1512,7 @@ def hears(said):
     case "people": me.people, me.may = x, next((p["may"] for p in x if p["name"] == me.who), me.may)
     case "accounts":
       me.accounts = x
-      for had in [had for asked_, had in seen.items() if asked_.startswith('["models"')]: had["at"] = -99  # they can be ready now
+      for had in [had for asked_, had in seen.items() if asked_.startswith('["models"')]: had["at"] = -99
     case "kit_list" | "kits":  # the second from a daemon of 0.5.0 on another machine
       for each in x:  # that of a newer furb calls what only its own window has
         if me.root != me.built and each["folder"] == f"{me.root}/kits/{each['name']}": each["window"] = own_kits.get("questions" if each["name"] == "choose" else each["name"], "")
@@ -1547,9 +1548,9 @@ def chipped(s):
     if of.get(name): of[name] = re.sub(r'<pasted lines="(\d+)">', lambda m: f"≡ {many(int(m[1]), 'line')}", of[name])
   return s
 def lists(those):
-  """How sessions stand that changed. One that asks him is followed, whatever project is open, so its question stands here whole."""
+  """How sessions stand that changed. One that asks him is followed in any project, so its question stands here whole."""
   [*map(chipped, those)]
-  if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost")): me.seq, me.next = me.seq - 1, min(me.was, me.now // 1 + 1)  # no row is new, and what one shows of these waits for the page of the next second
+  if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost")): me.seq, me.next = me.seq - 1, min(me.was, me.now // 1 + 1)  # no row is new, and what one shows of these waits a second
   for x in those:
     if x["id"] not in talks or x["id"] not in stands: stands[x["id"]] = x
     else: stands[x["id"]] = {**stands[x["id"]], **x}
@@ -1573,7 +1574,7 @@ def listed_(got, why):
   if view.id or me.opens or me.begins: return
   me.begins = True
   those = [s for s in got or [] if s["folder"] == me.folder and s["by"][:1] == "@" and s["does"] != "ended"]
-  if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])  # where words came last or what he began last, whatever ended since in another one
+  if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])  # where words came last or what he began last
   else: begins()
 def begins(name="", model="", folder="", then=None):
   def stands_(got, why):
@@ -1583,7 +1584,7 @@ def begins(name="", model="", folder="", then=None):
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)
 
 def receive(kind, *x):
-  me.was, me.next = me.next, 0.0  # when the page is due: now, unless what came brings nothing new
+  me.was, me.next = me.next, 0.0  # now, unless what came brings nothing new
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest", "holds", "leaves") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
   if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
@@ -1635,7 +1636,7 @@ def draw():
   waits()
   if me.late is not None: again(1); emit("held", "")
   if not_yet(): return again(me.held - me.now)
-  if me.linked and looks():  # somebody looks, and the daemon counts him as gone 35 seconds after this line
+  if me.linked and looks():  # the daemon counts him as gone 35 seconds after this line
     if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
   alone_ = not acts_here()
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
@@ -1647,7 +1648,7 @@ def draw():
   if notices: again(min(n[2] for n in notices) - me.now)
   if (theme := show("theme")) != me.theme:
     me.theme = theme
-    do("theme", {**theme, **{f"{name}-air": look_[3:] for name, look_ in theme.items() if look_[:3] == "on:"}})  # each paper is an ink too
+    do("theme", {**theme, **{f"{name}-air": look_[3:] for name, look_ in theme.items() if look_[:3] == "on:"}})
   status = show("status")
   if me.parts: show("parts")
   side = None if me.parts else show("side")

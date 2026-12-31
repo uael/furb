@@ -3824,7 +3824,7 @@ begin blue moon in $P/../far
 open
 see kits ▾
 press kits ▾
-see Search kits by name
+see Search kits
 key esc
 type a draft
 press model.py
@@ -7925,9 +7925,9 @@ see /help /keys is this one here f1 /keys-tone How to speak skill
 key ctrl+u
 size 150x50
 send /kits
-see Search kits by name
+see Search kits
 key esc
-gone Search kits by name
+gone Search kits
 type /cfg
 see No match for /cfg. ↓ picks the closest one /config
 key ctrl+u

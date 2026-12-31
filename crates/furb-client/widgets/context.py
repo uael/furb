@@ -216,7 +216,7 @@ def _(below, wide, whole=False):
 
 # The page: each part with its text.
 
-ROWS, MOST = 60, 40  # a long part alone is cut into pieces of so many rows, and among others it shows only so many
+ROWS, MOST = 60, 40  # the rows of each piece of a long part alone, and of one among others
 class Context(Page):
   """What the model reads: all of it, one kind or one part. What he sends below it brings the talk back."""
   writes, finds = True, False  # finds: what he types is what he seeks here

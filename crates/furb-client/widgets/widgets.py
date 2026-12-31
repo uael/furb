@@ -54,7 +54,7 @@ def whys(said):
   what, _, why = re.sub(r": |\. ", "\n", said, count=1).partition("\n")
   return ("That didn't work", said) if re.fullmatch(r"[\w.]*(Error|Exception)", what) else (what, why)
 of_kit = lambda each: each[2][:8] == "the kit "
-def ignored(): return [each for each in me.wrong if json.dumps(each) not in (me.notes.get("hides") or [])]  # the lines of his settings that say nothing, until he repairs or hides them
+def ignored(): return [each for each in me.wrong if json.dumps(each) not in (me.notes.get("hides") or [])]  # the lines of his settings that say nothing
 def unmended():
   """What is wrong for as long as it lasts, a row for each cause."""
   if stops_here(): return []
@@ -77,23 +77,23 @@ def halts():
 @draws("screen")
 def screen(below):
   """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
-  news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
+  news.live = False  # until the talk is drawn: another page tells nothing of the place in it
   fresh_ = [told_of(*each) for each in notices]
   stays_ = [*unmended(), *[told_of(said, look_, n) for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
   drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
   floats = drawn_(*(v for v in those if v.floats))
-  me.above = 0 if fresh() or me.height < 40 else min(max(4, me.laid.get(sight.last, 0)) + 1, me.height // 4)  # his newest block stays over a list
+  me.above = 0 if fresh() or me.height < 40 else min(max(4, me.laid.get(sight.last, 0)) + 1, me.height // 4)  # his newest block stays above
   whole_ = next((v for v in [*reversed(those), *[one(v.was) for v in those if v.floats]] if v and v.room), None)
   air = [""] * (me.height >= 24)  # what he reads, types and presses stands apart
-  asks_, typed_ = paged(show("asks in a row", questions()[0])) if whole_ and questions() else None, lambda: [paged(show("list"), lift=True), paged(show("input"))]
+  asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [paged(show("list"), lift=True), paged(show("input"))]
   lies_ = whole_ and whole_.over
   told_, last_ = [*stays_, *fresh_ * (not lies_)], [paged(centered(plate(column(*fresh_), soft=False)))] if lies_ and fresh_ else air  # what answers him, below a list
   said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
-  me.around = 6 + tall(column(asks_, paged(said_), *last_), me.width)  # beside a list
+  me.around = 6 + tall(column(paged(asks_), paged(said_), *last_), me.width)  # beside a list
   middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
   if middle_ and not lies_:
-    return column(paged(show("top")), asks_ or "", middle_, paged(column(*(told_ or [""]), *floats)), *[*typed_(), *air] * whole_.writes, paged(show("foot")))
+    return column(paged(show("top")), paged(asks_) or "", middle_, paged(column(*(told_ or [""]), *floats)), *[*typed_(), *air] * whole_.writes, paged(show("foot")))
   over_ = lambda: {v: node for v in those if not middle_ and not v.room and not v.floats for node in drawn_(v)}
   if not view.talk.come: sight.low = draft.born
   if not middle_ and is_first(): return opening(over_, [*told_, *last_ * bool(lies_)], floats)
@@ -101,7 +101,7 @@ def screen(below):
   sight.over = column("", said_) if said_ and not middle_ else None
   drawn = lambda card, over_=over_(): [far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
   made = {"head": [far(paged(show("top"))), far(paged(asked_above())) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else paged(said_, lift=True)], "views": drawn(False), "card": drawn(True),
-    "input": [asks_, paged(column(said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else paged(show("foot"))]}
+    "input": [paged(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else paged(show("foot"))]}
   return column(*[node for part in show("frame")["page"] for node in made.get(part, ())])
 @draws("frame")
 def _(below):
@@ -293,7 +293,7 @@ def room(below):
   sight.top = born(rows[max(at, 0)])
   for key_ in sight.parts.keys() - parts.keys(): me.laid.pop(key_, None)
   sight.parts = parts
-  if at < 0 and t.first and not t.whole and not hides(): older(); sight.top = 0; made.append(["", text(*shine("loading more", "dim"), lead="  ")])
+  if at < 0 and t.first and not (t.whole or hides()): older(); sight.top = 0; made += [["", text(*shine("loading more", "dim"), lead="  ")]]
   if len(sight.drawn) > 400: sight.drawn.clear()
   return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
 
@@ -527,4 +527,3 @@ def controlled(below, s):
   if agent: then = f"  Open {name_of(agent)} to go on from there"
   elif s.sort == "stop" and of_ and all(b.end is None or (p := s.talk.acts.get(b.by)) in s.talk.log and any(map(stopped, p.shown[-1:])) for b in of_): return None  # the row of the work says so
   return column("", text((f"{who} {did} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon("next" if s.sort == "resume" else did), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))
-

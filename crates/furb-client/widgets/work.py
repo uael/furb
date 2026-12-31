@@ -1,6 +1,6 @@
 # The programs of an agent.
 
-ROLLS, TAIL, WHOLE, SMALL = 7, 40, 400, 12  # the lines that show of a program at work, an output, one he opened, and a change with no press
+ROLLS, TAIL, WHOLE, SMALL = 7, 40, 400, 12  # lines shown of a program at work, an output, one he opened, and a change with no press
 OPTIONS = re.compile(r"""(?<=["')\d])(?:, (?:ok|show)=(?:\([^()\n]*\)|\w+(?:\([^()\n]*\))?))+(?=[,)])""")  # what serves its agent alone
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
@@ -110,7 +110,7 @@ def changed_by(b):
 
 # The 16 named colors become inks of furb, readable on each paper. Any other is plain.
 
-HUES = "faint", "bad", "good", "warn", "call", "keyword", "string", ""  # for black, red, green, yellow, blue, magenta, cyan and white
+HUES = "faint", "bad", "good", "warn", "call", "keyword", "string", ""  # from black to white
 def turned(hue, bold, codes):
   """The look after one sign of a program, None for that of the text around it. Grounds and lines are left out."""
   while codes:
@@ -590,7 +590,7 @@ def texts_of(code_):
     people = None if open_ or not ends_ else not any(AGENT.match(code_, n, ends_) for n in commas)
     made_.append((m.start(), at, re.sub(r"\S+\Z", "", said) if open_ else said, people if call or not short_ else False, "" if call and (call.re is OPENS or call["top"] is not None) else "if" if call else "yet", ends_ or len(code_)))
   return made_
-def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words are said, and from this line on
+def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words and from this line
 def spoken(code_):
   """A program as it comes, without what only says words, whose lines are empty, and these texts."""
   texts_ = texts_of(code_)
@@ -611,7 +611,7 @@ def key_said(below, a, said):
   """The key of these words while their program was written, and whether they wait for work: of the text that begins so, or of the next whose beginning nobody knew."""
   got = [(re.split("…", t[2])[0].strip()[:60], t[5], key_in(a, t), awaits(a, t)) for t in texts_of(a.code) if key_in(a, t) not in a.said]
   one = next((one for one in sorted(got, key=lambda one: not one[0]) if one[0] in said), None)
-  if one: a.said += [each[2] for each in got if each[1] == one[1] < len(a.code) and each[0] in said]; return one[2:]  # one say() can hold several texts
+  if one: a.said += [each[2] for each in got if each[1] == one[1] < len(a.code) and each[0] in said]; return one[2:]  # say() can hold more
 def will_say(a, t):
   """Whether a program in writing says this text once what runs before it ended: a line of its own does, and none under a condition."""
   return a.code[t[0]] not in " \t" and not t[4]

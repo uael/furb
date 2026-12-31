@@ -75,7 +75,7 @@ class Values(Sheet):
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
     self.asks(said, lambda typed: then(read_as(sort, {w: v for v, w in k.get("words", {}).items()}.get(typed, typed))), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
-USUAL = "model", "kits.theme.colors", "sidebar", "motion", "edge", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead", "kits.store.looks"  # changed most
+USUAL = "model", "kits.theme.colors", "sidebar", "motion", "edge", "kits.providers.accounts", "kits.providers.fallback", "kits.questions.lead", "kits.store.looks"
 class Config(Values):
   title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", property(lambda self: 3 + 2 * self.deep), False
   def rows(self):
@@ -97,7 +97,7 @@ class Config(Values):
       made.append(item(k["key"], [(name, "fills"), (ended_(said, max(8, room_)) * (not app_), "warn" if waits_ else "" if k.get("file") else "dim")], "", [*self.does(k, name), ("tab", "details", lambda: setattr(self, "deep", not self.deep))], said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}", about=says_, **app_))
     return made
   def drawn_item(self, i, lit):
-    left, right = two_sides(i.left, i.right)  # at one edge
+    left, right = two_sides(i.left, i.right)
     return super().drawn_item(types.SimpleNamespace(**vars(i) | {"left": left, "right": right}), lit)
   def told(self, k):
     file = k.get("file")
@@ -176,7 +176,7 @@ class Form(Values):
     if form.path: self.at, self.sought, form.path = str(form.path[-1]), "", form.path[:-1]
     else: show_view("Config", at=form.of, sought=one("Config").sought)
 
-loads = state("loads", last={})  # the last row of each kit that says how its agent.py was loaded, and why it was not
+loads = state("loads", last={})  # by kit the last row on how its agent.py was loaded, or why not
 @on("row")
 def _(t, r):
   failed = re.match(r"the kit (\S+) is off: (.*)", r.get("text") or "", re.S) if r["did"] == "said" else None
@@ -186,13 +186,13 @@ def _(t, r):
 def _(below):
   return {name: why for name, why in [*((name, "It took too long, so it's off in this window. /update turns it on again") for name in me.off), *((name, why) for name, (_, why) in loads.last.items()), *me.broken.items()] if why and (me.kits.get(name) or {}).get("on")}
 class Kits(Values):
-  hint, tells, on_, more_ = "Search kits by name or by what they do", 3, 0, 0
-  def counts(self): return [(f"{self.on_} on", "dim"), (f"   {self.more_} to install" * bool(self.more_), "faint")]
+  hint, tells, on_, more_ = "Search kits", 3, 0, 0
+  def counts(self): return [(f"{self.on_} on", "dim"), (f"   {self.more_} to install" * (0 < self.more_ and self.free > 20), "faint")]
   def rows(self):
     those, failed, far = {name: {"key": f"kits.{name}.on", "value": kit["on"]} for name, kit in me.kits.items()} | {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken"), show("strangers") or ()
     stands_ = {name: "off" if not those[name]["value"] else "failed" if name in failed else "on" for name in sorted(those, key=lambda name: (name in far, title_of(name).lower()))}
     self.on_, made = [*stands_.values()].count("on"), []
-    wide = 32 if me.parts else 20  # no title is cut
+    wide = 32 if me.parts else 20
     for group in ("failed", "on", "off"):
       if group in stands_.values(): made.append(item("", (group.capitalize(), "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():

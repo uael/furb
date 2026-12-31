@@ -7,7 +7,7 @@ import ast, concurrent.futures, multiprocessing, pathlib, re, signal, sys, warni
 import inks
 
 root = pathlib.Path(__file__).resolve().parents[1]
-MOST = 0.25  # seconds of the processor for one text of LONG signs: a good pattern takes some microseconds
+MOST = 0.25  # processor seconds for one text of LONG signs: a good pattern takes microseconds
 LONG = 400
 BEGINS = ["", 'say("""', "say('", 'x = "', "`", "[", "(", "| ", "**", "http://"]
 AGAIN = ["a\\n b ", "\\", "a ", "a", '"', "'", "`", "(", "[", "*", "_ ", " ", "\n", "a/", "1", "- ", "| a ", "a.b,"]
@@ -29,7 +29,7 @@ def slow(form):
         finally: signal.setitimer(signal.ITIMER_VIRTUAL, 0)
 
 def patterns(text):
-  """Each constant text that is a pattern with something that repeats. One that is none does no harm."""
+  """Each constant text that is a pattern with a repeat. One that is none does no harm."""
   for one in ast.walk(ast.parse(text)):
     if isinstance(one, ast.Constant) and isinstance(one.value, str) and re.search(r"[)\].][*+{]", one.value):
       try: re.compile(one.value)

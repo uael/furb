@@ -1,13 +1,12 @@
 """The page of real sessions, by the widgets alone.
 
 uv run -q --no-project -p 3.14 python -B check/lives.py [WORD ..]    the MANY that spoke last in $FURB_HOME, or those whose name holds a word
-When all hold it plants a widget that raises and one that computes too long. It asks for rows alone, so no session wakes or counts as read."""
+When all hold it plants faults. It asks for rows alone, so no session wakes or counts as read."""
 import contextlib, json, os, pathlib, re, subprocess, sys, threading, time
 import hands
 
-MANY, ROWS, MOST = 40, 1000, 0.5  # sessions, rows of each, and the seconds of a step at most
+MANY, ROWS, MOST = 40, 1000, 0.5  # sessions, rows of each, seconds of a step at most
 KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ctrl+b", "ctrl+b", "f2", "esc", "f3", "esc", "f4", "pagedown", "pageup", "esc"]
-# By the words that name it.
 PLANTS = {"in his context": ((f"{hands.Widgets}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.Parts, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.Parts, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
 VIEWS = "changes", "kits", "config", "usage", "tasks", "context", "doctor", "skills", "decisions"
 LONG = []
@@ -48,7 +47,7 @@ def lives(page, change=(), kits=()):
   except AssertionError as why: return str(why)
 
 def look(kit, name, words, folder):
-  """By the kit beside these widgets, as both come to him: the daemon that runs has the one of before, whose rows can differ."""
+  """By the kit beside these widgets, as both come to him: the rows of the running daemon can differ."""
   at = next((root for root in (hands.ROOT, HOME) if (root / "kits" / kit / "look.py").exists()), HOME) / "kits" / kit
   with contextlib.suppress(subprocess.TimeoutExpired, IndexError):  # late, or it raised
     got = subprocess.run(["python3", "-B", "-c", LOOK], input=json.dumps([str(at), name, words, folder]), stdout=-1, stderr=-3, text=True, timeout=10, env=os.environ | {"FURB_HOME": str(HOME), "FURB_ROOT": str(hands.ROOT)})

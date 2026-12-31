@@ -159,7 +159,7 @@ press("prompt", tip="click to write to the agent")(lambda _: switch() if draft.p
 press("aside", tip="click to bring it back")(lambda _: swaps("aside"))
 press("writes", tip="click to write it")(puts_here)
 
-# The names behind / and @ and $, and the words of a command.
+# Names behind / @ $, and words of a command.
 
 OLDER = dict(discussions="threads", pin="sessions", group="sessions", later="help", begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
   exit="quit", install="kits", uninstall="kits", publish="kits", store="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="undo", autocompact="config", first_account="usage", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
@@ -221,14 +221,14 @@ def word():
   if m := re.search(r"(?:^|(?<=\s))([@$])(\S*)$", said): return m[1], m[2], m.start(2)
   if m := re.match(r"/(\S*)$", said): return "/", m[1], 1
   if (m := re.match(r"/([\w-]+) +(.*)$", said)) and (c := command_of(m[1])) and c["words"]:
-    parts = m[2].split(" ", len(c["words"]) - 1)  # the last one takes all that is left, as the command does
+    parts = m[2].split(" ", len(c["words"]) - 1)  # the last one takes all that is left
     return c["words"][len(parts) - 1], parts[-1], len(said) - len(parts[-1])
 KEYS_ = {"effort": "f3", "stop": "esc esc", "quit": "ctrl+d", "history": "ctrl+r"}  # keys that do so by another way than the command
 def key_for(name):
   if name in KEYS_: return keyed(KEYS_[name])
   f = doors.get(("command", name), [(0, 0)])[-1][1]
   return next((keyed(k) for (sort, k), those in doors.items() if sort == "key" and f and those[-1][1] is f), "")
-FIRST = "model effort cd find copy stop config members allow help quit".split()  # what one wants most behind a bare /, in this order
+FIRST = "model effort cd find copy stop config members allow help quit".split()  # wanted most behind a bare /
 used = state("deeds", used=[])  # the commands that he gave last, the newest first
 named_so = types.SimpleNamespace(of="", got=[], rows=0, wide=0, word=None, seen=[], since=0, open=False)  # the last answer for a name behind @, how high and wide its list was when, and what he sees for which word since when
 def as_path(low): return low + "/" * (low == "~" or basename(low) == "..")  # a folder by itself, whose content he wants to see
@@ -335,7 +335,7 @@ def listed(below):
   sign = sign if sign in ("/", "$") else ""
   sort = lambda about: SORTS.get(about.partition(" ")[0], "")
   lo = max(0, min(at - 3, len(got) - fit))
-  long_ = sorted(len(w[0]) for w in got)  # the few longest of many names are cut, so that the words of all others have their room
+  long_ = sorted(len(w[0]) for w in got)  # the few longest of many names are cut, to give the others room
   wide = named_so.wide = min(max(named_so.wide, long_[-1 if len(got) <= 8 or long_[-1] <= 24 else len(got) * 3 // 4] + 4), me.width // 2)
   says = lambda about: phrase(about) if sign == "/" or about[:4] == "Use " else about.replace("**", "")
   def drawn_(n, name, about, *id_):
@@ -556,7 +556,7 @@ def sends(took=False):
   news.line = ""
   shuts_rows()
   shows_older(0)
-  to_end()  # what he sent stands at the end, and so does its answer
+  to_end()  # what he sent stands at the end, with its answer
   if slash: order(said)
   else: send("say", text=said)
 draws("lacks")(lambda _, line: why_not(line))
@@ -651,7 +651,7 @@ def at_place(at_):
   if " " in str(at_): return None  # in the field of a view
   to = sign_at(int(at_))
   if t := thing_at(draft.text[to:to + 1] or " "): return to, to + 1, t[0], t[2] if t[0] == "session" else t[1]
-  return next(((*m.span(), "skill" if m[0][0] == "$" else "session", m[0][1:]) for m in named_in(draft.text) if m.start() <= to < m.end()), None)
+  return next(((*m.span(), ("session", "skill")[m[0][0] == "$"], m[0][1:]) for m in named_in(draft.text) if to in range(*m.span())), None)
 def named_in(said):
   names = {each["name"] for each in stands.values()}
   return [m for m in NAMED.finditer(said[:len(said) - len(addressed(said)[1]) if draft.python else 20000]) if m[0][0] == "$" or m[0][1:] in names]

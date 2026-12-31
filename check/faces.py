@@ -7,7 +7,7 @@ import ast, collections, io, pathlib, re, subprocess, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PLACES = "crates/furb-client/widgets/*.py", "kits/*/window.py"
-KINDS = {  # each with what says the same for every face
+KINDS = {
   "a sign as an icon": 'icon("failed") names it, and a new one gets its name in ICONS of window.py. keyed() draws a key',
   "a line, a bar or a ground made of signs": "plate(), box(), parted(), table() or picture() draws it",
   "a sign or a blank that is repeated": "w= of a text in a row() takes that room, and grow=True what is left",
@@ -18,14 +18,14 @@ KINDS = {  # each with what says the same for every face
 }
 DRAWS = re.compile("[\u2500-\u259f\u2800-\u28ff\u25b0\u25b1]")
 ICON = re.compile("[\u2190-\u21ff\u2300-\u23ff\u25a0-\u25ff\u2600-\u27bf]")
-NAMES = {"ICONS", "SPIN", "keyed"}  # where a sign gets its name, and a key the look that it has on the keys
+NAMES = {"ICONS", "SPIN", "keyed"}  # where a sign gets its name, and a key its look
 PLANT = '''"""A docstring may show ✗ and ─."""
 def planted(rows):
   text("✗ failed"); text("▄"); text("." + " " * 9); text("a".ljust(9)); sum(len(one) for one in rows); text("\\x1b[1m"); text("a", "#aabbcc")
 '''
 
 def found(text):
-  """What only a terminal can mean in the text of a file, as (kind, line, the words of it)."""
+  """What only a terminal can mean in a file, as (kind, line, its words)."""
   tree, passed = ast.parse(text), set()
   for node in ast.walk(tree):
     named = getattr(node, "name", "") or getattr(getattr(node.targets[0], "value", node.targets[0]), "id", "") if isinstance(node, (ast.FunctionDef, ast.Assign)) else ""
