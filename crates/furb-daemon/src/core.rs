@@ -153,6 +153,8 @@ struct Session {
   again: f64,
   /// What came and is in no log yet.
   inbox: Vec<Came>,
+  /// It was put away just now, so what still ends there is no work.
+  ends: bool,
   /// How far each open call is, by its row: one that is not here is new. A step gives the stand back as it was, so this stands beside it.
   calls: BTreeMap<i64, Goes>,
   /// The rows of its outbox that others have by now.
@@ -241,7 +243,7 @@ impl Session {
       (does, why) = (Does::Halted, halted.clone());
     } else if let Phase::Busy(Some(part)) = self.phase {
       (does, why) = (Does::Opens, format!("{part}%"));
-    } else if self.info.ended {
+    } else if self.away() {
       does = Does::Ended;
     } else if does == Does::Waits && let Some((row, one)) = stand.waits() {
       why = if one.text.is_empty() { format!("{}{row}", one.kind) } else { head(&one.text, 200) };
@@ -283,10 +285,13 @@ impl Session {
   }
 
   /// Whether a change of a setting or a kit acts on it at once, and not when it wakes.
-  fn watched(&self) -> bool { !self.info.ended && (!self.faces.is_empty() || !matches!(self.phase, Phase::Away) || self.seeks()) }
+  fn watched(&self) -> bool { !self.away() && (!self.faces.is_empty() || !matches!(self.phase, Phase::Away) || self.seeks()) }
 
   /// Whether a reply of it still waits for the first word of a model.
   fn seeks(&self) -> bool { self.stand.open.values().any(|open| open.kind == "reply" && !open.began) }
+
+  /// Whether somebody put it away and nothing works there. Who asks it since has it work, in sight of all, until it rests again.
+  fn away(&self) -> bool { self.info.ended && (self.ends || self.stand.rested()) }
 
   /// When its agent wants to be woken. One that was put away is woken only for a program that runs, as for who asked it since.
   fn clock(&self) -> Option<f64> { self.stand.clock.filter(|_| !self.info.ended || !self.stand.running.is_empty()) }
@@ -553,7 +558,7 @@ impl Core {
     }
     self.tidied = now;
     for one in self.sessions.values_mut() {
-      let over = one.info.ended && now > one.stand.at + DAY && matches!(one.phase, Phase::Away);
+      let over = one.away() && now > one.stand.at + DAY && matches!(one.phase, Phase::Away);
       if over {
         one.phase = Phase::Busy(None);
       }
@@ -673,6 +678,7 @@ impl Core {
 
   fn comes(&mut self, id: &str, came: Came) {
     if let Some(one) = self.sessions.get_mut(id) {
+      one.ends &= !matches!(came.kind(), "say" | "run");
       one.inbox.push(came);
     }
     self.steps(id, false);
@@ -1315,6 +1321,9 @@ impl Core {
         self.over(&id, asked, &why);
         // What its kits began has no program, so stop() alone leaves it.
         self.speaks(&id, (whom, key, full), json!(["run", "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()", "furb", format!("{who} put this session away")]), false, false);
+        if let Some(one) = self.sessions.get_mut(&id) {
+          one.ends = true;
+        }
       }
       What::Note { name, value } => {
         let others = self.faces.iter().filter(|(face, one)| one.who == person && Whom::Face(**face) != *whom);
@@ -1409,7 +1418,7 @@ impl Core {
     // For a face it is the folder of a project already, or no project is there.
     let exact = |folder: &Path| self.projects.iter().find(|(_, top)| *top == folder).map(|(id, _)| id);
     let list = folder.map_or_default(|folder| if matches!(whom, Whom::Face(_)) { exact(folder) } else { self.project(folder) }.cloned().unwrap_or_else(|| "none".to_owned()));
-    let all: Vec<Stands> = self.sessions.values().filter(|one| self.right(who, &one.info.project).is_some() && (list.is_empty() || one.info.project == list) && (ended || !one.info.ended)).map(Session::stands).collect();
+    let all: Vec<Stands> = self.sessions.values().filter(|one| self.right(who, &one.info.project).is_some() && (list.is_empty() || one.info.project == list) && (ended || !one.away())).map(Session::stands).collect();
     if let Whom::Face(face) = whom && let Some(face) = self.faces.get_mut(face) {
       face.list = Some(list);
     }

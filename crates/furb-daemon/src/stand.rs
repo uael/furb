@@ -320,7 +320,10 @@ impl Stand {
   pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().filter(|(_, one)| !one.by.is_empty() && !one.by.starts_with("first")).min_by_key(|(row, one)| !self.goes(**row, one)) }
 
   /// Whether it has no work of anybody. While it begins it owes nothing yet of what came, so words that no reply read count too.
-  fn idle(&self) -> bool { self.owes.is_empty() && self.spoke.1 <= self.read && self.waits().is_none() && self.open.values().all(|one| one.kind != "reply") && self.running.keys().all(|name| name.starts_with("first")) }
+  fn idle(&self) -> bool { self.spoke.1 <= self.read && self.rested() }
+
+  /// Whether nobody waits for it and nothing goes on there, also none that is paused.
+  pub(crate) fn rested(&self) -> bool { self.owes.is_empty() && self.waits().is_none() && self.open.values().all(|one| one.kind != "reply") && self.running.keys().all(|name| name.starts_with("first")) }
 
   pub(crate) fn does(&self) -> Does {
     let writes = || self.open.iter().filter(|(_, one)| one.kind == "reply");

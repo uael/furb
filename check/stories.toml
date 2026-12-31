@@ -6376,17 +6376,22 @@ holds $ASLEEP 4325
 do {"do": "name", "name": "other"}
 run stop(gone.id)
 holds ! $ASLEEP 4325'''
-asleep = '''core | A session that he put away works on for an agent that asks it, by its clock too, and stays away
+asleep = '''core | A session that he put away works on for an agent that asks it, by its clock too, stands in each list meanwhile, and stays away
 run 1
 kit slow Its start takes a while
 kit slow/agent.py async def FIRST():\n  await asyncio.sleep(2)\n  yield "0"\n
 begin two
 do {"do": "end", "in": "two"}
-model await asyncio.sleep(2)\nanswer("woke up", [*asks][0])
+model await bash("touch nods")\nawait asyncio.sleep(5)\nanswer("woke up", [*asks][0])
 run print("so", await ask(str, "When?", "two"))
+holds furb sessions | grep -w two
+holds test -e nods
+holds/1 furb pause --project . && sleep 1 && furb sessions | grep -w two
+holds furb resume --project .
 see so woke up
-$ furb sessions
-gone two'''
+holds ! furb sessions | grep -w two
+$ furb end two
+holds $WITHIN 20 furb run two "await asyncio.sleep(2); print('slept')" | grep slept'''
 deaf = '''core | Who says something to an agent that cannot go on, or asks it, reads why it was not heard, and a stop ends its commands all the same
 begin two
 $ furb run two "bash('sleep 4327')"
