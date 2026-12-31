@@ -218,7 +218,7 @@ def callable_():
   those = sessions_named()
   names_ = collections.Counter(s["name"] for s in those)
   return [[s["name"], f"session of {project_name(s)}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if not is_here(s)]
-def rows_(): return max(3, min(8, me.height // 2 - (9 if is_first() else 4)))  # of the list over the input: eight keep the talk in sight
+def rows_(): return max(3, min(8, sight.below - 3 if is_first() else me.height // 2 - 4))  # of the list over the input: eight keep the talk in sight
 def word():
   """What he writes now that can be completed: a sign or a word of a command, its letters and their begin."""
   said = draft.text[:draft.caret]
@@ -330,11 +330,11 @@ SORTS = {"file": "file", "folder": "folder", "session": "agent"}
 def listed(below):
   """The names that fit, over the input, and below them what the chosen row cuts."""
   got, fit, (sign, low, _) = found(), rows_(), word() or ("", "", 0)
-  at_ = got and (view.id, sign, low)
+  at_, air_ = got and (view.id, sign, low), {"pad": 1, "under": not is_first() or sight.below > fit + 2}  # in a low window it ends with its last row
   if named_so.word != at_ or named_so.open: vars(named_so).update(word=at_, seen=[], since=me.now, wide=named_so.wide * bool(low))
   if (seeks_ := at_ and at_[1:] == ("@", "") and unsure(1e9)): again(0.3)
   named_so.open = seeks_ and hand.pick < 0  # files that come late still go before all others
-  if not got: return plate(column(text(*why_, lead="  "), *[""] * (named_so.rows - 1) * (is_first() or unsure())), "fill", pad=1) if (why_ := looks_for(low) if low and unsure(1e9) else fits_none()) else None
+  if not got: return plate(column(text(*why_, lead="  "), *[""] * (named_so.rows - 1) * (is_first() or unsure())), "fill", **air_) if (why_ := looks_for(low) if low and unsure(1e9) else fits_none()) else None
   lit_, room_ = lit_name(), within() - 4
   at = max(lit_, 0) % len(got)
   sign = sign if sign in ("/", "$") else ""
@@ -357,10 +357,10 @@ def listed(below):
   held_ = named_so.rows if long_so or low and (unsure() or is_first()) else (fit + 1) * unsure()  # late names move no row, once he can aim nothing does, and on the first page the keys below it never
   rows_now = max(held_, len(seen_) + (len(got) > fit))
   named_so.rows, named_so.seen = rows_now, got[:lo + fit]
-  under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) else []
+  under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) and (sight.below > fit + 5 or not is_first()) else []
   more_ = len(got) - lo - fit
   near_ = [text(*looks_for("files"), lead="  ")] if seeks_ and not unsure(0.3) else [text((f"No match for {sign}{low}. ", "warn"), ("↓ picks the closest one", "dim"), lead="  ", cut=True)] * is_guess(*got[0])
-  return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more") if more_ > 0 else ("↑ ", "faint"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit)), *under), "fill", pad=1, on="tell take")
+  return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more") if more_ > 0 else ("↑ ", "faint"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit) - len(near_)), *under), "fill", **air_, on="tell take")
 
 
 draws("questions")(lambda below, those: those)  # a kit can leave some out, or put another one first

@@ -137,8 +137,7 @@ def turns_again(*_): sight.turned = me.now
 def opening(over_, told_, floats):
   wide, me.width = me.width, min(me.width, 84)
   try:
-    list_ = show("list")
-    airy = [""] * (me.height >= (30 if list_ else 24))  # a list that he opens leaves its keys on the screen
+    airy = [""] * (me.height >= 24)
     asks_, over_ = show("welcome"), [*over_().values()]
     free = me.height - tall(column(*over_), me.width) * bool(over_)
     mark = 0 if me.parts else 16 if free >= 38 and me.width >= 50 else 10 if free >= 31 and me.width >= 30 else 0
@@ -146,11 +145,15 @@ def opening(over_, told_, floats):
     high = tall(asks_, me.width) + 3 + mark
     at = min(max((me.height - (15 if airy else 9)) * 2 // 5 + 8 + mark // 2, mark + 12), free - 10)  # 8 rows are for what the start brings
     if not over_: at = sight.first = min(sight.first or at, free - 10) if whole().strip() else max(high + 1, at)
-    begun_ = bool(whole().strip() or list_ or at <= high)  # his first letter, or a view that needs room, ends the greeting
-    page_ = column(*[] if begun_ else said_, *over_, show("input"), list_, *airy, *[show("foot")] * (not holder().over), *told_, *[] if begun_ or over_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
+    typed_, foot_ = show("input"), [*[show("foot")] * (not holder().over), *told_]
+    room_ = lambda *those: free - 1 - tall(column(typed_, *those, *foot_), me.width)  # below the head
+    sight.below = room_() - at
+    list_ = show("list")  # over what stands below the input, with its keys still on the screen
+    at = max(0, min(at, room_(list_)))
+    begun_ = at <= high  # no letter of his ends the greeting, only what has no other place
+    page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
-  if list_: at = min(at, me.height - (21 if airy else 17))
   return column(paged(show("top")), column(*[""] * (at if begun_ else at - high)), box(page_, edge="none", left=side, inset=side), column(grow=True, yields=True), *floats)
 def before_clear():
   if hides(): return text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
@@ -194,7 +197,7 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or basename(me.folder) or "furb", *over()]
 
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, none at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, its rows. top: where the screen began then
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, turned=0.0, free=0, since=0.0, falls=False)  # free: the empty rows at the end, since when so many, and whether the page closes over them. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, below=0, turned=0.0, free=0, since=0.0, falls=False)  # below: the rows that a list under the input of the first page can take. free: the empty rows at the end, since when so many, and whether the page closes over them. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did

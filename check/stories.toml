@@ -3804,7 +3804,7 @@ install = '''product | One command installs it from a release on a Mac or on Lin
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
 see his sessions stay, and nothing else'''
-screen = '''client window 1 | The first screen shows what furb can do, the first useful thing, and the logo as a body of dots through which a light goes. It turns again every ten seconds and at once by a press, a low window has a small one or none, and with no motion it rests
+screen = '''client window 1 | The first screen shows what furb can do, the first useful thing, and the logo as a body of dots through which a light goes. It turns again every ten seconds and at once by a press, a low window has a small one or none, and with no motion it rests. All of it stays while he writes, until he sends
 open 70x55
 see What should we work on
 see ⣤⣤⣤⣤⣤⣤
@@ -3824,8 +3824,19 @@ size 70x55
 wait
 calm/2 ⣿⣿⣿
 see commands
+type Make a plan
+see ▕ Make a plan
+see ⣿⣿⣿
+see What should we work on
+key ctrl+u
+see commands
 press commands
-see /find'''
+see /find
+see ⣿⣿⣿
+see What should we work on
+key ctrl+u
+send Make a plan
+gone ⣿⣿⣿'''
 claude-code = '''engine window | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, signs in at once when nobody is, and then his message is answered. Who is signed in already gets no page
 $ echo '#!/bin/sh' > ../claude; chmod +x ../claude; $HUB
 $ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && mv quill.py claude.py && sed -i.old 's/quill[.]py/claude.py/' kit.toml && rm kit.toml.old && git init -q && git add . && $GIT commit -qm Quill

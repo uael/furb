@@ -347,7 +347,7 @@ def like_named(h):
   h.stands("own", name="j of k")
   h.stands("old", project="old", top="/old/ada/room", does="ended").stands("gone", does="ended")
   h.knows(1); [h.stands(one, top=f"/{one}/app", does="ended") for one in ("one", "two")]
-  h.types("@j").sees(*(f"session of {one}/room" for one in ("ada", "(o of x)", "(o of y)"))).press("session of (o of x)/room").types("Go").rest(); assert "to j of k of (o of" in h.foot
+  h.types("@j").sees(*(f"session of {one}/room" for one in ("ada", "(o of x)", "(o of y)"))).press("session of (o of x)/room").types("Go").rest().sees("send to j of k of (o of")
   h.enter(); assert [(one["in"], one["text"][:16]) for one in h.of("say")] == [("x", "@j of k (session")]; h.shows("sent to j of k of (o of x)/room")
   for on, whom in ("j of k@(o of x)/room", "j of k of (o of x"), ("j of k@/home/ada/(o of y)/room", "j of k of (o of y"), ("j of k", "j of k  "), ("gone", "gone  "): h.state("main", does="waits", on=on).rest(1); assert re.search(rf"Waiting .*for {re.escape(whom)}", h.page), h.page
   h.says("Ask @j (session y of o of y/room)", "@ada").rest(); assert h.finds("j of k of (o of y)/room") == "goes y"
@@ -633,8 +633,8 @@ def held_open(hand):
 
 @law((Parts, "draft.born == sight.low", "0"))
 def one_place(h):
-  """The first page stays for who wrote before his session stood."""
-  talk = h.view.talk; talk.come = False; h.types("a"); talk.come = True; h.types("b").sees("What should we work on")
+  """The first page stays for who wrote before his session stood, and his words stay in their row."""
+  talk, row_ = h.view.talk, lambda: h.page[:h.page.index("Python")].count("\n"); talk.come = False; h.types("a"); was = row_(); talk.come = True; h.types("b").sees("What should we work on"); assert row_() == was
 
 @law((Setup, "None in (those, lone)", "those is None"), (Setup, '(4 ', '(3 '), (Setup, ' is_new() or'), kits=("setup", "providers"))
 def keeps_aim(hand):
@@ -1429,13 +1429,22 @@ def one_frame(hand):
   h = turned(); h.says("Go").rest(); at = h.page.index; assert at("Context") < at("Accounts") and at("Message main") < h.page.rindex("Go") and "high  opus" in h.page
   turned(high=11).sees("Accounts", no=["Context"]); assert "high" not in turned(wide=45).line("Python") and (app := turned(**APP).parts())["frame"]["goes"] and re.search("Context.*Accounts", str(app["beside"]))
 
-@law((Parts, "(sight.turned or me.now)", "me.now"), (Parts, "(sight.turned or me.now)", "(sight.turned or me.began)"), (Parts, "def turns_again(*_): sight.turned = me.now", "def turns_again(*_): 0"), (Parts, 'luma(me.paper) < 0.18,', 'True,'), (Parts, ' if setting("motion", True) and looks() else 0'), (Parts, " or at <= high"), (Parts, ' if me.ground else []'))
+@law((Parts, "(sight.turned or me.now)", "me.now"), (Parts, "(sight.turned or me.now)", "(sight.turned or me.began)"), (Parts, "def turns_again(*_): sight.turned = me.now", "def turns_again(*_): 0"), (Parts, 'luma(me.paper) < 0.18,', 'True,'), (Parts, ' if setting("motion", True) and looks() else 0'), (Parts, "at <= high", "0"), (Parts, ' if me.ground else []'))
 def logo_of_the_theme(hand):
   """The logo turns as the window opens and by a press, in the inks of the theme, and rests with nobody there or behind a view."""
   h = hand(high=55); logo = lambda: nodes(h.tree, "s")[0]
   begun = logo()[4]; h.rest(); assert logo()[4] == begun; h.clicks("logo"); assert logo()[4] > begun and not logo()[5]; h.step(["paper", "#ffffff"]).rest(); assert h.luma(logo()[3][1][2]) < 0.2 and logo()[5]
   h.looks(); assert not logo()[4]; left = h.now; h.looks(True); assert logo()[4] > left
   assert "What should we" not in str(hand(high=28).opening(lambda: dict.fromkeys(range(16), ""), [], []))
+
+@law((Parts, "free - 1 - tall", "free - tall"), (Parts, "or over_ or list_ else", "or over_ else"), (Input, "sight.below - 3 if is_first() else "), (Input, "not is_first() or sight.below > fit + 2", "1"), (Input, " - len(near_)"), (Parts, "at = max(0, min(at, room_(list_)))", "0"), (Parts, "begun_ = at <= high", "begun_ = whole().strip()"))
+def greeting_stays(hand):
+  """The logo, the question and what the first page offers keep their rows while he writes, and a list lies below the input. Only a window too low for both gives the list their place."""
+  for wide, high in (120, 40), (80, 24), (70, 28), (70, 55), (80, 16):
+    h = hand(wide=wide, high=high); stands = lambda: [n for n, row in enumerate(h.page.split("\n")) if "What should" in row]; was = stands(); assert was
+    for said in "a", "Make a plan", "", "/", "/zzz", "/modle":
+      h.key("ctrl+u").types(said).rest(); assert stands() == (was if high > 16 or said[:1] != "/" else []), (wide, high, said)
+      assert h.own["tall"](h.tree, wide) + sum(o["rows"] - 1 for _, o, *_ in nodes(h.tree, "s")) <= high, (wide, high, said)
 
 @law((Parts, 'mark + 12', '0'), (Parts, 'min(sight.first or at, free - 10)', 'at'), (Parts, " whole().strip()", ' 0'))
 def first_still(h):
