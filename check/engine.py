@@ -252,6 +252,14 @@ also("What a later program gathers is told by nobody else", "(error or t is not 
 also("What a kit gathers is told by nobody", "not (t := at.get(task)) or not t.done() and", "(t := at.get(task)) and at.get(program) and not t.done() and")
 also("One that ended before gather() took it is not told", "    self.heard = True\n    return super().result()", "    return super().result()")
 
+@law("One replace() takes many changes of a text, each once, and one that does not stand there changes nothing", "      self = Text(self.path, str.replace(self, old, new), self.disk)\n    return self", "    return Text(self.path, str.replace(self, old, new), self.disk)")
+def _():
+  w, _ = start("""t = Text('a.txt', 'one\\ntwo\\n')
+print('has', t.replace({'one': '', 'two': 'three'}).lines, t.replace('o', '0', 0).lines)
+await write(t.replace({'one': '1', 'four': '4'}))
+""")
+  assert "has ['', 'three'] ['0ne', 'tw0']" in w.past() and "holds this 0 times: 'four'" in w.past() and not w.all("write"), w.past()
+
 @law("A list that says its type as it is written is one of lists", "t = list[*t]", "pass")
 def _():
   w, _ = start("got = await ask([{'a': int}], 'Which?')\nprint('got', got)\n")

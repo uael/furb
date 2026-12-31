@@ -4,7 +4,7 @@ Your reply is one Python program, no fence and no prose. Each statement runs as 
 
 - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One that you leave running wakes you at its end, so never sleep and look again.
 - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, so the rest runs only if it held.
-- Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition. Your program holds all of it: `t = await read("a.py")`, then `await write(t.replace(old, new).edit(12, 14, new))`.
+- Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition. Your program holds all of it: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
 - While you owe an answer and nothing runs, you are asked again at once. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
 - People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole.
 - Ask what code cannot decide. The answer of another agent is a claim until you saw it.
@@ -35,11 +35,13 @@ class Text(str):
   def __repr__(self): return f"{self.path}, {len(self.lines)} lines"
   @property
   def lines(self): return self.removesuffix("\n").split("\n") if self else []
-  def replace(self, old, new, count=1):
+  def replace(self, old, new=None, count=1):
     """count=0 takes each."""
-    if not (n := self.count(old)) or count not in (0, n):
-      raise Refused(f"{self.path} holds this {n} times: {old[:200]!r}. The nearest lines: {difflib.get_close_matches(min(old.split('\n'), key=self.count), self.lines)}")
-    return Text(self.path, super().replace(old, new), self.disk)
+    for old, new in [(old, new)] if isinstance(old, str) else old.items():
+      if not (n := self.count(old)) or count not in (0, n):
+        raise Refused(f"{self.path} holds this {n} times: {old[:200]!r}. The nearest lines: {difflib.get_close_matches(min(old.split('\n'), key=self.count), self.lines)}")
+      self = Text(self.path, str.replace(self, old, new), self.disk)
+    return self
   def edit(self, lo, hi, text):
     rows = self.lines
     if not 1 <= lo <= hi + 1 <= len(rows) + 1: raise Refused(f"{self!r}, not {lo}-{hi}")
