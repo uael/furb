@@ -215,10 +215,7 @@ def pack():
     p.dump((importlib.util.MAGIC_NUMBER, [type(all := vars(furb)[k])(all) for k in PLACES[-4:]]))
     ends = [0, f.tell()]
     try:
-      for k, v in own.items():
-        p.dump(v)
-        ends.append(n := f.tell())
-        if n > 6e7 and n - ends[-2] > 1e6: raise MemoryError("all names have over 60 MB")  # with its copies here more fills the memory, and no cut would come
+      for k, v in own.items(): ends.append(p.dump(v) or f.tell())
       all = pickle.Unpickler(io.BytesIO(f.getvalue()))
       for k in "", "", *own: all.load()
       break

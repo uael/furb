@@ -564,16 +564,6 @@ also("A look for the place of a class makes none, or each cut has twice as many 
 also("Work that still ran at a cut wakes its agent", '"reply" * ("Task" in str(less))', '""')
 also("One that fails as it comes back goes too, before the new memory hears of it", 'for k in "", "", *own:', "for k in ():")
 
-@law("Names that would fill the memory while it is cut stay behind and are named, and what is small comes along", "n > 6e7", "n > 6e9")
-def _():
-  w, _ = start("half, big, small = b'y' * (30 << 20), b'x' * (50 << 20), [1]\n")
-  w.loses = True
-  w.step("run", "forget()")
-  w.done()
-  assert "'big': " in w.past("furb") and "all names have over 60 MB" in w.past("furb"), w.past("furb")[-400:]
-  w.step("run", "print(len(half) >> 20, small)")
-  assert "30 [1]" in w.told[-1][1], w.told[-1]
-
 @law("A start that raises holds nobody, and people and the agent read why", '(lambda _: running.pop("first"))', '(lambda t: t.exception() or running.pop("first"))')
 def _():
   KITS["odd"] = "async def FIRST(): yield 5"
