@@ -859,7 +859,7 @@ class View:
   def wheel(self, rows): return False
   def turning(self, **by): return [(name, "", lambda by=by: self.moves(by)) for name, by in (by or {"up": -1, "down": 1}).items()]
 def way_out(*more):
-  return [*more, (" " * min(6, me.width // 12) + "esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
+  return [*more, ("   esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
 def headed(left, said, field, *more):
   left, right = pieces(left), pieces(way_out(*more))

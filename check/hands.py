@@ -995,7 +995,7 @@ def words_of_a_name(h):
   h.stands("z", name="review of tests").knows(1); h.types("Ask @rev").rest().clicks("take review of tests"); h.types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
   h.stands("far", name="log", project="far", top="/far/ada/room", born=h.now + 9).stands("near", name="log").knows(1); h.types("@log One").enter(); assert h.of("say")[-1]["in"] == "near", h.of("say")[-1]
 
-@law((Window, "min(19, measured([[said]]) + 2)", "19"), (Window, "min(19, measured([[said]]) + 2)", "1"), (Window, "max(8, free", "max(0, free"), (Window, " * (free - w > 8)"), (Window, "min(6, me.width // 12)", "6"), kits=["providers"])
+@law((Window, "min(19, measured([[said]]) + 2)", "19"), (Window, "min(19, measured([[said]]) + 2)", "1"), (Window, "max(8, free", "max(0, free"), (Window, " * (free - w > 8)"), (Window, '"   esc "', '"      esc "'), kits=["providers"])
 def whole_title(hand):
   """The title of a list in a low window is whole where what he types leaves it the room, and gives way to that in a narrow one. A hint with no room is left out."""
   def head(wide, *said):
