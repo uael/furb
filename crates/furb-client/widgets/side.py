@@ -1,7 +1,7 @@
 aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. files: each file has a row, from file on
 
 def breadth():
-  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and not is_hidden() and not aside.none else 0
+  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden() and not aside.none) else 0
 def bar(parts, wide, of=1.0):
   """Shares of a whole as a line, each (share, look). A cell looks as the share at its middle."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
@@ -411,7 +411,7 @@ def turns_side():
 def cornered(x):
   """The first row with the sign of the sidebar in its outer corner."""
   if x[0] != "t": return column(cornered(text("")), x)
-  left_, ink = setting("sidebar") == "left", "faint" if breadth() or keys.on == "Beside" else "dim"
+  left_, ink = side_at() == "left", "faint" if breadth() or keys.on == "Beside" else "dim"
   sign_ = [("◧" if left_ else "◨", f"{ink} aside", "sidebar")]
   return ["t", {**x[1], **({"lead": pieces([*sign_, (" ", "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), ("  ", "", "sidebar"), *sign_])})}, x[2]]
 press("sidebar", tip=lambda _: f"click to {'hide' if breadth() or keys.on == 'Beside' else 'show'} the sidebar   {keyed('ctrl+b')}")(lambda _: turns_side())

@@ -1247,13 +1247,14 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
-@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"))
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'if left_ else "◨"', 'if not left_ else "◨"'), (Settings, 'value != "hidden"', "True"), (Side, "* (not heads_), *[x", "* 0, *[x"), (Side, 'show("side at") or not', "not"), (Window, 'show("side at") or', ""))
 def sign_of_the_side(hand):
   """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone."""
   for wide, side in itertools.product((70, 150), ("left", "right")):
     h = hand(wide=wide); h.settings = [setting("sidebar", "Sidebar", "left or right", side)]; h.told(settings={"in": "", "keys": h.settings, "wrong": []}); h.says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
     for _ in range(5): assert h.page.count(sign) == 1 and (("Context" if wide > 100 else "Usage") in h.page) == open_ == (f"'{sign}', 'faint" in str(h.tree)), h.page; h.press(sign).rest(); open_ ^= 1
     h.press(sign).rest().sends("/config sidebar").rest().key("enter", *["down"] * (2 - (side == "right")), "enter").shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
+    if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Context" in h.page and "'◧', 'faint" in str(h.tree)
 
 @law((Window, '(not works if name[:4] == "row " else beside)', "1"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)
 def esc_closes(h):

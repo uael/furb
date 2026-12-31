@@ -656,6 +656,7 @@ def notice(said, style="dim", stay=8, of="", raw=""):
   notices[:] = [n for n in notices if n[0] != said and (not of or n[3] != of)][-3:] + [[said, style, me.now + stay, of, raw]]
 def keeps_notices(fits): notices[:] = filter(fits, notices)
 def is_past(of): keeps_notices(lambda n: n[3] != of)
+def side_at(): return show("side at") or setting("sidebar")  # a kit can show it at a side for a while
 def setting(key_, usual_=None):
   return next((k["value"] for k in me.settings if k["key"] == key_), usual_)
 OPENER = """case $1 in http*) [ "$BROWSER" ] && "$BROWSER" "$1" && exit;; *) [ -e "$1" ] || { echo "there is no $1" >&2; exit 1; };; esac
@@ -1688,7 +1689,7 @@ def draw():
   side = None if me.parts else show("side")
   if (wide := me.wide - (side[1].get("w", 0) if side else me.sided)) != me.width: me.width = wide; me.laid.clear()
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
-  if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over else side][::-1 if setting("sidebar") == "left" else 1])
+  if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over else side][::-1 if side_at() == "left" else 1])
   if painted: forgets()
   if status and status[:2] != me.status:
     me.status = status[:2]
