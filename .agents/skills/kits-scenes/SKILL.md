@@ -1,5 +1,7 @@
 ---
 name: kits-scenes
+metadata:
+  furb: laws.py
 description: Use before you write, play or repair the check.py of a kit of furb, a law of the engine with its scene, or a planted fault of either, and when one is BLIND.
 ---
 
@@ -22,7 +24,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 
 | What | How |
 |---|---|
-| The laws of a kit with their planted faults, in seconds | `PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B kits/NAME/check.py`, and the name of a story behind it plays that one alone |
+| The laws of a kit with their planted faults, in seconds, and its tokens | `print(await laws("kits/NAME"))`, or its folder outside, and the name of a story behind it plays that one alone |
 | What an agent reads of a kit | `python3 -B check/kit.py kits/NAME 'await verb()' +60 '/command' '@words of a person' '=true'`. Several kits stand in the first word, with a space between them |
 | One law of the engine, with its planted fault | `uv run -q --no-project -p 3.14 python -B .agents/skills/kits-scenes/one.py 'words of it'`, which plays no walk |
 | All laws of the engine, then walks of chance | `uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py 300`. When `engine.py` changed it writes `engine.min.py` anew and ends as a fault: commit both |
@@ -41,7 +43,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - A line to furb ends at the function that you give as `w.furb`, so that a refused one did nothing shows only on the real program, in a play. A function with the wrong number of arguments raises, which counts as a refusal of furb: a law was green for that alone. Let it note what it got, and assert that.
 - A hook that raises breaks no law by itself: it writes into the past of the agent. So a law also looks for `Error` in `w.past()`.
 - A command that goes on for 10 s is ended and stays open, as a long one does: a law that begins something slow, such as a browser, npx or a server, says `w.most = 40` before it. Each law and each fault plays it again: begin none that the law does not need.
-- A name that you bind on `w` can be one of its own, such as `said`, `open`, `state` or `read`: `git grep -n 'self.NAME' -- check/engine.py check/kit.py`.
+- A name that you bind on `w`, or on a class of `World` in `check/play.py`, can be one of its own, such as `said`, `open` or `held`: `git grep -n 'self.NAME' -- check`.
 - `=value` ends the first ask that is open, whoever asked it and whom, and of two take `w.end(id, value)` with an id of `w.open`, where a reply stands behind the commands: seek the last that begins with `bash`. One that the agent owes himself stays in his `asks` by both, so let him give it: `w.go("answer('x', [*asks][0])")`.
 - An ask that comes while a reply is open stands in the past with the next one: give one more reply before you judge what a copy or a compact keeps. The new start behind a cut comes only once each program is over: `if w.heap.furb.me.anew: w.go("later = 1")` goes before you judge it, or a law of chance looks at the start before and its fault is BLIND. A person who speaks then gets a reply of his own beside it, and the program that you give goes to the last of them.
 - The clock begins at 0 and stands until you move it, so a law on a time begins with "+1". `+60` goes to each moment on the way at which something is due, and to no other. So hold a bound on time by both sides: nothing yet at `+89`, and there at `+2` more.
