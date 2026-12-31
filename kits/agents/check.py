@@ -3,6 +3,7 @@ import os
 from kit import prove
 
 class Furb:
+  machines = None
   def __init__(self): self.lines, self.stand, self.held = [], [], {"3"}
   def __call__(self, line):
     self.lines.append(line)
@@ -12,6 +13,7 @@ class Furb:
       self.stand.append(row | {"name": line["name"] + "2", "by": "7", "tree": line["folder"] if far else ""})
       return self.stand[-1] | {"name": line["name"] + "2" + "@wing" * far}
     if line["do"] == "run" and "1/0" in line["code"]: raise Exception("ZeroDivisionError")
+    if line["do"] == "settings": return {"keys": [{"key": "machines", "value": self.machines}]}
     if line["do"] == "send": return "c0de"
     if line["do"] == "run" and "git reset" in line["code"]: return self.says
     if line["do"] == "run": (self.held.discard if "resume()" in line["code"] else self.held.add if "pause()" in line["code"] else id)(line["in"])
@@ -45,6 +47,30 @@ def far(w):
   assert "make, exit 4 at box" in w.go("await bash_at('box', 'make')")
   assert len(w.furb.did("begin")) == 2
   assert [*map(len, w.heap.furb.me.there.values())] == [2]
+
+def full(w):
+  """A command with no machine named runs on the one with the most cores free, and says how full this one was"""
+  w.put("bin/uptime", "#!/bin/sh\necho up, load averages: 48,55 50,01")
+  w.go("await bash('git init -q; chmod +x bin/uptime')")
+  w.furb.machines, w.furb.says = ["box", "mini"], "0\nup, load average: 0.10, 0.2\n64\n"
+  run = "print([(await bash_at('', 'PATH=$PWD/bin:$PATH; uptime')).path])"
+  got = w.go(run)
+  assert "box: PATH" in got and " cores here " in got, got
+  w.furb.says = "0\nup, load average: 900.10, 0.2\n64\n"
+  assert "cores here" not in w.go(run.replace(".path", "")) and "48,55" in w.past()
+
+def told(w):
+  """Who waits for a long command on a full machine hears of the others once"""
+  w.furb.machines = ["box"]
+  ends = lambda said: w.end([one for one in w.open if one[:4] == "bash"][-1], ["bash", said, 0, 0])
+  for busy in 3, 48, 48:
+    w.do_bash = lambda *_: None
+    w.go("a = bash('make')")
+    w.go("+61")
+    ends("built")
+    w.go("+1")  # the settings answer
+    if not w.heap.furb.me.full: ends(f"load averages: {busy}.55 1.2\n14")
+    assert w.past().count("This machine is full, 49 for 14 cores") == (busy > 14), w.past()[-900:]
 
 def bounds(w):
   """Of those that an agent began twelve stand at once and no more, and one that ended makes room. One that may begin none reads who can"""
@@ -161,6 +187,7 @@ prove("kits/agents", {
   knows: ("[*those][:3]", "those"),
   far: [("finally: free.append(name)", "finally: 0"), ("free.pop() if free", "free[0] if free"), ("if code != \"0\"", "if 0")],
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
+  full: [("max(busy, key=", "min(busy, key="), ("not (machine := max", "0 and not (machine := max")], told: [("me.full = True", "0"), ("if busy < all_ or", "if")],
   bounds: [("me.by and me.deep", "0 and me.deep"), ('one["id"] == me.by', "0"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),

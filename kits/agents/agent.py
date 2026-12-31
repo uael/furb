@@ -2,7 +2,7 @@
 import shlex
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 async def FIRST(): yield "# The machine\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
-vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": [], "there": {}} | vars(me))
+vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": [], "there": {}, "full": False} | vars(me))
 
 def _furb(do, who="", **words):
   a = call("furb", {"do": do, "in": who, **words})
@@ -38,8 +38,23 @@ async def start_agent(name, model="", first="", copy=False):
     raise Refused(f"{got['name']} ended again, since its first program failed:\n{x}") from None
   return got["name"]
 
+_LOAD = "uptime; getconf _NPROCESSORS_ONLN"
+def _busy(said):
+  """How many cores a machine works on, and how many it has."""
+  return float(re.search(r"averages?: *(\d+[.,]\d+)", said)[1].replace(",", ".")), int(said.split()[-1])
+async def _lent(): return next((k["value"] for k in (await _furb("settings"))["keys"] if k["key"] == "machines"), None) or []
+
 async def bash_at(machine, command, timeout=600):
-  """bash() there, on your files of now. A new file stays."""
+  """bash() there, on your files of now, for a build or a test. "" takes the one of all his machines with the most free. A new file stays."""
+  if not machine:
+    asks = {asyncio.ensure_future(bash_at(one, _LOAD, 20) if one else bash(_LOAD)): one for one in ["", *await _lent()]}
+    done, late = await asyncio.wait(asks, timeout=20)  # one that sleeps holds up nothing
+    for one in late: one.cancel()
+    busy = {asks[one]: _busy(one.result()) for one in done if not one.exception()}
+    if not (machine := max(busy, key=lambda one: busy[one][1] - busy[one][0])): return await bash(command, timeout=timeout)
+    got = await bash_at(machine, command, timeout)
+    (was, all_), (now, _) = busy[""], _busy(await bash(_LOAD))
+    return Out(f"{got.path} (of {all_} cores here {was:.0f} were busy before, {now:.0f} after)", got, 0)
   top, _, rest = str(await bash("git rev-parse --show-toplevel --show-prefix")).partition("\n")
   free = me.there.setdefault(f"{machine} {top}", [])
   name = free.pop() if free else await start_agent(f"{me.name}-runs@{machine}")  # each runs one at a time, and what it built stays for the next
@@ -145,6 +160,16 @@ async def _late():
       tell("agents", f"{', '.join(new)} has run for 15 minutes. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
     if over := me.by and 0 < settings["rest"] <= quiet and not runs and not asks and not any(job["due"] for job in getattr(me, "jobs", {}).values()): _furb("end")
     if over or not me.by and not runs: _more.clear()
+
+@on("done")
+async def _full(id, *_):
+  """Who builds here while this machine is full hears once that another one can do it."""
+  a = calls.get(id)
+  if id[:4] != "bash" or not a or not a.program or me.full or loop.time() - a.at < 60 or not (names := await _lent()): return
+  busy, all_ = _busy(await bash(_LOAD))
+  if busy < all_ or me.full: return
+  me.full = True
+  tell("agents", f"This machine is full, {busy:.0f} for {all_} cores, so {id} took {loop.time() - a.at:.0f} s. `await bash_at(\"\", command)` runs a build or a test where most is free, of here and {', '.join(names)}")
 
 _more = asyncio.Event()
 for kind in "say", "call": on(kind)(lambda *_: _more.set())
