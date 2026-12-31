@@ -83,3 +83,7 @@ In another language, start `furb link`. It takes a line of JSON for each thing y
 - furb runs commands without asking, with the rights of the user. Don't ask it to do what you may not do yourself.
 - The session knows what was said in it before, and a person can open it and read along.
 - An answer can take minutes. Give the call a long timeout. If you can't wait that long, send the task with `furb say`. Later, ask for the result, for example with `furb ask "$id" "Is the task done, and what came out?"`.
+
+## What to read next
+
+[Getting started](start.md) takes you through the same sessions in the window, where you see what your script began and can step in. [Kits](kits.md) lists what else furb can do, such as starting work at a time that you name.
