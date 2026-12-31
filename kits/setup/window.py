@@ -155,7 +155,7 @@ def holds(step):
       return [(", then ".join(ready) or "no account yet", "dim" if ready else "warn"), (f". {[*also.values()][0][0]} is here too" if also else "", "dim")]
     case "model": return [(view.talk.state.get("model") or "none yet", "dim")]
     case "settings":
-      own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
+      own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar", "kits.providers.accounts") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
       return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {len(own)} changed" * bool(own), "dim")]
     case "devices":
       s = look("remote", "stands", every=2) or {}
