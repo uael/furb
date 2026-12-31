@@ -138,6 +138,7 @@ class Service(http.server.BaseHTTPRequestHandler):
     for at in range(0, len(piece), 3): self.call(piece[at:at + 3])  # an escape comes in two parts
   def words(self, words): self.delta({"content": words})
   def thinks(self, words): self.delta({"reasoning_details": [{"type": "reasoning.text", "index": 0, "text": words, "signature": "s"}]})
+  def aloud(self, words): self.delta({"reasoning_content": words})
   def told(self, _): pass
   def torn(self, _): self.wfile.write(b'data: {"type": "resp\n\n')
   def stray(self, _): self.wfile.write(b": still here\n\ndata: [DONE]\n\n")
@@ -492,6 +493,15 @@ def cache(world):
   os.remove(w.at + "/one.png")
   w.done()
   holds([n for n in range(6) if "one%d" % n in w.sent()] == [0, 1, 2], "a thought goes without the image that it stood behind")
+
+
+@play("desk")
+def aloud(world):
+  """A model that gives its thought as reasoning_content gets it back with each later request until its server refuses that, and one that gives none gets none."""
+  w = world(a="aloud one | aloud  more | text x = 1\\n\ntext x = 2\\n\nstatus 400 reasoning_content is not permitted\ntext x = 3\\n")
+  for _ in "123": w.goes_on(w.done())
+  sent = [[row.get("reasoning_content") for row in one["body"] if isinstance(row, dict) and row.get("role") == "assistant"] for one in w.asked()]
+  holds(sent == [[], ["one more"], ["one more", None], [None, None]], sent)
 
 
 @play()
@@ -1014,6 +1024,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "hangs.desk": [("if not router: yield", "if router: yield")],
     "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
+    "aloud": [(" or t.aloud", ""), ('{"reasoning_content": kept["aloud"]}', "{}")],
     "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.without', "False"), ('("summary", "summar"), ', "")],
   },
   "look.py": {

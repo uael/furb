@@ -102,7 +102,7 @@ def begin(t):
     if words:
       kept = (t.before(n).get("thought") or [{}])[0]
       id = kept.get("id") or "call_%d" % n
-      said.append(dict({"role": "assistant"}, **{"content": None, "tool_calls": [{"id": id, "type": "function", "function": {"name": "python", "arguments": json.dumps({"program": words})}}]} if calls else {"content": words}, **{"reasoning_details": kept["details"]} if kept.get("details") else {}))
+      said.append(dict({"role": "assistant"}, **{"content": None, "tool_calls": [{"id": id, "type": "function", "function": {"name": "python", "arguments": json.dumps({"program": words})}}]} if calls else {"content": words}, **{"reasoning_details": kept["details"]} if kept.get("details") else {"reasoning_content": kept["aloud"]} if kept.get("aloud") else {}))
     looks = parts(data)
     if words and calls: said.append({"role": "tool", "tool_call_id": id, "content": "".join(one["text"] for one in looks if one["type"] == "text")})  # a result takes text alone
     more = [one for one in looks if one["type"] != "text"] + (parts(spoken) if spoken else [])
@@ -114,7 +114,7 @@ def begin(t):
   body = {"model": t.name, "messages": said, "stream": True, "tools": calls and [TOOL], "tool_choice": calls and {"type": "function", "function": {"name": "python"}}}
   body.update({"usage": {"include": True}, "reasoning": effort and {"effort": effort}, "provider": t.account.given.get("hosts") and {"order": t.account.given["hosts"], "allow_fallbacks": False},
     "session_id": hashlib.sha256((t.agent + t.system).encode()).hexdigest()} if router else {"stream_options": {"include_usage": True}, "reasoning_effort": effort})  # the session keeps an agent on the host that holds its cache
-  t.id, t.details, t.raw, t.opened, t.index, t.why, t.beside_it, t.counts, t.calls = None, [], "", False, 0, None, "", {}, calls
+  t.id, t.details, t.raw, t.opened, t.index, t.why, t.beside_it, t.counts, t.calls, t.aloud = None, [], "", False, 0, None, "", {}, calls, ""
   yield from stream(t, url + "/chat/completions", {word: value for word, value in body.items() if value}, {"X-Title": "furb", **({"Authorization": "Bearer " + key} if key else {})})
   yield b'{"over": true}'
 
@@ -134,7 +134,7 @@ def hear(t, event):
     if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the connection broke off" if t.why is None else "it stopped: %s" % t.why)
     if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
     elif t.calls and not t.opened: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"
-    if t.details: yield "thought", {"id": t.id, "details": t.details}
+    if t.details or t.aloud: yield "thought", {"id": t.id, "details": t.details, "aloud": t.aloud}  # DeepSeek and GLM ask for their reasoning_content of each turn
     yield "used", dict(spent(t.counts, "prompt_tokens", "completion_tokens"), usd=t.counts.get("cost"))
     yield "end", None
     return
@@ -144,6 +144,7 @@ def hear(t, event):
     delta, t.why = choice.get("delta") or {}, choice.get("finish_reason") or t.why
     details = delta.get("reasoning_details") or []
     for one in details: joined(t.details, one)
+    t.aloud += delta.get("reasoning_content") or ""
     words = delta.get("reasoning") or delta.get("reasoning_content") or "".join(one.get("text") or one.get("summary") or "" for one in details)  # OpenRouter says the same words in two fields
     if words: yield "thinks", words
     for call in delta.get("tool_calls") or []:
