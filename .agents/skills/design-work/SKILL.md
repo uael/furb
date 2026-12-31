@@ -14,11 +14,11 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 - A fresh reader looks at each change of code, 92, where `git config furb.reader` names him: a true case beside it costs a third of a dollar, and a repair five. Behind the commit (60) the fault is in by then. He saw 9 of 31 faults that people met, so he replaces no play.
 - Before you take a wait away, say what it proves. One that proves nothing goes.
 - The checks and what runs them are Python, 84. Rust (55): they play the texts of the agent, which are Python, and the bound on lines of Rust is for what a person runs.
-- Cargo builds with no store beside it. With one (40) a build after an edit took 12.2 s in place of 6.4.
+- Cargo builds with no store beside it, which took twice as long.
 
 ## When a check runs, and who hears of it
 
-- A push plays what its paths can have turned red since each job held last, by the table in `check/needs.py`, and each night all plays, 88. Ten pushes took 16 minutes of a machine each, where all of it at each push (45) took 36, and no wait for a machine is cured by more of them. A change of prove.yml begins each job and no story, 84: all stories (62) were a tenth of what the pushes played. By what each play ran when it was last seen (45) a change that brings a new way goes unplayed.
+- A push plays what its paths can have turned red since each job held last, by the table in `check/needs.py`, and each night all plays, 88. Ten pushes took 16 minutes of a machine each, where all of it at each push (45) took 36, and no wait for a machine is cured by more of them. A change of prove.yml begins each job and no story, 84: all stories (62) were a tenth of what the pushes played.
 - A trial says in the message of its commit what `plan` says at a push, 88. To write the workflow anew for each trial (45) took 22 repairs in two days.
 - A planted fault proves the check and not furb, so it plays where that check changed and each night. A push asks only whether its place stands, 87. All at each push (50) took two to four times as long. Not to ask (60): one with no place proves nothing until the night.
 - A Mac plays of these what asks the system, 96 of 603 stories, 86: what macOS itself turned red in 115 red runs is among them. All there at each push (62) took three of the five Macs. Over 40 of them go on two, 85: on one they ended 250 s behind all else. The tests of the crates go there at night alone, 86: in 114 red runs none fell there that held on Linux. The plays of the app go there when its own files change and each night, 87: at each change of furb (60) they held one of the five for 150 s in half of the pushes.
@@ -40,9 +40,9 @@ What brings it onto the machine of one person is no part of this repository. `re
 - Each commit that is green as a whole, 90: tried, laid down at once, and the next try takes what is green by then. One furb a day (30) kept each repair away as long as each fault: when bad code lands, repair what let it land. A repair of what blocks him while `main` is red comes alone on the furb that he has.
 - GitHub plays `FIRST` of it on the program as it was packed, 90. To build and play it on the machine of the person before each install (40) took 24 minutes, and three in one evening ended for its memory.
 - A furb that opens a session of the one before, or of a release that people can have, with a fault stays away, 92: `OVER` changes a rule in such a session and says a word. A word alone let one through that hit ten sessions at once. Ask there for no kits of a new session (30): an open one keeps its older kits whole until its past is cut.
-- It is tried on a copy of each open session first, 92: every name crosses into the new memory and stands behind a kill. That takes two minutes for 19 sessions.
+- It is tried on a copy of each open session first, 92: every name crosses into the new memory and stands behind a kill.
 - A program reads the texts of its own commit, which stand beside it, 88. With those of the tree (0) one half-written engine stopped each new agent.
-- Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. `852188e4a:xtask/check/judged.py` did, on the largest real session: that one stood at 450 ms for each frame while a made up one held.
+- Nothing holds the speed of a new window against the one before now: `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. `852188e4a:xtask/check/judged.py` did, on the largest real session.
 
 ## How furb reaches a stranger
 

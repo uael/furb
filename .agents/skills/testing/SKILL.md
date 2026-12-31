@@ -47,7 +47,7 @@ The random walks held while each verb of a new kit raised: so each verb has a sc
 | Is this red mine or main's? | `trial.py HEAD -- <command>`, three times each, since one play of each decides nothing |
 | What happens in this walk? | `walk(seed)` in `check/engine.py` plays one by its number, and `w.log` holds each event with its calls |
 | What did this session do, and what does it wait for? | `furb log NAME`, and with `--last 99999` more than its newest rows, of which a count proves nothing |
-| Does my change hold on the logs of a living session? | Copy `heap` first and then `log`, by `backup()` of sqlite3, into its folder below `sessions/` of a `FURB_HOME` of its own. Start that daemon by `sandbox-exec` with no network, no signal and no write outside, and none to `sessions/*/jobs/`: else the open commands of these agents run a second time |
+| Does my change hold on the logs of a living session? | Copy `heap` first and then `log`, by `backup()` of sqlite3, into its folder below `sessions/` of a `FURB_HOME` of its own, and `~/.cache/furb/kits-1` into its home. Start that daemon by `sandbox-exec` with no network, no signal and no write outside, and none to `sessions/*/jobs/`: else the open commands of these agents run a second time |
 
 ## 4. See it fail, for the right reason
 - **Without the repair it fails, and by its own law.** A crash, or another law that breaks, proves nothing on this one, so a planted fault names the law that must see it.

@@ -1,7 +1,4 @@
-"""commit.py 'TITLE' PATH[:FROM-TO | :NAME] ..: commits these open files on the last commit, and of a file with lines only the open changes that touch FROM to TO as it stands now,
-or with a name those of this function, class or value of a Python file, or of a story, as check/stories.toml:sessions.folds, also of one that you deleted: its lines move while others write.
-
-What others have open stays open, and so does what they have in the index. The hooks judge it as each other commit, and when somebody else commits meanwhile it begins again."""
+"""commit.py 'TITLE' PATH[:FROM-TO | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it."""
 import difflib, os, pathlib, re, subprocess, sys, tempfile, time
 
 def git(*words, fails=False, **more):
