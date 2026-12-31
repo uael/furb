@@ -107,7 +107,7 @@ key("ctrl+n")(lambda: begins_in())
 
 
 def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not talked([*page(), *unsent()]))  # to him, not the agent
-def is_bare(): return fresh() and not view.talk.log and knows("by") == me.who  # his, and nobody ever spoke in it
+def is_bare(): return fresh() and not view.talk.log and knows("by") == me.who and bool(re.fullmatch(r"main\d*", view.talk.name))  # his, with no name of his, and nobody ever spoke in it
 class Answer(View):
   """What his last command on the first page says or waits for, over the input until esc or the next one"""
   def of(self):
@@ -123,8 +123,13 @@ class Answer(View):
 def begins_in(folder="", name=""):
   """One in view with no word yet makes place, and his draft comes along into another folder."""
   keys.on = ""
-  was, said = view.id * is_bare(), whole()
-  begins(name, folder=folder, then=lambda: was and (folder or not said.strip()) and (fills(said), send("remove", was)))
+  from_, was, said, typed = view.id, view.id * is_bare(), whole(), []
+  def leaves():  # what he typed since then is for the new one
+    if view.id == from_ and (now_ := whole()) != said and now_.startswith(said): typed.append(now_[len(said):]); fills(said)
+  def comes():
+    if was and (folder or not said.strip()): fills(said); send("remove", was)
+    if typed: fills(whole() + typed[0])
+  begins(name, folder=folder, then=comes, leaves=leaves)
 press("begins", tip="click to start a session there")(begins_in)
 class Projects(Sheet):
   title, slash, hint, empty = "Start in", True, "Search, or type a path", "No folder has a session yet. Type a path"

@@ -50,7 +50,7 @@ def reads(by, those=()):
 key("pageup")(lambda: reads(-1 << 9))
 key("pagedown")(lambda: reads(1 << 9) or bool(on_card()) and any(hidden[2:]) and not state("place").key and (previews() or True))
 press("reads", tip="click to see the others")(lambda _: reads(1 << 9, [*parts][1:]) or went.update(dict.fromkeys([*parts][1:], 0)))
-@wheel("card", "preview", "answer", "reads")
+@wheel("card", "preview", "answer", "reads", "turns")
 def _(rows):
   """What stands under the pointer turns, else the first that is longer than its place. No pick changes, and a turn ends with its part."""
   longer = [name for name in parts if read_to(name, 1)]
@@ -116,7 +116,7 @@ def _(below, q):
   parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(x.get("said") for x in those)) + [way(n, o)])]
   own_ = own_words(q, len(those)) if not low or free else None
   rows = [no_way_back(q), text("", right=("how well each fits, of 100", "faint")) if not low else None, *parts_, *[""] * bool(own_ and len(parts_) > len(those)), own_]
-  if low and own < 0: [went.pop(name) for name in [*went] if name[:6] == "names " and name != f"names {q.key} {at}"]; return column(rows[0], long_(f"names {q.key} {at}", column(*parts_), max(3, room_), at - room_ // 2, on="reads"))  # not even all the names fit
+  if low and own < 0: [went.pop(name) for name in [*went] if name[:6] == "names " and name != f"names {q.key} {at}"]; return column(rows[0], long_(f"names {q.key} {at}", column(*parts_), max(3, room_), at - max(3, room_) // 2, on="reads"))  # not even all the names fit
   if low: return column(*rows)
   top_, alike.high = max(4, me.height // 3 - 2), 0
   if high := one_height(those, wide * 3 // 5 - 6 if beside_ else wide - 6): alike.high = min(high, top_)
@@ -124,12 +124,16 @@ def _(below, q):
   alike.high = 0
   if beside_: return row(column(*rows, w=broad), text(" ", w=2), column(image, grow=True))
   return column(image, *rows)
+def one_name(q, those):
+  """In an app a question of another session bears its name, with its words where that alone does not tell it apart."""
+  name = q.talk.name
+  return unmarked(q.text) if len({each.talk.id for each in those.values()}) < 2 else name + (sum(each.talk.name == name for each in those.values()) > 1) * f": {unmarked(q.text)}"
 @draws("tabs")
 def _(below, q, n):
   """The other questions stand by their numbers in the head of the card: one message can answer several, as 1 red, 2 blue."""
   those = numbers()
   if len(those) < 2 or q.takes: return below()
-  tabs, at = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(one_.talk.name if me.parts and len({each.talk.id for each in those.values()}) > 1 else unmarked(one_.text), 48 if me.parts else 24) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for k, one_ in those.items()], [*those.values()].index(q)
+  tabs, at = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(one_name(one_, those) if me.parts else unmarked(one_.text), 48 if me.parts else 24) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for k, one_ in those.items()], [*those.values()].index(q)
   while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one in sight has its place
   return column(text(*sum(tabs, []), cut=True), "")
 @draws("ways")

@@ -84,9 +84,10 @@ class Config(Values):
   title, hint, empty, tells, deep = "Settings", "Search settings", "Loading the settings", property(lambda self: 3 + 2 * self.deep), False
   def rows(self):
     those = [k for k in settings_() if k["key"][-6:] != ".shown" or self.sought or k.get("file")]  # what each kit has comes with a search
-    kit_ = lambda k: "General" if k["key"] in USUAL else k["key"].split(".")[1] if k["key"][:5] == "kits." else "Advanced"
+    of_ = lambda k: k["key"].split(".")[1] if k["key"][:5] == "kits." else "Advanced"
+    kit_ = lambda k: "General" if k["key"] in USUAL and (me.kits.get(of_(k)) or {}).get("on", True) else of_(k)  # of a kit that is off it says so
     name_ = lambda k: k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize()
-    those.sort(key=lambda k: (k["key"] not in USUAL, kit_(k) == "Advanced", title_of(kit_(k)).lower(), nth(USUAL, k["key"], 0)))
+    those.sort(key=lambda k: (kit_(k) != "General", kit_(k) == "Advanced", title_of(kit_(k)).lower(), nth(USUAL, k["key"], 0)))
     made, of = [], None
     if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(tailed(f"{homed(file)}:{line}", me.width // 2), ""), ("  ", ""), (why, "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))], said=why) for file, line, why in me.wrong]]
     for k in those:

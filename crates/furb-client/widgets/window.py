@@ -289,8 +289,8 @@ def phrase(about):
 @functools.lru_cache(200)
 def unmarked(said):
   """A part of a text for one row, with no signs of its Markdown."""
-  marks_ = r"(?m)^\s*(?:#{1,6}\s+|>\s?)+|!?\[([^\]\n]*)\]\([^)\n]*\)"  # between two fences stands code
-  return "".join(part if n % 2 else letters(inline(re.sub(marks_, lambda m: m[1] or "", part))) for n, part in enumerate(re.split(r"(?m)^(?:[ \t>]|[-*] |\d+[.)] )*(?:```|~~~).*$", said)))
+  marks_ = r"(?m)^\s*(?:#{1,6}\s+|>\s?)+|!\[([^\]\n]*)\]\([^)\n]*\)|\[([^\]\n]+)\]\([^)\n]*\)"  # between two fences stands code
+  return "".join(part if n % 2 else letters(inline(re.sub(marks_, lambda m: m[1] or m[2] or "", part))) for n, part in enumerate(re.split(r"(?m)^(?:[ \t>]|[-*] |\d+[.)] )*(?:```|~~~).*$", said)))
 def plain(value):  # nothing that steers a terminal stays, and of a line written over, as a progress bar, its last state
   if "\x1b" in value: value = re.sub(r"\x1b(\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|.)", "", value)
   return re.sub(r"(?m)^[^\n]*\r(?=[^\r\n])|\r+$", "", value.replace("\r\n", "\n")) if "\r" in value else value
@@ -1084,6 +1084,7 @@ class Act:
   error = code = printed = out = thinks = who = did = halted = ""  # halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times, folded = 1, ()  # so many replies that failed before a word, as one row, and the keys of its texts that wait
+  spoke = 0  # the last row before its end, where its words were the last that it did: these stay below it
   known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: tokens that a reply read. known: letters of its code in rows. upto: bytes of its output here, the first since heard. last: the row of its end. cut: what its words lack, as left of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
@@ -1105,7 +1106,7 @@ class Act:
   @property
   def works(self): return self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb")
   @property
-  def place(self): return max(self.fault["row"] if self.fault else self.last, self.row, *[b.last for b in self.acts if b.kind != "furb"])
+  def place(self): return max(self.fault["row"] if self.fault else self.spoke or self.last, self.row, *[b.last for b in self.acts if b.kind != "furb"])
 class Said:
   sort, about, to, ask, by, sign, more, on, why, left, cause, names, plain, own, writes, quiet, late, lost = "talk", "", "", "", "", "notice", "", "", "", 0, 0, (), False, False, False, False, False, False  # why: what cut it. late: its program says it behind work. writes: its agent still writes it. quiet: and says it to nobody yet
   def __init__(self, talk, row, at, who, text, **more):
@@ -1224,6 +1225,7 @@ class Talk:
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
     if r.get("stopped") == a.name and not a.halted: r = {**r, "stopped": "", "error": "", "fails": False}  # new words met it, or a fault
     a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = [r[of] for of in "error value code lines gone cause row".split()]
+    a.spoke = max(row for row in a.rows if row not in a.ends) if a.said and show("over", a) else 0
     a.took, back_ = r.get("read", 0), a.error[:28] == "cut: the agent went back to "
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or back_ or len(a.ends) < 2 and a.halted
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
@@ -1633,9 +1635,10 @@ def listed_(got, why):
   those = [s for s in got or [] if s["folder"] == me.folder and is_name(s["by"]) and s["does"] != "ended"]
   if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])
   else: begins()
-def begins(name="", model="", folder="", then=None):
+def begins(name="", model="", folder="", then=None, leaves=None):
   def stands_(got, why):
     if why: me.barred = why; return notice(f"no session starts: {why}", "bad", 60)
+    if leaves: leaves()
     lists([got]); goes_to(got["id"])
     if then: then()
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)

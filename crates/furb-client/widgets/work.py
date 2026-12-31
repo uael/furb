@@ -416,7 +416,7 @@ def alters(name):
 def path_in(name): return name.partition("|change ")[2]
 def alone(a):
   """Whether a program did one thing and ended, so that its line stands open with no press."""
-  return [b.end is None for b in a.shown] == [False]
+  return [b.end is None for b in a.shown] == [False] and a.wrote is not None
 def stands_so(who, **says):
   """Why an agent that somebody waits for does not go on, if it stands as one of these says."""
   return f"{says[does(s)]} {said_.removeprefix('waits for ')}".replace("for until", "until") if (s := session_of(who)) and does(s) in says and (said_ := doing(s)) else ""
@@ -499,7 +499,7 @@ press("resume", tip="click to resume it", acts=True)(lambda names: run(for_each(
 def lines_of(a, those, runs_, bad, whole, writes_=""):
   """A program by its lines: at the right what came of each call, below it what he opened or runs. writes_: the part that is written."""
   code_ = writes_ or whole_code(a)
-  rows, made_, skips = by_line(code.__wrapped__(writes_[:20000], "py") if writes_ else python(code_ if whole else OPTIONS.sub("", code_))), [], wasted(a)
+  rows, made_, skips = by_line([*code.__wrapped__(writes_[:20000], "py"), [writes_[20000:], ""]] if writes_ else python(code_ if whole else OPTIONS.sub("", code_))), [], wasted(a)
   at = collections.defaultdict(list)
   for b in those: at[min(b.line or len(rows), len(rows))].append(b)
   for t in unsaid(a) if a.end is None and not writes_ else ():  # its words stand below it

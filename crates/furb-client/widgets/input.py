@@ -668,7 +668,7 @@ def next_way(q, step):
   choice.at, choice.by = rows_[(n + step + (n < 0 and step < 0)) % len(rows_)], draft.text
 def moves(step):
   """Up and down: in the list, the choices, the rows of the draft, and at its ends what he sent."""
-  if got := found(): hand.pick = (max(lit_name(), -(step > 0 and got[0][0] != word()[1])) + step) % len(got); return
+  if (got := found()) and not (len(got) == 1 and found(True)): hand.pick = (max(lit_name(), -(step > 0 and got[0][0] != word()[1])) + step) % len(got); return
   if not (q := asked_here()) and (q := far_one()) and not writes_now():  # the card stands over the input, whichever session asks
     takes_keys(q.key)
     if not picks(q): return
