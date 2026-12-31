@@ -13,7 +13,7 @@ It runs on your **Claude or ChatGPT subscription**, an API key, OpenRouter, or w
 For Linux, Macs with Apple silicon, and WSL 2:
 
 ```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+curl -fsSL https://uael.github.io/furb/install.sh | sh
 ```
 
 No root needed, everything goes into your home folder. The same command updates furb later.
@@ -208,7 +208,7 @@ Ten feature requests in ten open-source repositories, one try each. The agents u
 furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). Run the install command again to get the latest version. You can [read the script](release/install.sh) first, or [verify that GitHub built it](docs/start.md#check-the-install-script).
 
 ```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh -s -- --remove
+curl -fsSL https://uael.github.io/furb/install.sh | sh -s -- --remove
 ```
 
 This removes furb and leaves your sessions. `--remove-all` takes those too, along with your settings and sign-ins. It lists everything and asks first.

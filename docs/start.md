@@ -84,7 +84,7 @@ docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
 And then in there:
 
 ```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+curl -fsSL https://uael.github.io/furb/install.sh | sh
 . ~/.profile
 furb
 ```

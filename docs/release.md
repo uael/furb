@@ -4,7 +4,7 @@ furb is a coding agent for the terminal. Every reply of the model is a Python pr
 > **furb runs commands without asking you first**, as your user. [Read this before you install it](https://github.com/uael/furb#install).
 
 ```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+curl -fsSL https://uael.github.io/furb/install.sh | sh
 ```
 
 Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remove` at the end uninstalls furb but not your sessions, which are in `~/.furb`. With `--remove-all` those go too, after a question. The script has a build attestation now, [here's how to check it](https://github.com/uael/furb/blob/main/docs/start.md#check-the-install-script).

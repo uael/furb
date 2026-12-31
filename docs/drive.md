@@ -5,7 +5,7 @@ You can also use furb from a shell script or a CI job, with the `furb` command. 
 If the machine doesn't have furb yet, install it and sign in:
 
 ```sh
-curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+curl -fsSL https://uael.github.io/furb/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"  # new terminals have this already
 furb login codex
 ```
@@ -148,7 +148,7 @@ jobs:
       - env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+          curl -fsSL https://uael.github.io/furb/install.sh | sh
           export PATH="$HOME/.local/bin:$PATH"
           furb begin review --model openrouter/anthropic/claude-sonnet-5.6
           git diff "origin/$GITHUB_BASE_REF" |
