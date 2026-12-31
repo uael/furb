@@ -948,7 +948,7 @@ def begins_anew(hand):
   one = h.replies("make()"); run = h.begin("run", CLEARS, "@ada", "")
   h.says("Green it is")
   h.key("back").sends("red").shows(no=["Blue"])
-  h.state(cuts=[[h.row, h.now]]).key("f4").press("until").press("until").shows("Green", no=["Blue"])
+  h.state(cuts=[[h.row, h.now]]).key("f4").press("Earlier contexts").press("until").press("until").shows("Green", no=["Blue"])
   h = hand().says("Blue", "@ada"); one = h.replies("make()"); h.ends(one).makes("cut", text="A person began anew here by /clear.", clear=True); h.tells().shows(no=["Blue", "Done"])  # its command is not here
 
 @law((Ways, "vars(v).clear(); vars(v).update(to.how); "), (Ways, "draft.text ", "0 "), (Ways, "to.at and not to.name and to.seek is None", "0"))
@@ -1113,6 +1113,19 @@ def earlier_ones(hand):
   h.press("Cache")
   h.rest(700).sees("The cache ended at")
 
+@law((Context, "if not open_: return", "if 0: return"), (Context, "those, most, open_ = cuts_[::-1]", "those, most, open_ = cuts_"), (Context, "bygone.first += 1 if rows > 0 else -1", "pass"), (Context, "[*rows, head, \"\"] if breadth()", "[*rows, head, \"\"] if 0"), (Context, "bygone.seen, at = past_, nth(", "bygone.seen, at = past_, 0 and nth("), (Window, "not any(map(turned, (on_, *many[1:]))) and not (v.room and v.wheel(rows) is not False)", "not (v.room and v.wheel(rows) is not False) and not any(map(turned, (on_, *many[1:])))"))
+def earlier_list(hand):
+  """The contexts of before are one row with their count. A press opens them, the newest first, that row stays where it is, and the wheel and the keys reach each."""
+  h = filled(hand); h.state(cuts=[[n, h.now - 86400 * (20 - n)] for n in range(1, 9)]).rest()
+  at = lambda: next(n for n, row in enumerate(reversed(drawn(h.show("filling", 36)))) if any("Earlier contexts" in each[0] for each in row))
+  has = lambda: [int(each[1][5:]) for row in drawn(h.tree) for each in row if each[1][:5] == "past " and each[0][:5] == "until"]
+  h.sees("Earlier contexts", no=["kept for you", "until"]); was = at()
+  h.press("Earlier contexts"); assert has() == [8, 7, 6, 5, 4] and at() == was; h.sees("3 more")
+  for _ in range(4): h.step(["wheel", "wheeldown", "past 6", 3])
+  assert has() == [5, 4, 3, 2, 1] and at() == was
+  h.clicks("past 1").key("right", "right", "right", "right", "right").rest(); assert has() == [6, 5, 4, 3, 2]
+  h.step(["wheel", "wheeldown", "past 6", 3]); assert has() == [5, 4, 3, 2, 1]
+  h.press("Earlier contexts"); assert not has()
 @law((Context, 'Nothing yet. '), (Context, ", cut_.row if cut_ else 0"), (Context, " rows:", " rows and getattr(self, 'shown', 0):"))
 def after_a_cut(hand):
   """Right after a compact the context shows what stayed, as the next reply reads it, and nothing of what went."""

@@ -12,7 +12,8 @@ CACHE = {  # each way in which the last reply was paid
   "Added to cache": ("accent", "what the next reply can read from it"),
   "Not cached": ("warn", "read again at full price"),
 }
-reads = state("reads", tab="Parts")  # the panel at the side
+reads = state("reads", tab="Parts", earlier=False)  # the panel at the side. earlier: each past of before has a row
+bygone = types.SimpleNamespace(first=0, seen=0)  # from which of those its list goes, and for which it was turned last
 texts = {}  # what each part says, by its session, the past of which it is, its place and its size
 known = types.SimpleNamespace(got=None, of=None, parts=[], at=None, rate=1 / 3)  # rate: how many tokens a letter takes, by the last reply
 
@@ -164,15 +165,26 @@ def read_around(row_):
   read_ = [(a.row, a.took) for a in view.talk.log if isinstance(a, Act) and a.took]
   return next((n for at, n in reversed(read_) if at < row_), 0), next((n for at, n in read_ if at > row_), 0)
 def kind_line(said, on_, name, right, *more, lead="  "): return text((said, "bold" if on_ else ""), *more, lead=lead, right=right, cut=True, fill="mark" if on_ else "", on=name)
+def earlier(cuts_, past_):
+  """The pasts before this one, the newest first, as one row until he opens it. At the side they stand above that row, which stays under the pointer, and on a page below it."""
+  those, most, open_ = cuts_[::-1], 5 if breadth() else len(cuts_), reads.earlier
+  head = text(("Earlier contexts", "dim"), icon(" open" if open_ else " folded"), right=(str(len(those)), "faint"), cut=True, on="earlier")
+  if not open_: return [head, ""]
+  if bygone.seen != past_:
+    bygone.seen, at = past_, nth([row_ for row_, _ in those], past_, 0)
+    bygone.first = min(max(bygone.first, at - most + 1), at)
+  bygone.first = max(0, min(bygone.first, len(those) - most))
+  under = len(those) - most - bygone.first
+  rows = [text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for row_, at in those[bygone.first:bygone.first + most]]
+  rows += [text(icon("more") if under > 0 else ("↑ ", "faint aside"), (f"{under if under > 0 else bygone.first} more", "faint"), lead="  ", on="tell earlier")] * (len(those) > most)
+  return [*rows, head, ""] if breadth() else [head, *rows, ""]
 def panel(wide):
   s, v, (those, all_) = view.talk.state, one("Context"), filling()
   used, whole_, here = sum(all_.values()), most_(), v.stands()
   cuts_, past_ = cuts_of(), past_of()
   right = lambda n: [(size(n and max(1, n)), "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
   rows = v.largest(wide) if here and breadth() else []
-  if cuts_:
-    first = max(0, min(len(cuts_) - 5, nth([row_ for row_, _ in cuts_], past_, 1 << 30)))
-    rows += [text(("Earlier contexts", "dim"), ("  kept for you", "faint"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for row_, at in cuts_[first:first + 5]], ""]
+  if cuts_: rows += earlier(cuts_, past_)
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.tab == name else "dim", f"by {name}")
   rows += [text(way("Parts"), *[way("Cache")] * (not past_)), ""]
   if past_ or reads.tab == "Parts":
@@ -345,6 +357,14 @@ def _(n): shows_context(part=int(n))
 @press("by", tip=lambda name: "what's in the context" if name == "Parts" else "what the last reply read from the cache")
 def _(name): reads.tab = name
 press("paid", tip=lambda name: CACHE[name][1])(lambda _: None)
+@press("earlier", tip=lambda _: f"what the model read before it compacted   click to {'fold' if reads.earlier else 'show'} them")
+def turns_earlier(_=""):
+  reads.earlier = not reads.earlier
+  opens("side earlier", turns_earlier if reads.earlier else None)
+@wheel("past", "earlier")
+def _(rows):
+  if not (reads.earlier and breadth() and len(cuts_of()) > 5): return False
+  bygone.first += 1 if rows > 0 else -1
 def anew_at(row_): return not one("Context").stands() and (c := hides()) and cut_at(c.row) == int(row_)  # beside the talk it leads there
 @press("past", tip=lambda row_: "click to see what was here before /clear" if anew_at(row_) else "what the model read before it compacted   click to " + ("go back to the current one" if past_of() == int(row_) else "open it"))
 def _(row_):
