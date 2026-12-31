@@ -4,7 +4,8 @@ WIDE = 24
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 took = types.SimpleNamespace(kit="", at=0)  # the one that he just installed: a busy window hears of it seconds later, and would install it again
 served = lambda: {a["of"]: 0 for a in me.accounts}
-apart = lambda: {name: its for name, its in OUTSIDE.items() if its[1] not in {*me.kits, took.kit * (me.now - took.at < 30)} and name not in served()}
+here_ = lambda kit: kit in me.kits or kit == took.kit and me.now - took.at < 30
+apart = lambda: {name: its for name, its in OUTSIDE.items() if not here_(its[1]) and name not in served()}
 outside = lambda: {name: its for name, its in apart().items() if name in (look("providers", "here", *OUTSIDE, every=60) or [])}
 services = lambda: [[of, title, "Another account beside yours" if serving(of) and of != "chatgpt" else about] for of, title, about in KNOWN + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [of])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
 
@@ -119,7 +120,7 @@ def takes(kit, of="", name=""):
     if why: notice(why, "bad", 30)
     emit("took")
     if " is on" in (got or ""): took.kit, took.at = kit, me.now
-    if of and took.kit == kit: show_view("Accounts"); one("Accounts").begins(of, name, True)
+    if of and here_(kit): show_view("Accounts"); one("Accounts").begins(of, name, True)
   run("await install({kit})", then=came, says=f"Add the kit {kit}", kit=kit)
 
 draws("outside")(lambda below: outside())
