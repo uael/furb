@@ -320,11 +320,12 @@ def pace_of(limit):
   long_ = int(m[1] or 1) * HOURS[m[2]]
   gone, unit, count = 1 - ((until or 0) - me.now) / 3600 / long_, *(("day", long_ // 24) if long_ > 24 else ("hour", long_))
   return gone, f"{unit} {int(gone * count) + 1} of {count}, {gone:.0%} of the {'week' if name == 'week' else 'time'} is over"
-def limit_bar(a, wide, on):  # on: what a press on its row does, which its mark does too
-  share, old = fullest(a)[1], read_at(a)
-  return gauge(bar([(share, "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], wide), wide, 0 if old else pace_of(fullest(a))[0], f"pace {a['name']}\t{on}")
-@press("pace", tip=lambda name: next((pace_of(fullest(a))[1] for a in me.accounts if a["name"] == name.partition("\t")[0] and fullest(a)), ""))
-def _(name): presses(name.partition("\t")[2])
+def limit_bar(a, wide, on, limit=None):  # on: what a press on its row does, which its mark does too
+  limit, old = limit or fullest(a), read_at(a); share = limit[1]
+  return gauge(bar([(share, "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], wide), wide, 0 if old else pace_of(limit)[0], f"pace {a['name']}\t{limit[0]}\t{on}")
+draws("limit bar")(lambda below, *how: text(*limit_bar(*how)))
+@press("pace", tip=lambda name: next((pace_of(limit)[1] for a in me.accounts for limit in a.get("limits") or [] if [a["name"], limit[0]] == name.split("\t")[:2]), ""))
+def _(name): presses(name.split("\t", 2)[2])
 @draws("accounts")
 def _(below, wide):
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
@@ -409,14 +410,17 @@ class Beside(Sheet):  # the same column over the page
   def lies(self):
     inner, most, those = me.width - 8, me.height - 2 - me.around, self.here()
     if those and self.at not in those: self.at = own if (own := f"near {view.id}") in those else those[0]
-    made = show("sessions", inner, most)[2][1:] if those else [show("accounts", inner), show("filling", inner, True), (x := show("fleet", inner)) and column("", x)]
-    if not those and sum(tall(x, inner) for x in made if x) >= most: made = [made[0] and column(*made[0][2][:-1]), show("filling", inner), made[2]]
+    if not those:  # with more than has room it scrolls as a whole
+      made = column(*filter(None, [show("accounts", inner), show("filling", inner, True), (x := show("fleet", inner)) and column("", x)]))
+      return column(self.head(), "", box(made, most=max(3, most - 2), named="usage", **BARE | {"from": self.past}), "", show("foot"))
+    made = show("sessions", inner, most)[2][1:]
     return column(self.head(), "", *[box([x[0], {**x[1], "fill": ""}, *x[2:]], on=(on := x[1].get("on", "")), fill="mark" * (on == self.at), **BARE) for x in made if x], "", show("foot"))
   def moves(self, by):
     if those := self.here(): self.at = those[max(0, min(nth(those, self.at) + by, len(those) - 1))]
+    else: self.past = read_on("usage", self.past, by)
   def keys(self):
     other = "Usage" if self.about == "Sessions" else "Sessions"
-    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing("")]
+    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), *self.turning(up=-1, down=1, pageup=-99, pagedown=99) * (self.about != "Sessions"), ("tab", other.lower(), lambda: vars(self).update(about=other, past=0)), *self.closing("")]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
   def ends(self): keys.on = ""

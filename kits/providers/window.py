@@ -52,8 +52,8 @@ class Accounts(Sheet):
       told_ = f"{why}. {told_}" if told_ not in why else why * (len(why) > 60)  # whole, once lit
       made.append(item(name, [cell(a["name"] + "  ", 14, "fills"), (whose + "  " * bool(whose and why), "faint"), (why, "warn")], now_, does, [text((told_, "faint"))] if why and told_ else None, said="" if why and told_ else why or quiet))
       for limit, share, until in a["limits"]:
-        full, look_ = round(min(share, 1) * WIDE), "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
-        bar = [(f"{share:>4.0%} used  ", look_), ("━" * full, look_), ("━" * (WIDE - full), "line"), ("", "")]  # the last piece of a cut row stands below it, once lit, and there a bar says nothing
+        look_ = "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
+        bar = [(f"{share:>4.0%} used  ", look_), *show("limit bar", a, WIDE, f"sheet {name} {limit}", (limit, share, until))[2], ("", "")]  # the last piece of a cut row stands below it, once lit, and there a bar says nothing
         if limit == "free reset": bar, until = [(f"until {clock(until)}", "good")], 0
         made.append(item(f"{name} {limit}", [cell(f"  {limit}  ", 14, "fills"), *bar], (f"new at {clock(until)}" if until else "", "faint"), does))
     return [*[item("go", "Choose a model" if self.picks() else "Continue", does=[("enter", "choose" if self.picks() else "continue", lambda: show_view("Model") if self.picks() else self.ends())])] * self.new, *made, item("", ("Add an account" if able else "Sign in", "bold")), *ways(self.adds)]

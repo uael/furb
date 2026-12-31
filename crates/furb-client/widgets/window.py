@@ -3,7 +3,7 @@ import ast, base64, bisect, collections, difflib, functools, inspect, itertools,
 
 me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
-  theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
+  theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
@@ -636,9 +636,14 @@ def keeps_state():
   """Say what the view keeps to the daemon. While the link is cut the newest word on it waits alone."""
   me.dirty, me.saved = False, me.now
   if not me.linked: [sent.pop(k) for k, s in [*sent.items()] if s.line.get("name") == f"window.{view.id}"]
-  if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = as_kept(kept_now()); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk first, or the window after a kill says the older one over it
+  if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = whole_note(); me.had = as_kept(kept_now()); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk first, or the window after a kill says the older one over it
 def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": now_})  # window.rs holds it
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
+def whole_note():
+  """The note of this session: what this window changed since it took or said the note last, and else what stands there, since another window of his can have said it. His draft and what he sent are joined where they are told."""
+  mine, there = as_kept(kept_now()), me.notes.get(f"window.{view.id}") or {}
+  own_ = {k for k in {*mine, *me.had} if k in ("draft", "past") or mine.get(k) != me.had.get(k)}
+  return {k: v for k, v in there.items() if k not in own_} | {k: v for k, v in mine.items() if k in own_}
 def waits():
   """What has no answer stands on this disk too, with what he writes over a cut link: the window after a kill says it again by its keys."""
   those = [s.line for s in sent.values() if s.line["do"] in ("say", "ask", "answer", "run", "note") and not s.got]
@@ -663,6 +668,7 @@ def takes_state(first=False):
   for name in {*firsts, *had}:
     each = kept.setdefault(name, State())
     each.clear(); each.update(as_kept(firsts.get(name, {})) | had.get(name, {}))
+  me.had = {k: v for k, v in as_kept(kept_now()).items() if k not in early_}
   me.dirty = bool(early_)  # what he wrote before it stood is kept too
   if first: emit("joins", early_)
 COPIES = """tr -d '"' | base64 --decode | if [ "$SSH_CONNECTION" ]; then [ "$TMUX" ] && tmux load-buffer -w -; else LC_CTYPE=UTF-8 pbcopy || wl-copy || xclip -sel c || xsel -ib; fi >/dev/null 2>&1"""
@@ -1765,7 +1771,7 @@ def draw():
   if status and status[2:] and status[2] != me.asked:
     me.asked = status[2]
     if not looks(): do("act", {"notify": status[3]})
-  if me.dirty and view.id: keeps_state() if me.now - me.saved >= 0.3 else (hands_over(kept_now()), again(0.3))
+  if me.dirty and view.id: keeps_state() if me.now - me.saved >= 0.3 else (hands_over(whole_note()), again(0.3))
   me.drawn, me.next = me.now, me.due or 1e300
   asks_on()
   return tree
