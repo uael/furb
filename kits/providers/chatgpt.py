@@ -1,5 +1,5 @@
 """ChatGPT by a subscription: codex/<model>, or chatgpt/<model> with a `client` in its sign-in. AGENTS.md names the source of each field."""
-import base64, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, uuid
+import base64, contextlib, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, uuid
 from openai import priced, provider, spent
 from common import HOME, LONG, Fault, answers, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream, tidy
 
@@ -184,10 +184,22 @@ def joins(account, settings):
   return place(account)
 
 
+def by_code():
+  """OpenAI leads back to this machine alone, so on another device he writes a code."""
+  with contextlib.suppress(OSError, LookupError, ValueError):  # who may not do so has the address of the page
+    one = got(AUTH + "/api/accounts/deviceauth/usercode", {"client_id": CLIENT})
+    yield "On another device, open %s/codex/device and enter %s" % (AUTH, one["user_code"])
+    while True:
+      time.sleep(float(one["interval"]))
+      with contextlib.suppress(OSError, ValueError):  # until he did, it refuses, and a network that is away comes back
+        two = got(AUTH + "/api/accounts/deviceauth/token", {name: one[name] for name in ("device_auth_id", "user_code")})
+        return (yield {"grant_type": "authorization_code", "code": two["authorization_code"], "code_verifier": two["code_verifier"], "redirect_uri": AUTH + "/deviceauth/callback"})
+
+
 def login(name, account, settings):
   if account.of == "chatgpt": return dict(account.given, login={"file": joins(account, settings)})
   path = place(account) if place(account) != THEIRS else os.path.join(HOME, "keys", name + ".json")  # that of codex itself stays as it is
-  trades(path, **by_page(lambda asks: AUTH + "/oauth/authorize?" + urllib.parse.urlencode(dict(asks, client_id=CLIENT, scope="openid profile email offline_access", id_token_add_organizations="true", codex_cli_simplified_flow="true", originator="furb")), PORT)[1])
+  trades(path, **by_page(lambda asks: AUTH + "/oauth/authorize?" + urllib.parse.urlencode(dict(asks, client_id=CLIENT, scope="openid profile email offline_access", id_token_add_organizations="true", codex_cli_simplified_flow="true", originator="furb")), PORT, other=by_code())[1])
   return dict(account.given, login={"file": path})
 
 

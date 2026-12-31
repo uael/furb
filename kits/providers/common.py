@@ -1,5 +1,5 @@
 """What every maker shares: files, faults and their classes, secrets, the network, an account with its limits, and a sign-in on a page."""
-import base64, contextlib, fcntl, hashlib, json, os, queue, re, subprocess, sys, threading, time, urllib.error, urllib.parse
+import base64, contextlib, fcntl, hashlib, json, os, queue, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse
 
 HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb"), "providers")
 LONG = "it was longer than the model may write"
@@ -271,30 +271,53 @@ def keyed(given, page, key=""):
 def proved(proof): return base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
 
 
-def by_page(page, port=0, host="localhost"):
-  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here."""
+def reach(server):
+  """By Tailscale his other devices open a server of this machine: the address, once it answers there, or nothing. `server.him` alone may come that way, and its end is that of this program."""
+  tool, port = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale", server.server_address[1]
+  with contextlib.suppress(OSError, ValueError, LookupError, TypeError, subprocess.SubprocessError):
+    one = json.loads(subprocess.run([tool, "status", "--json"], stdin=subprocess.DEVNULL, capture_output=True, timeout=5).stdout)
+    way, server.him, end = "https://%s:%d" % (one["CertDomains"][0], port), one["User"][str(one["Self"]["UserID"])]["LoginName"], time.time() + 20 * (one["BackendState"] == "Running")
+    server.shown = subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", tool, "serve", "--https=%d" % port, "http://127.0.0.1:%d" % port], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)  # a shell around it can be the tool, and its own end leaves that
+    while time.time() < end and server.shown.poll() is None:  # a first certificate takes seconds
+      with contextlib.suppress(OSError), opened(way + "/ready", None, {}, 15): return way
+      time.sleep(0.2)
+
+
+def by_page(page, port=0, host="localhost", far=False, other=iter(())):
+  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. far: that page leads to any address, and shows its code where it has none. other: what he does on another device, and then what comes of it. An empty line of his gives it up at each moment."""
   import http.server, secrets
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
+  ways = queue.Queue()  # how he gets to the page, or nothing when he gave it up before
   ours = lambda said: "state=" not in said or state in said
 
   class Back(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_): pass
     def do_GET(self):
-      self.send_response(200)
+      if "X-Forwarded-For" in self.headers and self.headers["Tailscale-User-Login"] != self.server.him: return self.send_error(403, "This page is for another person")
+      self.send_response(200 if self.path[1:] else 302)
+      self.send_header(*("Content-Type", "text/html") if self.path[1:] else ("Location", full))
       self.end_headers()
-      self.wfile.write(b"You can close this page." if ours(self.path) else b"furb waits for a newer page.")
-      found.put(self.path)
+      if self.path[1:]: self.wfile.write(b"<meta name=viewport content=width=device-width>" + (b"Go back to furb. You can close this page." if ours(self.path) else b"furb waits for a newer page."))
+      if "?" in self.path: found.put(self.path)
   try: server = serves(port, Back)
   except OSError: raise Fault("person", "another sign-in runs on port %d" % port)
-  back = "http://%s:%d/auth/callback" % (host, server.server_address[1])
   threading.Thread(target=server.serve_forever, daemon=True).start()
-  threading.Thread(target=lambda: [found.put(line) for line in sys.stdin] + [found.put("")], daemon=True).start()
-  ask = lambda why="", **more: say(says="Allow furb on this page", asks=why + "When the browser stands on another machine: the whole address that it cannot open", **more)
-  ask(open=page({"response_type": "code", "redirect_uri": back, "state": state, "code_challenge": proved(proof), "code_challenge_method": "S256"}))
+  threading.Thread(target=lambda: ([found.put(line.strip()) for line in sys.stdin] or ways.put(""), found.put("")), daemon=True).start()
+  threading.Thread(target=lambda: ways.put([reach(server) if far else next(other, "")]) or [found.put(one) for one in other], daemon=True).start()
+  way, asks = ways.get(), {"code_challenge": proved(proof), "code_challenge_method": "S256"}
+  if not way: raise Fault("person", "the sign-in was given up")
+  short = far and way[0]
+  back = (short or "http://%s:%d" % (host, server.server_address[1])) + "/auth/callback"
+  full, says = page(dict(asks, response_type="code", state=state, redirect_uri=back)), "Allow furb on this page"
+  if far: hint = ("If your device can't open it, open" if short else "On another device, open") + " %s and enter its code here" % page(asks)
+  else: says, hint = way[0] + "\n\nOn this one, allow furb on this page" if way[0] else says, "If your browser ends on a page that it can't open, paste the whole address of that page"
+  say(open=short or full, says=says, asks=hint)
   with contextlib.suppress(queue.Empty):
-    for said in iter(lambda: found.get(timeout=900).strip(), ""):
-      words = dict(urllib.parse.parse_qsl(said.partition("?")[2] * ours(said)))
+    for said in iter(lambda: found.get(timeout=900), ""):
+      if isinstance(said, dict): return {}, said
+      words = {"code": said} if re.fullmatch(r"[\w-]{36}", said) else dict(urllib.parse.parse_qsl(said.partition("?")[2] * ours(said)))
       if "code" in words: return words, {"grant_type": "authorization_code", "code": words["code"], "code_verifier": proof, "redirect_uri": back}
       if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
-      if said[0] != "/": ask("This page does not lead there, and digits from a mail go into it. ")
+      if said[0] != "/": say(says=says, asks="That holds no code for furb. Digits from a mail go into the page itself. " + hint)
+    raise Fault("person", "the sign-in was given up")
   raise Fault("person", "nobody signed in within 15 minutes")

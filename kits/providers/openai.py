@@ -244,7 +244,7 @@ def login(name, account, settings):
   given, service = dict(account.given), account.of
   if service == "local" and not given.get("url"): return given  # the servers of this machine ask for no key
   if service == "openrouter":
-    gives = by_page(lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": asks["redirect_uri"], "code_challenge": asks["code_challenge"], "code_challenge_method": "S256", "key_label": "furb"}))[1]
+    gives = by_page(lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode(dict(asks, key_label="furb")).replace("redirect_uri", "callback_url"), far=True)[1]
     return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": gives["code"], "code_verifier": gives["code_verifier"], "code_challenge_method": "S256"})["key"])
   url, _, page = SERVICES.get(service) or ("", "", "")
   if not given.get("url") and (not url or "$" in url):

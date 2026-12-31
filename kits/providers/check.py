@@ -102,6 +102,8 @@ class Service(http.server.BaseHTTPRequestHandler):
     self.gives(200 if known else 404, known)
   def do_POST(self):
     self.body = self.rfile.read(int(self.headers["Content-Length"]))
+    if "/deviceauth/" in self.path and not (code := self.codes.pop()): return  # the network went
+    if "/deviceauth/" in self.path: return self.gives(code, {"device_auth_id": "d", "user_code": "AB-12", "interval": "0", "authorization_code": "c", "code_verifier": "v"})
     if self.path not in ("/oauth/token", "/api/accounts/oauth/token", "/v1/chat/completions", "/v1/messages", "/v1/responses", "/backend-api/codex/responses"): return self.gives(404, None)
     if self.path[-6:] != "/token":
       if {"/v1/responses": "session_id", "/v1/messages": "anthropic-version"}.get(self.path, "Host") not in self.headers: return self.gives(404, None)  # the cache of the first needs it
@@ -180,7 +182,7 @@ def token(who, ends): return signs({"exp": ends, "https://api.openai.com/auth": 
 
 
 def service(plays):
-  server = serves(0, type("Service", (Service,), {"plays": plays}))
+  server = serves(0, type("Service", (Service,), {"plays": plays, "codes": [200, 403, 0, 200]}))
   threading.Thread(target=server.serve_forever, daemon=True).start()
   return "http://127.0.0.1:%d" % server.server_address[1]
 
@@ -208,7 +210,9 @@ class World:
     os.mkdir(self.at + "/home")
     self.known = "%s/home/providers/accounts/%s_a.json" % (self.at, self.of)
     self.url = service(self.at) if service_ not in BROUGHT else ""
-    self.env = dict(os.environ, PYTHONPATH=kit, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")
+    self.puts("tailscale", "#!/bin/sh\ncd %s\n[ $1 = serve ] && { [ -e shut ] && exit 1; echo $$ > shown; exec sleep 99; }\n[ -e late ] && sleep 3\ncat net\n" % self.at)  # off without that file, whatever this machine has
+    os.chmod(self.at + "/tailscale", 0o700)
+    self.env = dict(os.environ, PATH=self.at + ":" + os.environ["PATH"], PYTHONPATH=kit, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")
     self.settings = dict(home(self.at, service_, scripts, self.url), fallback=[], keep=0, quiet=30, stall=600, ports=[])
     for one in self.settings["makers"]: one["path"] = os.path.join(folder or os.path.dirname(one["path"]), os.path.basename(one["path"]))
     self.anew("Go")
@@ -820,6 +824,48 @@ def login(world):
   holds(sum("asks" in one for one in said) == 3, "nobody says that this is no address of the page:", said)
 
 
+@play("codex")
+def from_afar(world):
+  """By Tailscale one short address leads his phone to the page and back, and lets in nobody else. A device without it brings the code of that page, and OpenAI takes the one that furb shows, over a network that breaks off. What he gives up before the page is there opens none."""
+  w = world(a="")
+  begins = """import ask, chatgpt, common, openai, os, signal
+signal.alarm(20)
+chatgpt.PORT, opened = 0, common.opened
+common.opened = lambda url, *more: opened(url.replace("https://ada.net", "http://127.0.0.1" + ":9/" * (not os.path.exists(os.environ["FURB_HOME"] + "/../shown"))), *more)
+openai.proves, openai.got = lambda *_: True, lambda url, body: ask.say(**body) or {"key": "sk-o"}
+ask.starts()"""
+  def enters(service, acts=str, said=""):
+    with subprocess.Popen([sys.executable, "-B", "-c", begins, "login", service, "b"], env=w.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as page:
+      page.stdin.write(json.dumps({"settings": w.settings}) + "\n" + said)
+      page.stdin.flush()
+      one = json.loads(page.stdout.readline() or "{}")
+      acts(one)
+      return one, [json.loads(line) for line in page.stdout]
+  def gets(port, path, who):
+    line = http.client.HTTPConnection("127.0.0.1", port)
+    line.request("GET", path, headers={"X-Forwarded-For": "1", "Tailscale-User-Login": who})
+    got = line.getresponse()
+    return got.status, dict(urllib.parse.parse_qsl((got.getheader("Location") or "").partition("?")[2]))
+  def taps(one):
+    port = one["open"].rpartition(":")[2]
+    holds(one["open"] == "https://ada.net:" + port and "callback" not in one["asks"] and gets(port, "/", "eve")[0] == 403, "anybody signs in there:", one)
+    to = gets(port, "/", "ada")[1]
+    gets(port, to["callback_url"].partition(port)[2] + "?code=1&state=" + to["state"], "ada")
+  w.puts("net", json.dumps({"BackendState": "Running", "CertDomains": ["ada.net"], "Self": {"UserID": 7}, "User": {"7": {"LoginName": "ada"}}}))
+  said = enters("openrouter", taps)[1]
+  with open(w.at + "/shown") as file: shown = file.read().strip()
+  holds("set" in str(said) and any(subprocess.call(["kill", "-0", shown], stderr=subprocess.DEVNULL) or time.sleep(0.1) for _ in range(50)), "he is not signed in, or that way stays open:", said)
+  w.puts("shut")
+  os.remove(w.at + "/shown")
+  one, said = enters("openrouter", said="1" * 36 + "\n")
+  holds("localhost" in one.get("open", "") and "callback" not in one["asks"] and said[:1] and said[0].get("code") == "1" * 36, "that page has a code of its own, and comes at once where Tailscale refuses:", one, said)
+  one, said = enters("codex")
+  holds("AB-12" in one["says"] and "paste" in one["asks"] and load(w.at + "/home/providers/keys/b.json"), "a code of OpenAI is lost:", one, said)
+  w.puts("late")
+  said = w.runs("login", "openrouter")
+  holds("given up" in str(said) and "open" not in str(said[:-1]), "a page opens that nobody wants:", said)
+
+
 @play()
 def small(world):
   """A program that waits is small: compiled once, and with no network of Python."""
@@ -842,6 +888,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "unused": [("account is on hold|", ""), ("now + 86400", "now")],
     "fallback": [('name if no.only != "all" else "all"', '"all"'), ('if one not in ("all", name)', "if False")],
     "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0")],
+    "from_afar": [('self.headers["Tailscale-User-Login"] != self.server.him', "False"), (" & read _; kill 0'", "'"), (r'if re.fullmatch(r"[\w-]{36}", said)', "if False"), (" and server.shown.poll() is None", ""), (' or ways.put("")', "")],
     "login": [("if said[0] != \"/\"", "if False"), (' * ours(said)', "")],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and")],
@@ -890,6 +937,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("if named(full)[0] != service: continue", "pass")],
   },
   "chatgpt.py": {
+    "from_afar": [("contextlib.suppress(OSError, ValueError):  # until", "contextlib.suppress(urllib.error.HTTPError):  # until")],
     "renews": [('if "login" in account.given and "file" not in account.given["login"]', "if False"), (' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
     "models": [('one.get("default_reasoning_level")', "None"), ('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
     "own_name": [(' and not one.get("off")]', "]"), ('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),

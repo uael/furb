@@ -114,6 +114,9 @@ gone quill quill'''
 login = '''engine window | He signs in by /login, sees why it failed when it does, and his first message is answered. /logout signs out
 try home
 $ sed -i.old /^model/d $TOML
+file ../u/.profile export PATH="$P/..:$PATH"\n
+file ../tailscale #!/bin/sh\nexit 1\n
+$ chmod +x ../tailscale
 open
 send /usage
 see enter sign in
@@ -131,11 +134,11 @@ see quill ada@example.com in use here
 key esc
 send Go
 see at list price
-# A long address takes one row
+# The address that he presses takes one row, and the one for another device stands whole
 size 70x40
 send /login openrouter
 see Allow furb on this page
-see … When the browser stands
+see … On another device, open
 key esc esc
 send /logout quill
 see signed out

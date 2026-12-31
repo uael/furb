@@ -14,7 +14,6 @@ What holds for each provider of models stands in the skill `design-providers`, w
 - **A subscription of Claude is no part of this kit**: nobody said that the terms of Anthropic allow it, so https://github.com/uael/furb-claude-cli brings its maker by the door of `kits/PROVIDER.md` (85, against a program of its own, 40). `check/maker` is the smallest such kit, and each play of an account, a limit or a sign-in goes through it, so the door is played whenever something is.
 - **Claude by a key of Anthropic goes by Messages, in `anthropic.py`** (88): in the form of OpenAI [Anthropic keeps nothing in its cache](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk). Claude at OpenRouter stays at Chat Completions (75), since that serves and no free ask proves the other. It thinks as `adaptive` where an effort is chosen, and who refuses that or the effort is asked once without it. The key goes as `Authorization: Bearer`, as [its docs](https://platform.claude.com/docs/en/api/overview) want. One for a whole organization needs the header `anthropic-workspace-id` too, which furb does not send. No true key was tried.
 - **A kit whose maker bears the name of a service here takes its place, and only that one** (88): `codex.py`, `chatgpt.py` or `openai.py`. What all share, as accounts, limits and the cache, stays in `ask.py`, and once that kit is off the maker of here is back. A kit for each maker of furb (60) gives a person three to turn on before the first word.
-- **When requests write their past again**, `tokens.py` of the repository furb-bench, with the folder of a session, says for each reply how much, after which silence, by which account and why.
 - **A mark for the cache stands where agents that begin alike part** (`marks`, 90): before the last turn of a fork, and in a start behind what `first-first` and `first-here` gave. Only the programs in front count, since one further behind moved the mark into the past of the agent alone.
 - **Of agents that begin alike at once with nothing in the cache, one asks, and the others once its first words came** (`waits`, 90, against each at once, 40). A lock alone (20) helps none, since the cache then has no mark where they part.
 - A maker says as `KEEPS` how long its cache lives from the start of a request. So `keeps` reads the past again 50 s before that while a reply is written (92). By the agent (60) it would come too late, since that hears of a reply only at its end. An agent at rest has its last ask asked once more, twice at most (`keep`, 84): with 5 minutes some 13 of silence. After that a past written anew is no fault, whatever account answers.
@@ -47,8 +46,8 @@ What holds for each provider of models stands in the skill `design-providers`, w
 - **One registration serves each sign-in there** (86), in `host.json`, since the limit that he gives furb at ChatGPT hangs on it. It is dropped before a sign-in and kept once that ended well: when its page alone refuses it, furb hears no word.
 - **A sign-in lets each agent go on that could not without it, in each session** (88): `login` writes `signed` into the file of the account, and `ready` compares it with the moment of the fault. The time decides and not the login (30), since one that OpenAI took back looks like one that serves.
 - **A sign-in has its room on the disk before OpenAI is asked** (90): what renews one serves once, so a new one that could not be kept signed the person out for good. `trades` writes the blanks first, and puts the sign-in over them.
+- **OpenAI leads back to `localhost:1455` alone, so `/login codex` shows a code for another device too** (`by_code`, 88), by the calls of the program codex. An account can refuse that way, and `/login chatgpt` has none: there he pastes the address that his browser could not open.
 - **The `auth.json` of the program codex stays as it is** (88): `/login codex` writes a file of its own below `$FURB_HOME/providers/keys`, since a key of the API and more of his stand there, and that program alone renews what it wrote.
-- While ChatGPT is at its limit an answer to any other ask ends the wait of all (`answers`), and else one ask of all that wait tries it (`takes`).
 
 ## Each service that speaks the form of OpenAI
 
@@ -67,9 +66,9 @@ One maker serves each service that speaks the form of OpenAI, OpenRouter too (85
 
 ### The sign-in of OpenRouter
 
-OpenRouter signs a person in by [PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth). A `callback_url` on `http://localhost:<any port>` works, and without one the page shows a code to copy.
+OpenRouter signs a person in by [PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth). A `callback_url` can be `http://localhost:<any port>` or any `https` address, and without one the page shows a code to copy.
 
-- Its page comes back to a port of the machine of furb, named in the address that furb opens, since an app on a phone can listen on that port itself. From a browser elsewhere he pastes the address of the page that found nobody, which holds the code too (88).
+- **With Tailscale on, one short address of this machine leads each device of his to that page and back** (`reach`, 90), since nobody listens at `localhost` on a phone. Another login gets a 403, and the way ends with the sign-in. For a device outside of that network the field names an address whose page shows that code (86).
 - **The code for furb is a UUID**: any other form is refused with 400. Six digits are what OpenRouter mails to log a person in, so what holds no code is told to him at once, with what is wanted (`by_page`), and the page stays open (90).
 - One sign-in runs at a time (90): each new page ends the one before, so the window leaves that one.
 
@@ -78,6 +77,6 @@ OpenRouter signs a person in by [PKCE](https://openrouter.ai/docs/guides/overvie
 - No `/v1/models` says how much a model reads now. Ollama says it in `/api/ps`, for a loaded model alone, LM Studio in `/api/v1/models`, and llama.cpp in `/props`. What it could read at most is no promise.
 - Ollama cuts what is longer in silence, 4,096 tokens by default on a small machine, and no field of a request changes that: its person sets `OLLAMA_CONTEXT_LENGTH`. An agent needs 16,384, so less is refused with what to change. A `/api/generate` with the name of a model alone loads it, so `/api/ps` tells its number before the first ask.
 - Ollama hears no `tool_choice`: a model may answer in text, call with other arguments, or think and say nothing, as 8 of 32 replies of qwen3.5:9b did. What stands there then raises, and shows nothing of what came, since a model repeats it.
-- A server that says too late how much its models read is there. One with no such model is a wait for him that names those that there are. One that is off is a host that gives no reply (92): furb asks it again within a minute and he by `try again now`.
+- A server that is off is a host that gives no reply (92): furb asks it again within a minute and he by `try again now`.
 - All of them are `local/<model>`, whatever server has them (86, against a name for each server, 60). A name that two have goes to the first port of the setting, and a service that a person named `local` himself wins.
 - `at_once` bounds the requests at a server for all sessions. With 0, as it stands, the server decides (82, against 1 for all, 55: it slows a server that has four places).
