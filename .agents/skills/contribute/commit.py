@@ -57,14 +57,25 @@ def main():
   title, those = sys.argv[1], [re.fullmatch(r"(.+?)(?::(\d+(?:-\d+)?|[A-Za-z_][\w.-]*))?", one).groups() for one in sys.argv[2:]]
   os.chdir(git("rev-parse", "--show-toplevel"))
   hooks = pathlib.Path(git("config", "--default", "check/hooks", "core.hooksPath"))
+  judged = None  # the commit on which the hooks said yes to these files as they are
   for _ in range(9):
     with tempfile.TemporaryDirectory() as folder:
       env = os.environ | {"GIT_INDEX_FILE": folder + "/index"}; head, tree = built(those, env)
       if title == "--tree": return print(head, tree)
       (message := pathlib.Path(folder, "message")).write_text(title + "\n")
-      code = next((code for hook in ([hooks / "pre-commit"], [hooks / "commit-msg", message]) if hook[0].exists() and (code := subprocess.run(hook, env=env).returncode)), 0)
-      if code and git("rev-parse", "HEAD") == head: sys.exit(code)
-      if code: print("Others committed while the hooks judged this against the commit before, so they judge it again", file=sys.stderr); continue
+      if not judged or git("diff", "--name-only", judged, head, "--", *{path for path, *_ in those}):  # what others landed beside it is judged already, and both together by the push
+        got, late = None, False
+        for hook in [hooks / "pre-commit"], [hooks / "commit-msg", message]:
+          if not hook[0].exists(): continue
+          got = subprocess.run(hook, env=env, stderr=subprocess.PIPE, text=True)
+          late = got.returncode and "REFUSED: another commit landed" in got.stderr  # its last word, so all before it held
+          if got.stderr and not late: print(got.stderr, end="", file=sys.stderr, flush=True)
+          if got.returncode and not late: break
+        if got and got.returncode and not late:
+          if git("rev-parse", "HEAD") == head: sys.exit(got.returncode)
+          print("Others committed while the hooks judged this against the commit before, so they judge it again", file=sys.stderr); continue
+        judged = head
+        if late: continue
       new = git("commit-tree", tree, "-p", head, "-F", message)
     if not git("update-ref", "-m", f"commit: {title}", "HEAD", new, head, fails=True).returncode:
       print(git("show", "--stat", "--format=%h %s", new), flush=True)
