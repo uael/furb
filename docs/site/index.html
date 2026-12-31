@@ -2,176 +2,212 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>furb: one reply reads, edits and tests your code</title>
-<meta name="description" content="A coding agent whose replies are Python programs. They start to run while the model is still writing them, and work on code in any language.">
-<meta name="color-scheme" content="dark light">
-<link rel="icon" href="icon.svg">
+<title>furb: a coding agent that answers with a program</title>
+<meta name="description" content="You ask, and the model replies with a Python program, which runs while it is still being written.">
 <link rel="canonical" href="https://uael.github.io/furb/">
-<meta property="og:title" content="One reply reads, edits and tests your code">
-<meta property="og:description" content="A coding agent whose replies are Python programs. They start to run while the model is still writing them, and work on code in any language.">
+<link rel="icon" href="icon.svg">
+<meta property="og:title" content="A coding agent that answers with a program">
+<meta property="og:description" content="You ask, and the model replies with a Python program, which runs while it is still being written.">
 <meta property="og:url" content="https://uael.github.io/furb/">
 <meta property="og:image" content="https://uael.github.io/furb/share.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="site.css">
-<header>
-  <a class="home" href="./"><img class="mark" src="mark.svg" alt="">furb</a>
-  <a href="start.html">Start</a>
-  <a href="kits.html">Kits</a>
-  <a href="https://github.com/uael/furb">GitHub</a>
-</header>
-<main>
-<h1>One reply reads, edits and tests your code</h1>
-<p class="lead">This coding agent fixed a flaky test in 29 seconds and four replies: <b class="bad">22 of 50</b> runs failed before, <b class="good">0 of 50</b> after.</p>
-<div class="install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button><a href="start.html#run-it-in-a-container">Try in a container</a></div>
-<p class="small"><b>furb runs commands without asking.</b> In a container it sees only one folder. For Macs with Apple silicon, Linux and WSL 2.</p>
-<template class="box"><code>docker run --rm -it -u "$(id -u)" -e HOME=/tmp -v "$PWD":/work -w /work buildpack-deps:scm sh -c 'curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh &amp;&amp; ~/.local/bin/furb'</code><p>Run this in a clone of your project. furb can change that folder and use the network, and it can't read your other files. It needs Docker, and your sign-in is gone when you leave. <a href="start.html#run-it-in-a-container">Or keep the container</a></p></template>
-
-<section class="task">
-<div class="stage">
-<div class="term"><picture><source media="(max-width: 760px)" srcset="terminal-narrow.webp"><img src="terminal.webp" width="1380" height="951" alt="furb in a terminal. Asked why test_cart_total fails now and then, Claude Sonnet answers that the cart keeps its coupons in a set, so their order changed between runs and with it the price: 35.50 or 36.00. The test failed on 22 of 50 seeds before and on none after, and there is a new test."></picture></div>
+<link rel="preload" href="fonts/special-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="page.css">
+<header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></g></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">GitHub</a><a class="go" href="./#install">Install</a></header>
+<div class="first">
+<h1>A coding agent<br>that answers<br>with a program</h1>
+<div class="lead"><p>You ask, and the model replies with a Python program. furb runs it line by line while the model is still writing the rest. When a step has to happen every time, you keep it as a function.</p>
+<p>It works with your ChatGPT plan, an API key, OpenRouter or a local model.</p></div>
+<div class="get" id="install">
+<div class="line install"><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><button type="button" class="copy">Copy</button></div>
+<p>furb runs commands without asking. With <a href="start.html#run-it-in-a-container">the Docker command in the docs</a> it sees one folder only.</p>
 </div>
-<p class="cap">A real session with Claude Sonnet 5.6, played again with every reply as Sonnet wrote it. The shop is made up.</p>
-</section>
-
-<section>
-<h2>The reply that fixed it</h2>
-<p>Each reply of the model is a Python program, which starts to run while the model is still writing it. This one runs the test 50 times, changes the code, adds a test and runs everything 50 times again. It works the same way on code in any language.</p>
-<div class="run">
-  <div class="top"><b>One reply<span class="wide"> from Claude Sonnet, at its original speed</span></b><span class="clock" id="clock">11.5 s</span><button type="button" id="play">Play again</button></div>
-  <ol>
-<li class="wide" data-at="0"><code># Cause: coupons is a set, so the order they apply in depends on Python's per-process hash seed. ...</code></li>
-<li class="only" data-at="0"><code># Cause: coupons is a set, so the ...</code></li>
-<li class="wide" data-at="0.48"><code>loop_cmd = "for s in $(seq 0 49); do PYTHONHASHSEED=$s python3 -m unittest -q tests.test_cart ..."</code></li>
-<li data-at="0.55" data-run="0.76" data-done="4.57"><code>before = await bash(loop_cmd)</code><span class="got">failed in <b class="bad">22 of 50</b> runs</span></li>
-<li class="wide" data-at="0.69"><code># Percentages first, then fixed amounts: the same total whatever order they were entered in.</code></li>
-<li data-at="0.76" data-run="4.57" data-done="4.6"><code>cart = await read("shop/cart.py")</code><span class="got">22 lines</span></li>
-<li class="wide" data-at="0.83" data-run="4.6" data-done="4.76"><code>await write(cart.replace(</code><span class="got">cart.py <b class="good">+2</b> <b class="bad">-1</b></span></li>
-<li class="only" data-at="0.83" data-run="4.6" data-done="4.76"><code>await write(cart.replace(...))</code><span class="got">cart.py <b class="good">+2</b> <b class="bad">-1</b><br><b class="bad">- for coupon in self.coupons:</b><br><b class="good">+ for coupon in sorted(self.coupons, ...</b></span></li>
-<li class="wide" data-at="0.91"><code>    "        for coupon in self.coupons:\n",</code></li>
-<li class="wide" data-at="1.24"><code>    "        # ...\n        for coupon in sorted(self.coupons, key=lambda c: not c.endswith(\"%\")):\n"))</code></li>
-<li data-at="1.32" data-run="4.76" data-done="4.79"><code>test = await read("tests/test_cart.py")</code><span class="got">12 lines</span></li>
-<li class="only" data-at="1.35" data-run="4.79" data-done="4.92"><code>await write(test.append(...))</code><span class="got">test_cart.py <b class="good">+7</b></span></li>
-<li class="wide" data-at="1.35" data-run="4.79" data-done="4.92"><code>await write(test.append('''</code><span class="got">test_cart.py <b class="good">+7</b></span></li>
-<li class="wide" data-at="1.42"><code>    def test_coupon_order_does_not_matter(self):</code></li>
-<li class="wide" data-at="1.49"><code>        cart = Cart()</code></li>
-<li class="wide" data-at="1.58"><code>        cart.add("teapot", "45.00")</code></li>
-<li class="wide" data-at="1.61"><code>        cart.use("5")</code></li>
-<li class="wide" data-at="1.65"><code>        cart.use("10%")</code></li>
-<li class="wide" data-at="1.79"><code>        self.assertEqual(str(cart.total()), "35.50")'''))</code></li>
-<li data-at="1.87" data-run="4.92" data-done="8.57"><code>after = await bash(loop_cmd)</code><span class="got">failed in <b class="good">0 of 50</b> runs</span></li>
-<li class="wide" data-at="2.02" data-run="8.57" data-done="8.57"><code>print("failing seeds of 50, before:", before.strip(), "after:", after.strip())</code></li>
-<li class="wide" data-at="2.41" data-run="8.57" data-done="11.53"><code>await bash("for s in $(seq 0 49); do PYTHONHASHSEED=$s python3 -m unittest -q ...")</code><span class="got"><b class="good">6 tests pass</b>, 50 times</span></li>
-<li class="only" data-at="2.41" data-run="8.57" data-done="11.53"><code>await bash("for s in $(seq 0 49) ...")</code><span class="got"><b class="good">6 tests pass</b>, 50 times</span></li>
-  </ol>
-  <div class="foot" id="foot">Done with one request to the model, for $0.02 at list price.</div>
-</div>
-<p class="cap">Two short replies had read the files before, and one told the result. All four took 29 seconds and cost $0.03. Long strings and the first comment are cut short here.<span class="only">A phone shows 8 of its 19 lines.</span></p>
-</section>
-
-<section id="cost">
-<h2>It costs less for the same work</h2>
-<p>Ten feature requests from <a href="https://github.com/datacurve-ai/deep-swe">DeepSWE</a>, each played once by each agent on the same model. furb cost 28 to 34% less than Claude Code, 43% less than Codex and 8 to 10% less than Pi. Claude Code ran on a subscription. With an API key its cache would have been cheaper, and furb would have cost 13 to 19% less. Pi solved one more task than furb with Sonnet, and one more with Opus. Ten tasks are too few to say which agent solves more. <a href="https://github.com/uael/furb-bench#measured">How it was measured</a></p>
-<div id="chart" hidden>
-<div class="picks"><fieldset aria-label="Model"><label><input type="radio" name="model" value="sonnet" checked>Sonnet</label><label><input type="radio" name="model" value="opus">Opus</label><label><input type="radio" name="model" value="astra">Astra</label></fieldset><fieldset aria-label="Measure"><label><input type="radio" name="measure" value="usd" checked>Cost</label><label><input type="radio" name="measure" value="calls">Replies</label><label><input type="radio" name="measure" value="output">Tokens written</label></fieldset></div>
-<div class="who"></div>
-<p class="small about"></p>
-<div class="axis" aria-hidden="true"></div>
-<div class="tasks" role="group" aria-label="Ten tasks"></div>
-<div class="tip" hidden></div>
-</div>
-<details>
-<summary>The averages as a table</summary>
-<table class="cost">
-<thead><tr><th></th><th>cost per task</th><th>solved</th><th>replies</th></tr></thead>
-<tr class="of"><th colspan="4">Claude Sonnet 5.6</th></tr>
-<tr class=furb><th>furb</th><td>$0.49</td><td>8 of 10</td><td>11</td></tr>
-<tr><th>Claude Code</th><td>$0.74</td><td>8 of 10</td><td>11</td></tr>
-<tr><th>Pi</th><td>$0.54</td><td>9 of 10</td><td>9</td></tr>
-<tr class="of"><th colspan="4">Claude Opus 5.6</th></tr>
-<tr class=furb><th>furb</th><td>$1.22</td><td>7 of 10</td><td>8</td></tr>
-<tr><th>Claude Code</th><td>$1.70</td><td>7 of 10</td><td>10</td></tr>
-<tr><th>Pi</th><td>$1.31</td><td>8 of 10</td><td>8</td></tr>
-<tr class="of"><th colspan="4">GPT-6.3 Astra</th></tr>
-<tr class=furb><th>furb</th><td>$0.89</td><td>8 of 10</td><td>27</td></tr>
-<tr><th>Codex</th><td>$1.55</td><td>8 of 10</td><td>43</td></tr>
-</table>
-</details>
-<p>In longer sessions Sonnet built 9 to 11 features of a real project one after the other. There furb cost 38% less per feature than Pi. Most of that comes from shortening its history earlier: with Pi set to the same limit, furb cost 20% less per feature and 12% less for whole sessions. Both solved about as many. <a href="https://github.com/uael/furb-bench#long-work-in-one-session">The long sessions</a></p>
-</section>
-
-<section>
-<h2>Ask for what's missing</h2>
-<blockquote>Show my test results in the top row, and run them again after every change.</blockquote>
-<p>furb has no setting for that. So the model writes an extension, and the row appears in the window that's already open. furb calls its extensions kits, and each one is a folder with a little Python in it.</p>
-<ol class="only rows" aria-label="The top row of the window">
-<li><span>You ask</span><b class="k">furb</b> ~/shop</li>
-<li><span>The model has written the extension</span><b class="k">furb</b> ~/shop <b class="good">tests ✓ 6</b></li>
-<li><span>You ask for a change, and it is half done</span><b class="k">furb</b> ~/shop <b class="bad">tests ✗ 1: free_shipping</b></li>
-<li><span>The change is done</span><b class="k">furb</b> ~/shop <b class="good">tests ✓ 7</b></li>
+<section class="run" aria-label="One recorded reply">
+<div class="asked"><q>test_cart_total fails now and then. Find out why and fix it.</q><span class="who"><span class="wide">Written by </span>Claude Sonnet 5.6</span><span id="clock">11.5 s</span><button type="button" id="play">Play it again</button></div>
+<ol>
+<li class="" data-at="0.48"><code><span class="wide">loop_cmd = "for s in $(seq 0 49); do PYTHONHASHSEED=$s python3 -m unittest …"</span><span class="phone">loop_cmd = "for s in $(seq 0 49); do …"</span></code></li>
+<li class="ran" data-at="0.55" data-from="0.76" data-to="4.57"><code>before = await bash(loop_cmd)</code><span class="got">22 of 50 runs fail <small>3.8 s</small></span><div class="marks" style="--n:50"><i></i><i></i><i></i><i></i><i></i><i class=x></i><i class=x></i><i></i><i></i><i></i><i></i><i class=x></i><i></i><i class=x></i><i></i><i class=x></i><i class=x></i><i></i><i></i><i class=x></i><i class=x></i><i class=x></i><i></i><i class=x></i><i></i><i class=x></i><i class=x></i><i></i><i class=x></i><i class=x></i><i></i><i></i><i></i><i></i><i></i><i class=x></i><i class=x></i><i></i><i class=x></i><i class=x></i><i class=x></i><i class=x></i><i class=x></i><i></i><i></i><i></i><i></i><i></i><i class=x></i><i></i></div><span class="note" style="--x:0.441"><span class="wide">The model was still writing until here</span><span class="phone">Still writing until here</span></span></li>
+<li class="" data-at="0.76" data-from="4.57" data-to="4.6"><code>cart = await read("shop/cart.py")</code><span class="got">22 lines</span></li>
+<li class="" data-at="1.32" data-from="4.6" data-to="4.76"><code><span class="wide">await write(cart.replace("… in self.coupons:…", "… in sorted(self.coupons, …"))</span><span class="phone">await write(cart.replace(…))</span></code><span class="got">cart.py changed</span></li>
+<li class="" data-at="1.35" data-from="4.76" data-to="4.79"><code><span class="wide">test = await read("tests/test_cart.py")</span><span class="phone">test = await read("tests/…")</span></code><span class="got">12 lines</span></li>
+<li class="" data-at="1.79" data-from="4.79" data-to="4.92"><code>await write(test.append(…))</code><span class="got">one test added</span></li>
+<li class="ran" data-at="1.87" data-from="4.92" data-to="8.57"><code>after = await bash(loop_cmd)</code><span class="got">0 of 50 runs fail <small>3.7 s</small></span><div class="marks" style="--n:50"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></li>
+<li class="ran" data-at="2.41" data-from="8.57" data-to="11.53"><code><span class="wide">await bash("for s in $(seq 0 49); do … python3 -m unittest -q …")</span><span class="phone">await bash("for s in $(seq 0 49); do …")</span></code><span class="got">all 6 tests pass, 50 times <small>3.0 s</small></span><div class="marks" style="--n:50"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></li>
 </ol>
-<a class="wide" href="window.webp"><img class="film" src="window.webp" width="1620" height="1182" loading="lazy" alt="A session in furb. The first request is the test that fails now and then, and it gets fixed. The second asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The third changes a price limit: the row turns red while the model is still at work, then green."></a>
-<p class="cap"><a class="only" href="window.webp">Watch the recording in the whole window</a> The whole session with Claude Sonnet, which cost $0.17 at list price. The row with the test results took 2 minutes 15 seconds and is shown at 10x speed, the bug at 4x and the last change at 2x.</p>
+<p class="said">Recorded on a small demo shop, with long strings cut. The clock starts with Sonnet’s first line. Which seeds fail comes from a second run.</p>
 </section>
+</div>
 
-<section>
-<h2>How it differs</h2>
+<section class="part skill">
+<div class="head"><h2>Keep a procedure<br>as a function</h2>
+<p class="text">Most skills are a page of text, and the model decides whether step three happens. In furb a skill can hold a function too. This one asks the model for the test and for the fix, and runs the rest itself.</p></div>
 <table>
-<thead><tr><th></th><th>The model sends</th><th>It runs</th></tr></thead>
-<tr><th>Claude Code, Codex, Pi</th><td>tool calls</td><td>when a call is complete</td></tr>
-<tr><th>Code modes</th><td>a script, as the input of a tool</td><td>in most of them, when the script is complete</td></tr>
-<tr class="furb"><th>furb</th><td>a program and nothing else</td><td>statement by statement, while it's being written</td></tr>
+<thead><tr><th>As text</th><td><div class="sign"><code>async def tdd(want, test, check, most=5):</code><button type="button" class="copy" data-line="async def tdd(want, test, check, most=5):
+    await ask(str, f&quot;Write one test in {test} that fails because this is missing, and change nothing else: {want}&quot;)
+    red = await bash(check, ok=None)
+    if red.code == 0: raise Refused(&quot;The new test passes already, so it proves nothing&quot;)
+    kept = str(await read(test))
+    for _ in range(most):
+        await ask(str, f&quot;Make it pass, and leave {test} as it is:\n{red}&quot;)
+        if str(await read(test)) != kept: raise Refused(f&quot;{test} was changed to make it pass&quot;)
+        red = await bash(check, ok=None)
+        if red.code == 0: return f&quot;Done: {want}&quot;
+    raise Refused(f&quot;Still red after {most} tries:\n{red}&quot;)
+">Copy</button></div></td><td class="did">One run, on our blog</td></tr></thead>
+<tbody>
+<tr><th>Write one test that fails without the change.</th><td><code style="--i:1">await ask(str, f"Write one test in {test} that fails because this is missing, and change nothing else: {want}")</code></td><td class='did'><b>16 s</b> until there was a test</td></tr>
+<tr><th>See it fail.</th><td><code style="--i:1">red = await bash(check, ok=None)</code><code style="--i:1">if red.code == 0: <mark>raise Refused("The new test passes already, so it proves nothing")</mark></code><code style="--i:1">kept = str(await read(test))</code></td><td class='did'><div class="marks" style="--n:3"><i class=x></i><i class=x></i><i class=x></i></div><b>3 cases fail</b></td></tr>
+<tr><th>Then make it pass.</th><td><code style="--i:1">for _ in range(most):</code><code style="--i:2">await ask(str, f"Make it pass, and leave {test} as it is:\n{red}")</code></td><td class='did'><b>11 s</b> until the repair</td></tr>
+<tr><th>Never change the test to get there.</th><td><code style="--i:2">if str(await read(test)) != kept: <mark>raise Refused(f"{test} was changed to make it pass")</mark></code></td><td class='did'>It was the same test</td></tr>
+<tr><th>Run it again, and stop after five tries.</th><td><code style="--i:2">red = await bash(check, ok=None)</code><code style="--i:2">if red.code == 0: return f"Done: {want}"</code><code style="--i:1"><mark>raise Refused(f"Still red after {most} tries:\n{red}")</mark></code></td><td class='did'><div class="marks" style="--n:3"><i></i><i></i><i></i></div><b>3 cases pass</b></td></tr>
+</tbody>
 </table>
-<p>With tool calls, the model has to read what a tool returned before the next step can use it. In furb the program itself gets that result, as a Python value. It can test it with an <code>if</code>, loop over it or pass it to another agent, and the model reads what gets printed.</p>
+<p class="text">An article without a title had crashed the build of our blog. Claude Opus wrote the test and the repair, and the function ran the rest. That was its one run on real work. We tried the refusals with a stand-in for the model.</p>
+<p class="label">Save it as <code class="in">tdd.py</code> in your project. When it has to happen, start it yourself:</p>
+<div class="start"><code>furb begin blog</code><code>furb run blog "$(cat tdd.py)"</code><code>furb run blog 'await tdd("titles may be missing", "tests/test_build.py", "make test")'</code></div>
+<p class="text">You need the first two lines once: they begin a session named <code class="in">blog</code> and give it the function. The last one ends with 1 when the function refuses, so a script can stop there. In that session the model can call it too, like any other function.</p>
 </section>
 
-<section>
-<h2>Which models</h2>
-<p>Sign in with ChatGPT, or use OpenRouter, any OpenAI-compatible API or a local model. Claude needs an extension, and <a href="https://github.com/uael/furb#claude">Anthropic could restrict your account</a>.</p>
+<section class="part wish">
+<div class="head"><h2>“Show my test results in the top row, and run them again after every change.”</h2>
+<p class="text">furb has no setting for this. Sonnet wrote an extension of 62 lines in three files, and after <b>38 seconds</b> the row stood in the window that was open. It took another minute and a half to try it, first on this project and then in a throwaway one.</p></div>
+<div class="shot wide"><pre style="--cells:104"><span>  </span><span class=b style="color:#a78bfa;">furb  </span><span style="color:#717177;">~/</span><span class=b>shop</span><span>                                                       </span><span style="color:#717177;">  context </span><span style="color:#96969d;">━</span><span style="color:#3b3b3e;">━━━━━━━</span><span style="color:#96969d;"> 11%</span><span style="color:#6fd0bd;">  tests ✓ 6</span><span>  </span>
+<span>                                                                                                        </span>
+<span>                                                                                                       </span><span style="color:#3b3b3e;"> </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                                                                                </span><span style="color:#a78bfa;background:#232325">  </span><span> </span><span style="color:#3b3b3e;"> </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">Show my test results in the top row, and run them again after every change.                </span><span style="color:#717177;background:#232325">11:05</span><span style="color:#a78bfa;background:#232325">  </span><span> </span><span style="color:#3b3b3e;"> </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                                                                                </span><span style="color:#a78bfa;background:#232325">  </span><span> </span><span style="color:#3b3b3e;"> </span>
+<span>                                                                                                       </span><span style="color:#3b3b3e;"> </span>
+<span>    </span><span style="color:#717177;">▸ </span><span style="color:#96969d;">Prove look.py on the real project, then see the window …</span><span>   </span><span style="color:#717177;">changed </span><span class=b>look.py</span><span style="color:#6fd0bd;"> +42</span><span style="color:#717177;"> …</span><span>      </span><span style="color:#717177;">  2m 07s</span><span>   </span><span style="color:#3b3b3e;"> </span>
+<span>                                                                                                       </span><span style="color:#3b3b3e;"> </span>
+<span>    Your top row now shows the test results, such as </span><span style="color:#e8e8f4;background:#262627">tests ✓ 6</span><span>, or </span><span style="color:#e8e8f4;background:#262627">tests ✗ 1:</span><span> with the name of a       </span><span style="color:#3b3b3e;">▐</span>
+<span>    failing test. The tests run again within about 10 seconds of a file change, whoever made it,       </span><span style="color:#3b3b3e;">▐</span>
+<span>    while a window is open.                                                                            </span><span style="color:#3b3b3e;">▐</span>
+<span>                                                                                                       </span><span style="color:#3b3b3e;">▐</span>
+<span>    I tried it in a throwaway project, where it showed a pass, and a failure after the test was        </span><span style="color:#3b3b3e;">▐</span>
+<span>    broken. It's set up for this project only, in </span><span style="color:#e8e8f4;background:#262627">.furb/</span><span> (untracked in git); it runs </span><span style="color:#e8e8f4;background:#262627">python3 -m</span><span style="color:#e8e8f4;"> </span><span>       </span><span style="color:#3b3b3e;">▐</span>
+<span>    </span><span style="color:#e8e8f4;background:#262627">unittest -q</span><span>, which you can change in </span><span style="color:#e8e8f4;background:#262627">/config</span><span>, and </span><span style="color:#e8e8f4;background:#262627">/kits</span><span> turns it off.                              </span><span style="color:#3b3b3e;">▐</span>
+<span>                                                                                                        </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                                                                                </span><span style="color:#a78bfa;background:#232325">  </span><span>  </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="color:#717177;background:#232325">Message main</span><span style="background:#232325">                                                                                    </span><span style="color:#a78bfa;background:#232325">  </span><span>  </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                                                                                </span><span style="color:#a78bfa;background:#232325">  </span><span>  </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span class=b style="background:#444447">  Prompt  </span><span style="color:#96969d;background:#232325">  Python  </span><span style="color:#717177;background:#232325"> ⌃Y</span><span style="background:#232325">      sonnet                                                             </span><span style="color:#a78bfa;background:#232325">  </span><span>  </span>
+<span>  </span><span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                                                                                </span><span style="color:#a78bfa;background:#232325">  </span><span>  </span>
+<span>    </span><span style="color:#96969d;">Done</span><span style="color:#717177;"> in 2m 11s</span><span>   /</span><span style="color:#96969d;"> commands   </span><span>@</span><span style="color:#96969d;"> files   </span><span>⌃P</span><span style="color:#96969d;"> palette   </span><span>                                               </span></pre></div><div class="shot phone"><pre style="--cells:48"><span class=b style="color:#a78bfa;">furb  </span><span style="color:#717177;">~/</span><span class=b>shop</span><span>              </span><span style="color:#717177;">  </span><span style="color:#96969d;">━</span><span style="color:#3b3b3e;">━━━━</span><span style="color:#96969d;"> 11%</span><span style="color:#6fd0bd;">  tests ✓ 6</span>
+<span>                                                </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                            </span><span style="color:#a78bfa;background:#232325"> </span><span style="color:#3b3b3e;"> </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">Show my test results in the top row,   </span><span style="color:#717177;background:#232325">11:05</span><span style="color:#a78bfa;background:#232325"> </span><span style="color:#3b3b3e;"> </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">and run them again after every change.      </span><span style="color:#a78bfa;background:#232325"> </span><span style="color:#3b3b3e;"> </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                            </span><span style="color:#a78bfa;background:#232325"> </span><span style="color:#3b3b3e;"> </span>
+<span>                                               </span><span style="color:#3b3b3e;"> </span>
+<span>  </span><span style="color:#717177;">▸ </span><span style="color:#96969d;">Prove look.…</span><span>   </span><span style="color:#717177;">changed </span><span class=b>look.py</span><span style="color:#717177;"> …</span><span>  </span><span style="color:#717177;">  2m 08s</span><span> </span><span style="color:#3b3b3e;"> </span>
+<span>                                               </span><span style="color:#3b3b3e;"> </span>
+<span>  Your top row now shows the test results,     </span><span style="color:#3b3b3e;"> </span>
+<span>  such as </span><span style="color:#e8e8f4;background:#262627">tests ✓ 6</span><span>, or </span><span style="color:#e8e8f4;background:#262627">tests ✗ 1:</span><span> with the    </span><span style="color:#3b3b3e;"> </span>
+<span>  name of a failing test. The tests run again  </span><span style="color:#3b3b3e;"> </span>
+<span>  within about 10 seconds of a file change,    </span><span style="color:#3b3b3e;">▐</span>
+<span>  whoever made it, while a window is open.     </span><span style="color:#3b3b3e;">▐</span>
+<span>                                               </span><span style="color:#3b3b3e;">▐</span>
+<span>  I tried it in a throwaway project, where it  </span><span style="color:#3b3b3e;">▐</span>
+<span>  showed a pass, and a failure after the test  </span><span style="color:#3b3b3e;">▐</span>
+<span>  was broken. It's set up for this project     </span><span style="color:#3b3b3e;">▐</span>
+<span>  only, in </span><span style="color:#e8e8f4;background:#262627">.furb/</span><span> (untracked in git); it runs  </span><span style="color:#3b3b3e;">▐</span>
+<span>  </span><span style="color:#e8e8f4;background:#262627">python3 -m unittest -q</span><span>, which you can change </span><span style="color:#3b3b3e;">▐</span>
+<span>  in </span><span style="color:#e8e8f4;background:#262627">/config</span><span>, and </span><span style="color:#e8e8f4;background:#262627">/kits</span><span> turns it off.          </span><span style="color:#3b3b3e;">▐</span>
+<span>                                                </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                            </span><span style="color:#a78bfa;background:#232325">  </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="color:#717177;background:#232325">Message main</span><span style="background:#232325">                                </span><span style="color:#a78bfa;background:#232325">  </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                            </span><span style="color:#a78bfa;background:#232325">  </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span class=b style="background:#444447">  Prompt  </span><span style="color:#96969d;background:#232325">  Python  </span><span style="color:#717177;background:#232325"> ⌃Y</span><span style="background:#232325">   sonnet            </span><span style="color:#a78bfa;background:#232325">  </span>
+<span style="color:#a78bfa;">▕</span><span style="color:#a78bfa;background:#232325"> </span><span style="background:#232325">                                            </span><span style="color:#a78bfa;background:#232325">  </span>
+<span>                                                </span>
+<span>  </span><span style="color:#96969d;">Done</span><span style="color:#717177;"> in 2m 12s</span><span>   /</span><span style="color:#96969d;"> commands   </span><span>@</span><span style="color:#96969d;"> files   </span><span>      </span></pre></div>
+<ol class="tops">
+<li><p>Then the limit for free shipping went from 60 to 50 euros, and one test still wants 60</p><div class="top long"><span class="left"><span class="b" style="color:#a78bfa">furb  </span><span class="" style="color:#717177">~/</span><span class="b">shop</span></span><span><span class="" style="color:#f47c95">tests ✗ 1: test_free_shipping_from_60</span></span></div></li>
+<li><p>Sonnet has changed that test and added another</p><div class="top"><span class="left"><span class="b" style="color:#a78bfa">furb  </span><span class="" style="color:#717177">~/</span><span class="b">shop</span></span><span><span class="" style="color:#6fd0bd">tests ✓ 7</span></span></div></li>
+</ol>
+<p class="text">furb calls such an extension a kit. It is a folder with a little Python, and it can add a command, change the window, or act when a file changes. <a href="kits.html">Browse the kits</a></p>
 </section>
 
-<section>
-<h2>Close it, or kill it</h2>
-<p>Every command runs in a process of its own, so it goes on when furb stops. The session picks up its running commands when you start furb again.</p>
-<p>If the whole machine crashes, you still have your messages, your variables and the results so far.</p>
+<section class="killed">
+<h2>Killed after step 6,<br>it went on with step 7</h2>
+<div class="steps"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><s></s><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i><i>13</i><i>14</i><i>15</i></div>
+<span class="note"><code>kill -9</code> ended furb itself here</span>
+<div class="text"><p>A program of 15 steps wrote a number into a file each second. The command that waited for it in the shell started furb again, and the file held 1 to 15, each number once. We ran this once, on a Mac.</p>
+<p>Your variables and functions stay too. You can close the window, update furb, and go on in the same session.</p></div>
 </section>
-<section>
-<h2>Read on</h2>
-<nav class="next" aria-label="Read on">
-<a href="start.html"><b>Start</b>Connect a model, give it a first task, leave and come back</a>
-<a href="kits.html"><b>Kits</b>Git, a browser, voice, schedules and more, with the line that installs each</a>
-<a href="https://github.com/uael/furb-bench"><b>Measurements</b>Every run behind the chart, and how to repeat them</a>
-<a href="https://github.com/uael/furb/blob/main/docs/design.md"><b>Design</b>Why furb is built this way, and what was refused</a>
-</nav>
+
+<section class="part from">
+<h2>If you come from another agent</h2>
+<div class="sheet">
+<article><h3>Codex</h3>
+<div><h4>furb takes over</h4><p>AGENTS.md, your skills and prompts, and the model you chose.</p></div>
+<div><h4>You sign in</h4><p>Nothing to do: furb uses the ChatGPT sign-in of Codex and leaves it as it is.</p></div>
+<div><h4>You gain</h4><p>43% lower cost on the ten tasks below.</p></div>
+<div><h4>You lose</h4><p>Its sandbox and its approvals.</p></div></article>
+<article><h3>Claude Code</h3>
+<div><h4>furb takes over</h4><p>CLAUDE.md, your rules, skills and commands. <code>/import</code> goes on with an old session.</p></div>
+<div><h4>You sign in</h4><p>Through a kit that starts your own <code>claude</code>. Anthropic has not approved furb, and could restrict your account.</p></div>
+<div><h4>You gain</h4><p>28 to 34% lower cost on the ten tasks below, or 13 to 19% with an API key.</p></div>
+<div><h4>You lose</h4><p>Hooks, permission rules, the phone app, and Windows without WSL 2.</p></div></article>
+<article><h3>Pi</h3>
+<div><h4>furb takes over</h4><p>The AGENTS.md of a project, and skills in <code>.agents/skills</code>. It doesn’t read <code>~/.pi/agent</code>.</p></div>
+<div><h4>You sign in</h4><p>Again, with <code>/login</code>.</p></div>
+<div><h4>You gain</h4><p>A procedure is a Python function, such as <code>tdd</code> above. In Pi it takes an extension. If furb is killed, its program goes on when you open it again. Pi reopens the conversation and waits for you.</p></div>
+<div><h4>You lose</h4><p>Your extensions, which are TypeScript for Pi, and the MIT license.</p></div></article>
+</div>
 </section>
-</main>
-<footer><span>AGPL-3.0, with no telemetry</span><a href="https://github.com/uael/furb/blob/main/docs/design.md">Why it's built this way</a><a href="https://github.com/uael/furb/discussions">Questions</a><a href="https://github.com/uael/furb/issues">Report a problem</a></footer>
+
+<section class="part cost">
+<div class="head"><h2>43% less than Codex<br>for the same ten tasks</h2>
+<p class="text">Ten feature requests in open source projects. One block per task, as wide as its cost at list price. Red means it was not solved.</p></div>
+<table class="bars" aria-label="Cost and result of ten tasks">
+<tbody class=big><tr class="model"><th colspan="2">GPT-6.3 Astra</th></tr><tr class=own><th>furb</th><td><div class="pieces" style="--v:0.5234"><i style="flex-grow:0.789" title="aiomonitor-task-snapshots-diff: $0.79"></i><i style="flex-grow:0.782" title="clack-async-autocomplete-options: $0.78"></i><i style="flex-grow:0.938" title="etree-xml-diff-patch: $0.94"></i><i style="flex-grow:0.455" title="fastapi-deprecation-response-headers: $0.46"></i><i style="flex-grow:0.958" title="happy-dom-abort-pending-body-reads: $0.96"></i><i style="flex-grow:0.747" title="kombu-single-active-consumer-priority: $0.75"></i><i class=x style="flex-grow:0.599" title="obsidian-linter-auto-table-of-contents: $0.60, not solved"></i><i style="flex-grow:0.611" title="psd-tools-blend-range-api: $0.61"></i><i style="flex-grow:1.004" title="task-task-graph-export: $1.00"></i><i class=x style="flex-grow:2.010" title="testem-bail-on-test-failure: $2.01, not solved"></i></div><span class="worth"><b>$0.89</b> a task, 8 of 10 solved</span></td></tr><tr><th>Codex</th><td><div class="pieces" style="--v:0.9142"><i style="flex-grow:2.011" title="aiomonitor-task-snapshots-diff: $2.01"></i><i style="flex-grow:1.372" title="clack-async-autocomplete-options: $1.37"></i><i style="flex-grow:1.337" title="etree-xml-diff-patch: $1.34"></i><i style="flex-grow:0.800" title="fastapi-deprecation-response-headers: $0.80"></i><i style="flex-grow:1.879" title="happy-dom-abort-pending-body-reads: $1.88"></i><i style="flex-grow:1.757" title="kombu-single-active-consumer-priority: $1.76"></i><i class=x style="flex-grow:1.080" title="obsidian-linter-auto-table-of-contents: $1.08, not solved"></i><i style="flex-grow:1.144" title="psd-tools-blend-range-api: $1.14"></i><i style="flex-grow:1.807" title="task-task-graph-export: $1.81"></i><i class=x style="flex-grow:2.345" title="testem-bail-on-test-failure: $2.34, not solved"></i></div><span class="worth"><b>$1.55</b> a task, 8 of 10 solved</span></td></tr></tbody>
+<tbody><tr class="model"><th colspan="2">Claude Sonnet 5.6</th></tr><tr class=own><th>furb</th><td><div class="pieces" style="--v:0.2877"><i style="flex-grow:0.444" title="aiomonitor-task-snapshots-diff: $0.44"></i><i style="flex-grow:0.359" title="clack-async-autocomplete-options: $0.36"></i><i style="flex-grow:0.673" title="etree-xml-diff-patch: $0.67"></i><i style="flex-grow:0.315" title="fastapi-deprecation-response-headers: $0.32"></i><i style="flex-grow:0.572" title="happy-dom-abort-pending-body-reads: $0.57"></i><i class=x style="flex-grow:0.528" title="kombu-single-active-consumer-priority: $0.53, not solved"></i><i class=x style="flex-grow:0.405" title="obsidian-linter-auto-table-of-contents: $0.41, not solved"></i><i style="flex-grow:0.438" title="psd-tools-blend-range-api: $0.44"></i><i style="flex-grow:0.528" title="task-task-graph-export: $0.53"></i><i style="flex-grow:0.627" title="testem-bail-on-test-failure: $0.63"></i></div><span class="worth"><b>$0.49</b> a task, 8 of 10 solved</span></td></tr><tr><th>Pi</th><td><div class="pieces" style="--v:0.3194"><i style="flex-grow:0.590" title="aiomonitor-task-snapshots-diff: $0.59"></i><i style="flex-grow:0.431" title="clack-async-autocomplete-options: $0.43"></i><i style="flex-grow:0.673" title="etree-xml-diff-patch: $0.67"></i><i style="flex-grow:0.387" title="fastapi-deprecation-response-headers: $0.39"></i><i style="flex-grow:0.569" title="happy-dom-abort-pending-body-reads: $0.57"></i><i style="flex-grow:0.512" title="kombu-single-active-consumer-priority: $0.51"></i><i class=x style="flex-grow:0.528" title="obsidian-linter-auto-table-of-contents: $0.53, not solved"></i><i style="flex-grow:0.562" title="psd-tools-blend-range-api: $0.56"></i><i style="flex-grow:0.540" title="task-task-graph-export: $0.54"></i><i style="flex-grow:0.635" title="testem-bail-on-test-failure: $0.63"></i></div><span class="worth"><b>$0.54</b> a task, 9 of 10 solved</span></td></tr><tr><th>Claude Code</th><td><div class="pieces" style="--v:0.4340"><i style="flex-grow:0.764" title="aiomonitor-task-snapshots-diff: $0.76"></i><i style="flex-grow:0.595" title="clack-async-autocomplete-options: $0.60"></i><i style="flex-grow:0.955" title="etree-xml-diff-patch: $0.95"></i><i style="flex-grow:0.482" title="fastapi-deprecation-response-headers: $0.48"></i><i style="flex-grow:0.693" title="happy-dom-abort-pending-body-reads: $0.69"></i><i class=x style="flex-grow:0.731" title="kombu-single-active-consumer-priority: $0.73, not solved"></i><i class=x style="flex-grow:0.846" title="obsidian-linter-auto-table-of-contents: $0.85, not solved"></i><i style="flex-grow:0.559" title="psd-tools-blend-range-api: $0.56"></i><i style="flex-grow:0.835" title="task-task-graph-export: $0.84"></i><i style="flex-grow:0.914" title="testem-bail-on-test-failure: $0.91"></i></div><span class="worth"><b>$0.74</b> a task, 8 of 10 solved</span></td></tr></tbody>
+<tbody><tr class="model"><th colspan="2">Claude Opus 5.6</th></tr><tr class=own><th>furb</th><td><div class="pieces" style="--v:0.7152"><i style="flex-grow:1.041" title="aiomonitor-task-snapshots-diff: $1.04"></i><i class=x style="flex-grow:0.912" title="clack-async-autocomplete-options: $0.91, not solved"></i><i style="flex-grow:2.173" title="etree-xml-diff-patch: $2.17"></i><i style="flex-grow:0.688" title="fastapi-deprecation-response-headers: $0.69"></i><i style="flex-grow:1.054" title="happy-dom-abort-pending-body-reads: $1.05"></i><i style="flex-grow:1.322" title="kombu-single-active-consumer-priority: $1.32"></i><i class=x style="flex-grow:1.333" title="obsidian-linter-auto-table-of-contents: $1.33, not solved"></i><i style="flex-grow:1.002" title="psd-tools-blend-range-api: $1.00"></i><i style="flex-grow:1.126" title="task-task-graph-export: $1.13"></i><i class=x style="flex-grow:1.500" title="testem-bail-on-test-failure: $1.50, not solved"></i></div><span class="worth"><b>$1.22</b> a task, 7 of 10 solved</span></td></tr><tr><th>Pi</th><td><div class="pieces" style="--v:0.7738"><i style="flex-grow:1.272" title="aiomonitor-task-snapshots-diff: $1.27"></i><i style="flex-grow:0.986" title="clack-async-autocomplete-options: $0.99"></i><i class=x style="flex-grow:2.064" title="etree-xml-diff-patch: $2.06, not solved"></i><i style="flex-grow:0.824" title="fastapi-deprecation-response-headers: $0.82"></i><i style="flex-grow:1.327" title="happy-dom-abort-pending-body-reads: $1.33"></i><i style="flex-grow:1.405" title="kombu-single-active-consumer-priority: $1.41"></i><i class=x style="flex-grow:1.247" title="obsidian-linter-auto-table-of-contents: $1.25, not solved"></i><i style="flex-grow:1.160" title="psd-tools-blend-range-api: $1.16"></i><i style="flex-grow:1.306" title="task-task-graph-export: $1.31"></i><i style="flex-grow:1.557" title="testem-bail-on-test-failure: $1.56"></i></div><span class="worth"><b>$1.31</b> a task, 8 of 10 solved</span></td></tr><tr><th>Claude Code</th><td><div class="pieces" style="--v:1.0000"><i style="flex-grow:1.616" title="aiomonitor-task-snapshots-diff: $1.62"></i><i class=x style="flex-grow:1.142" title="clack-async-autocomplete-options: $1.14, not solved"></i><i class=x style="flex-grow:1.928" title="etree-xml-diff-patch: $1.93, not solved"></i><i style="flex-grow:1.154" title="fastapi-deprecation-response-headers: $1.15"></i><i style="flex-grow:2.238" title="happy-dom-abort-pending-body-reads: $2.24"></i><i style="flex-grow:1.772" title="kombu-single-active-consumer-priority: $1.77"></i><i class=x style="flex-grow:1.754" title="obsidian-linter-auto-table-of-contents: $1.75, not solved"></i><i style="flex-grow:1.242" title="psd-tools-blend-range-api: $1.24"></i><i style="flex-grow:1.676" title="task-task-graph-export: $1.68"></i><i style="flex-grow:2.467" title="testem-bail-on-test-failure: $2.47"></i></div><span class="worth"><b>$1.70</b> a task, 7 of 10 solved</span></td></tr></tbody>
+</table>
+<p class="text">Every agent had one try at medium effort, and hidden tests decided. Ten tasks are too few to say which agent solves more, and we had debugged furb on these ten. For a solved task Pi and furb cost about the same: $0.60 and $0.61 with Sonnet, $1.64 and $1.74 with Opus. The runs used subscriptions, where Claude Code keeps its cache for an hour, which costs more to write. With an API key it keeps it for five minutes, and furb would cost 13 to 19% less. <a href="https://github.com/uael/furb-bench">Every run, and the script</a></p>
+</section>
+
+<section class="part bad">
+<h2>What is bad about it</h2>
+<ul>
+<li><b>It asks for no approval.</b> Every command runs as your user, and nothing in furb stops a harmful one. In <a href="start.html#run-it-in-a-container">a container</a> it sees one folder.</li>
+<li><b>It is young and changes often.</b> The first commit is from September 2026.</li>
+<li><b>Small models are untested.</b> furb can use what Ollama, LM Studio and llama.cpp serve, but we have not measured how well that works.</li>
+<li><b>It is AGPL.</b> If you give others a changed furb, or let them use it over a network, you owe them its source. A kit can have any license.</li>
+</ul>
+</section>
+
+<section class="try">
+<ol>
+<li><code>curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh</code><p>For Macs with Apple silicon, Linux, and Windows with WSL 2. It needs no root.</p></li>
+<li><code>cd your-project &amp;&amp; furb</code><p>There is no telemetry.</p></li>
+<li><code>/login</code><p>For a ChatGPT plan, OpenRouter or an API key. Skip this if you are signed in to Codex. <code>/demo</code> shows furb at work without an account.</p></li>
+</ol>
+</section>
+<footer><a href="start.html">Getting started</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">Source</a><a href="https://github.com/uael/furb/issues">Issues</a></footer>
+<script src="copy.js"></script>
 <script>
-let inside = false  // a text of three quotes goes over many rows
-for (const code of document.querySelectorAll(".run code")) code.innerHTML = code.innerHTML.startsWith("#") ? `<i class="n">${code.innerHTML}</i>` : code.innerHTML.split("'''").map((part, n, all) => {
-  const text = inside
-  if (n < all.length - 1) inside = !inside
-  return text ? `<i class="s">${n ? "'''" : ""}${part}${n < all.length - 1 ? "'''" : ""}</i>` : part.replace(/("(?:\\.|[^"\\])*")|\b(await|if|in|and)\b|\w+(?=\()/g, (all, text, key) => `<i class="${text ? "s" : key ? "k" : "c"}">${all}</i>`)
-}).join("")
-const rows = [...document.querySelectorAll(".run li")], END = 11.53, play_ = document.getElementById("play"), clock = document.getElementById("clock"), foot = document.getElementById("foot")
+const rows = [...document.querySelectorAll(".run li")], END = 11.53, clock = document.getElementById("clock"), again = document.getElementById("play"), notes = document.querySelectorAll(".note")
 let begun = 0, frame = 0
 function show(t) {
-  for (const { dataset: row } of rows) {
-    row.state = t < row.at ? "later" : t < (row.run ?? 0) ? "waits" : t < (row.done ?? 0) ? "runs" : "done"
-    row.lasts = row.state == "runs" ? `running ${(t - row.run).toFixed(1)} s` : ""
+  for (const row of rows) {
+    const { at, from, to } = row.dataset, runs = t >= from && t < to
+    row.classList.toggle("later", t < at); row.classList.toggle("waits", t < to); row.classList.toggle("rests", t < from)
+    const marks = row.querySelectorAll("i"), done = runs ? Math.floor((t - from) / (to - from) * 50) : t < to ? 0 : 50
+    marks.forEach((mark, n) => mark.classList.toggle("no", n >= done))
   }
+  for (const note of notes) note.classList.toggle("later", t < 2.44)
   clock.textContent = t.toFixed(1) + " s"
-  foot.textContent = t < 2.44 ? t < .76 ? "Sonnet writes." : "Sonnet is still writing, and its first command runs already." : t < END ? "The reply is written, and its program goes on." : "Done with one request to the model, for $0.02 at list price."
 }
-function end() { cancelAnimationFrame(frame); frame = 0; show(END); play_.textContent = "Play again" }
-function step(now) { const t = (now - begun) / 1000; if (t >= END) return end(); show(t); frame = requestAnimationFrame(step) }
-function play() { begun = performance.now(); play_.textContent = "Skip"; frame = requestAnimationFrame(step); show(0) }
-play_.onclick = () => frame ? end() : play()
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) new IntersectionObserver((seen, eye) => { if (seen[0].isIntersecting) { eye.disconnect(); play() } }, { threshold: .4 }).observe(document.querySelector(".run"))
+function stop() { cancelAnimationFrame(frame); frame = 0; show(END); again.textContent = "Play it again" }
+function step(now) { const t = (now - begun) / 1000; if (t >= END) return stop(); show(t); frame = requestAnimationFrame(step) }
+function play() { begun = performance.now(); again.textContent = "Skip to the end"; show(0); frame = requestAnimationFrame(step) }
+again.onclick = () => frame ? stop() : play()
+const still = new URLSearchParams(location.search).get("t")
+if (still) show(Math.min(+still, END)); else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) play()
 </script>
-<script src="numbers.js"></script>
-<script src="chart.js"></script>
-<script src="copy.js"></script>
-<noscript><style>details > * { display: block }</style></noscript>
 </html>

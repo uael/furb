@@ -1,11 +1,12 @@
 """The pages Start and Kits of the website, made from start.md and kits.md, and its blog, made from blog/, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
-import html, pathlib, re, shutil, sys
+import datetime, html, pathlib, re, shutil, sys
 import markdown
 docs, out = map(pathlib.Path, sys.argv[1:3])
 first = (pathlib.Path(__file__).resolve().parent / "index.html").read_text()
 frame = lambda name: re.search(rf"<{name}>.*?</{name}>", first, re.S)[0]
 BLOB = "https://github.com/uael/furb/blob/main/"
 slug = lambda text, _="-": re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")  # as GitHub names a heading, so its links hold here too
+dated = lambda day: f"{int(day[8:])} {datetime.date.fromisoformat(day):%B %Y}"  # as an article says its day
 
 def link(found):
   to = found[1]
@@ -58,15 +59,16 @@ def blog(files):
     told.append((day, name, title, by, about))
   for one in files[0].parent.glob("*"):
     if one.suffix != ".md": shutil.copy(one, out)
-  rows = "".join(f'<li><h2><a href="{name}.html">{html.escape(title)}</a></h2><p class="small"><time>{day}</time></p><p>{html.escape(about)}</p></li>' for day, name, title, _, about in told)
+  rows = "".join(f'<li><h2><a href="{name}.html">{html.escape(title)}</a></h2><p class="small"><time datetime="{day}">{dated(day)}</time></p><p>{html.escape(about)}</p></li>' for day, name, title, _, about in told)
   lay("blog", "The blog of furb", "What is new in furb, and why it is made as it is.", f'<article><h1>Blog</h1>\n<ul class="posts">{rows}</ul>\n<p class="small"><a href="feed.xml">Feed</a></p></article>')
   at = "https://uael.github.io/furb/"
   (out / "feed.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>furb</title><id>{at}blog.html</id><link href="{at}blog.html"/><link rel="self" href="{at}feed.xml"/><updated>{told[0][0]}T00:00:00Z</updated>' + "".join(
     f'<entry><title>{html.escape(title)}</title><id>{at}{name}.html</id><link href="{at}{name}.html"/><updated>{day}T00:00:00Z</updated><author><name>{html.escape(by)}</name></author><summary>{html.escape(about)}</summary></entry>' for day, name, title, by, about in told) + "</feed>\n")
-  (out / "index.html").write_text(first.replace(frame("header"), header).replace("<link rel=\"stylesheet\"", '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1))
+  (out / "index.html").write_text(first.replace("<link rel=\"stylesheet\"", '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1))
 
 posts = [*pathlib.Path(__file__).resolve().parent.glob("blog/????-??-??-*.md")]
-header = frame("header").replace('<a href="https://github.com', '<a href="blog.html">Blog</a>\n  <a href="https://github.com', 1) if posts else frame("header")
+if posts: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer
+header = frame("header")
 if posts: blog(posts)
 page("start", "Getting started with furb", "A first session with furb: connect a model, give it a real task, step in while it works, leave and come back.")
 page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a page in the window, or something that your agents can do.", '\n<input type="search" id="find" placeholder="Find a kit" aria-label="Find a kit"><p id="none" hidden>No kit here does that. Type <code>/store</code> in furb to find those that others made, or ask your agent to make one.</p>')

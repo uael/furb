@@ -1,0 +1,105 @@
+@font-face { font-family: "Special Gothic"; src: url(fonts/special-gothic.woff2) format("woff2"); font-weight: 400 700; font-display: swap }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap }
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0 }
+:root { --ground: oklch(.86 .13 172); --ink: #111; --quiet: oklch(.36 .06 172); --fail: oklch(.60 .22 25); --m: max(64px, calc((100vw - 1400px) / 2)); color-scheme: light }
+body { font: 400 19px/1.45 "Special Gothic", "Franklin Gothic Medium", "Arial Narrow", sans-serif; color: var(--ink); background: #fff; overflow-x: hidden }
+a { color: inherit; text-underline-offset: 3px } button { font: inherit; color: inherit; cursor: pointer }
+code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-variant-ligatures: none }
+ol { list-style: none }
+.first { overflow: clip; background: var(--ground); display: grid; grid-template: "title lead" "title get" "run run" / auto minmax(0, 1fr); column-gap: 72px }
+header { background: var(--ground); display: flex; align-items: center; gap: 28px; padding: 24px var(--m) 30px; font-size: 17px }
+header a { text-decoration: none } header [aria-current] { text-decoration: underline 2px } .go { display: none } .name { font-size: 23px; font-weight: 700; margin-right: auto; display: flex; align-items: center; gap: 9px } .name svg { width: 27px }
+h1 { font-size: 72px; line-height: .97; letter-spacing: -.028em; font-weight: 700 } .first h1 { grid-area: title; padding-left: var(--m); margin-left: -3px }
+.lead { grid-area: lead; margin-right: var(--m); max-width: 32.6em; font-size: 22px; line-height: 1.36; margin-top: 2px } .lead p + p { margin-top: 10px }
+.get { grid-area: get; padding: 20px var(--m) 0 0; align-self: end }
+.line { display: flex; border: 2px solid var(--ink); width: fit-content; max-width: 100% } .line code { font-size: 14px; line-height: 42px; padding: 0 14px; white-space: nowrap; overflow: auto } .line button { border: 0; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; padding: 0 18px }
+.get p { font-size: 15px; line-height: 1.4; margin-top: 9px; max-width: 46em }
+.run { grid-area: run; margin-top: 28px; min-width: 0 }
+.asked { display: flex; align-items: baseline; gap: 20px; margin: 0 var(--m) 8px; padding-top: 12px; border-top: 2px solid var(--ink) }
+q { font-size: 25px; font-weight: 600; letter-spacing: -.01em; margin-right: auto; text-indent: -.42em } #clock { font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums }
+#play { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-size: 16px; min-width: 7em; text-align: right }
+.run li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; position: relative }
+.run code { font-size: min(19px, 1.4vw); line-height: 32px; white-space: pre; padding-left: var(--m) }
+.got { font-size: 17px; padding-right: var(--m); color: var(--quiet) } .ran .got { font-size: 29px; font-weight: 700; letter-spacing: -.015em; line-height: 32px; color: var(--ink) }
+.got small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--quiet); margin-left: 6px }
+/* All marks share the width that is there, from edge to edge: a bar that runs over the screen loses some of its 50 on a phone */
+.marks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; height: 68px; margin: 7px 0 14px }
+.marks i { background: var(--ink) } .marks .x { background: var(--fail); height: 50%; align-self: end } .marks .no { background: none; box-shadow: inset 0 -2px var(--ink) }
+.note { grid-column: 1 / -1; position: relative; margin: -9px 0 6px; width: calc(var(--x) * 100%); padding: 5px 9px 2px 0; text-align: right; font-size: 16px; line-height: 20px; border: solid var(--ink); border-width: 2px 2px 0 0 }
+.rests code { color: var(--quiet) }
+.said { font-size: 15px; line-height: 1.4; margin: 0 var(--m); padding: 8px 0 40px } .who { font-size: 16px } .who, #clock { white-space: nowrap }
+.line button { width: 78px; padding: 0; flex: none }
+.later { visibility: hidden } .waits .got { visibility: hidden }
+.phone { display: none }
+
+/* Below the first screen */
+h2 { font-weight: 700; letter-spacing: -.024em; line-height: 1.02 } .text { max-width: 34em; line-height: 1.45 } .text, .said, .get p, .tops p { text-wrap: pretty } .text p + p { margin-top: .6em }
+.part { padding: 116px var(--m) 0 } .head { display: grid; grid-template-columns: 7fr 5fr; column-gap: 72px; align-items: end }
+.wish h2 { font-size: 46px; line-height: 1.08; letter-spacing: -.02em; text-indent: -.42em; text-wrap: balance }
+/* Its second cell stands at the margin of the page. A line is as high as a letter with its ground, in whole pixels, so that the blocks of the terminal meet with no seam */
+.shot { margin: 44px calc(-1 * var(--m)) 0; background: #101010; color: #e4e4e4; overflow: clip } .shot pre { width: max-content; margin: 0 auto; padding: 10px 0; font: 400 min(calc((100vw - 74px) / var(--cells) / .6), 23.3px)/1.32 "JetBrains Mono", ui-monospace, Menlo, monospace; line-height: round(down, 1.32em, 1px); font-variant-ligatures: none }
+/* A strip is as high as a mark of the first screen */
+.tops { margin: 40px calc(-1 * var(--m)) 30px } .tops p { padding: 0 var(--m) 7px } .tops li + li { margin-top: 20px }
+.top { display: flex; justify-content: space-between; padding: 0 var(--m); background: #101010; color: #e4e4e4; font: 400 min(2.4vw, 36.9px)/68px "JetBrains Mono", ui-monospace, Menlo, monospace; font-variant-ligatures: none; white-space: pre; overflow: clip } .b { font-weight: 700 }
+.skill h2, .cost h2 { font-size: 60px } .skill table { border-collapse: collapse; width: 100%; margin: 44px 0 26px } .skill table + .text { margin-left: 264px } .label { margin-top: 40px }
+.start { margin: 8px calc(-1 * var(--m)) 22px; padding: 13px var(--m); background: var(--ground) } .skill .start code { font-size: min(1.73vw, 26.6px); line-height: 1.7; white-space: pre; padding: 0; text-indent: 0 }
+.sign { display: flex; justify-content: space-between; align-items: baseline; gap: 16px } .sign button { background: none; border: 0; font-size: 16px; text-decoration: underline; text-underline-offset: 3px }
+.skill th { text-align: left; font-weight: 400; width: 264px; padding: 15px 24px 15px 0; font-size: 20px; line-height: 26px; vertical-align: top; text-wrap: balance } .skill td { padding: 15px 0; vertical-align: top }
+.skill thead > * > * { font-weight: 700; border-top: 2px solid var(--ink); padding: 12px 0 } .skill thead code { font-weight: 700 } .skill tbody tr { border-top: 1px solid #c9c9c9 }
+.skill .did { width: 216px; padding-left: 28px; font-size: 17px; line-height: 26px } .did .marks { width: 84px; height: 34px; margin: 0 0 5px }
+.skill code { display: block; font-size: 14px; line-height: 26px; padding-left: calc(var(--i, 0) * 4ch + 2ch); text-indent: -2ch } .skill .in { display: inline; padding: 0; font-size: .88em; text-indent: 0 } .skill mark { background: var(--ground); color: inherit; padding: 3px 5px; margin-left: -1px }
+.killed { background: var(--ink); color: #fff; margin-top: 124px; padding: 84px 0 80px; overflow: clip } .killed h2 { font-size: 60px; padding: 0 var(--m) } .killed .text { margin: 28px var(--m) 0 calc(100% * 6 / 16 + 14px) }
+.steps { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; margin-top: 52px } .steps i { background: var(--ground); color: var(--ink); height: 150px; font: 700 30px/1 "Special Gothic", sans-serif; padding: 0 0 13px 12px; display: flex; align-items: end }
+.killed .note { display: block; margin: 0 0 0 calc(100% * 6 / 16); width: auto; text-align: left; border-color: #fff; border-width: 0 0 0 2px; font-size: 17px; padding: 14px 0 0 12px } .killed .note code { font-size: 16px }
+.bars { border-collapse: collapse; width: 100%; margin: 20px 0 30px } .bars th { text-align: left; font-weight: 400; width: 8em; padding: 0 } .bars .model th { font-weight: 700; padding: 24px 0 6px } .own th { font-weight: 700 }
+.bars td { display: flex; align-items: center; gap: 13px; padding: 4px 0 } .worth { font-size: 17px; white-space: nowrap } .pieces { display: flex; align-items: end; width: calc(var(--v) * (100% - 14em)); height: 30px } .big .pieces { height: 68px }
+.pieces i { flex-basis: 0; height: 100%; margin-right: 3px; background: #9b9b9b } .own .pieces i { background: var(--ink) } .pieces .x, .own .pieces .x { height: 50%; background: var(--fail) } .bars + .text { margin-left: 8em }
+.from h2 { font-size: 46px } .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 48px; margin-top: 40px } .sheet article { display: grid; grid-row: span 5; grid-template-rows: subgrid; border-top: 2px solid var(--ink) }
+h3 { font-size: 27px; font-weight: 700; letter-spacing: -.01em; padding: 12px 0 6px } h4 { font-size: 16px; font-weight: 400; color: #5a5a5a } .sheet article > div { padding: 12px 0 18px } .sheet div + div { border-top: 1px solid #c9c9c9 } .sheet code { font-size: .88em }
+.bad { display: grid; grid-template-columns: 5fr 7fr; column-gap: 48px } .bad h2 { font-size: 46px } .bad ul { list-style: none } .bad li + li { margin-top: 20px } .bad li { max-width: 36em } .bad b { font-weight: 700 }
+.try { background: var(--ground); margin-top: 124px; padding: 64px var(--m) 56px } .try li { display: grid; grid-template-columns: minmax(0, 1fr) 21em; column-gap: 40px; align-items: baseline; padding: 15px 0; border-top: 2px solid var(--ink) } .try li > code { font-size: 18px; overflow-wrap: anywhere } .try p { font-size: 17px }
+footer { display: flex; gap: 28px; padding: 0 var(--m) 28px; background: var(--ground); font-size: 17px } .doc + footer { padding-top: 28px }
+
+/* Docs, Kits and the blog: pages.py lays <main class="doc"> between this header and this footer, in it the list of parts and the article */
+.doc { display: grid; grid-template-columns: 264px minmax(0, 1fr); align-items: start; padding: 0 var(--m) 124px } .doc article { display: contents }
+.doc article > * { grid-column: 2; max-width: 34em; margin-top: 18px } .doc article > h1 { grid-area: 1 / 1 / 2 / -1; max-width: none; margin: 0 calc(-1 * var(--m)) 54px; padding: 40px var(--m) 52px; text-indent: -3px; background: var(--ground) } .doc h1 + * { margin-top: 0 }
+.doc article > h2 { font-size: 36px; margin-top: 64px; scroll-margin-top: 24px } .doc article > h3 { font-size: 24px; margin-top: 36px; padding: 0 }
+.on { grid-area: 2 / 1 / span 400 / 2; position: sticky; top: 28px; display: grid; margin-top: -4px; padding-right: 32px; font-size: 17px; line-height: 1.3 } .on a { padding: 6px 0; text-decoration: none } .on a:hover { text-decoration: underline }
+.doc ul, .doc ol { padding-left: 1.2em } .doc ol { list-style: decimal } .doc li + li { margin-top: 8px } .doc img { display: block; max-width: 100%; height: auto } .doc p:has(> img) { max-width: none }
+.doc code { font-size: .88em; overflow-wrap: anywhere } .doc article > pre { max-width: none; padding: 15px 20px; background: var(--ground); overflow-x: auto; font-size: 15px; line-height: 24px } .doc pre code { font-size: inherit; overflow-wrap: normal }
+.doc blockquote { border: 2px solid var(--ink); padding: 16px 20px } .doc blockquote p + p { margin-top: 4px }
+.doc article > .scrolls { max-width: none; overflow-x: auto } .doc table { border-collapse: collapse; width: 100%; border-top: 2px solid var(--ink) } .doc th { text-align: left; font-weight: 700 } .doc th, .doc td { padding: 12px 28px 12px 0; vertical-align: top } .doc td { border-top: 1px solid #c9c9c9 }
+.small { font-size: 17px } .post h1 + p { grid-area: 2 / 1; font-size: 17px } .post h1 + p em { font-style: normal } .post h1 + p + * { margin-top: 0 }
+.doc article > .posts { grid-column: 1 / -1; max-width: none; padding: 0; list-style: none } .posts li { display: grid; grid-template-columns: 264px minmax(0, 1fr); padding: 20px 0 44px; border-top: 2px solid var(--ink) } .posts li + li { margin-top: 0 } .posts li > * { grid-column: 2; max-width: 34em } .posts h2 { font-size: 36px; margin-bottom: 10px } .posts .small { grid-area: 1 / 1 }
+.doc article > .kits { max-width: none; padding: 0; list-style: none; border-bottom: 1px solid #c9c9c9 } .kits li { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; column-gap: 28px; align-items: baseline; padding: 12px 0; border-top: 1px solid #c9c9c9 } .kits li + li { margin-top: 0 } .kits li[hidden] { display: none }
+.kits h3 { font-size: 19px; padding: 0 } .kits p { max-width: 34em } .kits .copy { background: none; border: 0; font-size: 15px; display: flex; gap: 14px; align-items: baseline } .kits .copy span { text-decoration: underline; text-underline-offset: 3px }
+#find { font: inherit; color: inherit; width: 100%; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 0; background: none; appearance: none }
+@media (max-width: 1080px) {
+  :root { --m: 20px } .wide { display: none } .phone { display: inline }
+  .first { grid-template: "title" "lead" "run" "get" / minmax(0, 1fr) }
+  header { padding: 16px var(--m) 26px; gap: 20px; font-size: 16px }
+  h1 { font-size: clamp(min(45px, 13.5vw), 8.6vw, 72px) } .first h1 { margin-left: -2px } .lead { font-size: 18px; padding-top: 12px; margin: 0 var(--m) }
+  .run { margin-top: 20px } .asked { flex-wrap: wrap; gap: 4px 16px } q { font-size: 20px; line-height: 1.2; width: 100% } #clock { font-size: 18px }
+  .run code { font-size: min(13px, 3.62vw); line-height: 25px } .got { font-size: 14px } .ran .got { font-size: 19px; line-height: 25px } .got small { font-size: 14px } .ran { padding-top: 4px }
+  .run .ran { grid-template-columns: minmax(0, 1fr) } .run .ran .got { padding-left: var(--m); text-align: left }
+  .marks { height: 54px; margin-top: 5px; gap: 1px } .who { order: 1; font-size: 15px; margin-left: auto } #play { order: 2; margin: 0; min-width: 0 } .note { font-size: 14px }
+  header a, #play, .sign button { padding: 11px 0; margin: -11px 0 }
+  .part { padding-top: 76px } .wish h2, .from h2, .bad h2 { font-size: 33px } .head { grid-template-columns: minmax(0, 1fr); row-gap: 16px } .skill h2 { font-size: min(42px, 10.4vw) } .killed h2 { font-size: min(42px, 9.6vw) } .cost h2 { font-size: min(36px, 9.2vw) } .text { font-size: 18px }
+  .shot { margin-top: 28px } .shot.wide { display: block } .shot.phone { display: none }
+  .top { font-size: 14.5px; line-height: 50px } .tops p { font-size: 17px; line-height: 1.35 } .tops { margin-top: 28px }
+  header .go { display: block; background: var(--ink); color: #fff; padding: 11px 14px }
+  .bars tr { display: grid; grid-template-columns: 1fr auto; padding: 5px 0 } .bars td { display: contents } .bars th { width: auto } .worth { font-size: 16px } .pieces { order: 3; grid-column: 1 / -1; width: calc(var(--v) * 100%); margin-top: 4px } .big .pieces { height: 54px } .pieces i { margin-right: 2px }
+  .skill table + .text, .bars + .text { margin-left: 0 } .skill tr, .skill th, .skill td { display: block; width: auto } .skill tbody th { font-size: 19px; font-weight: 700; padding: 14px 0 4px } .skill tbody td { padding: 0 0 14px } .skill thead th { display: none } .skill thead td { padding: 10px 0 }
+  .skill .did { width: auto; padding: 0 0 16px; display: flex; align-items: end; gap: 10px; font-size: 18px } .skill thead .did { display: none } .did .marks { margin: 0 } .skill .start code { font-size: 14px; line-height: 22px; white-space: normal; padding-left: 2ch; text-indent: -2ch } .start code + code { margin-top: 7px }
+  .skill code { font-size: 13px; line-height: 21px; padding-left: calc(var(--i, 0) * 2ch + 2ch); text-indent: -2ch; overflow-wrap: anywhere } .skill mark { padding: 2px 0; box-decoration-break: clone; -webkit-box-decoration-break: clone }
+  .killed { margin-top: 80px; padding: 60px 0 56px } .killed .text { margin: 26px var(--m) 0 } .steps { margin-top: 36px } .steps { gap: 2px } .steps i { height: 96px; font-size: 14px; padding: 0 0 8px 4px } .killed .note { font-size: 15px } .killed .note code { font-size: 14px }
+  .sheet { grid-template-columns: 1fr; row-gap: 32px; margin-top: 26px } .sheet article { display: block } .bad { grid-template-columns: 1fr; row-gap: 22px } .bad li { font-size: 18px }
+  .doc { grid-template-columns: minmax(0, 1fr); padding-bottom: 80px; font-size: 18px } .doc article > *, .doc article > .posts { grid-column: 1 } .doc article > h1 { margin-bottom: 30px; padding: 12px var(--m) 30px; text-indent: -2px } .doc article > h2 { font-size: 30px; margin-top: 48px }
+  .on { position: static; grid-area: 2 / 1; grid-template-columns: 1fr 1fr; column-gap: 20px; padding: 0 0 26px; font-size: 16px } .on a { padding: 10px 0 } .post h1 + p { grid-area: auto / 1 } .post h1 + p + * { margin-top: 18px }
+  .posts li, .kits li { grid-template-columns: minmax(0, 1fr); row-gap: 6px } .posts li > *, .posts .small { grid-area: auto / 1 } .doc article > pre { margin-left: calc(-1 * var(--m)); margin-right: calc(-1 * var(--m)); padding: 14px var(--m) }
+  .try { margin-top: 80px; padding-top: 44px } .try li { grid-template-columns: 1fr; row-gap: 6px } .try li > code { font-size: 14px } footer { gap: min(20px, 3.8vw); flex-wrap: wrap; font-size: 16px } footer a { padding: 11px 0; margin: -11px 0 }
+  .get { padding: 28px var(--m) 32px } .line { width: 100% } .line code { flex: 1 } .line code { font-size: 13px }
+}
+@media (max-width: 700px) { header a[href="kits.html"], header a[href="blog.html"] { display: none } .shot.wide { display: none } .shot.phone { display: block } .shot pre { font-size: calc((100vw - 20px) / var(--cells) / .6) } .long .left { display: none } .top { font-size: min(14.5px, calc((100vw - 40px) / 37.5 / .6)) } }
+@media (max-width: 345px) { .run li:not(.ran) .got { display: none } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important } }
