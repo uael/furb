@@ -276,9 +276,10 @@ def opens_changed(path):
     presses(f"file {path}" + f":{line}" * (line > 1))
   if b and b.cut: send("whole", None, lambda got, why: goes(got or vars(b)), row=b.row)
   else: goes(vars(b) if b else {"words": [path]})
-@press("changed", tip=lambda path: f"{homed(opened(path))}   click to open it" if path else "click to fold them" if aside.files else "click to show each file")
+def shown_at(path): return show("change of", path) or ""  # the press by which a kit shows what changed in a file
+@press("changed", tip=lambda path: f"{homed(opened(path))}   click to {'see what changed in it' if shown_at(path) else 'open it'}" if path else "click to fold them" if aside.files else "click to show each file")
 def _(path):
-  if path: opens_changed(path)
+  if path: presses(there) if (there := shown_at(path)) else opens_changed(path)
   else: aside.files, aside.file = not aside.files, 0; opens("side changed", (lambda: presses("changed")) if aside.files else None)
 @command
 def changes(file=""):

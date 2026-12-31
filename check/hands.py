@@ -1349,7 +1349,7 @@ def opens_what_an_agent_names(hand):
   h = hand(); assert [*map(h.opened, ("~/a.png", "$FURB_HOME/images/1.png:3", "$FURB_ROOT/kits", "$FURB_HOMES/a"))] == ["/home/ada/a.png", "/home/ada/.furb/home/images/1.png", "/furb/kits", "/home/ada/room/$FURB_HOMES/a"]
   h.links({"hello": {"you": "@ada", "owner": True, "build": "b", "root": "/furb", "home": "/home/ada", "furb_home": "/kept", "now": h.now, "zone": 0}}); assert h.opened("$FURB_HOME/a") == "/kept/a"
   assert h.opened("$TMPDIR/a.png") == f"/kept/sessions/{h.view.id}/tmp/a.png"; one = h.begin("write", "a.py", "x", "~/b"); assert h.own["file_of"](h.view.talk.acts[one]) == "/home/ada/b/a.py"
-@law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"))
+@law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"), (Side, 'show("change of", path) or '))
 def what_changed(h):
   """The side names each file of the project, no scratch, that a write changed and that still stands. A press opens the changed line."""
   h.brings(reader='@press("file")\ndef _(where): notice(f"at {where}")')
@@ -1358,6 +1358,7 @@ def what_changed(h):
   h.gives["whole"] = {"words": ["a.py", old + "\n3", "", old]}
   writes("gone.py"); writes("/tmp/scratch.txt"); writes("/home/ada/far.py"); writes("a.py", old[:9], old[:9]).cut = 1
   h.sees("Changed  2 files", "far.py", no=["gone.py  ", "scratch"]).press("≡ a.py").shows("at ~/room/a.py:92")
+  h.brings(git='@draws("change of")\ndef _(below, path): return f"shown {path}"\n@press("shown")\ndef _(path): notice(f"The change of {path}")').press("≡ a.py").shows("The change of ~/room/a.py")
 
 @law((Window, "); waits("), (Window, "line in (me.waits or ())", "0"), (Window, "me.dirty: keeps_state()", '0: pass'))
 def draft_on_disk(hand):
