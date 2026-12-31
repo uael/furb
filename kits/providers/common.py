@@ -9,7 +9,7 @@ CLASSES = (
   ("person", "/login|not logged in|(invalid|incorrect|pass a valid) api key|oauth (access )?token|authentication_error|invalid bearer|insufficient_quota|issue with the selected model"),
   ("limit", "(?<!not your )(usage|spend)[ _]limit|credit balance|out of (extra )?usage|limit.*resets"),
   ("too long", "(prompt|input) is too long|context.(length|limit|window)|request too large|too many (input )?tokens"),
-  ("refused", "invalid_prompt|cyber_policy|content_filter"),
+  ("refused", "invalid_prompt|cyber_policy|content.(filter|policy|exists.risk)|flagged|sensitive.content|inappropriate|safety.system"),
   ("no network", "connect|network|socket|fetch failed|ENOTFOUND|ECONN"),
   ("busy", "timed? ?out|overload|server.error|unavailable|rate.?limit|capacity"))
 CLOCK = lambda at: time.strftime("%H:%M" if at < time.time() + 43200 else "%a %H:%M", time.localtime(at))
@@ -164,8 +164,8 @@ def changes(path, held):
 
 class Account:
   """One account, and what each reply of this person learned of it, in a file that all of them read."""
-  def __init__(self, of, given):
-    self.of, self.given, self.name = of, given, given["name"]
+  def __init__(self, of, given, billed=False):
+    self.of, self.given, self.name, self.billed = of, given, given["name"], billed
     self.path, self.held = stands("accounts", "%s %s" % (of, self.name))[:-5], {}
     self.out = 0, 0, ""  # how often this reply found nobody signed in, when, and why. No other one hears of it
 
@@ -226,7 +226,7 @@ class Account:
     """When what is left ends: its week ends, or a free reset once used up. A limit of hours comes first, a key, which is billed, last."""
     limits = self.known().get("limits")
     weekly = limits and not self.free() and not any(name.endswith(" h") for name in limits)
-    return "key" in self.given, bool(weekly), min([self.known().get("resets") or 0, *self.free()])
+    return self.billed, bool(weekly), min([self.known().get("resets") or 0, *self.free()])
 
 
 def stream(t, url, body, heads, told=lambda headers: None):

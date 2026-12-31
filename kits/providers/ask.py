@@ -12,7 +12,7 @@
 """
 import ast, base64, codeop, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, socket, sys, threading, time, tokenize, types, urllib.error
 import anthropic, chatgpt, openai
-from common import CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
+from common import CLASSES, CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, tidy, touched
 
 FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
@@ -74,7 +74,7 @@ def maker(service):
 
 def accounts(service, settings):
   named_so = [one for one in settings["accounts"] if one["of"] == service]
-  return [Account(service, one) for one in named_so or maker(service).accounts(service, settings) if not one.get("off")]
+  return [Account(service, one, "key" in one or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")) for one in named_so or maker(service).accounts(service, settings) if not one.get("off")]
 
 
 def serving(settings): return [*dict.fromkeys([*BROUGHT, "codex", *(one["of"] for one in settings["accounts"]), *openai.here()])]
@@ -97,7 +97,7 @@ def instead(ask, asked):
   for service in () if names else sorted(serving(settings), key=asked.service.__eq__):
     fit = sorted((cost(one), whole(service, name) + ("/" + asked.effort if asked.effort in (one.get("efforts") or ()) else "")) for name, one in listed(service).items() if maker(service) is not openai and one.get("model", name) != own.get("model", asked.name) and size <= (one.get("reads") or size) and cost(one) <= (cost(own) or 1e9))
     names = names + [name for _, name in fit[-1:]]
-  return [one for one in ways([asked.model, *names], settings) if one.rank and one.account.ready(one.name, 60) and (settings["fallback"] or "key" not in one.account.given or "key" in asked.account.given)]
+  return [one for one in ways([asked.model, *names], settings) if one.rank and one.account.ready(one.name, 60) and (settings["fallback"] or not one.account.billed or asked.account.billed)]
 
 
 def turns(history):
@@ -129,7 +129,7 @@ class Try:
     self.turns, self.places, sofar = turns(ask["history"]), [], digest(4, way.service, way.name, ask["system"])  # 4 is the form of a past: with another one no thought holds
     alike = [*itertools.takewhile(lambda row: row[0] == "first", self.turns[0][1])]
     self.leads = len(alike)
-    self.heads = {stands("said", digest(self.account.name, sofar, self.turns[0][0], alike[:n])): n for n, (_, code) in enumerate(alike) if n and (code[:1] == "#" or n == self.leads - 1)}  # what agents of this machine begin with, and those of a folder: the last row is of one alone
+    self.heads = {stands("said", digest(self.account.name, sofar, self.turns[0][0], alike[:n])): n for n, (_, code) in enumerate(alike) if n and (code[:1] == "#" or n == self.leads - 1)}  # what agents of this machine begin with, and those of a folder. The last row is its own
     for pair in self.turns:
       sofar = digest(sofar, pair)
       self.places.append(stands("said", sofar))  # where stands what followed on this very past: who has it in the cache, and the thought
@@ -217,7 +217,7 @@ class Try:
     was, price = one.get("model"), one.get("price")
     if used.get("usd") is None: used["usd"] = (worth(used, price) + self.kept * price[0]) / 1e6 if price and None not in price else None
     who, keeps = known.get("who"), self.maker.KEEPS
-    return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, plan="key" not in self.account.given and (self.maker is not openai or self.service == "local") and not known.get("billed"),
+    return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, plan=not self.account.billed and not known.get("billed"),
       by=self.account.name + (" (%s)" % who if who else ""), model=used.get("model") or self.name, was=was if used.get("model", was) != was else None, reads=used.get("reads") or one.get("reads"), limits=known.get("limits") or {})
 
 
@@ -408,14 +408,14 @@ def pick(all_, settings, ask, soonest):
   cold = lambda way: way.account.name != warm.get(way.model)
   listing, warm = settings["order"] == "list", {way.model: Try(ask, way).warm().get("account") for way in {way.model: way for way in all_}.values()} if len(all_) > 1 else {}
   for pause in 1800, soonest:
-    for way in sorted(all_, key=lambda way: (way.rank, cold(way) and way.account.lacks(way.name), not listing and ("key" in way.account.given, cold(way)), 0 if listing else way.account.lost())):
+    for way in sorted(all_, key=lambda way: (way.rank, cold(way) and way.account.lacks(way.name), not listing and (way.account.billed, cold(way)), 0 if listing else way.account.lost())):
       if way.account.takes(way.name, pause): return way
 
 
 def main():
   with open("ask.json") as file: ask = json.load(file)
   settings, agent = brings(ask["settings"]), stands("agents", ask["agent"])
-  with changes(agent, {}) as known: kept, known["ask"], (stops, why) = known.pop("kept", 0), START, known.pop("stops", (0, ""))
+  with changes(agent, {}) as known: kept, known["ask"], (stops, why) = known.pop("kept", 0), START, known.pop("stopped", {}).get(ask["model"], (0, ""))
   own, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10
   tells("")  # before what costs, since furb begins one with no line anew for ever
   all_ = stops > 1 and own and instead(ask, own[0]) or own
@@ -426,7 +426,7 @@ def main():
       till = lambda: [one.account.ends(one.name) for one in own]
       were = till()
       ends, whys, does = [end for end in were if end > time.time()], {}, ""
-      for one, end in zip(own, were):
+      for one, end in sorted(zip(own, were), key=lambda each: each[1] if each[1] in ends else 9e9):  # first why he waits until then
         why = one.account.why()
         his, why = "" if end in ends else helps(one.account, why), re.split("[.,] /login", why)[0]
         whys.setdefault(why + (", " + his if his and ends else ""), {})[one.account.name], does = 1, does or his + ". "
@@ -452,13 +452,13 @@ def main():
     way.account.learns(said=no.said)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
-    if no.kind == "refused":  # once more by the same, since the reason in the past helps 9 of 10, then once by another
-      stops, why = stops + 1, " ".join(str(no).split())
-      others = [one for one in instead(ask, own[0]) if one.rank > way.rank] if stops > 1 else []
+    if no.kind == "refused" and (settings["fallback"] or re.search(dict(CLASSES)["refused"], no.said or "flagged", re.I)):
+      stops, why = stops + 1, " ".join(str(no).split())  # by the same once more, since the reason in the past helps 9 of 10
+      others = [one for one in instead(ask, own[0]) if one.rank > way.rank] if stops > 1 and way in all_ else []
       if others and not program.text:
-        all_, lost = others, ""
+        all_ = others
         continue
-      with changes(agent, {}) as known: known["stops"] = stops, why
+      with changes(agent, {}) as known: known["stopped"] = {ask["model"]: (stops, why)}
       if others: no.kind = "cut"  # what ran stays, and the next reply is of the other one
     gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(str(no), way.service)
     if program.text or no.kind in FINAL:
@@ -470,7 +470,7 @@ def main():
     known = load(path)
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
-    if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() >= until or here() != t.at, down=round(since))
+    if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() > until or here() != t.at, down=round(since))
     if here() != t.at: tells("")
 
 

@@ -399,6 +399,8 @@ def all_out(world):
   w.puts("b")
   w.knows("b", signed=time.time())
   holds(one.done().by == "b", one.rows)
+  w = world(a=OUT * 9, b="limit 900")
+  holds(w.ask().comes("until").last("waits").startswith("b "), "why it waits until then comes first")
 
 
 @play()
@@ -415,8 +417,14 @@ def steps_in(world):
     if before == "cut": w.ask().done("cut")
     one = w.done()
     holds(one.text.startswith("# %s gives this one reply, since %s was stopped twice: a safety check" % (large, small)) and one.text.endswith(" stopped it\n%s\n" % text) and large in one.last("used")["model"], one.rows)
+    holds(before == "cut" or "a goes on with %s. a: a safety" % large in one.waits, one.rows)
     if text == "y": holds(small in w.done().last("used")["model"], "it did not come back")
   for _ in range(3): w.ask(steps_in=False).done("refused")
+  w.puts("a", "status 400 no such field\n" * 2 + "refused\nrefused\nstatus 401 no\nrefused\ntext p\\n\n")
+  del w.settings["accounts"][1]
+  w.env["ANTHROPIC_API_KEY"] = "x"
+  for _ in range(4): holds("anthropic" not in w.ask().done("refused").waits)  # no other takes what is malformed, and one that is signed out stands in for nobody
+  holds(w.done(model=large).text == "p\n", "a model is judged by what the one before it did")
 
 
 @play()
@@ -833,10 +841,10 @@ FAULTS = [(law, file, old, new) for file, laws in {
   },
   "ask.py": {
     "full": [("till() != were or ", ""), ("if own[1:]", "if 0")],
-    "limit": [('("key" in way.account.given, cold(way))', '(cold(way) or "key" in way.account.given)'),
+    "limit": [('(way.account.billed, cold(way))', '(cold(way) or way.account.billed)'),
       ("for place in reversed(self.places) if", "for place in self.places if")],
     "stays": [('self.model = warm.get("model") if', "self.model = None if"), ("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)"),
-      ('("key" in way.account.given, cold(way))', '(cold(way), "key" in way.account.given)'),
+      ('(way.account.billed, cold(way))', '(cold(way), way.account.billed)'),
       ('"model": self.used.get("model"), **kept, "account": self.account.name', '"model": self.used.get("model"), "account": self.account.name, **kept'),
       ("way.account.name != warm.get(way.model)", "False")],
     "cut": [('no.kind == "no network"', "False"), ('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
@@ -856,11 +864,12 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ('not over.is_set() and load(agent).get("ask") == START', '(time.time() >= t.read + t.maker.KEEPS - 50 or not over.is_set() and load(agent).get("ask") == START)'),
       ("t.kept = 0", "pass")],
     "fallback": [("digest(4, way.service, way.name, ", "digest(4, way.service, ")],
-    "steps_in": [("if stops > 1 else []", "if stops else []"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('"key" not in one.account.given or', "True or"), ('if not settings.get("steps_in")', "if False")],
+    "steps_in": [("if stops > 1 and way in", "if stops and way in"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('not one.account.billed or', "True or"), ('if not settings.get("steps_in")', "if False"),
+      (" and way in all_", ""), (' or "flagged"', ' and "flagged"'), (' or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")', ""), ("all_ = others", 'all_, lost = others, ""'), ('.get(ask["model"], (0, ""))', '.get(small := "quill-small", (0, ""))')],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
       ("named_in(self.turns[:n])", "()"), ('if kept.get("beside") == self.beside(n, *more) and', 'if False and')],
     "one_out": [("cold(way) and way.account.lacks(way.name)", "False")],
-    "all_out": [('      lost = ""', "      pass"), ("if names[1:]", "if 0")],
+    "all_out": [("each[1] if each[1] in ends else 9e9", "0"), ('      lost = ""', "      pass"), ("if names[1:]", "if 0")],
     "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
