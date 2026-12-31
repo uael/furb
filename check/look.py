@@ -117,7 +117,7 @@ def main(steps):
   print(play.which_furb())
   world, bad, films, was = play.World(kits=kits), False, [], None
   try:
-    for step in [*steps[len(kits):], "wait 0.3", "look"]:
+    for step in play.steps_of("\n".join(["look", *steps[len(kits):], "wait 0.3", "look"]))[1]:
       begun = time.monotonic()
       what, _, path = step.partition(" ")
       if films: films[0][0].looks()

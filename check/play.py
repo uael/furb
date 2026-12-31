@@ -398,17 +398,18 @@ class World:
         words = json.loads(rest) if verb == "do" else {"do": verb, {"say": "text", "run": "code"}[verb]: rest.replace("\\n", "\n")}
         self.link.ask(**words)
       case "$":
-        try: got = subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, capture_output=True, text=True, errors="replace", timeout=400)
+        try: got = subprocess.run([DASH, "-uc", rest], cwd=self.folder, env=self.env, capture_output=True, text=True, errors="replace", timeout=400)
         except subprocess.TimeoutExpired as slow:
           self.told.append("it had written: " + b"".join(filter(None, (slow.stdout, slow.stderr)))[-900:].decode(errors="replace"))
           raise
+        if "parameter not set" in got.stderr: raise Red(f"a name that nothing sets: {got.stderr.strip()}")
         wrote = f"{got.stdout}{got.stderr}\nexit {got.returncode}"
         self.face = type("Shell", (), {"text": lambda _: wrote, "now": lambda _: wrote, "once": lambda _, text: wrote.count(text)})()
       case "try": self.step(f"$ python3 -B $R/kits/providers/check.py {rest}")
       case "holds":
         ran = []
         def holds():
-          ran[:] = [subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=60 * self.pace)]
+          ran[:] = [subprocess.run([DASH, "-uc", rest], cwd=self.folder, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=60 * self.pace)]
           return not ran[0].returncode
         try: self.until(holds, seconds, f"it never holds: {rest}")
         except Red:
