@@ -146,7 +146,7 @@ impl Lets {
     // Seldom it comes late.
     let said = Some(look()).filter(|said| !seems || said.contains(" deny(1) ")).unwrap_or_else(look);
     let mut seen = BTreeSet::new();
-    let none = out.contains(&["sandbox-exec", "sandbox_apply", "Operation not permitted"].join(": ")).then(|| "sandbox-exec, which begins in no other wall".to_owned());
+    let none = (failed && out.contains(&["sandbox-exec", "sandbox_apply", "Operation not permitted"].join(": "))).then(|| "sandbox-exec, which begins in no other wall".to_owned());
     let held: Vec<String> = none.into_iter().chain(said.lines().filter_map(|line| {
       let line: Value = serde_json::from_str(line).ok()?;
       let (who, what) = line.get("eventMessage")?.as_str()?.lines().next()?.split_once("Sandbox: ")?.1.split_once(" deny(1) ")?;
@@ -223,8 +223,8 @@ mod tests {
       ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
       ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
       ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
-      ("sandbox-exec -p '(version 1)(allow default)' true 2>&1 | sed 's/^/  /' >&2", "this back: sandbox-exec, which", "lists"),
-      ("echo '// sandbox_apply: Operation not permitted' >&2", "", "furb"),
+      ("sandbox-exec -p '(version 1)(allow default)' true", "this back: sandbox-exec, which", "lists"),
+      ("echo sandbox-exec: sandbox'_'apply: Operation not permitted >&2", "", "furb"),
     ] {
       let said = tells(command);
       assert!(said.contains(says) && !said.contains(never), "{command}: {said}");
