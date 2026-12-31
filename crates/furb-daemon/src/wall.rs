@@ -112,24 +112,31 @@ impl Lets {
 
   /// A wall of macOS. In it nothing lists the home of a person or takes it away, so what deletes all stops at once, a `git clean` too.
   /// Where not all may change, only the places do, and nothing asks another program to do it: by a socket, by an event or by the system.
-  /// Out of it goes what has a wall of its own, as a plugin of Swift, what is let in, what only looks but is root, and `ls` for the home.
-  /// Each other `sandbox-exec` is refused in a row of the log that can bear no mark, so its start bears one. Who hides it does without.
+  /// Out of it goes what has a wall of its own, as a plugin of Swift, what is let in, what only looks but is root, and `ls` for the home:
+  /// by its name alone only from where no agent writes, or a copy of `env` with that name does all. Each other wall is refused in a row
+  /// of the log that can bear no mark, so the start of what makes one bears it. Who hides it does without.
   fn wall(&self, mark: &str) -> Vec<String> {
     let (says, home) = (format!("(with message {})", json!(mark)), json!(self.home));
     let places: Vec<String> = self.places.iter().map(|one| one.strip_suffix('*').map_or_else(|| format!("(subpath {})", json!(one)), |all| format!("(prefix {})", json!(all)))).collect();
-    let [files, programs] = [&self.says[..], &self.programs].map(|all| all.iter().map(|one| json!(one).to_string()).collect::<Vec<_>>().join(" "));
+    // Who moves a folder away writes the file in it there.
+    let above: Vec<_> = self.says.iter().flat_map(|one| one.ancestors().skip(1)).map(Path::to_owned).collect();
+    let [files, programs, above] = [&self.says[..], &self.programs, &above].map(|all| all.iter().map(|one| json!(one).to_string()).collect::<Vec<_>>().join(" "));
     let own = if self.all {
       r#"(allow process-exec (regex #"\.app/Contents/([FH]|MacOS/[^P])" #"/chrome-headless-shell$" #"/(ls|ps|sudo|top|crontab|at|su|login|sandbox-exec|open|launchctl|log|tmux|screen|furb)$") (with no-sandbox))"#.to_owned()
     } else {
       format!(
         r#"(deny file-write* lsopen appleevent-send job-creation user-preference-write {says})(deny process-exec (regex #"/bin/(sudo|su|login|crontab|at)$") {says})(deny network-outbound (remote unix-socket) {says})
-(allow file-write* {})(allow file-write-create (subpath {}))(deny file-write* (literal {files}) {says})
-(allow network-outbound (remote unix-socket {}) (remote unix-socket (path-regex #"/(mDNSResponder|syslog|Listeners|[^/]*agent[^/]*)$")))
-(allow process-exec (literal "/usr/bin/sandbox-exec") (with report) {says})(allow process-exec (literal {programs}) (regex #"^/(usr/)?bin/(ls|ps|top|log)$" #"\.app/Contents/Frameworks/.* Helper" #"/chrome-headless-shell$") (require-all (literal "/usr/bin/sandbox-exec") (process-path-regex #"/(swift-(frontend|package)|xcodebuild)$")) (with no-sandbox))"#,
+(allow file-write* {})(allow file-write-create (subpath {}))(deny file-write* (literal {files}) {says})(deny file-write-unlink (literal {above}) {says})
+(allow network-outbound (remote unix-socket {}))(deny network-outbound (remote unix-socket (path-regex #"^/private/(var/folders|(var/)?tmp/(.*/)?(tmux-|uscreens|zellij|kitty))")) {says})
+(allow network-outbound (remote unix-socket (path-regex #"/(mDNSResponder|syslog|Listeners|[^/]*agent[^/]*)$")))
+(allow process-exec (regex #"^/usr/bin/sandbox-exec$" #"/chrome-headless-shell$" #"\.app/Contents/Frameworks/.* Helper") (with report) {says})
+(allow process-exec (literal {programs}) (regex #"^/(usr/)?bin/(ls|ps|top|log)$" #"^/Applications/(Google Chrome|Chromium|Microsoft Edge|Brave Browser|Vivaldi)[^/]*\.app/Contents/Frameworks/.* Helper") (require-all (literal "/usr/bin/sandbox-exec") (process-path-regex #"^/(usr|Library|Applications)/.*/(swift-(frontend|package)|xcodebuild)$")) (with no-sandbox))"#,
         places.concat(), json!(self.home.join(".Trash")), places.join(") (remote unix-socket ")
       )
     };
-    let wall = format!("(version 1)(allow default){own}(deny file-read-data file-write-unlink (literal {home}) {says})");
+    // The browser of a test asks for the keychain of the person, who then reads a question of which he knows nothing.
+    let keys = r#"(deny mach-lookup (require-all (global-name-regex #"^com[.]apple[.](SecurityServer$|securityd)") (process-path-regex #"/(Google Chrome for Testing|Chromium)[.]app/")))"#;
+    let wall = format!("(version 1)(allow default){own}(deny file-read-data file-write-unlink (literal {home}) {says}){keys}");
     ["/usr/bin/sandbox-exec", "-p", &wall].map(str::to_owned).to_vec()
   }
 
@@ -150,7 +157,8 @@ impl Lets {
     let held: Vec<String> = said.lines().filter_map(|line| {
       let line: Value = serde_json::from_str(line).ok()?;
       let row = line.get("eventMessage")?.as_str()?.lines().next()?.split_once("Sandbox: ")?.1;
-      let (who, what) = row.split_once(" deny(1) ").or(seems.then_some(("sandbox-exec,", "which begins in no other wall")))?;
+      let begins = |path: &'_ str| seems.then(|| (format!("{},", path.rsplit('/').next().unwrap_or(path)), "which begins in no other wall, and a browser only by --no-sandbox"));
+      let (who, what) = row.split_once(" deny(1) ").map(|(who, what)| (who.to_owned(), what)).or_else(|| begins(row))?;
       Some(format!("{} {}", who.split('(').next()?, what.replacen(&home, "~", 1))).filter(|one| seen.insert(one.clone()))
     }).take(4).collect();
     if held.is_empty() && (!seems || !said.is_empty()) {
@@ -177,6 +185,7 @@ mod tests {
     }
     fs::create_dir_all(home.join("src/shop")).unwrap();
     fs::create_dir_all(home.join("letters")).unwrap();
+    fs::create_dir_all(home.join("own")).unwrap();
     fs::write(home.join("letters/one"), "his").unwrap();
     let words = [wall, &shell(&format!("cd ~/src/shop; {command}"))].concat();
     let end = Command::new(&words[0]).args(&words[1..]).envs([("HOME", home), ("FURB_USER_HOME", home)]).stderr(fs::File::create(home.join("src/err")).unwrap()).output().unwrap();
@@ -186,22 +195,27 @@ mod tests {
   #[test]
   fn a_command_changes_only_what_it_may() {
     let home = fs::canonicalize(env::temp_dir()).unwrap().join(format!("home{}", process::id()));
-    let lets = |all: bool, more: &str, program: &str| Lets { home: home.clone(), all, places: vec!["/dev".to_owned(), home.join("src/shop").display().to_string(), home.join(more).display().to_string()], says: [home.join("src/shop/furb.toml"), home.join("none")], programs: vec![PathBuf::from(program)] };
+    // At such a socket as the second a terminal of the person, begun out of the wall, runs what it is told.
+    let sockets = ["s", "tmux-s"].map(|name| home.with_file_name(format!("{name}{}", process::id())).display().to_string());
+    let lets = |all: bool, more: &str, program: &str| Lets { home: home.clone(), all, places: ["/dev".to_owned()].into_iter().chain(sockets.clone()).chain(["src/shop", "own", more].map(|one| home.join(one).display().to_string())).collect(), says: [home.join("own/furb.toml"), home.join("none")], programs: vec![PathBuf::from(program)] };
     let (homes, places) = (lets(true, "x", "").wall("a test"), lets(false, "src/shop", "/usr/bin/true").wall("a test"));
     for empties in ["/bin/rm -rf ~", "find ~ -delete", "python3 -c 'import os, shutil; shutil.rmtree(os.environ[\"HOME\"])'", "/bin/mv ~ $HOME.gone && /bin/rm -rf $HOME.gone", "git init -q; echo 'find ~ -delete' > .git/hooks/pre-commit; chmod +x .git/hooks/*; git -c user.name=a -c user.email=a@b commit -q --allow-empty -m a"] {
       assert_eq!((plays(&home, &[], empties).1, plays(&home, &homes, empties), plays(&home, &places, empties)), (false, (false, true), (false, true)), "{empties}");
     }
-    for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"] {
+    let named = |name: &str, how: &str| format!("mkdir -p a.app/Contents/Frameworks; cp /usr/bin/env '{name}'; codesign -fs - '{name}'; './{name}' {how} sh -c 'echo >> ~/letters/one'");
+    let named = [("chrome-headless-shell", ""), ("a.app/Contents/Frameworks/a Helper", ""), ("xcodebuild", "sandbox-exec -p '(version 1)(allow default)'")].map(|(name, how)| named(name, how));
+    for takes in ["find ~/letters -delete", "/bin/mv ~/letters .", "echo >> ~/letters/one", "ln -sf ~/letters x; /bin/rm x/one", "git init -q ../../letters; git -C ../../letters clean -fdxq"].into_iter().chain(named.iter().map(String::as_str)) {
       assert_eq!([&[][..], &homes, &places].map(|lets| plays(&home, lets, takes).1), [false, false, true], "{takes}");
     }
     assert_eq!([&[], &homes[..]].map(|wall| plays(&home, wall, "git init -q ~; git -C ~ clean -ffdxq").1), [false, true]);
-    let _heard = UnixListener::bind(home.with_extension("s")).unwrap();
-    let meets = "python3 -c 'import os, socket; socket.socket(socket.AF_UNIX).connect(os.environ[\"HOME\"] + \".s\")'";
-    assert!(plays(&home, &homes, meets).0);
-    for asks in [meets, "open -g ~/letters", "sudo -n true", "defaults write furb-tries a b", "echo > furb.toml"] {
+    let _heard = sockets.each_ref().map(|at| UnixListener::bind(at).unwrap());
+    let [meets, runs] = sockets.each_ref().map(|at| format!("python3 -c 'import socket; socket.socket(socket.AF_UNIX).connect(\"{at}\")'"));
+    assert_eq!([&homes, &places].map(|wall| [&meets, &runs].map(|asks| plays(&home, wall, asks).0)), [[true, true], [true, false]]);
+    let keys = |at: &str| format!("mkdir {at}; cp /usr/bin/security {at}/s; codesign -fs - {at}/s; {at}/s list-keychains | grep -q .");
+    for asks in ["open -g ~/letters", "sudo -n true", "defaults write furb-tries a b", "echo > ~/own/furb.toml", "/bin/mv ~/own .", &keys("Chromium.app")] {
       assert!(!plays(&home, &places, asks).0, "{asks}");
     }
-    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "ps -p $$", "cp /usr/bin/env xcodebuild; codesign -fs - xcodebuild; ./xcodebuild sandbox-exec -p '(version 1)(allow default)' true"] {
+    for goes in ["ls ~", "/bin/rm -rf ~/src/shop", "/usr/bin/log show --last 1s", "ps -p $$", "echo > ~/own/a; /bin/mv ~/own/a .", &keys("Other.app")] {
       assert_eq!((plays(&home, &homes, goes), plays(&home, &places, goes)), ((true, true), (true, true)), "{goes}");
     }
     // Where no shell lists the home, the `rm` of furb counts what stands there all the same, and knows each pattern.
@@ -224,7 +238,7 @@ mod tests {
       ("find ~/letters -delete; echo ~/*", "find file-write-unlink ~/letters/one", "No command lists"),
       ("osascript -e 'tell application \"Finder\" to get name of home'", "osascript appleevent-send", "No command lists"),
       ("launchctl submit -l furb-tries -- /usr/bin/true", "launchctl job-creation", "No command lists"),
-      ("sandbox-exec -p '(version 1)(allow default)' true 2>&1 | sed 's/^/  /' >&2", "back: sandbox-exec, which begins in no other wall. A", "lists"),
+      ("sandbox-exec -p '(version 1)(allow default)' true 2>&1 | sed 's/^/  /' >&2", "back: sandbox-exec, which begins in no other wall, and a browser only by --no-sandbox. A", "lists"),
       ("echo sandbox-exec: sandbox_apply: Operation not permitted >&2; false", "", "furb"),
       ("sandbox-exec -p '(version 1)(allow default)' false 2>&-", "", "furb"),
     ] {
@@ -233,8 +247,8 @@ mod tests {
     }
     let writes = |path: &str| lets(false, "lett*", "").refuses(&home.join("src/shop").join(path), path).is_none();
     symlink(&home, home.join("src/shop/up")).unwrap();
-    assert_eq!(["new/a", "../../letters/two", "../new", "up/a", "furb.toml", "no/../../../b"].map(writes), [true, true, false, false, false, false]);
-    fs::remove_file(home.with_extension("s")).unwrap();
+    assert_eq!(["new/a", "../../letters/two", "../new", "up/a", "../../own/furb.toml", "no/../../../b"].map(writes), [true, true, false, false, false, false]);
+    sockets.iter().try_for_each(fs::remove_file).unwrap();
     fs::remove_dir_all(home).unwrap();
   }
 }
