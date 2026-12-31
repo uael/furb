@@ -128,7 +128,7 @@ def leads(below, v, those):
   if not steps.step or v.name != WALK[steps.step][0]: return below()
   way = walk()
   v.says, rows = globals()[steps.step + "_"](v, {i.name: i for i in those})
-  v.was, v.title, v.step = "Setup", steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
+  v.was, v.stays, v.title, v.step = "Setup", True, steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
   if v.sought: return those
   first, stood = {"model", *(i.name for i in rows if i.name)}, vars(v).get("stood")  # the model had its own step
   if each := next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
@@ -157,7 +157,7 @@ def holds(step):
       taken = sum(any(p[0] == "imported" for p in i.right) for i in those)
       return [(f"{taken} of {len(those)} imported from other programs" if taken else f"{many(len(those), 'thing')} from other programs in this project", "dim")]
 class Setup(Sheet):
-  title, hint = "Set up furb", "Or type what you want done"
+  title, hint, stays = "Set up furb", "Or type what you want done", True
   def rows(self):
     steps.step, those = "", walk()
     left_ = [step for step in those if step not in kept()]

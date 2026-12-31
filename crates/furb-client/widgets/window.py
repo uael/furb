@@ -488,7 +488,6 @@ def marked(said, base=""):
     else: made.append(text(*inline(line.lstrip(), base), lead=re.match(" *", line)[0], measure=READS))
   return column(*made)
 
-# The doors of a kit.
 
 def bring(sort, *names, **more):
   """What each door does: it keeps a function by its sort and name while the kit stands."""
@@ -582,7 +581,6 @@ def emit(kind, *x):
   """Give an event to each function that asked for its kind, and say whether one of them took it by True."""
   return any([guarded(kit, kind, f, *x) is True for kit, f, _ in doors.get(("on", kind), [])])
 
-# What a window keeps, and what it does for a person.
 
 def fault(why):
   where = traceback.extract_tb(why.__traceback__)
@@ -858,7 +856,7 @@ def item(name, left, right="", does=(), below=None, find="", said="", **app):
   return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[(key_, what, ours(f)) for key_, what, f in does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 class Sheet(Page):
   """A list in place of the input: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
-  over, first, full, sized, hint, lines, tells, reads, slash, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, ()  # full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: its top row. lines: how many at most. tells: those for the lit one
+  over, first, full, sized, hint, lines, tells, reads, slash, stays, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, False, ()  # stays: with all in it as high as lines says, in each step of a kit. full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: its top row. lines: how many at most. tells: those for the lit one
   at, sought, empty, field, opens, seen, places, says, step, free, past = "", "", "Nothing here", None, 0, None, None, "", "", 99, 0  # says, step: a kit leads. past: how far he read below his row. places: heading of each row, when. opens: which is lit first. seen: its rows until a key
   def rows(self): return []
   def seeks(self): return self.sought or "it" if not self.field and not self.here() and any(had["way"] and had["got"] is None and me.now - had["used"] < 1 for had in seen.values()) else ""
@@ -950,18 +948,19 @@ class Sheet(Page):
         if i.below and self.low < third: self.low = max(self.low, 1 + tall(low(i), room_))  # so no row goes later
     left_ = each.left if each else []
     told_ = each and ((each.said() if callable(each.said) else each.said) or letters(left_[-1:]) * (not self.under(each)))  # what is cut in his row stands whole below
-    said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_ in letters(left_) and whole(each)) else None
+    said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_.removesuffix(".") in letters(left_) and whole(each)) else None
     low_ = column(low(each), said_)
     self.low, has = max(self.low, (n := tall(low_, room_)) + (n > 0)), tall(low_ := column(low_, *field), room_)  # never lower again
     foot = ["", low_, *[""] * max(has > 0, self.low - has), show("foot")]
     below_, more_ = tall(column(*foot), room_), 1 + len(air)  # more_: the row of how many more
-    free = max(3, min(self.lines, me.height - me.around - self.above - tall(column(head_, says_), room_) - below_))
+    most, over_ = me.height - me.around - self.above * (not self.stays), tall(column(head_, says_), room_) + below_
+    free = max(3, min(most, Sheet.lines) - over_ if self.stays else min(self.lines, most - over_))
     if anew:
-      high = min(len(lines), free - more_ * (len(lines) > free))
+      high = 1 << 30 if self.stays else min(len(lines), free - more_ * (len(lines) > free))
       while 3 < high < len(lines) and not (lines[high - 1] and lines[high - 1].name): high -= 1  # no heading ends it
       self.high = high + more_ * (high < len(lines)) + below_
     high = max(3, min(self.high - below_, free))  # a field takes its rows from the list
-    high = full if (full := max(self.full, len(lines))) <= high else high - more_
+    high = (full, high)[self.stays] if (full := max(self.full, len(lines))) <= high else high - more_
     if at <= self.first: self.first = at - (at > 0 and bool(lines[at - 1]) and not lines[at - 1].name)  # its heading too
     self.first = max(0, min(max(self.first, at - high + 1), len(lines) - high))
     seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name) for i in lines[self.first + high:])

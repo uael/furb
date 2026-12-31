@@ -206,8 +206,7 @@ class Kits(Values):
     return made + others
   def kit_row(self, name, title, about, wide, look_, right, does, from_=None):
     """A row. Its first sentence says what a kit is for. from_: a node below while he stands there."""
-    room_ = me.width - 8 - wide
-    return item(name, [cell(short(title, wide - 1), wide), (about if len(about) <= room_ else re.split(r"(?<=[.!?]) ", about)[0], look_)], right, does, find=about, said=(lambda: column(text((fitted(about, 2), "dim"), left=2, inset=2), from_() if callable(from_) else from_)) if from_ else about)
+    return item(name, [cell(short(title, wide - 1), wide), (re.split(r"(?<=[^\s.]{2}[.!?]) (?=[^a-z])", about)[0].removesuffix("."), look_)], right, does, find=about, said=(lambda: column(text((fitted(about, 2), "dim"), left=2, inset=2), from_() if callable(from_) else from_)) if from_ else about)
 @command
 def kits_(words_=""):
   """See what each kit does, and turn it on or off."""
