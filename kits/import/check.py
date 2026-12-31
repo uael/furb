@@ -94,7 +94,7 @@ if __name__ == "__main__":
   prove(str(pathlib.Path(__file__).resolve().parent), {
     his: ('row.get("isMeta") or', ""),
     left: ("if id in on]", "]"),
-    long: [('("him", 0.4, 10), ', ""), ("range(0, len(text), 36_000)", "[0]")],
+    long: [('("him", 0.4, 10), ', ""), ("|[\\s\\S]{1,36000}", "|[\\s\\S]+")],
     back: [("if value != new.get(key)", "if False"), ("if name not in held: continue", "pass"), ("kits.memory.", "-"), ('one.get("had", {})', "{}")],
     lines: [(', "kits.rules.on": True', ""), ("if rest.get(name) != one", ""), ("not in (None, rest)", "is not None"), ("elif name not in others:", "else:"), ("left if his or left != was else None", "left"), ("name in own])", "False])")],
     lacks: ('if "kits.mcp.servers" not in held and', "if"),

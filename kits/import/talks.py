@@ -172,11 +172,7 @@ def talk(folder, id):
   head = "You go on with this session of Claude Code as if it had been yours: %s. Below, him is the person, and agent Claude Code, with tools that you do not have. Files can have changed since: look first.\nAll of it stands in %s, whose lines are named below, the list of its tasks behind `- TodoWrite` or `- Task`. What its agents did is in %s/subagents." % (title, to, path[:-6])
   end = "Here it ends. In all it %s." % _did([turn for turn in turns if turn["who"] == "tool"], folder)
   if last["who"] == "him": end += "\nHis last message has no answer yet."
-  parts = [head]
-  for text in [*_fitted(turns, folder), end]:
-    for part in [text[at:at + 36_000] for at in range(0, len(text), 36_000)]:  # one text of an agent has 40,000 letters at most
-      if len(parts[-1]) + len(part) > 36_000: parts.append(part)
-      else: parts[-1] += "\n\n" + part
+  parts = re.findall(r"[\s\S]{1,36000}(?=\n\n|\Z)|[\s\S]{1,36000}", "\n\n".join([head, *_fitted(turns, folder), end]))  # an agent reads 40,000 letters of one text
   return {"title": title, "parts": parts, "last": next((turn["text"] for turn in reversed(turns) if turn["who"] == "agent"), "")}
 
 if __name__ == "__main__": print(json.dumps(talk(*sys.argv[1:])))  # a session of a gigabyte takes longer than a look may
