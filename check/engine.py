@@ -219,6 +219,17 @@ also("While a program still runs, the first reply behind a cut finds the setup a
 also("The text of a cut stands behind the setup, and what stays word for word behind it", "if not sets_up(t)]", "if not sets_up(t)][::-1]")
 also("What stands at the start already is not told again behind it", "new.remove(t)", "pass")
 
+@law("Behind a cut whose program still runs a setup that asks nothing of the machine wakes the model by itself", "loop.call_later(1, int) and ", "")
+def _():
+  w, _ = start()
+  w.heap.furb.kits["rules"].pop("FIRST")  # this very memory begins anew
+  w.reply("forget()\nawait bash('long')\n")
+  w.say("One")
+  if w.state["clock"]:
+    w.now = w.state["clock"]
+    w.step("clock")
+  assert w.replies() and "One" in w.read, w.open
+
 @law("What stays through a cut is named by the setup, and not read a second time", "and not (sets_up([who]) and sets_up([name]))", "and not sets_up([who])")
 def _():
   w, _ = start("print('It is long. ' * 50)\n")

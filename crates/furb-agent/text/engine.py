@@ -3,7 +3,7 @@
 Your reply is one Python program, no fence and no prose. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
 
 - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One that you leave running wakes you at its end, so never sleep and look again.
-- Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, so the rest runs only if it held.
+- Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises.
 - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition. Your program holds all of it: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
 - While you owe an answer and nothing runs, you are asked again. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
 - People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole.
@@ -281,7 +281,7 @@ def ask_model():
   person, own = "'@" in str(new), asks.keys() & calls
   if "" in held or "@" in held and not own or "first" in "".join(running) or "".join(outside).count("reply") > (person * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
   if me.reply in running and not (person or own or held & calls.keys()) and loop.time() < (at := calls[me.reply].since + 20): return loop.call_at(at, int)  # one then reads both
-  if me.reply and not (me.sent or thinks): return crossed.clear() or loop.create_task(begin())  # a program still runs, so the first reply behind the cut finds its setup as it is now
+  if me.reply and not (me.sent or thinks): return crossed.clear() or loop.call_later(1, int) and loop.create_task(begin())  # a program still runs, so the first reply behind the cut finds its setup as it is now, and is asked for by the clock where that calls nothing outside
   for id in thinks: running[id].cancel()
   mine = {"@" + id for id in running.keys() - thinks}
   owes = "'@" in str(news - asks.keys() - mine)  # what a person asks ends by answer()
