@@ -34,6 +34,7 @@ shell_file() {
   esac
 }
 
+rm() { FURB_ASKED=1 command rm "$@"; }  # what goes here is of furb alone, so no kit lays it into the trash of the person
 ours() { grep -qsF com.github.uael.furb "$APP/Contents/Info.plist"; }
 
 # What this furb has that the one before had not, by the titles of its commits.

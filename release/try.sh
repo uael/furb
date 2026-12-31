@@ -8,7 +8,7 @@ his() { env -i HOME="$at/h" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/sh TER
 trap 'his "~/.local/bin/furb restart" > /dev/null || :; rm -rf "$at"' EXIT
 . "$root/release/shared.sh"
 
-mkdir -p "$at/h/p"
+mkdir -p "$at/h/p" "$at/kit"; printf '#!/bin/sh\n: ${FURB_ASKED:?into the trash}; exec /bin/rm "$@"' > "$at/kit/rm"; chmod +x "$at/kit/rm"
 if [ $# = 0 ]; then
   parts; python3 -B "$root/release/make.py" join "$at/parts" "$at/new" "file://$at/new"
 else mkdir "$at/new"; cp "$1"/* "$at/new"; sed "s|^FROM='[^']*'|FROM='file://$at/new'|" "$1/install.sh" > "$at/new/install.sh"; fi
@@ -21,7 +21,7 @@ wants ". ~/.profile; furb begin one && furb run one 'kept = 41'; furb run one 'p
 walled="letters: b"; ! /usr/bin/sandbox-exec -p "(version 1)(allow default)" /usr/bin/true 2> /dev/null || walled="not permitted"  # none stands on Linux or in another one
 wants ". ~/.profile; mkdir ~/letters; furb begin two; furb run two 'await call(\"furb\", {\"do\": \"set\", \"name\": \"outside\", \"value\": [], \"place\": \"person\"}); own = program.set(\"\"); a = bash(\"echo a > ~/letters/b\", ok=None); program.reset(own); print(await a)'; furb end two; echo letters: \$(ls ~/letters)" "$walled" "a command of an agent changes nothing outside of its project where a wall stands"
 wants "cp -R ~/.local/share/furb/0.0.1-$old ~/.local/share/furb/0.0.0-kept; export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb begin k && ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 4)'" 44 "another FURB_HOME runs from an older one"
-wants "sh $at/new/install.sh" "New since the one before:" "a newer one says what changed"
+wants "PATH=$at/kit:\$PATH sh $at/new/install.sh" "New since the one before:" "a newer one says what changed, also past the rm of a guard"
 wants "export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 5)'; ~/.local/share/furb/0.0.0-kept/furb restart" 45 "the older one stays while something runs from it"
 wants "readlink ~/.local/bin/furb; . ~/.profile; furb run one 'print(kept + 2)'" 43 "the session goes on in the newer one with all that it held"
 if [ $# = 0 ] || [ $target != aarch64-apple-darwin ] || ! ${APP:-true}; then app="No such file"
@@ -30,6 +30,5 @@ else app="it is whole"; fi  # APP=false is a release that brings none
 wants "sh $at/new/install.sh; ls ~/Applications && codesign -v --strict ~/Applications/*.app && echo it is whole" "$app" "the app is right"
 wants "sh $at/new/install.sh" "stands here already" "the same one again changes nothing"
 wants "sh $at/new/bad.sh; . ~/.profile; furb --version" "thrown away and nothing changed" "an archive that is not the one of the release is refused"
-wants "sh $at/new/install.sh --remove; ls ~/.local/bin ~/.local/share/furb; cat ~/.profile; ls ~/.furb/home/sessions" "furb is gone" "it goes again"
-case $said in *installer*) echo "RED: ~/.profile still names it: $said"; exit 1 ;; esac
+wants "PATH=$at/kit:\$PATH sh $at/new/install.sh --remove && ! grep installer ~/.profile && echo it is clean" "it is clean" "it goes again, and ~/.profile names it no more"
 [ -n "$(ls "$at/h/.furb/home/sessions")" ] && [ ! -e "$at/h/.local/share/furb" ] && [ ! -e "$at/h/Applications/furb.app" ] && echo "holds: his sessions stay, and nothing else"
