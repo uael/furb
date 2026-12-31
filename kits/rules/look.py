@@ -9,15 +9,16 @@ def read(path):
 def digest(text): return hashlib.sha256(text.strip().encode()).hexdigest()
 
 def whole(path, seen):
-  """A rule file with what it imports as @path. Each text comes once. seen holds [digest, file, lines] of each: the head alone of one for some paths, no file of one that only imports, -1 lines of one that is no UTF-8."""
+  """A rule file with what it imports as @path, which a copy of it elsewhere takes from its own folder. Each text comes once. seen holds [digest, file, lines] of each: the head alone of one for some paths, no file of one that only imports, -1 lines of one that is no UTF-8."""
   text = every = read(path).rstrip()
   if head := re.match(r"---\n(.+\n)*?paths:.*\n(.+\n)*---[ \t]*(?=\n|\Z)", text): text = head[0]
-  if not text or text in seen: return ""
+  if not text or (key := (text, os.path.dirname(path))) in seen: return ""
+  had = any(text == one for one, _ in seen)
   own = re.sub(r"@\S+|\s", "", text)
-  seen[text] = digest(text), [os.path.normpath(path) if own else "", -1 if "\ufffd" in every else head and text.count("\n") + 1]
+  seen[key] = digest(text), [os.path.normpath(path) if own else "", -1 if "\ufffd" in every else head and text.count("\n") + 1]
   names = re.findall(r"(?m)(?:^|\s)@([\w~./-]*\w)", re.sub(r"(?s)```.*?```|`[^`\n]*`", "", text))  # an image holds a \0
   more = [whole(at, seen) for one in names if "\0" not in read(at := one if one[0] in "~/" else os.path.join(os.path.dirname(path), one))]
-  return "\n\n".join(filter(None, [text if own else "", *more]))
+  return "\n\n".join(filter(None, [text if own and not had else "", *more]))
 
 def up(folder): return [folder, *(up(above) if (above := os.path.dirname(folder)) != folder else [])]
 
