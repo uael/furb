@@ -43,9 +43,9 @@ def reads(yml):
   return yml
 
 def new(rev):
-  """The stories that these commits brought or changed and that nobody here played twelve times, those that begin a program of tests apart: one takes a minute alone, so twelve on one core met their end."""
+  """The stories that these commits brought or changed and that nobody here played twelve times, those that begin a program of tests or checks apart: one takes a minute alone, so twelve on one core met their end."""
   held, was, steps = {one.get("play") for one in map(json.loads, PLAYED.read_text().splitlines()) if one.get("times", 0) > 11} if PLAYED.exists() else {}, marked(rev.rpartition("..")[0] or rev + "^").values(), needs.stories(rev.rpartition("..")[2])
-  those = {name: bool(re.search(r"/tests/|check/test_", steps[name][1])) for name, mark in marked(rev.rpartition("..")[2]).items() if mark not in was and mark not in held}
+  those = {name: bool(re.search(r"/tests/|check/\w+\.py", steps[name][1])) for name, mark in marked(rev.rpartition("..")[2]).items() if mark not in was and mark not in held}
   return [["--alone"] * slow + names for slow in (False, True) if (names := [name for name, one in those.items() if one == slow])]
 
 def fell(run):
