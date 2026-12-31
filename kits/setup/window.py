@@ -96,6 +96,7 @@ def accounts_(v, by):
   also = show("outside") or ()
   if steps.none and not alone(): v.at = "go"  # he signed in
   steps.none = alone()
+  for i in [i for i in by.values() if i.does and i.does[0][1] == "choose its model"]: i.does = [("enter", "go on", passes), *i.does[1:]]
   if steps.none: return "No account yet. Pick one to sign in.", [*[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
   return "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by]] * bool(also)]
 def model_(v, by):

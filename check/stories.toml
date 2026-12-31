@@ -130,8 +130,11 @@ key enter
 see The code that the page shows
 send good
 see quill is signed in
-see quill ada@example.com in use here
+see quill ada@example.com connected, in use here
 key esc
+send /login quill
+see enter for quill-2
+key esc esc
 send Go
 see at list price
 # An address opens whole from each row
@@ -146,7 +149,7 @@ gone ada@
 key esc esc
 set kits.providers.accounts [{"name": "b", "of": "quill"}, {"name": "b", "of": "groq"}]
 send /login
-see b groq in use here
+see b groq
 key esc esc
 send /logout b
 see 2 accounts are named b'''
@@ -3839,7 +3842,7 @@ see What should we work on
 key ctrl+u
 send Make a plan
 gone ⣿⣿⣿'''
-claude-code = '''engine window | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, signs in at once when nobody is, and then his message is answered. Who is signed in already gets no page
+claude-code = '''engine window | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, signs in at once when nobody is, and then his message is answered. Who is signed in already reads so, and is asked for the name of one more account
 $ echo '#!/bin/sh' > ../claude; chmod +x ../claude; $HUB
 $ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && mv quill.py claude.py && sed -i.old 's/quill[.]py/claude.py/' kit.toml && rm kit.toml.old && git init -q && git add . && $GIT commit -qm Quill
 $ mkdir ../plays && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > $TOML
@@ -3859,8 +3862,12 @@ see claude is signed in
 key esc
 $ echo 'text say("served")' > ../plays/login
 send /login claude
-see is signed in already, as ada@example.com
+see enter for claude-2
+see connected
 key esc
+press ada@example.com
+see Search models
+key esc esc
 send Hello
 see served'''
 no-model = '''engine window | With no kit that asks models he reads once how to turn one on, and then his message is answered
@@ -7499,7 +7506,10 @@ see tries again
 see b is at its limit
 see /login quill a
 # An account whose sign-in is over is one row at the side, whatever its limits were
-see a not signed in /login'''
+see a not signed in /login
+# The name of the service alone signs that one in, though b is there too
+send /login quill
+see Sign in at quill a'''
 trouble = '''dx window 4 | What he types wrongly is refused with what would be right and stays in his field, and a model that nobody answers for says what to do
 try home 'a=text say("a one")\ntext say("a two")\ntext say("a three")\ntext say("a four")\n'
 open 150x60
