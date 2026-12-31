@@ -5,17 +5,18 @@ KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
 AGENT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist"
 def qr(said):
-  """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 5, level L, mask 0."""
-  raw, size, at = said.encode(), 37, {}
+  """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 3, 4 or 5, level L, mask 0."""
+  raw, at = said.encode(), {}
   if len(raw) > 106: return ""
+  size, held, more = next(one for one in ((29, 55, 15), (33, 80, 20), (37, 108, 26)) if len(raw) < one[1] - 1)
   def times(a, b):
     out = 0
     while b: out, a, b = out ^ a * (b & 1), a << 1 ^ 0x11D * (a >> 7), b >> 1
     return out
-  data = [*(4 << 8 * len(raw) + 12 | int.from_bytes(bytes([len(raw)]) + raw, "big") << 4).to_bytes(len(raw) + 2, "big"), *[0xEC, 0x11] * 54][:108]
-  by, root, rest = [1], 1, data + [0] * 26
-  for _ in range(26): by, root = [a ^ times(b, root) for a, b in zip(by + [0], [0] + by)], times(root, 2)
-  for n in range(108):
+  data = [*(4 << 8 * len(raw) + 12 | int.from_bytes(bytes([len(raw)]) + raw, "big") << 4).to_bytes(len(raw) + 2, "big"), *[0xEC, 0x11] * 54][:held]
+  by, root, rest = [1], 1, data + [0] * more
+  for _ in range(more): by, root = [a ^ times(b, root) for a, b in zip(by + [0], [0] + by)], times(root, 2)
+  for n in range(held):
     for k, one in reversed([*enumerate(by)]): rest[n + k] ^= times(one, rest[n])
   for r, c in itertools.product(range(-1, 8), repeat=2):
     for y, x in (r, c), (r, size - 7 + c), (size - 7 + r, c): at[y, x] = max(abs(r - 3), abs(c - 3)) not in (2, 4)
@@ -23,7 +24,7 @@ def qr(said):
   for n in range(8, size - 8): at[6, n] = at[n, 6] = n % 2 == 0
   for n in range(15): at[(n + (n > 5), 8) if n < 8 else (8, 15 - n - (n > 8))] = at[(8, size - 1 - n) if n < 8 else (size - 15 + n, 8)] = 0b111011111000100 >> n & 1
   at[size - 8, 8] = 1
-  left = iter("".join(f"{one:08b}" for one in data + rest[108:]))
+  left = iter("".join(f"{one:08b}" for one in data + rest[held:]))
   for n, right in enumerate(one - (one < 7) for one in range(size - 1, 0, -2)):
     for y in range(size)[::1 if n % 2 else -1]:
       for x in right, right - 1:
