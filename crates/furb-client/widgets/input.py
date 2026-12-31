@@ -839,9 +839,10 @@ def foot(below):
   what, _, rest = me.rests.removeprefix("tell ").partition(" ")
   kit, tip_ = next(((kit, more_["tip"]) for kit, _, more_ in doors.get(("press", what), []) if more_.get("tip")), ("", ""))
   if callable(tip_): tip_ = guarded(kit, f"what a press on {what} does", tip_, rest)
-  v = holder()
-  if tip_: return text(*[*show("standing"), "   "] * (v.name == "Input" and at_work()), *tipped(tip_), lead="  ", cut=True)
-  if v.name == "Input": return hints(show("hints"), show("standing"))
+  v = holder(); keys_, stands_ = (show("hints"), pieces(show("standing"))) if v.name == "Input" else ([], [])
+  at_ = lambda those: any(me.rests in each[2:] for each in those)  # a tip never takes the word at which he points
+  if tip_ and not at_(keys_): stays_ = [*stands_, ["   ", ""]] if stands_ and (at_work() or at_(stands_)) else []; return text(*stays_, *tipped(tip_, within() - 4 - measured(stays_)), lead="  ", cut=True)
+  if v.name == "Input": return hints(keys_, stands_)
   those = [(name, what) for name, what, _ in v.keys() if what]
   moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < within() - 12  # goes first
   return hints([("up down", "move", "key down")] * bool(moves_) + those)

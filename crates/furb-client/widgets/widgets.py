@@ -180,7 +180,7 @@ def top(below):
   if (short_ := room_ - min(len(off) + 6, 30)) < len(last) + 2: off, short_ = "", room_
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, short_ if off else room_).rpartition("/")
   return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), right=[*why, *[(*each[:2], "view sessions") for each in beside_], *filled_], cut=True)
-press("orders", tip="click to do it", acts=True)(lambda line: order(line))
+press("orders", acts=True)(lambda line: order(line))
 press("newer", tip="click to update. Running work continues")(lambda _: update())
 press("folder", tip=lambda _: f"{homed(rooted())}   click to copy it")(lambda _: copy(rooted()))
 press("view", tip=lambda name: of_view(name))(lambda name: show_view(name.capitalize()))

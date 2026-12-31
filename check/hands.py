@@ -777,9 +777,9 @@ def runs_once(h):
   h.state(commands=ALLOW("bob", "eve")); many = len(ran()); h.sends("/allow ")
   h.key("down", "down", "enter"); assert h.draft == "/allow bob github:" and len(ran()) == many
   h.key("ctrl+c").sends("/allow bob "); assert "read" in ran()[-1] and "all" not in ran()[-1].replace("allow", "")
-@law((Tips, "(when(float", "(clock(float"), (Window, "file[1] in FILES", "1"), (Tips, "because_of(b) if wrong(b) or failing(b) else"), (Tips, "room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "0"), (Tips, 'known.get("by") ', "0 "))
+@law((Tips, "(when(float", "(clock(float"), (Window, "file[1] in FILES", "1"), (Tips, "because_of(b) if wrong(b) or failing(b) else"), (Tips, "room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "0"), (Tips, 'known.get("by") ', "0 "), (Input, "tip_ and not at_(keys_)", "tip_"), (Input, " or at_(stands_)"))
 def tells(h):
-  """The foot says what the pointer rests on, then what a press does."""
+  """The foot says what the pointer rests on, then what a press does, and keeps a word of its own on which it rests."""
   h.gives["models"][0]["version"] = "Opus 9"
   def foot(name): h.step(["rest", name, 1, 1]); return h.foot.strip()
   h.says('See [the plan](docs/plan.md) and https://example.com/a/door', who="@ada")
@@ -789,6 +789,8 @@ def tells(h):
   assert re.search(r"\d\d:\d\d:\d\d   exit 1: 1 failed   click to open it", said := foot(f"open {one}|2"))
   assert (said := foot("view model")).startswith("opus   effort high   Opus 9   by ada   click to")
   long = foot("file " + "a_folder/" * 9 + "plan.md"); assert long.startswith("…") and long.endswith("/plan.md") and "click" not in long
+  h.brings(way='@draws("standing")\ndef _(below): return [("Go on", "accent", "view model")]\n'); assert foot("view model").startswith("Go on   opus   ")
+  h.brings(way='@draws("hints")\ndef _(below): return [("ctrl+x", "models", "view model")]\n'); assert "click" not in foot("view model")
 @law((Window, 'if "://" in path: return cut_off(path, most)', "pass"), (Window, "m.end() >= most", "0"), (Tips, 'cut_off(fact, most)', 'fact[:most - 1] + "…"'), (Window, r'|\([^\s<>()|`\"…]*\)'), (Work, "cut_off(u, (me.height - 9) * 24)", "u"), (Views, 'short(said := " ".join(p["text"].split()), 300)', '(said := " ".join(p["text"].split()))[:300]'), (Views, 'short(line', '(line'))
 def whole_links(hand):
   """An address stands whole, or its site for it, since a part opens another page. What came cut is no link."""

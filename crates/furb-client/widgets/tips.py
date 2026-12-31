@@ -1,8 +1,7 @@
-def tipped(said):
+def tipped(said, room_):
   """A tip as pieces. With no room for both a path stands alone, and other words lose their end."""
   fact, _, does = said.rpartition("   click to ")
   if not fact: return [(said, "dim")]
-  room_ = within() - 4 - (measured(pieces(show("standing"))) + 3) * (holder().name == "Input" and at_work())
   does, path = f"   click to {does}", fact[:1] in "/~"
   if room_ - len(does) < (len(fact) if path else min(len(fact), 40)): does = ""
   most = room_ - len(does)

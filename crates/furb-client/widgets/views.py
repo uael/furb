@@ -485,7 +485,7 @@ class Menu(View):
   def picks(self, n):
     for _, f in self.those[n:n + 1]: self.ends(); f()  # or it is gone
   def ends(self): self.those, keys.on = [], self.was
-press("picks", tip="click to do it")(lambda n: one("Menu").picks(int(n)))
+press("picks")(lambda n: one("Menu").picks(int(n)))
 @on("menu")
 def _(name, x, y):
   """What a kit or furb offers on a thing, and in a list what the keys do with that row."""
