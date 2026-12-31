@@ -6418,9 +6418,10 @@ see there heard: From there?
 $ furb log judge
 see main@other'''
 far = '''core | He begins and reaches a session on another machine, and an agent that speaks to it stands there by its own name and that of its machine, and has no right of a person alone
-$ $FAR; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb say far "Anybody here?"; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
+$ $FAR; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb --at bare sessions; furb say far "Anybody here?"; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
 see heard: What is it?
 see no furb answers at nowhere: ssh: connect to host nowhere: refused. On a Mac, turn on Remote Login
+see no furb answers at bare: sh: furb: command not found
 see no session is named "far"
 see only a person can say that
 see main@
@@ -6437,7 +6438,7 @@ send yes
 sent Hello
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links)
 window 2
-see UNKNOWN port
+see Operation timed out
 send Again
 $ mv ../u/bin/cut ../u/bin/asks
 window 2
@@ -6458,7 +6459,8 @@ window 1
 see Red or blue?
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links)
 window 1
-see UNKNOWN port
+see Operation timed out
+holds grep 'the link is lost: Timeout, server box' ../got
 $ rm ../u/bin/cut
 window 1
 see/30 The session is back

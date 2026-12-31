@@ -173,7 +173,7 @@ fn holds(place: &Place, says: &Says, mut first: Option<(Mouth, Ears)>) {
             return;
           }
         }
-        String::new()
+        ears.ends()
       }
     };
     if !says.say(Heard::Lost(why)) {

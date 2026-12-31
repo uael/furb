@@ -178,7 +178,7 @@ fn passes() -> Result<()> {
   while let Some(line) = ears.line() {
     says(line.trim_end());
   }
-  Ok(())
+  Some(ears.ends()).filter(|why| !why.is_empty()).map_or(Ok(()), |why| Err(Fault(format!("the link is lost: {why}"))))
 }
 
 /// The words of a command, with all of stdin in the place of a dash at their end.

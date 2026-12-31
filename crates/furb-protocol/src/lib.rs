@@ -18,7 +18,7 @@ pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, sync::mpsc::{self, RecvTimeoutError, Sender}, thread, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Output, Stdio}, sync::mpsc::{self, RecvTimeoutError, Sender}, thread::{self, JoinHandle}, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Line {
@@ -854,7 +854,7 @@ pub struct Mouth(UnixStream);
 
 /// What the daemon says comes out here.
 #[derive(Debug)]
-pub struct Ears(BufReader<UnixStream>);
+pub struct Ears { first: Option<String>, lines: BufReader<UnixStream>, ssh: Option<JoinHandle<io::Result<Output>>> }
 
 /// The machine of `FURB_AT`, when it is another one.
 pub fn at() -> Option<String> { env::var("FURB_AT").ok().filter(|at| !at.is_empty()) }
@@ -866,18 +866,26 @@ const LINK: &str = r#"exec sh -c 'PATH="$PATH:$HOME/.local/bin"; exec furb link'
 fn far(at: &str, asks: bool) -> Result<(Mouth, Ears)> {
   // It asks at the terminal, whatever stands for stdin.
   let (quiet, (own, theirs)) = (!asks || File::open("/dev/tty").is_err(), UnixStream::pair()?);
-  let ssh = process::Command::new("ssh").args(quiet.then_some("-oBatchMode=yes")).args(["-T", "-oConnectTimeout=15", "-oServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
-  let said = thread::spawn(move || ssh.wait_with_output());
-  let mut ears = Ears(BufReader::new(own.try_clone()?));
-  // The daemon speaks first, so an end before that is one of `ssh`, or of a machine with no furb.
-  if ears.0.fill_buf()?.is_empty() {
-    let said = said.join().ok().and_then(io::Result::ok).map_or_default(|out| String::from_utf8_lossy(&out.stderr).into_owned());
-    // A terminal shows all of it. What was wrong nobody works out from these words: `ssh` and the other machine have too many.
-    let why = said.trim().rsplit(|sign| quiet && sign == '\n').next().filter(|why| !why.is_empty()).unwrap_or("ssh ended with no word").trim_end_matches('.');
+  // `BatchMode` holds for this one alone. Who jumps over another machine has a second `ssh`, which asks at the terminal of the window.
+  let silent = quiet.then_some([("SSH_ASKPASS", "false"), ("SSH_ASKPASS_REQUIRE", "force")]);
+  let ssh = process::Command::new("ssh").envs(silent.into_iter().flatten()).args(quiet.then_some("-oBatchMode=yes")).args(["-T", "-oConnectTimeout=15", "-oServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
+  let mut ears = Ears { first: None, lines: BufReader::new(own.try_clone()?), ssh: Some(thread::spawn(move || ssh.wait_with_output())) };
+  // The daemon speaks first, but for what the shell there prints as it starts. An end before that is one of `ssh`, or of a machine with no furb.
+  ears.first = iter::from_fn(|| ears.line()).find_map(|mut line| line.find("{\"hello\":").map(|at| line.split_off(at)));
+  if ears.first.is_none() {
+    let said = ears.said().map_or_default(|out| String::from_utf8_lossy(&out.stderr).into_owned());
+    // A terminal shows all of it.
+    let why = Some(if quiet { cause(&said) } else { said.trim() }).filter(|why| !why.is_empty()).unwrap_or("ssh ended with no word").trim_end_matches('.');
     let how = if why.ends_with("refused") { ". On a Mac, turn on Remote Login there: System Settings, General, Sharing".to_owned() } else if quiet { format!(". Type `furb --at {at}` in a terminal to see all that ssh says or asks") } else { String::new() };
     return Err(Fault(format!("no furb answers at {at}: {why}{how}")));
   }
   Ok((Mouth(own), ears))
+}
+
+/// The last word of `ssh`, but for what it says after each end of a machine on the way, which names nothing beside another word.
+fn cause(said: &str) -> &str {
+  let (after, lines) = (["UNKNOWN port 65535", "Connection closed by remote host", "stdio forwarding failed"], || said.trim().rsplit('\n').map(str::trim));
+  lines().find(|line| !after.iter().any(|end| line.ends_with(end))).or_else(|| lines().next()).unwrap_or_default()
 }
 
 /// What a person reads while no word comes.
@@ -924,7 +932,7 @@ fn near(Place { home, program, .. }: &Place) -> Result<(Mouth, Ears)> {
         if let Some(mut daemon) = started {
           thread::spawn(move || daemon.wait());
         }
-        return Ok((Mouth(link.try_clone()?), Ears(BufReader::new(link))));
+        return Ok((Mouth(link.try_clone()?), Ears { first: None, lines: BufReader::new(link), ssh: None }));
       }
       Err(why) => why,
     };
@@ -997,10 +1005,20 @@ impl Ears {
 
   /// The next line as the daemon wrote it, or nothing once that is gone, which Linux can tell as a fault. One that a kill cut is none.
   pub fn line(&mut self) -> Option<String> {
-    let mut line = String::new();
-    self.0.read_line(&mut line).ok()?;
+    let mut line = self.first.take().unwrap_or_default();
+    if line.is_empty() {
+      // What a shell there prints can be of another writing.
+      let mut bytes = Vec::new();
+      self.lines.read_until(b'\n', &mut bytes).ok()?;
+      line = String::from_utf8(bytes).unwrap_or_else(|other| String::from_utf8_lossy(other.as_bytes()).into_owned());
+    }
     line.ends_with('\n').then_some(line)
   }
+
+  fn said(&mut self) -> Option<Output> { self.ssh.take()?.join().ok()?.ok() }
+
+  /// Why the link to another machine ended, or nothing when the daemon there did. By 255 `ssh` says that it was itself.
+  pub fn ends(mut self) -> String { self.said().filter(|out| out.status.code() == Some(255)).map_or_default(|out| cause(&String::from_utf8_lossy(&out.stderr)).to_owned()) }
 }
 
 /// A new key for a [`Line`], which no other one has.

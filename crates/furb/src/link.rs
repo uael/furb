@@ -31,6 +31,8 @@ pub(crate) struct Link {
 
 /// Joins the daemon, and tries for as long as `again` says when that fails.
 fn joined(place: &Place, says: &Sender<Comes>, again: Duration) -> Result<Mouth> {
+  // A machine that ends each link at once is asked no more often than this.
+  thread::sleep(again.min(Duration::from_secs(1)));
   let (begun, says, _linked, mut got) = (Instant::now(), says.clone(), hangs(), join(place, true));
   if let Err(why) = &got && !again.is_zero() {
     tells(format!("{why}. It tries on for {} minutes", again.as_secs() / 60));
@@ -42,6 +44,7 @@ fn joined(place: &Place, says: &Sender<Comes>, again: Duration) -> Result<Mouth>
   let (mouth, mut ears) = got?;
   thread::spawn(move || {
     while let Some(told) = ears.hear() && says.send(Comes::Told(told)).is_ok() {}
+    Some(ears.ends()).filter(|why| !why.is_empty()).into_iter().for_each(|why| tells(format!("the link is lost: {why}")));
     says.send(Comes::Gone).is_ok()
   });
   Ok(mouth)
