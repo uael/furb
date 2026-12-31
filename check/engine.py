@@ -1,7 +1,7 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
 It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
 uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [300 walks, or 1000:2000 of them, with no law where they begin behind 0]"""
-import ast, builtins, functools, json, linecache, os, pathlib, random, re, sys, time, types
+import ast, builtins, functools, gc, json, linecache, os, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
 HOME = pathlib.Path(__file__).parent.parent / "crates/furb-agent"
@@ -497,9 +497,15 @@ a.links.add(b); b.links.add(a)
   for code, said in ("print('has', kept, box['n'], look('a')(['a']))", "has [1] 7 {1}"), ("box['q'].acquire()", "'lost lock' object has no attribute"):
     w.step("run", code)
     assert said in w.told[-1][1], w.told[-1]
+  twice = lambda: {one for one in object.__subclasses__() if "lost lost" in one.__name__}
+  was = twice()
+  gc.disable()
   w.step("run", "late = threading.Lock()\nforget()")
   w.done()
+  gc.enable()
+  assert twice() <= was
   assert "stood: {'late': 'lock'}" in w.past("furb") and not w.replies(), w.past("furb")
+also("A look for the place of a class makes none, or each cut has twice as many of them", "found(*at, 1)", "found(*at)")
 also("Work that still ran at a cut wakes its agent", '"reply" * ("Task" in str(less))', '""')
 also("One that fails as it comes back goes too, before the new memory hears of it", 'for k in "", "", *own:', "for k in ():")
 

@@ -10,15 +10,15 @@ PLACES = "__builtins__ names verbs transcript history running kits texts hooks a
 
 def place(at, name="__name__"): return kit if name in (kit := furb.kits.get(at, ())) else vars(importlib.import_module(at))
 
-def found(at, path):
+def found(at, path, less=0):
   first, *rest = path.split(".")
   try: return functools.reduce(getattr, rest, place(at, first)[first])
-  except (KeyError, AttributeError, ImportError): return lost(path)  # a newer furb or kit has it no more
+  except Exception: return less or lost(path)  # a newer furb or kit has it no more
 
 def stands(x, name=""):
   """The place of a def or a class that is no one of the agent."""
   at = getattr(x, "__module__", None) or "builtins", name or getattr(x, "__qualname__", "")
-  try: return at if at[0] != "__main__" and found(*at) is x else None
+  try: return at if at[0] != "__main__" and found(*at, 1) is x else None
   except RecursionError: raise  # or a def of furb goes along as one of the agent, and deeper still
   except Exception: return None
 
