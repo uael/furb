@@ -47,7 +47,7 @@ What brings it onto the machine of one person is no part of this repository. `re
 ## How furb reaches a stranger
 
 - What people outside see, such as a release, a package or a post, waits for the word of the owner.
-- The version stays below 1.0.0 until furb is given to others and advertised. Only from then on a release counts its number and lists its changes from the commits.
+- The version stays below 1.0.0 until furb is given to others and advertised. Only from then on a release lists its changes from the commits. Until 2 January 2027 each green commit that changes what ships comes out by itself as 0.5.N, where N counts the commits since 0.5.0, 88: the line of the website stays and brings the furb of today. A release at each push of a tag (70) wants somebody who pushes it, and GitHub refuses a file that is written over (0). A push plays `OVER` from the newest of these, and a release with a number of its own from each.
 - One line installs it, `curl -fsSL <release>/install.sh | sh`, 90. `cargo install --git` (30) needs Rust, and brings no interpreter and no kit. A brew tap (55) is a second place to keep, for later.
 - A machine with no `python3` of 3.9 or newer gets one for furb alone, 88, which his own terminal never finds. In each archive (60) it is 25 MB more for all. Words alone (72): a bare Linux and a Mac without the developer tools would stop at the first message.
 - GitHub builds a release from any commit, each system on a machine of its own, 90. One Mac for all systems (30) proved the start of another processor alone.

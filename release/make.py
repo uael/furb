@@ -2,7 +2,8 @@
 
 release/make.py part TARGET OUT      what a machine of that system alone can make: the program, with the interpreter beside it
 release/make.py app OUT [FLAG ..]    the app for the Mac, OUT/furb.app. With flags for swiftc, as -D TRY, it is one for a try, which keeps nothing where that of a person does
-release/make.py join PARTS OUT [AT]  the release from the parts, PARTS/<target>/. AT is where its files will lie. With none they lie at GitHub, and the notices of all that furb is made from go into each archive"""
+release/make.py join PARTS OUT [AT]  the release from the parts, PARTS/<target>/. AT is where its files will lie. With none they lie at GitHub, and the notices of all that furb is made from go into each archive
+release/make.py ships                the paths of this tree that go into each archive as they are"""
 import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -38,7 +39,12 @@ def part(target, out):
   built = ROOT / "swift/furb.app"  # prove.yml keeps it while no Swift changes
   if target.endswith("-darwin"): shutil.copytree(built, out / "furb.app") if built.exists() else app(out)
 
-def version(): return re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1]
+def version():
+  """The one of Cargo.toml, and once that is out its last number counts the commits since, so of two furbs the higher one is newer, also where one was built on a machine of its own."""
+  one, parts = re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1], lambda number: [*map(int, number.split("."))]
+  out = re.findall(r"(?m)^v(\d+\.\d+\.0)$", ran("git", "tag", "--merged"))
+  if parts(one)[2] or parts(one) < max(map(parts, out), default=[]): sys.exit(f"Cargo.toml says {one}. The last number counts commits, so a release of its own ends in .0 and is higher than {' and '.join(out)}")
+  return one[:-1] + ran("git", "rev-list", "--count", "--first-parent", f"v{one}..HEAD").strip() if one in out else one
 
 def notices():
   """Each thing that furb is made from with its license, and each text of a license once."""
@@ -55,11 +61,13 @@ def notices():
   return "\n\n".join("\n".join(names) + "\n\n" + text for text, names in texts.items()) + "\n"
 
 def join(parts, out, at=""):
-  short, when = ran("git", "log", "-1", "--format=%h %ct", "--abbrev=9").split()
+  short, when, day = ran("git", "log", "-1", "--format=%h %ct %cd", "--date=format:%-d %B %Y", "--abbrev=9").strip().split(" ", 2)
   out.mkdir(parents=True)
   (out / "changes").write_text(ran("git", "log", "--first-parent", "--format=%h %s", "--abbrev=9"))
   (out / "NOTICES").write_text("" if at else notices())
-  files, sums = {name: ROOT / name for name in ran("git", "ls-files", "-co", "--exclude-standard", "--deduplicate", *TEXTS).splitlines()} | {name: out / name for name in ("changes", "NOTICES")}, []
+  number = version()
+  (out / "version").write_text(f"{number.rpartition('.')[0] + '.0' if at else number} ({short}, {day})\n")  # with a new one each session reads its whole past anew, which one built here each hour is not worth
+  files, sums = {name: ROOT / name for name in ran("git", "ls-files", "-co", "--exclude-standard", "--deduplicate", *TEXTS).splitlines()} | {name: out / name for name in ("changes", "NOTICES", "version")}, []
   def plain(one):  # the program is run by all, and a session knows a build by its size and time
     one.uid, one.gid, one.uname, one.gname, one.mtime, one.mode = 0, 0, "", "", int(when), 0o755 if one.name in ("furb", APP) or one.mode & 0o100 else 0o644
     return one
@@ -69,13 +77,14 @@ def join(parts, out, at=""):
       for name, path in files.items() | {str(one.relative_to(target)): one for one in target.rglob("*") if one.is_file()}.items(): tar.add(path, name, filter=plain)
     sums.append(f"{hashlib.sha256(archive.read_bytes()).hexdigest()} {target.name}")
     print(f"{archive.name}: {archive.stat().st_size / 1e6:.1f} MB")
-  for name in ("changes", "NOTICES"): (out / name).unlink()
+  for name in ("changes", "NOTICES", "version"): (out / name).unlink()
   script = (ROOT / "release/install.sh").read_text()
-  for mark, value in {"@FROM@": at or f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{version()}", "@NAME@": f"{version()}-{short}", "@SUMS@": "\n".join(sums)}.items(): script = script.replace(mark, value)
+  for mark, value in {"@FROM@": at or f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{number}", "@NAME@": f"{number}-{short}", "@SUMS@": "\n".join(sums)}.items(): script = script.replace(mark, value)
   (out / "install.sh").write_text(script)
 
 what, *words = sys.argv[1:] or [""]  # no match, since a Mac has Python 3.9
 if what == "app" and words: app(pathlib.Path(words[0]).resolve(), *words[1:])
 elif what == "part" and len(words) == 2: part(words[0], pathlib.Path(words[1]).resolve())
 elif what == "join" and len(words) in (2, 3): join(pathlib.Path(words[0]).resolve(), pathlib.Path(words[1]).resolve(), *words[2:])
+elif what == "ships": print(*TEXTS)
 else: sys.exit(__doc__)

@@ -42,9 +42,10 @@ with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, 
 sys.exit("\\n".join("\\n".join([f"RED {one.name} | {one.says}", *why]) for one, why in zip(those, whys) if why) or 0)"""
 
 def published():
-  """The archive of each release that people can have, since none may lose a session."""
+  """The archive of each release that people can have, since none may lose a session. Of those that came out by themselves a push takes the newest alone, and release.yml each before one with a number of its own."""
   gh = lambda *words: subprocess.run(["gh", "release", *words, "-R", "uael/furb"], stdout=subprocess.PIPE, text=True, check=True).stdout.split()  # a clone can have no remote
-  for tag in gh("list", "-L", "99", "--exclude-drafts", "--json", "tagName", "-q", '.[].tagName | select(startswith("v"))'):
+  for n, tag in enumerate(gh("list", "-L", "999", "--exclude-drafts", "--json", "tagName", "-q", '.[].tagName | select(startswith("v"))')):
+    if n and tag[-2:] != ".0" and os.environ.get("NEWEST") != "false": continue
     gh("download", tag, "-p", f"furb-{TARGET}.tar.gz", "-D", str(AT / "published" / tag), "--clobber")
     yield AT / "published" / tag
 

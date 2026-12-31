@@ -1,51 +1,76 @@
-# A release of a commit on main: built and tried on each system. It ends as a draft that only the owners see.
-# To give it to all: raise the version in Cargo.toml, `gh workflow run release.yml`, `-f app=true` for one with the app of the Mac, look at the draft and press Publish with "Set as the latest release", since README.md takes the latest.
+# A release of a commit on main: built and tried on each system.
+# Until 2 January 2027 the newest green commit comes out by itself, by the word of the owner, so the install line brings the furb of today. Then `workflow_run` and NEWEST go.
+# A release with a number of its own ends as a draft that only the owners see: raise the version in Cargo.toml, `gh workflow run release.yml`, `-f app=true` for one with the app of the Mac, look at the draft and press Publish with "Set as the latest release", since README.md takes the latest.
 name: release
-on: { workflow_dispatch: { inputs: { app: { type: boolean, default: false } } } }
+on:
+  workflow_dispatch: { inputs: { app: { type: boolean, default: false } } }
+  workflow_run: { workflows: [prove], types: [completed], branches: [main] }
+concurrency: { group: "release-${{ github.event_name }}-${{ github.ref }}" }  # one that waits gives way to the next, which looks for the newest anyway
 permissions: { contents: read }
-env: { GH_TOKEN: "${{ github.token }}", APP: "${{ inputs.app }}" }
+env: { GH_TOKEN: "${{ github.token }}", APP: "${{ inputs.app || false }}", NEWEST: "${{ github.event_name == 'workflow_run' }}",
+  PARTS: "crates/**/*.rs\ncrates/**/*.sql\ncrates/**/*.sh\ncrates/**/interpreter.lock\ncrates/*/Cargo.toml\nCargo.*\n.cargo/config.toml\nrust-toolchain.toml\napps/**\nrelease/make.py" }  # as BUILT of prove.yml, whose part for the Mac is taken
 jobs:
-  interpreter:
-    runs-on: macos-15  # interpreter.lock names a compiler for it alone. The cache is that of prove.yml
-    timeout-minutes: 40
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    outputs: { sha: "${{ steps.asks.outputs.sha }}", mac: "${{ steps.mac.outputs.cache-hit == 'true' && 'ubuntu-24.04' || 'macos-26' }}" }
     steps:
       - uses: actions/checkout@v7
-      - { id: kept, uses: actions/cache@v6, with: { path: out, key: "${{ hashFiles('crates/furb-agent/interpreter/interpreter.lock') }}" } }
-      - if: steps.kept.outputs.cache-hit != 'true'
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv python install 3.15 && PATH="$HOME/.local/bin:$PATH" crates/furb-agent/interpreter/build.sh "$PWD/out"
-      - { uses: actions/upload-artifact@v7, with: { name: interpreter, path: "out/*.wasm\nout/*.json", if-no-files-found: error } }
+        with: { fetch-depth: 0 }
+      - id: asks  # nothing, where the newest one holds all that ships already
+        run: |
+          sha=$GITHUB_SHA
+          if $NEWEST; then
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/prove.yml/runs?event=push&branch=main&status=success&per_page=1" -q '.workflow_runs[0].head_sha')
+            last=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
+            git checkout -q "$sha"
+            git rev-parse -q --verify "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" > /dev/null || exit 0  # a number of its own is given out by the owner alone
+            ! git merge-base --is-ancestor "$sha" "$last" || exit 0
+            ! git diff --quiet "$last" "$sha" -- crates release 'Cargo.*' .cargo rust-toolchain.toml $(python3 -B release/make.py ships) || exit 0
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - id: mac  # there are five Macs for all, so none is asked for a part that stands
+        uses: actions/cache/restore@v6
+        with: { path: parts, key: "parts-${{ hashFiles(env.PARTS) }}", lookup-only: true }
   part:
-    needs: interpreter
+    needs: plan
+    if: needs.plan.outputs.sha
     strategy:
       matrix:
         include:
-          - { target: aarch64-apple-darwin, on: macos-26 }  # for the app
-          - { target: x86_64-unknown-linux-musl, on: ubuntu-24.04 }
-          - { target: aarch64-unknown-linux-musl, on: ubuntu-24.04-arm }
+          - { target: aarch64-apple-darwin, on: "${{ needs.plan.outputs.mac }}", key: parts }  # one for the app, if it is made here
+          - { target: x86_64-unknown-linux-musl, on: ubuntu-24.04, key: parts-x86_64 }
+          - { target: aarch64-unknown-linux-musl, on: ubuntu-24.04-arm, key: parts-aarch64 }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-      - { uses: actions/download-artifact@v8, with: { name: interpreter, path: ~/.cache/furb/interpreter } }
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update -q > /dev/null && sudo apt-get install -yq --no-install-recommends musl-tools > /dev/null
-      - run: rustup target add ${{ matrix.target }}
-      - run: python3 -B release/make.py part ${{ matrix.target }} out/${{ matrix.target }}
+      - &whole { uses: actions/checkout@v7, with: { fetch-depth: 0, ref: "${{ needs.plan.outputs.sha }}" } }
+      - { id: kept, uses: actions/cache@v6, with: { path: parts, key: "${{ matrix.key }}-${{ hashFiles(env.PARTS) }}" } }
+      - if: steps.kept.outputs.cache-hit != 'true'  # prove.yml built it for this commit
+        uses: actions/cache/restore@v6
+        with: { path: out, key: "interpreter-${{ hashFiles('crates/furb-agent/interpreter/interpreter.lock') }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/furb && mv out ~/.cache/furb/interpreter
+          [ "$RUNNER_OS" != Linux ] || { sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends musl-tools; } > /dev/null
+          rustup target add ${{ matrix.target }}
+          python3 -B release/make.py part ${{ matrix.target }} parts/${{ matrix.target }}
       - uses: actions/upload-artifact@v7
-        with: { name: "part-${{ matrix.target }}", path: out, retention-days: 1, if-no-files-found: error }
+        with: { name: "part-${{ matrix.target }}", path: parts, retention-days: 1, if-no-files-found: error }
   join:
-    needs: part
+    needs: [plan, part]
     runs-on: ubuntu-24.04
     steps:
-      - &whole { uses: actions/checkout@v7, with: { fetch-depth: 0 } }
+      - *whole
       - uses: actions/download-artifact@v8
         with: { pattern: "part-*", merge-multiple: true, path: parts }
       - run: $APP || rm -rf parts/*/furb.app; python3 -B release/make.py join parts out
       - uses: actions/upload-artifact@v7
         with: { name: release, path: out, if-no-files-found: error }
   try:
-    needs: join
-    strategy: { fail-fast: false, matrix: { on: [macos-15, macos-26, ubuntu-24.04, ubuntu-24.04-arm] } }
+    needs: [plan, join]
+    strategy: { fail-fast: false, matrix: { on: "${{ fromJSON(github.event_name == 'workflow_run' && '[\"ubuntu-24.04\", \"ubuntu-24.04-arm\"]' || '[\"macos-15\", \"macos-26\", \"ubuntu-24.04\", \"ubuntu-24.04-arm\"]') }}" } }  # prove.yml tried the newest on a Mac
     runs-on: ${{ matrix.on }}
     timeout-minutes: 15
     steps:
@@ -58,7 +83,8 @@ jobs:
           [ -e /opt/google ] || [ "$(uname)" = Darwin ] || { sudo env PLAYWRIGHT_BROWSERS_PATH=/opt/google ~/.local/bin/uvx playwright install --with-deps chromium && sudo mkdir /opt/google/chrome && sudo ln -s /opt/google/chromium-*/chrome-linux*/chrome /opt/google/chrome/chrome; }  # no Chrome is made for Linux with ARM
           ~/.local/bin/uv run -q --no-project --managed-python -p 3.14 --with pyte python -B release/tests/over.py out
   windows:  # as `wsl --install` brings it, for a user who is not root
-    needs: join
+    needs: [plan, join]
+    if: github.event_name != 'workflow_run'
     runs-on: windows-2025
     timeout-minutes: 15
     env: { WSL_UTF8: "1" }
@@ -73,11 +99,16 @@ jobs:
           wsl -d Ubuntu -u root -e sh -c 'cp -r . /home/you/furb && chown -R you /home/you/furb'
           wsl -d Ubuntu -u you -e sh -c 'cd ~/furb && sh release/try.sh out'
   draft:
-    needs: [try, windows]
+    needs: [plan, try, windows]
+    if: ${{ !cancelled() && needs.try.result == 'success' && contains('success skipped', needs.windows.result) }}
     runs-on: ubuntu-24.04
-    permissions: { contents: write, id-token: write, attestations: write }
+    permissions: { actions: write, contents: write, id-token: write, attestations: write }
     steps:
-      - uses: actions/checkout@v7
+      - *whole
       - *release
       - { uses: actions/attest@v4, with: { subject-path: "out/*" } }  # for `gh attestation verify install.sh -R uael/furb`, and that holds the sums of the archives
-      - run: gh release create "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" --draft --target "$GITHUB_SHA" --notes-file docs/release.md out/*
+      - run: |
+          v=v$(sed -n "s/.* NEW='\([^-]*\).*/\1/p" out/install.sh)
+          if $NEWEST; then how=--latest title="$v, main as of $(git log -1 --format='%cs, %h')"; else how=--draft title=$v; fi
+          gh release create "$v" $how --title "$title" --target "$(git rev-parse HEAD)" --notes-file docs/release.md out/*
+          ! $NEWEST || gh workflow run pages.yml  # a stranger's machine tries the line, which no release of a run begins by itself
