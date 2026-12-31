@@ -110,7 +110,7 @@ The new test has to fail first, and if the test file is changed afterwards, `tdd
 await tdd("A discount never brings a price below zero")
 ```
 
-Save the function as `~/.agents/skills/tdd/tdd.py`, with a `SKILL.md` beside it that says when to use it, and the model finds it in every project.
+Save the function as `~/.agents/skills/tdd/tdd.py`, with a `SKILL.md` beside it that says when to use it, and the model finds it in every project. [This guide](docs/functions.md) builds such a skill from the first line to a weekly run.
 
 You can also run it yourself or in CI, so that it doesn't depend on the model's choice. `shop` is the name of the session here, and the last command exits with 1 if `tdd` refuses:
 
@@ -244,6 +244,7 @@ Ten feature requests in ten open-source repositories, one try each. The agents u
 ## Documentation
 
 - [Getting started](docs/start.md)
+- [Turn a recurring task into a function](docs/functions.md)
 - [Kits](docs/kits.md) and [how to write one](kits/README.md)
 - [Scripts and servers](docs/drive.md)
 - [Why furb is built this way](docs/design.md)

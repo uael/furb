@@ -62,6 +62,8 @@ Ctrl+C twice closes the window. If something's still running you can let it. `fu
 
 It takes a few minutes and you get a kit: a folder with some Python in `~/.furb/home/kits`. `/kits` has the ones other people made. [More about kits](kits.md)
 
+If there's something you do every week, you can [turn it into a function](functions.md).
+
 Ctrl+Y turns the input into a Python prompt in the same session. Try `print(await bash("ls"))`.
 
 ## Run it in a container
