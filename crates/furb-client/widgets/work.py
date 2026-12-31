@@ -292,7 +292,7 @@ def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + word
 def purposed(words_, those, room):
   """What the work was for, and in grey the words of its row, whose first name stays whole."""
   name_ = re.split(", | and ", letters(words_[:2]))[0]
-  if for_ := purpose(those, min(100, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_))))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
+  if for_ := purpose(those, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_)))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
   for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
     if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and not re.search(" |://", said):

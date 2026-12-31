@@ -854,8 +854,7 @@ impl<'a> Frame<'_, 'a> {
     self.finds_links(&mut body);
     let rest = self.cells(opts.get("rest")).first().copied();
     let indent = span(&lead);
-    let measure = Some(opts.get("measure").size()).filter(|most| *most > 0).map_or(wide, |most| most.min(wide));
-    let inner = measure.saturating_sub(indent).max(2);
+    let inner = wide.saturating_sub(indent).max(2);
     self.cut(&mut right, (wide * 2 / 3).max(wide.saturating_sub(indent + span(&body))));
     let apart = usize::from(!right.first().is_some_and(blank));
     let first = if right.is_empty() { inner } else { inner.min(wide.saturating_sub(indent + span(&right) + apart)).max(2) };

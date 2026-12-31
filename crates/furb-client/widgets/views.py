@@ -315,7 +315,7 @@ class Returned(View):
     return bool(away.rows)
   def draw(self):
     fit = max(3, me.height // 6)
-    row_ = lambda s: text((name_of(s["id"]), ""), (f"  {short(unmarked((s.get('said') or {}).get('text', '')), 120)}", "dim"), lead=icon("done"), right=(f"  {clock(s['since'])}", "faint"), cut=True, on=f"goes {s['id']}")
+    row_ = lambda s: text((name_of(s["id"]), ""), (f"  {short(unmarked((s.get('said') or {}).get('text', '')), me.width)}", "dim"), lead=icon("done"), right=(f"  {clock(s['since'])}", "faint"), cut=True, on=f"goes {s['id']}")
     return column(plate(column(text(("While you were away", "bold"), (f"  {many(len(away.rows), 'session')} ended", "dim"), right=("esc", "faint", "key esc")), *[row_(s) for s in away.rows[:fit]], text((f"{len(away.rows) - fit} more", "dim"), on="view sessions") if len(away.rows) > fit else None), "quiet", edge="bar", style="dim"), "")
 
 

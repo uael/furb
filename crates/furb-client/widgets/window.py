@@ -114,14 +114,12 @@ def aired(x, fill, under=True, **o):
   if o.get("edge") == "bar": return box(column("", x, ""), fill=fill, **o)
   return column(air("▄"), box(x, fill=fill, **o), *[air("▀")] * under, **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
 def edge():
-  if me.parts: return 0
-  return max(2 if me.width >= 50 else 0, (me.width - 160) // 2)
+  return 2 if me.width >= 50 and not me.parts else 0
 def within(): return me.width - 2 * edge()
 def paged(x, **o):
   """A widget between the two sides of the page, which only the room brings itself."""
   return x and box(x, edge="none", left=edge(), inset=edge(), **o)
 def parted(**o): return text(rest=("─", "line"), **o)
-def centered(x): return box(x, edge="none", left=(aside_ := max(0, within() - 80) // 2), inset=aside_)
 def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip(), "bar": []}, *x[2:]] if x else x
 def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
@@ -363,7 +361,6 @@ def code(said, lang=""):
     seek = end
   return [p for p in [*made, [said[at:], ""]] if p[0]]
 def python(said): return code(said, "py")
-READS = 160  # the most columns of a line of words, since a person refused fewer beside free space
 def changed(code):
   return [[l, {"+": "good", "-": "bad", "@": "faint"}.get(l[:1], "")] for l in code.splitlines(True)]
 FUSED = {chr(int(whole.split()[1], 16)) for n in range(0x2000) if (whole := unicodedata.decomposition(chr(n)))[:1] not in ("", "<") and " " in whole}  # the marks that stand within a letter
@@ -383,7 +380,7 @@ def picture(path, name="", wide=0, deep=0):
   if me.parts and shot.size: return ["i", {"on": f"file {path}", "size": shot.size}, name or untemp(path), shot.sha]
   if not me.cell or not shot.size: return said
   (across, down), (x, y) = shot.size, me.cell
-  wide, high = min(wide or READS, within() - 6, len(MARKS)), min(alike.high or max(4, me.height // 3 - 2), len(MARKS))
+  wide, high = min(wide or within(), within() - 6, len(MARKS)), min(alike.high or max(4, me.height // 3 - 2), len(MARKS))
   part = min(1, wide * x / across, high * y / down)
   wide, high = max(1, min(wide, round(across * part / x))), max(1, min(high, round(down * part / y)))
   number = int(shot.sha[:6], 16) ^ (wide << 7 | high) or 1  # one that has another size there is another image to the terminal
@@ -477,12 +474,12 @@ def marked(said, base=""):
       made.append(["part", len(made), bool(m[1]), short(re.sub(r"</?\w[^>]*>", "", head[1]) if head else "Details"), body[head.end() if head else 0:].strip("\n")])
     elif m := re.fullmatch(r"\s*!\[([^\]]*)\]\(([^)]+)\)\s*", line): made.append(["picture", m[2], m[1]])
     elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' large less' if me.parts else ' italic'}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))
-    elif m := re.match(r"\s*\[\^(\w+)\]:\s+(.*)", line): made.append(text(*inline(m[2], "dim"), lead=(m[1].translate(RAISED) + " ", "faint"), measure=READS))
+    elif m := re.match(r"\s*\[\^(\w+)\]:\s+(.*)", line): made.append(text(*inline(m[2], "dim"), lead=(m[1].translate(RAISED) + " ", "faint")))
     elif re.match(r"\s*>", line):
       head, *rest = body = [re.sub(r"^\s*> ?", "", one) for one in [line, *those_like(r"\s*>")]]
       kind = "".join(re.findall(r"^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", head))
       made.append(["quote", kind.capitalize(), {"WARNING": "warn", "CAUTION": "bad"}.get(kind, ""), "\n".join(rest if kind else body)])
-    elif m := re.match(r"(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)", line): made.append(text(*inline(m[4], base), lead=[(m[1], ""), icon("todo" if m[3] == " " else "done") if m[3] else sign.get(m[2], (m[2] + " ", "dim"))], measure=READS))
+    elif m := re.match(r"(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)", line): made.append(text(*inline(m[4], base), lead=[(m[1], ""), icon("todo" if m[3] == " " else "done") if m[3] else sign.get(m[2], (m[2] + " ", "dim"))]))
     elif re.match(r"\s*\|.*\|\s*$", line):
       rows = [line, *those_like(r"\s*\|.*\|\s*$")]
       raw = "\n".join(rows)
@@ -492,7 +489,7 @@ def marked(said, base=""):
       wide = max(map(len, rows)) if rows else 0
       if rows: made.append(["drawn", "rows", raw, table([[inline(c, base) for c in r + [""] * (wide - len(r))] for r in rows], ends), 0, 0])
     elif re.match(r"\s*([-*_])(\s*\1){2,}\s*$", line): made.append(parted())
-    else: made.append(text(*inline(line.lstrip(), base), lead=re.match(" *", line)[0], measure=READS))
+    else: made.append(text(*inline(line.lstrip(), base), lead=re.match(" *", line)[0]))
   return column(*made)
 
 
@@ -939,12 +936,12 @@ class Sheet(Page):
     if lit and left: left = [(left[0][0], f"{left[0][1]} bold", *left[0][2:]), *left[1:]]
     return text(*left, right=right, lead="  ", cut=True, fill=self.ground(i, lit), on=f"sheet {i.name}")
   def draw(self):
-    """In the place of the input, 80 columns wide at most, as me.width says to what makes its rows."""
+    """In the place of the input, as wide as the page, which me.width says to what makes its rows."""
     wide = me.width
-    me.width = min(within(), 80)
+    me.width = within()
     try: made = self.lies()
     finally: me.width = wide
-    return centered(plate(made, me.theme["panel"], on="tell ground", edge="none" if within() > 80 else "level"))
+    return plate(made, me.theme["panel"], on="tell ground", edge="level")
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
   def under(self, each): return [*(each and (each.below() if callable(each.below) else each.below) or [])]

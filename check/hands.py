@@ -693,7 +693,7 @@ def all_six(hand):
   """The row that says where a new session works and with what shows each of them, however long the name of its model is."""
   for wide in (150, 100, 70):
     h = hand(wide=wide).state(model="acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge"); under = h.line("Python")
-    assert "deepseek" in under and "kits ▾" in under and "room ▾" in under and len(under.rstrip()) <= min(wide, 84) - 8
+    assert "deepseek" in under and "kits ▾" in under and "room ▾" in under and len(under.rstrip()) <= wide - 8
 @law((Window, 'bool(me.far)', '0'), (Input, "by * by != 1 or by != was[2]", "1"), (Input, 'puts_here("")', "0"), (Input, "1 - "))
 def of_a_mac(h):
   """The keys of a Mac cut and mark what he writes, take back an edit and bring it again. Letters typed one by one are one."""
@@ -1133,21 +1133,21 @@ def settled(hand, *those, **how):
   h = hand(**how); h.settings = [*those]; h.own["USUAL"] = [k["key"] for k in those]; h.sends("/config").rest()
   return h
 
-@law((Parts, "whole_ and questions()", '0'), (Parts, "behind if middle_ else "), (Parts, "or me.height < 40"), (Window, 'self.above ', '0 '), (Window, "min(within(), 80)", "within()"),
+@law((Parts, "whole_ and questions()", '0'), (Parts, "behind if middle_ else "), (Parts, "or me.height < 40"), (Window, 'self.above ', '0 '), (Window, "me.width = within()", "0"),
   (Input, "< within() - 12", "< 999"), (Window, " * (measured(those) <= self.free)"), (Parts, ' or holder().over'), (Parts, "min(me.width, 84)", "me.width"), (Views, 'v.over', '0'), (Views, 'two_sides(i.left, "")[0]', "i.left"))
 def over_talk(hand):
-  """A list stands in place of the input, 80 wide at most, below his newest block and what asks him."""
+  """A list stands in place of the input, as wide as the page, below his newest block and what asks him."""
   def opens(high):
     h = hand(wide=160, high=high); h.settings = numbers(40, 30, 1)
     h.says("Hi").lies(); h.asks("Which one?", "A", "B"); h.show_view("Config"); h.rest(3); return h
-  h = opens(44); h.shows("Which one?"); assert "dimmed" in str(h.feed) and max(map(len, h.page.split("\n"))) < 240; h.menu("sheet n1").shows("Number 1. esc"); assert h.feed["yields"]
+  h = opens(44); h.shows("Which one?"); assert "dimmed" in str(h.feed) and max(map(len, h.page.split("\n"))) < 2 * 160; h.menu("sheet n1").shows("Number 1. esc"); assert h.feed["yields"]
   assert [opens(n).page.count("Number ") for n in (39, 40)] == [19, 15]
   h = opens(30); h.enter(); assert h.tall(h.tree, 160) < 32
   h = opens(44); h.holder().room = False; h.rest(); assert h.page.count("tab ") == 1
   for wide in (90, 40):
     h = hand(wide=wide, high=30); h.links({"kits": [*map(h.kit, "ab")]}).sends("/kits").rest()
     assert ("2 on" in h.page) == (wide > 44) and ("↑ ↓ move" in h.page) == (wide > 44)
-    h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and "'inset': 3" not in str(h.tree)
+    h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 3" in str(h.tree)) == (wide == 90)
 
 @law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
 def in_reach(hand):
@@ -1463,12 +1463,12 @@ def first_still(h):
   h.types("a"); brings(9); assert at() == was
   h.key("backspace"); was = at(); h.types("b"); assert at() == was
 
-@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Parts, ", room_ - len(last) - 2"))
+@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (Side, "wide - 11)", "wide - 8)"), (Parts, ", room_ - len(last) - 2"))
 def counts_whole(hand):
-  """The head of the sessions names each count whole or not at all, and its key goes before the last."""
-  for wide, row in ((120, "Sessions"), (54, "/room")):
+  """The head of the sessions names each count whole or not at all, beside the sign that shuts the side."""
+  for wide, row, says in ((120, "Sessions", "1 asks you"), (140, "Sessions", "1 asks you  1 unread"), (54, "/room", "1 asks you  1 unread")):
     h = hand(wide=wide).stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}).stands("c", does="works", last=0).knows(1)
-    assert h.line(row).rstrip(" ◨").endswith("1 asks you  1 unread") and "quiet" not in h.page
+    assert h.line(row).rstrip(" ◨").endswith(says) and "quiet" not in h.page
 
 ASIDE = 'class Aside(Page):\n  beside = True\n  def body(self): return [text("It stands beside")]\n@command\ndef aside():\n  """A page beside the talk"""\n  show_view("Aside")\n'
 
@@ -1516,7 +1516,7 @@ def app_once(hand):
   h.bash("make", one); h.ends(one).rest(3); assert "  3s" in (said := h.in_rows()) and "door" not in said
   h = hand(**APP).says("Go"); h.done(h.replies("x"), stopped="@ada").clicks(h.parts()["head"]["stands"][0][2]); assert h.of("say")
 
-@law((News, 'e(page()', 'e(settled()[0]'), (Parts, 'mine and me.parts', '0'), (Window, " or me.parts"), (Window, "(first > 1 or not me.parts) and "), (Window, 'LINKS.sub("", said)', 'said'), (Window, 'lead=re.match(" *", line)[0], '), **APP)
+@law((News, 'e(page()', 'e(settled()[0]'), (Parts, 'mine and me.parts', '0'), (Window, " or me.parts"), (Window, "(first > 1 or not me.parts) and "), (Window, 'LINKS.sub("", said)', 'said'), (Window, ', lead=re.match(" *", line)[0]'), **APP)
 def app_reads(h):
   """In an app his hour stands beside his words, a quote is not paler, no number stands beside code, and a plus marks no list."""
   h.says("### Head\n\n> Told\n\n- a\n  b\n\n```python\na = 1\nb = 2\n+ c\n```", "@ada"); said = h.in_rows(); assert h.parts()["talk"]["asked"]

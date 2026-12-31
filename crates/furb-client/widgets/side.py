@@ -203,7 +203,7 @@ def _(below, wide, high=0):
   """What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
-  head = text(("Sessions", "bold"), *counted(others(alive()), wide - 8), cut=True, on="view sessions")
+  head = text(("Sessions", "bold"), *counted(others(alive()), wide - 11), cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
   rows = [x for gap, part in zip(gaps, parts) for x in ([("", None)] * (gap and airy) + part)]
@@ -408,17 +408,16 @@ def turns_side():
     shows_side()
     if is_hidden() or show("side"): return
   show_view("Beside")
-def cornered(x, air=0):
+def cornered(x):
   """The first row with the sign of the sidebar in its outer corner."""
-  if x[0] != "t": return column(cornered(text(""), air), x)
+  if x[0] != "t": return column(cornered(text("")), x)
   left_, ink = setting("sidebar") == "left", "faint" if breadth() or keys.on == "Beside" else "dim"
   sign_ = [("◧" if left_ else "◨", f"{ink} aside", "sidebar")]
-  return ["t", {**x[1], **({"lead": pieces([*sign_, (" " * (air + 1), "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), (" " * (air + 2), "", "sidebar"), *sign_])})}, x[2]]
+  return ["t", {**x[1], **({"lead": pieces([*sign_, (" ", "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), ("  ", "", "sidebar"), *sign_])})}, x[2]]
 press("sidebar", tip=lambda _: f"click to {'hide' if breadth() or keys.on == 'Beside' else 'show'} the sidebar   {keyed('ctrl+b')}")(lambda _: turns_side())
 def topped():
   if me.parts or breadth(): return paged(show("top"))
-  own, near_, wide = edge(), min(2, edge()), me.width
-  me.width -= max(0, near_ + 5 - own)  # what the sign takes from its words
+  me.width -= 5  # what the sign takes from its words
   try: top_ = show("top")
-  finally: me.width = wide
-  return box(cornered(top_, own - near_), edge="none", **dict(zip(("left", "inset") if setting("sidebar") == "left" else ("inset", "left"), (near_, own))))
+  finally: me.width += 5
+  return paged(cornered(top_))

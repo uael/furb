@@ -467,7 +467,7 @@ def in_a_row(below, q):  # while a view has the page, or he writes
   each_second()
   stops_, more_ = q.form.get("stops"), len(on_card()) - 1
   who = [(stops_, "bold"), "  "] if stops_ else [(name_of(q.talk.id), "bold warn"), (" asks you  ", "dim")]
-  return plate(text(*who, short(unmarked(q.text), 200), lead=icon("stuck" if stops_ else "asks"), right=[(f"  {more_} more" * (more_ > 0), "faint"), ("  click to answer   ", "faint"), waited(q)], cut=True), "fill", soft=False, edge="bar", style="bad" if stops_ else "warn", on=f"tocard {q.key}")
+  return plate(text(*who, short(unmarked(q.text), me.width), lead=icon("stuck" if stops_ else "asks"), right=[(f"  {more_} more" * (more_ > 0), "faint"), ("  click to answer   ", "faint"), waited(q)], cut=True), "fill", soft=False, edge="bar", style="bad" if stops_ else "warn", on=f"tocard {q.key}")
 def waited(q):
   """Since when a question waits, or which answer is taken when, once nobody gives one."""
   if q.takes: return q.holds, "faint" if q.form.get("stops") else "dim"
