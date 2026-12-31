@@ -1,4 +1,4 @@
-"""reds.py COMMIT: waits until the run at GitHub that plays this commit has ended, and writes each story that is red there, with its owner and what stood there. It ends with 0 when all is green.
+"""reds.py COMMIT: waits until the run at GitHub that plays this commit has ended, and writes each story that is red there, with its owner and what stood there, and what fell as the site was laid with it. It ends with 0 when all is green.
 reds.py [FILE]: what the last push that was played whole by prove.yml turned red, and each job that fell since in one that still plays, and the last run of pages.yml, as {owner: [rows]}. It prints nothing while all of it holds.
 
 reds.py --chance: what fell at its first try in two runs of a day, as {owner: [rows]}.
@@ -37,7 +37,7 @@ def ends(run):
     mark = (re.search(r"(?im)^etag: (\S+)", said) or ["", mark])[1]
     time.sleep(6)
 
-def runs(flow, *how): return json.loads(gh("run", "list", "-R", REPO, "--workflow", flow, *how, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
+def runs(flow, *how): return json.loads(gh("run", "list", "-R", REPO, "--workflow", flow, *how, "--json", "databaseId,conclusion,event,headSha,url,status,startedAt,updatedAt"))
 
 def pushes(status, limit=30): return runs("prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit)
 
@@ -80,16 +80,30 @@ def newest():
       for row in rows[1:]:
         if (name := row.partition(": ")[0] if re.match(r"[\w-]+\.", row) else row) not in met: met.add(name); told.setdefault(who, rows[:1]).append(row)
     if run["status"] == "completed": break
-  page = next((run for run in runs("pages.yml", "--limit", 5) if run["conclusion"] in ("success", "failure")), {"conclusion": "success"})
-  for who, rows in reds(fallen(page), f"{page['headSha'][:9]} {page['url']}").items() if page["conclusion"] == "failure" else (): told[who] = told.get(who, rows[:1]) + rows[1:]
+  try:
+    for page in pages():
+      for who, (where, *rows) in reds(fallen(page), f"{page['headSha'][:9]} {page['url']}").items():
+        first = told.setdefault(who, [where])[0]
+        told[who] += [row + f", in {page['url']}" * (first != where) for row in rows]
+  except SystemExit as why: told.setdefault("dx", ["HEAD"]).append(f"pages.yml: {why}")  # and what the plays turned red is told all the same
   return told
+
+def pages():
+  """The red runs of pages.yml that stand: the last, and the last that laid the site, since one behind a release only reads what is online."""
+  over = [run for run in runs("pages.yml", "--limit", 20) if run["conclusion"] in ("success", "failure")]
+  last, laid = over[:1], [run for run in over if run["event"] != "release"][:1]
+  return [run for run in last + laid * (laid != last) if run["conclusion"] == "failure"]
+
+def git(*words): return subprocess.run(["git", "-C", ROOT, *words], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True)
+
+def within(commit, later): return not git("merge-base", "--is-ancestor", commit, later).returncode
 
 def ended(commit):
   """The first push that holds this commit and was not cancelled, once GitHub has played it."""
-  git, since = lambda *words: subprocess.run(["git", "-C", ROOT, *words], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True), time.time()
+  since = time.time()
   if not (sha := git("rev-parse", "--verify", commit + "^{commit}").stdout.strip()): sys.exit(f"{commit} is no file and no commit")
   for limit in itertools.chain([300], itertools.repeat(30)):  # that of an older commit first, else a later push answers for it
-    held = [run for run in pushes([], limit)[::-1] if run["conclusion"] not in ("cancelled", "skipped") and not git("merge-base", "--is-ancestor", sha, run["headSha"]).returncode]
+    held = [run for run in pushes([], limit)[::-1] if run["conclusion"] not in ("cancelled", "skipped") and within(sha, run["headSha"])]
     if held and held[0]["status"] == "completed": return held[0]
     if held: since = time.time()  # between the end of one push and the list of the next none stands there
     if not held and time.time() - since > 60: sys.exit(f"No push to GitHub holds {sha[:9]}, so nothing plays it: push it")
@@ -146,10 +160,11 @@ def main():
   if sys.argv[1:] == ["--chance"]: return print(json.dumps(chances(), indent=1))
   if sys.argv[1:] and not os.path.exists(sys.argv[1]):
     run = ended(sys.argv[1])
-    if run["conclusion"] != "success": shown(run)
+    bad = [run] * (run["conclusion"] != "success") + [page for page in pages() if within(sys.argv[1], page["headSha"]) and within(page["headSha"], run["headSha"])]
+    for one in bad: shown(one)
     took = [time.mktime(time.strptime(run[at], "%Y-%m-%dT%H:%M:%SZ")) for at in ("startedAt", "updatedAt")]
-    print(f"{run['conclusion']} in {took[1] - took[0]:.0f} s: {run['headSha'][:9]} {run['url']}")
-    sys.exit(run["conclusion"] != "success")
+    print(f"{run['conclusion']} in {took[1] - took[0]:.0f} s: {run['headSha'][:9]} {run['url']}", *(f"The site is red: {page['url']}" for page in bad if page != run), sep="\n")
+    sys.exit(bool(bad))
   if told := reds(open(sys.argv[1]).read(), sys.argv[1]) if sys.argv[1:] else newest(): print(json.dumps(told, indent=1))
 
 if __name__ == "__main__": main()
