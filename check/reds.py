@@ -3,11 +3,14 @@ reds.py [FILE]: what the last push that was played whole by prove.yml turned red
 
 reds.py --chance: what fell at its first try in two runs of a day, as {owner: [rows]}.
 
+reds.py --comes: the newest commit of main that may come to people: GitHub packed it, and nothing is red of it that can cost somebody his work. ready.py of its keeper and release.yml ask this, so another red holds no change away.
+
 FILE is a kept log in place of the one at GitHub."""
 import concurrent.futures, itertools, json, os, re, subprocess, sys, time
 
 REPO = "uael/furb"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOLDS = r"(never-lost|comes-back)\.|crates .*\.\.\. FAILED"  # what a session, a log or a kill stands on
 FAULT = r"##\[error\]|^error|^Traceback|\bRED\b|BLIND|FAULT|FAILED|REFUSED|panicked|never came"
 if "--help" in sys.argv: sys.exit(sys.modules["__main__"].__doc__)  # check/github.py takes it from here too
 
@@ -96,7 +99,19 @@ def chances():
     if (those := [one for one in all_ if stands(name, one[2])])[1:]: told.setdefault(who.get(name, "dx"), []).append(f"{name} fell first {len(those)} times in {len(runs)} runs, on {' and '.join(sorted({one[0] for one in those}))}, last in run {those[0][1]}: {those[0][2][:160]}")
   return told
 
+def comes():
+  for run in pushes(["-s", "completed"]):
+    if run["conclusion"] == "success": return run["headSha"]
+    if run["conclusion"] != "failure": continue
+    bad = [job["name"] for job in json.loads(gh("run", "view", run["databaseId"], "-R", REPO, "--json", "jobs"))["jobs"] if job["name"].startswith("packs") and job["conclusion"] not in ("success", "skipped")]
+    red = [row for rows in reds(gh("run", "view", run["databaseId"], "-R", REPO, "--log-failed"), "").values() for row in rows if row]
+    holds = bad + [one for one in red if re.match(HOLDS, one)]
+    print(f"{run['headSha'][:9]} {'stays away for ' + ', '.join(holds) if holds else 'may come, though red: ' + ', '.join(red)}"[:400], file=sys.stderr, flush=True)
+    if not holds: return run["headSha"]
+  sys.exit("None of the last 30 pushes may come")
+
 def main():
+  if sys.argv[1:] == ["--comes"]: return print(comes())
   if sys.argv[1:] == ["--chance"]: return print(json.dumps(chances(), indent=1))
   if sys.argv[1:] and not os.path.exists(sys.argv[1]):
     run = ended(sys.argv[1])
