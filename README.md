@@ -143,6 +143,8 @@ To uninstall:
 curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh -s -- --remove
 ```
 
+Your sessions stay. To delete them as well, along with your settings and sign-ins, use `--remove-all` instead. It lists everything and asks first.
+
 furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). If something doesn't work, please [open an issue](https://github.com/uael/furb/issues).
 
 ## Safety
