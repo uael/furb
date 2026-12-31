@@ -98,6 +98,7 @@ Start `furb` in your project and tell it what you want. These commands help you 
 
 ```
 /demo     watch furb at work, without an account
+/onboard  set up your accounts, the model and kits, step by step
 /login    use a ChatGPT plan, or a key for Anthropic, OpenRouter
           or a compatible service
 /import   bring in your setup from Claude Code

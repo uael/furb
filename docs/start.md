@@ -66,9 +66,24 @@ Ctrl+Y turns the input into a Python prompt in the same session. Try `print(awai
 
 ## Run it in a container
 
-The Docker command is in the [README](../README.md#install). There's no browser in there, so `/login codex` gives you a code to type in on your own machine. If your ChatGPT account doesn't allow that, take the longer link below it. Your browser ends up on a page that won't load, and you paste the address of that page into furb.
+There furb only sees the folder you start it in. Take a fresh clone, it can still change everything in it:
 
-The image only has git and Python. If your project needs more, use the one you already build it in, furb needs nothing but `curl`. `docker rm -f furb-try` deletes the container with your sign-in and your sessions.
+```sh
+docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
+  -v "$PWD":/work -w /work buildpack-deps:scm bash -l
+```
+
+And then in there:
+
+```sh
+curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
+. ~/.profile
+furb
+```
+
+There's no browser in there, so `/login codex` gives you a code to type in on your own machine. If your ChatGPT account doesn't allow that, take the longer link below it. Your browser ends up on a page that won't load, and you paste the address of that page into furb.
+
+The image only has git and Python. If your project needs more, use the one you already build it in, furb needs nothing but `curl`. `docker start -ai furb-try` gets you back in, `docker rm -f furb-try` deletes the container with your sign-in and your sessions.
 
 ## Check the install script
 
