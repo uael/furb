@@ -5,7 +5,7 @@ uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/test
 `--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
 import array, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
-KIT, LAWS, FAULTS, SAFARI = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv
+KIT, LAWS, FAULTS, SAFARI, MAC = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv, sys.platform == "darwin"
 sys.path.insert(0, str(KIT.parents[1] / "check"))
 from play import Red, World
 
@@ -87,7 +87,7 @@ class Desk(World):
   def asks_(self, *of, **more): return self.gets(*of, **more).status
   def left(self, *of):
     """What runs of these, by its words and its environment."""
-    return [row[:200] for row in subprocess.run(["ps", *(["-axEww"] if sys.platform == "darwin" else ["axeww"]), "-o", "etime=,command="], capture_output=True, text=True).stdout.splitlines() if any(one in row for one in (f"--https={self.port} ", *of))]
+    return [row[:200] for row in subprocess.run(["ps", *(["-axEww"] if MAC else ["axeww"]), "-o", "etime=,command="], capture_output=True, text=True).stdout.splitlines() if any(one in row for one in (f"--https={self.port} ", *of))]
   def ends_(self, *of):
     self.until(lambda: not self.left(f"{self.home}/remote/kit/door.py", f"{self.at}/u/Library", *of), 15, "its way in stands")
   def strikes(self, how): subprocess.run(f"pkill {how} -P $(pgrep -f '{self.home}/remote/kit/[d]oor.py')", shell=True)  # a signal to each furb behind the door
@@ -110,15 +110,15 @@ class Desk(World):
     super().end()
     if self.kit != KIT: shutil.rmtree(self.kit.parent)
 
-def law(old, new, name="page.html"):
+def law(old, new, name="page.html", here=True):  # not here: this machine, or this browser, does not show that fault
   if old not in (KIT / name).read_text(): sys.exit(f"{name} has no {old!r}, so its fault plants nothing")
   def put(f):
-    LAWS.setdefault(f.__name__, (f, []))[1].append((name, old, new))
+    LAWS.setdefault(f.__name__, (f, []))[1].extend([(name, old, new)] * here)
     return f
   return put
 
 @law(".resolve(True)", ".absolute()", "look.py")
-@law('[ -e "$3" ] && ', "", "look.py")
+@law('[ -e "$3" ] && ', "", "look.py", MAC)
 def follows(w):
   """A newer furb lies in another folder: his devices stay in, and the way begins again from there after its end, once the older one is gone. Who takes furb from this machine ends it"""
   w.pairs()
@@ -138,7 +138,7 @@ def follows(w):
   w.falls()
   w.kill("window")
   shutil.rmtree(w.at / "two"); link.unlink()
-  if sys.platform == "darwin": w.dies()  # so nothing of his furb is left to end the job
+  if MAC: w.dies()  # so nothing of his furb is left to end the job
   w.ends_()
 
 @law('"code").unlink', '"no").unlink', "door.py")
@@ -348,11 +348,11 @@ def closed(w):
   with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as out: out.connect(("192.0.2.1", 9)); house = out.getsockname()[0]
   with contextlib.suppress(OSError): socket.create_connection((house, w.port), 3).close(); raise SystemExit(f"somebody listens at {house}")
 
-@law('"ProcessType": "Interactive", ', "", "look.py")
-@law('b"bootout" not in', 'b"" not in', "door.py")
+@law('"ProcessType": "Interactive", ', "", "look.py", MAC)
+@law('b"bootout" not in', 'b"" not in', "door.py", MAC)
 def gone(w):
   """No Mac holds the way in back, also one that an older furb began. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
-  if sys.platform == "darwin":
+  if MAC:
     agent, job = next((w.at / "u/Library/LaunchAgents").iterdir()), lambda: subprocess.run(["cat", w.at / "job"], capture_output=True, text=True).stdout
     was = job()
     agent.write_bytes(agent.read_bytes().replace(b"bootout", b""))
@@ -360,7 +360,7 @@ def gone(w):
     w.until(lambda: job() not in ("", was), 20, "the way in of an older furb stays held back")
   w.kill("window")  # one that stands, here or for a phone, begins furb again
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
-  if sys.platform == "darwin": w.dies()  # so nothing of his furb is left to end the job
+  if MAC: w.dies()  # so nothing of his furb is left to end the job
   with contextlib.suppress(Red): w.ends_(str(w.at))
   time.sleep(2)
   assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
@@ -374,7 +374,7 @@ def dies(w):
 
 @law("if not (said.exists() and ", "if not (0 and ", "door.py")
 @law('in "on", "code"', "in ()", "door.py")
-@law('[ -e "$0" ] && ', "", "look.py")
+@law('[ -e "$0" ] && ', "", "look.py", MAC)
 def off(w):
   """Who turns this kit off ends the way in with it"""
   w.step("set kits.remote.on false")
@@ -574,7 +574,7 @@ def calls(w):
   comes(("door", False), 45)  # and not after the minute of one who looks
   assert notes()[-1]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
   w.step(f"holds grep -rq --exclude='*.new' door {w.home}/remote/notices")  # a door that dies before calls twice
-  if sys.platform == "darwin": w.dies()  # launchd alone begins it again
+  if MAC: w.dies()  # launchd alone begins it again
   w.kill("daemon")
   asks("wall")
   comes(("wall", False), 40)
@@ -596,7 +596,7 @@ def calls(w):
   worker.evaluate("() => { const shows = registration.showNotification.bind(registration); self.told = 0; registration.showNotification = async (...one) => { await shows(...one); told++ } }")
   for one in came[1:]:
     line.send("ServiceWorker.deliverPushMessage", {"origin": site, "registrationId": ids[-1], "data": json.dumps(one)})
-    if sys.platform == "darwin": w.page.wait_for_timeout(2000)  # macOS shows it later than Chrome says, and Chrome forgets one that is asked for before
+    if MAC: w.page.wait_for_timeout(2000)  # macOS shows it later than Chrome says, and Chrome forgets one that is asked for before
   w.until(lambda: worker.evaluate("told") == 3, 10, "the worker does not show all three")
   w.until(lambda: sorted(shown()) == sorted(one["tag"] for one in notes()[2:]), 10, lambda: f"not those that wait: {shown()} of {came[1:]}")
   w.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -605,6 +605,7 @@ def calls(w):
 @law("ear && (enters(said) ||", "ear && (0 ||")
 @law("⌃)space +dictates", "⌃)space +writes")
 @law("1, 1, 16000", "1, 1, 8000")
+@law("e.timeStamp)", "Date.now())", here=not SAFARI)
 @law('new := name == "paste" and ', "new := 0 and ", "window.py")
 @law('"strikes", "kit_list"', '"strikes"', "window.py")
 def speaks(w):
@@ -614,10 +615,10 @@ def speaks(w):
     const out = new AudioContext(), to = out.createMediaStreamDestination(), one = out.createOscillator()
     one.connect(to); one.start(); return to.stream } } })""")  # 440 Hz
   w.pairs()
-  mic, bar, says = w.page.get_by_text("🎤", exact=True), lambda: w.page.locator("#way").inner_text(), lambda what: w.page.evaluate("said => types(said)", what)
+  mic, bar, runs, says = w.page.get_by_text("🎤", exact=True), lambda: w.page.locator("#way").inner_text(), lambda: re.search("🔴 0:(?!00)", bar()), lambda what: w.page.evaluate("said => types(said)", what)
   for _ in range(2):
     mic.tap()
-    _ or w.comes(lambda: "🔴 0:01" in bar(), bar)
+    _ or w.comes(runs, bar)
   w.sees("/install dictation")
   (kit := w.home / "kits/dictation").mkdir(parents=True)
   (kit / "kit.toml").write_text('title = "Dictation"\nabout = "It writes."\n')
@@ -626,9 +627,10 @@ def speaks(w):
   w.sees("space dictates")
   for n, begins, ends in (2, lambda: w.taps(*w.finds("space dictates")), lambda: w.taps(*w.finds("enter send"))), (3, mic.tap, lambda: (mic.tap(), says("\r"))):
     begins()
-    w.comes(lambda: "🔴 0:01" in bar(), bar)
+    w.comes(runs, bar)
     says("so ")
     w.sees("enter send")
+    n == 2 and not SAFARI and w.page.evaluate("q('term').addEventListener('touchstart', () => { for (const end = Date.now() + 700; Date.now() < end;); }, { capture: true, once: true })")  # a page at work hears the end of a tap late. In Safari the finger of this play waits for the page
     ends()
     w.comes(lambda: w.shown().count("heard ") == n, w.shown)
   row = array.array("h", pathlib.Path(re.search(r"/\S+/voice\.pcm", w.shown())[0]).read_bytes())
@@ -649,7 +651,6 @@ def play(name):
   (f, plants), why, as_ = LAWS[name], "", "RED"
   with sync_playwright() as on, on.webkit.connect("ws://127.0.0.1:4791/") if SAFARI else on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu"]) as browser:
     for fault in (None, *plants) if FAULTS else (None,):
-      if fault and name == "gone" and sys.platform != "darwin": break  # launchd alone begins it again
       w, fell = None, ""
       try: w = Desk(browser, on.devices["iPhone 15"], name == "lacks" and ("door.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none'), fault); w.opens(); f(w)
       except (Exception, SystemExit) as x: fell = f"{type(x).__name__} at {[one.lineno for one in traceback.extract_tb(x.__traceback__) if one.filename == __file__]}: {x}\n{w.evidence() if w else ''}"

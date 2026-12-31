@@ -229,14 +229,14 @@ async function clears() {
 // A finger is a mouse: it presses, a long press is the right button, a move turns the wheel. The keyboard opens where the cursor stands.
 const over = one => { const box = screen_.getBoundingClientRect(); return [(one.clientX - box.left) / box.width * term.cols, (one.clientY - box.top) / box.height * term.rows].map(n => Math.floor(n) + 1) }
 const mouse = (button, [x, y], end = "M") => types(`\x1b[<${button};${x};${y}${end}`)
-const hears = (name, does) => q("term").addEventListener(name, e => { e.preventDefault(); e.stopPropagation(); does(e.changedTouches[0]) }, { capture: true, passive: false })
-hears("touchstart", one => touch = { row: over(one)[1], at: Date.now(), moved: false })
+const hears = (name, does) => q("term").addEventListener(name, e => { e.preventDefault(); e.stopPropagation(); does(e.changedTouches[0], e.timeStamp) }, { capture: true, passive: false })
+hears("touchstart", (one, at) => touch = { row: over(one)[1], at, moved: false })
 hears("touchmove", one => {
   for (let by, to = over(one); by = Math.sign(to[1] - touch.row); touch.row += by, touch.moved = true) mouse(by > 0 ? 64 : 65, to)
 })
-hears("touchend", one => {
+hears("touchend", (one, at) => {
   if (touch.moved) return
-  const button = Date.now() - touch.at > 500 ? 2 : 0, to = over(one)
+  const button = at - touch.at > 500 ? 2 : 0, to = over(one)
   mouse(button, to); mouse(button, to, "m")
   if (Math.abs(to[1] - 1 - term.buffer.active.cursorY) < 2) { up() || term.blur(); term.focus() }
 })
