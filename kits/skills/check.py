@@ -32,7 +32,7 @@ def stands(w):
   assert w.past().count("Speak low") == 1 and "It stands in" in w.past()
 
 def asks(w):
-  """Code of a project runs after a yes, which counts in each session and for what an agent makes of that code. Changed by others it needs another yes, for which no start waits. What an agent wrote needs none"""
+  """Code of a project runs after a yes, which counts in each session and for what an agent makes of that code. Changed by others it needs another yes, for which no start waits. What an agent wrote needs none, and what a person turns on himself is his yes"""
   own, change = ".agents/skills/own/", "await write((await read('.agents/skills/tone/tone.py')).replace('{}', '{}'))\nawait skill('tone')\nprint('now', low('aB c'))"
   w.put(own + "SKILL.md", skill("own", "Mine", "Mine", CODE.replace("tone", "own")))
   w.go(f"await write('{own}own.py', 'def own(): return 40')\nawait write((await read('{own}own.py')).replace('40', '41'))\nawait skill('own')\nprint('now', own())")
@@ -51,6 +51,10 @@ def asks(w):
   assert "no person said yes" in w.go("=false") and len(w.asked) == 2 and "skill tone" not in w.heap.furb.kits
   w.go(change.format("high", "low"))
   assert len(w.asked) == 3
+  w.go("=false")
+  w.step("run", "await skill('tone')", "@ada")
+  w.settle()
+  assert len(w.asked) == 3 and "skill tone" in w.heap.furb.kits
 
 def heavy(w):
   """Skills that take over 30,000 tokens together go off at the next start, the largest first, and so does one whose file is gone. The agent reads which"""
@@ -109,7 +113,7 @@ prove("kits/skills", {
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}")],
   lists: [('.replace("/", ":")', "")],
   stands: ("tell(program.get() or", "print(program.get() or"),
-  asks: [('("", "first")', '("",)'), ("_sign(code) in load(ALLOWED)", "load(ALLOWED)"), ("if was and _sign(was)", "if 0 and _sign(was)"), ('for that", ""', 'for that", code'), ("[old, text]", "[text, text]"), ('and "/skills/" in', 'and "/nowhere/" in')],
+  asks: [('hand.get()[:1] == "@"', "0"), ('("", "first")', '("",)'), ("_sign(code) in load(ALLOWED)", "load(ALLOWED)"), ("if was and _sign(was)", "if 0 and _sign(was)"), ('for that", ""', 'for that", code'), ("[old, text]", "[text, text]"), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
   heavy: [("> 75000]", "> 9e9]"), ("me.skills.remove(name)", "pass"), ("if name not in found or", "if 0 or"), ("sizes = sorted((", "sizes = [*reversed(sorted((")],
