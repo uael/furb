@@ -1704,7 +1704,7 @@ model answer("Kept " + "two", [*asks][0])
 run compact()
 holds/30 furb run main 'print("Kept " + "two" in str(transcript))' | grep True
 holds ! furb log main --last 9999 | grep '[0-9] was stopped\|broke a module''''
-hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
+hand = '''client window 3 | /context shows each part in its own words, and a program that he ran himself as his
 open
 sent Hello
 key ctrl+y
@@ -1714,7 +1714,7 @@ key ctrl+y
 sent More
 send /context
 press Messages
-see := 'Hello'])
+see 1 Hello
 see @owner ran
 see print(70 * 70)'''
 full = '''client window 3 | /context says how full the past is and which parts fill it, in tokens, each file once however often it changed, and how much came from the cache. The largest parts stand by their names on his phone too
