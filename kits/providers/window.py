@@ -130,12 +130,12 @@ press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name:
 @press("takes", tip="click to read what it can do")
 def takes(kit, of="", name=""):
   """As his command, so its question stands at his input. of: where he signs in at once behind it."""
-  keys.on = ""
+  keys.on, since = "", me.now
   def came(got, why):
     if why: notice(why, "bad", 30)
     emit("took")
     if " is on" in (got or ""): took.kit, took.at = kit, me.now
-    if of and here_(kit): show_view("Accounts"); one("Accounts").begins(of, name, True)
+    if of and here_(kit): show_view("Accounts", since=since); one("Accounts").begins(of, name, True)  # what it said goes with the page
   run("await install({kit})", then=came, says=f"Add the kit {kit}", kit=kit)
 
 draws("outside")(lambda below: outside())
