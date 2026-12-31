@@ -857,7 +857,7 @@ def from_afar(world):
 signal.alarm(20)
 chatgpt.PORT, opened = 0, common.opened
 common.opened = lambda url, *more: opened(url.replace("https://ada.net", "http://127.0.0.1" + ":9/" * (not os.path.exists(os.environ["FURB_HOME"] + "/../shown"))), *more)
-openai.proves, openai.got = lambda *_: True, lambda url, body: ask.say(**body) or {"key": "sk-o"}
+openai.proves, openai.got = lambda *_: True, lambda url, body=None, **_: body and ask.say(**body) or {"key": "sk-o"}
 ask.starts()"""
   def enters(service, acts=str, said=""):
     with subprocess.Popen([sys.executable, "-B", "-c", begins, "login", service, "b"], env=w.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as page:
@@ -884,7 +884,9 @@ ask.starts()"""
   os.remove(w.at + "/shown")
   one, said = enters("openrouter", said="1" * 36 + "\n")
   holds("localhost" in one.get("open", "") and "callback" not in one["asks"] and said[:1] and said[0].get("code") == "1" * 36, "that page has a code of its own, and comes at once where Tailscale refuses:", one, said)
+  w.knows("a", whose="a")
   one, said = enters("codex")
+  holds("subscription of a," in str(said), "nobody says that both are one subscription:", said)
   holds("AB-12" in one["says"] and "paste" in one["asks"] and load(w.at + "/home/providers/keys/b.json"), "a code of OpenAI is lost:", one, said)
   w.puts("late")
   said = w.runs("login", "openrouter")
@@ -919,6 +921,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and")],
   },
   "ask.py": {
+    "from_afar": [('if not out and mine.known().get("looked") == was', "if False")],
     "full": [("till() != were or ", ""), ("if own[1:]", "if 0")],
     "limit": [('(way.account.billed, cold(way))', '(cold(way) or way.account.billed)'),
       ("for place in reversed(self.places) if", "for place in self.places if")],

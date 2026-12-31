@@ -531,7 +531,7 @@ def login(service, name=""):
   others = [one for one in settings["accounts"] if one["of"] != service or one.get("off") and one["name"] != name]
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
   if out and known not in own: return say(done="no account is named " + name)
-  his = Account(service, known)
+  was = (his := Account(service, known)).known().get("looked")
   try:
     who = own and not asked and his.ready("", 0) and not his.known().get("no") and getattr(maker(service), "signed_in", lambda _: "")(his)
     if who: return say(done="", says="%s is signed in already, as %s. /login %s NAME adds another account" % (name, who, service))
@@ -543,6 +543,9 @@ def login(service, name=""):
   for place in known.values() if out else ():
     if isinstance(place, dict) and place.get("file", "").startswith(HOME + "/keys/"): tidy(lambda: os.remove(place["file"]))
   (mine := Account(service, given)).learns(signed=time.time(), full={}, shut=0, why="", no="")
+  if not out and mine.known().get("looked") == was:  # nobody asked yet whose subscription this is
+    mine.learns(looked=0, whose="")
+    with contextlib.suppress(Fault, OSError, ValueError, KeyError): maker(service).models(mine, settings)
   same = None if out else twin(mine, [Account(service, one) for one in own if one is not given] + [mine])
   say(done="", says=name + (" is signed out of furb" if out else " is signed in" + (" to the subscription of %s, so both share its limits. /login %s %s signs in to another" % (same, service, name) if same else "")) if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
 
