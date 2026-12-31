@@ -14,7 +14,7 @@ def send(kind, *words):
   by, at = furb.program.get(), sys._getframe()
   while at and at.f_code.co_filename != by: at = at.f_back
   out.append(json.dumps([kind, f"{by}:{at.f_lineno}" if at else by, *words]))
-  for f in furb.hooks["call"] if by else (): furb.start(f, kind, *words)
+  for f in furb.hooks["call"] if by else (): contextvars.Context().run(furb.start, f, kind, *words)  # it is no job of who calls
   return f"{kind}{loop.row + len(out)}"
 
 def source(name, code=None):
@@ -131,7 +131,7 @@ def turn(self):
 
 class Future(asyncio.futures._PyFuture): __hash__ = turn
 class Task(asyncio.Task): __hash__ = turn
-class Ready(collections.deque): popleft = lambda self: _furb.library(f" {(one := self[0]._context).get(kit) or one.get(furb.program)}") or super().popleft()
+class Ready(collections.deque): popleft = lambda self: _furb.library(f" {(one := self[0]._context).get(kit, str)() or one.get(furb.program)}") or super().popleft()
 asyncio.tasks._GatheringFuture.__hash__ = turn
 
 def paused(name):
@@ -145,9 +145,10 @@ class Loop(asyncio.BaseEventLoop):
   select = _process_events = lambda *_: ()
   def create_task(self, coro, **k):  # one that failed says so, though a name holds it, once who awaits it had his turn
     (t := Task(coro, **k)).add_done_callback(lambda _: self.call_soon(t.__del__), context=t.get_context())
-    if name := k.get("name"):  # a hook or a job, with all that it begins
-      t.get_context().run(kit.set, f"@{name}")
-      if name in furb.kits and not source(name) and name[0] != "_": t.cancel()  # it is off
+    if name := k.get("name"):  # a hook or a job, with all that it begins: at this event of the program that begins it
+      at = self.row * (furb.running.get(by := furb.program.get(), 0) is asyncio.current_task())
+      t.get_context().run(kit.set, lambda: by if at == self.row else f"@{name}")
+      at or linecache.cache.get(name, "any")[2] or t.cancel()  # it is off
     return t
   def call_exception_handler(self, context):
     row = [furb.program.get() or "fault", fault(context["exception"]) if "exception" in context else context["message"]]

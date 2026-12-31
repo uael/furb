@@ -350,8 +350,8 @@ fn turns_on(site: &Site, info: &Info, body: &Body, stand: &mut Stand, came: &Cam
       return Ok(format!("{kit} is on. It has no verbs"));
     }
     looks::set(site, info, &format!("kits.{kit}.shown"), &true.into(), Scope::Session)?; // the session shows them from now on
-    let old = body.old(site)?;
-    stand.loaded.get_mut(kit).into_iter().for_each(|known| OFF.clone_into(&mut known[1])); // whole, so one that failed says why again
+    let old = body.old(site)?; // whole, so one that failed says why again. An older one that is on can read a setting that went
+    stand.loaded.get_mut(kit).into_iter().filter(|one| !old || one[1].starts_with(OFF)).for_each(|one| OFF.clone_into(&mut one[1]));
     all = loads(site, info, stand, body.now, old)?;
     Ok(format!("{kit} is on"))
   });
@@ -490,8 +490,8 @@ fn blame(came: Came, runs: Option<&str>, why: &str, queue: &mut VecDeque<Came>, 
   // By no program: that would wait for the end of a start, which can hang on this very one.
   let next = stops.map(|name| name.strip_prefix('@').map_or(("stop", name), |kit| ("load", kit))).map(|(ends, name)| Came::set(format!("program.set('furb'); {ends}({}); program.set('')", json!(name)))).or_else(|| (came.kind() == "done").then(|| Came::fails(came.text(1), why.as_str())));
   if runs.is_some() {
-    // Only a kit stays off. What the agent begins by that name later runs.
-    let later = off.filter(|name| !stand.loaded.contains_key(*name)).map(|name| Came::set(format!("kits.pop({}, 0)", json!(name))));
+    let own = off.filter(|name| !stand.loaded.contains_key(*name)).map(|name| json!(name)); // no kit: what begins by that name later runs
+    let later = own.map(|name| Came::set(format!("kits.pop({name}, 0); linecache.cache.pop({name}, 0)")));
     ahead(queue, [came].into_iter().chain(later).collect());
   } else {
     gives.refused.extend(came.key.map(|key| (key, why.clone())));

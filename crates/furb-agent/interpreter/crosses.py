@@ -129,7 +129,7 @@ def of_view(x): return getattr(dict, type(x).__name__[5:]), (gc.get_referents(x)
 
 HOW = {  # a coroutine and a generator once they ended
   types.ModuleType: of_module, types.FunctionType: of_def, types.CodeType: of_code, types.CellType: of_cell,
-  types.CoroutineType: lambda x: 1 / 0 if x.cr_frame else (iter, ((),)), types.GeneratorType: lambda x: 1 / 0 if x.gi_frame else (iter, ((),)),
+  types.CoroutineType: lambda x: 1/0 if x.cr_frame else (iter, ((),)), types.GeneratorType: lambda x: 1/0 if x.gi_frame else (iter, ((),)),
   types.MethodType: lambda x: (types.MethodType, (x.__func__, x.__self__)),
   property: lambda x: (property, (x.fget, x.fset, x.fdel, x.__doc__)), typing.TypeVar: lambda x: (variable, (type(x), x.__name__)),
   types.MappingProxyType: lambda x: (types.MappingProxyType, (gc.get_referents(x)[0],)),
