@@ -135,7 +135,7 @@ def counted(those, wide=999):
   if measured(sum(less_, [])) <= wide < measured(sum(all_, [])): all_ = less_
   while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()  # a count is whole or away
   return sum(all_, [])
-draws("session", "elsewhere", "model")(lambda below, *x: [])  # kits put theirs into these lists
+draws("session", "elsewhere", "fleet", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
 
 draws("logo")(lambda below, top: None)  # a kit gives the logo of a project here, in two columns
@@ -355,9 +355,9 @@ def _(below):
     part = lambda name, says: [cornered(head) if name == "Sessions" else head for head in [text((name, "bold"))]] + [text((says, "dim")), ""]
     return plate(column("", *part("Sessions", "Your agents, and who needs you"), *part("Changes", "The files that they edited"), *[""] * (me.height - 13), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=inner + 4)
   those, frame, squeezed[:] = others(filter(awake, stands.values())), show("frame"), []
-  parts_ = {"work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
+  parts_ = {"fleet": lambda: (x := show("fleet", inner)) and column(*[""] * bool(those), x), "work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
   made = {name: f() for name, f in parts_.items()}
-  aside.none = fresh() and not (those or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
+  aside.none = fresh() and not (those or made["fleet"] or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
   heads_ = bool(those) and frame["beside"][:1] == ["sessions"]  # else the sign of the sidebar has a row of its own
   left_ = lambda: me.height - (not heads_) - sum(tall(x, inner) for x in made.values() if x)
   for name in frame["goes"]:

@@ -21,7 +21,7 @@ const CODES: [(u16, u8); 6] = [(BOLD, 1), (DIMMED, 2), (ITALIC, 3), (UNDER, 4), 
 /// Opens a file in his own editor, named in words of a shell, as `code --wait`. An interrupt is for the editor alone.
 const EDITS: &str = r#"trap : INT; eval "${VISUAL:-${EDITOR:-vi}} \"\$1\"""#;
 /// Runs another program of his. When it fails, what it said stays until he read it.
-const RUNS: &str = r#"trap : INT; "$@" || { printf '\n%s ended with %s. Press enter to go back to furb ' "$1" $?; read -r _; }"#;
+const RUNS: &str = r#"trap : INT; FURB_LENT=1 "$@" || { printf '\n%s ended with %s. Press enter to go back to furb ' "$1" $?; read -r _; }"#;
 /// The second column of a wide sign.
 const HALF: u32 = 0;
 /// What a terminal puts where a part of its page went away.

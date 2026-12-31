@@ -106,7 +106,7 @@ def screen(below):
 @draws("frame")
 def _(below):
   """What stands from head to foot, beside the talk and under the input, "" where the free room is, and what goes first."""
-  return {"page": ["head", "talk", "notices", "views", "card", "input", "bar"], "beside": ["sessions", "work", "", "accounts", "context"], "bar": ["model", "effort", "python", "", "stands", "used"], "goes": ["work", "accounts", "stands", "used", "effort"]}
+  return {"page": ["head", "talk", "notices", "views", "card", "input", "bar"], "beside": ["sessions", "fleet", "work", "", "accounts", "context"], "bar": ["model", "effort", "python", "", "stands", "used"], "goes": ["work", "accounts", "fleet", "stands", "used", "effort"]}
 
 
 def is_first():

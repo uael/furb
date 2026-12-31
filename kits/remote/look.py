@@ -1,5 +1,6 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, itertools, json, os, pathlib, plistlib, re, secrets, shutil, subprocess, sys, tempfile, time
+import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shutil, subprocess, sys, tempfile, time
+from way import Door, Shut
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
@@ -114,3 +115,51 @@ def stands():
     devices.append({"id": one.name, **kept(f"devices/{one.name}"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
   lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
   return {"on": True, **way, **({"code": code} if way.get("url") else {"code": {}, **needs()}), "devices": devices, "lacks": lacks}
+
+# His machines: each has a file with its address and its secret, and beside it the program by which `furb --at NAME` goes there.
+
+HIS_OWN, WAYS = KEPT / "machines", KEPT.parent / "ways"
+def side(f, those):
+  with concurrent.futures.ThreadPoolExecutor(16) as many: return [*many.map(f, those)]
+def fleet():
+  """Each machine that he added, with its sessions and what it has free, or with why it says nothing."""
+  return side(tells, sorted(HIS_OWN.glob("*")))
+def tells(at):
+  own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / at.name
+  if not laid.exists() or laid.read_text() != own: lays(laid, own, 0o700)
+  try: got = json.loads(Door(**json.loads(at.read_text()), patient=6).asks("/now").read())
+  except Shut as x: return {"machine": at.name, "why": str(x), "sessions": []}
+  except (OSError, ValueError, http.client.HTTPException): return {"machine": at.name, "why": "away", "seen": at.stat().st_mtime, "sessions": []}
+  os.utime(at)
+  return {"machine": at.name, "why": "", **got}
+def lays(at, said, may):
+  at.parent.mkdir(0o700, True, True)
+  new = at.parent.parent / f".{at.name}.new"  # never seen in between as one of them
+  with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, may), "w") as out: out.write(said)
+  new.replace(at)
+def nears(port):
+  """The computers of his network that he did not add: `url` where /remote is on."""
+  got = status()
+  had = {json.loads(at.read_text())["url"].rpartition(":")[0] for at in HIS_OWN.glob("*")}
+  return side(lambda one: near(one, port), [one for one in got.get("Peer", {}).values() if one["UserID"] == got["Self"]["UserID"] and one["Online"] and one["OS"] in ("macOS", "linux", "windows") and "https://" + one["DNSName"].rstrip(".") not in had])
+def near(one, *port):
+  """Where its door is: at the port of here, or at a usual one."""
+  for port in dict.fromkeys((*port, 7791, 7792)):
+    url = f"https://{one['DNSName'].rstrip('.')}:{port}"
+    try:
+      if json.loads(Door(url, patient=3).asks("/manifest.json").read())["name"] == "furb": return {"name": one["DNSName"].partition(".")[0], "url": url}
+    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException): pass
+  return {"name": one["DNSName"].partition(".")[0], "url": ""}
+def joins(name, url, code):
+  """His code of there lets this machine in."""
+  secret = re.search(r"furb_remote=([\w-]+)", Door(url).asks("/pair", code.encode()).headers["Set-Cookie"])[1]
+  Door(url, secret).asks("/now").read()
+  lays(HIS_OWN / name, json.dumps({"url": url, "secret": secret}), 0o600)
+  tells(HIS_OWN / name)
+def parts(name):
+  for at in HIS_OWN / name, WAYS / name: at.unlink(missing_ok=True)
+def runs(name, *words):
+  """What a furb there says to these words."""
+  got = subprocess.run([os.environ["FURB"], "--at", name, *words], capture_output=True, text=True, timeout=9)
+  if got.returncode: raise OSError(got.stderr.strip())
+  return got.stdout.strip()

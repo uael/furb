@@ -1,6 +1,9 @@
 # The kit remote: his other devices reach this machine
 
 - Each program on this machine can write the header that names the login at Tailscale, so a device also brings a secret of its own, of which only the hash is kept, and a code from the screen lets it in once.
+- Another computer of his is one more device (90; ssh by a kit of its own 40: a second way in, and Remote Login to turn on). `look.py` keeps its address and secret in `remote/machines/NAME` and lays `way.py` at `$FURB_HOME/ways/NAME`, by which `furb --at NAME` goes through the door there, with no word of ssh.
+- What `becomes` begins stands below the window that he left, so the way back is its end, `me.lent`. A second `becomes` would pile one window on the other, and each end show the one before.
+- The law `fleet` puts the other computer on `::1` at the port of here: the usual ports are those of the person, and a name with `.localhost` is no host that the door knows.
 - 🎤 records on the device by `MediaRecorder` and decodes there to 16 kHz (90, a worklet 70: Safari 27 holds the shorter way). The sound comes as a file does, and the kit `dictation` writes it. By `OPENS` that kit knows that its window stands behind this page, and opens no microphone here.
 - launchd begins the door again within 10 s of its end, for ever, and makes the folder of a `StandardErrorPath` again. So the words of the job ask for `remote/on` and the text of the door first, take the job away where one is gone, and keep the faults themselves. `launchctl bootout` ends the door at once.
 - A window that is open while its home is deleted makes that home again and begins a daemon. So the law `gone` closes the windows first.

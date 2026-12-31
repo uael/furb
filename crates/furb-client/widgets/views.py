@@ -71,8 +71,8 @@ class Sessions(Sheet):
     """Those of his other machines, which a kit knows. One that sleeps says so."""
     made = []
     for each in show("elsewhere"):
-      made.append(item("", [(each["machine"], "bold"), (f"  {each['why']}" * bool(each.get("why")), "warn")]))
-      made += [item(f"{each['machine']} {s['id']}", [sign(s), (called(s), ""), (f"  {s['folder']}", "faint")], (since(s), "dim"), [("enter", "open", lambda s=s, each=each: do("becomes", ["furb", "--at", each["machine"], s["id"]]))]) for s in each["sessions"]]
+      made.append(item("", [(each["machine"], "bold"), (f"  {each['why']}" * bool(each.get("why")), "warn")], ("new session", "accent", each["begins"]) if each.get("begins") else ""))
+      made += [item(f"{each['machine']} {s['id']}", [sign(s), (called(s), ""), (f"  {s['folder']}", "faint")], (since(s), "dim"), [("enter", "open", lambda s=s, each=each: do("becomes", ["furb", "--at", each["machine"], s["id"]])), *s.get("acts", [])]) for s in each["sessions"]]
     return made
   def row(self, s, away_, chosen):
     said, top = last_of(s), top_of(s)

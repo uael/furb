@@ -226,7 +226,7 @@ impl Window<'_> {
     waits.extend(serde_json::from_str::<Option<Value>>(&mem::take(&mut self.kept)).ok().flatten());
     // When it is no kit, the second fault in a row takes all of them off for a while.
     let bare = if self.faults > 1 && now() - self.failed < CALM { CALM } else { 0.0 };
-    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0).map(|(touched, _)| touched)})))?;
+    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "lent": env::var_os("FURB_LENT").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0).map(|(touched, _)| touched)})))?;
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 

@@ -650,13 +650,50 @@ def speaks(w):
   w.page.get_by_text("Allow the microphone").wait_for()
 
 def stands(*_): raise Red("it stands still")
+MINI = """
+import pathlib, socket, sys, threading, time
+sys.path.insert(0, sys.argv[1])
+import door
+door.text, door.site.name = lambda: 1, "["
+class Server(door.Server): address_family = socket.AF_INET6
+Server(("::1", door.PORT), door.Site).serve_forever()
+"""
+@law('vars(me).get("lent")', "0", "window.py")
+@law('"secret": secret}), 0o600', '"secret": secret}), 0o644', "look.py")
+@law('''if not (device := self.device()): return self.says(401)
+    os.utime(KEPT / "devices" / device)
+    self.says(200, json''', "self.says(200, json", "door.py")
+def fleet(w):
+  """Another computer of his comes in by the code that it shows, with no ssh. Its sessions stand in his list, he begins and ends one there and comes back, and one that sent him away or sleeps says so"""
+  home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "FURB": w.kept("on")["furb"]}
+  (home / "remote/devices").mkdir(parents=True)
+  for name, value in ("on", {"port": w.port, "furb": env["FURB"]}), ("code", {"code": "BCDFGHJK", "until": time.time() + 600}): (home / "remote" / name).write_text(json.dumps(value))
+  subprocess.run([env["FURB"], "begin", "Compiler"], env=env, cwd=w.folder, check=True, stdout=-3)
+  with subprocess.Popen([sys.executable, "-B", "-c", MINI, str(w.kit)], env=env, stderr=-3) as door:
+    try:
+      (w.at / "tailscale").write_text(TAILSCALE.replace('"User":', '"Peer": {"a": {"DNSName": "mini.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}}, "User":'))
+      w.steps("see/40 not added", "press not added", "see shows on mini", "type bcdf ghjk", "key enter", "see/20 Machines", "key esc", "send /sessions", "see/20 Compiler")
+      if (mode := (w.home / "remote/machines/mini").stat().st_mode & 0o777) != 0o600: raise Red(f"others read the secret of mini: {mode:o}")
+      w.steps("press new session", "see/30 back to your own", "press back to your own", "see/30 One.")
+      w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
+      w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "key ctrl+e")
+      w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
+      w.steps("key esc", "key esc")
+      for one in (home / "remote/devices").glob("*"): one.unlink()
+      w.steps("see/60 it does not know")
+    finally: door.kill()
+    w.steps("see/60 away since")
+
+# What a law plays with in place of what no machine of a test has: no Tailscale at all, and another computer behind its https
+HELD = {"lacks": [("look.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none')],
+        "fleet": [("look.py", """f"https://{one['DNSName'].rstrip('.')}:{port}\"""", 'f"http://[::1]:{port}"'), ("look.py", '"https://" + one["DNSName"].rstrip(".")', '"http://[::1]"')]}
 def play(name):
   began = time.time()
   (f, plants), why, as_ = LAWS[name], "", "RED"
   with sync_playwright() as on, on.webkit.connect("ws://127.0.0.1:4791/") if SAFARI else on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu"]) as browser:
     for fault in (None, *plants) if FAULTS else (None,):
       w, fell = None, ""
-      try: w = Desk(browser, on.devices["iPhone 15"], name == "lacks" and ("look.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none'), fault); w.opens(); f(w)
+      try: w = Desk(browser, on.devices["iPhone 15"], *HELD.get(name, ()), fault); w.opens(); f(w)
       except (Exception, SystemExit) as x: fell = f"{type(x).__name__} at {[one.lineno for one in traceback.extract_tb(x.__traceback__) if one.filename == __file__]}: {x}\n{w.evidence() if w else ''}"
       finally: w and w.end()
       if not browser.is_connected(): why = f"Chrome ended. {fell}"; break
@@ -666,7 +703,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app dies", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks"}  # each a story of its own
+PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app dies", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks", "fleet": "fleet"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")

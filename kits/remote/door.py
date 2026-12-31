@@ -3,11 +3,11 @@
 An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, X-Window its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him.
 
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
-import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
+import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
 from look import AGENT, KEPT, asks, kept, needs, place, points, puts, tailscale
 
-ON, MOST, windows, lock = kept("on"), 1 << 18, {}, threading.Lock()
+ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
 site = types.SimpleNamespace(name="-", owner="-", url="", why="", over=False)
 sys.excepthook = lambda *why: (puts("open", {"why": f"The page for your devices fell: {why[1]}"}), sys.__excepthook__(*why))
@@ -50,10 +50,10 @@ class Window:
     with contextlib.suppress(OSError): self.child.send_signal(signal.SIGHUP)
     with self.news: self.news.notify_all()
 
+def sessions(): return json.loads(subprocess.run([ON["furb"], "sessions", "--json"], capture_output=True, text=True, timeout=30).stdout or "[]")
 def last(session):
   """The one where an app was, or that spoke last, in any folder."""
-  got = subprocess.run([ON["furb"], "sessions", "--json"], capture_output=True, text=True, timeout=30).stdout
-  return [one["id"] for one in sorted(json.loads(got or "[]"), key=lambda one: (one["id"] == session, one["last"]))[-1:]]
+  return [one["id"] for one in sorted(sessions(), key=lambda one: (one["id"] == session, one["last"]))[-1:]]
 
 class Server(http.server.ThreadingHTTPServer): server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
 
@@ -61,8 +61,8 @@ def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 
 class Site(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
-  def do_GET(self): self.goes({"": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "asked": self.asked, "out": self.out, "file": self.file})
-  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "pair": self.pair, "tells": self.tells, "opens": self.opens})
+  def do_GET(self): self.goes({"": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "asked": self.asked, "out": self.out, "file": self.file, "link": self.link, "now": self.now})
+  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "pair": self.pair, "tells": self.tells, "opens": self.opens, "link": self.hears})
   def goes(self, ways):
     path, _, said = self.path[1:].partition("?")
     self.said, body = dict(urllib.parse.parse_qsl(said)), self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 24))
@@ -136,6 +136,32 @@ class Site(http.server.BaseHTTPRequestHandler):
     to = body.decode()
     one.files.add(to)
     one.adds(json.dumps({"opens": to}).encode() + b"\n" if one.page else b"\x1b]7791;%s\7" % body)
+    self.says(204)
+  def now(self, _):
+    """How his other machine sees this one."""
+    if not (device := self.device()): return self.says(401)
+    os.utime(KEPT / "devices" / device)
+    self.says(200, json.dumps({"cores": os.cpu_count(), "load": os.getloadavg()[0], "sessions": sessions()}), "application/json")
+  def link(self, _):
+    """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""
+    if not (device := self.device()): return self.says(401)
+    if not text(): return self.says(404)
+    with subprocess.Popen([ON["furb"], "link"], cwd=pathlib.Path.home(), stdin=-1, stdout=-1, start_new_session=True) as one:
+      links[self.said["w"]], one.hand, one.took, row = one, threading.Lock(), 0, True
+      try:
+        self.heads(200, Content_Type="application/octet-stream")
+        while (KEPT / "devices" / device).exists():
+          if not (ready := select.select([one.stdout], [], [], 5)[0]) and not row: continue  # in the middle of one
+          if not (data := os.read(one.stdout.fileno(), 1 << 16) if ready else b"\n"): break
+          row = data[-1:] == b"\n"
+          self.wfile.write(data)
+          self.wfile.flush()
+      finally: links.pop(self.said["w"]); one.terminate()
+  def hears(self, body):
+    if not self.device(): return self.says(401)
+    if not (one := links.get(self.said.get("w"))): return self.says(410, "the line to it ended")
+    with one.hand:
+      if (n := int(self.said["n"])) > one.took: one.took = n; one.stdin.write(body); one.stdin.flush()
     self.says(204)
   def out(self, _):
     if not (device := self.device()): return self.says(401)

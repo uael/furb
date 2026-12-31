@@ -888,7 +888,7 @@ fn far(home: &Home, at: &str, asks: bool) -> Result<(Mouth, Ears)> {
     let said = ears.said().map_or_default(|out| String::from_utf8_lossy(&out.stderr).into_owned());
     // A terminal shows all of it.
     let why = Some(if quiet { cause(&said) } else { said.trim() }).filter(|why| !why.is_empty()).unwrap_or("ssh ended with no word").trim_end_matches('.');
-    let how = if why.ends_with("refused") { ". On a Mac, turn on Remote Login there: System Settings, General, Sharing".to_owned() } else if quiet { format!(". Type `furb --at {at}` in a terminal to see all that ssh says or asks") } else { String::new() };
+    let how = if way.is_some() { String::new() } else if why.ends_with("refused") { ". On a Mac, turn on Remote Login there: System Settings, General, Sharing".to_owned() } else if quiet { format!(". Type `furb --at {at}` in a terminal to see all that ssh says or asks") } else { String::new() };
     return Err(Fault(format!("no furb answers at {at}: {why}{how}")));
   }
   Ok((Mouth(own), ears))
@@ -961,7 +961,7 @@ fn near(Place { home, program, .. }: &Place) -> Result<(Mouth, Ears)> {
       // By the token of a terminal each agent could say what that begins again, and each shell looks at PWD first, which never answers on a
       // disk that is away. The TMPDIR of a command goes with its session.
       let scratch = env::var_os("TMPDIR").filter(|at| Path::new(at).starts_with(&home.0)).map(|_| "TMPDIR");
-      let own = ["FURB_AS", "FURB_AT", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD", "UV", "UV_RUN_RECURSION_DEPTH", "VIRTUAL_ENV"];
+      let own = ["FURB_AS", "FURB_AT", "FURB_LENT", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD", "UV", "UV_RUN_RECURSION_DEPTH", "VIRTUAL_ENV"];
       for own in own.into_iter().chain(scratch) {
         serve.env_remove(own);
       }
