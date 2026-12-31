@@ -4,7 +4,7 @@
 
 A coding agent for the terminal, like Claude Code or Codex. The model answers in Python, and furb is already running the first lines while the rest of the program is still coming in. Your skills can be functions too, not just text ([why](#why)).
 
-Works with a ChatGPT plan, an API key, OpenRouter or a local model. My [benchmark](#benchmark) of ten feature requests took 44% fewer ChatGPT credits than with Codex.
+Works with a ChatGPT plan, an API key, OpenRouter or a local model. On ten feature requests it cost 43% less than Codex ([benchmark](#benchmark)).
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb fixes a test that fails now and then, adds a row with the test results to its own window, and changes a price limit: the row turns red, then green."></picture>
 
@@ -161,7 +161,7 @@ Each agent got the same ten feature requests, and the cost is for one of them.
 | GPT-6.3 Astra | furb | 8 of 10 | $0.89 |
 |  | Codex | 8 of 10 | $1.55 |
 
-Ten tasks are too few to tell who solves more, and Pi costs about the same for each one it solved, so there's no reason to leave Pi for the money. In ChatGPT credits, at the rates that OpenAI publishes, furb used 44% less than Codex. Claude Code ran with a subscription here. With an API key it would have cost about $0.60 and $1.40, because its cache is cheaper then. Earlier builds of furb had already played the same ten tasks. All the runs are in [furb-bench](https://github.com/uael/furb-bench).
+Ten tasks are too few to tell who solves more, and Pi cost slightly less than furb for each one it solved, so there's no reason to leave Pi for the money. The gap to Codex is about the same in ChatGPT credits, at the rates that OpenAI publishes. Claude Code ran with a subscription here. With an API key it would have cost about $0.60 and $1.40, because its cache is cheaper then. Earlier builds of furb had already played the same ten tasks. All the runs are in [furb-bench](https://github.com/uael/furb-bench).
 
 ## Documentation
 
