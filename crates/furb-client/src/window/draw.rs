@@ -100,6 +100,12 @@ pub(crate) struct Painter {
   pub(crate) over: u32,
   /// The number of the name at each column of each row of the screen, since when it stands there, and the one before.
   stands: Vec<(u32, f64, u32)>,
+  /// What a row has `over` it while the pointer is anywhere in it: each name that it holds, and what then lies on both of its ends.
+  overs: Vec<(Vec<u32>, [Vec<Cell>; 2])>,
+  /// Where the pointer is, where that lies now, and how many rows and cells the page has without it.
+  point: Option<(usize, usize)>,
+  brought: Option<(usize, usize, usize)>,
+  bare: (usize, usize),
   drag: Option<Drag>,
   /// The cells of the last frame that change by themselves, the moment for which they are drawn, and their light.
   alive: Vec<Run>,
@@ -342,6 +348,32 @@ impl Painter {
     }
   }
 
+  /// The pointer came to this place, or left. True when that changed what lies over a row.
+  pub(super) fn points(&mut self, at: Option<(usize, usize)>) -> bool { mem::replace(&mut self.point, at) != at && self.brings() }
+
+  /// Lays over a row what it has for a pointer anywhere in it, with no step of the widgets: it comes at once, and no name in the row takes it away.
+  fn brings(&mut self) -> bool {
+    self.rows.truncate(self.bare.0);
+    self.base.truncate(self.bare.1);
+    let found = self.point.and_then(|(x, y)| {
+      let names: Vec<u32> = (0..self.room.wide).map(|x| self.at(x, y)).collect();
+      let (before, behind) = names.split_at_checked(x)?;
+      let runs = self.overs.iter().map(|(all, ends)| {
+        let own = |on: &&u32| all.contains(on);
+        (x - before.iter().rev().take_while(own).count(), x + behind.iter().take_while(own).count(), ends)
+      });
+      let (from, to, [first, last]) = runs.filter(|(_, to, _)| *to > x).max_by_key(|(from, to, _)| to - from)?;
+      Some(((y, from, to.saturating_sub(span(last)).max(from)), first.clone(), last.clone()))
+    });
+    let place = found.map(|((y, from, to), first, last)| {
+      self.lay((from, y), first);
+      self.lay((to, y), last);
+      (y, from, to)
+    });
+    self.stand();
+    mem::replace(&mut self.brought, place) != place
+  }
+
   fn id(&self, y: usize) -> Id {
     y.checked_sub(self.top).and_then(|at| self.ids.get(at)).copied().filter(|id| id.0 > 0).unwrap_or((0, y))
   }
@@ -488,6 +520,7 @@ impl Painter {
     mem::swap(&mut self.were, &mut self.words);
     self.ids.clear();
     self.words.clear();
+    self.overs.clear();
     self.moved = 0;
     if other {
       (self.rest, self.falls) = (0, None);
@@ -512,7 +545,8 @@ impl Painter {
       self.over = 0;
     }
     self.place(&lines, bar, &floats);
-    self.stand();
+    self.bare = (self.rows.len(), self.base.len());
+    self.brings();
     self.meet();
     let rolls = (self.top..self.top + self.ids.len(), self.across.clone(), self.moved);
     let turns = (skip > 0) != mem::replace(&mut self.below, skip > 0) || self.ids.iter().any(|id| id.0 != 0 && id.0 == self.above);
@@ -809,16 +843,22 @@ impl<'a> Frame<'_, 'a> {
     }
     Self::beside(&mut lines, (&before, &after), inner);
     let (fill, on, stands) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()), opts.get("fill").text().starts_with("mark"));
-    for line in lines.iter_mut().filter(|_| fill != Style::default() || on > 0) {
-      if fill != Style::default() {
-        pad(line, wide);
-      }
+    if fill != Style::default() {
+      lines.iter_mut().for_each(|line| pad(line, wide));
+    }
+    let mut ends = [0, 1].map(|at| self.cells(opts.get("over").at(at)));
+    for line in lines.iter_mut().chain(&mut ends).filter(|_| fill != Style::default() || on > 0) {
       for cell in line {
         (cell.style, cell.on) = (fill.with(cell.style), if cell.on == 0 { on } else { cell.on });
         if stands && let Some(ink) = self.painter.stood.get(&cell.style.ink) {
           cell.style.ink = *ink;
         }
       }
+    }
+    if ends.iter().any(|end| !end.is_empty()) {
+      let mut all: Vec<_> = lines.iter().chain(&ends).flatten().map(|cell| cell.on).filter(|on| *on > 0).collect();
+      all.dedup();
+      self.painter.overs.push((all, ends.map(|end| end.to_vec())));
     }
     lines
   }
@@ -1280,6 +1320,19 @@ mod tests {
     let (painter, _) = drawn(&json!(["t", {}, [["https://a.b", "", "open 1"], [" ", ""]]]), 26, 1);
     assert_eq!(painter.base.iter().map(|cell| painter.named(cell.on)).collect::<String>(), "open 1".repeat(11));
     assert_eq!(["https://a.b/{x}", "https://a.b/c…", "https://", "ftp://a.b"].map(|said| row("", said, 26).1), [""; 4]);
+  }
+
+  /// The way to begin a session went as the pointer came onto it, and then flickered.
+  #[test]
+  fn what_a_row_has_over_it_stands_while_the_pointer_is_on_any_cell_of_it() {
+    let row = json!(["t", {"on": "project p", "right": [["  2 working", "", "near k"]], "over": [[["▾ ", ""]], [["  New session", "", "begins p"]]]}, [["shop", ""]]]);
+    let (mut painter, _) = drawn(&row, 30, 2);
+    for x in 0..30 {
+      assert_eq!(painter.points(Some((x, 0))), x == 0, "at {x}");
+      assert_eq!([0, 16, 17, 29].map(|x| painter.named(painter.at(x, 0))), ["project p", "project p", "begins p", "begins p"], "at {x}");
+    }
+    assert!(painter.points(Some((3, 1))));
+    assert_eq!(painter.named(painter.at(29, 0)), "near k");
   }
 
   /// Words on a ground that broke over two rows painted the blank at the end of the first one too.

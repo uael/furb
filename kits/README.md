@@ -264,7 +264,7 @@ After a comma stand the arguments that your function gets behind `below`.
 
 ## Widgets
 
-`text("plain", ("bold one", "bold"), ("press me", "accent", "branch"))` is a row of pieces, each with its words, its look and what a click on it does. `text(.., lead=, right=, cut=True, fill="mark", on="branch")` adds a sign in front, a right end, a cut after one line, a background, and a click for the whole row. `column(..)` puts widgets below each other and `row(..)` next to each other, where `w=20` is a width and `grow=True` takes the rest. There are also `markdown(x)`, `text(*code(x, "rust"))`, `table([[[("a cell", "")]]])`, `plate(x)`, `icon("done")`, `seconds(75)`, `clock(at)`, `many(3, "file")`, `size(12_000)` for tokens and `short(text, 60)`.
+`text("plain", ("bold one", "bold"), ("press me", "accent", "branch"))` is a row of pieces, each with its words, its look and what a click on it does. `text(.., lead=, right=, cut=True, fill="mark", on="branch")` adds a sign in front, a right end, a cut after one line, a background, and a click for the whole row, and `over=[[at its begin], [at its end]]`, also of a `row()`, what lies on it while the pointer is anywhere in it. `column(..)` puts widgets below each other and `row(..)` next to each other, where `w=20` is a width and `grow=True` takes the rest. There are also `markdown(x)`, `text(*code(x, "rust"))`, `table([[[("a cell", "")]]])`, `plate(x)`, `icon("done")`, `seconds(75)`, `clock(at)`, `many(3, "file")`, `size(12_000)` for tokens and `short(text, 60)`.
 
 A look is made of `bold`, `dim`, `faint`, `accent`, `good`, `bad`, `warn`, `you`, `link`, `keyword`, `number`, `string`, `call`. No color of your own can be read on every theme. No text is wider than its `wide`: a phone has 70 columns.
 

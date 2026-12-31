@@ -20,10 +20,12 @@ pub(super) struct Hand {
   /// It goes by keys: alt with up and down take it to each thing that takes a press.
   by_key: bool,
   shape: &'static str,
+  /// It moved here once, or keys move it. A finger does neither, and what a row has over it would stay behind it.
+  points: bool,
   /// Until when its last move with no button down can begin a rest. A tap and a wheel begin none, or a tip would stand for ever on a phone.
   moves: f64,
-  /// The number of the thing on which it rests, as the widgets heard it, or 0, and its row. They hear too when it leaves.
-  rests: (u32, usize),
+  /// The number of the thing on which it rests, as the widgets heard it, or 0. They hear too when it leaves.
+  rests: u32,
   /// It stood still since the feed moved under it, and stands on nothing until this moment.
   still: Option<f64>,
   /// The name that stands where a button of the mouse went down, and for how long it stood there by then.
@@ -53,7 +55,7 @@ impl Hand {
           if found.is_none() {
             return events.add(&("pull", if down { -3 } else { 3 }));
           }
-          (self.at, self.moves) = (found, now() + MOVED);
+          (self.at, self.moves, self.points) = (found, now() + MOVED, true);
           return Ok(());
         }
         ("key", "enter" | "tab") if by && let Some((x, y)) = at => {
@@ -80,6 +82,7 @@ impl Hand {
       self.still = None;
     }
     (self.at, self.moves) = (Some((x, y)), if what == "move" { now() + MOVED } else { 0.0 });
+    self.points |= what == "move";
     let (name, stood) = painter.met(x, y);
     let caret = name.strip_prefix("caret ").map(str::to_owned);
     let held = if what == "up" { self.held.take() } else { self.held.clone() };
@@ -138,6 +141,7 @@ impl Hand {
 
   pub(super) fn moved(&mut self, painter: &mut Painter, face: &mut dyn Face, events: &mut Events) -> Result<()> {
     self.still.take_if(|until| *until <= now());
+    self.redraw |= painter.points(self.at.filter(|_| self.points));
     let over = self.at.filter(|_| self.held.is_none() && self.still.is_none()).map_or(0, |(x, y)| painter.at(x, y));
     let new = mem::replace(&mut painter.over, over) != over;
     let name = painter.named(over);
@@ -150,14 +154,12 @@ impl Hand {
     if new {
       (self.redraw, self.later) = (true, None);
     }
-    if self.rests.0 != 0 && self.rests.0 != over {
-      // In the same row it rests on: what a line brings to its end would go away on his way there, or as soon as it comes under his hand.
-      let on = if self.at.is_some_and(|(_, y)| y == self.rests.1) && !name.is_empty() { name } else { "" };
-      self.rests.0 = if on.is_empty() { 0 } else { over };
-      events.add(&("rest", on, 0, 0))?;
-    }
-    if now() < self.moves && self.later.is_none() && self.rests.0 != over && !name.is_empty() && self.at.is_some() {
+    if now() < self.moves && self.later.is_none() && self.rests != over && !name.is_empty() && self.at.is_some() {
       self.later = Some((json!(["rest", name]), now() + REST));
+    }
+    if self.rests != 0 && self.rests != over {
+      self.rests = 0;
+      events.add(&("rest", "", 0, 0))?;
     }
     Ok(())
   }
@@ -170,7 +172,7 @@ impl Hand {
       self.later = Some((said, at.max(now - PULL) + PULL));
     } else if painter.over != 0 {
       events.add(&said)?;
-      (self.rests, self.moves) = ((painter.over, self.at.map_or(0, |(_, y)| y)), 0.0);
+      (self.rests, self.moves) = (painter.over, 0.0);
     }
     Ok(())
   }

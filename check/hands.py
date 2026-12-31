@@ -103,6 +103,7 @@ class Hand:
     self.goes_to(name); self.rest()
   def clicks(self, on, since=1): self.step(["click", on, 1, 1, since])
   def press(self, said, n=0): self.clicks(self.finds(said, n))
+  def over(self, on): return next(o["over"] for _, o, *_ in nodes(self.tree, "tr") if o.get("on") == on)  # what a row has while the pointer is on it
   def menu(self, on=""): self.step(["menu", on, 5, 5])
   def rest(self, far=1.0):
     me = self.me
@@ -361,7 +362,7 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1); h.show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or where(s), [])', 'or top_of(s), [])'), (Side, 'me.rests in (', '0 and ('), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"))
+@law((Side, 'or where(s), [])', 'or top_of(s), [])'), (Side, '"accent", f"begins {top}")', '"accent")'), (Side, "if needs(s) or s", "if s"), (Side, "if not shut else", "if 1 else"))
 def each_place(h):
   """Each folder and each worktree is one heading over its sessions, none below another. The pointer anywhere on its line brings New session, and folded it says who asks."""
   h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
@@ -369,8 +370,8 @@ def each_place(h):
   rows = [row.rstrip() for row in h.page.split("\n")]; heads = [n for n, row in enumerate(rows) if row in ("▪ room", "▪ side")]
   assert [rows[n] for n in heads] == ["▪ room", "▪ side"] and "  wing  now" in rows[heads[1] + 1], h.page
   assert any(row.startswith("? k5") for row in rows) and "more ▸" in h.page and " k0" not in h.page, h.page
-  h.gives["begin"] = h.brief("main"); h.step(["rest", "project /home/ada/side", 1, 1]).sees("▾ side  New session").press("New session"); assert h.of("begin")[-1]["folder"] == "/home/ada/side"
-  h.clicks("project /home/ada/room"); h.step(["rest", "", 1, 1]).shows("▪ room  k5 asks", no=["? k5"])
+  h.gives["begin"] = h.brief("main"); said, _, on = h.over("project /home/ada/side")[1][0]; h.clicks(on); assert said == "  New session" and h.of("begin")[-1]["folder"] == "/home/ada/side"
+  h.clicks("project /home/ada/room"); h.shows("▪ room  k5 asks", no=["? k5"])
 
 @law((Work, r"\d[\d,.]* total\Z|"), (Window, 'and a.by', 'and 0'), (Work, ' and not (b.kind == "ask" and b.what == b.talk.name)'))
 def names_all_work(h):

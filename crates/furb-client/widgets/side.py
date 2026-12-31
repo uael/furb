@@ -149,10 +149,6 @@ draws("session", "elsewhere", "fleet", "model")(lambda below, *x: [])  # kits pu
 draws("logo")(lambda below, top: None)  # a kit gives the logo of a project here, in two columns
 def mark_of(title, top=""):
   return show("logo", top) or ("▪ ", "faint")
-def pointed():
-  """The session under the pointer, wherever in its row."""
-  word_, _, id = me.rests.partition(" ")
-  return id * (word_ in ("near", "renames", "archives"))
 def says_of(s):
   return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
 def session_row(s, wide, names):
@@ -165,14 +161,13 @@ def session_row(s, wide, names):
   more_ = [(says, "faint")] * bool(says) + pieces(show("session", s))
   while more_ and measured(more_) > room_ - first < measured(more_[:-1]) + 8: more_.pop()  # a rest of three letters says nothing
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
-  return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=sign(s), w=first), text(*more_, right=tools if pointed() == id else [("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "")
+  return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=sign(s), w=first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
 def heading(key_, those, shut):
   """A press folds what stands in it, and the pointer anywhere on its line brings the way to begin a session there. Folded it says who needs him, else how many work."""
   title, top = (stands_in(those[0]), key_) if key_ == where(those[0]) else (key_, "")
-  over_ = me.rests in (on_ := f"project {key_}", f"begins {top}")
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
   says = (" ", "") if not shut else (f"  {short(called(him), 14)} {'asks' if asks_now(him) else 'is stuck'}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
-  return text((title, "" if any(map(is_here, those)) else "dim"), lead=icon("folded" if shut else "open", "dim") if over_ else mark_of(title, top), right=[("  New session", "accent", f"begins {top}") if over_ and top else says], cut=True, on=on_)
+  return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, top), right=[says], cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [*[("  New session", "accent", f"begins {top}")] * bool(top), *[says] * bool(him and shut)]])
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
   if len(those) <= 5: return those
