@@ -53,11 +53,9 @@ def literal(v):  # the check of a provider calls it with no furb, so it reads no
 class Code(str): "What is Python already, so that it stands in the past as it is."
 
 def bound(k, v):
-  """The lines that name a value, for files one for each key."""
-  if v and type(v) is dict:
-    if "\n" in "".join(map(str, v.values())): return sum((bound(f"{k}[{at!r}]", one) for at, one in v.items()), [f"{k} = {{}}"])
-    return [f"{k} = {{\n" + "".join(f"{at!r}: {literal(one)},\n" for at, one in v.items()) + "}"]
-  return [f"{k} = {literal(furb.shorten(v) if isinstance(v, str) else v)}"]
+  """A value under its name, once, with a row for each key."""
+  says = lambda v: literal(furb.shorten(v) if isinstance(v, str) else v)
+  return f"{k} = " + ("{\n" + "".join(f"{at!r}: {says(one)},\n" for at, one in v.items()) + "}" if v and type(v) is dict else says(v))
 
 def python(text, ran=True):
   """A program as the past holds it: a comment when it never ran or does not parse."""
@@ -83,7 +81,7 @@ def shown(node):
 async def steps_of(first):
   """The steps of a FIRST for furb 0.5, names with what gives each."""
   for k, f in first.items():
-    if v := await came(f()): yield "\n".join(bound(k, v))
+    if v := await came(f()): yield bound(k, v)
 
 def share():
   """Where Python looks for a name that nobody binds."""
@@ -139,7 +137,7 @@ async def shows(value, name):
   """A value that stood alone, under its name if it has one."""
   if isinstance(value := await came(value), furb.Call | None): return
   if (own := re.fullmatch(r"\(?([\w., ]+)\)?", name)) and not isinstance(value, Code | furb.Text):
-    try: ast.parse(said := "\n".join(bound(own[1], value))); value = Code(said)
+    try: ast.parse(said := bound(own[1], value)); value = Code(said)
     except SyntaxError: pass  # a value that Python does not write, or no name
   furb.tell(furb.program.get(), value)
 

@@ -203,7 +203,7 @@ def _():
   w.end(w.last("bash"), ["$ rules", "New", 0])
   w.say("Three")
   behind = w.sent[len(sent):]
-  assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who[:5] for who, _ in behind].count("first") == 1 and 'known_rules[\'a.md\'] = """New' in w.past("first", behind) and ["first-mate", "Two"] in [one[:2] for one in w.told]
+  assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who[:5] for who, _ in behind].count("first") == 1 and 'known_rules = {\n\'a.md\': """New' in w.past("first", behind) and ["first-mate", "Two"] in [one[:2] for one in w.told]
   w.say("Which?", "Mend the shed.ask7", "str")
   w.reply("say('Yes')\nforget(('urn',), 'shorter')\nawait bash('longer')\n41\n")
   w.say("Four")
@@ -393,13 +393,13 @@ def _():
   w.reply("page\n")
   assert "NameError" in w.past() and w.past("kit web") == "kits.pop('web', 0)\n"
 
-@law("A list and a dict of short values are each one row of a start, and a dict of whole files has a row for each", '"\\n" in "".join(map(str, v.values()))', "v")
+@law("A value stands once in a start, under its name, a dict with a row for each key", "if v and type(v) is dict else", "if 0 else")
 def _():
   KITS.update(data="""async def FIRST():\n  yield "(known := {'a': 'One, two', 'b': '', 'c': {'d': 'e'}})"\n  yield "(few := [*known][:2])"\n""", quiet="'quiet: it hears.'\n")
   try: w, _ = start()
   finally: del KITS["data"], KITS["quiet"]
   first = w.past("first")
-  assert "known = {\n'a': 'One, two',\n'b': '',\n'c': {'d': 'e'},\n}" in first and "few = ['a', 'b']" in first and "known_rules['a.md'] = " in first and w.twin["known"] == {"a": "One, two", "b": "", "c": {"d": "e"}}
+  assert "known = {\n'a': 'One, two',\n'b': '',\n'c': {'d': 'e'},\n}" in first and "few = ['a', 'b']" in first and "known_rules = {\n'a.md': " in first and w.twin["known"] == {"a": "One, two", "b": "", "c": {"d": "e"}}
   w.load("quiet", "'quiet: it hears more.'\n")
   w.load("quiet")
   w.load("quiet", "'quiet: it hears.'\n")
