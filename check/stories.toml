@@ -6426,6 +6426,16 @@ see no session is named "far"
 see only a person can say that
 see main@
 gone @owner: From an agent'''
+by-a-way = '''core | Another machine is reached by the way that a kit put there, and with none by ssh
+run print("it", "stands")
+see it stands
+$ mkdir -p ../h/ways; printf '#!/bin/sh\necho "$#" > ../words\nexec env -u FURB_AT furb link\n' > ../h/ways/mini; chmod +x ../h/ways/mini; furb --at mini sessions
+see main
+holds test "$(cat ../words)" = 0
+$ printf '#!/bin/sh\necho The door there says no >&2\n' > ../h/ways/mini; furb --at mini sessions 2>&1 | tail -3
+see no furb answers at mini: The door there says no
+$ rm ../h/ways/mini; mkdir ../b; printf '#!/bin/sh\necho by ssh "$@" >&2\n' > ../b/ssh; chmod +x ../b/ssh; PATH=$PWD/../b:$PATH furb --at mini sessions 2>&1 | tail -3
+see by ssh'''
 far-window = '''core window | With furb --at he answers ssh, works in his window on a session of another machine, reads why the link is lost or that ssh asks, and goes on once it is back
 $INBOX; touch ../u/bin/asks
 open

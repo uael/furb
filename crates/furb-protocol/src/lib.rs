@@ -862,13 +862,16 @@ pub fn at() -> Option<String> { env::var("FURB_AT").ok().filter(|at| !at.is_empt
 /// What `ssh` runs to join the daemon there. The installer puts furb into that folder, which a shell for one command may not know.
 const LINK: &str = r#"exec sh -c 'PATH="$PATH:$HOME/.local/bin"; exec furb link'"#;
 
-/// Links a face with the daemon of another machine, by all that `ssh` knows of it.
-fn far(at: &str, asks: bool) -> Result<(Mouth, Ears)> {
+/// Links a face with the daemon of another machine, by the program that a kit put into `ways` of the home under its name, or by all that `ssh` knows of it.
+fn far(home: &Home, at: &str, asks: bool) -> Result<(Mouth, Ears)> {
   // It asks at the terminal, whatever stands for stdin.
   let (quiet, (own, theirs)) = (!asks || File::open("/dev/tty").is_err(), UnixStream::pair()?);
   // `BatchMode` holds for this one alone. Who jumps over another machine has a second `ssh`, which asks at the terminal of the window.
   let silent = quiet.then_some([("SSH_ASKPASS", "false"), ("SSH_ASKPASS_REQUIRE", "force")]);
-  let ssh = process::Command::new("ssh").envs(silent.into_iter().flatten()).args(quiet.then_some("-oBatchMode=yes")).args(["-T", "-oConnectTimeout=15", "-oServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
+  let way = Some(home.0.join("ways").join(at)).filter(|way| !at.contains('/') && way.is_file());
+  let args = quiet.then_some("-oBatchMode=yes").into_iter().chain(["-T", "-oConnectTimeout=15", "-oServerAliveInterval=15", "--", at, LINK]).filter(|_| way.is_none());
+  let program = way.as_deref().unwrap_or(Path::new("ssh"));
+  let ssh = process::Command::new(program).envs(silent.into_iter().flatten()).args(args).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at(program)?;
   let mut ears = Ears { first: None, lines: BufReader::new(own.try_clone()?), ssh: Some(thread::spawn(move || ssh.wait_with_output())) };
   // The daemon speaks first, but for what the shell there prints as it starts. An end before that is one of `ssh`, or of a machine with no furb.
   ears.first = iter::from_fn(|| ears.line()).find_map(|mut line| line.find("{\"hello\":").map(|at| line.split_off(at)));
@@ -905,7 +908,7 @@ pub fn hangs() -> Sender<()> {
 ///
 /// With `FURB_AT` it is that of another machine, as `ssh` names it, which `asks` at the terminal or never. When one fails at its start, that in `before` of its home takes its place. With none, or on a full disk, the wait ends at once.
 pub fn join(place: &Place, asks: bool) -> Result<(Mouth, Ears)> {
-  let (mut mouth, mut ears) = if let Some(at) = at() { far(&at, asks)? } else { near(place)? };
+  let (mut mouth, mut ears) = if let Some(at) = at() { far(&place.home, &at, asks)? } else { near(place)? };
   // The link of another person, for a door of somebody else and for who looks at furb as a guest does.
   if let Some(who) = env::var("FURB_AS").ok().filter(|who| !who.is_empty()) {
     mouth.say(&Line { key: key(), session: String::new(), by: String::new(), from: None, what: What::As { who } })?;
