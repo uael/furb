@@ -140,7 +140,7 @@ class Window:
     self.stream = pyte.ByteStream(self.screen)
     self.fd, inner = os.openpty()
     self.sized()
-    self.process = subprocess.Popen([own if (own := world.at / "furb").is_file() else FURB], cwd=world.folder, env=world.env | {"FURB_AS": who}, stdin=inner, stdout=inner, stderr=inner, start_new_session=True, preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
+    self.process = subprocess.Popen([world.furb], cwd=world.folder, env=world.env | {"FURB_AS": who}, stdin=inner, stdout=inner, stderr=inner, start_new_session=True, preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
     os.close(inner)
     self.ear = threading.Thread(target=self.hear, daemon=True)
     self.ear.start()
@@ -247,6 +247,10 @@ class World:
   def link(self):
     if not self.link_: self.link_ = Link(self)
     return self.link_
+  @property
+  def furb(self):
+    """That of its person, once the play installs one: a daemon of the other one shows him a newer furb that stays."""
+    return own if (own := self.at / "furb").is_file() else FURB
   def join(self):
     """A link to the daemon, which begins when none serves."""
     link = socket.socket(socket.AF_UNIX)
@@ -255,7 +259,7 @@ class World:
       with self.lock:
         if not self.daemon or self.daemon.poll() is not None:
           if not FURB.exists(): raise SystemExit(f"{FURB} is not built")
-          self.daemon = subprocess.Popen([FURB, "serve"], cwd=self.home, env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(self.home / "faults", "a"), start_new_session=True)
+          self.daemon = subprocess.Popen([self.furb, "serve"], cwd=self.home, env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(self.home / "faults", "a"), start_new_session=True)
       raise
     return link
   def serves(self):
