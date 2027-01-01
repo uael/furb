@@ -1269,13 +1269,14 @@ def chips(h):
   h.clears().step(["paste", "/tmp/door.png"]).step(["paste", "🎉 <pasted lines=\"1\">\nx\n</pasted>"]); assert "🎉" in h.draft, h.draft  # no sign of a letter is a thing
   h.clears().types("@ki🎉s").key("left", "left").rest().key("tab").rest(); assert h.draft.rstrip() == "@kid", h.draft
 
-@law((Input, '"file" if re', '"" if re'), (Parts, r"|(?:~|\.\.?)(?!\.)", ""), (Parts, r"?)(?!\.)", "?)"), (Input, '.strip("@./")', ''), (Parts, '[/.~$]', '[/.$]'))
+@law((Input, '"file" if re', '"" if re'), (Parts, r"|(?:~|\.\.?)(?!\.)", ""), (Parts, r"?)(?!\.)", "?)"), (Input, ' and path.strip("./")'), (Input, '.rpartition("/")[2] and', '.strip("./") and'), (Parts, '[/.~$]', '[/.$]'))
 def typed_paths(h):
   """A path has its color as he types, dots at an end none."""
   h.sends("At home"); h.types("At @../a/ @.. @. @~ @..."); own = lambda: nodes(h.tree, "e")[-1][1]
   assert [h.laid_out()[0][lo:hi] for lo, hi, _ in own()["inks"]] == ["@../a/", "@..", "@.", "@~"]
   h.enter(); assert h.finds("@~", look=True) == "chip-file"
   h.gives["paths"] = ["../a"]; h.types("At").rest(); assert "@~" in own()["rest"]
+  h.clears().sends("Go on").sends("Go @.env").types("Go").rest(); assert own()["rest"] == " on"  # a name of dots alone is no file, and .env is one
 
 @law((Side, ", TURN"), (Stops, "not card and "), (Stops, 'kept_back.later != q.key', "1"), (Side, 'r.get("stuck")', "0"), (Stops, '.get("does")', '["does"]'), (Parts, 'w["stops"] and w["why"] ', "0 "), (Input, 'not q.form.get("stops") and '), (Input, " stops_here() or"))
 def stops_all(hand):
