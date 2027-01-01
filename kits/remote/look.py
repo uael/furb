@@ -65,7 +65,7 @@ def signs(what):
   try: child.wait(4)
   except subprocess.TimeoutExpired: return
   said.seek(0)
-  if child.returncode: raise OSError("Tailscale says: " + (said.read().strip() or f"no word, and ended with {child.returncode}"))
+  if child.returncode: sys.exit("Tailscale says: " + (said.read().strip() or f"no word, and ended with {child.returncode}"))
 
 def turns(on, port=0):
   """Open the way, also after a restart of this machine, or end it for each device."""
@@ -105,7 +105,7 @@ def begins():
   for _ in range(20):  # the one before may still end
     if not (got := boots("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
     time.sleep(0.3)
-  raise OSError(got.stderr)
+  sys.exit(f"macOS does not begin the way in: {got.stderr.strip()}")
 def unit():
   """What systemd holds the door by."""
   door, on, unit, begin = (shlex.quote(str(one)) for one in (KEPT / "kit/door.py", KEPT / "on", UNIT, KEPT / "begin"))
