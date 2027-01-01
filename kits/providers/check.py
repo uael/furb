@@ -898,7 +898,7 @@ def login(world):
   holds("differs from b-c" in str(w.runs("login", "desk", "b.c", said="sk-secret\n")), "the key of b.c takes the place of that of b-c")
   w.settings["accounts"][1:] = [dict(w.settings["accounts"][0], key={"file": "/old"})]
   said = w.runs("login", "desk", "a", said="sk-secret\n")
-  holds([one["name"] for one in said[-2].get("set", {}).get("accounts", ())] == ["a"], "an account that stood there twice still does:", said)
+  holds([one["name"] for line in said for one in line.get("set", {}).get("accounts", ())] == ["a"], "an account that stood there twice still does:", said)
   w.settings["accounts"].pop()
   w.runs("login", "desk", "-a")
   holds(not os.listdir(w.at + "/home/providers/keys"), "his key stays on the disk")
