@@ -865,8 +865,7 @@ def pays():
   name = known_now().get("by")
   return [(f"  account {name}", "faint", "orders /usage")] if name in [a["name"] for a in me.accounts] and me.width >= 70 and not breadth() and not draft.python else []
 def quiet(long=True):
-  """What he can bring back, at the end of the row under the input: with no room its key alone. First, what he just copied."""
-  if said := next((n[0] for n in notices if n[3] == "copy"), ""): return [("  ", ""), (said if long else "copied", "dim")]
+  """What he can bring back, at the end of the row under the input: with no room its key alone."""
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
   if before(hand.missed): return [("  ", ""), ("no match" if draft.text else "nothing sent yet", "faint")]
   if rest(): return [(" ", ""), (keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * long]

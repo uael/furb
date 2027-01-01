@@ -692,13 +692,13 @@ def takes_state(first=False):
   if first: emit("joins", early_)
 COPIES = """tr -d '"' | base64 --decode | if [ "$SSH_CONNECTION" ]; then [ "$TMUX" ] && tmux load-buffer -w -; else LC_CTYPE=UTF-8 pbcopy || wl-copy || xclip -sel c || xsel -ib; fi >/dev/null 2>&1"""
 def copy(text, lit=False):
-  """What he marked is `lit` on the page, and all else told where no row moves for it."""
+  """What he marked is `lit` on the page, and all else told."""
   do("act", {"copy": (said := base64.b64encode(text.encode()).decode())})
   each = Program("", lambda _: None, "/bin/sh", "-c", COPIES)  # half of all terminals take none from a program
   each.ends = True
   do("give", each.name, said)
   each.end()
-  if not lit: notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}", "", 3, "copy")
+  if not lit: notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}", "", 3)
 def untaken(why): notice(f"not taken: {why}", "bad", 60, "taken")
 def notice(said, style="dim", stay=8, of="", raw=""):
   """Tell him for some seconds what happened, why, and raw one press away. A newer one of its cause or is_past(of) ends it."""

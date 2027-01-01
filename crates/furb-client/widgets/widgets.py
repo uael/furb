@@ -84,9 +84,10 @@ def screen(below):
   air = [""] * (me.height >= 24)  # what he reads, types and presses stands apart
   asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [loose(show("list"), lift=True), show("input")]
   lies_ = whole_ and whole_.over
-  fresh_ = [told_of(*each) for each in notices if each[3] != "copy" or whole_ and (lies_ or not whole_.writes)]
+  fresh_ = [told_of(*each) for each in notices]
   told_, last_ = [*stays_, *fresh_ * (not lies_)], [plate(column(*fresh_), soft=False)] if lies_ and fresh_ else air
-  said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
+  said_ = sight.over = plate(column(*told_), soft=False) if told_ else None  # one row takes the empty one under the talk, so nothing moves
+  if said_ and (whole_ or tall(said_, me.width) > 1): said_ = column(said_, *air); sight.over = column("", said_)
   me.around = 6 + tall(column(asks_, said_, *last_), me.width)  # beside a list
   wide, beside_ = me.width, max(0, me.width - 84) // 2 if lies_ and is_first() else 0  # it stands in the column of the first page
   me.width -= 2 * beside_
@@ -99,7 +100,7 @@ def screen(below):
   if not view.talk.come: sight.low = draft.born
   if not middle_ and is_first(): return opening(over_, [*told_, *last_ * bool(lies_)], floats)
   far = behind if middle_ else lambda node: node  # a list leaves the talk in its place, half as bright
-  sight.over = column("", said_) if said_ and not middle_ else None
+  if middle_: sight.over = None
   drawn = lambda card, over_=over_(): [far(loose(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
   made = {"head": [far(topped()), far(asked_above()) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else loose(said_, lift=True)], "views": drawn(False), "card": drawn(True),
     "input": [loose(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else show("foot")]}

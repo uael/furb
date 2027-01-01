@@ -347,12 +347,12 @@ def three_keys(h):
   h.begin(); h.asks("Which one?", "Postgres", "SQLite", free=True); h.rest()
   for said in ("", "neither of them"): h.types(said); assert "answer" in h.foot and not re.search("stop|palette", h.foot)
 
-@law((Parts, 'plate(column(*told_), soft=False', 'column(*told_'), (Parts, 'column("", said_) if said_ and not middle_ else '), (Parts, "lies_ and fresh_", "0"), (Input, '" " * bool(draft.text[:draft.caret][-1:].strip()) + '), (Input, 'r" +(?=[^\\s#]|$)" if draft.python else '))
+@law((Parts, 'plate(column(*told_), soft=False', 'column(*told_'), (Parts, 'sight.over = plate(', 'plate('), (Parts, 'tall(said_, me.width) > 1', '1'), (Parts, "lies_ and fresh_", "0"), (Input, '" " * bool(draft.text[:draft.caret][-1:].strip()) + '), (Input, 'r" +(?=[^\\s#]|$)" if draft.python else '))
 def for_whom(h):
   """A press on whom his words go to lists the others first, and keeps what he wrote. With nobody else it says so."""
   h.gives["paths"] = ["src/", "a.py"]; h.says("Hi").clicks("others")
   assert re.search(r'"lift": true.{0,150}"fill": "quiet".{0,300}no other session', json.dumps(h.tree))
-  assert "no other session" in json.dumps(h.feed.get("clear")); h.sends("/sessions"); assert 0 < h.page.find("esc ×") < h.page.find("no other session")
+  assert "no other session" in json.dumps(over := h.feed["clear"]) and "b" == over[0], over; h.sends("/sessions"); assert 0 < h.page.find("esc ×") < h.page.find("no other session")
   h.key("esc")
   h.stands("judge").knows().types("look at it").clicks("others")
   h.key("enter", "end").press("@ files"); assert h.draft == "@judge look at it @" and "src/" in h.page
@@ -963,7 +963,7 @@ def rows_have_room(hand):
 @law((Window, 'bool(me.far)', '0'), (Input, "by * by != 1 or by != was[2]", "1"), (Input, 'puts_here("")', "0"), (Input, "1 - "))
 def of_a_mac(h):
   """The keys of a Mac cut and mark what he writes, take back an edit and bring it again. Letters typed one by one are one."""
-  h.me.far = True; h.step(["paste", "red"]).types(" door").key("super+a", "super+x").sees("copied"); assert not h.draft and "".join(p[0] for p in h.quiet()).strip() == "copied 8 characters, if this terminal allows it"
+  h.me.far = True; h.step(["paste", "red"]).types(" door").key("super+a", "super+x").sees("copied 8 characters, if this terminal allows it"); assert not h.draft
   for key, left in ("super+z", "red door"), ("super+z", "red"), ("super+shift+z", "red door"): h.key(key); assert h.draft == left
 @law((Window, "(many or [3])[0]", "3"), (Parts, " settles()\n  skip", " skip"))
 def silent(hand):
