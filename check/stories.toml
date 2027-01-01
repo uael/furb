@@ -5884,6 +5884,7 @@ see furb 0.6.0 is out install
 type keep this
 $ furb run main 'print(await bash("sleep 9; printf wr%s ong"))' $MUTE &
 window 1
+see sleep 9
 press install
 see Installing furb 0.6.0
 $ touch ~/.local/share/furb/go
