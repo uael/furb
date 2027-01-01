@@ -23,7 +23,7 @@ All owners edit one folder on `main`, so a half edit of yours stops their builds
 
 - `python3 -B .agents/skills/testing/trial.py PATH .. -- COMMAND` plays your files alone on the last commit, with `--build` when the open edit of another does not build.
 - **A program that all run**, such as `check/play.py` or `check/bounds.py`, is changed and tried in a copy and written here whole, in one step.
-- One build of Rust runs at a time, in the one `target`, and a second waits for its lock. Keep a program to play with by `rm -f KEPT/furb; cp target/debug/furb KEPT/furb`, since macOS kills one that was written over, and name it in `FURB_PLAYED`. Its file bears the name `furb`.
+- One build of Rust runs at a time, in the one `target`, and a second waits for its lock. Keep a program to play with by `rm -f KEPT/furb; cp target/debug/furb KEPT/furb`, since macOS kills one that was written over, and name it in `FURB_PLAYED`. Its file bears the name `furb`. For Fleet checks, put it in a clone’s `target/debug` with the repository’s `kits`; a lone binary fails `gone` and `off` with StopIteration.
 - All walls share nine places of the machine: play here what needs only your change, by the names of its stories, and one job of several GB at a time. End what you started by the pid that you noted: `pkill furb` also ends the daemon of the person.
 - When others need a signature of yours, commit it first with its text and a `todo!()` or the old behavior behind it. Prove your crate by `python3 -B check/door.py cargo test -p <crate>`, then build the whole once.
 
