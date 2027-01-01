@@ -1616,15 +1616,15 @@ def as_call(c, rest):
     return said if re.fullmatch(r"-?\d+(\.\d+)?", said) and every[name].get("type") != "str" else repr(said)
   words_ = [*[typed_(*each) for each in got.items()], *[f"{name}={typed_(name, said)}" for name, said in named.items()]]
   return f"{c['name']}({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
-moving = {}  # by session: on which machine the new one starts that he asked for there, which gets what he writes and sends from then on
+moving = {}  # by session: the new one that he asked for there, and `to`, the machine on which it starts. It gets what he writes and sends from then on
 later = state("later", sends=[], waits=False, own=None)  # what he sent and its session can't take yet, each as whether it is Python and its words, whether it waits for a new session, and the draft that stays here then
 def hands_on(python, said):
   """What he sends goes out in its order. It waits while its session is on its way, or behind a command that no session knows yet."""
   later.sends = [*later.sends, [python, said]]
   goes_next()
 def tells_held():
-  n = len(later.sends); is_past("sends"); first_ = n and short(" ".join(later.sends[0][1].split()), 30)
-  if n or later.own and moving.get(view.id): notice((f"All {n} that you sent go" if n > 1 else f"{first_ or 'What you send now'} goes") + f" out once {moving.get(view.id) or me.at or 'this machine'} answers" if later.waits else f"{first_} waits until the session has started", "dim", 1e9 if later.waits else 8, "sends")
+  n, to = len(later.sends), view.id in moving and moving[view.id].to; is_past("sends"); first_ = n and short(" ".join(later.sends[0][1].split()), 30)
+  if n or later.own and to: notice((f"All {n} that you sent go" if n > 1 else f"{first_ or 'What you send now'} goes") + f" out once {to or me.at or 'this machine'} answers" if later.waits else f"{first_} waits until the session has started", "dim", 1e9 if later.waits else 8, "sends")
 def goes_next():
   while later.sends and not later.waits:
     python, said = later.sends[0]
@@ -1739,12 +1739,12 @@ def listed_(got, why):
   if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])
   else: begins()
 def bars(why): me.barred = why; notice(f"no session starts: {why}", "bad", 60)
-def begins(name="", model="", folder="", then=None, leaves=None, fails=bars):
+def begins(name="", model="", folder="", then=lambda got, why: None):
+  """Begin a session and go there, but where then(got, why) says True."""
   def stands_(got, why):
-    if why: return fails(why)
-    if leaves and leaves(got["id"]): return
+    if then(got, why): return
+    if why: return bars(why)
     lists([got]); goes_to(got["id"])
-    if then: then()
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)
 
 def receive(kind, *x):

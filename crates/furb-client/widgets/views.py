@@ -135,53 +135,49 @@ def _(_): gives_back() if later.waits and view.id not in moving else his(goes_ne
 def begins_in(folder="", name="", other="", takes=False):
   """One in view with no word yet makes place, and his draft and his model come along into another folder. What he types and sends from now on is for the new one, and moves there whole. other: where it begins when that machine can't have this one. takes: he chose a place for the one in view, so it goes there with its name, or stays when more was set up in it and only his words go."""
   keys.on = ""
-  if view.id in moving: return notice(f"A session on {moving[view.id] or own_machine()} is starting already", "warn")
+  if view.id in moving: return notice(f"A session on {moving[view.id].to or own_machine()} is starting already", "warn")
   name = (name if "@" in name else name + at_of(in_view())).removesuffix("@"); own_ = called_by_him()
   if takes: name = own_ + name
   from_, was, there_ = view.id, is_bare() and (takes or not own_), name.rpartition("@")[2] or own_machine()
   chosen_ = lambda: next(filter(None, map(chose, [*view.talk.log, *unsent()][::-1])), "")
   moves = bool(was and (folder or not whole().strip()) or takes and fresh())
   model = (chosen_() or state("along", model="").model) if was or moves else ""
-  is_past("machine"); moving[from_] = way_ = name.rpartition("@")[2]; later.update(waits=True, own=None)
+  is_past("machine"); moving[from_] = new = types.SimpleNamespace(to=name.rpartition("@")[2]); later.update(waits=True, own=None)
   if not moves:  # his draft waits beside what he writes now
     those = drafts({"draft": (own := as_kept(draft))})
     lays(None, other=None, aside=None, over=over_with(draft.over, those)); later.own = own
     for _, p in those.values(): p["by"] = one_more(p["by"])  # it goes on behind that end
   tells_held()
-  def leaves(id):
+  def comes(got, why, at, else_=""):
     """The new one has all before this one lets it go, or a kill between the two loses it."""
-    if moving.get(from_) != way_: send("remove", id); return True  # he picked another machine since
-    moving.pop(from_); here_ = view.id == from_; gone = here_ and moves and is_bare(); row = view.talk.last  # another window of his can have spoken there
+    nonlocal model
+    if moving.get(from_) is not new: got and send("remove", got["id"]); return True  # he picked another machine since
+    if model and "nobody here answers for the model" in why: notice(f"{there_} has no account for {basename(model)}, so furb starts there with its own model", "warn", 20, "machine", why); model = ""; return goes(at, else_)
+    if else_ and re.search("os error 2|no repository of git", why): notice(f"{homed(at)} isn't on {there_}, so furb starts in {homed(else_)} there", "warn", 20, "machine", why); return goes(else_)
+    del moving[from_]; here_ = view.id == from_; gone = here_ and moves and is_bare(); row = view.talk.last  # another window of his can have spoken there
+    if why: here_ and gives_back(); return
     if here_: keeps_state()
     had = as_kept(me.notes.get(f"window.{from_}") or {}); those, d, waited = drafts(had), had["draft"], had.get("later") or {}
     chosen = [[False, f"/model {chosen_()}"]] * (here_ and chosen_() not in ("", model))
-    note(f"window.{id}", {"draft": {**d, "over": {}, "beside": ""}, "keys": had.get("keys") or {}, "along": {"model": model}, "later": {"sends": [*chosen, *(waited.get("sends") or [])]}})
+    note(f"window.{got['id']}", {"draft": {**d, "over": {}, "beside": ""}, "keys": had.get("keys") or {}, "along": {"model": model}, "later": {"sends": [*chosen, *(waited.get("sends") or [])]}})
     note(f"window.{from_}", {**{k: v for k, v in had.items() if k not in ("later", "keys")}, "draft": {**(waited.get("own") or as_kept(firsts["draft"])), "over": over_with(d["over"], those)}})
     if here_: takes_state()
     if gone: send("remove", from_, lambda _, why: why and notice(f"The session before this one is still there: {why}"), row=row)
-  def goes(at, else_=""):
-    def fails(why):
-      nonlocal model
-      if moving.get(from_) != way_: return
-      if model and "nobody here answers for the model" in why: notice(f"{there_} has no account for {basename(model)}, so furb starts there with its own model", "warn", 20, "machine", why); model = ""; return goes(at, else_)
-      if else_ and re.search("os error 2|no repository of git", why): notice(f"{homed(at)} isn't on {there_}, so furb starts in {homed(else_)} there", "warn", 20, "machine", why); return goes(else_)
-      moving.pop(from_); view.id == from_ and gives_back()
-      bars(why)
-    begins(name, model, at, leaves=leaves, fails=fails)
+  def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_)); return True
   goes(folder or in_view().get("folder") or me.folder, other)
 def own_machine(): return me.at or "this machine"
 draws("machines")(lambda below: [(name, ("", ""), False) for name in next((k["value"] for k in (given("settings", 60, "") or {}).get("keys", []) if k["key"] == "machines"), [])])  # his others: the name of each, what it does, and whether it is away. A kit knows the last two
 class Machines(Sheet):
   title, hint = "Start on", "Search machines"
   def rows(self):
-    own_ = in_view().get("at", ""); at_, those = moving.get(view.id, own_), [("", ("", ""), False), *show("machines")]
+    own_ = in_view().get("at", ""); at_, those = moving[view.id].to if view.id in moving else own_, [("", ("", ""), False), *show("machines")]
     self.opens = next((n for n, (name, *_) in enumerate(those) if name == at_), 0) * (not self.sought)
     wide = min(max(measured(name or own_machine()) for name, *_ in those) + 3, me.width // 2)
     def picks(name, says, away):
       if name == at_: keys.on = ""
       elif away: notice(f"{name} doesn't answer: {says[0]}", "warn", of="machine")
       else:
-        if moving.pop(view.id, None) is not None: gives_back()  # the one that he waited for begins for nobody
+        if moving.pop(view.id, None): gives_back()  # the one that he waited for begins for nobody
         if name == own_: keys.on = ""
         else: begins_in(in_view().get("folder") or me.folder, f"@{name}", "~" if name else me.folder, True)
     return [item(f"@{name}", [cell(short(name or own_machine(), wide - 2), wide, "dim" if away else ""), ("current  " * (name == at_), "accent"), says], does=[("enter", "" if away else "start there" if name != at_ else "keep it", lambda each=(name, says, away): picks(*each))]) for name, says, away in those]
@@ -199,14 +195,14 @@ class Projects(Sheet):
     typed_ = [path[:-1].replace("~", me.home, 1) for path in self.sought and given("paths", word=near_ + self.sought, folders=True) or []]
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
 def works_where():
-  """For the row of the input, where and with what a session with no word yet works. The folder that he chose a machine for goes before the kits, and before these what a key brings."""
+  """For the row of the input, where and with what a session with no word yet works. The machine and the folder go before what a key brings, or they came and went as he types, and that before the kits."""
   if not fresh(): return []
-  goes_ = view.id in moving; far_ = moving[view.id] if goes_ else in_view().get("at", "")
+  goes_ = view.id in moving; far_ = moving[view.id].to if goes_ else in_view().get("at", "")
   one_ = lambda name, said, least=1, most=999, look_="": (name, fitting(said, look_, f"view {name}", least=least, most=most, pre="  ", post=(" ▾", "faint", f"view {name}")))
   machine_ = lambda most=999: [one_("machines", far_ or own_machine(), 4, most, "ember" + " glow" * setting("motion", True) if goes_ else "")] * bool(far_ or setting("machines"))
   folder_, kits_ = lambda most=999: one_("projects", project_name(view.talk.state), 6, most), one_("kits", many(sum(bool(k["on"]) for k in me.kits.values()), "kit"), 999)
   session_ = lambda most=999: [one_("sessions", view.talk.name.removesuffix(f"@{far_}"), 12, most)] * (me.width >= 84)
-  return [*[kits_] * (not (quiet() or machine_())), *machine_(4), folder_(6), *machine_(16), ("quiet", quiet()), kits_, *session_(12), *machine_(), folder_(), *session_()]
+  return [*machine_(4), folder_(6), ("quiet", quiet(False)), *machine_(16), ("quiet", quiet()), kits_, *session_(12), *machine_(), folder_(), *session_()]
 class History(Sheet):
   title, empty, slash, hint, began = "Messages", "You haven't sent anything in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
   def found(self):

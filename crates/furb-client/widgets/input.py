@@ -62,7 +62,7 @@ def _(early_):
 def joins(p):
   """A piece stands at the caret with its things."""
   n, draft.things = len(draft.things), [*draft.things, *p["things"]]
-  puts_here("".join(chr(ord(sign) + n) if ord(sign) >= SIGN else sign for sign in p["text"]))
+  puts_here("".join(chr(ord(sign) + n) if thing_at(sign, p) else sign for sign in p["text"]))
 @on("notes")
 def _(told):
   """His draft stands and ends in each open window. AGENTS.md says which of two goes on."""
@@ -350,7 +350,7 @@ def takes(to=None):
   if not got: return
   if not to and hand.pick < 0 and is_guess(*got[0]): hand.pick = 0; return  # a tab lights it first
   name, sort, *id_ = next((w for said in ("{0} {1}", "{0}") for w in got if said.format(*w) == to), got[max(lit_name(), 0) % len(got)])
-  draft.caret = next((n for n in range(draft.caret, len(draft.text)) if draft.text[n].isspace() or ord(draft.text[n]) >= SIGN), len(draft.text))  # all of the name around the caret goes
+  draft.caret = next((n for n in range(draft.caret, len(draft.text)) if draft.text[n].isspace() or thing_at(draft.text[n])), len(draft.text))  # all of the name around the caret goes
   gap = " " * (not draft.text[draft.caret:draft.caret + 1].isspace() and name[-1:] not in "/:")
   thing = puts_in("session", f"{name} of {stands_in(stands[id_[0]]).replace(' ', chr(160))}", id_[0]) if id_ and (" " in name or sessions_named(name)[0]["id"] != id_[0]) else puts_in("picture" if IMAGE.search(name) else "file", f"{homed(rooted())}/{name}" if stands_off() and name[0] not in "/~" else name) if at[0] == "@" and sort == "file" else ""
   change(at[2] - bool(thing), draft.caret, (thing or name) + gap)  # a thing takes the place of its @ too
@@ -639,7 +639,7 @@ def sends(took=False):
   if draft.text[:draft.caret].endswith("\\"): return change(draft.caret - 1, draft.caret, "\n")
   if does_ == "goes": fills(""); return goes_to([*to["says"]][0])
   if does_ == "says": empties(said); [send("say", id, text=words_, apart=True) for id, words_ in to["says"].items()]; return notice(f"sent to {to['name']}" + f", and not to {view.talk.name or 'this session'}" * (view.id not in to["says"]))
-  if does_ == "begins" and draft.asked == "removed": empties(); return begins(then=lambda: send("say", text=said))
+  if does_ == "begins" and draft.asked == "removed": empties(); return begins(then=lambda got, why: got and send("say", got["id"], text=said))
   if does_ != "order" and (does_ == "begins" or draft.asked and draft.asked not in [each.key for each in on_card()[:1]]):  # it was answered
     draft.asked, why, then_ = ("removed", f"{view.talk.name} was removed", "sends this to a new session") if does_ == "begins" else ("", "The question you wrote this for is over", "answers the current one" if q else f"sends it to {view.talk.name}")
     return notice(f"{why}. {keyed('enter')} again {then_}", "warn")
@@ -856,7 +856,7 @@ def goes_out(name, to):
   base, more_ = basename(model) or "no model" * view.talk.come, show("model")
   by_ = lambda said, post="", **how: fitting(said, "" if model else "warn", "view model", pre="  ", post=post, **how)
   thinks = {"model": [by_(base, more_, least=16, most=16), by_(base, least=4, most=16)], "effort": [level and [("  ", ""), (level, "dim", "key f3")]]}
-  shown = in_room(within() - 4, ("ways", [*[(f"  {each}  ", "bold tab" if draft.python == (each == "Python") else "dim", each.lower()) for each in ("Prompt", "Python")], (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), " " * (4 if me.width >= 90 else 1)]), ("quiet", quiet(False)), *who_(12) * bool(to),
+  shown = in_room(within() - 4, ("ways", [*[(f"  {each}  ", "bold tab" if draft.python == (each == "Python") else "dim", each.lower()) for each in ("Prompt", "Python")], (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), " " * (4 if me.width >= 90 else 1)]), ("quiet", quiet(False) * (not fresh())), *who_(12) * bool(to),
     *[*[(each, *thinks[each]) for each in sorted(thinks, key=lambda one: one in goes and len(goes) - goes.index(one))], *works_where()] * (not draft.python), *who_(),
     *[("model", by_(model or "no model yet" * view.talk.come, more_, least=999), by_(base, more_, least=6))] * (not draft.python), ("quiet", quiet() or pays()))
   return text(*[p for each in ("ways", "who", *show("frame")["bar"], "machines", "projects", "sessions", "kits") for p in shown.get(each, [])], right=shown["quiet"], cut=True)

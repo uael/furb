@@ -79,7 +79,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 The draft is a note of the person, `What::Note`, which each of his windows hears by `Told::Notes`. The daemon keeps and never merges, so what happens to two drafts is decided in `input.py`.
 
 - Each value is told whole (90, letters that merge 45: two merged sentences are one that he never wrote).
-- A draft is one piece that moves whole between the input, its other mode and aside: `born` names it, and `by` holds the last change of each window that is in it. So of two states one is older, or both went on apart (95; one count for all windows 0: two texts got the same one, and words were lost).
+- A draft is one piece that moves whole between the input, its other mode and aside: `born` names it, and `by` holds the last change of each window that is in it. So of two states one is older, or both went on apart (95; one count for all windows 0: words were lost; joined from what both had last 62: a phone with an older text wins).
 - `over` holds the `by` with which a draft ended. What holds a change that its end did not know goes on (92; taking it away lost words).
 - One place holds one piece. In the input that is the one that he began after his last act in the window, else the newest. Who loses waits one key up, last in `past.said` and named by `draft.beside`, and one that begins with the other takes its place.
 - A message ends the draft that named it, also after a kill between the two (92, a second line behind the message 30).

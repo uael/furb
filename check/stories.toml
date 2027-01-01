@@ -4026,10 +4026,10 @@ see /beside folder
 key enter
 see beside ▾
 see a draft
-# The folder gets what the model and the kits leave, to the last column, and goes where that is too little
+# The folder goes before the kits, and both have room to the last column
 size 62x40
-gone beside ▾
-see 12 kits ▾
+see model.py beside ▾
+gone 12 kits ▾
 key ctrl+u
 press beside?
 see Start in
