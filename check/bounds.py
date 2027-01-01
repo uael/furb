@@ -46,9 +46,9 @@ def tree(rev=""):
   return files
 
 def lying(at="."):
-  """Each file that git holds or would take, as it lies in a folder."""
+  """Each file that git holds or would take, as it lies in a folder, and a link as git keeps it."""
   names = git("-C", at, "ls-files", "-coz", "--exclude-standard").decode().split("\0")
-  return {path: file.read_bytes() for path in names if path and (file := pathlib.Path(at, path)).is_file()}
+  return {path: str(file.readlink()).encode() if file.is_symlink() else file.read_bytes() for path in names if path and (file := pathlib.Path(at, path)).is_file()}
 
 def ships(path, text):
   """The lines that ship: neither blank nor of a test. Comments count, and a line counts as often as it fills 140 characters."""
