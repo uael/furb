@@ -173,14 +173,16 @@ def tells(at):
   except (OSError, ValueError, http.client.HTTPException): return {"machine": at.name, "why": "away", "seen": at.stat().st_mtime, "sessions": []}
   os.utime(at)
   return {"machine": at.name, "why": "", **got}
-def opens(name):
+def opens(name, on=True):
   own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / name
-  if not laid.exists() or laid.read_text() != own: lays(laid, own, 0o700)
+  had = laid.read_text() if laid.exists() else ""
+  if had[:60] not in ("", own[:60]): return  # his own
+  if not on: laid.unlink(missing_ok=True)
+  elif had != own: lays(laid, own, 0o700)
 def lays(at, said, may):
   at.parent.mkdir(0o700, True, True)
   takes(at, lambda new: (new.touch(may), new.write_text(said)))
 def nears(port):
-  """The computers of his network that he did not add: `url` where /remote is on."""
   had = {kept(f"machines/{at.name}").get("url", "").rpartition(":")[0] for at in HIS_OWN.glob("[!.]*")}
   return side(lambda one: near(one, port), [one for url, one in computers().items() if url not in had])
 def computers():
@@ -201,18 +203,17 @@ def joins(name, url, again=False):
   if not (secret := json.loads(Door(url).asks("/join", json.dumps(said).encode()).read())): return forgets(name)
   lets(name, mine); holds(name, url, secret)
 def lets(name, secret):
-  """That computer comes in here by this secret."""
   puts(f"devices/{hashlib.sha256(secret.encode()).hexdigest()}", {"name": name, "machine": name})
 def holds(name, url, secret):
   lays(HIS_OWN / name, json.dumps({"url": url, "secret": secret}), 0o600)
   opens(name)
 def forgets(name):
   """Removed: neither comes back by itself."""
-  (WAYS / name).unlink(missing_ok=True)
+  opens(name, False)
   lays(HIS_OWN / name, '{"parted": true}', 0o600)
   for at in (KEPT / "devices").glob("[!.]*"):
     if kept(f"devices/{at.name}").get("machine") == name: at.unlink(missing_ok=True)
 def parts(name):
-  if not (HIS_OWN / name).exists(): return  # a way that he laid himself
+  if not (HIS_OWN / name).exists(): return
   with contextlib.suppress(OSError, ValueError, TypeError, http.client.HTTPException): Door(**json.loads((HIS_OWN / name).read_text())).asks("/part", b"").read()
   forgets(name)
