@@ -857,10 +857,9 @@ def to_shut(works, beside):
   """How esc closes what he opened last and sees, or None. While work runs esc stops that, and leaves the page."""
   return next((shut for name, shut, id in shuts if {"row ": not works, "side": beside}.get(name[:4], True) and id == view.id), None)
 
-drawers = state("drawers", open=None)  # the parts of the side that he opened, the last one last
-def open_parts(): return drawers.open if drawers.open is not None else ["context"] * bool(kept.get("reads", {}).get("open"))  # as up to 0.5.1500
+drawers = state("drawers", open=[])  # the parts of the side that he opened, the last one last
 squeezed = []  # those of them for which there is no room now
-def is_open(name): return name in open_parts() and name not in squeezed
+def is_open(name): return name in drawers.open and name not in squeezed
 def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None, down=False):
   """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it. down: in the upper half they stand below, and its arrow folds it where the row leads elsewhere, and is not there with nothing below."""
   open_ = is_open(name) if open_ is None else open_

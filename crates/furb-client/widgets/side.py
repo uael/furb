@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, late=set(), goes=0, turned=0, shows="", file=0, now=None, had=False)  # seen: the row for which it was turned last. late: the cards that still have to fold, and goes: when. turned: when he pressed a card. file: the first of the files that show
+aside = types.SimpleNamespace(first=0, seen="", under=0, late=set(), goes=0, turned=0, shows="", now=None, had=False)  # seen: the row for which it was turned last. late: the cards that still have to fold, and goes: when. turned: when he pressed a card.
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden()) else 0
@@ -166,7 +166,7 @@ def card_of(key_, those, wide):
   own, git = key_ == spot_of(s), s.get("git") or {}
   title, at = project_name(s) if own else key_, s.get("at", "") if own else ""
   him, place_ = next(filter(needs, those), None), stands_in(s) if git.get("branch") else homed(where(s))
-  on_, room_ = him and ("warn", f"near {him['id']}"), wide - 8 - min(12, measured(title))
+  on_, room_ = him and ("warn", f"goes {him['id']}"), wide - 8 - min(12, measured(title))
   says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(max(those, key=lambda s: s.get("last", 0))), "faint")]
   top_ = in_room(wide - 6, ("says", says), ("title", fitting(title, "bold" if any(map(is_here, those)) else "")))
   sees, card = f"sees changes {s['id']}", f"project {key_}"
@@ -193,7 +193,7 @@ def turns_card(key_):
   above = {*order_[:nth(order_, key_)]}
   aside.late, aside.goes, aside.shows, aside.turned = {was, *aside.late} & above, 0, key_, me.now
   if late: return
-  note("card", key_ * (key_ != was))
+  note("card", key_ * (key_ != was)); one("Beside").at = f"project {key_}"
   opens("side card", (lambda: turns_card(key_)) if key_ != was else None)
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
@@ -209,7 +209,7 @@ def rest_row(those, of, open_):
   return text((f"{len(those)} more", "dim"), *[(", ", "faint"), (f"{full} at a limit", "warn")] * bool(full), (f", {works_} working" * bool(works_), "faint"), icon(" open" if open_ else " folded"), lead="   ", cut=True, on=f"agents {of}")
 def list_at(): return f"near {view.id}" if breadth() else one("Beside").at  # where he is in the list
 def list_rows(wide):
-  """The rows of the list as (row, its session, or () for the head of a card), those of each folder on a card of its own. Half a row of it stands above and below."""
+  """The rows of the list as (row, its session, or those that a closed card holds at its head), those of each folder on a card of its own. Half a row of it stands above and below."""
   opened, made, at, out = marks_of("opened"), [], list_at(), int(not breadth())  # over the page the sheet has the margin
   names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
@@ -218,7 +218,7 @@ def list_rows(wide):
     of = lambda on: "mark" if on.removeprefix("tell ") == at else ground
     cell = lambda x, s=None: (box(x, edge="none" if out else "level", pad=2, fill=of(on := x[1].get("on", "")), on=on), s)
     half = lambda top: (rim(top, wide + 2 + 2 * out, of(on := card * (top or not is_open)), left=1 - out, on=on), None)
-    rows = [cell(x, None if n else ()) for n, x in enumerate(card_of(key_, those, wide))]
+    rows = [cell(x, None if n else () if is_open else (*those,)) for n, x in enumerate(card_of(key_, those, wide))]
     if is_open:
       kept_ = few(helps := [s for s in those if begun(s) is not s])
       left = [s for s in helps if s not in kept_]
@@ -241,7 +241,7 @@ def _(below, wide, high=0):
     at = nth([x and x[1].get("on") for x, _ in rows], f"project {aside.shows}", 0)
     aside.first, aside.shows = max(aside.first, min(at, at + len(parts[all_.index(aside.shows)]) - high)), ""
   aside.first = max(0, min(aside.first, len(rows) - high))
-  seen_, out_ = rows[aside.first:aside.first + high], [s for _, s in [*rows[:aside.first], *rows[aside.first + high:]] if s and asks_now(s)]
+  seen_, out_ = rows[aside.first:aside.first + high], [s for _, of in [*rows[:aside.first], *rows[aside.first + high:]] if of for s in ([of] if isinstance(of, dict) else of) if asks_now(s)]
   aside.under, more_ = len(rows) - aside.first - high, lambda some: sum(s is not None for _, s in some) or ""  # a card cut in two has its name in sight
   end = text(icon("more" if aside.under else "less"), (f"{more_(rows[aside.first + high:] or rows[:aside.first])} more".strip(), "faint"), *([(f"  {len(out_)} ask{'s' * (len(out_) == 1)} you", "warn", f"near {out_[0]['id']}")] if out_ else []), left=2, on="tell side")
   return column(head, *[node for node, _ in seen_], end)
@@ -276,11 +276,6 @@ def _(name):
 
 @wheel("side")
 def _(rows): aside.first += rows
-@wheel("changed", "more_files")
-def _(rows):
-  if not is_open("work"): return False
-  aside.file += 1 if rows > 0 else -1
-
 
 def written_():
   """Each write of his work: all in the project, and outside none in a temporary folder or the home of furb."""
@@ -304,13 +299,8 @@ def _(below, wide):
   all_ = counts(*map(sum, zip(*files_.values()))) if files_ else []
   title, told, rows = show("change", wide - measured(all_)) or ("Changed", [], [])
   if not files_ and not told: return None
-  paths, most = [*files_], max(5, me.height // 3)
-  aside.file = max(0, min(aside.file, len(paths) - most))
-  rows = rows + [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path])))), right=[(said_, "dim") for said_, _ in counts(*files_[path])], cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + most]]
-  if len(paths) > most: under = len(paths) - aside.file - most; rows.append(text(icon("more" if under else "less"), (f"{under or aside.file} more", "faint"), on=f"more_files {aside.file + most if under else 0}"))
+  rows = rows + [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*lines_)))), right=[(said_, "dim") for said_, _ in counts(*lines_)], cut=True, on=f"changed {path}") for path, lines_ in files_.items()]
   return drawer("work", title, rows, *told or [(f"  {many(len(files_), 'file')}", "dim")], all_, on="changes", down=True)
-@press("more_files", tip="click to see the others")
-def _(at): aside.file = int(at)
 def opens_changed(path):
   """Open a file at the first line that its newest write changed. A long text comes whole for that."""
   b = next((a for a in reversed(written_()) if file_of(a) == path), None)
@@ -408,7 +398,7 @@ def accounts_part(wide):
   return drawer("accounts", "Accounts", [x for x in those if x not in mends and not (foot and x[1].get("on") == f"account {a['name']}")], *name_, said_, stays=mends, foot=foot)
 @press("drawer", tip=lambda name: f"click to {'fold' if is_open(name) else 'open'} it")
 def turns_drawer(name):
-  drawers.open = [n for n in open_parts() if n != name] + [name] * (not is_open(name))
+  drawers.open = [n for n in drawers.open if n != name] + [name] * (not is_open(name))
   opens(f"side {name}", (lambda: turns_drawer(name)) if name in drawers.open else None)
 def carded(x, out):
   """A part of the side on a card, which leads where its own row does."""
@@ -432,11 +422,11 @@ def _(below):
   left_ = lambda: me.height - (not heads_) - sum(tall(x, inner) for x in made.values() if x)
   of_ = lambda name: name if name in parts_ else next((part for part, node in made.items() if f"'drawer {name}'" in str(node)), "")  # a kit has its own part within one of these
   for name in frame["goes"]:
-    if left_() < 9 and name not in map(of_, open_parts()) and (name != "accounts" or "'orders " not in str(made[name])): made.pop(name, None)  # what he opened needs the height
-  for name in open_parts()[:-1]:
+    if left_() < 9 and name not in map(of_, drawers.open) and (name != "accounts" or "'orders " not in str(made[name])): made.pop(name, None)  # what he opened needs the height
+  for name in drawers.open[:-1]:
     if left_() < 9 and made.get(part := of_(name)): squeezed.append(name); made[part] = parts_[part]()
   me.tight = 5 * bool(those) - left_()  # so many rows are too many, with the fewest that the sessions take
-  for name in open_parts()[-1:] * (me.tight > 0):
+  for name in drawers.open[-1:] * (me.tight > 0):
     if made.get(part := of_(name)): made[part] = parts_[part]()
   me.tight = 0
   near_ = lambda x: box(x, edge="none", left=2, inset=2 + out)
