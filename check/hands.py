@@ -1,6 +1,6 @@
 """What a key, a press or a word does: the widgets alone before a small daemon.
 
-uv run -q --no-project -p 3.14 python -B check/hands.py [--once] [LAW ..]    --once says only which fault lost its place
+uv run -q --no-project -p 3.14 python -B check/hands.py [--all] [--once] [LAW ..]    without planted faults, which GitHub plays each night and --all plays here. A LAW by its name has its own, but for --once
 
 A law takes `h`, a window that just opened, or `hand` to open its own. `h.NAME` is any name of the widgets, and `h.beside()` another window of his. It acts as he does, by `h.key("ctrl+p")`, `h.types("go")` or `h.press("Send").rest()`, and looks at `h.page`, `h.draft` and `h.said`. A change of `h.gives` is asked for after `h.rest(70)` and shows with the rest after it. `setting()` knows what `h.told(settings={"in": "main", "keys": [..], "wrong": []})` said. It is red with each fault over it, `@law((FILE, old, new))`. A kit outside plays its own by `hands.prove(LAWS)`."""
 import ast, builtins, dis, functools, itertools, json, multiprocessing, os, pathlib, random, re, sys, time, tomllib, traceback, types
@@ -294,16 +294,18 @@ def unknown(*kits):
   first, all_ = own[ROOT / Window], set().union(*(those for file, those in own.items() if file.parent.name == "widgets"))
   return sorted(f"{name} at {str(file).removeprefix(f'{ROOT}/')}:{line}" for file, those in own.items() for name, line in names(file, "LOAD_NAME", "LOAD_GLOBAL") if name not in (those if file == ROOT / Window else all_ if file.parent.name == "widgets" else first | those) and not hasattr(builtins, name) and name[:2] != "__" and (name, file.name) != ("settings", "window.py"))  # each kit has its own settings
 
+def once(): return "--once" in sys.argv or len(sys.argv) < 2
+
 def judged(n):
   """What breaks the law of this place, or which of its faults it does not see."""
-  (f, faults, kits), once = PLAYED[n], "--once" in sys.argv
+  f, faults, kits = PLAYED[n]
   if why := fault(f, kits): return f"RED {f.__name__} | {f.__doc__}\n{why}"
-  blind = [one for one in faults if (ROOT / one[0]).read_text().count(one[1]) != 1] or [one for one in faults if not once and not fault(f, kits, [one])]
+  blind = [one for one in faults if (ROOT / one[0]).read_text().count(one[1]) != 1] or [one for one in faults if not once() and not fault(f, kits, [one])]
   return f"BLIND {f.__name__}: it does not see {blind or 'any fault, since none is planted'}" if blind or not faults else ""
 
 def prove(laws=LAWS):
   """Plays these laws, or those that the command names, and says of each one that broke what stood there."""
-  asked, begun, bad, once = [one for one in sys.argv[1:] if one[0] != "-"], time.monotonic(), 0, "--once" in sys.argv
+  asked, begun, bad = [one for one in sys.argv[1:] if one[0] != "-"], time.monotonic(), 0
   if both := twice(): sys.exit(f"RED one name for two things: {', '.join(both)}. Whoever calls it gets the later one")
   if at := early(): sys.exit(f"RED what is not there is read all the same at {', '.join(at)}. Write [..] if x else [], in place of [..x[0]..] * bool(x)")
   if lost := unknown(): sys.exit(f"RED nobody gives these names to the file that reads them: {', '.join(lost)}")
@@ -311,7 +313,7 @@ def prove(laws=LAWS):
   if not (PLAYED := [one for one in laws if not asked or one[0].__name__ in asked]): sys.exit(f"no law has the name {asked}: {', '.join(one[0].__name__ for one in laws)}")
   with multiprocessing.get_context("fork").Pool(max(4, os.cpu_count() // 2)) as pool:
     for said in filter(None, pool.imap(judged, range(len(PLAYED)))): bad += 1; print(said, flush=True)
-  print(f"{len(PLAYED)} laws of the hand, {'whose faults still have their place' if once else 'each with its planted faults'}, {bad} red, in {time.monotonic() - begun:.1f} s")
+  print(f"{len(PLAYED)} laws of the hand, {'whose faults still have their place' if once() else 'each with its planted faults'}, {bad} red, in {time.monotonic() - begun:.1f} s")
   sys.exit(bool(bad))
 
 # What he writes.

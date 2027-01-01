@@ -74,7 +74,7 @@ def laws(paths):
     those[f"kits/{one.parent.name}/check.py"] = rf"kits/({beside})/|{agent}|check/(kit|door|kept|touched)\.py|check/maker/"
   those |= {"check/patterns.py": view + r"|check/(patterns|inks)", "check/inks.py": ""}  # the last one reads each file
   met = {judge: [one for one in paths or () if re.match(rf"{PROVE}$|{sign}", one)] for judge, sign in those.items()}
-  return [judge + " --once" * all([its, "check" not in str(its), re.search("kits|hands", judge)]) for judge, its in met.items() if its or paths is None]
+  return [judge + (" --once" if all([its, "check" not in str(its), re.search("kits|hands", judge)]) else " --all" * ("hands" in judge)) for judge, its in met.items() if its or paths is None]
 
 def held(branch):
   """The commit at which each job held last on this branch, once the run before this one is counted."""
