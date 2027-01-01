@@ -59,13 +59,14 @@ def needs():
   return {} if (so := (now := status()).get("BackendState")) == "Running" else {"needs": "sign", "page": now.get("AuthURL")} if so else {"needs": "open"}
 def signs(what):
   """Begins Tailscale, or its sign-in, and says why it refuses. Its page comes by needs(), however long that takes."""
-  if what == "open" and sys.platform == "darwin": return subprocess.run(["open", "-a", "Tailscale"], check=True) and ""
+  if what == "open" and sys.platform == "darwin": return subprocess.run(["open", "-a", "Tailscale"], check=True) and True
   said = tempfile.TemporaryFile("w+")
   child = subprocess.Popen([tailscale(), "up"], stdin=-3, stdout=said, stderr=said, start_new_session=True)
   try: child.wait(4)
-  except subprocess.TimeoutExpired: return
+  except subprocess.TimeoutExpired: return True
   said.seek(0)
   if child.returncode: sys.exit("Tailscale says: " + (said.read().strip() or f"no word, and ended with {child.returncode}"))
+  return True
 
 def turns(on, port=0):
   """Open the way, also after a restart of this machine, or end it for each device."""
@@ -77,6 +78,7 @@ def turns(on, port=0):
     (KEPT / "on").unlink(missing_ok=True)
     while age("open") < 5: time.sleep(0.1)  # door.py ends what Tailscale shows, and then itself
     if UNIT.exists(): boots(*USERS, "disable", "--now", UNIT.name); UNIT.unlink()
+  return True
 
 USERS = "systemctl", "--user"
 def boots(*words):
@@ -126,7 +128,7 @@ def stays():
   who = pathlib.Path.home().owner()
   return "" if pathlib.Path("/var/lib/systemd/linger", who).exists() else f"until you sign in on it. `sudo loginctl enable-linger {who}` changes that"
 
-def ends(id): (KEPT / "devices" / pathlib.Path(id).name).unlink(missing_ok=True)
+def ends(id): return not (KEPT / "devices" / pathlib.Path(id).name).unlink(missing_ok=True)
 
 def stands():
   if not (on := kept("on")): return {"on": False, **needs()}
@@ -186,6 +188,8 @@ def joins(name, url, code):
   Door(url, secret).asks("/now").read()
   lays(HIS_OWN / name, json.dumps({"url": url, "secret": secret}), 0o600)
   tells(HIS_OWN / name)
+  return True
 def parts(name):
   if (HIS_OWN / name).exists():  # else its way is one that he laid himself
     for at in WAYS / name, HIS_OWN / name: at.unlink(missing_ok=True)
+  return True

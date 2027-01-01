@@ -12,7 +12,6 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 ## Verbs and names
 
 - A verb that waits is an `async def` itself. One that gives back the coroutine of another is listed without `async`, so an agent never awaits it.
-- An argument with the name of a verb hides it in that def.
 - Before a commit seek what others stand on, and play what you find: each old title, row, command and sentence, also one that a program puts together, as `NAME: at its limit`, by `git grep -nF OLD -- check docs README.md` and `grep -nF OLD ../furb-*/check.py`, since the plays of others type them, and by `grep -l 'kits\["NAME"\]' kits/*/*.py ../furb-*/*.py` who calls a verb that now raises where it gave words.
 - A card in a short window shows its first line alone, so that line names what is asked. The list behind ctrl+p seeks in the docstring of a command too: a word there that is the name of another command puts yours before it.
 - `me` is one for all kits, and each name at the top of `agent.py` stands before that of the engine in every program and every later kit: a kit that binds `own` or `names` there hides it in silence. `git grep -nw NAME -- crates/furb-agent kits` first. What a hook reads from `me` behind an `await` can be gone by then.
@@ -20,7 +19,6 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 - What a command gives stands in the past under its first 80 characters. Give it a name by the path in its `made`, as `_code` in the kit `rex`. A `made` is a verb, or it is lost over a compaction.
 - A notice that only the agent can act on, such as skills that cost too much, goes to it by `tell()` and never to `@people`: the window shows no row of it. What is for him too the kit draws in his words, by `draws("told")` as in the kit `rewind`. Tell it once, and again only when it got clearly worse. It wakes nobody, so what a kit does a day after a notice counts from the word with which the agent reads it.
 - `Not now` of a person to a question of a verb is an answer and no fault: the verb gives it back where `hand.get()` begins with `@`, and raises it in the program of an agent alone, as `_left` in the kit `store`.
-- A key of a line to the daemon has the name that `crates/furb-protocol/src/lib.rs` gives.
 
 ## Hooks and calls
 

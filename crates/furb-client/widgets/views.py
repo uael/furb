@@ -96,7 +96,7 @@ def sessions_(words_=""):
 @command
 def new_(name=""):
   """Start a new session in this folder, and keep the current one."""
-  begins_in("", name)
+  begins_in("", name, "~" * ("@" in name))
 key("ctrl+n")(lambda: begins_in())
 
 

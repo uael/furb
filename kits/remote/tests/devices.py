@@ -22,7 +22,7 @@ job = pathlib.Path(__file__).with_name("job")  # it holds one until its bootout,
 if sys.argv[1] == "bootout":
   if not job.exists(): sys.exit(3)
   loop = int(job.read_text())
-  os.kill(loop, signal.SIGSTOP)  # so it begins no other door meanwhile
+  os.kill(loop, signal.SIGSTOP)
   subprocess.run(["pkill", "-P", str(loop)])
   os.kill(loop, signal.SIGKILL)
   job.unlink()
@@ -75,8 +75,8 @@ class Desk(World):
     toml.write_text('machines = ["mini"]\n' + toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes the port of the person
     self.context = browser.new_context(**phone | {"device_scale_factor": 1})  # with no graphics card nine times the points took most of the time
     self.page = self.context.new_page()
-    self.page.set_default_timeout(120_000)  # so it can take over 30 s for a press too
-    self.page.set_default_navigation_timeout(240_000)  # a slow Mac takes over 30 s to load it, and only `until` knows how slow it is
+    self.page.set_default_timeout(120_000)
+    self.page.set_default_navigation_timeout(240_000)  # only `until` knows how slow a Mac is
   def opens(self):
     """Not as it is made: a play that falls here has to end what it began."""
     self.steps("open 120x54", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 .ts.net:")
@@ -398,7 +398,7 @@ def gone(w):
     subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
     w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, "nothing begins the way in again over an older one")
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
-  w.dies()  # so nothing of his furb is left to end the job
+  w.dies()
   with contextlib.suppress(Red): w.ends_(str(w.at))
   time.sleep(2)
   assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
@@ -419,6 +419,7 @@ def off(w):
   w.ends_()
 
 @law("(one.device, one.page) == (device, page)", "one.page == page", "door.py")
+@law("if got or why else", "if 1 else", "window.py")
 def both(w):
   """His phone and another machine have one session open at once: both write in it, and the one whose line broke lacks nothing"""
   first, here = w.code(), lambda: w.kept("open")["here"]
@@ -735,7 +736,8 @@ def fleet(w):
     w.steps("see/60 away since")
 
 # What a law plays with in place of what no machine of a test has: no Tailscale at all, and another computer behind its https
-HELD = {"lacks": [("look.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none')],
+HELD = {"both": [("look.py", '    puts("on", {"port"', "    if not kept('slow'): puts('slow', 1); time.sleep(12)\n    puts(\"on\", {\"port\"")],
+        "lacks": [("look.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none')],
         "fleet": [("look.py", """f"https://{one['DNSName'].rstrip('.')}:{port}\"""", 'f"http://[::1]:{port}"'), ("look.py", '"https://" + one["DNSName"].rstrip(".")', '"http://[::1]"')]}
 def play(name):
   began = time.time()
