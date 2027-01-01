@@ -19,7 +19,7 @@ def in_words(k, value):
   else: said = lasts(value) if k["type"] == "seconds" else size(value) if type(value) is int and value >= 10_000 and not value % 1000 else str(value)
   words_ = {} if value is None else k.get("words", {})
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
-def whole_in(those, room): return letters(in_room(room - 1, ("names", *(some_of(those, n) for n in range(len(those), 0, -1))))["names"]) or some_of(those, 1) * bool(those)  # none cut
+def whole_in(those, room): return letters(in_room(room - 1, ("names", *(some_of(those, n) for n in range(min(len(those), room), 0, -1))))["names"]) or some_of(those, 1) * bool(those)  # none cut
 def ended_(said, most):
   """An address by its site, a path or a model by its last part."""
   if "/" not in said or ", " in said or "://" in said: return short(said, most)

@@ -137,10 +137,10 @@ def _(below, q, n):
   if len(those) < 2 or q.takes: return below()
   names_, at, free = [one_name(one_, those) if me.parts else unmarked(one_.text) for one_ in those.values()], [*those.values()].index(q), me.width - 2 * edge() - 6
   def heads(most, rest):
-    """rest: the letters of each other one, which with none stands by its number alone."""
-    return [[(f"{k}  ", "warn", f"turns {one_.key}"), (short(name_, most) + "    ", "bold", f"turns {one_.key}")] if one_.key == q.key else [(f"{k}  " if rest else f"{k} ", "faint", f"turns {one_.key}"), *[(short(name_, rest) + "    ", "dim", f"turns {one_.key}")] * bool(rest)] for (k, one_), name_ in zip(those.items(), names_)]
+    """most and rest: the letters of this one and of each other, which with none stands by its number alone."""
+    return [[(f"{k}  ", "warn", f"turns {one_.key}"), *[(short(name_, most) + "    ", "bold", f"turns {one_.key}")] * bool(most)] if one_.key == q.key else [(f"{k}  " if rest else f"{k} ", "faint", f"turns {one_.key}"), *[(short(name_, rest) + "    ", "dim", f"turns {one_.key}")] * bool(rest)] for (k, one_), name_ in zip(those.items(), names_)]
   most = 48 if me.parts else 24
-  forms = *((n, n, slice(None)) for n in range(most, 11, -2)), *((n, 0, slice(None)) for n in range(most, 5, -1)), *((6, 0, slice(k, None)) for k in range(1, at + 1)), *((6, 0, slice(at, end_)) for end_ in range(len(those) - 1, at, -1))  # a long question gives way, so that each keeps its number, then those before it, then the last ones
+  forms = *((n, n, slice(None)) for n in range(most, 11, -2)), *((n, 0, slice(None)) for n in range(most, 5, -1)), (0, 0, slice(None)), *((6, 0, slice(k, None)) for k in range(1, at + 1)), *((6, 0, slice(at, end_)) for end_ in range(len(those) - 1, at, -1))  # a long question gives way, so that each keeps its number, then those before it, then the last ones
   return column(text(*in_room(free, ("tabs", *[lambda _, n=n, rest=rest, k=k: heads(n, rest)[k] for n, rest, k in forms]))["tabs"], cut=True), "")
 @draws("ways")
 def _(below, q): return [("later", "", "key ctrl+l"), *[*[("answer with your words", "", "key tab")] * could_answer(q), ("go there", "", f"near {q.talk.id}")] * (q.talk.id != view.id)]  # an app has no foot

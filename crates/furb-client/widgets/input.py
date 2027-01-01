@@ -798,11 +798,11 @@ def goes_out(name, to):
   base = base or "no model" * view.talk.come
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(model and efforts())
   name, more_, gap_ = to["name"] if to else name, show("model"), 4 if me.width >= 90 else 1  # each part begins with two more
-  who_ = lambda most: [("  to ", "dim", "others"), (short(name, max(8, most)), "bold accent" if to else "dim", "others"), (" ", "")]
   answers = lambda said, more_=more_: [("  ", ""), (said or "no model yet" * view.talk.come, "" if model else "warn", "view model"), *more_]
-  aimed_, thinks = [("who", who_(99), who_(8))] * bool(to), {"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ())), "effort": (level and [("  ", ""), (level, "dim", "key f3")],)}
+  who_ = lambda most: [("  to ", "dim", "others"), (short(name, max(3, most)), "bold accent" if to else "dim", "others"), (" ", "")]
+  aimed_, thinks = [("who", who_(99), who_(8), lambda left: who_(left - 6))] * bool(to), {"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ())), "effort": (level and [("  ", ""), (level, "dim", "key f3")],)}
   thinks = [*[(name_, *thinks[name_]) for name_ in sorted(thinks, key=lambda one: one in goes and len(goes) - goes.index(one))], ("place", lambda left: show("place", left))]
-  named_ = [("who", who_(99), lambda left: who_(left - 6))] * bool(to or name_here())
+  named_ = [("who", who_(99), lambda left: who_(max(8, left - 6)))] * bool(to or name_here())
   shown = in_room(beside_ways() - gap_ - measured(quiet()), *aimed_, *thinks * (not draft.python), *named_, *[("model", answers(model), answers(base), lambda left: answers(short(base, left - 2 - measured(more_))) * (left > 7))] * (not draft.python))
   return [(" " * gap_, ""), *shown.get("who", []), *[p for part in show("frame")["bar"] for p in shown.get(part, [])], *shown.get("place", [])]
 def name_here(): return view.talk.name if view.talk.name.removesuffix("@" + in_view().get("at", "")) != "main" or len(near()) > 1 or in_view().get("at") and not fresh() else ""  # one alone in a folder needs no name, but on another machine
@@ -853,15 +853,18 @@ def standing(below):
 def foot_words(stands_):
   """The words at the left of the foot, in one place with a tip behind them and without. What is a button of its own has room before it."""
   return [("  ", ""), *[p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]]
-def hints(keys_, stands_=()):
+def hints(keys_, stands_=(), room_=None):
   """The keys that do something now, as many as fit, and always the way out."""
+  room_ = room_ or within()
   says_ = lambda name, what, *_: [(keyed(name), ""), (f" {what}   ", "dim")]
   parted = foot_words(stands_)
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
   left, ends = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in keys_[-1:] if k[0] == "esc"]
   those = [(n, says_(*k)) for n, k in enumerate(keys_)]
-  shown = in_room(within(), *those[-1:] * bool(ends), *those[:1], ("left", left, *[left[:n] for n in range(len(left) - 1, 0, -1)]), *those)
-  return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n]], text(""))
+  first_ = [(0, says_(*k), lambda left, k=k: says_(k[0], short(k[1], max(4, left - measured(says_(k[0], "")))))) for k in keys_[:1]]  # the first one always has room
+  shown = in_room(room_, *those[-1:] * bool(ends), *first_, ("left", left, *[left[:n] for n in range(len(left) - 1, 0, -1)]), *those)
+  many_ = next((n for n, _ in those if not shown[n]), len(those))  # none behind one that has no room, but the way out
+  return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n] and (n < many_ or k in ends)], text(""))
 @draws("hints")
 def offered(below):
   """The foot while the input has the keys, as (key, what it does, press). What a kit adds goes first."""
@@ -883,13 +886,14 @@ def foot(below):
   what, _, rest = me.rests.removeprefix("tell ").partition(" ")
   kit, tip_ = next(((kit, more_["tip"]) for kit, _, more_ in doors.get(("press", what), []) if more_.get("tip")), ("", ""))
   if callable(tip_): tip_ = guarded(kit, f"what a press on {what} does", tip_, rest)
-  v = holder(); keys_, stands_ = (show("hints"), pieces(show("standing"))) if v.name == "Input" else ([], [])
+  v = holder(); room_ = me.width - 4 if isinstance(v, Sheet) else within()  # a narrow list has sides of its own
+  keys_, stands_ = (show("hints"), pieces(show("standing"))) if v.name == "Input" else ([], [])
   at_ = lambda those: any(me.rests in each[2:] for each in those)  # a tip never takes the word at which he points
-  if tip_ and not at_(keys_): stays_ = [*foot_words(stands_), ("   ", "")] if stands_ and (at_work() or at_(stands_)) else foot_words([]); return text(*stays_, *tipped(tip_, within() - 2 - measured(stays_)), cut=True)
+  if tip_ and not at_(keys_): stays_ = [*foot_words(stands_), ("   ", "")] if stands_ and (at_work() or at_(stands_)) else foot_words([]); return text(*stays_, *tipped(tip_, room_ - 2 - measured(stays_)), cut=True)
   if v.name == "Input": return hints(keys_, stands_)
   those = [(name, what) for name, what, _ in v.keys() if what]
-  moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < within() - 12  # goes first
-  return hints([("up down", "move")] * bool(moves_) + those)
+  moves_ = isinstance(v, Sheet) and (v.field.those if v.field else v.here()) and measured([(f"{keyed(name)}    {what}", "") for name, what in those]) < room_ - 12  # goes first
+  return hints([("up down", "move")] * bool(moves_) + those, room_=room_)
 for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_))  # a press on it in the foot opens its list, which comes behind a blank alone
 
 

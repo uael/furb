@@ -983,7 +983,7 @@ class Sheet(Page):
     elif each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
   def head(self):
     n, high, called_ = sum(bool(i.name) for i in self.seen or []), me.height >= 32, (self.title or self.name, "bold")
-    self.free = me.width - (21 if high else 33) - measured([called_])
+    self.free = me.width - 21 - measured([called_])
     those = self.counts()
     shown = in_room(self.free + 2, ("step", (f"   {self.step}" * bool(self.step), "dim")), ("counts", those and [("  ", ""), *those]), ("found", (f"  {n} found" * bool(self.sought and n), "faint")))
     field = self.writes_in(self.sought, not self.field, hint=self.hint, grow=True, lead=pieces("  " * high))
