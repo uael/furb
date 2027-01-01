@@ -390,6 +390,18 @@ pub enum Does {
   Ended,
 }
 
+/// What a folder has that its last commit does not.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Git {
+  /// Its branch, or the short name of its commit where it is on none.
+  pub branch: String,
+  /// How many files changed, new ones too.
+  pub files: u64,
+  /// How many lines came and went in the files that git knows.
+  pub added: u64,
+  pub gone: u64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Stands {
   /// Its id, which never changes and is the same on each machine.
@@ -406,6 +418,9 @@ pub struct Stands {
   /// Its worktree, where that is another folder, and its name stands with this one behind an `@` for who is elsewhere.
   #[serde(default)]
   pub tree: PathBuf,
+  /// None where no repository is, and until somebody was here to see it.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub git: Option<Git>,
   /// Who began it: a person, or the id of a session.
   pub by: String,
   pub does: Does,

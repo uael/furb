@@ -6,7 +6,7 @@
 
 use crate::{core::fleet::grown, kits::runs, pool::held, settings::text, site::{Info, Site, shared, top}};
 use furb_machine::{At as _, Fault, GIT, Result, files::{digest, replace, there}};
-use furb_protocol::{Line, Origin, What, key};
+use furb_protocol::{Git, Line, Origin, What, key};
 use serde_json::{Value, json};
 use std::{fs, mem, path::{Path, PathBuf}, process::Command, time::Duration};
 
@@ -17,16 +17,34 @@ const MOST: Duration = Duration::from_hours(1);
 struct Tree<'a> { site: &'a Site, at: PathBuf, wall: Vec<String> }
 
 impl Tree<'_> {
-  fn does(&self, env: &[(&str, &str)], words: &[&str]) -> Result<String> {
+  fn does(&self, env: &[(&str, &str)], words: &[&str]) -> Result<String> { self.within(MOST, env, words) }
+
+  fn within(&self, most: Duration, env: &[(&str, &str)], words: &[&str]) -> Result<String> {
     let own = ["AUTHOR", "COMMITTER"].map(|who| [(format!("GIT_{who}_NAME"), "furb"), (format!("GIT_{who}_EMAIL"), "furb@localhost")]);
     let mut git = Command::new("/usr/bin/env");
     git.args(&self.wall).args(GIT).arg("-C").arg(&self.at).args(words).env("PATH", self.site.path()).envs(own.into_iter().flatten()).envs(env.iter().copied());
-    runs(&mut git, "", MOST).map(|out| out.trim().to_owned())
+    runs(&mut git, "", most).map(|out| out.trim().to_owned())
   }
 
   fn finds(&self, words: &[&str]) -> String { self.does(&[], words).unwrap_or_default() }
 
   fn commit(&self, name: &str) -> String { self.finds(&["rev-parse", "-q", "--verify", &format!("{name}^{{commit}}")]) }
+
+  /// What a list of sessions says of it. No other git has to wait for this one, and none begins in a submodule, which has settings of its own.
+  fn says(&self) -> Option<Git> {
+    let asks = |words: &[&str]| self.within(Duration::from_secs(5), &[("GIT_OPTIONAL_LOCKS", "0")], words).ok();
+    let all = asks(&["status", "--porcelain=v2", "--branch", "--untracked-files=all", "--ignore-submodules=dirty"])?;
+    let head = |name: &str| all.lines().find_map(|line| line.strip_prefix("# branch.")?.strip_prefix(name)).unwrap_or_default();
+    let branch = Some(head("head ")).filter(|name| *name != "(detached)").unwrap_or_else(|| head("oid ").get(..7).unwrap_or_default()).to_owned();
+    let mut git = Git { branch, files: all.lines().map(|line| u64::from(!line.starts_with('#'))).sum(), ..Git::default() };
+    // With no commit yet there is nothing to compare with, and a file that is no text has no lines.
+    for line in asks(&["diff", "--numstat", "--no-ext-diff", "--no-textconv", "--ignore-submodules=dirty", "HEAD"]).unwrap_or_default().lines() {
+      let mut counts = line.split('\t').map(|part| part.parse().unwrap_or(0));
+      git.added += counts.next().unwrap_or(0);
+      git.gone += counts.next().unwrap_or(0);
+    }
+    Some(git)
+  }
 
   /// The commit of all that stands here, for one that has `was` already. Nothing that its person sees changes: no index, no branch.
   fn stands(&self, was: &str) -> Result<String> {
@@ -89,6 +107,8 @@ impl Site {
     let lets = more.iter().fold(self.lets(&self.counts(info), false), |lets, place| lets.takes(place));
     at.join(".git").exists().then(|| Tree { site: self, wall: self.wall(info, &lets, ""), at })
   }
+
+  pub(crate) fn git(&self, info: &Info) -> Option<Git> { self.repository(info, &[])?.says() }
 
   /// Brings the files of who says a line to another machine, and gives the line as it goes there, with their commit.
   pub(crate) fn sends(&self, at: &str, info: &Info, mut line: Line) -> Result<(Line, String)> {

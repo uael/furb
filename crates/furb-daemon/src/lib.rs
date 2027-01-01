@@ -10,7 +10,7 @@ use crate::{core::{Act, Core, Happened, MOST, Whom, fleet}, faces::Mouth, pool::
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Line, Place, Told, What};
 use rustix::process::setsid;
-use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, ptr, sync::{Arc, mpsc::{self, Receiver, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, ptr, sync::{Arc, mpsc::{self, Receiver, RecvTimeoutError, Sender}}, thread, time::{Duration, Instant}};
 
 mod before;
 mod core;
@@ -246,6 +246,11 @@ impl Shell {
         let recalls = if let Act::Recall { info, .. } = &act { Some(self.recalls.entry(info.id.clone()).or_insert_with(mpsc::channel).0.clone()) } else { None };
         self.there(pool, info, first, move || drop((looks(&site, act, &say), recalls)));
       }
+      Act::Git(info) => self.there(&self.reads, info.clone(), false, move || {
+        let begun = Instant::now();
+        let git = site.git(&info);
+        say(Happened::Git { folder: info.folder, git, took: begun.elapsed().as_secs_f64() });
+      }),
       Act::First(id) => {
         self.steps.hurries(&id);
         self.asks.hurries(&id);

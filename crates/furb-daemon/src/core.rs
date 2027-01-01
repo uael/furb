@@ -5,7 +5,7 @@ use self::fleet::Far;
 use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{FULL, Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{AWAY, Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::{files::{Places, digest}, here};
-use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Origin, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
+use furb_protocol::{Account, Command, Does, Git, Hello, Kit, Line, May, Origin, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::{Duration, SystemTime}};
 
@@ -25,6 +25,8 @@ const SELDOM: f64 = 15.0;
 const OFFERS: f64 = 60.0;
 /// So many while somebody stays there.
 const FRESH: f64 = 300.0;
+/// So many seconds pass between two looks at a repository where no agent did anything, while somebody is there.
+const GIT: f64 = 30.0;
 const HOUR: f64 = 3600.0;
 /// The log alone stays of a session that somebody ended so many seconds ago.
 const DAY: f64 = 24.0 * HOUR;
@@ -67,6 +69,8 @@ pub(crate) enum Happened {
   Answered { whom: Whom, told: Told },
   Watched(Option<Box<Watched>>),
   Due,
+  /// What git says of a folder, and how many seconds that took.
+  Git { folder: PathBuf, git: Option<Git>, took: f64 },
   Offers(Offers),
   Tick,
   /// The files of who said a line went to another machine: the line as it goes there, and their commit.
@@ -117,6 +121,8 @@ pub(crate) enum Act {
   Remove { info: Info, top: PathBuf, whom: Whom, key: String },
   /// Looks whether a file changed that these sessions read from, or one of these projects has another folder.
   Watch { all: Vec<Info>, projects: BTreeMap<String, PathBuf> },
+  /// Asks git about the folder of a session.
+  Git(Info),
   Settings(Info),
   Spare(String),
   /// Takes away what a session left on the disk for no use. Of one that is `away` for so many seconds no thread has anything meanwhile.
@@ -171,6 +177,7 @@ struct Session {
   info: Info,
   top: PathBuf,
   stand: Stand,
+  git: Option<Git>,
   phase: Phase,
   again: f64,
   /// What came and is in no log yet.
@@ -238,6 +245,8 @@ pub(crate) struct Core {
   waits: BTreeMap<String, Waits>,
   /// When it looked last whether a setting or a kit changed.
   looked: f64,
+  /// When git is asked next about each folder, and whether an answer is still out, since one can hang.
+  gits: BTreeMap<PathBuf, (f64, bool)>,
   /// Until when no other look begins while the last one has no end, since one can hang.
   out: f64,
   offered: f64,
@@ -320,7 +329,7 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), git: self.git.clone(), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
@@ -439,13 +448,25 @@ impl Core {
   /// The next moment at which something comes due by itself.
   pub(crate) fn next(&self, now: f64) -> Option<f64> {
     let watch = self.watches(now).map(|every| self.out.max(self.looked + every));
-    self.sessions.values().filter_map(Session::next).chain(watch).min_by(f64::total_cmp)
+    self.sessions.values().filter_map(Session::next).chain(watch).chain(self.git(now).map(|(at, _)| at)).min_by(f64::total_cmp)
   }
 
   /// After how many seconds it looks again at settings and kits: soon while somebody is there or an agent is awake, else never.
   fn watches(&self, now: f64) -> Option<f64> {
     let awake = self.sessions.values().any(|one| matches!(one.phase, Phase::Busy(_) | Phase::Ready { .. }) || one.seeks()) || self.faces.values().any(|face| now < face.here + HERE);
     if awake || self.limits.full { Some(WATCH) } else { (!self.faces.is_empty()).then_some(SELDOM) }
+  }
+
+  /// The folder about which git is asked next, and when: while somebody is there, each one where a session is that nobody put away.
+  fn git(&self, now: f64) -> Option<(f64, &Info)> {
+    if !self.faces.values().any(|face| now < face.here + HERE) {
+      return None;
+    }
+    let due = |one: &Session| match self.gits.get(&one.info.folder) {
+      Some((_, true)) => None,
+      at => Some(at.map_or(0.0, |(at, _)| *at)),
+    };
+    self.sessions.values().filter(|one| !one.away()).filter_map(|one| Some((due(one)?, &one.info))).min_by(|one, other| one.0.total_cmp(&other.0))
   }
 
   /// What is to do now. All that a face is told passes here, so nobody else hears what is for the owner alone.
@@ -553,6 +574,9 @@ impl Core {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
         }
         self.sessions.entry(id.clone()).or_insert_with(|| Session { info, stand, top: project, ..Session::default() });
+        if let Some(at) = self.sessions.get(&id).and_then(|one| self.gits.get_mut(&one.info.folder)) {
+          at.0 = 0.0;
+        }
         self.begun(&whom, key, &id);
         self.steps(&id, true);
         self.show(&id);
@@ -569,6 +593,18 @@ impl Core {
         }
       }
       Happened::Due => self.looked = 0.0,
+      Happened::Git { folder, git, took } => {
+        // A large repository is asked less often, so this never takes more than a twentieth of a core for it.
+        let (again, usual) = (now + 20.0 * took, now + GIT);
+        let at = self.gits.entry(folder.clone()).or_default();
+        *at = (if at.0 > now { again.max(usual) } else { again }, false);
+        for id in self.those(|one| one.info.folder == folder && one.git != git) {
+          if let Some(one) = self.sessions.get_mut(&id) {
+            one.git.clone_from(&git);
+          }
+          self.show(&id);
+        }
+      }
       Happened::Watched(None) => self.out = 0.0,
       Happened::Watched(Some(seen)) => {
         self.out = 0.0;
@@ -607,6 +643,10 @@ impl Core {
       Happened::Dropped { at, key, why } => self.dropped(&at, &key, &why, now),
     }
     self.tidies(now);
+    while let Some(info) = self.git(now).filter(|(at, _)| *at <= now).map(|(_, info)| info.clone()) {
+      self.gits.insert(info.folder.clone(), (f64::INFINITY, true));
+      self.acts.push(Act::Git(info));
+    }
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
       (self.looked, self.out) = (now, now + 10.0);
       let all: Vec<_> = self.sessions.values().filter(|one| one.watched() || !one.faces.is_empty()).map(|one| one.info.clone()).collect();
@@ -758,6 +798,9 @@ impl Core {
       if one.info.ended && came.kind() == "say" && came.text(1) != "furb" && (!one.info.his || came.text(1).starts_with('@')) {
         (one.info.ended, one.info.his) = (false, false);
         self.acts.push(Act::Put(one.info.clone(), None));
+      }
+      if came.kind() == "done" && ["bash", "write"].iter().any(|kind| came.text(1).starts_with(kind)) && let Some(at) = self.gits.get_mut(&one.info.folder) {
+        at.0 = 0.0;
       }
       one.inbox.push(came);
     }
