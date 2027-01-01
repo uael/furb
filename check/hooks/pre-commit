@@ -10,6 +10,8 @@ at=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXXXX") || exit 1; trap 'rm -rf "$at" "$a
 git checkout-index -a --prefix="$at/" || exit 1
 # What a commit takes away can stand in a page of another owner, so all pages are asked of the index as it will stand
 pages() { said=$(GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at python3 -B "$at/docs/check.py" 2>&1) || { echo "REFUSED: change these lines in the same commit, or ask who has the page: $said"; exit 1; }; }
+# What counts on a terminal alone is refused here, since GitHub says it only behind the push
+faces() { GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at uv run -q --no-project -p 3.14 python -B "$at/check/faces.py" || exit 1; }
 # So can who holds a law or a criterion
 laws() { said=$(uv run -q --no-project -p 3.14 python -B "$at/check/wall.py" --laws 2>&1) || { echo "REFUSED: name who holds it now, in check/laws.toml or check/criteria.toml, in the same commit: $said"; exit 1; }; }
 # The bounds of the last commit judge this one, so no open edit loosens them
@@ -35,7 +37,7 @@ changes() { git diff --cached --name-only HEAD | grep -qE "$1"; }
 # Rust that does not compile stops all who work in this tree
 ! changes '\.(rs|sql)$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain' || judge python3 -B check/builds.py
 # A window of a kit that does not load stands in red above his input
-! changes '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$' || judge uv run -q --no-project -p 3.14 python -B check/windows.py --commit
+! changes '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$' || { judge faces; judge uv run -q --no-project -p 3.14 python -B check/windows.py --commit; }
 # Two kits that keep a thing under one name of `me` change that of each other, and each works alone. One that reads a name which nobody gives any more fails at that moment alone
 ! changes '^kits/[^/]*/(agent|window)\.py$|^crates/furb-(agent/(text|interpreter)|client/widgets)/.*\.py$' || judge uv run -q --no-project -p 3.14 python -B check/kept.py --commit
 # Every play begins behind the push, and its maker hears what is red: this ends within seconds
