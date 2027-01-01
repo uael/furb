@@ -21,6 +21,10 @@ def lists(w):
   assert "duty" not in past and "duty: Whose duty" in w.go("print(await skills('whose'))")
   got = w.go("print(await skills('of codex'))")
   assert "The tint of Codex" in got and "The dim" not in got, got
+  for name in "tomllib", "pip": w.put(f"home/.codex/{name}.py", "raise ImportError")
+  w.put("home/.codex/config.toml", '[plugins."dim@mart"]\nenabled = true\n')
+  w.env["PYTHONPATH"] = str(w.folder / "home/.codex")
+  assert "The dim" in w.go("print(await skills('of codex'))")
 
 def stands(w):
   """A skill that came behind a cut while a program ran, or by the first words of a session, stands there once when the new start comes, and its code runs. So does one of which a new memory hears with no cut"""
@@ -117,7 +121,7 @@ prove("kits/skills", {
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: [("if (room := room - len(row)) > 0", "if 1")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}")],
-  lists: [(" and name not in hidden", ""), ('its.get("enabled") is True', "1"), ("tomllib.loads(text)", "{}"), ('.replace("/", ":")', ""), (" .pi/agent", ""), ("(agent/|opencode/)?", "")],
+  lists: [(" and name not in hidden", ""), ('its.get("enabled") is True', "1"), ("tomllib.loads(text)", "{}"), ("for full in re.findall(", "for full in () and re.findall("), ('.replace("/", ":")', ""), (" .pi/agent", ""), ("(agent/|opencode/)?", "")],
   stands: ("tell(program.get() or", "print(program.get() or"),
   asks: [('hand.get()[:1] == "@"', "0"), ('("", "first")', '("",)'), ("_sign(code) in load(ALLOWED)", "load(ALLOWED)"), ("if was and _sign(was)", "if 0 and _sign(was)"), ('for that", ""', 'for that", code'), ("[old, text]", "[text, text]"), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('who[0] != "@" or not named', "not named")],

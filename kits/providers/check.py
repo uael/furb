@@ -835,6 +835,12 @@ def models(world):
   holds(w.of != "desk" or [*said["models"]][0][:5] == "late/", "the order of the models is that in which their services answered:", said["models"])
   holds("of-a-newer-furb" not in said["models"], "a name that this furb cannot ask is offered:", said)
   holds(w.of != "codex" or said["first"] == "codex/gpt-6-luna/low", "the model that he had set in Codex is not the first:", said["first"])
+  if w.of == "codex":
+    for name in "tomllib", "pip": w.puts("codex/%s.py" % name, "raise ImportError")
+    w.puts("codex/config.toml", 'model = "gpt-6-luna"\nmodel_reasoning_effort = "low"\n')
+    w.env["PYTHONPATH"] = w.at + "/codex"
+    holds(w.runs("models")[-1]["first"] == "codex/gpt-6-luna/low", "with no reader of TOML it is not either")
+    del w.env["PYTHONPATH"]
   rows = {one["name"]: one for one in said["accounts"]}
   small = SMALL[w.of][0]
   holds(w.of != "desk" or [said["models"][one]["price"] for one in (small, "openrouter/m")] == [None, [2, 10, 2, 2]], "what a model costs:", said)
@@ -1091,7 +1097,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "unread.codex": [("except (FileNotFoundError, NotADirectoryError):", "except OSError:")],
     "from_afar": [("contextlib.suppress(OSError, ValueError):  # until", "contextlib.suppress(urllib.error.HTTPError):  # until")],
     "renews": [('if "login" in account.given and "file" not in account.given["login"]', "if False"), (' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
-    "models": [('one.get("default_reasoning_level")', "None"), ('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
+    "models": [("kept = dict(re.findall(", "kept = dict(() and re.findall("), ('one.get("default_reasoning_level")', "None"), ('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
     "own_name": [(' and not one.get("off")]', "]"), ('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],

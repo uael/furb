@@ -34,7 +34,8 @@ def plugins():
     try: import tomllib
     except ImportError: __import__("site").main(); from pip._vendor import tomli as tomllib  # before 3.11, with no site
     theirs = tomllib.loads(text).get("plugins")
-  except (ValueError, ImportError): return
+  except ImportError: theirs = {full: {"enabled": True} for full in re.findall(r'(?m)^\[plugins\."([^"]+)"\] *\n(?:(?!\[).*\n)*?enabled *= *true', text)}  # a Linux with no pip either: the form that Codex itself writes
+  except ValueError: return
   for full, its in theirs.items() if isinstance(theirs, dict) else ():
     name, _, shop = full.rpartition("@")
     if name and isinstance(its, dict) and its.get("enabled") is True and shop not in ("openai-bundled", "openai-primary-runtime"):
