@@ -1,6 +1,10 @@
 """import in the window: /import shows what other programs hold in this project, imports it and undoes that."""
 
 def here(): return view.talk.state.get("cwd") or me.folder
+def turns_on(key):
+  """Where he has it off, and never in the file that his project shares: there it is on for him alone."""
+  file = next((k["file"][0] for k in me.settings if k["key"] == key and k.get("file")), "")
+  send("set", name=key, value=True, place="private") if "/.furb/furb.toml" in file else presses(f"sets {key} yes")
 class Import(Sheet):
   def rows(self):
     got = look("import", "found", here(), {k["key"]: k["value"] for k in me.settings if k["key"] in ("kits.rules.files", "kits.mcp.servers")})
@@ -10,9 +14,9 @@ class Import(Sheet):
     for p in got["those"]: made.append(item(p["id"], p["title"], ("imported", "accent") if p["taken"] else "", [("enter", "undo" if p["taken"] else "import", lambda p=p: self.changes(p))], [text((p["why"], "dim")), text(*code("\n".join(p["shows"]), "diff"))]))
     if got["servers"]:
       mcp = me.kits.get("mcp"); on = mcp and setting("kits.mcp.on")  # here, since a kit is on in the window while one session has it
-      said, *does = (("in use here", "accent"), ("enter", "see them", lambda: show_view("Servers"))) if on else (("off", "dim"), ("enter", "turn the kit mcp on", lambda: presses("sets kits.mcp.on yes"))) if mcp else (("add", "accent"), ("enter", "add the kit mcp", lambda: presses("takes mcp"))) if setting("kits.store.on") else (("needs the kit mcp", "dim"), ("enter", "turn the kit store on, which adds it", lambda: presses("sets kits.store.on yes")))
+      said, *does = (("in use here", "accent"), ("enter", "see them", lambda: show_view("Servers"))) if on else (("off", "dim"), ("enter", "turn the kit mcp on", lambda: turns_on("kits.mcp.on"))) if mcp else (("add", "accent"), ("enter", "add the kit mcp", lambda: presses("takes mcp"))) if setting("kits.store.on") else (("needs the kit mcp", "dim"), ("enter", "turn the kit store on, which adds it", lambda: turns_on("kits.store.on")))
       made.append(item("servers", "MCP servers in " + got["servers"], said, does, [text(("The kit mcp reads them where they stand, so what you change there holds here too." if on else "Agents can use them once the kit mcp is on.", "dim"))]))
-    made.append(item("ready", "Set up this project for furb", ("the agent suggests changes, you choose", "dim"), [("enter", "begin", lambda: (self.ends(), send("say", text="Set up this project for furb, with $import-project")))], [text((f"It reads documents, scripts, build and tests{', and what is here for other tools: ' * bool(got['judge'])}{got['judge']}.", "dim"))]))
+    made.append(item("ready", "Set up this project for furb", ("the agent suggests skills, you choose", "dim"), [("enter", "begin", lambda: (self.ends(), send("say", text="Set up this project for furb, with $import-project")))], [text((f"It reads documents, scripts, build and tests{', and what is here for other tools: ' * bool(got['judge'])}{got['judge']}. Then it makes the skills that you choose.", "dim"))]))
     if talks_: made.append(item("", ("Claude Code sessions", "bold")))
     for id, title, last, at in talks_:
       to = (me.notes.get("import.from") or {}).get(id)

@@ -1,9 +1,9 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
-KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, by approval", "You allow furb on OpenAI's page, if the first way fails"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models, billed by use"]]
+KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, another way", "Approve furb on OpenAI's page, if the sign-in above fails"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models, billed by use"]]
 WIDE = 24
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "openrouter": "OpenRouter", "google": "Gemini", "xai": "xAI", "zai": "Z.ai", "deepseek": "DeepSeek", "opencode": "OpenCode Zen", "opencode-go": "OpenCode Go"}  # of which another program may keep a key
-took = types.SimpleNamespace(kit="", at=0, asked=("", "", 0))  # the one that he just installed: a busy window hears of it seconds later, and would install it again
+took = types.SimpleNamespace(kit="", at=0, asked={})  # the one that he just installed: a busy window hears of it seconds later, and would install it again
 served = lambda: {a["of"]: 0 for a in me.accounts}
 here_ = lambda kit: kit in me.kits or kit == took.kit and me.now - took.at < 30
 apart = lambda: {name: its for name, its in OUTSIDE.items() if not here_(its[1]) and name not in served()}
@@ -27,7 +27,7 @@ def called(at):
   return next((title for one, title, _ in services() if one == of), of) + f", as {name}" * (name not in ("", of))
 draws("called")(lambda below, at: called(at))
 def ways(begins):
-  return [item("at " + name, [cell(title, 21, "fills"), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, title, about in sorted(services(), key=lambda one: (not serving(one[0]), one[0] not in outside())) if name != "chatgpt" or not serving(name)]  # OpenAI lets one account come that way
+  return [item("at " + name, [cell(title, 22, "fills"), (about, "faint")], does=[("enter", "sign in", lambda name=name: begins(name))]) for name, title, about in sorted(services(), key=lambda one: (not serving(one[0]), one[0] not in outside())) if name != "chatgpt" or not serving(name)]  # OpenAI lets one account come that way
 draws("no model")(lambda below: [item("", ("Sign in to use a model", "dim")), *ways(lambda name: order(f"/login {name}"))])
 
 draws("went on")(lambda below, a, b: (found := re.match("# (.+ gives this one reply, since .+)", b.code)) and found[1])
@@ -90,7 +90,7 @@ class Accounts(Sheet):
     if service == "another" and not name: return self.asks("Its name, such as mistral", lambda said: self.adds("-".join(re.findall(r"\w+", said.lower())) or service), text="")
     if not came and service in apart():
       if not setting("kits.store.on"): return notice(f"{OUTSIDE[service][0]} comes by a kit of the kit store, which is off. /kits turns it on", "warn", 20)
-      took.asked = service, name, me.now
+      took.asked[OUTSIDE[service][1]] = service, name, me.now
       return presses(f"takes {OUTSIDE[service][1]}")
     if service in OUTSIDE and not me.kits.get(kit := OUTSIDE[service][1], {"on": True})["on"]: return order(f"/kits {kit}")
     self.leaves(); self.sought = ""
@@ -139,9 +139,8 @@ press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name:
 def _(kit, on_):
   """He signs in at once behind the kit for which he pressed here."""
   if on_: took.kit, took.at = kit, me.now
-  of, name, since = took.asked
-  if of in OUTSIDE and OUTSIDE[of][1] == kit and here_(kit): show_view("Accounts", since=since); one("Accounts").begins(of, name, True)  # what it said goes with the page
-  took.asked = "", "", 0
+  of, name, since = took.asked.pop(kit, ("", "", 0))
+  if of and here_(kit): show_view("Accounts", since=since); one("Accounts").begins(of, name, True)  # what it said goes with the page
 
 draws("outside")(lambda below: outside())
 draws("maker")(lambda below, name: NAMES.get(name) or below())

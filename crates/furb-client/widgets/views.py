@@ -242,6 +242,11 @@ def model_now(named=None):
   name = max((m["name"] for m in models() if whole_ == m["name"] or whole_.startswith(m["name"] + "/")), key=len, default=whole_)
   return name, whole_[len(name) + 1:]
 def models(): return given("models", 60) or []
+@draws("unsigned")
+def unsigned(_=None):
+  """Whether nobody is signed in and no model answers here, None before that is known."""
+  got, of = given("models", 60), knows("model", "").partition("/")[0]
+  return not any(a.get("who") for a in me.accounts) and (None if got is None else of not in {m["name"].partition("/")[0] for m in got})
 def known_now():
   """All that is known of the model of the session, sought here alone: the list can hold hundreds."""
   name, _ = model_now()
@@ -276,12 +281,13 @@ class Model(Finds):
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ ")); self.now = now
     ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
-    those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]) + " models"} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
+    those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]).partition(",")[0] + " models"} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
+    those = [{**m, "called": "Model for small jobs"} if m["name"] == "cheap" and m.get("version") else m for m in those]
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
     of_ = lambda m: "More models" if m.get("why") else maker_of(m)
     if self.sought.strip():
       seek = re.compile(".*?".join(map(re.escape, parts)))
-      those = sorted((m for m in those if seek.search(f"{m['name']} {m.get('version') or ''}".lower())), key=lambda m: (not m["name"].lower().startswith(parts[0]), not basename(m["name"].lower()).startswith(parts[-1]), len(m["name"])))
+      those = sorted((m for m in those if seek.search(f"{m['name']} {m.get('called') or ''} {m.get('version') or ''}".lower())), key=lambda m: (not m["name"].lower().startswith(parts[0]), not basename(m["name"].lower()).startswith(parts[-1]), len(m["name"])))
     else:
       those.sort(key=lambda m: m["name"] != now[0])
       heads = [*dict.fromkeys(map(of_, those))]
@@ -295,7 +301,7 @@ class Model(Finds):
         shared = () if me.parts or m.get("why") and sum(of_(each) == group for each in those) == 1 else set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       if me.parts: made.append(self.in_app(m)); continue
-      lit, name = m["name"] == at, m.get("called") or m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"]
+      lit, name = m["name"] == at, m.get("called") or (m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"])
       bar_ = self.bar(m, lit, room_ - measured(name) - 2)
       wide = broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - measured(bar_) - 2)
       told_ = ", ".join(facts_ := [f for f in facts_of(m, self.sought.strip()) if f not in shared])
@@ -319,7 +325,7 @@ class Model(Finds):
       those = those[:-1] if 2 * next((k for k, each in enumerate(those) if each[1]), 0) < len(those) else those[1:]
     return [("effort ", "dim")] + [("… ", "faint")] * (those[0] != whole_[0]) + those + [("… ", "faint")] * (those[-1] != whole_[-1])
   def does(self, m):
-    if m.get("why"): return [("enter", f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
+    if m.get("why"): return [("enter", "sign in" if signs_in(m) else f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
     whole_ = "/".join(filter(None, (m["name"], self.level(m))))
     takes = lambda *new_: takes_model(m["name"], self.level(m), self.those, *new_)
     return [("enter", f"use {short(whole_, 30)}", takes), *[("left right", "effort", lambda: self.steps(m, 1)), ("left", "", lambda: self.steps(m, -1)), ("right", "", lambda: self.steps(m, 1))] * bool(m["efforts"]),
@@ -336,11 +342,12 @@ def levels_of(m): return ["default"] * (not m.get("effort")) + m["efforts"]  # o
 READY = re.compile(r"/[a-z_]+( [\w-]+)*")
 def service_of(m): return next((a["of"] for a in me.accounts if a["name"] == m.get("by")), m["kit"])
 def maker_of(m): return show("maker", m["name"].split("/")[0] if "/" in m["name"] else service_of(m) or "yours")
+def signs_in(m): return "called" in m and m["why"][:13] == "not signed in" and READY.search(m["why"])
 def facts_of(m, alone=False):
   """What a list says of a model: what its short name means now and what it holds, or what it needs first. alone: no heading names its maker."""
-  if m.get("why"): return [f"sign in with {to[0]}" if (to := READY.search(m["why"])) and "called" in m and m["why"][:13] == "not signed in" else f"not ready: {m['why']}"]
+  if m.get("why"): return ["not signed in yet" if signs_in(m) else f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
-  return [*filter(None, (maker_of(m) * bool(alone and (of := service_of(m)) and of not in m["name"] and "/" not in m["name"]), "the model for small jobs, now " * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version") or f"account {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
+  return [*filter(None, (maker_of(m) * bool(alone and (of := service_of(m)) and of not in m["name"] and "/" not in m["name"]), ("named cheap, now " if "called" in m else "the model for small jobs, now ") * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version") or f"account {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
 @press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command

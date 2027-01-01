@@ -4,7 +4,7 @@ about = "Asks you on a card when an agent needs your decision. Each answer has a
 shown = true
 
 [settings.lead]
-title = "Choose without asking me"
+title = "Answer the agent's questions for me"
 type = "number"
 default = 20
 words = { "101" = "never", "*" = "when one option is clearly better" }

@@ -89,7 +89,7 @@ def lacks(w):
     w.put(at, text)
     assert has() == path, (path, has())
     (w.folder / at).unlink()
-  for form in 'mcp_servers.red.command = "red"\n', 'mcp_servers = { red = { command = "red" } }\n', '[mcp_servers]\n# mine\nred.command = "red"\n', "mcp_servers = {}\n", '[mcp_servers]\n\n[projects."/x"]\n':
+  for form in 'mcp_servers.red.command = "red"\n', 'mcp_servers = { red = { command = "red" } }\n', '[mcp_servers]\n# mine\nred.command = "red"\n', "mcp_servers = {}\n", '[mcp_servers]\n\n[projects."/x"]\n', 'a = """\nmcp_servers.blue.command = "x"\n"""\n', '[x]\nmcp_servers.blue.command = "x"\n':
     w.put("home/.codex/config.toml", form)
     assert has() == "~/.codex/config.toml" * ("red" in form), (form, has())
   w.put("home/.claude.json", json.dumps({"projects": {"/other": {"mcpServers": one}}}))
@@ -115,6 +115,6 @@ if __name__ == "__main__":
     long: [('("him", 0.4, 10), ', ""), ("|[\\s\\S]{1,36000}", "|[\\s\\S]+")],
     back: [("if value != new.get(key)", "if False"), ("if name not in held: continue", "pass"), ("kits.memory.", "-"), ('one.get("had", {})', "{}")],
     lines: [(', "kits.rules.on": True', ""), ("if rest.get(name) != one", ""), ("not in (None, rest)", "is not None"), ("elif name not in others:", "else:"), ("left if his or left != was else None", "left"), ("name in own])", "False])")],
-    lacks: [('{} if "kits.mcp.servers" in held else', ""), ("os.path.expanduser(path)", "path"), ("each.get(os.path.realpath(folder))", "[*each.values()][0]"), ("isinstance(each, dict)", "each")],
+    lacks: [('{} if "kits.mcp.servers" in held else', ""), ("os.path.expanduser(path)", "path"), ("each.get(os.path.realpath(folder))", "[*each.values()][0]"), ("isinstance(each, dict)", "each"), ('m[1] or ""', "m[0]"), ('\\[", text)[0]', '\\[", text)[-1]')],
     person: [('hand.get()[:1] != "@"', "False"), ('shlex.join(["python3", "-B", f"{folder}/talks.py", me.cwd, id])', """f"python3 -B '{folder}/talks.py' '{me.cwd}' '{id}'\"""")],
   })

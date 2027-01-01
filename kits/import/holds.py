@@ -14,7 +14,10 @@ def _text(path):
 def _json(path):
   """JSON as an editor takes it, with comments and a comma at the end."""
   text = _text(path) or ""
-  if path.endswith(".toml"): return {"mcp_servers": bool(re.search(r"(?m)^\s*(\[\s*)?mcp_servers\s*(\.\s*|=\s*\{\s*|\]\s*(#.*\s*)*)[\w\"'-]", text))}  # its table with a server in it, in each form. python3 can be too old to read TOML
+  if path.endswith(".toml"):  # python3 can be too old to read it, so its comments and its texts of several lines go first
+    text = re.sub(r"""\"{3}(?:\\[\s\S]|[^\\])*?\"{3}|'{3}[\s\S]*?'{3}|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|#.*""", lambda m: m[1] or "", text)
+    top = re.split(r"(?m)^\s*\[", text)[0]  # a bare name belongs to the table above it
+    return {"mcp_servers": bool(re.search(r"(?m)^\s*mcp_servers\s*(\.|=\s*\{)\s*[\w\"'-]", top) or re.search(r"(?m)^\s*\[\s*mcp_servers\s*(\.|\]\s*[\w\"'-])", text))}
   text = re.sub(r'("(?:\\.|[^"\\])*")|//.*|/\*[\s\S]*?\*/', lambda m: m[1] or "", text)
   try: got = json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
   except ValueError: got = {}

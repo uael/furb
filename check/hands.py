@@ -2,14 +2,14 @@
 
 uv run -q --no-project -p 3.14 python -B check/hands.py [--once] [LAW ..]    --once says only which fault lost its place
 
-A law takes `h`, a window that just opened, or `hand` to open its own. `h.NAME` is any name of the widgets, and `h.beside()` another window of his. It acts as he does, by `h.key("ctrl+p")`, `h.types("go")` or `h.press("Send").rest()`, and looks at `h.page`, `h.draft` and `h.said`. A change of `h.gives` is asked for after `h.rest(70)`. It is red with each fault over it, `@law((FILE, old, new))`. A kit outside plays its own by `hands.prove(LAWS)`."""
+A law takes `h`, a window that just opened, or `hand` to open its own. `h.NAME` is any name of the widgets, and `h.beside()` another window of his. It acts as he does, by `h.key("ctrl+p")`, `h.types("go")` or `h.press("Send").rest()`, and looks at `h.page`, `h.draft` and `h.said`. A change of `h.gives` is asked for after `h.rest(70)` and shows with the rest after it. `setting()` knows what `h.told(settings={"in": "main", "keys": [..], "wrong": []})` said. It is red with each fault over it, `@law((FILE, old, new))`. A kit outside plays its own by `hands.prove(LAWS)`."""
 import ast, builtins, dis, functools, itertools, json, multiprocessing, os, pathlib, re, sys, time, tomllib, traceback, types
 
 ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().parents[1])
 Widgets = "crates/furb-client/widgets"
 Input, Views, Parts, Window, Work, Side, News, Stops, Rests, Context, Ways, Tips, App, Settings = (f"{Widgets}/{name}.py" for name in "input views widgets window work side news stops rests context ways tips parts settings".split())
 APP = {"opens": {"parts": True}}
-Choose, Images, Setup, Providers = (f"kits/{name}/window.py" for name in ("questions", "images", "setup", "providers"))
+Choose, Images, Setup, Providers, Imports = (f"kits/{name}/window.py" for name in ("questions", "images", "setup", "providers", "import"))
 LAWS, compiles = [], builtins.compile
 def drawing(): return [*sorted((ROOT / Widgets).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))]  # each file that draws
 kept = functools.lru_cache(None)(compiles)  # all hands read the same texts
@@ -834,7 +834,7 @@ def offers_what_fits(hand):
 def rows_have_room(hand):
   """In a window of each width from 30 to 160 columns the head of a list, that of a question, the row of the input and the foot hold no more than their room, and what matters most stands there first, with names in Japanese too."""
   long, japan = "acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge", "日本語の長い名前のエージェント"
-  h = hand(model=long); asks = hand(); one = asks.begin(); wide_ = h.own["measured"]; whole = lambda node: "".join(p[0] for row in drawn(node) for p in row)
+  h = hand(model=long); h.told(accounts=[{"name": "ada", "limits": [], "who": "ada"}]); asks = hand(); one = asks.begin(); wide_ = h.own["measured"]; whole = lambda node: "".join(p[0] for row in drawn(node) for p in row)
   for text in ["Which color should the door of the room have?", japan + "はどれですか", "Which port?"] * 3: asks.asks(text, "red", "blue")
   asks.rest(2)
   for wide in range(30, 161):
@@ -1026,6 +1026,21 @@ def picks_a_model(hand):
   h.show_view("Accounts"); v.new = True; h.seen.clear(); h.shows("Choose a model", "OpenAI ").key("home").enter().shows("Change the model", "OpenAI", "Z.ai", no=["zai/two"])
   h.gives["models"] += [h.gives["models"][0] | {"name": "small", "by": "openai", "kit": "providers"}, h.gives["models"][0] | {"name": "tall", "by": "work", "kit": "providers"}]; h.told(accounts=[{"name": name, "of": "openai", "limits": []} for name in ("openai", "work")]).rest(61).shows("small", "account work", no=["Providers", "account openai"]).types("small").shows("small", "OpenAI", no=["tall"])
   h.key("esc", "esc").state(model="openai/one").show_view("Accounts"); v.new = True; h.shows("Continue", no=["Choose a model"]).key("home").enter().shows(no=["Accounts, in this order", "Change the model"])
+@law((Views, "{m.get('called') or ''} "), (Providers, 'took.asked.pop(kit, ("", "", 0))', 'took.asked.popitem()[1]'), (Input, 'model = base = level = ""', "pass"), kits=["providers"])
+def lacks_an_account(h):
+  """An account that is not signed in is found by the name that its row bears. The sign-in behind a kit waits for that kit, whatever else comes first. With nobody signed in no model stands at the input."""
+  out = {"name": "codex", "of": "codex", "limits": [], "why": "not signed in to ChatGPT. /login codex"}; h.told(accounts=[out]); h.key("f2").types("chatgpt models").shows("ChatGPT models", "not signed in yet").key("esc", "esc")
+  h.gives |= {"providers here": {"claude": ""}, "models": []}; h.settings = [{"key": "kits.store.on", "type": "yes or no", "default": True, "value": True, "about": "", "file": None}]; h.told(settings={"in": "main", "keys": h.settings, "wrong": []}); h.rest(70).shows("no model yet", no=["opus"])
+  h.show_view("Accounts"); h.one("Accounts").begins("claude"); h.emit("took", "mcp", True); assert not h.one("Accounts").doing; h.emit("took", "claude-cli", True); assert h.one("Accounts").doing.at == "claude"
+
+@law((Imports, '"/.furb/furb.toml" in file', "0"), (Setup, '("imported", "in use here") if how', '("imported",) if how'), kits=["import", "setup"])
+def brings_over(h):
+  """What he turns on for the servers of another tool is on for him alone where his project shares that it is off. What stands in use is not called imported."""
+  h.gives |= {"import found": {"those": [], "servers": ".mcp.json", "judge": ""}, "import sessions": []}; h.me.kits["mcp"] = h.kit("mcp", on=False)
+  has = lambda value, file: [{"key": "kits.mcp.on", "type": "yes or no", "default": True, "value": value, "about": "", "file": [file, 1]}]
+  for file, place in ("/home/ada/room/.furb/furb.toml", "private"), ("/home/ada/.furb/home/furb.toml", "person"):
+    h.settings = has(False, file); h.told(settings={"in": "main", "keys": h.settings, "wrong": []}); h.show_view("Import"); h.shows("MCP servers in .mcp.json", "off").enter(); assert h.of("set")[-1]["place"] == place, h.of("set"); h.key("esc")
+  h.told(settings={"in": "main", "keys": has(True, file), "wrong": []}); h.show_view("Setup"); h.shows("1 in use here", no=["imported"])
 
 @law((Views, '(beside, "accent"), '), (Views, '[("effort ", "dim")] + '), (Views, ' * (not m.get("effort"))'), wide=70)
 def thinks(h):
