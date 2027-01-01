@@ -445,15 +445,13 @@ def main():
       with seat(way.account): listen(t, program)
       tidy(lambda: t.maker.tends(t), sweep, lambda: t.maker.KEEPS and keeps(t, settings["keep"], threading.Event()))
       return
-    except urllib.error.HTTPError as answer:
-      no = t.maker.refuses(t, answer.code, answer.read().decode(errors="replace"), answer.headers)
-      if no is None: continue
     except (Fault, OSError) as fault:
-      no = far(way.service, fault)
-      body = getattr(no, "body", "")
-      sure, heard, last = re.search(REFUSED, body, re.I), re.sub(r"\S*\d\S*", "", body) + way.account.name, heard  # a number of the request differs each time, and another account says it for the first
-      if body and not program.text and (sure or heard == last):
-        less = t.maker.refuses(t, 400, body, {})
+      told = isinstance(fault, urllib.error.HTTPError)
+      status, heads, body = (fault.code, fault.headers, fault.read().decode(errors="replace")) if told else (400, {}, getattr(fault, "body", ""))
+      no, heard, last = None if told else far(way.service, fault), (way, re.sub(r"\S*\d\S*", "", body)), heard  # a number of the request differs each time, and another way says it for the first
+      sure = told or re.search(REFUSED, body, re.I)
+      if told or body and not program.text and (sure or heard == last):
+        less = t.maker.refuses(t, status, body, heads)
         if not less: continue
         if sure: no = less
     way.account.learns(said=no.said)

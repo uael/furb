@@ -1086,7 +1086,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("if self.begun else", "if self.text else"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
-    "aloud": [('getattr(no, "body", "")', '""'), ("heard == last", "True"), ('"", body) + way.account.name', '"", body)'), (r"\S*\d\S*", "9{9}"), ("REFUSED, body", '"9{9}", body')],
+    "aloud": [('getattr(fault, "body", "")', '""'), ("heard == last", "True"), ("(way, re.sub", "(0, re.sub"), (r"\S*\d\S*", "9{9}"), ("REFUSED, body", '"9{9}", body')],
     "used": [*[("> 86400 and os.utime(at", "> 9e99 and os.utime(at")] * (sys.platform == "darwin"),  # Linux itself notes the first read of a day
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
