@@ -24,6 +24,7 @@ def gh(*words):
       opens = re.search(r"(?is)x-ratelimit-remaining: 0\b.*?x-ratelimit-reset: (\d+)", asked("?per_page=1"))
       rest = max(1, int(opens[1]) + 1 - time.time()) if opens else 60
       print(f"GitHub answers this account no more until {time.strftime('%H:%M:%S', time.localtime(time.time() + rest))}, and this waits for it", file=sys.stderr, flush=True)
+    elif b"--allow-escape-sequences" in got.stderr: words, rest = (*words, "--allow-escape-sequences"), 0  # for a log with colors, and a gh before 2.108 knows no such word
     elif rests: rest = rests.pop(0)
     else: sys.exit(f"gh {' '.join(map(str, words))[:200]}: {got.stderr.decode(errors='replace').strip()[-600:]}")
     time.sleep(rest)
@@ -64,10 +65,12 @@ def reds(log, where):
       if row not in mine.setdefault(who, [where]): mine[who].append(row)
   return mine
 
+def jobs(run): return json.loads(gh("run", "view", run["databaseId"], "-R", REPO, "--json", "jobs"))["jobs"]
+def said(job): return gh("api", f"repos/{REPO}/actions/jobs/{job['databaseId']}/logs")
+
 def fallen(run):
   """The log of each job of a run that fell, in the form of `gh run view --log`. That one gives nothing before the run ends, up to 8 minutes behind its first red."""
-  jobs = json.loads(gh("run", "view", run["databaseId"], "-R", REPO, "--json", "jobs"))["jobs"]
-  return "".join(re.sub("(?m)^(?=.)", f"{job['name']}\tit\t", gh("api", f"repos/{REPO}/actions/jobs/{job['databaseId']}/logs")) for job in jobs if job["conclusion"] in ("failure", "timed_out"))
+  return "".join(re.sub("(?m)^(?=.)", f"{job['name']}\tit\t", said(job)) for job in jobs(run) if job["conclusion"] in ("failure", "timed_out"))
 
 def newest():
   """A story that is red in two runs stands once, by the newer one."""
@@ -116,9 +119,9 @@ def around(log):
 def shown(run):
   """Each red story of this run with what stood there, once, and the faults of a job that fell with none."""
   seen = set()
-  for job in json.loads(gh("run", "view", run["databaseId"], "-R", REPO, "--json", "jobs"))["jobs"]:
+  for job in jobs(run):
     if job["conclusion"] != "failure": continue
-    log = re.sub(r"(?m)^\ufeff?\S+Z ", "", gh("api", f"repos/{REPO}/actions/jobs/{job['databaseId']}/logs")).split("Post job cleanup.")[0]
+    log = re.sub(r"(?m)^\ufeff?\S+Z ", "", said(job)).split("Post job cleanup.")[0]
     who = {row.partition(":")[0]: owner for owner, rows in reds(log, "").items() for row in rows}
     stories = [one.partition("\n") for one in re.split(r"(?m)^### ", log)[1:]] or [(job["name"], "", around(log))]
     for name, _, page in stories:
@@ -148,7 +151,7 @@ def comes():
   for run in pushes(["-s", "completed"]):
     if run["conclusion"] == "success": return run["headSha"]
     if run["conclusion"] != "failure": continue
-    bad = [job["name"] for job in json.loads(gh("run", "view", run["databaseId"], "-R", REPO, "--json", "jobs"))["jobs"] if job["name"].startswith("packs") and job["conclusion"] not in ("success", "skipped")]
+    bad = [job["name"] for job in jobs(run) if job["name"].startswith("packs") and job["conclusion"] not in ("success", "skipped")]
     red = [row for rows in reds(gh("run", "view", run["databaseId"], "-R", REPO, "--log-failed"), "").values() for row in rows if row]
     holds = bad + [one for one in red if re.match(HOLDS, one)]
     print(f"{run['headSha'][:9]} {'stays away for ' + ', '.join(holds) if holds else 'may come, though red: ' + ', '.join(red)}"[:400], file=sys.stderr, flush=True)
