@@ -5,7 +5,7 @@ def settings_(on=False):
   those = [{**k, "value": k["default"] if (now_ := pressed.get(k["key"], k["value"])) is None else now_} for k in filed() if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
   return [sided(k) if k["key"] == "sidebar" else k for k in those]
 def holds_here(id, place): return id == view.id or place == "person" and at_of(stands.get(id) or {}) == at_of(in_view())  # each machine has settings of its own
-def sided(k): return {**k, "about": f"{k['about']}. Hidden, or in a narrow window, {keyed('ctrl+b')} shows it", "type": k["type"] + " or hidden", "value": "hidden" if is_hidden() else k["value"], "of": k}  # that is a note of each person
+def sided(k): return {**k, "about": f"{k['about']}. Hidden, or in a narrow window, {keyed('ctrl+b')} shows it", "type": k["type"] + " or hidden", "value": "hidden" if me.notes.get("side") is False else k["value"], "of": k}  # that is a note of each person
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
   """In the largest unit that holds them whole, but 60 seconds."""

@@ -5,6 +5,7 @@ def _(name):
   if any(name != other and me.now - since_ < STOOD for other, (_, since_) in (v.places or {}).items()): return notice("a row has just moved: press again", "warn", 5)  # it was meant for what stood there before
   v.at, v.field = name, None
   if (i := v.here()) and i.name == name and i.does and not (v.reads and i.below): i.does[0][2]()
+press("folds", tip="click to fold it")(lambda key_: holder().folds(key_))
 press("field", tip="click to choose it")(lambda n: holder().field and holder().takes(int(n)))
 
 

@@ -871,10 +871,10 @@ see Nothing is lost
 see private is at its
 see b is at its
 press Accounts
-name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
+name b\s+[━┿]+\s+(\w{3} \d\d:\d\d)\s+100%
 gone stuck
-size 120x42
-name b\s+(\w{3} \d\d:\d\d)\s+100%
+size 112x42
+name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
 gone not signed in
 gone ━…
 begin payments
@@ -5089,7 +5089,7 @@ see kits ▾
 begin two
 $ furb say two Look at the door
 window 1
-see ◆ two heard: Look at…
+see 1 unread
 send /agents
 see Search sessions
 press Look at the door
@@ -6067,13 +6067,18 @@ $ printf 'memory = "sk-hid%s\n' den >> $TOML
 run try: print("TAKEN", $DOES "set", "name": "memory", "value": 10, "place": "person"}))\nexcept Exception as x: print(x)
 see cannot be read
 gone sk-hidden'''
-page = '''client window 2 | /config shows each setting with its value, first what changes most, and below the fold the names of its groups. A search finds all, each value changes in its row by a choice, a switch, a word or the right button, and he leaves with nothing changed
+page = '''client window 2 | /config shows each setting with its value, first what changes most, and below the fold the names of its groups. A press folds a group, which stays so, a search finds all, each value changes in its row by a choice, a switch, a word or the right button, and he leaves with nothing changed
 open 150x40
 type Aside
 key f6
 see Tell me about new releases
 see Remote, Rules
 gone Aside
+press General
+see ▸ General
+gone Animations
+press General
+see ▾ General
 menu Animations
 see Details
 menu Fallback models
@@ -6227,13 +6232,16 @@ see ValueError: no door
 see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see it had no end after 10 seconds'''
-sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right or is hidden, a sign in its corner closes and opens it by one press at one place, and by another his words have no edge. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
+sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right or is hidden, a sign in its corner closes and opens it by one press at one place, beside the logo it begins closed, and by another setting his words have no edge. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
 model say((chr(10) * 2).join(["Each price stays"] + [f"Row {n}" for n in range(60)]))
 open 150x45
+see What should
+gone Accounts
 send Look at it
 see Each price stays
 begin kid
 open 110x45
+send Hi
 see /p Sessions
 window 1
 see /p Sessions
@@ -6256,7 +6264,7 @@ gone ◉ left
 press kid
 see to kid
 press main
-see Row 59
+see Message main
 press Context
 see Context ▾
 press Context
@@ -6279,10 +6287,10 @@ gone Sessions
 size 180x45
 see ◧ Sessions furb
 window 2
-see ◧ Sessions kid
+see ◧ Sessions furb kid
 kill window
 open 140x45
-see ◧ Sessions kid
+see ◧ Sessions furb kid
 see ▕
 set edge false
 gone ▕
@@ -6290,9 +6298,9 @@ press ◧
 gone ◧ Sessions
 kill window
 open 140x45
-see ◧ kid
+see ◧ furb kid
 press ◧
-see ◧ Sessions kid
+see ◧ Sessions furb kid
 size 70x45
 press ◧
 see Sessions Usage

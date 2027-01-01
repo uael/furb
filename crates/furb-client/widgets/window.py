@@ -936,8 +936,9 @@ def cell(name, wide, look=""):
 def item(name, left, right="", does=(), below=None, find="", said="", **app):
   """A row of a Sheet, with no name a heading. does: its keys, [("enter", "open", f)]. Once lit, below: nodes under it, said: what it means. app: `about` it, a switch `on`, a menu of `picks` at `picked`, `ways` as buttons."""
   called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
-  return types.SimpleNamespace(app=app, said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[(key_, what, ours(f)) for key_, what, f in does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
+  return types.SimpleNamespace(app=app, group="", said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[(key_, what, ours(f)) for key_, what, f in does], below=below, find=f"{name} {find} {letters(pieces(left))}".lower())
 def is_slim(): return me.width < 65
+def head_of(i): return next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip()  # of a heading
 class Sheet(Page):
   """A list in place of the input: rows() gives its items. The arrows move, letters find, enter does the first of a row."""
   over, first, full, sized, hint, lines, tells, reads, slash, stays, alone = True, 0, 0, None, "Type to find", 28, 2, False, False, False, ()  # stays: with all in it as high as lines says, in each step of a kit. full: its rows as it opened, firm: with no search. alone: for its question. reads: a press only opens. slash: seeks a path. first: its top row. lines: how many at most. tells: those for the lit one
@@ -970,7 +971,21 @@ class Sheet(Page):
   def all_(self):
     """Its rows, or those of a kit that leads him by @draws("leads") and sets its title, `says` and `step`."""
     those = self.found()
-    return show("leads", self, those) or those
+    return show("leads", self, those) or self.folded(those)
+  def folded(self, those):
+    """Its rows, and of each group that he folded one that counts them. A search finds all."""
+    shut, made, key_ = me.notes.get("shut") or [], [], ""
+    if me.parts or self.sought: return those
+    for n, i in enumerate(those):
+      if not i.name:
+        rows_ = [*itertools.takewhile(lambda each: each.name, those[n + 1:])]; key_ = f"{self.name} {head_of(i)}" if i.left and rows_ else ""
+        if key_ in shut: i.name, i.right, i.does = key_, [*i.right, (str(len(rows_)), "faint")], [("enter", "open", lambda key_=key_, at=rows_[0].name: self.folds(key_, at))]
+      i.group = key_
+      if key_ not in shut or i.name == key_: made.append(i)
+    return made
+  def folds(self, key_, at=""):
+    """Fold a group in each window of his, or open it `at` its first row."""
+    self.at = at or key_; note("shut", [each for each in me.notes.get("shut") or [] if each != key_] + [key_] * (not at))
   def leads(self, **o): return column(*[text((self.says, "dim"), **o), ""] * bool(self.says))
   def here(self, those=None):
     if self.seen is None or those is not None: self.seen = self.all_() if those is None else those
@@ -1002,9 +1017,9 @@ class Sheet(Page):
   def counts(self): return []
   def drawn_item(self, i, lit):
     left, right = i.left, [*spaced(*i.right), *["  "] * bool(i.right)]  # all ends stand below the way out
-    if not i.name: return text(*left, right=right, lead="  ", cut=True)
+    if not i.name: return text(*left, right=right, lead=icon("open") if i.group else "  ", cut=True, on=f"folds {i.group}" if i.group else "")
     if lit and left: left = [(left[0][0], f"{left[0][1]} bold", *left[0][2:]), *left[1:]]
-    return text(*left, right=right, lead="  ", cut=True, fill=self.ground(i, lit), on=f"sheet {i.name}")
+    return text(*left, right=right, lead=icon("folded") if i.name == i.group else "  ", cut=True, fill=self.ground(i, lit), on=f"sheet {i.name}")
   def draw(self):
     return plate(self.lies(), me.theme["panel"], on="tell ground")
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
@@ -1027,7 +1042,7 @@ class Sheet(Page):
       below = laid_rows(rest, wide - 4 - lead_)
     elif long <= room_: right, below = [], laid_rows([*rest, ("  ", ""), *right], wide - 4 - lead_)  # so no name breaks for what stands behind it
     else: called_, *below = laid_rows(called_, wide - 6 - lead_, room_ - measured(right)); below = [[("  ", ""), *row_] for row_ in below] + laid_rows(rest, wide - 4 - lead_)
-    return [types.SimpleNamespace(**vars(i) | {"left": [*i.left[:at], *called_], "right": right}), *[types.SimpleNamespace(name=i.name, left=[(" " * lead_, ""), *row_], right=[], under=True) for row_ in below]]
+    return [types.SimpleNamespace(**vars(i) | {"left": [*i.left[:at], *called_], "right": right}), *[types.SimpleNamespace(name=i.name, left=[(" " * lead_, ""), *row_], right=[], under=True, group="") for row_ in below]]
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)
   def under(self, each): return [*(each and (each.below() if callable(each.below) else each.below) or [])]
   def lies(self):
@@ -1038,9 +1053,9 @@ class Sheet(Page):
     group, whole = (0, ""), lambda i: measured(i.left) + measured(i.right) + 6 <= room_
     all_ = any(i.name and (end := self.names(i)[1]) < len(i.left) and i.left[end - 1][0][-1:] == " " and not whole(i) for i in those)
     for i in those:
-      lines += [None] * (not i.name and bool(lines)); lo = len(lines); lines += self.parts(i, room_, all_)
+      head = i.name in ("", i.group); lines += [None] * (head and bool(lines)); lo = len(lines); lines += self.parts(i, room_, all_)
+      if head and i.left: group = lo, head_of(i)
       if i.name: spots.append((i.name, lo, len(lines), group))
-      elif i.left: group = lo, next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip()
     self.past *= bool(field)
     third, low = max(4, me.height // 3 if lines[1:] or self.sought else me.height - 15), lambda i: box(column(*self.under(i), most=third, named="under" * bool(field), **{"from": self.past}), **BARE)  # a row alone has the page
     needs_ = (1 + self.tells) * any(i.said or not whole(i) for i in those)
@@ -1083,7 +1098,7 @@ class Sheet(Page):
       steps = lambda by: setattr(f, "pick", (f.pick + by) % len(f.those)) if f.those else self.moves(by)
       return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), ("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1)), *self.turning(pageup=-9, pagedown=9), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
-    return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, True)), ("down", "", lambda: self.moves(1, True)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
+    return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("shift+tab", "fold", lambda: self.folds(i.group))] * bool(i and i.group not in ("", i.name)) + [("up", "", lambda: self.moves(-1, True)), ("down", "", lambda: self.moves(1, True)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
       *self.closing("back" if self.was else "")]
   def type(self, name, said):
     if said[:1] == "/" and not (self.slash or self.sought or self.field): keys.on = ""; return one("Input").type(name, (state("draft").text and " ") + said)

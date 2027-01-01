@@ -1,7 +1,7 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, file=0, none=False)  # none: it stands empty beside a first page. seen: the row for which it was turned last. file: the first of the files that show
+aside = types.SimpleNamespace(first=0, seen="", under=0, file=0)  # seen: the row for which it was turned last. file: the first of the files that show
 
 def breadth():
-  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden() and not aside.none) else 0
+  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden()) else 0
 def bar(parts, wide, of=1.0):
   """Shares of a whole as a line, each (share, look). A cell looks as the share at its middle."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
@@ -371,7 +371,6 @@ def turns_drawer(name):
   opens(f"side {name}", (lambda: turns_drawer(name)) if name in drawers.open else None)
 @draws("side")
 def _(below):
-  aside.none = False
   if (inner := breadth() - 2) < 0: return None
   if show("side at"):  # what he chooses a side for, also where none of it is there yet
     part = lambda name, says: [cornered(head) if name == "Sessions" else head for head in [text((name, "bold"))]] + [text((says, "dim")), ""]
@@ -379,7 +378,6 @@ def _(below):
   those, frame, squeezed[:] = others(filter(awake, stands.values())), show("frame"), []
   parts_ = {"fleet": lambda: (x := show("fleet", inner)) and column(*[""] * bool(those), x), "work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
   made = {name: f() for name, f in parts_.items()}
-  aside.none = fresh() and not (those or made["fleet"] or made["context"] or made["work"] or any(a.get("limits") for a in me.accounts))
   heads_ = bool(those) and frame["beside"][:1] == ["sessions"]  # else the sign of the sidebar has a row of its own
   left_ = lambda: me.height - (not heads_) - sum(tall(x, inner) for x in made.values() if x)
   of_ = lambda name: name if name in parts_ else next((part for part, node in made.items() if f"'drawer {name}'" in str(node)), "")  # a kit has its own part within one of these
@@ -426,19 +424,18 @@ def strikes_at(on_):
   if on_[:5] == "near ": keys.on = ""
   if on_: presses(on_)
 press("about", tip="click to show it")(lambda name: one("Beside").shows(name))
-def is_hidden(): return me.notes.get("side") is False
+def side_now(): return ("side first", False) if is_first() else ("side", True)  # beside the logo it begins closed
+def is_hidden(): return not me.notes.get(*side_now())
 def shows_side():
   shown = is_hidden()
-  note("side", shown)
+  note(side_now()[0], shown)
   opens("row side", shows_side if shown else None)
 @key("ctrl+b")
 def turns_side():
   """Show or hide the sidebar."""
   if keys.on == "Beside": keys.on = ""; return
   if breadth() and show("side at"): return notice("The sidebar stays open for this step. ctrl+b hides it afterwards")
-  if me.wide >= 110 and not aside.none:
-    shows_side()
-    if is_hidden() or show("side"): return
+  if me.wide >= 110 and not me.parts: return shows_side()
   show_view("Beside")
 def cornered(x, out=0):
   """The first row with the sign of the sidebar in its outer corner. So many blanks beyond it are pressed as well."""
