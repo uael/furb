@@ -1,7 +1,7 @@
 """ChatGPT by a subscription: codex/<model>, or chatgpt/<model> with a `client` in its sign-in. AGENTS.md names the source of each field."""
 import base64, contextlib, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, uuid
 from openai import priced, provider, spent
-from common import HOME, LONG, Fault, answers, broken, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, stream, tidy
+from common import HOME, LONG, Fault, answers, broken, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, say, stream, tidy
 
 KEEPS, STAND_IN = 0, os.environ.get("FURB_OPENAI_URL")
 API, AUTH = (STAND_IN or "https://chatgpt.com") + "/backend-api", STAND_IN or "https://auth.openai.com"
@@ -180,9 +180,10 @@ def joins(account, settings):
   """Sign in as an open tool. Its terms want his yes for work without him, and one account."""
   others = [one["name"] for one in settings["accounts"] if one["of"] == "chatgpt" and one["name"] != account.name and not one.get("off")]
   if others: raise Fault("person", "OpenAI lets furb use one account this way, and that is %s" % others[0])
-  if answers("furb asks ChatGPT for its agents while you are away too, such as at night. Write yes to allow that").lower() != "yes": raise Fault("person", "without your yes furb does not use your plan this way")
+  say(says="OpenAI wants your yes: may furb's agents use your plan while you are away too? Your browser opens next. Esc says no.")
+  if answers("Enter yes to allow it").lower() != "yes": raise Fault("person", "without your yes furb does not use your plan this way")
   host = load(file := os.path.join(HOME, "host.json")) or {"id": "urn:uuid:%s" % uuid.uuid4()}
-  save(file, dict(host, client=None))  # gone before a sign-in, kept once that ended well
+  save(file, dict(host, client=None))
   who = {"client_id": host["client"]} if host.get("client") else {"client_id": "dynamic_agent_client", "agent_name_hint": "furb"}
   words, gives = by_page(lambda asks: AUTH + "/api/accounts/authorize?" + urllib.parse.urlencode(dict(asks, **who, ext_agent_host_id=host["id"], nonce=asks["code_challenge"], scope="openid profile email offline_access resource.invoke " + PLAN, resource=OPEN)), host="127.0.0.1")
   client = words.get("client_id") or host.get("client")

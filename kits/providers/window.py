@@ -66,10 +66,11 @@ class Accounts(Sheet):
   def leads(self, **o):
     if not (d := self.doing): return super().leads(**o)
     return column(*leads_to(d.says, **o) * bool(d.page or not self.field), *leads_to(d.page, **o), *[""] * bool(d.page and d.other), *leads_to(d.other, **o))
-  def lies(self):  # a sign-in is no list: its field stands right below what it asks for
+  def head(self): return text((self.title, "bold"), right=way_out((self.step, "dim")), left=2, cut=True) if self.doing else super().head()
+  def lies(self):  # a sign-in is no list
     if not self.doing or self.doing.offer: return super().lies()
     self.here(self.all_())
-    head_, foot = [text((self.title, "bold"), right=way_out((self.step, "dim")), left=2, cut=True), ""], [*(["", self.drawn_field()] if self.field else []), "", show("foot")]
+    head_, foot = [self.head(), ""], [*(["", self.drawn_field()] if self.field else []), "", show("foot")]
     return column(*head_, box(column(self.leads(), most=max(3, me.height - me.around - tall(column(*head_, *foot), me.width - 4)), named="under", **{"from": self.past}), **BARE), *foot)
   def type(self, name, said):  # what he types while nothing is asked would seek in the list behind it
     if not self.doing or self.field: super().type(name, said)
