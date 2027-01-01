@@ -1397,10 +1397,12 @@ def run(code, to=None, then=None, says="", **values):
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, to=None, **words_):
   """What the daemon answers to a line that reads, or None before that. While it shows it is asked again so many seconds after each."""
-  had = seen.setdefault(json.dumps([do_, to := view.id if to is None else to, words_]), dict(at=-99, took=0, of=words_.get("kit"), got=None, way=False, why=""))
+  own = to is None
+  had = seen.setdefault(json.dumps([do_, to := view.id if own else to, words_]), dict(at=-99, took=0, of=words_.get("kit"), got=None, way=False, why=""))
   had["every"] = min(every, had["every"]) if had.get("used") == me.now else every
   had["used"] = me.now
   def takes(got, why):
+    if why and own and to != view.id: why = had["why"]  # he left that session, and hears of it once he is back
     known = why == had["why"]
     me.seq -= got in (None, had["got"]) or do_ == "context"  # what no row shows makes none of them new
     if "came" not in had: me.near = me.now  # what was never known shows at once

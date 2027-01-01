@@ -1736,7 +1736,7 @@ def what_changed(h):
   h.key("esc"); h.gives["paths"] += [f"/home/ada/room/{n}.py" for n in range(30)]; [writes(f"{n}.py") for n in range(30)]; h.press("▸  #12").sees("≡ 29.py", "↓ 19 more", no=["≡ 0.py"]).step(["wheel", "wheeldown", "changed ~/room/29.py", 1]).sees("↓ 18 more", no=["≡ 29.py"]).press("↓ 18 more").press("↓ 5 more").sees("≡ 0.py").press("↑ 19 more").sees("≡ 29.py", "↓ 19 more")
   h.brings(git='@draws("altered")\ndef _(below): return {}\n@draws("change")\ndef _(below, room): return [("main", "")], [("  2 open here", "dim")], []').rest().sees("main  2 open here", no=["▾  2", "▸  2"])
 
-@law((f"{Widgets}/widgets.py", " * bool(turned and raw)", " * 0"), (Window, '] + had["took"'), (Window, "not known and "), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"'), (Window, ' and had["every"] < 3600'))
+@law((f"{Widgets}/widgets.py", " * bool(turned and raw)", " * 0"), (Window, '] + had["took"'), (Window, "not known and "), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"'), (Window, 'own and to != view.id: why', '0: why'), (Window, 'own and to != view.id: why', 'to != view.id: why'), (Window, ' and had["every"] < 3600'))
 def late_look(h):
   """What a late look left stands and is asked again soon. All that fail for one reason say so once. What holds for an hour waits."""
   asked, hears = {}, h.hears; h.hears = lambda line: asked.setdefault(line["kit"], []).append(line["key"]) or [] if line["do"] == "look" else hears(line)
@@ -1747,6 +1747,9 @@ def late_look(h):
   for kit in "slow", "old": gives(kit, "refused", why="no door")
   h.press("why").sees("no door")
   h.ends(h.begin("bash", "make")).rest(25); gives("old", "refused", why="no door"); h.sees(no=["may be old"]); assert len(asked["rare"]) == 1
+  h.stands("new"); h.rest(30); was = asked["old"][-1]; h.goes("new"); asked["old"].append(was); gives("old", "refused", why="main is put away"); h.sees(no=["may be old"])
+  h.goes("main").rest(30); gives("old", "refused", why="main is put away"); h.sees("Old may be old")
+  h.brings(far='@draws("foot")\ndef _(below): return column(below(), text(look("far", "says", to="kid") or "far still looks"))').rest(1); gives("far", "refused", why="no way there"); h.sees("Far may be old")
 
 # Once nothing runs.
 
