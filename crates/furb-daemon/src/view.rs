@@ -33,8 +33,10 @@ fn short(value: &Value, left: &mut u64, most: usize, room: &mut usize) -> Value 
   }
 }
 
-fn failed(text: &str) -> Failed {
-  let line = text.lines().filter_map(|line| line.trim_start().strip_prefix("File \"")?.split_once(", line ")?.1.split(',').next()?.parse().ok()).next_back();
+/// The line is one of this program, and none of a kit or of a script that it ran, which nobody sees here.
+fn failed(name: &str, text: &str) -> Failed {
+  let own = format!("File \"{name}\", line ");
+  let line = text.lines().filter_map(|line| line.trim_start().strip_prefix(&own)?.split(',').next()?.parse().ok()).next_back();
   Failed { line, why: text.lines().rfind(|line| !line.trim().is_empty() && !line.starts_with(' ')).unwrap_or_default().to_owned() }
 }
 
@@ -61,7 +63,7 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
     (Some(_), "told") if call(entry.cause).is_some_and(|event| event.kind() == "say" && event.text(1) == entry.text(1)) => return None,
     (Some(by), "told") => {
       let name = if by == "first" && entry.text(1).trim_start_matches("program ").starts_with("first") { by.clone() } else { owned(1) };
-      Did::Told { name, text: cut(entry.text(2), true, &mut left, most), fault: (entry.text(3) == "raised").then(|| failed(entry.text(2))) }
+      Did::Told { name, text: cut(entry.text(2), true, &mut left, most), fault: (entry.text(3) == "raised").then(|| failed(entry.text(1), entry.text(2))) }
     }
     (Some(by), kind) => {
       let words = entry.said.get(1..).unwrap_or_default();

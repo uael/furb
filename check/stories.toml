@@ -535,7 +535,11 @@ go
 see ValueError: bad
 press Failed at line 2
 see say("never")
-raw say\("never"\)'''
+raw say\("never"\)
+# Where a verb of a kit refused, the line is that of his program, and none of the kit
+model x = 1\ny = 2\nchoose("Which?", {"red": 90}, his="It is gone", within=9)
+go
+see ✗ Failed at line 3'''
 
 [pauses]
 more = '''engine engine 3 | /pause holds the agent: what runs may end, and nothing begins until /resume. Then it knows that a program which still waits goes on, and from where, so it does not write it again
