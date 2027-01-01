@@ -2,7 +2,7 @@
 
 The bell of page.html leaves in `notices/` where a device is reached, by its name in `devices/`. `told` holds the open questions that it knows, so a restart tells none twice, and `why` what the service of the phone refused."""
 import base64, contextlib, hashlib, hmac, json, os, pathlib, queue, re, struct, subprocess, threading, time, traceback, urllib.request
-from look import KEPT, kept, puts
+from look import KEPT, kept, may, puts
 
 P, N = 2**256 - 2**224 + 2**192 + 2**96 - 1, 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 G = 0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296, 0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5
@@ -76,19 +76,19 @@ def tells(url, names, here, seen):
   now, held = time.time(), False
   for at in [*(KEPT / "notices").glob("[!.]*")]:
     id, one = at.name, kept(f"notices/{at.name}")
-    if not (KEPT / "devices" / id).exists(): at.unlink(missing_ok=True)
+    if not may(id): at.unlink(missing_ok=True)
     if not one or now < later.get(id, 0): continue
-    told, where, name = {**one.get("told", {})}, kept(f"devices/{id}").get("name"), lambda tag: names[tag.split()[0]]
+    told, name = {**one.get("told", {})}, lambda tag: names[tag.split()[0]]
     new = [tag for tag in asked if tag not in told]
     if "told" not in one: told, due = {tag: name(tag) for tag in new}, [("on", "Notices are on", "A question that waits for you reaches you here, also on the locked screen", False)]
     else:
-      due = [(tag, f"{name(tag)} asks you", words(asked[tag]), False) for tag in new if where not in seen and (not here or now - asked[tag]["at"] > 60)]
+      due = [(tag, f"{name(tag)} asks you", words(asked[tag]), False) for tag in new if id not in seen and (not here or now - asked[tag]["at"] > 60)]
       held |= len(due) < len(new)
       due += [(tag, f"{told[tag]} no longer waits for you", "", True) for tag in told if tag not in asked]
     for tag, title, body, over in due:
       if over: del told[tag]
       elif tag in asked: told[tag] = name(tag)
-      if not over or where not in seen:  # a page that he has open takes them away itself
+      if not over or id not in seen:  # a page that he has open takes them away itself
         to = url + (f"/?s={tag.split()[0]}" if tag in asked else "/")
         code, why = sends(one["to"], {"web_push": 8030, "mutable": True, "notification": {"title": title, "body": body, "navigate": to, "tag": tag, "silent": over, "data": {"open": [*told][-40:], "to": to}}}, tag)
         if code in (404, 410): at.unlink(missing_ok=True); break
@@ -122,7 +122,7 @@ def hears(site, windows):
           if not one["question"]: waits[id] = {}
           elif id not in opened: opened.add(id); wants("open", **{"in": id, "most": 0})
       if sure and opened <= waits.keys(): asked = {tag: one for all in waits.values() for tag, one in all.items()}
-      with calling: held = asked is not None and site.url and tells(site.url, names, here, {kept(f"devices/{one.device}").get("name") for one in [*windows.values()] if not one.left})
+      with calling: held = asked is not None and site.url and tells(site.url, names, here, {one.device for one in [*windows.values()] if not one.left})
       if held and time.time() > looked + 5: looked = time.time(); wants("people")
   finally: asked = None; link.kill(); link.wait()
 

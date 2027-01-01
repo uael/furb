@@ -1433,7 +1433,7 @@ def asks_on():
   me.due = min([me.next, *[asks_anew(had) for had in seen.values() if had["used"] == me.drawn]])
 def look(kit, name, *words_, every=10, to=None):
   """What a function in look.py of a kit gives, as given() does it."""
-  return given("look", every, to, kit=kit, name=name, words=[*words_]) if view.id and not is_removed() else None
+  return given("look", every, to, kit=kit, name=name, words=[*words_]) if to not in (None, view.id) or view.id and not is_removed() else None
 def lives_here():
   """A session on this machine, the one in view first. What a line asks goes to the machine of its session."""
   return next((s["id"] for s in (in_view(), *stands.values()) if s and not s.get("at") and not s.get("gone")), view.id)

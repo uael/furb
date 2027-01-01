@@ -3,19 +3,36 @@
 uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome.
 
 `--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
-import array, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
+import array, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, socketserver, ssl, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS, SAFARI, MAC = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv, sys.platform == "darwin"
 sys.path.insert(0, str(KIT.parents[1] / "check"))
-from play import Red, World
+from play import FURB, Red, World
 
 TAILSCALE = """#!/bin/sh
+# One network of two computers and a phone, all on this machine. A line from a port with a file of its own comes from whom that names
+[ "${FURB_HOME##*/}" = mini ] && own=mini at=::1 from=box || { own=box at=127.0.0.1 from=pixel; }
 case $1 in
-  status) echo '{"BackendState": "Running", "Self": {"DNSName": "box.ts.net.", "UserID": 1}, "User": {"1": {"LoginName": "me@x"}}}';;  # furb: public
-  whois) [ "$3" ] && echo '{"Node": {"ComputedName": "pixel"}}';;
-  serve) printf 'Available within your tailnet:\\n\\nhttps://box.ts.net:%s/\\n|-- proxy %s\\n' "${2#--https=}" "$3"; while [ -e "$0" ]; do sleep 1; done;;
+  status) echo '{"BackendState": "Running", "CertDomains": ["x"], "Self": {"ID": "n'$own'", "DNSName": "'$own'.ts.net.", "UserID": 1, "TailscaleIPs": ["'$at'"]}, "User": {"1": {"LoginName": "me@x"}}, "Peer": {"p": {"ID": "npixel", "DNSName": "pixel.ts.net.", "UserID": 1, "OS": "android", "Online": true, "TailscaleIPs": ["127.0.0.1"]}}}';;  # furb: public
+  whois) cat "$0.${3##*:}" 2>/dev/null || echo '{"Node": {"StableID": "n'$from'", "ComputedName": "'$from'", "User": 1}}';;
+  cert) cat "${0%/*}/box.pem";;
 esac
 """
+class Way(socketserver.StreamRequestHandler):
+  """How a browser of one device comes to the door: each name leads here, and the line bears the name of that device."""
+  def handle(self):
+    host, port = self.rfile.readline().decode().split()[1].rsplit(":", 1)
+    while self.rfile.readline().strip(): pass
+    try: out = self.server.desk.line(self.server.node) if host.endswith(".ts.net") else socket.create_connection((host, port), 20)
+    except OSError: return
+    self.wfile.write(b"HTTP/1.1 200 OK\r\n\r\n")
+    def brings(a, b):
+      with contextlib.suppress(OSError):
+        while data := a.recv(65536): b.sendall(data)
+      for one in a, b:
+        with contextlib.suppress(OSError): one.shutdown(2)
+    threading.Thread(target=brings, args=(out, self.connection), daemon=True).start()
+    brings(self.connection, out)
 LAUNCHCTL = """#!/usr/bin/env python3
 import os, pathlib, plistlib, signal, subprocess, sys, time
 job = pathlib.Path(__file__).with_name("job")  # it holds one until its bootout, and refuses a second one of that name
@@ -64,19 +81,37 @@ while True:
 class Desk(World):
   def __init__(self, browser, phone, *plants):
     """With this kit as furb brings it, or with a fault in a copy of it."""
-    plants = [one for one in (*plants, SAFARI and ("door.py", " Secure;", "")) if one]  # which that engine does not keep over http
+    plants = [one for one in plants if one]
     self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "remote"), ignore=shutil.ignore_patterns("tests", "__pycache__")) if plants else KIT
     for name, old, new in plants: (self.kit / name).write_text((self.kit / name).read_text().replace(old, new))
     super().__init__(kits=[self.kit] if plants else [])
     for name, text in ("launchctl", LAUNCHCTL), ("systemctl", SYSTEMCTL), ("loginctl", "#!/bin/sh\n"), ("tailscale", TAILSCALE): (self.at / name).write_text(text); (self.at / name).chmod(0o755)
+    key, seal = self.at / "box.key", self.at / "box.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "30", "-subj", "/CN=box.ts.net", "-addext", "subjectAltName=DNS:box.ts.net,DNS:mini.ts.net", "-keyout", key, "-out", seal], check=True, capture_output=True)
+    seal.write_text(seal.read_text() + key.read_text())
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds them before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
     toml, own = self.home / "furb.toml", "[kits.remote]\n"
     toml.write_text(toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes his port
-    self.context = browser.new_context(**phone | {"device_scale_factor": 1})  # with no graphics card nine times the points took most of the time
+    self.site = f"https://box.ts.net:{self.port}"
+    self.context = browser.new_context(**self.comes_by("npixel", "pixel"), **phone | {"device_scale_factor": 1})  # with no graphics card nine times the points took most of the time
     self.page = self.context.new_page()
     self.page.set_default_timeout(120_000)
     self.page.set_default_navigation_timeout(240_000)  # only `until` knows how slow a Mac is
+  def comes_by(self, id, name):
+    """What a browser of this device begins with."""
+    way = type("Server", (socketserver.ThreadingTCPServer,), {"daemon_threads": True})(("127.0.0.1", 0), Way)
+    way.desk, way.node = self, {"StableID": id, "ComputedName": name, "User": 1}
+    threading.Thread(target=way.serve_forever, daemon=True).start()
+    return {"proxy": {"server": "http://127.0.0.1:%s" % way.server_address[1]}, "ignore_https_errors": True}
+  def line(self, node=None):
+    out = socket.socket()
+    out.bind(("127.0.0.1", 0))
+    (self.at / f"tailscale.{out.getsockname()[1]}").write_text(json.dumps({"Node": node})) if node else None
+    out.settimeout(20)
+    out.connect(("127.0.0.1", self.port))
+    out.settimeout(None)
+    return out
   def opens(self):
     """Not as it is made: a play that falls here has to end what it began."""
     self.steps("open 120x54", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 .ts.net:")
@@ -84,9 +119,8 @@ class Desk(World):
   def steps(self, *lines):
     for line in lines: self.step(line)
   def kept(self, name): return json.loads((self.home / "remote" / name).read_text())
-  def code(self): return self.until(lambda: "".join(sum(re.findall(r"type ([A-Z]{4}) ([A-Z]{4})", " ".join(self.face.text().split())), ())), 20, "no code comes")  # a row can be half drawn
   def pairs(self, first=lambda: 0):
-    self.page.goto(f"http://127.0.0.1:{self.port}/#{self.code()}", wait_until="commit")
+    self.page.goto(self.site, wait_until="commit")
     first()
     self.sees("One.")
   def shown(self):
@@ -103,14 +137,15 @@ class Desk(World):
     """He taps again when no keyboard comes, as while furb still draws."""
     self.until(lambda: self.taps("term.buffer.active.cursorX", "term.buffer.active.cursorY"), 20, "no tap opens the keyboard")
     self.page.keyboard.type(text)
-  def gets(self, path, body=None, at="127.0.0.1", **heads):
-    link = http.client.HTTPConnection(at, self.port, timeout=20)
+  def gets(self, path, body=None, node=None, **heads):
+    link = http.client.HTTPSConnection("box.ts.net", self.port, context=ssl._create_unverified_context())
+    link._create_connection = lambda *_: self.line(node)
     link.request("GET" if body is None else "POST", path, body, {name.replace("_", "-"): said for name, said in heads.items()})
     return link.getresponse()
   def asks_(self, *of, **more): return self.gets(*of, **more).status
   def left(self, *of):
-    """What runs of these, by its words and its environment, and what Tailscale serves: whoever waits for one to come seeks it in the rows."""
-    return [row[:200] for row in subprocess.run(["ps", *(["-axEww"] if MAC else ["axeww"]), "-o", "etime=,command="], capture_output=True, text=True).stdout.splitlines() if any(one in row for one in (f"--https={self.port} ", *of))]
+    """What runs of these, by its words and its environment: whoever waits for one to come seeks it in the rows."""
+    return [row[:200] for row in subprocess.run(["ps", *(["-axEww"] if MAC else ["axeww"]), "-o", "etime=,command="], capture_output=True, text=True).stdout.splitlines() if any(one in row for one in of)]
   def ends_(self, *of):
     self.until(lambda: not self.left(f"{self.home}/remote/kit/door.py", f"{self.at}/u/Library", *of), 15, "its way in stands")
   def strikes(self, how): subprocess.run(f"pkill {how} -P $(pgrep -f '{self.home}/remote/kit/[d]oor.py')", shell=True)  # a signal to each furb behind the door
@@ -164,7 +199,6 @@ def follows(w):
   w.dies()  # so nothing of his furb is left to end the job
   w.ends_()
 
-@law('"code").unlink', '"no").unlink', "door.py")
 @law("by > 0", "by < 0")
 @law("if (touch.moved) return", "")
 @law("term.textarea.onfocus = ", "")
@@ -173,8 +207,7 @@ def follows(w):
 @law("pc ? inner", "!pc ? inner")
 @law("up() || term.blur()", "up() && term.blur()")
 def comes(w):
-  """One command shows a code, his phone comes in by it with a picture for the model, and nobody comes by it again. A file that is lost on the way says so. His finger scrolls, and opens no keyboard by it"""
-  code = w.code()
+  """One command lets his phone in with nothing to type, and a picture from it reaches the model. A file that is lost on the way says so. His finger scrolls, and opens no keyboard by it"""
   w.pairs()
   assert w.page.evaluate("term.cols") >= 69, "a phone has 70 columns"
   w.steps("holds $PNG > one.png", "model say('Heard. See https://example.com/x')")
@@ -183,7 +216,7 @@ def comes(w):
   w.sees("image-1.png")
   w.types("From the phone\r")
   w.sees("Heard.")
-  w.steps("holds cat ../m/ask*.json | grep -qE 'n.image [0-9a-f]{64}'", "read From the phone", "see unnamed device", "see open now")
+  w.steps("holds cat ../m/ask*.json | grep -qE 'n.image [0-9a-f]{64}'", "read From the phone", "see pixel", "see open now")
   w.page.evaluate("open = () => null")  # as a browser that lets no window open
   w.taps(*w.finds("example.com"))
   assert w.page.wait_for_selector("#link:not([hidden])").get_attribute("href") == "https://example.com/x"
@@ -208,7 +241,6 @@ def comes(w):
   w.page.route("**/put?**", lambda route: route.abort())
   w.page.evaluate("all = new DataTransfer(); all.items.add(new File([1], 'late.txt')); dispatchEvent(new DragEvent('drop', { dataTransfer: all }))")
   w.page.get_by_text("late.txt did not arrive").wait_for(timeout=60000)
-  assert w.asks_("/pair", code) == 403, "the code lets a second one in"
 
 @law("typed = enters(said)", "tells(); typed = enters(said)")
 @law("waits = !waits && coming", "waits = 0 && coming")
@@ -291,7 +323,7 @@ def waits(w):
 @law("setTimeout(() => location.reload(), 3000)", "0")
 @law("misses = 0; cut", "cut")
 def loads(w):
-  """A page that comes without its terminal says so, and comes again by itself with his code. Another app for a moment is no lost line"""
+  """A page that comes without its terminal says so, and comes again by itself. Another app for a moment is no lost line"""
   w.page.route("**/xterm.css", (waits := []).append)
   w.pairs(lambda: (w.page.wait_for_function("performance.getEntriesByName('first-contentful-paint')[0] && lost.innerText.includes('cdn.jsdelivr.net')"), waits[0].abort(), w.page.unroute("**/xterm.css")))
   w.page.route("**/out?*", lambda route: None)
@@ -343,34 +375,42 @@ def stays(w):
   w.sees(said)
   assert len(lost) > 1 and w.shown().count("abc") == 1, w.shown()
 
-@law('not (KEPT / "devices" / one.device).exists() or ', "", "door.py")
-@law('return q("why")', 'return q("code").value = q("why")')
+@law("if not may(one.device) or ", "if ", "door.py")
+@law('elif kept(f"devices/{self.node.id}").get("removed"):', "elif 0:", "door.py")
+@law("if (no?.big) why = no", "")
 def ends(w):
-  """One press ends a device and what it had open. A wrong code stands there still, with what is wrong"""
+  """One press removes a device with what it had open, which reads why, and one more press lets it in again"""
   w.pairs()
-  w.steps("see unnamed device", "see open now", "key enter")
-  w.page.fill("#code", "WRONG")
-  w.page.keyboard.press("Enter")
-  w.page.get_by_text("no longer valid").wait_for()
-  assert w.page.input_value("#code") == "WRONG"
-  w.steps("gone unnamed device")
-  assert not w.kept("open")["here"], "its window is open"
+  w.steps("see pixel", "see open now", "key enter")
+  w.page.get_by_text("This device was removed on box").wait_for()
+  w.steps("see pixel", "see removed")
+  w.until(lambda: not w.kept("open")["here"], 5, "its window is open")
+  w.step("key enter")
+  w.comes(lambda: w.page.locator("#lost").is_hidden(), "it does not come back")
+  w.sees("One.")
   w.steps("key esc", "type /remote off", "key enter", "see turn it on")
   w.ends_()
-  w.page.get_by_text("Connect", exact=True).click()
   w.page.get_by_text("Tailscale on here").wait_for()
 
-@law('(("127.0.0.1", PORT)', '(("", PORT)', "door.py")
-@law('''if not (device := self.device()): return self.says(401)
-    os.utime(KEPT / "devices" / device)
-    self.says(200, json''', "self.says(200, json", "door.py")
+@law("page = Server(now[0])", 'page = Server("0.0.0.0")', "door.py")
+@law('if one["User"] == site.owner and', "if", "door.py")
+@law(' and not one.get("Tags")', "", "door.py")
+@law(' and one["StableID"] != site.id', "", "door.py")
+@law('head.get("Host") == site.url[8:] and ', "", "door.py")
+@law('head.get("Origin", site.url) == site.url and ', "", "door.py")
+@law('head.get("Sec-Fetch-Site", "none") in ("none", "same-origin")', "1", "door.py")
+@law('windows.get(self.said.get("w"))\n    return one if one and one.device == self.node.id', 'windows.get(self.said.get("w"))\n    return one if one', "door.py")
 def closed(w):
-  """Who is no device of his gets nothing, and no port is open to the house or the world"""
-  his, code = {"X_Forwarded_For": "100.1.1.1", "Tailscale_User_Login": "me@x", "Host": f"box.ts.net:{w.port}"}, w.code()  # furb: public
-  assert w.asks_("/", **his) == w.asks_("/icon.png", **his) == 200 and w.asks_("/out?at=0&size=70x50", **his) == w.asks_("/now", **his) == w.asks_("/link", **his) == 401 and w.asks_("/in?w=1&n=1&size=70x50", "x", **his) == 401
-  for bad in {"Tailscale_User_Login": "you@x"}, {"Tailscale_User_Login": ""}, {"Host": "evil.com"}, {"Origin": "https://evil.com"}: assert w.asks_("/", **{**his, **bad}) == 403, bad
-  assert w.asks_("/pair", "WRONG", **his) == 403 and w.asks_("/pair", code, **his) == 200
-  w.step("see pixel")
+  """A friend, a server with a tag, a program of this machine and another site get nothing, one device of his no window of another, and no port is open to the house or the world"""
+  his = lambda **more: {"StableID": "ndesk", "ComputedName": "desk", "User": 1, **more}
+  for path in "/", "/icon.png", "/asked", "/now": assert w.asks_(path, node=his()) in (200, 404), path
+  for bad in {"User": 2}, {"Tags": ["tag:ci"]}, {"StableID": "nbox"}:
+    for path in "/", "/icon.png", "/now", "/link?w=1", "/out?at=0&size=70x50": assert w.asks_(path, node=his(**bad)) == 403, (bad, path)
+  for bad in {"Host": f"evil.com:{w.port}"}, {"Origin": "https://evil.com"}, {"Origin": "null"}, {"Sec_Fetch_Site": "cross-site"}, {"Sec_Fetch_Site": "same-site"}: assert w.asks_("/now", **bad) == 403, bad
+  assert w.asks_("/", Sec_Fetch_Site="cross-site") == 200, "a link to furb does not open it"
+  one = w.gets("/out?at=0&size=70x50").getheader("X-Window")
+  assert w.asks_(f"/in?w={one}&page=a&n=1&size=70x50", "x") == 204 and w.asks_(f"/in?w={one}&page=b&n=1&size=70x50", "x", node=his()) == 410
+  assert w.asks_("/join", "{}") == 426, "a furb of before is not told to update"
   with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as out: out.connect(("192.0.2.1", 9)); house = out.getsockname()[0]
   with contextlib.suppress(OSError): socket.create_connection((house, w.port), 3).close(); raise SystemExit(f"somebody listens at {house}")
 
@@ -403,15 +443,8 @@ def gone(w):
   time.sleep(2)
   assert not (stands_ := [*w.left(str(w.at)), *w.home.rglob("*")]) and not w.home.exists(), stands_[:20]
 
-@law("read _; kill 0", "wait", "door.py")
-def dies(w):
-  """What kills the door ends what Tailscale shows of it, though nothing begins it again"""
-  subprocess.run(["pkill", "-f", f"{w.at}/(launch|system)ctl"])
-  w.dies()
-  w.ends_()
-
 @law("if not (said.exists() and ", "if not (0 and ", "door.py")
-@law('in "on", "code"', "in ()", "door.py")
+@law('(KEPT / "on").unlink(missing_ok=True)  # so', "0  # so", "door.py")
 @law('[ -e "$0" ] && ', "", "look.py", MAC)
 def off(w):
   """Who turns this kit off ends the way in with it"""
@@ -422,10 +455,9 @@ def off(w):
 @law('if "had no end" in why', "if 0", "window.py")
 def both(w):
   """His phone and another machine have one session open at once: both write in it, and the one whose line broke lacks nothing"""
-  first, here = w.code(), lambda: w.kept("open")["here"]
+  here = lambda: w.kept("open")["here"]
   w.pairs()
-  phone, desk = w.page, w.context.browser.new_context(viewport={"width": 1200, "height": 800}, has_touch=True).new_page()
-  w.until(lambda: w.code() not in ("", first), 20, "no code comes for a second device")
+  phone, desk = w.page, w.context.browser.new_context(**w.comes_by("ndesk", "desk"), viewport={"width": 1200, "height": 800}, has_touch=True).new_page()
   phone.route("**/*", lambda route: route.abort())
   phone.evaluate("cut.abort()")
   w.until(lambda: not here(), 20, "the door does not see that the phone is away")
@@ -457,17 +489,15 @@ def both(w):
 @law("key = code", "code")
 def desk(w):
   """A browser of a computer does what a terminal does: shift+enter begins a line, an emoji stands whole, a drag copies, a link opens and gets no way back. ctrl+W alone asks first, and a load loses nothing"""
-  w.context = w.context.browser.new_context(viewport={"width": 1500, "height": 900})
+  w.context = w.context.browser.new_context(**w.comes_by("ndesk", "desk"), viewport={"width": 1500, "height": 900})
   w.page = w.context.new_page()
   js, key, mouse = w.page.evaluate, w.page.keyboard, w.page.mouse
-  w.page.goto(f"http://127.0.0.1:{w.port}/")
-  w.page.get_by_label("Code").wait_for()
   w.page.add_init_script("copied = []; refuses = 0; Object.defineProperty(navigator, 'platform', { value: 'Win32' }); navigator.clipboard.writeText = async said => { if (refuses) throw refuses = 0; copied.push(said) }")
   w.pairs()
   def drags(words, by=0):
     column, row = w.finds(words)
     mouse.move(*w.point(column, row)); mouse.down(); mouse.move(*w.point(column + by, row)); mouse.up()
-  w.step(f"model rename('desk'); say('Signs \U0001f469\u200d\U0001f4bb end http://localhost:{w.port}/icon.png')")
+  w.step(f"model rename('desk'); say('Signs \U0001f469\u200d\U0001f4bb end https://mini.ts.net:{w.port}/')")
   key.type("First"); key.press("Shift+Enter"); key.type("second"); key.press("Enter")
   w.sees("end http")
   assert re.search(r"First *\n\W*second", w.shown())
@@ -500,34 +530,37 @@ def desk(w):
 @law('"needs": "get"', '"needs": "open"', "look.py")
 @law('.get("AuthURL")', '.get("none")', "look.py")
 @law("here.waits and s and", "0 and", "window.py")
-@law("lacks and not those", "lacks", "window.py")
-@law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "look.py")
-@law('if "login.tailscale.com" in line', "if 0", "door.py")
-@law('if "https://" + site.name in said', 'if "login" not in said', "door.py")
-@law("while not site.over:\n    try: page", "if 1:\n    try: page", "door.py")
+@law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "way.py")
+@law('if not now.get("CertDomains")', "if 0", "look.py")
+@law("if re.search('\"ShieldsUp", "if 0 and re.search('\"ShieldsUp", "look.py")
+@law("if got.returncode: raise", "if 0: raise", "door.py")
+@law('except OSError as x: raise Shut(f"Set', 'except OSError as x: return print(f"Set', "door.py")
 @law('(puts("open", {"why"', '(0 and puts("open", {"why"', "door.py")
 def lacks(w):
-  """What the way lets in stands there before anybody comes, and what Tailscale or this machine still wants. Once he did that his code comes by itself"""
+  """What Tailscale or this machine still wants stands there with the press that does it, and the way in opens by itself once he did that"""
   own, on, bin_ = w.at / "tailscale", w.home / "remote/on", w.home / "remote/bin"
-  def has(serve): own.write_text(TAILSCALE.replace("serve) ", "serve) " + serve)); own.chmod(0o755)
+  def has(old, new): own.write_text(TAILSCALE.replace(old, new)); own.chmod(0o755)
   own.unlink()  # play() lets its door look here alone, never for the Tailscale of who plays
   (ways := w.home / "ways").mkdir(exist_ok=True); (ways / "mini").touch()
   w.dies()
-  w.steps("see/60 Install Tailscale", "see/90 Your other")
+  w.steps("see/60 Install Tailscale", "see/90 Your computers")
   own.write_text("""#!/bin/sh\ncase $1 in status) [ -e "$0.up" ] && a=https://login.tailscale.com/a/x; echo '{"BackendState": "NeedsLogin", "AuthURL": "'$a'"}';; *) sleep 6; touch "$0.up"; sleep 9;; esac\n"""); own.chmod(0o755)
   w.steps("see/20 Connect Tailscale", "key enter", "see waiting for Tailscale", "holds/20 grep login.tailscale.com/a/x ../opened", "window 1")
-  has("echo serve config denied; exit 1;")
-  w.step("see/20 serve config denied")
-  has('echo https://login.tailscale.com/f/serve; echo; until [ -e "$0.yes" ]; do sleep 0.2; done;')
-  w.step("see/20 once you allow HTTPS in your Tailscale network, at https://login.tailscale.com/f/serve")
-  (w.at / "tailscale.yes").touch()
-  w.code()
+  has('"CertDomains": ["x"], ', "")
+  w.steps("see/20 Turn on HTTPS in Tailscale", "key enter", "holds/20 grep login.tailscale.com/admin/dns ../opened", "window 1")
+  has("  cert)", """  debug) [ -e "$0.let" ] || echo '{"ShieldsUp": true}';;\n  set) touch "$0.let";;\n  cert)""")
+  w.steps("see/20 Let your devices in", "key enter", "see/20 https://box.ts.net:")
+  has("  cert)", "  cert) echo cert access denied >&2; exit 1;;\n  no)")
+  w.dies()
+  w.step("see/40 cert access denied")
+  has("", "")
+  w.step("see/20 https://box.ts.net:")
   takes = lambda port: on.write_text(json.dumps({**w.kept("on"), "port": port}))
   with socket.socket() as other:
     other.bind(("127.0.0.1", 0)); other.listen()
     takes(other.getsockname()[1])
     w.step("see/20 Address already in use")
-  w.code()
+  w.step("see/20 https://box.ts.net:")
   shutil.rmtree(bin_); bin_.touch()  # so it falls at its start
   takes(w.port)
   w.step("see/40 The page for your devices fell: [Errno 17] File exists")
@@ -536,7 +569,7 @@ def lacks(w):
 def app(w):
   """An app gets the parts of furb, and a file that furb opened but no other one. A cut line and a lost answer cost it nothing, and one that lost all gets it anew"""
   parts, held, n = {}, {"at": 0}, 0
-  def asks(*of): return w.gets(*of, Cookie=held.get("cookie", ""))
+  def asks(*of): return w.gets(*of)
   def says(*event):
     nonlocal n
     n += 1
@@ -554,7 +587,6 @@ def app(w):
     raise SystemExit(f"it stays at {json.dumps(parts)[:3000]}")
   talk = lambda: json.dumps([parts.get(f"row {key}") for key in parts.get("talk", {}).get("rows", [])])
   writes = lambda text: lambda _: parts.get("draft", {}).get("text") == text
-  held["cookie"] = asks("/pair", w.code()).getheader("Set-Cookie").partition(";")[0]
   opens()
   until(lambda _: "One." in talk())
   says("draft", "From the app", 12, 1)
@@ -571,7 +603,7 @@ def app(w):
   file = f"{w.home}/furb.toml"
   brings = lambda: asks(f"/file?w={held['w']}&at={file}").read()
   assert not brings()
-  asks(f"/opens?w={held['w']}", file)
+  subprocess.run(["curl", "-s", "--data-raw", file, f"http://127.0.0.1:{w.kept('open')['near']}/?w={held['w']}"])
   assert until(lambda one: "opens" in one)["opens"] == file and b"kits.remote" in brings()
   was = parts["head"]["id"]
   w.step("$ furb begin newer && furb run newer 'say(2)'")
@@ -581,12 +613,28 @@ def app(w):
   until(lambda _: parts.get("head", {}).get("id"))
   assert parts["head"]["id"] == was, parts["head"]
 
+@law("      moves(got)", "      0", "door.py")
+@law('.replace(KEPT / "notices" / one["ID"])', "", "look.py")
+@law('one and lets(one["ID"], at.name, False); ', "", "look.py")
+def before(w):
+  """A phone that came in by a code of before keeps its notices, and a computer that he had removed stays away"""
+  at, old = w.home / "remote", "a" * 64
+  def begins(**those):
+    for name, said in those.items(): (at / name.replace("_", "/")).write_text(json.dumps(said))
+    w.dies()
+    w.until(lambda: not [*at.glob(f"*/{old}"), *at.glob("machines/*")], 30, lambda: [*map(str, at.glob("*/*"))])
+    w.step("see/20 https://box.ts.net:")
+  begins(**{f"devices_{old}": {"name": "pixel"}, f"notices_{old}": {"to": {"endpoint": "http://127.0.0.1:9/x", "keys": {}}, "told": {}}})
+  assert (at / "notices/npixel").exists() and w.asks_("/now") == 200
+  begins(machines_pixel={"parted": True})
+  assert w.asks_("/now") == 403
+
 @law("Restart=on-failure\\n", "", "look.py", not MAC)
 @law("RestartForceExitStatus=SIGTERM", "RestartForceExitStatus=", "look.py", not MAC)
 @law("notices.calling.acquire()", "0", "door.py")
 @law("executable, points()", "executable, points()[0]", "door.py")
 @law("min(2 *", "min(30 *", "notices.py")
-@law(' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "", "notices.py")
+@law(' if id not in seen and (not here or now - asked[tag]["at"] > 60)', "", "notices.py")
 def calls(w):
   """A question calls his locked phone within seconds with its answers, once, also after a restart, one in the middle of a call too, and with no window open, and not while he looks at furb. One press opens it, and one that waits no more goes from the phone"""
   os.environ["FURB_HOME"] = str(w.home)
@@ -633,7 +681,7 @@ def calls(w):
   assert told() == [("Notices", False), ("door", False), ("wall", False), ("door", True)], told()
   assert "execv" not in (said := (w.home / "remote/faults").read_text()), said
   w.page.unroute("**/*")
-  site = f"http://127.0.0.1:{w.port}"
+  site = w.site
   w.context.grant_permissions(["notifications"], origin=site)
   with w.page.expect_response("**/asked"): w.page.goto(f"{site}/{notes()[2]['navigate'].rpartition('/')[2]}")  # it clears once as it opens
   w.sees("Paint the wall?")
@@ -696,61 +744,66 @@ def speaks(w):
   w.page.get_by_text("Allow the microphone").wait_for()
 
 def stands(*_): raise Red("it stands still")
-MINI = """
-import pathlib, socket, sys, threading, time
-sys.path.insert(0, sys.argv[1])
-import door
-door.text, door.site.name = lambda: 1, "["
-class Server(door.Server): address_family = socket.AF_INET6
-Server(("::1", door.PORT), door.Site).serve_forever()
-"""
-@law('"secret": secret}), 0o600', '"secret": secret}), 0o644', "look.py")
 @law("every=every, to=lives_here())", "every=every)", "window.py")
 @law("  over.set()", "  os._exit(0)", "way.py")
-@law('Door(said["url"]).asks(f"/joined', 'str(f"/joined', "door.py")
-@law("raise Shut(WHY[502])", "raise", "way.py")
+@law("raise Shut(OFF)", "raise", "way.py")
+@law("may(one.device) or one.terminate()", "0", "door.py")
+@law('return said\n  if had', 'pass\n  if had', "look.py")
 def fleet(w):
-  """Another computer of his joins with no code and no ssh, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps says so, and one that he removes stays away"""
+  """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
   home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "PATH": f"{w.at}:{w.env['PATH']}", "FURB": w.kept("on")["furb"]}
-  (home / "remote/devices").mkdir(parents=True)
+  for name in "devices", "machines": (home / "remote" / name).mkdir(parents=True)
+  (home / "kits").mkdir()
+  (home / "kits/remote").symlink_to(w.kit)
   (home / "remote/on").write_text(json.dumps({"port": w.port, "furb": env["FURB"]}))
+  runs = lambda said: subprocess.run([sys.executable, "-B", "-c", "import json, look; " + said], env=env, cwd=w.kit, capture_output=True, text=True, timeout=60)
+  runs("look.puts('unit', look.unit())")  # so no systemd takes this door over
   subprocess.run([env["FURB"], "begin", "Compiler"], env=env, cwd=w.folder, check=True, stdout=-3)
-  with subprocess.Popen([sys.executable, "-B", "-c", MINI, str(w.kit)], env=env, stderr=-3) as door:
-    try:
-      (w.at / "tailscale").write_text(TAILSCALE.replace('"User":', '"Peer": {"a": {"DNSName": "mini.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}, "b": {"DNSName": "desk.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}}, "User":'))
-      w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
-      if not (home / "ways/desk").exists(): raise Red("mini has no way back")
-      if (mode := (w.home / "remote/machines/mini").stat().st_mode & 0o777) != 0o600: raise Red(f"others read the secret of mini: {mode:o}")
-      forged = json.dumps({"url": f"http://[::1]:{w.port}", "n": "forged", "secret": "x", "again": True})
-      if said := subprocess.run(["curl", "-s", "-m", "20", "-d", forged, f"http://127.0.0.1:{w.port}/join"], capture_output=True).stdout: raise Red(f"a program here gets a secret of its own: {said}")
-      got = subprocess.run([w.home / "ways/mini"], stdin=-3, stdout=-1, timeout=60)  # as git, which says all and then reads
-      if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
-      far = 'mkdir ../app; cd ../app; git init -q .; echo open > new.txt; $FURB begin lead; $FURB run lead "print(await bash_at(\'mini\', \'cat new.txt; pwd\'))"'
-      got = subprocess.run(["sh", "-c", far], env={**w.env, "FURB": env["FURB"]}, cwd=w.folder, capture_output=True, text=True, timeout=120)
-      if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
-      w.steps("key esc", "size 60x46", "send /new", "see/20 this ma", "press this ma", "see/20 Start on", "press mini", "see/30 mini ▾", "size 120x40")
-      there = lambda: [(one["name"], one["folder"], one["born"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
-      early = there()
-      w.steps("wait 2", "see Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key enter", "see/30 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
-      w.until(lambda: [at for name, at, _ in there() if name == "main"] == [str(w.folder.resolve())], 20, f"another one stays beside these: {early}")
-      w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
-      w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
-      w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
-      w.steps(*["key esc"] * 4)
-    finally: door.send_signal(signal.SIGSTOP)
-    try: w.steps("see/60 away since")
-    finally: door.kill()
-    w.steps("see/60 /remote is off there", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key delete", "gone/30 open furb there", "wait 8", "gone open furb there")
-    if not json.loads((w.home / "remote/machines/mini").read_text()).get("parted"): raise Red("what he removed comes back by itself")
+  def network(online="true"):
+    own = w.at / "tailscale.new"
+    own.write_text(TAILSCALE.replace("status) echo", """status) [ $own = box ] && it=mini to=::1 || { it=box to=127.0.0.1; }; echo""").replace('"Peer": {', '"Peer": {"o": {"ID": "n\'$it\'", "DNSName": "\'$it\'.ts.net.", "UserID": 1, "OS": "linux", "Online": ' + online + ', "TailscaleIPs": ["\'$to\'"]}, ').replace("from=pixel", "from=mini"))
+    own.chmod(0o755)
+    own.replace(w.at / "tailscale")
+  sees = lambda: (json.loads(runs("print(json.dumps(look.fleet()))").stdout or "[]") or [{}])[0]
+  network()
+  with subprocess.Popen([sys.executable, "-B", str(w.kit / "door.py")], env=env, stderr=-3) as door, contextlib.ExitStack() as last:
+    last.callback(door.kill)
+    w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
+    w.until(lambda: sees().get("known"), 30, lambda: f"mini does not find this one: {sees()}")
+    if not (home / "ways/box").exists(): raise Red("mini has no way back")
+    got = subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
+    if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
+    far = 'mkdir ../app; cd ../app; git init -q .; echo open > new.txt; $FURB begin lead; $FURB run lead "print(await bash_at(\'mini\', \'cat new.txt; pwd\'))"'
+    got = subprocess.run(["sh", "-c", far], env={**w.env, "FURB": env["FURB"]}, cwd=w.folder, capture_output=True, text=True, timeout=120)
+    if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
+    w.steps("key esc", "size 60x46", "send /new", "see/20 this ma", "press this ma", "see/20 Start on", "press mini", "see/30 mini ▾", "size 120x40")
+    there = lambda: [(one["name"], one["folder"], one["born"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
+    early = there()
+    w.steps("wait 2", "see Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
+    w.until(lambda: [at for name, at, _ in there() if name == "main"] == [str(w.folder.resolve())], 20, f"another one stays beside these: {early}")
+    w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
+    w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
+    w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
+    w.steps(*["key esc"] * 4)
+    w.steps("send /remote", "see/20 Your computers", "type mini", "see 1 found", "key delete", "see/30 let it in again")
+    w.until(lambda: "was removed on box" in sees().get("why", ""), 20, lambda: f"it still comes in: {sees()}")
+    w.steps("key enter", "see/30 open furb there", "key esc", "key esc")
+    w.until(lambda: not sees().get("why", "x"), 20, lambda: f"it does not come in again: {sees()}")
+    door.send_signal(signal.SIGSTOP)
+    w.step("see/60 does not answer")
+    network("false")
+    w.step("see/60 asleep since")
+  network()
+  w.step("see/60 Fleet is off there")
 
-# What a law plays with in place of what no machine of a test has: no Tailscale at all, and another computer behind its https
+# What a law plays with in place of what no machine of a test has: no Tailscale at all, and a list of whom to trust
 HELD = {"both": [("look.py", '    puts("on", {"port"', "    if not kept('slow'): puts('slow', 1); time.sleep(12)\n    puts(\"on\", {\"port\"")],
-        "lacks": [("look.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none')],
-        "fleet": [("look.py", """f"https://{one['DNSName'].rstrip('.')}:{port}\"""", 'f"http://[::1]:{port}"'), ("look.py", '"https://" + one["DNSName"].rstrip("."): one', '("http://127.0.0.1" if one["DNSName"] == "desk.ts.net." else "http://[::1]"): one'), ("look.py", '"url": kept("open")["url"], "n"', '"url": f\'http://127.0.0.1:{kept("on")["port"]}\', "n"')]}
+        "lacks": [("way.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=os.environ["FURB_HOME"] + "/..") or "/none')],
+        "fleet": [("way.py", '"/etc/ssl/cert.pem"', 'os.environ["FURB_HOME"] + "/../box.pem"')]}
 def play(name):
   began = time.time()
   (f, plants), why, as_ = LAWS[name], "", "RED"
-  with sync_playwright() as on, on.webkit.connect("ws://127.0.0.1:4791/") if SAFARI else on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu"]) as browser:
+  with sync_playwright() as on, on.webkit.connect("ws://127.0.0.1:4791/") if SAFARI else on.chromium.launch(channel="chrome", args=["--no-sandbox", "--disable-gpu", "--ignore-certificate-errors"]) as browser:
     for fault in (None, *plants) if FAULTS else (None,):
       w, fell = None, ""
       try: w = Desk(browser, on.devices["iPhone 15"], *HELD.get(name, ()), fault); w.opens(); f(w)
@@ -763,9 +816,10 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app dies", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks", "fleet": "fleet"}  # each a story of its own
+PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lacks before", "calls": "calls", "speaks": "speaks", "fleet": "fleet"}  # each a story of its own
 
 if __name__ == "__main__":
+  if KIT.parents[1] not in FURB.parents: sys.exit(f"The door takes the kit beside its furb, and that is {FURB}: lay a copy of it into {KIT.parents[1]}/target/debug, and name no FURB_PLAYED")
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")
   flags = [one for one in sys.argv[1:] if one[:2] == "--"]
   those = " ".join(PARTS.get(one, one.lstrip("=")) for one in sys.argv[1:] if one not in flags).split() or [one for one in LAWS if not SAFARI or one != "calls"]  # it asks Chrome what its worker shows

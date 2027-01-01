@@ -1,4 +1,4 @@
-"""remote: /remote, the way in for his phone and his other machines."""
+"""remote: /remote, by which his phone and his computers reach each other."""
 here = types.SimpleNamespace(on=False, to=None, waits=False)  # waits: for the page of Tailscale, to open it
 # All here is of this machine, also while a session of another one is in view.
 def asks(name, *words, every): return look("remote", name, *words, every=every, to=lives_here())
@@ -19,33 +19,30 @@ def turns(on):
 
 def code():
   """The code for the camera, where the window has room for it."""
-  rows = known().get("code", {}).get("qr", "").split("\n")
-  return [*rows, ""] if 1 < len(rows) < me.height - 19 - 2 * len(known()["lacks"]) and me.width > 60 else []
+  rows = known().get("qr", "").split("\n")
+  return [*rows, ""] if 1 < len(rows) < me.height - 21 - 2 * len(known()["lacks"]) and me.width > 60 else []
 
-NEEDS = {"get": ("Install Tailscale", "get it", "Open what your browser downloads. This page goes on by itself once Tailscale is there."), "open": ("Open Tailscale", "open it", "Tailscale is installed but isn't running."), "sign": ("Connect Tailscale", "connect", "Tailscale is installed but not connected yet. If you need to sign in, the page opens in your browser.")}
+NEEDS = {"get": ("Install Tailscale", "get it", "Open what your browser downloads. This page goes on by itself once Tailscale is there."), "open": ("Open Tailscale", "open it", "Tailscale is installed but isn't running."), "sign": ("Connect Tailscale", "connect", "Tailscale is installed but not connected yet. If you need to sign in, the page opens in your browser."),
+  "https": ("Turn on HTTPS in Tailscale", "open the page", "Press Enable HTTPS at the end of the page that opens. You do this once for all your devices, and this page goes on by itself."), "shields": ("Let your devices in", "let them in", "Tailscale blocks incoming connections on this computer."), "wall": ("Open your firewall settings", "open them", "The firewall of this Mac blocks incoming connections. Press Options there, turn off Block all incoming connections and allow python3.")}
 def helps(s):
   """The one press that brings Tailscale a step on."""
-  if s["needs"] == "get": return do("open", s["get"])
+  if s.get("page"): return do("open", s["page"])
   def told_(_, why):
     if why: here.waits = False; notice(why, "bad", 20)
   here.waits = s["needs"] == "sign"
-  s.get("page") or acts("signs", s["needs"], then=told_)
+  acts("signs", s["needs"], then=told_)
 
-def fleet(): return [m for m in not me.at and asks("fleet", every=20) or [] if not m.get("parted")]  # what another machine has added opens from there alone
+def fleet(): return [] if me.at else [m for m in asks("fleet", every=20) or [] if m["known"] and not m["removed"]]  # what another machine has added opens from there alone
 def free(m):
   """What a machine does and what it has free, or why it says nothing."""
   if m.get("ssh"): return ("by ssh", "dim")
-  if m.get("parted"): return ("removed there", "dim")
-  if m["why"]: return (f"away since {clock(m['seen'])}" if "seen" in m else m["why"], "dim" if "seen" in m else "warn")
+  if m["why"]: return ("asleep" + f" since {clock(m['seen'])}" * ("seen" in m), "dim") if m["why"] == "asleep" else (m["why"], "warn")
   works_, free_ = sum(s["does"] in ("works", "waits") for s in m["sessions"]), max(0, round(m["cores"] - m["load"]))
   return (f"{works_} working, " * bool(works_) + (f"{free_} of {m['cores']} cores free" if free_ else "no core free"), "dim")
 def machines():
-  """Those that /remote joined, then each that he named in /config and that ssh alone reaches."""
-  those = None if me.at else asks("fleet", every=20)
-  if those is None: return []
-  named = [name for name, *_ in show("machines")]
-  those = [m for m in those if not m.get("parted") or m["machine"] in named]  # gone ones stay till removed
-  return [*those, *[{"machine": name, "ssh": True} for name in named if name not in [m["machine"] for m in those]]]
+  """Those that found each other, then each that he named in /config and that ssh alone reaches."""
+  those = fleet()
+  return [] if me.at or asks("fleet", every=20) is None else [*those, *[{"machine": name, "ssh": True} for name in [name for name, *_ in show("machines")] if name not in [m["machine"] for m in those]]]
 @draws("machines")
 def _(below):
   those = {m["machine"]: m for m in fleet()}
@@ -69,29 +66,29 @@ def _(below, wide):
 class Remote(Sheet):
   title, empty = "Your devices", "Looking"
   def machines(self):
-    """Those that he added, and those that he can."""
-    those, lacks = machines(), known().get("needs")
-    if me.at or lacks and not those: return []
-    near = [] if lacks else asks("nears", port(), every=20)
-    did = lambda one: lambda _, why: notice(why, "bad", 20) if why else (seen.clear(), setattr(self, "at", f"at {one['name']}"))
-    return [item("", ("Your other computers", "bold")),
-      *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: order(f"/new @{m['machine']}")), ("delete", "remove it here", lambda m=m: (unnames(m["machine"]), acts("parts", m["machine"], then=lambda _, why: notice(why, "bad", 20) if why else seen.clear())))]) for m in those],
-      *[item(f"near {one['name']}", one["name"], ("not added", "dim"), [("enter", "add it", lambda one=one: acts("joins", one["name"], one["url"], True, then=did(one)))], said="Its sessions then stand in your list, and your agents can start agents there.") if one["url"] else item(f"near {one['name']}", one["name"], ("run /remote in furb on it to connect", "faint")) for one in near or []],
-      *[item("", ("Looking in your network" if near is None else "Install furb on another computer and run /remote there", "faint"))] * (not those and not near)]
+    """His computers: those that found each other, and why each other one did not."""
+    those, all_ = machines(), None if me.at else asks("fleet", every=20)
+    if me.at or not known().get("on") and not those: return []
+    lets = lambda m, on: acts("lets", m["id"], m["machine"], on, then=lambda _, why: notice(why, "bad", 20) if why else [had.update(at=-99) for had in seen.values()])  # what was asked before it is asked again, and its rows stay until then
+    gone = lambda m: (unnames(m["machine"]), m.get("ssh") or lets(m, False))
+    others = [m for m in all_ or [] if m["machine"] not in [one["machine"] for one in those]]
+    return [item("", ("Your computers", "bold")),
+      *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: order(f"/new @{m['machine']}")), ("delete", "remove it", lambda m=m: gone(m))]) for m in those],
+      *[item(f"near {m['machine']}", m["machine"], ("removed", "dim"), [("enter", "let it in again", lambda m=m: lets(m, True))]) if m["removed"] else item(f"near {m['machine']}", m["machine"], free(m)) for m in others],
+      *[item("", ("Looking in your network" if all_ is None or not known().get("url") else "Install furb on another computer and type /remote there. Each then finds the other", "faint"))] * (not those and not others)]
   def stands(self): return super().stands() and (here.on or getattr(state("onboard"), "step", "") == "devices" or self.ends())  # a device that comes in begins with the talk
   def head(self):
     s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
     if s.get("needs"): return column(above, "", says("Open your sessions on your phone and your other computers too. They connect to this computer over Tailscale, a private network of your own machines, free for personal use.", "dim"), says(NEEDS[s["needs"]][2]))
     if not s.get("on"): return above
-    if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Waiting for Tailscale to give this computer its address. If it stays so, look whether Tailscale is connected" if "url" in s else "Starting the page for your devices", "dim"), "", says("Only devices signed in to your Tailscale account can connect, a phone with a code that shows up here. A connected device can do everything that you can do on this machine, until you disconnect it here.", "dim"))
-    said = s["code"]["code"]
-    return column(above, "", *[text(one, left=2) for one in code()], says(f"On a device signed in to Tailscale as {s['owner']}, {'point the camera at the code, or ' * bool(code())}open {s['url']} and type **{said[:4]} {said[4:]}**"), *map(says, s["lacks"]))
+    if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Starting the page for your devices", "dim"), "", says("Every device signed in to your Tailscale account can then use this computer as you do, until you remove it here.", "dim"))
+    return column(above, "", *[text(one, left=2) for one in code()], says(f"**On your phone**, signed in to Tailscale as {s['login']}, {'point the camera at the code, or ' * bool(code())}open {s['url']}"), says("**On another computer** open furb and type /remote. Both then find each other."), *map(says, s["lacks"]))
   def rows(self):
     s = known()
     if not s: return []
     needs = [item("tailscale", said, ("waiting for Tailscale", "dim") if here.waits else "", [("enter", word, lambda: helps(s))]) for said, word, _ in [NEEDS[s["needs"]]]] if s.get("needs") else []
-    if not s["on"]: return [*(needs or [item("on", "Open these sessions on your phone and other computers", ("opening" if here.to else "off", "dim"), [("enter", "turn it on", lambda: turns(True))])]), *self.machines()]
-    return [*needs, *[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "disconnect it", lambda id=one["id"]: acts("ends", id))]) for one in s["devices"]],
+    if not s["on"]: return [*(needs or [item("on", "Use furb on all your devices", ("opening" if here.to else "off", "dim"), [("enter", "turn it on", lambda: turns(True))])]), *self.machines()]
+    return [*needs, *[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "let it in again" if one["removed"] else "remove it", lambda one=one: acts("lets", one["id"], one["name"], one["removed"]))]) for one in s["devices"]],
             item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))]), *self.machines()]
 
 spoken = state("spoken", at=[])
@@ -107,7 +104,7 @@ def _(name, said="", *_):
 
 @command
 def remote(off: "remote" = ""):
-  """Open your sessions from your phone and your other machines"""
+  """Use furb on all your devices: your phone and your computers find each other"""
   here.on = True
   turns(off != "off")
   show_view("Remote")

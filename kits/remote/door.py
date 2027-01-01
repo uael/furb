@@ -1,18 +1,17 @@
-"""The way in for his devices: a page on 127.0.0.1 alone, which `tailscale serve` shows to his own network. Each window there is a furb that stays when the line is lost: in a terminal, or for an app the lines of `furb page`.
+"""The way in for his own devices: a page at the address that Tailscale gave this machine. Tailscale says of each line which device began it, so nobody types a code. Each window there is a furb that stays when the line is lost: in a terminal, or for an app the lines of `furb page`.
 
-An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SESSION gives the lines, X-Window its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him.
+/out?as=page&at=0&s=SESSION gives the lines, X-Window its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him.
 
-It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
-import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
+It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `devices/` has a file for each one by its id at Tailscale, and `open` says what is so here."""
+import contextlib, fcntl, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, ssl, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
-from look import AGENT, KEPT, asks, computers, forgets, handed, holds, kept, lets, needs, place, points, puts, tailscale
-from way import Door
+from look import AGENT, KEPT, handed, kept, may, moves, needs, place, points, puts
+from way import Shut, asks, status, tailscale
 
 ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
-site = types.SimpleNamespace(name="-", owner="-", url="", why="", over=False)
+site = types.SimpleNamespace(id="", owner="", login="", url="", why="", near=0, over=False)
 sys.excepthook = lambda *why: (puts("open", {"why": f"The page for your devices fell: {why[1]}"}), sys.__excepthook__(*why))
-held = os.pipe()  # its end closes it, and what reads there ends with all that it began: on a Mac tailscale is a shell around the program
 
 class Window:
   """It knows the last of what furb wrote, so a line that comes again goes on at the same byte."""
@@ -23,7 +22,7 @@ class Window:
     self.at = self.turn = self.left = self.less = self.over = 0
     self.fd, inner = (end.detach() for end in socket.socketpair()) if page else os.openpty()
     self.size(size)
-    self.child = subprocess.Popen([ON["furb"], *["page"][:page], *last(session)], cwd=pathlib.Path.home(), env={**os.environ, "OPENS": f"http://127.0.0.1:{PORT}/opens?w={self.id}", "PATH": f"{KEPT}/bin:{os.environ['PATH']}", "TERM": "xterm-256color", "COLORTERM": "truecolor"}, stdin=inner, stdout=inner, stderr=inner, start_new_session=True, preexec_fn=None if page else lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
+    self.child = subprocess.Popen([ON["furb"], *["page"][:page], *last(session)], cwd=pathlib.Path.home(), env={**os.environ, "OPENS": f"http://127.0.0.1:{site.near}/?w={self.id}", "PATH": f"{KEPT}/bin:{os.environ['PATH']}", "TERM": "xterm-256color", "COLORTERM": "truecolor"}, stdin=inner, stdout=inner, stderr=inner, start_new_session=True, preexec_fn=None if page else lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
     os.close(inner)
     threading.Thread(target=self.hears, daemon=True).start()
   def size(self, size):
@@ -56,76 +55,84 @@ def last(session):
   """The one where an app was, or that spoke last, in any folder."""
   return [one["id"] for one in sorted(sessions(), key=lambda one: (one["id"] == session, one["last"]))[-1:]]
 
-class Server(http.server.ThreadingHTTPServer): server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
+class Near(http.server.BaseHTTPRequestHandler):
+  """What he presses in a window opens where he sits. It comes from this machine alone, and only the furb of that window knows its name."""
+  def log_message(self, *_): pass
+  def do_POST(self):
+    body = self.rfile.read(int(self.headers["Content-Length"]))
+    if one := windows.get(self.path.rpartition("=")[2]):
+      one.files.add(body.decode())
+      one.adds(json.dumps({"opens": body.decode()}).encode() + b"\n" if one.page else b"\x1b]7791;%s\7" % body)
+    self.send_response(204 if one else 410)
+    self.end_headers()
 
-def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
+class Server(http.server.ThreadingHTTPServer):
+  server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
+  def __init__(self, at):
+    self.address_family = socket.AF_INET6 if ":" in at else socket.AF_INET
+    super().__init__((at, PORT), Site)
+  def finish_request(self, line, at):
+    """In the thread of this line, so one that says nothing holds up no other. A phone keeps it for its next keys."""
+    line.settimeout(120)
+    with contextlib.suppress(OSError), self.seal.wrap_socket(line, server_side=True) as line: super().finish_request(line, at)
+
+def who(at):
+  """Which device of his began this line, as Tailscale says it, and None for a friend, a tagged server and a program of this machine."""
+  with contextlib.suppress(OSError, ValueError, KeyError, subprocess.SubprocessError):
+    one = asks("whois", "[%s]:%s" % at[:2] if ":" in at[0] else "%s:%s" % at)["Node"]
+    if one["User"] == site.owner and not one.get("Tags") and one["StableID"] != site.id: return types.SimpleNamespace(id=one["StableID"], name=one["ComputedName"])
 
 class Site(http.server.BaseHTTPRequestHandler):
+  protocol_version = "HTTP/1.1"
+  def setup(self):
+    super().setup()
+    self.node = who(self.client_address)
   def log_message(self, *_): pass
-  def do_GET(self): self.goes({"": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "asked": self.asked, "out": self.out, "file": self.file, "link": self.link, "now": self.now, "joined": self.joined})
-  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "pair": self.pair, "tells": self.tells, "opens": self.opens, "link": self.hears, "join": self.join, "part": self.part})
+  def do_GET(self): self.goes({"asked": self.asked, "out": self.out, "file": self.file, "link": self.link, "now": self.now})
+  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "tells": self.tells, "link": self.hears})
   def goes(self, ways):
     path, _, said = self.path[1:].partition("?")
-    self.said, body = dict(urllib.parse.parse_qsl(said)), self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 24))
+    self.said, size = dict(urllib.parse.parse_qsl(said)), int(self.headers.get("Content-Length", 0))
     with contextlib.suppress(OSError):  # the line went
-      if not self.his(): self.says(403, "Only a device of the owner of this machine may come here.")
+      if size > 1 << 24: return self.says(413, Connection="close")
+      body = self.rfile.read(size)
+      if not self.node: self.says(403, "Only another device of the owner of this machine may come here, signed in to the same account of Tailscale")
+      elif not self.his(path): self.says(403, f"Open furb by its own address, {site.url}")
+      elif self.command == "GET" and not path: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own())))))
       elif path in ("worker.js", "manifest.json", "icon.png"): self.says(200, (HERE / path).read_bytes(), mimetypes.guess_type(path)[0])
+      elif path == "join": self.says(426, "The furb there is newer. Type /update on this machine, and the two find each other")
       elif path not in ways: self.says(404)
+      elif kept(f"devices/{self.node.id}").get("removed"): self.says(403, f"This device was removed on {site.url[8:].partition('.')[0]}. To let it in again, type /remote in furb there")
       else: ways[path](body)
-  def his(self):
-    """Only this page, on this machine or for his login at Tailscale: no other site, login or tagged device."""
+  def his(self, path):
+    """Only this page: a name that leads here from elsewhere or another site gets nothing, but a link to the page itself."""
     head = self.headers
-    host, login = head.get("X-Forwarded-Host") or head.get("Host", ""), head.get("Tailscale-User-Login")
-    return host.partition(":")[0] in ("127.0.0.1", site.name) and head.get("Origin", "//" + host).partition("//")[2] == host and (login == site.owner or not login and "X-Forwarded-For" not in head)
+    return head.get("Host") == site.url[8:] and head.get("Origin", site.url) == site.url and (head.get("Sec-Fetch-Site", "none") in ("none", "same-origin") or self.command == "GET" and not path)
   def heads(self, code, **more):
     self.send_response(code)
     for name, said in dict(Cache_Control="no-store", X_Frame_Options="DENY", **more).items(): self.send_header(name.replace("_", "-"), said)
     self.end_headers()
   def says(self, code, said="", kind="text/html", **more):
+    if code == 204: return self.heads(code)
     data = said if isinstance(said, bytes) else said.encode()
     self.heads(code, Content_Type=f"{kind}; charset=utf-8", Content_Length=len(data), **more)
     self.wfile.write(data)
-  def device(self):
-    """Which device brings its secret. Here it goes by the hash of that alone."""
-    id = hashed("".join(re.findall(r"\bfurb_remote=([\w-]+)", self.headers.get("Cookie", ""))))
-    return (KEPT / "devices" / id).exists() and id
-  def pair(self, body):
-    """A code lets one device in, once. Nobody guesses one of 31 ** 8 in its ten minutes."""
-    with lock:
-      held, code = kept("code"), re.sub(r"\W", "", body.decode(errors="replace")).upper()
-      if held.get("until", 0) <= time.time() or held["code"] != code: return self.says(403, "This code is wrong or no longer valid. Type /remote in furb to see the current one.")
-      (KEPT / "code").unlink(missing_ok=True)
-    secret, name = secrets.token_urlsafe(32), "unnamed device"
-    with contextlib.suppress(OSError, ValueError, KeyError, subprocess.SubprocessError): name = asks("whois", self.headers.get("X-Forwarded-For", ""))["Node"]["ComputedName"]
-    puts(f"devices/{hashed(secret)}", {"name": name})
-    self.says(200, Set_Cookie=f"furb_remote={secret}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict")
-  def join(self, body):
-    """Another computer of his asks in. Only it knows the number that it sends, so it is asked back."""
-    said = json.loads(body)
-    if not (one := computers().get(said["url"].rpartition(":")[0])): return self.says(403)
-    name = one["DNSName"].partition(".")[0]
-    if kept(f"machines/{name}").get("parted") and not said["again"]: return self.says(200, "null")
-    Door(said["url"]).asks(f"/joined?n={said['n']}").read()
-    holds(name, said["url"], said["secret"])
-    lets(name, mine := secrets.token_urlsafe(32))
-    self.says(200, json.dumps(mine))
-  def joined(self, _): self.says(200 if self.said.get("n") == kept("joining") else 403)
-  def part(self, _):
-    if not (device := self.device()): return self.says(401)
-    if name := kept(f"devices/{device}").get("machine"): forgets(name)
-    self.says(204)
+  def came(self, computer=False):
+    """Its file says when it was here. One of a computer with furb stands in another list than a phone."""
+    had = kept(at := f"devices/{self.node.id}")
+    if had and had.get("computer", False) >= computer: os.utime(KEPT / at)
+    else: puts(at, {**had, "name": self.node.name, "computer": computer})
   def tells(self, body):
     """Where the service of this device takes a call for it."""
-    if not (device := self.device()): return self.says(401)
-    if (had := kept(f"notices/{device}")).get("to") != (to := json.loads(body)): puts(f"notices/{device}", {**had, "to": to})
+    self.came()
+    if (had := kept(at := f"notices/{self.node.id}")).get("to") != (to := json.loads(body)): puts(at, {**had, "to": to})
     self.says(204)
   def asked(self, _):
     """The questions that still wait: the page takes each other notice away."""
-    if not self.device(): return self.says(401)
     self.says(404) if notices.asked is None else self.says(200, json.dumps([*notices.asked]), "application/json")
   def window(self):
-    device, one = self.device(), windows.get(self.said.get("w"))
-    return one if device and one and one.device == device else self.says(410 if device else 401)
+    one = windows.get(self.said.get("w"))
+    return one if one and one.device == self.node.id else self.says(410)
   def file(self, _):
     if one := self.window():
       at = self.said["at"]
@@ -146,42 +153,35 @@ class Site(http.server.BaseHTTPRequestHandler):
       at = pathlib.Path(tempfile.mkdtemp(prefix="furb-"), re.sub(r"[^\w.-]", "-", self.said["name"]))
       at.write_bytes(body)
       self.says(200, str(at))
-  def opens(self, body):
-    """What he presses in a window opens where he sits. Its furb alone knows this name."""
-    if not (one := windows.get(self.said.get("w"))): return self.says(410)
-    to = body.decode()
-    one.files.add(to)
-    one.adds(json.dumps({"opens": to}).encode() + b"\n" if one.page else b"\x1b]7791;%s\7" % body)
-    self.says(204)
   def now(self, _):
     """How his other machine sees this one."""
-    if not (device := self.device()): return self.says(401)
-    os.utime(KEPT / "devices" / device)
+    self.came(True)
     self.says(200, json.dumps({"cores": os.cpu_count(), "load": os.getloadavg()[0], "sessions": sessions()}), "application/json")
   def link(self, _):
     """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""
-    if not (device := self.device()): return self.says(401)
+    self.came(True)
     if not text(): return self.says(404)
     with subprocess.Popen([ON["furb"], "link"], cwd=pathlib.Path.home(), stdin=-1, stdout=-1, start_new_session=True) as one:
-      links[self.said["w"]], one.hand, one.took, row = one, threading.Lock(), 0, True
+      one.device, one.hand, one.took, row = self.node.id, threading.Lock(), 0, True
+      links[self.said["w"]] = one
       try:
-        self.heads(200, Content_Type="application/octet-stream")
-        while (KEPT / "devices" / device).exists():
+        self.heads(200, Content_Type="application/octet-stream", Connection="close")
+        while True:
           if not (ready := select.select([one.stdout], [], [], 5)[0]) and not row: continue  # in the middle of one
           if not (data := os.read(one.stdout.fileno(), 1 << 16) if ready else b"\n"): break
           row = data[-1:] == b"\n"
           self.wfile.write(data)
-          self.wfile.flush()
       finally: links.pop(self.said["w"]); one.terminate()
   def hears(self, body):
-    if not self.device(): return self.says(401)
-    if not (one := links.get(self.said.get("w"))): return self.says(410, "the line to it ended")
+    one = links.get(self.said.get("w"))
+    if not one or one.device != self.node.id: return self.says(410, "the line to it ended")
     with one.hand:
       if not body: one.stdin.close()  # the answer still comes until it ends
       elif (n := int(self.said["n"])) > one.took: one.took = n; one.stdin.write(body); one.stdin.flush()
     self.says(204)
   def out(self, _):
-    if not (device := self.device()): return self.says(401)
+    self.came()
+    device = self.node.id
     if not text(): return self.says(404)  # the door goes, and a window would begin his furb again
     at, size, page, head = int(self.said["at"]), self.said.get("size"), self.said.get("as") == "page", b""
     with lock:
@@ -197,8 +197,7 @@ class Site(http.server.BaseHTTPRequestHandler):
       one.news.notify_all()
       if at > one.at or at < one.at - len(one.wrote) or not at and one.at: at, head = one.at, b"" if page else one.first.partition(b"\x1b[?2026h")[0] + one.title  # a new page: how furb sets a terminal up, then all of it drawn anew
       if page: one.adds(b"\n")  # an app hears of an answer by its first byte
-    os.utime(KEPT / "devices" / device)
-    self.heads(200, Content_Type="application/octet-stream", X_Window=one.id, X_At=at - len(head))
+    self.heads(200, Content_Type="application/octet-stream", X_Window=one.id, X_At=at - len(head), Connection="close")
     try:
       self.wfile.write(head)
       if head:  # one row less until all is drawn for that, whatever size its page says meanwhile
@@ -215,29 +214,40 @@ class Site(http.server.BaseHTTPRequestHandler):
     finally:
       if one.turn == turn: one.left = time.time(); one.looks(False)
 
-def shows():
-  """Tailscale shows the page to his own network as long as this runs."""
-  while not site.over:
-    site.url = ""
-    if needs(): site.why = ""; time.sleep(2); continue  # the page of the devices says what
-    try:
-      got = asks("status")
-      site.name, site.owner = got["Self"]["DNSName"].rstrip("."), got["User"][str(got["Self"]["UserID"])]["LoginName"]
-      said = ""
-      for line in subprocess.Popen(["/bin/sh", "-c", '{ "$@"; kill 0; } & read _; kill 0', "-", tailscale(), "serve", f"--https={PORT}", f"http://127.0.0.1:{PORT}"], stdin=held[0], stdout=-1, stderr=-2, text=True, start_new_session=True).stdout:
-        said = "Your code appears here once you allow HTTPS in your Tailscale network, at " + line.strip() if "login.tailscale.com" in line else (said + line)[-600:]
-        site.url, site.why = (f"https://{site.name}:{PORT}", "") if "https://" + site.name in said else ("", said.strip())  # or a refusal
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as x: site.why = f"Tailscale does not say who is signed in here: {type(x).__name__} {x}"
-    time.sleep(5)
+def seals(name):
+  """The certificate by which a browser trusts this page. Tailscale keeps it, and renews it in time when it is asked each day."""
+  got = subprocess.run([tailscale(), "cert", "--cert-file", "-", "--key-file", "-", name], capture_output=True, text=True, timeout=120)
+  if got.returncode: raise Shut(f"Tailscale gives no certificate for {name}: {got.stderr.strip()[-500:]}")
+  seal = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+  with tempfile.NamedTemporaryFile("w") as both: both.write(got.stdout); both.flush(); seal.load_cert_chain(both.name)
+  Server.seal = seal
 
-def serves():
-  """Another program may hold the port for a while."""
+def stays():
+  """Holds the page at the address of now, also once he signed in with another account."""
+  page, stood, sealed = None, None, 0
   while not site.over:
-    try: page = Server(("127.0.0.1", PORT), Site)
-    except Exception as x: site.why = f"Set another port for this kit in /settings. {PORT} does not open: {x}"; time.sleep(5)
-    else:
-      for one, words in (shows, ()), (notices.follows, (site, windows)): threading.Thread(target=one, args=words, daemon=True).start()
-      page.serve_forever()
+    try:
+      got = status()
+      if needs(got): site.url = site.why = ""  # the page of the devices says what
+      else:
+        own = got["Self"]
+        # Where Tailscale has no network card, as in a container, it brings each line to this address, and still says who began it
+        now = own["TailscaleIPs"][0] if got.get("TUN", True) else "127.0.0.1", own["DNSName"].rstrip("."), own["ID"], own["UserID"]
+        if now != stood:
+          seals(now[1])
+          moves(got)
+          if page: page.shutdown(); page.server_close(); page = stood = None
+          site.id, site.owner, site.login = own["ID"], own["UserID"], got["User"][str(own["UserID"])]["LoginName"]
+          try: page = Server(now[0])
+          except OSError as x: raise Shut(f"Set another port for this kit in /settings. {PORT} does not open: {x}")
+          threading.Thread(target=page.serve_forever, daemon=True).start()
+          stood, sealed = now, time.time()
+        elif time.time() > sealed + 86400:
+          sealed = time.time()
+          with contextlib.suppress(OSError, subprocess.SubprocessError): seals(now[1])  # the one of before holds for weeks
+        site.url, site.why = f"https://{now[1]}:{PORT}", ""
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as x: site.url, site.why = "", str(x) if isinstance(x, Shut) else f"Tailscale does not say who is signed in here: {type(x).__name__} {x}"
+    time.sleep(30 if site.url else 2)
 
 def text():
   """Where this text lies and when it was written, or 0 once he turned this kit off, or took it or his furb away."""
@@ -252,16 +262,19 @@ if __name__ == "__main__" and ON:
   if not handed() if sys.platform != "darwin" else AGENT.exists() and b"bootout" not in AGENT.read_bytes():  # an older furb began it: held back, with no end, or so that no restart does
     subprocess.run([sys.executable, "-B", "-c", "import look; look.begins()"], cwd=HERE, start_new_session=True)  # it ends this door
     if sys.platform != "darwin": sys.exit()  # one that no systemd holds: the new one waits for this lock
-  threading.Thread(target=serves, daemon=True).start()
+  near = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Near)
+  site.near = near.server_address[1]
   for name in "bin", "notices": (KEPT / name).mkdir(exist_ok=True)
   for name in "open", "xdg-open":
     at = KEPT / "bin" / name
     at.write_text('#!/bin/sh\nexec curl -s --data-raw "$1" "$OPENS"\n')
     at.chmod(0o755)
+  for one, words in (near.serve_forever, ()), (stays, ()), (notices.follows, (site, windows)): threading.Thread(target=one, args=words, daemon=True).start()
   began, stood, told, at = text(), None, None, 0
   while (written := text()) and kept("on") == ON and (windows or written == began):  # a new text runs once no window is open
     for one in [*windows.values()]:
-      if not (KEPT / "devices" / one.device).exists() or one.left and time.time() - one.left > 3600: one.ends()
+      if not may(one.device) or one.left and time.time() - one.left > 3600: one.ends()
+    for one in [*links.values()]: may(one.device) or one.terminate()
     now = {**vars(site), "here": sorted({one.device for one in [*windows.values()] if not one.left})}
     with contextlib.suppress(OSError, KeyError, StopIteration):  # his furb was deleted in this moment
       if written != stood: points(); stood = written
@@ -269,11 +282,10 @@ if __name__ == "__main__" and ON:
     time.sleep(0.2)
   for one in [*windows.values()]: one.ends()
   site.over = True
-  os.close(held[1])
   (KEPT / "open").unlink(missing_ok=True)
   notices.calling.acquire()  # a call on its way is noted first, or the next door makes it again
 if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
   if text(): os.execv(sys.executable, points())
-  for name in "on", "code": (KEPT / name).unlink(missing_ok=True)  # so no view that still stands opens it again
+  (KEPT / "on").unlink(missing_ok=True)  # so no view that still stands opens it again
   sys.exit(sys.platform != "darwin")  # systemd then runs the job once more, which takes itself away

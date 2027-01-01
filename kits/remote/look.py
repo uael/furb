@@ -1,6 +1,6 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, concurrent.futures, contextlib, hashlib, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, types
-from way import Door, Shut
+import collections, concurrent.futures, contextlib, http.client, itertools, json, os, pathlib, plistlib, re, shlex, ssl, subprocess, sys, tempfile, threading, time, types
+from way import OFF, Door, Shut, asks, label, status, tailscale
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
@@ -48,20 +48,22 @@ def age(name):
   try: return time.time() - (KEPT / name).stat().st_mtime
   except OSError: return 1e9
 
-def tailscale(): return shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
-def asks(it, *of): return json.loads(subprocess.run([tailscale(), it, "--json", *of], capture_output=True, text=True, timeout=5).stdout)
-def status():
-  try: return asks("status")
-  except (OSError, ValueError, subprocess.SubprocessError): return {}
-def needs():
-  """What Tailscale still needs here, and nothing once it runs."""
-  if not os.path.exists(tailscale()): return {"needs": "get", "get": "https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg" if sys.platform == "darwin" else "https://tailscale.com/download"}
-  return {} if (so := (now := status()).get("BackendState")) == "Running" else {"needs": "sign", "page": now.get("AuthURL")} if so else {"needs": "open"}
+WALL = "/usr/libexec/ApplicationFirewall/socketfilterfw"
+def needs(now=None):
+  """What Tailscale or this machine still needs before a device can come, and nothing once all is well."""
+  if not os.path.exists(tailscale()): return {"needs": "get", "page": "https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg" if sys.platform == "darwin" else "https://tailscale.com/download"}
+  now = now or status()
+  if (so := now.get("BackendState")) != "Running": return {"needs": "sign", "page": now.get("AuthURL")} if so else {"needs": "open"}
+  if not now.get("CertDomains"): return {"needs": "https", "page": "https://login.tailscale.com/admin/dns"}
+  if re.search('"ShieldsUp": *true', runs(tailscale(), "debug", "prefs").stdout): return {"needs": "shields"}
+  if sys.platform == "darwin" and (re.search("(?i)enabled|block all non", runs(WALL, "--getblockall").stdout) or "is blocked" in runs(WALL, "--getappblocked", python()).stdout): return {"needs": "wall"}
+  return {}
 def signs(what):
   """Begins Tailscale, or its sign-in, and says why it refuses. Its page comes by needs(), however long that takes."""
+  if what == "wall": return subprocess.run(["open", "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall"], check=True)
   if what == "open" and sys.platform == "darwin": return subprocess.run(["open", "-a", "Tailscale"], check=True)
   said = tempfile.TemporaryFile("w+")
-  child = subprocess.Popen([tailscale(), "up"], stdin=-3, stdout=said, stderr=said, start_new_session=True)
+  child = subprocess.Popen([tailscale(), *(["set", "--shields-up=false"] if what == "shields" else ["up"])], stdin=-3, stdout=said, stderr=said, start_new_session=True)
   try: child.wait(4)
   except subprocess.TimeoutExpired: return
   said.seek(0)
@@ -75,19 +77,22 @@ def does(name, *words):
 def turns(on, port=0):
   """Open the way, also after a restart of this machine, or end it for each device."""
   if on:
-    for one in KEPT, KEPT / "devices": one.mkdir(0o700, True, True)  # here alone, so the door never brings a deleted home back
+    for one in KEPT, KEPT / "devices", KEPT / "machines": one.mkdir(0o700, True, True)  # here alone, so the door never brings a deleted home back
     puts("on", {"port": port, "furb": os.environ["FURB"]})
     if age("open") > 5: begins()
   else:
     (KEPT / "on").unlink(missing_ok=True)
-    while age("open") < 5: time.sleep(0.1)  # door.py ends what Tailscale shows, and then itself
-    if UNIT.exists(): boots(*USERS, "disable", "--now", UNIT.name); UNIT.unlink()
+    while age("open") < 5: time.sleep(0.1)  # door.py ends itself
+    if UNIT.exists(): runs(*USERS, "disable", "--now", UNIT.name); UNIT.unlink()
 
 USERS = "systemctl", "--user"
-def boots(*words):
+def runs(*words):
   try: return subprocess.run(words, capture_output=True, text=True, timeout=8, env={"XDG_RUNTIME_DIR": f"/run/user/{os.getuid()}", **os.environ})
-  except (OSError, subprocess.SubprocessError) as why: return types.SimpleNamespace(returncode=1, stderr=str(why))
+  except (OSError, subprocess.SubprocessError) as why: return types.SimpleNamespace(returncode=1, stdout="", stderr=str(why))
 
+def python():
+  """That of Apple where it is, since the firewall of a Mac lets it in with no question."""
+  return "/usr/bin/python3" if sys.platform == "darwin" and not runs("xcode-select", "-p").returncode else sys.executable
 def place():
   """Where this kit lies: a copy of his own goes before the one of the furb in use."""
   furb = pathlib.Path(kept("on")["furb"]).resolve(True)
@@ -96,7 +101,7 @@ def points():
   """One path leads to the door of now, so what begins it at each start stays true. It gives the words for that."""
   env = {name: os.environ[name] for name in os.environ if re.fullmatch("HOME|USER|PATH|SHELL|LANG|FURB_(HOME|ROOT|INTERPRETER)", name)}
   takes(KEPT / "kit", lambda new: new.symlink_to(place()))
-  words = [sys.executable, "-B", str(KEPT / "kit/door.py")]
+  words = [python(), "-B", str(KEPT / "kit/door.py")]
   said = "#!/bin/sh\n" + "".join(f"export {name}={shlex.quote(said)}\n" for name, said in env.items()) + f"exec {shlex.join(words)} 2>>{shlex.quote(str(KEPT / 'faults'))}\n"
   takes(KEPT / "begin", lambda new: (new.write_text(said), new.chmod(0o700)))
   if sys.platform == "darwin":  # with no ProcessType launchd throttles the door and each window behind all that runs here. It begins for ever what ended, so once `on` or the text of the door is gone, for longer than an update takes, the job takes itself away. A StandardErrorPath would bring that folder back
@@ -106,9 +111,9 @@ def points():
 def begins():
   points()
   if sys.platform != "darwin": takes(UNIT, lambda new: new.write_text(unit())); puts("unit", unit()); return puts("stays", stays())  # in this order: a loss of power between two begins it anew, and the door that this begins does not begin another
-  boots("launchctl", "bootout", f"{HIS}/{LABEL}")
+  runs("launchctl", "bootout", f"{HIS}/{LABEL}")
   for _ in range(20):  # the one before may still end
-    if not (got := boots("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
+    if not (got := runs("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
     time.sleep(0.3)
   puts("open", {"why": f"macOS does not begin the way in yet: {got.stderr.strip()}"})
 def unit():
@@ -123,97 +128,82 @@ def handed():
   return kept("unit") == unit()
 def stays():
   """Begins the door on Linux by the systemd of the person, or by itself where none is, and says what a restart still needs."""
-  if any(boots(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", "--force", str(UNIT)], ["restart", UNIT.name])):
+  if any(runs(*USERS, *does).returncode for does in (["daemon-reload"], ["enable", "--force", str(UNIT)], ["restart", UNIT.name])):
     UNIT.unlink()
     subprocess.Popen([KEPT / "begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
     return f"until furb runs here again. In a container let its start run `{KEPT / 'begin'}`"
-  boots("loginctl", "enable-linger")
+  runs("loginctl", "enable-linger")
   who = pathlib.Path.home().owner()
   return "" if pathlib.Path("/var/lib/systemd/linger", who).exists() else f"until you sign in on it. `sudo loginctl enable-linger {who}` changes that"
 
-def ends(id): (KEPT / "devices" / pathlib.Path(id).name).unlink(missing_ok=True)
+def may(id):
+  """Whether this device came and was not removed since."""
+  return bool(had := kept(f"devices/{id}")) and not had.get("removed")
+def lets(id, name, on):
+  """Removes a device of his, or takes that back. The door ends what it has open."""
+  puts(f"devices/{id}", {**kept(f"devices/{id}"), "name": name, "removed": not on})
+  if not on: opens(name, False)
 
 def stands():
   if not (on := kept("on")): return {"on": False, **needs()}
   if min(age("open"), age("on")) > 20: puts("on", on); begins()
-  way, code = kept("open"), kept("code")
-  if way.get("url") and code.get("until", 0) < time.time():
-    code = {"code": "".join(secrets.choice("BCDFGHJKLMNPQRSTVWXZ") for _ in range(8)), "until": time.time() + 600}
-    code["qr"] = qr(f"{way['url']}/#{code['code']}")
-    puts("code", code)
-  devices, called = [], False
-  for one in sorted((KEPT / "devices").glob("[!.]*")):
-    if kept(f"devices/{one.name}").get("machine"): continue
-    bell, now = kept(f"notices/{one.name}"), one.name in way.get("here", [])
+  way, devices, called = kept("open"), [], False
+  for at in sorted((KEPT / "devices").glob("[!.]*")):
+    one, bell, now = kept(f"devices/{at.name}"), kept(f"notices/{at.name}"), at.name in way.get("here", [])
+    if one.get("computer"): continue
     called, why = called or bool(bell), bell.get("why")
-    devices.append({"id": one.name, **kept(f"devices/{one.name}"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
+    says, ink = ("removed", "dim") if one.get("removed") else (f"cannot be called: {why}", "bad") if why else (("open now" if now else "last used {}") + ", notices on" * bool(bell), "good" if now else "dim")
+    devices.append({"removed": False, **one, "id": at.name, "seen": at.stat().st_mtime, "says": says, "look": ink})
   lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
   if why := kept("stays"): lacks += ["", f"**After a restart** of this computer no device gets in {why}"]
-  return {"on": True, **way, **({"code": code} if way.get("url") else {"code": {}, **needs()}), "devices": devices, "lacks": lacks}
+  return {"on": True, **way, **({"qr": qr(way["url"])} if way.get("url") else needs()), "devices": devices, "lacks": lacks}
 
-# His machines: a file of address and secret for each, and the way that `furb --at NAME` runs.
+# His computers: Tailscale names them, so each finds the others by itself. `machines/NAME` holds where furb answered there, and `ways/NAME` is what `furb --at NAME` runs.
 
-HIS_OWN, WAYS = KEPT / "machines", KEPT.parent / "ways"
-def side(f, those):
-  with concurrent.futures.ThreadPoolExecutor(16) as many: return [*many.map(f, those)]
+WAYS = KEPT.parent / "ways"
 def fleet():
-  """Each of his machines, with its sessions and what it has free, or with why it says nothing. Once /remote is on here and there, both join."""
-  if kept("open").get("url"):
-    for one in nears(kept("on")["port"]):
-      if one["url"] and not (HIS_OWN / one["name"]).exists():
-        with contextlib.suppress(OSError, ValueError, http.client.HTTPException): joins(one["name"], one["url"])
-  return side(tells, sorted(HIS_OWN.glob("[!.]*")))
-def tells(at):
-  if kept(f"machines/{at.name}").get("parted"): return {"machine": at.name, "parted": True}
-  opens(at.name)
-  try: got = json.loads(Door(**json.loads(at.read_text()), patient=6).asks("/now").read())
-  except Shut as x:
-    if "not know" in str(x): at.unlink(missing_ok=True)  # it forgot us, so they join anew
-    return {"machine": at.name, "why": str(x), "sessions": []}
-  except (OSError, ValueError, http.client.HTTPException): return {"machine": at.name, "why": "away", "seen": at.stat().st_mtime, "sessions": []}
-  os.utime(at)
-  return {"machine": at.name, "why": "", **got}
+  """Each other computer of his, with its sessions and what it has free, or with why it says nothing."""
+  if not kept("open").get("url"): return []
+  now = status()
+  those = [one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"] and one["OS"] in ("macOS", "linux", "windows") and not one.get("Tags")]
+  with concurrent.futures.ThreadPoolExecutor(16) as many: return sorted(many.map(tells, those), key=lambda one: one["machine"])
+def tells(one):
+  name, url, file = label(one), "https://" + one["DNSName"].rstrip("."), f"machines/{label(one)}"
+  had = kept(file)
+  said = {"machine": name, "id": one["ID"], "known": bool(had), "removed": bool(kept(f"devices/{one['ID']}").get("removed")), "sessions": [], "why": ""}
+  if said["removed"]: return said
+  if had: opens(name)
+  if not one["Online"]: return {**said, "why": "asleep", **({"seen": (KEPT / file).stat().st_mtime} if had else {})}
+  for port in dict.fromkeys((int(had.get("url", "").rpartition(":")[2] or kept("on")["port"]), kept("on")["port"], 7791)):
+    to = {"url": f"{url}:{port}", "at": one["TailscaleIPs"][0]}
+    try: got = json.loads(Door(**to, patient=5).asks("/now").read())
+    except Shut as x:
+      said["why"] = str(x)
+      if said["why"] != OFF: break
+    except (ValueError, ssl.SSLError): said["why"] = f"something else than furb answers at its port {port}"
+    except (OSError, http.client.HTTPException) as x: said["why"] = f"does not answer, though it is awake. A firewall there may hold furb back: {x}"; break
+    else:
+      puts(file, to)
+      opens(name)
+      return {**said, "known": True, "why": "", **got}
+  return said
 def opens(name, on=True):
   own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / name
   had = laid.read_text() if laid.exists() else ""
   if had[:60] not in ("", own[:60]): return  # his own
   if not on: laid.unlink(missing_ok=True)
-  elif had != own: lays(laid, own, 0o700)
-def lays(at, said, may):
-  at.parent.mkdir(0o700, True, True)
-  takes(at, lambda new: (new.touch(may), new.write_text(said)))
-def nears(port):
-  had = {kept(f"machines/{at.name}").get("url", "").rpartition(":")[0] for at in HIS_OWN.glob("[!.]*")}
-  return side(lambda one: near(one, port), [one for url, one in computers().items() if url not in had])
-def computers():
-  """His other computers that are awake, by their address."""
-  got = status()
-  return {"https://" + one["DNSName"].rstrip("."): one for one in got.get("Peer", {}).values() if one["UserID"] == got["Self"]["UserID"] and one["Online"] and one["OS"] in ("macOS", "linux", "windows")}
-def near(one, *port):
-  for port in dict.fromkeys((*port, 7791, 7792)):
-    url = f"https://{one['DNSName'].rstrip('.')}:{port}"
-    try:
-      if json.loads(Door(url, patient=3).asks("/manifest.json").read())["name"] == "furb": return {"name": one["DNSName"].partition(".")[0], "url": url}
-    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException): pass
-  return {"name": one["DNSName"].partition(".")[0], "url": ""}
-def joins(name, url, again=False):
-  """Each gets a secret of the other. again: he takes back that he removed it."""
-  puts("joining", n := secrets.token_urlsafe(32))
-  said = {"url": kept("open")["url"], "n": n, "secret": (mine := secrets.token_urlsafe(32)), "again": again}
-  if not (secret := json.loads(Door(url).asks("/join", json.dumps(said).encode()).read())): return forgets(name)
-  lets(name, mine); holds(name, url, secret)
-def lets(name, secret):
-  puts(f"devices/{hashlib.sha256(secret.encode()).hexdigest()}", {"name": name, "machine": name})
-def holds(name, url, secret):
-  lays(HIS_OWN / name, json.dumps({"url": url, "secret": secret}), 0o600)
-  opens(name)
-def forgets(name):
-  """Removed: neither comes back by itself."""
-  opens(name, False)
-  lays(HIS_OWN / name, '{"parted": true}', 0o600)
-  for at in (KEPT / "devices").glob("[!.]*"):
-    if kept(f"devices/{at.name}").get("machine") == name: at.unlink(missing_ok=True)
-def parts(name):
-  if not (HIS_OWN / name).exists(): return
-  with contextlib.suppress(OSError, ValueError, TypeError, http.client.HTTPException): Door(**json.loads((HIS_OWN / name).read_text())).asks("/part", b"").read()
-  forgets(name)
+  elif had != own: WAYS.mkdir(0o700, True, True); takes(laid, lambda new: (new.touch(0o700), new.write_text(own)))
+
+def moves(now):
+  """What the door before this one knew by a secret is known by its id at Tailscale: the notices of a phone go on, and what he removed stays away."""
+  ids = {label(one): one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"]}
+  for at in (KEPT / "machines").glob("[!.]*"):
+    had, one = kept(f"machines/{at.name}"), ids.get(at.name)
+    if "parted" in had: one and lets(one["ID"], at.name, False); at.unlink()
+    elif "secret" in had: puts(f"machines/{at.name}", {"url": had["url"], "at": one["TailscaleIPs"][0]}) if one else at.unlink()
+  for at in (KEPT / "devices").glob("?" * 64):
+    had, one = kept(f"devices/{at.name}"), ids.get(kept(f"devices/{at.name}").get("name"))
+    if one and not had.get("machine"):
+      puts(f"devices/{one['ID']}", {"name": had["name"]})
+      with contextlib.suppress(OSError): (KEPT / "notices" / at.name).replace(KEPT / "notices" / one["ID"])
+    at.unlink()

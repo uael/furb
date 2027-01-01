@@ -1,30 +1,41 @@
 #!/usr/bin/env python3
-"""The way to another machine of his, in the place of ssh: `furb --at NAME` runs it as $FURB_HOME/ways/NAME, a copy that look.py lays there. It speaks with `furb link` behind the door of /remote on that machine, asks nothing, and ends with 255 and why."""
-import http.client, json, os, pathlib, secrets, ssl, sys, threading, urllib.parse
+"""The way to another machine of his, in the place of ssh: `furb --at NAME` runs it as $FURB_HOME/ways/NAME, a copy that look.py lays there. It speaks with `furb link` behind the door of Fleet on that machine, asks nothing, and ends with 255 and why."""
+import http.client, json, os, pathlib, secrets, shutil, socket, ssl, subprocess, sys, threading, urllib.parse
 
-WHY = {401: "it does not know this machine any more. Leave /remote on here and there, and they join again", 404: "its furb is too old. Type /update there", 502: "/remote is off there. Type it on that machine"}
+OLD, OFF = "its furb is too old. Type /update there", "Fleet is off there, or furb is not on it. Open furb on that machine and type /remote"
 over = threading.Event()  # he said his last word, as git does before it has read the answer
 GONE = ConnectionError, http.client.RemoteDisconnected, http.client.CannotSendRequest
 
 class Shut(OSError): """Why nobody comes in there, and what he can do."""
 
+def tailscale(): return shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+def asks(it, *of): return json.loads(subprocess.run([tailscale(), it, "--json", *of], capture_output=True, text=True, timeout=5).stdout)
+def status():
+  try: return asks("status")
+  except (OSError, ValueError, subprocess.SubprocessError): return {}
+def label(one): return one["DNSName"].partition(".")[0]
+
 class Door:
-  def __init__(self, url, secret="", patient=15):
-    at, own = urllib.parse.urlsplit(url), "/etc/ssl/cert.pem"  # a Python of its own maker finds no list of the system by itself
-    self.opens = lambda: http.client.HTTPConnection(at.netloc, timeout=patient) if at.scheme == "http" else http.client.HTTPSConnection(at.netloc, timeout=patient, context=ssl.create_default_context(cafile=own if os.path.exists(own) else None))
-    self.secret, self.line = secret, None
+  """By its number in the network, so it is found also where no name is, and sure by the certificate of its name."""
+  def __init__(self, url, at="", patient=15, **_):
+    to, own = urllib.parse.urlsplit(url), "/etc/ssl/cert.pem"  # a Python of its own maker finds no list of the system by itself
+    def opens():
+      line = http.client.HTTPSConnection(to.netloc, timeout=patient, context=ssl.create_default_context(cafile=own if os.path.exists(own) else None))
+      line._create_connection = lambda _, *more: socket.create_connection((at or to.hostname, to.port), *more)
+      return line
+    self.opens, self.line = opens, None
   def asks(self, path, body=None):
     """Its answer. A line that lay still can be shut by now, so it is opened once more."""
     for again in self.line, None:
       try:
         self.line = again or self.opens()
-        self.line.request("GET" if body is None else "POST", path, body, {"Cookie": f"furb_remote={self.secret}"})
+        self.line.request("GET" if body is None else "POST", path, body)
         got = self.line.getresponse()
         break
-      except ConnectionRefusedError: raise Shut(WHY[502])
+      except ConnectionRefusedError: raise Shut(OFF)
       except GONE:
         if not again: raise
-    if got.status >= 400: raise Shut(WHY.get(got.status) or got.read(300).decode(errors="replace"))
+    if got.status >= 400: raise Shut({401: OLD, 404: OLD, 502: OFF}.get(got.status) or got.read(300).decode(errors="replace"))
     return got
 
 def main(name):
@@ -40,10 +51,17 @@ def says(hand, w):
   while data := os.read(0, 1 << 20): n += 1; hand.asks(f"/link?w={w}&n={n}", data).read()
   over.set()
   hand.asks(f"/link?w={w}", b"").read()
+def silent(name, x):
+  """Why nothing came back: this machine, that one asleep, or something between them."""
+  now = status()
+  if now.get("BackendState") != "Running": return "Tailscale is not connected on this machine. Open it"
+  one = next((one for one in now["Peer"].values() if label(one) == name), None)
+  if not one: return "it is no machine of your Tailscale network any more"
+  return f"it is awake and does not answer, so a firewall there may hold furb back: {x or type(x).__name__}" if one["Online"] else "it sleeps"
 def ends(does, *words):
   try: return does(*words)
   except Shut as x: why = str(x)
-  except (OSError, http.client.HTTPException) as x: why = f"it does not answer: {x or type(x).__name__}"
+  except (OSError, http.client.HTTPException) as x: why = silent(pathlib.Path(sys.argv[0]).name, x)
   print(why, file=sys.stderr, flush=True)
   os._exit(255)
 if __name__ == "__main__": ends(main, pathlib.Path(sys.argv[0]).name)

@@ -9,19 +9,15 @@
   body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; background: var(--paper); color: var(--ink) }
   #term { flex: 1; min-height: 0; overflow: hidden; isolation: isolate } nav { display: flex; overflow-x: auto; padding-bottom: env(safe-area-inset-bottom) }
   nav button { flex: 1 0 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 15px system-ui; touch-action: pan-x; user-select: none; -webkit-user-select: none }
-  nav .on, #lost, #link, #way, form button { background: var(--ink); color: var(--paper) }
+  nav .on, #lost, #link, #way { background: var(--ink); color: var(--paper) }
   #lost, #link, #way { position: absolute; top: 0; right: 0; margin: 4px; padding: 2px 8px; font-size: 13px }
   #lost { animation: late .5s; max-width: 320px } @keyframes late { 0%, 99% { opacity: 0 } }  /* a short cut shows none */
   #lost.first { inset: 40% 0 auto; margin: auto; background: none; color: inherit; font-size: 16px; text-align: center }
   #link { top: 40%; left: 0; padding: 16px; font-size: 16px; overflow-wrap: anywhere; text-decoration: none }
   #way { top: 46px; white-space: pre-line } @media (pointer: fine) { nav { display: none } #link { left: auto } }
   textarea { white-space: pre !important }  /* else Safari writes a space at an edge as another sign */
-  form button, input { box-sizing: border-box; width: 100%; padding: 12px; margin-top: 16px; border: 0; border-radius: 0; font: inherit }
-  form b, input { color: light-dark(#1c5d86, #8ec5e6); font: 700 20px ui-monospace, Menlo, monospace }
-  form { margin: auto; padding: 20px; width: 280px; line-height: 1.6; overflow: auto } input { border-left: 2px solid; background: #8883 }
-  [hidden], #way:empty, #pair:not([hidden]) ~ * { display: none !important }
+  [hidden], #way:empty { display: none !important }
 </style>
-<form id="pair" hidden><b>furb</b><br>Type /remote in furb on your machine for a code. <input id="code" aria-label="Code" placeholder="XXXX XXXX" required autocapitalize="characters" autocomplete="off" autocorrect="off"><button>Connect</button><p id="why" role="alert"></p></form>
 <div id="term" oncontextmenu="return false"></div><nav id="keys"></nav><input id="files" type="file" multiple hidden>
 <div id="lost" class="first" role="status">Waiting for cdn.jsdelivr.net<br><br>This page takes its terminal from there once, and goes on by itself. When it still waits after a moment, your network or a blocker of ads holds that address back: turn that off, or use another network. Your sessions go on meanwhile.</div>  <!-- with over 200 letters Safari shows them while scripts are on their way -->
 <div id="way" role="status" onclick="coming = coming.filter(one => !one.why); tells()"></div>
@@ -33,7 +29,7 @@
 <script>
 const q = id => document.getElementById(id), wait = ms => new Promise(go => setTimeout(go, ms))
 try { Terminal; document.styleSheets[1].cssRules[0].type }
-catch (why) { setTimeout(() => location.reload(), 3000); throw why }  // the code still stands behind #
+catch (why) { setTimeout(() => location.reload(), 3000); throw why }
 const { backgroundColor: background, color: foreground } = getComputedStyle(document.body)
 const term = new Terminal({ fontSize: 10, fontFamily: "ui-monospace, Menlo, monospace", scrollback: 0, theme: { background, foreground, cursor: foreground, cursorAccent: background }, vtExtensions: { kittyKeyboard: true }, allowProposedApi: true })
 term.loadAddon(new UnicodeGraphemesAddon.UnicodeGraphemesAddon())
@@ -43,7 +39,7 @@ const screen_ = q("term").querySelector(".xterm-screen"), wide = screen_.getBoun
 
 // What he types goes in pieces that this page numbers, one at a time, so none is lost or comes twice, however often the line is cut.
 const page = crypto.randomUUID(), asks = new URLSearchParams(location.search).get("s") || ""  // the session of a notice that he pressed
-let id = asks ? "" : sessionStorage.furb || "", at = 0, done = 0, flight = null, queue = "", want = "", sized = "", field = [], turn = 0, busy = false, ctrl = false, held = false, cut, came, touch, heard = 0, misses = 0
+let id = asks ? "" : sessionStorage.furb || "", at = 0, done = 0, flight = null, queue = "", want = "", sized = "", field = [], turn = 0, busy = false, ctrl = false, held = false, cut, touch, heard = 0, misses = 0
 function types(said) {
   if (ctrl && said.length == 1) { said = String.fromCharCode(said.charCodeAt(0) & 31); holds(false) }
   if (ear && (enters(said) || /^\x1b(\[27(;1(:1)?)?u)?$/.test(said))) return hushes(!enters(said))
@@ -126,57 +122,38 @@ for (const what of ["paste", "drop"]) addEventListener(what, e => {
 
 // What furb draws comes as one stream, which goes on at the byte where it was cut.
 const none = "No connection to your machine. It has to be awake, and Tailscale on here and there"
+let why = none
 async function streams() {
   for (let pause = 200; ; pause = Date.now() - began > 3000 ? 200 : Math.min(2 * pause, 4000)) {
     if (document.hidden) await new Promise(go => document.addEventListener("visibilitychange", go, { once: true }))
-    Object.assign(lost, { hidden: false, className: at ? "" : "first", textContent: misses++ ? none + ". Trying again" : "Connecting" })
+    Object.assign(lost, { hidden: false, className: at ? "" : "first", textContent: misses++ ? why + ". Trying again" : "Connecting" })
     var began = heard = Date.now()
     cut = new AbortController()
     try {
       const got = await fetch(`out?w=${id}&at=${at}&size=${want}&s=${asks}`, { signal: cut.signal })
-      if (got.status == 401) { await pairs(); misses = 0; continue }
-      if (!got.ok) throw 0
+      if (!got.ok) throw got.status == 403 && await got.text()
       const from = +got.headers.get("X-At"), now = got.headers.get("X-Window"), reader = got.body.getReader()
       if (id && id != now) { flight = null; queue = "" }  // it was for a window that is gone
       id = sessionStorage.furb = now
       if (from != at) term.reset()
-      at = from; misses = 0
+      at = from; misses = 0; why = none
       lost.hidden = true
       sends()
       for (let one; !(one = await reader.read()).done;) { at += one.value.length; heard = Date.now(); term.write(one.value) }
-    } catch {}
+    } catch (no) { if (no?.big) why = no }  // a word of his machine: this device was removed there
     await wait(pause)
   }
 }
 setInterval(() => { if (!document.hidden && Date.now() - heard > 12000) cut.abort() }, 1000)
 document.addEventListener("visibilitychange", () => { document.hidden && ear && hushes(); clears(); held = false; misses = 0; cut.abort() })  // so furb hears that nobody looks
 
-function pairs() {
-  id = ""
-  q("pair").hidden = false
-  q("code").focus()
-  if (q("code").value) comes()
-  return new Promise(go => came = go)
-}
-async function comes() {
-  q("why").textContent = "Connecting"
-  const got = await fetch("pair", { method: "POST", body: q("code").value, signal: AbortSignal.timeout(20000) }).catch(() => null)
-  if (!got?.ok) return q("why").textContent = got ? await got.text() : none
-  q("why").textContent = q("code").value = ""
-  q("pair").hidden = true
-  begins(); came()
-}
-q("pair").onsubmit = e => { e.preventDefault(); comes() }
-q("code").value = location.hash.slice(1)
 history.replaceState(0, "", "/")
-addEventListener("hashchange", () => location.reload())  // another code in this tab
 
 function fits() {  // the app of an iPhone can lack the room of a keyboard that went long ago (WebKit 323322)
   const { height, offsetTop } = visualViewport, went = innerHeight - height > 100 && !document.activeElement.matches("textarea, input")
   Object.assign(document.body.style, { height: (went ? innerHeight : height) + "px", top: offsetTop + "px", bottom: "auto" })
   term.options.fontSize = Math.min(14, innerWidth / 70.1 / wide)  // a phone has 70 columns
   const room = q("term"), all = screen_.getBoundingClientRect()
-  if (!q("pair").hidden) return
   term.resize(Math.floor(room.clientWidth / all.width * term.cols), Math.floor(room.clientHeight / all.height * term.rows))
   want = `${term.cols}x${term.rows}`
   sends()
