@@ -418,6 +418,7 @@ def closed(w):
 @law("[ -e {on} ] && [ -e {door} ] && ", "", "look.py", not MAC)
 @law('b"bootout" not in', 'b"" not in', "door.py", MAC)
 @law("if not handed() if", "if 0 if", "door.py", not MAC)
+@law(' if (KEPT.parent / "lock").exists() else []', "", "door.py")
 def gone(w):
   """The way in that an older furb began is taken over by what holds it now: no Mac holds it back, and Linux begins it again. Who deletes his furb ends its way in with it: nothing of it runs on, and nothing begins it again"""
   w.kill("window")  # one that stands, here or for a phone, begins furb again
@@ -437,6 +438,12 @@ def gone(w):
     (w.home / "remote/unit").write_text('"older"')
     subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
     w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, "nothing begins the way in again over an older one")
+  def asked():
+    with contextlib.suppress(OSError, http.client.HTTPException): return w.asks_("/now", node={"StableID": "nmini", "ComputedName": "mini", "User": 1}) == 200 and not [row for row in w.left("furb sessions --json") if str(w.at) in row]
+  w.until(asked, 30, "the way in does not stand again")
+  (w.home / "lock").unlink()  # it goes file by file, while another computer asks what runs here
+  w.until(asked, 30, "the way in does not answer")
+  assert not (w.home / "lock").exists(), "a home that is being deleted comes back"
   w.until(lambda: shutil.rmtree(w.home, ignore_errors=True) or not w.home.exists(), 5, "his furb is not deleted")
   w.dies()
   with contextlib.suppress(Red): w.ends_(str(w.at))

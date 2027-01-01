@@ -50,7 +50,9 @@ class Window:
     with contextlib.suppress(OSError): self.child.send_signal(signal.SIGHUP)
     with self.news: self.news.notify_all()
 
-def sessions(): return json.loads(subprocess.run([ON["furb"], "sessions", "--json"], capture_output=True, text=True, timeout=30).stdout or "[]")
+def sessions():
+  """Begins furb where none runs, but not where his home is being deleted, which would come back by it: that one has no lock."""
+  return json.loads(subprocess.run([ON["furb"], "sessions", "--json"], capture_output=True, text=True, timeout=30).stdout or "[]") if (KEPT.parent / "lock").exists() else []
 def last(session):
   """The one where an app was, or that spoke last, in any folder."""
   return [one["id"] for one in sorted(sessions(), key=lambda one: (one["id"] == session, one["last"]))[-1:]]

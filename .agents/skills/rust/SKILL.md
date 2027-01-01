@@ -85,7 +85,6 @@ pub fn stop(folder: &Path) -> io::Result<()> {
 | Signal, then mark | A supervisor that starts between the two sees no stop and runs on for ever | The mark is all, so there is no order |
 | The number out of a file | Its process may be gone, and a stranger has the number | Only the supervisor signals, by the number and the birth of the command |
 | `wait`, `force` | Four functions in one, and `stop_job(&f, true, false)` says nothing at its call | One job. Who waits calls `run`, and that one does the forcing, by its limit |
-| `Ok(true)` | Always true, so each caller checks what tells nothing | `()`, since asking is all that it does |
 | `Box<dyn Error>`, the ignored result of `kill` | Nobody can react, and one failure is silent | `io::Result`, and each failure goes up |
 
 ## Types
@@ -95,7 +94,6 @@ pub fn stop(folder: &Path) -> io::Result<()> {
 - An enum holds a closed set. A trait is for cases that others add. `dyn` is only for a value whose type has no name, or where a crate asks for it.
 - Take `&str`, `&Path` and `&[T]` for what you read, and the value for what you keep. A generic needs two types that call it.
 - What the numbers of a program must hold among each other is checked when it compiles: `const _: () = assert!(FRONT.is_multiple_of(1 << 16));`.
-- `From` never fails and never guesses: a conversion with a fallback is `TryFrom`.
 - A number from outside takes `checked_` or `saturating_` operations: an overflow panics in release too.
 - Compare a length that an interpreter or a peer gives with a bound before you take memory for it. Fuel does not count the work of a host function, so bound that work too.
 
@@ -125,7 +123,6 @@ let text = fs::read_to_string(path).at(path)?;                    // Good
 
 - The function that decides holds the branches. Its helpers compute and do not ask which mode the caller is in.
 - Code beside yours can be of an older form, and "as the neighbors do" holds for spaces and words, never for a shape that a skill here calls wrong. Then write the good shape for your part, and say what stays old.
-- Leave early what is not the subject: `let Some(one) = ... else { return ... };`, so the subject stands at the left.
 - Inline a function with one caller, unless its name spares the reader its body or a contract calls it. No trait with one type, no builder for three fields, no parameter that each caller gives alike.
 - A module reads from the top: public types, public functions, then each helper below its first caller. Each item is as private as it can be and has one path.
 - A comment in a body says why, where the code looks free to be otherwise. It restates no code.

@@ -62,6 +62,4 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 ## The second copy of a session
 
-`spare` names a folder, and `spares` in `src/site.rs` brings the copy of each log there up to it, by `Log::follow`. With none it is that of `$FURB_HOME`.
-
-- No folder is made for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, which nobody reads, and furb says so.
+- `spares` in `src/site.rs` makes no folder for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, which nobody reads, and furb says so.
