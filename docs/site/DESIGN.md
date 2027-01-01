@@ -38,9 +38,9 @@ The values stand in `inks()` of `crates/furb-client/widgets/widgets.py` alone. T
 
 ## The letters
 
-JetBrains Mono, regular and bold, for all. In the window the letters are those of the terminal.
+JetBrains Mono, regular and bold, for the logo, headings, names, numbers, labels and all that somebody types or furb wrote. On the site a sentence stands in IBM Plex Sans, and a piece of code within it in JetBrains Mono at 90% of its size. In the window the letters are those of the terminal.
 
-On the site a text has 18 px, a note 16 and a program 14. Headings are bold and have 40, 36, 30 or 24 px, a little closer than the font sets them. Nothing stands in capitals or italics.
+On the first screen a text has 18 px, below it and on the other pages 19 to 20. A note has 17 px and a program 14. Headings are bold and have 40, 36, 30 or 24 px, a little closer than the font sets them. Nothing stands in capitals or italics.
 
 ## A picture of the window
 
