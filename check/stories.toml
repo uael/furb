@@ -3615,7 +3615,7 @@ $ furb run one 'stop()'
 holds grep "ended 1 after begun: furb: stopped at line 1" ../end
 $ furb run one 'a = bash("sleep 4341")'; (until furb log one | grep "for n"; do :; done; kill -9 $DAEMON) $MUTE & furb run one 'for n in range(10 ** 9): pass' 2> ../why; echo "too long, so $?"; cat ../why
 see/60 too long, so 1
-see it computed for too long with no `await`: give heavy work to python3 by bash()
+see it computed for too long with no `await`: put heavy work into a file that bash() runs
 wait
 holds $ASLEEP 4341
 $ furb run one 'print("Traceback " + "of before"); await bash("echo a | grep b | cat")'; echo "no fault: $?"; furb run one 'await bash("false | grep FAILED")' 2>&1

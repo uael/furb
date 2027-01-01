@@ -40,7 +40,7 @@ impl Sandbox {
       Ok(true) => Ok(()),
       Ok(false) if self.store.data().full => Err(Stopped::Cut("its memory is full".to_owned())),
       Ok(false) => Err(Stopped::Raised(self.text().to_owned())),
-      Err(why) if why.downcast_ref() == Some(&Trap::OutOfFuel) => Err(Stopped::Cut("it computed for too long with no `await`: give heavy work to python3 by bash()".to_owned())),
+      Err(why) if why.downcast_ref() == Some(&Trap::OutOfFuel) => Err(Stopped::Cut("it computed for too long with no `await`: put heavy work into a file that bash() runs".to_owned())),
       Err(why) => Err(Stopped::Cut(why.root_cause().to_string())),
     }
   }
