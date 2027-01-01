@@ -48,7 +48,9 @@ def published():
   asks = lambda *words: subprocess.run(words, stdout=subprocess.PIPE, text=True, check=True, cwd=TREE).stdout.split()
   gh = lambda *words: asks("gh", "release", *words, "-R", "uael/furb")  # a clone can have no remote
   each, seen = os.environ.get("NEWEST") == "false", set()
-  for n, tag in enumerate(gh("list", "-L", "999", "--exclude-drafts", "--json", "tagName", "-q", '.[].tagName | select(startswith("v"))')):
+  tags = gh("list", "-L", "999", "--exclude-drafts", "--json", "tagName", "-q", '.[].tagName | select(startswith("v"))')
+  if each: asks("git", "fetch", "-q", "https://github.com/uael/furb", "refs/tags/v*:refs/tags/v*")  # one came out after this tree
+  for n, tag in enumerate(tags):
     held = each and str(asks("git", "rev-parse", *(f"{tag}:crates/furb-{one}" for one in ("agent/text", "agent/interpreter", "log"))))
     if n and tag[-2:] != ".0" and (not each or held in seen): continue
     seen.add(held)
