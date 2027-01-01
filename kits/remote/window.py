@@ -60,8 +60,8 @@ press("own_machine", tip="click to leave this machine")(lambda _: presses("close
 def _(below, wide):
   those = machines()
   if not those and not me.at: return below()
-  first = min(max((measured(m["machine"]) for m in those), default=0), wide // 2) + 4 + len(me.gap)
-  return column(text(("Machines", "bold"), on="orders /remote"), *[text((f"  {me.gap}back to your own", "accent"), on="own_machine")] * bool(me.at), *[row(text(f"  {me.gap}{m['machine']}", cut=True, w=first), text(free(m), cut=True, grow=True), on=f"machine {m['machine']}") for m in those])
+  first = min(max((measured(m["machine"]) for m in those), default=0), wide // 2) + 5
+  return column(text(("Machines", "bold"), on="orders /remote"), *[text(("   back to your own", "accent"), on="own_machine")] * bool(me.at), *[row(text(f"   {m['machine']}", cut=True, w=first), text(free(m), cut=True, grow=True), on=f"machine {m['machine']}") for m in those])
 
 class Remote(Sheet):
   title, empty = "Your devices", "Looking"
