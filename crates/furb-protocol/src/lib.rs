@@ -412,6 +412,9 @@ pub struct Stands {
   /// Why it is halted, or on what it waits.
   #[serde(default)]
   pub why: String,
+  /// Why its machine gives no answer, or an empty text where that only sleeps or is offline. It is halted then, and furb asks again by itself.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub away: Option<String>,
   /// The session on whose answer it waits, as it named that one.
   #[serde(default)]
   pub on: String,

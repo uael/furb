@@ -20,6 +20,8 @@ const HELD: f64 = 10.0;
 const LIST: &str = "list";
 /// How a refusal ends that says that a folder is not there, on each system.
 const MISSING: &str = "(os error 2)";
+/// How the reason ends why a machine is lost.
+const AGAIN: &str = ". furb tries again by itself";
 /// What stands behind the key of a question where furb asks for the files that were changed for it.
 const BACK: &str = " back";
 
@@ -103,17 +105,23 @@ impl Looks {
       _ => {}
     }
   }
+
+  /// Whether this face shows a session there, which says by itself that its machine is away.
+  fn opens(&self) -> bool { self.lines.iter().any(|one| matches!(one.what, What::Open { .. })) }
 }
 
 impl Far {
+  /// Why it does not answer.
+  fn lost(&self) -> Option<String> { if let Is::Lost(why, _) = &self.is { Some(why.clone()) } else { None } }
+
   fn halts(&self, stands: &mut Stands) {
     if let Is::Lost(why, since) = &self.is && stands.does != Does::Ended {
-      (stands.does, stands.why, stands.since) = (Does::Halted, why.clone(), *since);
+      (stands.does, stands.away, stands.why, stands.since) = (Does::Halted, Some(cause(&stands.at, why)), why.clone(), *since);
     }
   }
 
-  /// The session there that a line names, by its name from before the list came too.
-  fn id<'a>(&'a self, name: &'a str) -> &'a str { self.stands.values().find(|one| one.name.rsplit_once('@').is_some_and(|(own, _)| own == name)).map_or(name, |one| &one.id) }
+  /// Each session there with this name.
+  fn named(&self, name: &str) -> impl Iterator<Item = &str> { self.stands.values().filter(move |one| one.name.rsplit_once('@').is_some_and(|(own, _)| own == name)).map(|one| &*one.id) }
 
   /// How a session there stands for who looks from here.
   fn shows(&self, id: &str) -> Option<Stands> {
@@ -121,6 +129,13 @@ impl Far {
     self.halts(&mut stands);
     Some(stands)
   }
+}
+
+/// Why a machine does not answer, and nothing where it only sleeps or is offline, which `ssh` says by its words alone.
+fn cause(at: &str, why: &str) -> String {
+  let why = why.split_once(": ").filter(|(head, _)| head.contains(at)).map_or(why, |(_, why)| why).trim_end_matches(AGAIN);
+  let low = why.to_lowercase();
+  if ["it sleeps", "timed out", "timeout", "is down", "no route", "unreachable"].iter().any(|one| low.contains(one)) { String::new() } else { why.to_owned() }
 }
 
 /// Whether somebody who said this line waits for what comes of it.
@@ -212,8 +227,8 @@ impl Core {
   }
 
   /// Each machine whose sessions nobody here knows yet, which no row of the list can say, and why it did not answer.
-  pub(super) fn unlisted(&self) -> impl Iterator<Item = (&str, Option<&str>)> {
-    self.far.iter().filter(|(_, far)| far.stands.is_empty() && !matches!(far.is, Is::Here)).map(|(at, far)| (&**at, if let Is::Lost(why, _) = &far.is { Some(&**why) } else { None }))
+  pub(super) fn unlisted(&self) -> impl Iterator<Item = (&str, Option<String>)> {
+    self.far.iter().filter(|(_, far)| far.stands.is_empty() && !matches!(far.is, Is::Here)).map(|(at, far)| (&**at, far.lost()))
   }
 
   /// The machine to which a name leads, and the session there: `judge@box`, or the id of one. As `id@box` that leads there before its list came too.
@@ -226,19 +241,19 @@ impl Core {
     if let Some(one) = self.sessions.values().find(|one| !one.info.ended && one.bears(name)) {
       return Err(format!("{name:?} is a session in the folder {} here, and one on the machine {at}. Say the first as {}, and the other by its id", one.tree().display(), one.info.id));
     }
-    let mut those = far.stands.values().filter(|one| one.name.strip_suffix(&**at).and_then(|one| one.strip_suffix('@')) == Some(own));
+    let mut those = far.named(own);
     // Of several with that name the daemon there says which there are.
-    let one = those.next().filter(|_| those.next().is_none()).map_or(own, |one| &one.id);
+    let one = those.next().filter(|_| those.next().is_none()).unwrap_or(own);
     Ok(Some((at.clone(), one.to_owned())))
   }
 
   /// Passes a line to a session there. A face hears what comes of it by a link of its own.
   pub(super) fn passes(&mut self, whom: &Whom, at: &str, line: Line) -> Result<(), String> {
     let Whom::Face(face) = *whom else { return self.asks(at, whom.clone(), line) };
-    let (opens, words) = (matches!(line.what, What::Open { .. }), speaks(&line.what));
+    let opens = matches!(line.what, What::Open { .. });
     let Some(far) = self.far.get_mut(at) else { return Ok(()) };
-    if passing(&line.what) && let Is::Lost(why, _) = &far.is {
-      return Err(why.clone());
+    if passing(&line.what) && let Some(why) = far.lost() {
+      return Err(why);
     }
     let looks = far.faces.entry(face).or_default();
     if opens || matches!(line.what, What::Close) {
@@ -246,6 +261,7 @@ impl Core {
     }
     looks.lines.push(line.clone());
     let state = looks.states.get(&line.session).cloned();
+    let words = speaks(&line.what) && !looks.opens();
     if matches!(far.is, Is::Here) {
       match looks.link {
         0 => self.follows_on(at, face),
@@ -254,19 +270,22 @@ impl Core {
     } else if opens && let Some(stands) = far.shows(&line.session) {
       let state = if let Some(state) = state { State { stands, ..*state } } else { bare(stands) };
       self.tell(whom, Told::State(Box::new(state)));
-    } else if words && let Is::Lost(why, _) = &far.is {
-      let why = why.clone();
+    } else if words && let Some(why) = far.lost() {
       self.tell(whom, Told::Notice(why));
     }
     Ok(())
   }
 
+  fn looks(&mut self, at: &str, face: u64) -> Option<&mut Looks> { self.far.get_mut(at)?.faces.get_mut(&face) }
+
   /// Gives a face a link of its own, and says there what it said and what has no answer.
   fn follows_on(&mut self, at: &str, face: u64) {
     let link = self.joins(at, Some(face), 0.0);
-    let Some(looks) = self.far.get_mut(at).and_then(|far| far.faces.get_mut(&face)) else { return };
+    let Some(looks) = self.looks(at, face) else { return };
     looks.link = link;
-    self.acts.extend(looks.lines.iter().map(|line| Act::Pass { link, line: line.clone() }));
+    for line in looks.lines.clone() {
+      self.acts.push(Act::Pass { link, line });
+    }
   }
 
   /// Says a line there for an agent here, or for who begins one there, and keeps it until its answer.
@@ -274,8 +293,8 @@ impl Core {
     let waits = self.waits(&whom, &line.what);
     let Some(far) = self.far.get_mut(at) else { return Err(format!("no machine is named {at:?}")) };
     let key = line.key.clone();
-    if let Is::Lost(why, _) = &far.is && !waits {
-      return Err(why.clone());
+    if !waits && let Some(why) = far.lost() {
+      return Err(why);
     }
     let brings = match (&line.what, &whom) {
       // An agent works on what its maker has open. A person finds what he begins there in his folder of that machine.
@@ -291,7 +310,7 @@ impl Core {
   /// Says there all whose turn it is. Who reads his words there has them in their order, so they wait for the files of what he said before.
   fn goes(&mut self, at: &str) {
     let Some(far) = self.far.get_mut(at).filter(|far| matches!(far.is, Is::Here)) else { return };
-    let mut all: Vec<(i64, String, String)> = far.said.iter().map(|(key, one)| (order(key).map_or(0, |(_, row)| row), key.clone(), far.id(&one.line.session).to_owned())).collect();
+    let mut all: Vec<(i64, String, String)> = far.said.iter().map(|(key, one)| (order(key).map_or(0, |(_, row)| row), key.clone(), far.named(&one.line.session).next().unwrap_or(&one.line.session).to_owned())).collect();
     all.sort_unstable();
     let mut behind = BTreeSet::new();
     for (_, key, to) in all {
@@ -342,7 +361,7 @@ impl Core {
       Err(why) if asks => {
         said.goes = Goes::Line;
         if let Some((id, _)) = key.split_once(' ') {
-          self.comes(id, Came::new(json!(["say", "furb", format!("Your files did not go to {at} with your question: {why}")])));
+          self.comes(id, Came::says(format!("Your files did not go to {at} with your question: {why}")));
         }
       }
       told => {
@@ -360,7 +379,7 @@ impl Core {
     let Some(Goes::Back(answer)) = far.said.get(key).map(|said| &said.goes) else { return };
     let (answer, Some(said), told) = (answer.clone(), far.said.remove(key), told.unwrap_or_else(|why| why)) else { return };
     if let Some((id, _)) = key.split_once(' ').filter(|_| !told.is_empty()) {
-      self.comes(id, Came::new(json!(["say", "furb", told])));
+      self.comes(id, Came::says(told));
     }
     self.ends_there(key, &said, answer);
   }
@@ -370,14 +389,12 @@ impl Core {
 
   /// Tells who asked there that he waits, and why.
   fn late(&mut self, at: &str, keys: &[String]) {
-    let Some((far, Is::Lost(why, _))) = self.far.get(at).map(|far| (far, &far.is)) else { return };
-    let why = why.clone();
-    let those: Vec<(String, Whom, bool)> = keys.iter().filter_map(|key| far.said.get(key).map(|said| (key.clone(), said.whom.clone(), matches!(said.line.what, What::Say { .. })))).collect();
-    for (key, whom, says) in those {
-      match (key.split_once(' '), &whom) {
-        (Some((id, name)), Whom::Call(..)) => self.comes(id, Came::new(json!(["say", "furb", format!("{why}. {name} waits until {at} answers, and stop({}) takes it back", json!(name))]))),
-        (Some((id, _)), _) if says => self.comes(id, Came::new(json!(["say", "furb", format!("{why}. What you said there arrives once {at} answers")]))),
-        _ => self.tell(&whom, Told::Notice(why.clone())),
+    for key in keys {
+      let Some((said, why)) = self.far.get(at).and_then(|far| Some((far.said.get(key)?, far.lost()?))) else { continue };
+      match (key.split_once(' '), &said.line.what, said.whom.clone()) {
+        (Some((id, name)), _, Whom::Call(..)) => self.comes(id, Came::says(format!("{why}. {name} waits until {at} answers, and stop({}) takes it back", json!(name)))),
+        (Some((id, _)), What::Say { .. }, _) => self.comes(id, Came::says(format!("{why}. What you said there arrives once {at} answers"))),
+        (.., whom) => self.tell(&whom, Told::Notice(why)),
       }
     }
   }
@@ -396,15 +413,11 @@ impl Core {
         for run in &mut state.runs {
           self.named(&mut run.to, &at);
         }
-        if let Some(looks) = self.far.get_mut(&at).and_then(|far| far.faces.get_mut(&face)) {
-          looks.states.insert(state.stands.id.clone(), state.clone());
-        }
+        self.looks(&at, face).map(|looks| looks.states.insert(state.stands.id.clone(), state.clone()));
         self.tell(&Whom::Face(face), Told::State(state));
       }
       (told @ (Told::Rows(_) | Told::Grows { .. } | Told::Settings(_) | Told::Line { .. } | Told::Signs { .. } | Told::Kept { .. } | Told::Given { .. } | Told::Refused { .. }), Some(face)) => {
-        if let Some(looks) = self.far.get_mut(&at).and_then(|far| far.faces.get_mut(&face)) {
-          looks.hears(&told);
-        }
+        self.looks(&at, face).into_iter().for_each(|looks| looks.hears(&told));
         self.tell(&Whom::Face(face), told);
       }
       (Told::Hello(hello), None) if hello.serves == self.hello.serves => {
@@ -481,11 +494,11 @@ impl Core {
     self.unlinks(|(of, _)| of == at);
     let link = self.joins(at, None, after);
     self.far.get_mut(at).into_iter().for_each(|far| far.link = link);
-    let keys = self.is_lost(at, &format!("{why}. furb tries again by itself"), now);
+    let keys = self.is_lost(at, &format!("{why}{AGAIN}"), now);
     if tells {
       self.late(at, &keys);
-      let Some((far, Is::Lost(why, _))) = self.far.get(at).map(|far| (far, &far.is)) else { return };
-      let waits = far.faces.iter().filter(|(_, looks)| looks.lines.iter().any(|line| speaks(&line.what)));
+      let Some((far, why)) = self.far.get(at).and_then(|far| Some((far, far.lost()?))) else { return };
+      let waits = far.faces.iter().filter(|(_, looks)| !looks.opens() && looks.lines.iter().any(|line| speaks(&line.what)));
       self.acts.extend(waits.map(|(face, _)| Act::Tell { face: *face, told: Told::Notice(why.clone()) }));
     }
   }
@@ -639,7 +652,7 @@ impl Core {
     self.lists(&all);
     for (key, why) in stuck {
       if let Some((id, _)) = key.split_once(' ') {
-        self.comes(id, Came::new(json!(["say", "furb", why])));
+        self.comes(id, Came::says(why));
       }
     }
   }

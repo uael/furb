@@ -77,7 +77,7 @@ def shine(word, look_="ember"):
   return [(word, look_ + " glow" * setting("motion", True))]
 def looking(word):
   """What a view says before its first answer: that it looks, or why none can come."""
-  if unreached(s := in_view()): return [(f"{s['at']} is {far_off(s['why'])}. This fills once it is back", "warn")]
+  if off := unreached(in_view()): return [(f"{off}. This fills once it is back", "warn")]
   return [("Nothing comes while this session can't go on", "warn")] if halts() else shine(word)
 def spaced(*x): return [("  ", ""), *x] if any(y and y[0] for y in x) else []
 def waits_for(name): me.late = [me.now, (name, "")]
@@ -1473,12 +1473,11 @@ def stood(**more):
   v = one(keys.on)
   return types.SimpleNamespace(**{"id": view.id, "name": v.name if v else "", "how": dict(vars(v)) if v else {}, "seek": None, "at": None, "older": view.older, "since": me.now} | more)
 def in_view(): return stands.get(view.id, {})
-def unreached(s): return bool(s.get("at")) and s.get("does") == "halted" and s.get("why", "").endswith("furb tries again by itself")
+def unreached(s): return f"{s['at']} is {'out of reach' if s['away'] else 'asleep or offline'}" if s.get("does") == "away" else ""  # furb asks that machine again by itself
 def halts():
   """Why nothing goes on here until he acts, whole: its last words say what he can do."""
   s = view.talk.state
-  return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
-def far_off(why): return "asleep or offline" if re.search("(?i)time|down|route|unreach", why) else "out of reach"
+  return s.get("why", "") * (s.get("does") in ("halted", "away")) if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 def knows(name, other=None): return view.talk.state.get(name, other)
 def is_here(s): return s["id"] == view.id
 def is_name(who): return who[:1] == "@"
@@ -1725,7 +1724,7 @@ def hears(said):
       if x == view.id and x in [w.get("in") for w in on_way("remove")]: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or asks_all()
       elif x == view.id: stands[x] = {**view.talk.state, "does": "ended", "gone": True, "since": me.now, "runs": [], "asks": [], "held": []}; view.talk.stand(stands[x])  # somebody else did it, so what he reads and writes here stays until he goes
     case "faults": me.faults, me.stopped = x, next((w | {"at": (me.stopped or {}).get("at", me.now)} for w in x if w["stops"] and w["why"]), None)
-    case "notice" if x not in [unreached(in_view()) and in_view()["why"], *[w["says"] for w in me.faults]]: notice(x, "warn", 30, x.partition(":")[0])  # else its card or a row that stays says it
+    case "notice" if x not in [w["says"] for w in me.faults]: notice(x, "warn", 30, x.partition(":")[0])  # else a row that stays says it
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # the row before it asks for his program, and no window gets it
       if s.line["do"] != "run" and (s.line["do"] not in ("say", "ask") or not (t := talks.get(s.line.get("in"))) or s.row and s.row in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed
@@ -1747,7 +1746,8 @@ def answered(key_, value, why=""):
   if s.then: guarded(s.kit, "what follows an answer", lambda: his(s.then, value, why) if s.acted else s.then(value, why))
   elif why: emit("not taken", s.line, why); s.got and s.line["do"] == "run" and s.line.get("in", view.id) == view.id or why[:10] == "stopped at" or notice(f"That didn't work: {why}", "bad", 30)  # else the row of his command says it
 def chipped(s):
-  """A session as it came, with a chip in its first and last words for what somebody pasted there."""
+  """A session as it came, with a chip in its first and last words for what somebody pasted there. One whose machine gives no answer is `away`, which no older window reads."""
+  if "away" in s: s["does"] = "away"
   for of, name in (s, "first"), (s.get("said") or {}, "text"):
     if of.get(name): of[name] = re.sub(r'<pasted lines="(\d+)">', lambda m: f"≡ {many(int(m[1]), 'line')}", of[name])
   return s
@@ -1756,11 +1756,9 @@ def lists(those):
   [*map(chipped, those)]
   if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost")): me.seq, me.next = me.seq - 1, min(me.was, me.now // 1 + 1)  # no new row, and these show a second later
   for x in those:
-    was = stands.get(x["id"], {}).get("why", "")
     if x["id"] not in talks or x["id"] not in stands: stands[x["id"]] = x
     else: stands[x["id"]] = {**stands[x["id"]], **x}
     if x["id"] not in talks and asks_him(stands[x["id"]]): follows(x["id"], 0)
-    if was != stands[x["id"]].get("why", ""): is_past(was.partition(":")[0])
 def links():
   """The link stands: follow each session after its last row here, and say again what has no answer."""
   if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}{', and its work went on' * (knows('does') in ('works', 'waits') or any(a.kind not in PROGRAMS and str(*a.words[:1])[:1] != '@' for a in running()))}. What stopped it: {me.why}", "dim", 20)

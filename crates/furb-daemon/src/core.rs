@@ -320,7 +320,7 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), by: self.info.by.clone(), does, why, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
@@ -643,7 +643,7 @@ impl Core {
   fn warns(&mut self) {
     self.still.retain(|id| self.sessions.get(id).is_some_and(|one| !one.info.ended));
     let paused = (!self.still.is_empty()).then(|| wrong("paused", true, STILL.to_owned(), String::new()));
-    let paused: Vec<Wrong> = paused.into_iter().chain(self.unlisted().filter_map(|(_, why)| Some(wrong("machine", false, why?.to_owned(), String::new())))).collect();
+    let paused: Vec<Wrong> = paused.into_iter().chain(self.unlisted().filter_map(|(_, why)| Some(wrong("machine", false, why?, String::new())))).collect();
     for (id, face) in self.faces.iter_mut().filter(|(_, face)| face.who == self.hello.you) {
       let near: BTreeSet<&str> = self.sessions.values().filter(|one| one.faces.contains_key(id)).map(|one| one.info.project.as_str()).chain([""]).collect();
       let all: Vec<Wrong> = self.wrong.iter().filter(|(_, of)| of.iter().any(|one| near.contains(one.as_str()))).map(|(one, _)| one.clone()).chain(paused.clone()).collect();

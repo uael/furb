@@ -70,9 +70,10 @@ def now_of(s):
     if "" in held_ and how != "paused": return "paused", max([one.at for one in unsent() if one.sort == "pause"], default=me.now)
     if how in ("paused", "rests") and not held_: how, at = ("works", began) if goes_now() else ("rests", at)
     s = {**s, "does": how}
+  if how == "away": return "waits", at
   if (dry := dry_in(t) if t else None) and is_here(s) or held_back(s):  # of the one in view the talk says why at once
     why_ = dry.runs["stuck"] if dry else s
-    return "waits" if why_.get("until") or why_.get("turn") or unreached(why_) else "halted", dry_since(dry) if dry else at if how == "halted" else began
+    return "waits" if why_.get("until") or why_.get("turn") else "halted", dry_since(dry) if dry else at if how == "halted" else began
   if how == "waits" and (b := awaited(t)): return how, me.now - b.lasted
   if how == "works" or how == "asks" and not asks_him(s): return "works", began
   mine_ = [p.at for p in sent.values() if p.line["do"] == "say" and (p.line.get("in") or view.id) == s.get("id")] + [x.at for x in (t.log[-1:] if t else ()) if is_his(x) and x.row > s["row"]] if how == "rests" and me.linked else ()  # its row comes before the state that knows it
@@ -91,7 +92,7 @@ def held_back(s):
   wait = 4 + held_since(s) - me.now
   if wait > 0: again(wait)
   return wait <= 0
-def cannot(s): return held_back(s) and not s.get("until") and not unreached(s)  # what goes on by itself needs nobody
+def cannot(s): return held_back(s) and not s.get("until")  # what goes on by itself needs nobody
 def asks_now(s): return bool(asks_him(s)) and not cannot(s)  # also while it works on or is paused
 def needs(s): return asks_now(s) or cannot(s)
 def waits_on(s):
@@ -136,7 +137,7 @@ def counted(those, wide=999):
   new = sum(map(unread, those))
   some = lambda *of: sum(does(s) in of for s in those)
   stuck_, held_ = some("halted"), some("paused")
-  late_ = sum(map(held_back, those)) - stuck_
+  late_ = sum(held_back(s) or s["does"] == "away" for s in those) - stuck_
   work_ = sum(map(busy, those)) - late_
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
   him = f"ask{'s' * (asks_ == 1)}"

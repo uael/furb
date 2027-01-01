@@ -416,7 +416,7 @@ def in_a_row(hand):
   h = hand(); h.asks("Which one?", "Postgres", "SQLite"); h.show_view("Context"); h.rest().press("Which one?").shows("SQLite")
   h = hand().stands("kid"); h.asks("Go?", to="kid"); h.knows(1).show_view("Config"); h.rest(); assert re.search('"lift": true.* asks you ', json.dumps(h.tree))
 
-@law((Window, '(s.get("does") == "halted")', '0'), (Window, ".why * ", ".why * 0 * "), (Parts, 'middle() if halts() else '))
+@law((Window, '(s.get("does") in ("halted", "away"))', '0'), (Window, ".why * ", ".why * 0 * "), (Parts, 'middle() if halts() else '))
 def says_why(hand):
   """A session that does not open and a daemon that refuses his home say why, with what he can do last, and nothing claims to load."""
   h = hand(); why = "Another furb made this, with the version 99, and this one knows 101 alone. Nothing was changed. To begin anew move `index` out of ~/h"
@@ -1281,16 +1281,17 @@ def stops_all(hand):
   h.key("esc").press("open")
   h = hand().says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
-@law((Window, 's.get("why", "").endswith("furb tries again by itself")', "0"), (Window, ', x.partition(":")[0])'), (Window, ', *[w["says"] for w in me.faults]'), (Window, 'is_past(was.partition(":")[0])', 'pass'), (Window, 'unreached(in_view()) and in_view()["why"], '), (Side, 'or unreached(why_) '), (Side, 'and not unreached(s) '), (Stops, "back(s) and not unreached", "back"), (Stops, 'raw_ = why', 'pass'), (Stops, 's.get("at") and not fault', '0'), (Rests, '(s.get("until") or 0)', 's["until"]'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
+@law((Window, 'if "away" in s: s["does"] = "away"', "pass"), (Window, 'if x not in [w["says"] for w in me.faults]', "if 1"), (Window, "if s['away'] else", "if 0 else"), (Window, '("halted", "away")', '("halted",)'), (Side, 'if how == "away": return "waits", at', "pass"), (Side, ' or s["does"] == "away"', ""), (Stops, 'why * (not s["away"])', '""'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
 def far_asleep(h):
   """A machine that sleeps is no session that can't go on: the card says so once, with the way home."""
-  lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"; why = lost("it does not answer: [Errno 60] Operation timed out")
-  h.stands("far", name="far@mini", at="mini", does="works", since=h.now - 600).knows(1); h.says("Go", to="far"); h.rest(6); h.sessions["far"].update(does="halted", why=why); h.knows(1).rest(6).sees(no=["can't go on", "Errno"]).goes("far").rest(6)
-  h.told(notice=why); h.rest(1)
-  h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck"]).press("See what happened").sees("Errno 60")
-  h.sessions["far"]["why"] = lost("/fleet is off there"); h.knows(1).sees("mini is out of reach", "/fleet is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
-  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); all_ = [{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]; h.told(faults=all_); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["no furb answers"]); cut = "the link to mini is lost: Timeout. furb tries again by itself"; h.sessions["far"].update(does="halted", why=cut); h.knows(1).told(notice=cut); h.rest(1).sees("the link to mini is lost"); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["is lost"]); h.sessions["far"].update(does="halted", why=lost("it does not answer: timed out")); h.knows(1).goes("far")
-  h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
+  lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"
+  def far(away): h.sessions["far"].update(does="halted", why=lost(away or "[Errno 60] Operation timed out"), away=away); h.knows(1)
+  h.stands("far", name="far@mini", at="mini", does="works", since=h.now - 600).knows(1); h.says("Go", to="far"); h.rest(6); far(""); h.rest(6).sees("1 waiting", no=["can't go on", "Errno", "working"]).goes("far").rest(6)
+  h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck", "loading"]).press("See what happened").sees("Errno 60")
+  far("/fleet is off there"); h.sees("mini is out of reach", "/fleet is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
+  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); h.told(faults=[{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); far(""); h.goes("far")
+  h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"]); h.deaf = False
+  h.stands("new", name="new@mini", at="mini", does="halted", why=lost("x"), away="").knows(1).goes("new").rest(1).sees("mini is asleep", no=["What should we work on"])
 
 @law((Window, ', led(line))', ', line)'), (Window, ', whole_id(id)', ', id'), (Window, "at: ats", "0: ats"), (Window, ', whole_id(x["id"])'))
 def waits_by_machine(hand):
@@ -1862,7 +1863,7 @@ def late_look(h):
   h.press("why").sees("no door")
   h.ends(h.begin("bash", "make")).rest(25); gives("old", "refused", why="no door"); h.sees(no=["may be old"]); assert len(asked["rare"]) == 1
   h.stands("new"); h.rest(30); was = asked["old"][-1]; h.goes("new"); asked["old"].append(was); gives("old", "refused", why="main is put away"); h.sees(no=["may be old"])
-  h.stands("off", at="mini", does="halted", why="furb tries again by itself").goes("off").rest(30); gives("old", "refused", why="no way"); h.sees(no=["may be old"])
+  h.stands("off", at="mini", does="halted", why="no", away="").goes("off").rest(30); gives("old", "refused", why="no way"); h.sees(no=["may be old"])
   h.goes("main").rest(30); gives("old", "refused", why="main is put away"); h.sees("Old may be old")
   h.brings(far='@draws("foot")\ndef _(below): return column(below(), text(look("far", "says", to="kid") or "far still looks"))').rest(1); gives("far", "refused", why="no way there"); h.sees("Far may be old")
 
@@ -1877,7 +1878,7 @@ def calls_him(h):
   h.rest(6)
   h.begin("bash", "make"); h.ends(h.working[-1]["name"]).rest(6)
   h.looks("1"); works("It is shut"); h.rest(6); assert called()[1:] == ["furb is done: It is shut"]
-  h.looks("1").looks(); one = h.begin("bash", "make"); h.state(at="mini", does="halted", why="furb tries again by itself").rest(6); assert len(called()) == 2; h.sessions["main"].update(at="", why=""); h.ends(one)
+  h.looks("1").looks(); one = h.begin("bash", "make"); h.state(at="mini", does="halted", why="no", away="").rest(6); assert len(called()) == 2; h.sessions["main"].update(at="", why=""); del h.sessions["main"]["away"]; h.ends(one)
   h.looks("1").looks().state(does="works", last=h.now, why="Not logged in").rest(6).rest(6); assert "main can't go on: Not logged in" in called()[-1]
 
 @law((Rests, "unsent() or "), (Rests, " not held_now() and"), (Rests, " or unheard()"), (Rests, 'a.kind != "reply" or '))

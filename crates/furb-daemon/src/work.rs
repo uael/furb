@@ -33,6 +33,7 @@ pub(crate) struct Came {
 impl Came {
   pub(crate) fn new(said: Value) -> Self { Self { key: None, said: if let Value::Array(said) = said { said } else { vec![said] } } }
   pub(crate) fn fails(name: &str, why: impl Into<Value>) -> Self { Self::new(json!(["done", name, null, why.into()])) }
+  pub(crate) fn says(text: impl Into<Value>) -> Self { Self::new(json!(["say", "furb", text.into()])) }
   pub(crate) fn keyed(key: String, said: Value) -> Self { Self { key: Some(key), ..Self::new(said) } }
   /// A word of furb that the agent reads with its next reply, and that wakes it for none.
   pub(crate) fn tells(text: &str) -> Self { Self::set(format!("tell('furb', {})", json!(text))) }

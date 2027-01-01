@@ -547,10 +547,10 @@ impl Site {
     joined.judge(&known);
     // Each that can stand in a path and behind an @. His order holds: a new session takes a model of the first that lends one.
     let named = joined.get("machines").as_array().into_iter().flatten().filter_map(Value::as_str).filter(|at| !at.is_empty() && !at.contains(['/', '@']));
-    let mut machines = Vec::from_iter(named.map(str::to_owned));
+    let (roads, mut seen) = (BTreeSet::from_iter(inside(&self.home.0.join("ways"))), BTreeSet::new());
     // A way with a dot in front is half written.
-    let laid = inside(&self.home.0.join("ways")).into_iter().filter_map(|at| Some(at.file_name()?.to_str()?.to_owned()));
-    machines.extend(BTreeSet::from_iter(laid.filter(|at| !at.starts_with('.') && !machines.contains(at))));
+    let laid = roads.iter().filter_map(|at| at.file_name()?.to_str()).filter(|at| !at.starts_with('.'));
+    let machines = Vec::from_iter(named.chain(laid).filter(|at| seen.insert(*at)).map(str::to_owned));
     joined.wrong.extend(waits);
     let mut counts = Counts { joined, machines, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml"), info: info.clone() };
     for (name, (file, line, why)) in counts.clashes(&root) {
