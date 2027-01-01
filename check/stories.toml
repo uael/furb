@@ -2179,9 +2179,9 @@ see blue, by myself
 log one "Nobody looks at furb now"'''
 renamed-behind = '''core | A script goes on also when the agent that it asked gets another name while one behind it works, as furb names it by itself
 model got = await ask(str, "Which door?", "two")\nanswer("two says " + got, [*asks][0])
-model await bash("touch ../asked; until [ -e ../named ]; $WAITS")\nawait ask($HUES, "Red or blue?", "@people")
+model await bash("touch asked; until [ -e named ]; $WAITS")\nawait ask($HUES, "Red or blue?", "@people")
 model answer("blue, by myself", [*asks][0])
-$ furb begin one; furb begin two; ($WITHIN 40 $WHAT < /dev/null > ../said 2>&1; echo "it ended with $?" >> ../said) & until [ -e ../asked ]; $WAITS; furb run one 'await rename("red door")'; touch ../named; wait; cat ../said
+$ furb begin one; furb begin two; ($WITHIN 40 $WHAT < /dev/null > ../said 2>&1; echo "it ended with $?" >> ../said) & until [ -e asked ] || [ -s ../said ]; $WAITS; furb run one 'await rename("red door")'; touch named; wait; cat ../said
 see two asks: Red or blue?
 see two says blue, by myself
 see it ended with 0
