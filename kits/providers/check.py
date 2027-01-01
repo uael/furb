@@ -761,6 +761,21 @@ def keyed_port(world):
   server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Wants)
   threading.Thread(target=server.serve_forever, daemon=True).start()
   w, port = world(a=""), server.server_address[1]
+  w.settings.update(ports=[port], accounts=[])
+  why = [row["why"] for row in w.runs("models")[-1]["accounts"] if row["name"] == "local"]
+  holds("/login local %d" % port in str(why), "a locked server says nothing:", why)
+  pc = world()
+  pc.puts("furb", '''#!%s
+import json, subprocess, sys
+for line in sys.stdin if sys.argv[1] == "link" else ():
+  found = "settings" not in line and json.loads(subprocess.check_output([sys.executable, "-B", "-c", "import json, look; print(json.dumps(look.servers(%d)))"], env=%r))
+  print(json.dumps({"given": {"value": found or {"keys": [{"key": "kits.providers.lends", "value": True}, {"key": "kits.providers.ports", "value": [%d]}]}}}), flush=True)
+''' % (sys.executable, port, w.env, port))
+  os.chmod(pc.at + "/furb", 0o700)
+  pc.env["FURB"] = pc.at + "/furb"
+  pc.settings.update(machines=["mac"])
+  why = [row["why"] for row in pc.runs("models")[-1]["accounts"] if row["name"] == "mac"]
+  holds("/login local %d on mac" % port in str(why), "the other machine says nothing:", why)
   way, ask_ = "%s/home/ports/%d" % (w.at, port), b"GET /v1/models HTTP/1.1\r\nHost: pc\r\nConnection: close\r\n\r\n"
   said = w.runs("login", "local", str(port), said="sk-wrong\n")
   holds("does not list" in said[-1]["done"] and not os.path.exists("%s/home/providers/keys/port-%d" % (w.at, port)), "a wrong key is kept:", said)
@@ -1190,7 +1205,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return")],
   },
   "openai.py": {
-    "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("    gone()\n    raise", "    raise")],
+    "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("    gone()\n    raise", "    raise"), ('found[port] = {"": {"url": url, "reads": None}}', "pass"), ("return found and unlocked(found, at)", "return {}")],
     "models": [(' if thinks.get("mandatory") or thinks.get("default_enabled") else None', ""), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
     "same_name": [("*makers, ", "")],
     "key_of_another": [("name == service and ", ""), ("(401, 403): raise", "(): raise")],

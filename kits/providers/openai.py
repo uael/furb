@@ -70,7 +70,9 @@ def servers(settings):
   def look(port):
     url, kind, reads, key = "http://127.0.0.1:%d" % port, "A server", {}, heads(port)
     try: names = [one["id"] for one in got(url + "/v1/models", heads=key, timeout=1)["data"] or [] if "embed" not in one["id"].lower()]
-    except NONSENSE: return
+    except NONSENSE as no:
+      if getattr(no, "code", 0) == 401 and not key: found[port] = {"": {"url": url, "reads": None}}
+      return
     for name, (path, how, _) in KINDS.items():
       try:
         kind, reads = name, how(got(url + path, heads=key, timeout=1))
@@ -81,6 +83,15 @@ def servers(settings):
   if keyed_ports(): links()
   side_by_side(look, ports, 3)
   return {name: one for port in reversed(ports) for name, one in found.get(port, {}).items()}
+
+
+def unlocked(found, at=""):
+  """The models alone. With none, a server that wants a key says what to type."""
+  locked = found.pop("", None)
+  if locked and not found:
+    port = locked["url"].rpartition(":")[2]
+    raise Fault("person", "its server on port %s wants a key. /login local %s%s" % (port, port, at and " on " + at))
+  return found
 
 
 def keyfile(port): return os.path.join(HOME, "keys", "port-%d" % port)
@@ -163,8 +174,8 @@ def lent(at):
   afar.learns(at, its["kits.providers.lends"])
   Account(at, {"name": at}).learns(heard=time.time())
   found = found and {name: dict(one, url="furb://%s:%s" % (at, one["url"].rpartition(":")[2])) for name, one in found.items()}
-  keeps(at, found or {})
-  return found
+  keeps(at, {name: one for name, one in (found or {}).items() if name})
+  return found and unlocked(found, at)
 
 
 def keeps(at, found):
@@ -194,7 +205,7 @@ def looks_round(settings):
 
 def loaded(name, settings, at=""):
   """The address of a model of this machine, or of another one. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
-  here_, finds = at or "this machine", lambda: lent(at) if at else servers(settings)
+  here_, finds = at or "this machine", lambda: lent(at) if at else unlocked(servers(settings))
   all_ = listed(at) if at and name in listed(at) and time.time() - Account(at, {"name": at}).known().get("heard", 0) < 50 else finds()  # it can have been shut meanwhile
   if all_ is None: raise Fault("person", "it lends no models to other machines, by /config there")
   if not all_: raise Fault("busy", "no model server runs there. Start Ollama, LM Studio or llama.cpp" if at else "no model server runs here. Start Ollama, LM Studio or llama.cpp. Ports tried: %s" % settings["ports"])
@@ -365,7 +376,7 @@ def tends(t):
 
 
 def models(account, settings):
-  if account.of == "local" and not account.given.get("url"): return {name: {"reads": one["reads"], "efforts": []} for name, one in servers(settings).items()}
+  if account.of == "local" and not account.given.get("url"): return {name: {"reads": one["reads"], "efforts": []} for name, one in unlocked(servers(settings)).items()}
   if "at" in account.given: return listed(account.of)
   where(account, settings)
   if account.stale(86400): looks(account, settings)
