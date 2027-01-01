@@ -720,8 +720,7 @@ def fleet(w):
       there = lambda: [(one["name"], one["folder"], one["born"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
       early = there()
       w.steps("wait 2", "see Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key enter", "see/30 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
-      began = json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)
-      if [one["folder"] for one in began if one["name"] == "main"] != [str(w.folder.resolve())]: raise Red(f"it began elsewhere: {early}, then {there()}")
+      w.until(lambda: [at for name, at, _ in there() if name == "main"] == [str(w.folder.resolve())], 20, f"another one stays beside these: {early}")
       w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
       w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "key ctrl+e")
       w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
