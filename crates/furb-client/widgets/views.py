@@ -101,7 +101,7 @@ key("ctrl+n")(lambda: begins_in())
 
 
 def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not talked([*page(), *unsent()]))  # to him, not the agent
-def chose(a): return m[1] if (m := re.fullmatch("/model (.+)", getattr(a, "did", "") or "")) else ""  # the model that he took by this
+def chose(a): return m[2] if (m := re.fullmatch(r"me\.model = (['\"])(.+)\1", getattr(a, "code", "").strip())) else ""  # the model that he took by this, with how much it thinks
 def is_bare(): return fresh() and all(map(chose, view.talk.log)) and knows("by") == me.who and bool(re.fullmatch(r"main\d*(@.+)?", view.talk.name))  # his, with no name of his, and all that ever happened in it is that he chose a model
 class Answer(View):
   """What his last command on the first page says or waits for, over the input until esc or the next one"""
@@ -115,31 +115,41 @@ class Answer(View):
     if (a := self.shut()) and not a.fault and a.at >= since: state("answer").read = a.key
   def stands(self): return bool(self.of())
   def draw(self): return column(drawn_row(self.of()), "")
-moving = types.SimpleNamespace(at=None, sends=False)  # the machine on which the place for his draft is on its way, and whether he sent it meanwhile
+moving = types.SimpleNamespace(of="", at="", sends=[])  # the session whose draft goes to a new one, on which machine, and what he sent there meanwhile: the draft of that moment and its line
+def goes_later(line):
+  """What he sends while its session is on its way. It stays in the input until it is out, so a window that ends loses none."""
+  if moving.sends and whole().startswith(moving.sends[-1][0]): moving.sends.pop()  # he went on with it
+  moving.sends.append((whole(), line)); keeps(line); notice(f"This goes out once {moving.at or own_machine()} answers", of="sends")
 def begins_in(folder="", name="", other=""):
   """One in view with no word yet makes place, and his draft and his model come along into another folder. other: where it begins when that machine can't have this one."""
   keys.on = ""
-  if moving.at is not None: return notice(f"A session on {moving.at or own_machine()} is starting already", "warn")
+  if moving.of: return notice(f"A session on {moving.at or own_machine()} is starting already", "warn")
   name = (name if "@" in name else name + at_of(in_view())).removesuffix("@")
-  from_, was, said, typed = view.id, view.id * is_bare(), whole(), []
+  from_, was, said, typed, open_, there_ = view.id, view.id * is_bare(), whole(), [], "", name.rpartition("@")[2] or own_machine()
   moves, model = bool(was and (folder or not said.strip())), was and next(filter(None, map(chose, [*view.talk.log, *unsent()][::-1])), state("along", model="").model)
   is_past("machine")
-  if moves: moving.at, moving.sends = name.rpartition("@")[2], False
+  if moves: moving.of, moving.at, moving.sends = from_, name.rpartition("@")[2], []
   def leaves():  # what he typed since then is for the new one
-    nonlocal said
-    if view.id != from_: return
-    if moves: said = whole()
+    nonlocal said, was, open_
+    if view.id != from_: said = was = "" if moves else was; return  # he left it, so it stays as it is
+    if moves:
+      said, open_ = whole(), keys.on
+      if not is_bare(): was = ""; fills("")  # another window of his spoke there
     elif (now_ := whole()) != said and now_.startswith(said): typed.append(now_[len(said):]); fills(said)
   def comes():
-    moving.at = None
     if model: state("along").model = model  # so it goes on into the next folder too
-    if moves: fills(said); send("remove", was)
+    if moves:
+      sent_, moving.of, keys.on = moving.sends, "", open_; is_past("sends")
+      fills(said.removeprefix(sent_[-1][0]).lstrip() if sent_ else said)
+      if was: send("remove", was)
+      for _, line in sent_: order(line) if an_order(line) else send("say", text=line)
     if typed: fills(whole() + typed[0]); keeps_state()  # in one go with the draft that it left, or a kill between the two loses it
-    if moves and moving.sends: sends()
   def goes(at, else_=""):
     def fails(why):
-      if else_ and re.search("os error 2|no repository of git", why): notice(f"{homed(at)} isn't on {moving.at or own_machine()}, so furb starts in {homed(else_)} there", "warn", 20, "machine", why); return goes(else_)
-      moving.at = None; bars(why)
+      nonlocal model
+      if model and "nobody here answers for the model" in why: notice(f"{there_} has no account for {basename(model)}, so furb starts there with its own model", "warn", 20, "machine", why); model = ""; return goes(at, else_)
+      if else_ and re.search("os error 2|no repository of git", why): notice(f"{homed(at)} isn't on {there_}, so furb starts in {homed(else_)} there", "warn", 20, "machine", why); return goes(else_)
+      moving.of = ""; is_past("sends"); bars(why)
     begins(name, model, at, comes, leaves, fails)
   goes(folder, other)
 def own_machine(): return me.at or "this machine"
@@ -172,10 +182,10 @@ class Projects(Sheet):
 def _(below, room_):
   """Where and with what a session with no word yet works. The folder gets the room that is left."""
   if not fresh(): return []
-  far_ = in_view().get("at", "") if moving.at is None else moving.at
+  goes_ = moving.of == view.id; far_ = moving.at if goes_ else in_view().get("at", "")
   on_, machine_ = sum(bool(k["on"]) for k in me.kits.values()), far_ or own_machine()
   own_, word_ = project_name(view.talk.state), lambda said, name, look_="": [("  ", ""), (said, look_, f"view {name}"), (" ▾", "faint", f"view {name}")]
-  lit_, name_ = "ember" + " glow" * setting("motion", True) if moving.at is not None else "", view.talk.name.removesuffix(f"@{far_}")
+  lit_, name_ = "ember" + " glow" * setting("motion", True) if goes_ else "", view.talk.name.removesuffix(f"@{far_}")
   parts_ = [("machine", 16, machine_, "machines", lit_)] * bool(far_ or setting("machines")) + [("folder", 6, own_, "projects"), *[("session", 12, name_, "sessions")] * (me.width >= 84)]
   least_ = [(part, word_(short(said, least), *more)) for part, least, said, *more in parts_]; at = 2 * (parts_[0][0] == "machine")  # the folder that he chose a machine for goes before the kits
   shown = in_room(room_, *least_[:at], ("kits", word_(many(on_, "kit"), "kits")), *least_[at:], *[(part, lambda left, said=said, least=least, more=more: word_(short(said, max(least, left - 4)), *more)) for part, least, said, *more in parts_])

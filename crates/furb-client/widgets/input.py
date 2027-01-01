@@ -573,11 +573,11 @@ def sends(took=False):
     if not guess and not (isinstance(w, dict) and w["must"]) if at[0] == "/" else isinstance(at[0], dict) and (low[-1:] == " " or w["type"].strip("'\"") == "folder"): sends(True); hand.ran = draft.text, me.now
     return
   does_, to = aims()
+  if moving.of == view.id and not to: return goes_later("/run " * draft.python + said) if said else None
   if draft.python and does_ != "goes": return runs_it(to)
   if q and (hasty(q) or does_ not in ("answer", "words")): q = None  # what he had begun before it came is a message
   goes_on()
   if not said: return chosen(q) if q and picks(q) else None
-  if moving.at is not None: moving.sends = True; return  # it goes out there
   if draft.text[:draft.caret].endswith("\\"): return change(draft.caret - 1, draft.caret, "\n")
   if does_ == "goes": fills(""); return goes_to([*to["says"]][0])
   if does_ == "says": empties(said); [send("say", id, text=words_, apart=True) for id, words_ in to["says"].items()]; return notice(f"sent to {to['name']}" + f", and not to {view.talk.name or 'this session'}" * (view.id not in to["says"]))
@@ -804,7 +804,7 @@ def goes_out(name, to):
   named_ = [("who", who_(99), lambda left: who_(left - 6))] * bool(to or name_here())
   shown = in_room(beside_ways() - gap_ - measured(quiet()), *aimed_, *thinks * (not draft.python), *named_, *[("model", answers(model), answers(base), lambda left: answers(short(base, left - 2 - measured(more_))) * (left > 7))] * (not draft.python))
   return [(" " * gap_, ""), *shown.get("who", []), *[p for part in show("frame")["bar"] for p in shown.get(part, [])], *shown.get("place", [])]
-def name_here(): return view.talk.name if view.talk.name.removesuffix("@" + in_view().get("at", "")) != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
+def name_here(): return view.talk.name if view.talk.name.removesuffix("@" + in_view().get("at", "")) != "main" or len(near()) > 1 or in_view().get("at") and not fresh() else ""  # one alone in a folder needs no name, but on another machine
 def beside_ways(): return within() - 27
 @press("others", tip="click to pick somebody else")
 def _(_):

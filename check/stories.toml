@@ -4178,14 +4178,16 @@ type a draft
 press model.py
 see current
 key down
+see enter use scripted/echo
 key enter
-see echo
+see echo this machine ▾
 press this machine ▾
 see Start on
 send box
 see echo box ▾ app ▾
 see a draft
 size 120x40
+see main ▾
 press app ▾
 see Start on box in
 type ~/other
