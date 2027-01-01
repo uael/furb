@@ -2,6 +2,7 @@
 
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
 from typing import *
+del Text  # or `from kernel import Text` binds str for good
 import _furb, ast, asyncio, builtins, collections, contextvars, functools, gc, inspect, itertools, json, linecache, os, re, sys, traceback, types, typing
 
 out, verbs, turns, kit, current = [], {}, itertools.count(1), contextvars.ContextVar("kit"), contextvars.ContextVar("current")

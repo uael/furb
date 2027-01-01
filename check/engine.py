@@ -255,6 +255,9 @@ def _():
   w.load("old", '"""old: x"""\nsaid = difflib.ndiff, itertools.chain\n')
   assert "said" in w.heap.furb.kits["old"]
 
+@law("No other Text than that of furb comes in, and a str with no path says so", "del Text", "0")
+def _(): assert "cannot import" in start("from kernel import Text\n")[0].past() and "'path'" in start("await write('x')\n")[0].past()
+
 @law("What gather() held back beside a fault is told, also what ends later", "error and not (at[current].done()", "not (at[current].done()")
 def _():
   w, _ = start("await asyncio.gather(*map(bash, ('bad', 'quick', 'late')))\n")

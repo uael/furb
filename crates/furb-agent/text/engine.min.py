@@ -56,7 +56,7 @@ def read(path,show=None):
 	'The Text of a file or def, or the names in a folder. You read what show picks, else none.'
 	if(code:=callable(path)and inspect.getsource(path)):path=f"furb://{path.__module__}/{path.__qualname__}"
 	return call('read',path,me.cwd,code,made=Text,show=show)
-def write(path,text=None):'write(text) puts a changed Text in place, a def too, and write(path, text) any str.';text=path if text is None else Text(path,text);old,code={*text.disk.split('\n')},source(program.get());return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
+def write(path,text=None):'write(text) puts a changed Text in place, a def too, and write(path, text) any str.';text=path if text is None else Text(path,text);return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows,code=source(program.get()),old={*text.disk.split('\n')}:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
 def ask(answer_type,message,to=''):'Ask yourself, a person by to="@people" or an agent by to="judge", for a str, typing.Literal["a", "b"] or {"ok": bool, "why": str}.';return call('ask',to or me.name,typed(answer_type),message)
 def answer(value,id):
 	for owed in asks:
