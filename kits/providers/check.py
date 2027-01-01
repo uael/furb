@@ -514,6 +514,11 @@ def aloud(world):
   sent = [[(row.get("reasoning_content"), "reasoning_details" in row) for row in one["body"] if isinstance(row, dict) and row.get("role") == "assistant"] for one in w.asked()]
   both, one, none = ("one more", True), ("two", False), (None, False)
   holds(sent == [[], [both], [both, one], *[[both, one, none]] * 3, [none] * 3, [both, one, none, none], [none] * 4], sent)
+  two = world(a="thinks y | aloud one | text x = 1\\n\nbreaks usage limit while generating reasoning_content", b="breaks usage limit while generating reasoning_content\ntext x = 2\\n")
+  two.goes_on(two.done())
+  one = two.ask()
+  one.until(lambda one: one.last("until") or one.last("done") is not None)
+  holds(len(two.asked("b")) == 1, "an account that is at its limit is asked again with no thought")
 
 
 @play("desk")
@@ -909,7 +914,10 @@ def login(world):
     holds("your-resource" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
   said = w.runs("login", "openrouter", said="123456\n?state=old&code=1\n")
   holds(sum("asks" in one for one in said) == 3, "nobody says that this is no address of the page:", said)
-  holds("type /login claude" in str(w.runs("login", "claude", said="x\n")), "a shell asks for a key in place of Claude Code")
+  for own in [], [{"name": "claude", "of": "claude"}]:
+    w.settings["accounts"] = own
+    holds("type /login claude" in str(w.runs("login", "claude", said="x\n")), "a shell asks for a key in place of Claude Code")
+  holds("is signed out" in str(w.runs("login", "claude", "-claude")), "an account of a kit that is off stays for ever")
 
 
 @play("desk")
@@ -1047,7 +1055,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(dict.fromkeys(names, why))", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not')],
-    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place"), ("if same and not out", "if 0"), ("[*{(one[\"of\"], one[\"name\"]): one for one in settings.get(\"accounts\") or ()}.values()]", "settings[\"accounts\"]"), ('if service == "claude" and', "if 0 and")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
+    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place"), ("if same and not out", "if 0"), ("[*{(one[\"of\"], one[\"name\"]): one for one in settings.get(\"accounts\") or ()}.values()]", "settings[\"accounts\"]"), ('if service == "claude" and', "if 0 and"), ('and name[:1] != "-"', "and not own"), (' and name[:1] != "-"', "")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
     "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
     "keeps": [(" and time.time() <= t.read + t.maker.KEEPS:", ":"), ("left and left - 1", "left - 1 if left else 0"),
@@ -1068,7 +1076,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("if self.begun else", "if self.text else"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
-    "aloud": [('getattr(no, "body", "")', '""'), ("heard == last", "True"), (r"\S*\d\S*", "9{9}"), ("REFUSED, body", '"9{9}", body')],
+    "aloud": [('getattr(no, "body", "")', '""'), ("heard == last", "True"), ('"", body) + way.account.name', '"", body)'), (r"\S*\d\S*", "9{9}"), ("REFUSED, body", '"9{9}", body')],
     "used": [*[("> 86400 and os.utime(at", "> 9e99 and os.utime(at")] * (sys.platform == "darwin"),  # Linux itself notes the first read of a day
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),

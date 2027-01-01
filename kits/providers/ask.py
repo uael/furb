@@ -451,7 +451,7 @@ def main():
     except (Fault, OSError) as fault:
       no = far(way.service, fault)
       body = getattr(no, "body", "")
-      sure, heard, last = re.search(REFUSED, body, re.I), re.sub(r"\S*\d\S*", "", body), heard  # a number of the request differs each time
+      sure, heard, last = re.search(REFUSED, body, re.I), re.sub(r"\S*\d\S*", "", body) + way.account.name, heard  # a number of the request differs each time, and another account says it for the first
       if body and not program.text and (sure or heard == last):
         less = t.maker.refuses(t, 400, body, {})
         if not less: continue
@@ -547,7 +547,7 @@ def login(service, name=""):
   """Sign in, or take a key, and say what the settings then hold. -NAME signs out: a row that is off stands against this machine's own."""
   settings = brings(stood := json.loads(sys.stdin.readline())["settings"])
   own = [dict(one.given, of=service) for one in accounts(service, settings)]
-  if service == "claude" and service not in BROUGHT and not own: return say(done="Claude signs in by Claude Code, whose kit is not here yet. Open furb and type /login claude")
+  if service == "claude" and service not in BROUGHT and name[:1] != "-": return say(done="Claude signs in by Claude Code, whose kit is off or not here yet. Open furb and type /login claude")
   out, asked, name = name[:1] == "-", name, name.lstrip("-") or (own[0]["name"] if own else service)
   others = [one for one in settings["accounts"] if one["of"] != service or one.get("off") and one["name"] != name]
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
