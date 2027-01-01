@@ -504,11 +504,11 @@ pub fn packs(path: &Path) -> Result<bool> {
   Ok(true)
 }
 
-/// Gives the disk what a log holds for nothing, once that is half of it. Who writes there waits meanwhile.
-pub fn shrinks(path: &Path) -> Result<()> {
+/// Gives the disk what a log holds for nothing, once that is all but one of so many parts of it, as half by 2. Who writes there waits meanwhile.
+pub fn shrinks(path: &Path, parts: i64) -> Result<()> {
   let Some(Log { db, .. }) = stands_at(path)? else { return Ok(()) };
   let (free, all): (i64, i64) = db.query_row("select freelist_count, page_count from pragma_freelist_count, pragma_page_count", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
-  if free * 2 > all {
+  if free * parts > all * (parts - 1) {
     db.execute_batch(&[COMMITS, "vacuum; pragma wal_checkpoint(truncate);"].concat())?;
   }
   Ok(())

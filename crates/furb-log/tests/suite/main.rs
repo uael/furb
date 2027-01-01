@@ -104,7 +104,7 @@ fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
   Log::open(&spare).unwrap().follow(&path).unwrap();
   log.copy(&twin, Some(3)).unwrap();
   drop(log);
-  shrinks(&path).unwrap();
+  shrinks(&path, 2).unwrap();
   for path in [&path, &spare] {
     assert!(whole(&Log::open(path).unwrap()) == before && whole(&Log::reads(path).unwrap()) == before, "{}", path.display());
   }
@@ -118,7 +118,7 @@ fn what_an_earlier_life_said_stands_packed_and_reads_the_same() {
   let other = folder.join("other");
   Connection::open(&other).unwrap().execute_batch("create table born(one); insert into born values(1)").unwrap();
   let bytes = fs::read(&other).unwrap();
-  assert!(packs(&other).is_err() && shrinks(&other).is_err() && fs::read(&other).unwrap() == bytes, "what another program made stays as it is");
+  assert!(packs(&other).is_err() && shrinks(&other, 2).is_err() && fs::read(&other).unwrap() == bytes, "what another program made stays as it is");
   let new = folder.join("new");
   Log::open(&new).unwrap().follow(&twin).unwrap();
   assert_eq!(Log::open(&new).unwrap().last().unwrap(), 3);

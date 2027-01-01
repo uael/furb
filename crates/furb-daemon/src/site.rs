@@ -242,18 +242,19 @@ impl Site {
     }
   }
 
-  /// Packs what these sessions said before their last cut, in the log and in the second copy. Once all of it is packed and nobody waits for
-  /// the log, which holds up who writes there, the disk gets the room, and the index notes the row of that cut.
+  /// Packs what these sessions said before their last cut, in the log and in the second copy. The disk gets the room
+  /// of a log that rests or of which two thirds are empty, since that holds up who writes there, and the index notes the row of that cut once it rests.
   pub(crate) fn packs(&self, all: Vec<(String, i64, bool)>) {
     let packed = self.index().notes(PACKED).unwrap_or_default();
     for (id, cut, rests) in all.into_iter().filter(|(id, cut, _)| packed.get(&format!(".{id}")) != Some(&(*cut).into())) {
       let log = self.folder(&id).join("log");
       let one = || -> Result<()> {
         while furb_log::packs(&log)? {}
+        furb_log::shrinks(&log, if rests { 2 } else { 3 })?;
+        if let Some(spare) = self.spares(&id)? {
+          furb_log::shrinks(&spare, 2)?;
+        }
         if rests {
-          for path in [&log].into_iter().chain(&self.spares(&id)?) {
-            furb_log::shrinks(path)?;
-          }
           self.index().note(PACKED, &format!(".{id}"), &cut.into())?;
         }
         Ok(())
