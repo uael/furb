@@ -601,13 +601,13 @@ def guarded(kit, name, f, *x):
     notice(line + (". /update first" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
     return FAILED
 
-beside_it = {}  # the programs that run beside the window, by name
+beside_it = {}  # what runs beside it, by name
 class Program:
   """A program of a kit, kits/<kit>/<file>, where the session in view runs, or with no file a command on his machine. heard(line) gets each JSON of it, then None, the reason in .why."""
   why, ends, to = "", False, None
   def __init__(self, file, heard, *words):
     kit = inspect.unwrap(heard).__globals__["__name__"]
-    me.count += 1  # a name comes once, or the end of an old one would be taken for that of a new one
+    me.count += 1  # a name comes once, or it would get the end of an old one
     self.name, self.kit, self.heard = f"{me.id}.{me.count}", kit, heard
     beside_it[self.name], self.stands = self, loading != "furb"  # then it begins anew with the window
     if file and (me.at or in_view().get("at")): self.to = whole_id(view.id); self.tells(self.name, "program", kit=kit, file=file, words=[*map(str, words)])
@@ -618,7 +618,7 @@ class Program:
     do("give", self.name, line or None) if self.to is None else self.tells(f"{me.id}.{me.count}", "types", of=self.name, text=line and json.dumps(line) or "")
   end = say
 def wrote(name, line, *why):
-  if not (each := beside_it.get(name)) or each.ends: return
+  if not (each := (beside_it.pop if why else beside_it.get)(name, None)): return
   if why: each.why, each.ends = why[0], True
   guarded(each.kit, "a program", each.heard, line)
 def ends_far(why): [wrote(name, None, why) for name, each in [*beside_it.items()] if each.to is not None]

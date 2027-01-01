@@ -1388,9 +1388,9 @@ def kits_come_back(hand):
     h = hand(opens={"off": {"bad": None}, "bare": 30.0 * (not own)}); h.told(kits=own).brings(**tried()); h.sends("/update").sends("/bad_it").sees("bad did it"); assert h.asked("off")[-1] == {}
   h.guarded("bad", "it", lambda: h.guarded("good", "it", lambda: None) or h.said.append(bytes(h.runs[5:]).rstrip(b"\0"))); assert h.said[-1] == b"bad" and not any(h.runs[5:])
 
-@law((Window, "file and (me.at", "(me.at"), (Window, 'me.at or in_v', "in_v"), (Window, "= whole_id(view.id)", "= view.id"), (Window, "; ends_far(why)"), (Window, "ends_far(me.why); "), (Window, ', "line"}', '}'), (Window, 'case "kept": me.seq -= 1', 'case "kept": 0'), (Window, " or each.ends"))
+@law((Window, "file and (me.at", "(me.at"), (Window, 'me.at or in_v', "in_v"), (Window, "= whole_id(view.id)", "= view.id"), (Window, "; ends_far(why)"), (Window, "ends_far(me.why); "), (Window, ', "line"}', '}'), (Window, 'case "kept": me.seq -= 1', 'case "kept": 0'), (Window, "it.pop if", "it.get if"))
 def programs_far(hand):
-  """A program of a kit begins on the machine of the session, and one with no file where he sits. It ends with the link, and its lines make no row new."""
+  """A program of a kit begins on the machine of the session, and one with no file where he sits. It ends with the link, and no line makes a row new."""
   for opens, at, to in ({"at": "mini"}, "", "main"), ({}, "mini", "main@mini"):
     h = hand(opens=opens, at=at).brings(ear='def heard(line): me.got.append(line)\n@command\ndef hear(file="hear.py"):\n  """Hear"""\n  me.got, me.its = [], Program(file, heard, 1)\n')
     held, said = h.holds("program"), h.holds("types"); h.guarded("ear", "", h.Program, "", lambda _: 0); h.step(); assert not held
