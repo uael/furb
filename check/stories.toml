@@ -874,13 +874,12 @@ press Accounts
 name b\s+[━┿]+\s+(\w{3} \d\d:\d\d)\s+100%
 gone stuck
 size 112x42
-name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
+name b\s+(\w{3} \d\d:\d\d)\s+100%
 gone not signed in
-gone ━…
 begin payments
 in payments: say Hello
 window 1
-name payments\s+(\w{3} \d\d:\d\d)\s
+name payments and 1 more go on at (\w{3})
 size 50x42
 see private is at its limit'''
 asks-now-half = '''client window | A model that falls silent in the middle of its program says so where the program stands, with the same press
@@ -6040,6 +6039,7 @@ gone on two
 open 120x40 two
 press main
 see seven tallied
+press ks  ▸
 press two
 gone seven tallied'''
 given = '''kits window 3 | A kit that he asks for stands in his session by the reply that wrote it, with no question to him, and one that does not load says why
