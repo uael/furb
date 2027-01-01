@@ -26,11 +26,10 @@ Load `window` and `design-window` before the look of the window, and `window-jud
 - Before you show him a look, write down which verdict you expect and why, and hold it against what he says: how often you were right is your number.
 - Blind readers and rivals say where a look fails, never that it is good. `product` begins them, since an agent that another began may begin none.
 - A look that Rust draws is judged on a build newer than its commit. Hold each number in a film or a picture against the log of its run before you show it.
-- When the first example or the first words of the site change, `docs/site/share.png` is made anew in the same commit. The card of GitHub is a second picture, which the person alone can upload (Settings, Social preview).
 
 ## What shows that you do it well
 
-He looks at any two things of furb side by side, such as the window and the website, and sees one maker. The brand is designed first, from what the best products of the day do, and the window and the site follow it, never the other way around. Its values have one home, today `inks()` of `crates/furb-client/widgets/widgets.py`, out of which `docs/site/colors.py` builds the site.
+He looks at any two things of furb side by side, such as the window and the website, and sees one maker. The brand comes first, by `docs/site/DESIGN.md`, and the window and the site follow it.
 
 ## Only with a yes of the person
 

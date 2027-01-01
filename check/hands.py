@@ -1581,6 +1581,12 @@ def over_talk(hand):
     h.types("a").step(["size", 30, 40]); assert len(h.line("esc ×").strip()) <= 26; h.key("esc").step(["size", wide, 30])
     h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 5" in str(h.tree)) == (wide == 90)
 
+@law((f"{Widgets}/widgets.py", 'accent="#8ec5e6"', 'accent="#8ec5e7"'))
+def of_one_brand(h):
+  """The window draws in the colors that the website has."""
+  for look_, each in json.loads((ROOT / "docs/site/brand.json").read_text()).items():
+    if look_ != "wall": inks_ = h.show("inks", look_ == "dark"); assert inks_ == {name: each[name] for name in inks_}
+
 @law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, 'read_on("usage", self.past, by)', "0"), (Side, "self.past *= about == self.about", "self.past = 0"), (Side, "self.past *= about == self.about; "), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
 def in_reach(hand):
   """The arrows bring each session of a narrow list into sight. What he sent opens as high as it is, the lit one whole."""
