@@ -7619,7 +7619,8 @@ see ▪ p 2
 point ▪  p
 see ▸ p New session
 point New session
-still/1 New session
+wait 1
+state New session
 press ▸  p
 see The far door
 # In a narrow window the head counts them, and one key opens them over the page
