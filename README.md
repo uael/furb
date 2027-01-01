@@ -25,9 +25,9 @@ furb
 
 The first start asks you to connect an account. To choose models and extensions as well, type `/onboard`. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
 
-<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb updates the eight dependencies of a blog one at a time and runs the tests after each. A table shows the old and the new version of each package, and why express 5, js-yaml 5 and marked 18 were left out."></picture>
+<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb updates the eight dependencies of a blog with a saved function. Three updates break the tests, and the model changes the code until they pass. Then await upgrade() runs the same function again: five packages updated, with no model."></picture>
 
-<p align="center"><sub>One run with Claude Sonnet. It took 96 seconds, and the work is shown at 4 times its speed.</sub></p>
+<p align="center"><sub>A saved function, run twice. In the first run three updates broke the tests, and Claude Sonnet fixed the code, shown at 4 times its speed. Then five packages were set back to older versions, and the second run took a few seconds and no tokens.</sub></p>
 
 ## Features
 
