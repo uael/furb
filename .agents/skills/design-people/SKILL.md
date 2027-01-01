@@ -72,7 +72,7 @@ Each agent is a session. It reaches another one by its name, as `ask(str, "..", 
 | Where the answer goes | To `furb ask`, which waits. What it asks goes to the people of its session | 86. A line back into the other session (55): it is asked while it waits for this very answer |
 | Where the words go that an agent says to the name of another one | There, inside the daemon, from the row of its log that holds them (`others` in `crates/furb-daemon/src/core.rs`). It is told when nobody has that name | 90. Refused with the way that works (60): each asker is shown by that name, and the instructions say to speak to who asked |
 | How a question gets there | Inside the daemon, with the id of the asker and the name of the call as its key, so a start says it again and it counts once. A stop goes the same way and stops it there (`begins` and `holds`) | 88. A job of `furb ask` (40): its stop reaches nobody, so the other one worked on for nobody. |
-| A `by` whose session does not stand in this home | It means nothing, and the person of the link speaks, so a check that an agent starts in a home of its own plays a person | 85. To take each variable away in each check (50): the next one forgets it |
+| A `by` whose session does not stand in this home | It means nothing, and the person of the link speaks, so a check that an agent starts in a home of its own plays a person | 85 |
 
 ## Whom a message reaches
 

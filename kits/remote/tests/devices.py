@@ -11,11 +11,12 @@ from play import Red, World
 
 TAILSCALE = """#!/bin/sh
 # One network of two computers and a phone, all on this machine. A line from a port with a file of its own comes from whom that names
-[ "${FURB_HOME##*/}" = mini ] && own=mini at=::1 from=box near=127.0.0.1 || { own=box at=127.0.0.1 from=pixel near=::1; }
+[ "${FURB_HOME##*/}" = mini ] && own=mini at=192.0.2.8 from=box near=192.0.2.7 card=false || { own=box at=::1 from=pixel near=127.0.0.1 card=true; }
 case $1 in
-  status) echo '{"BackendState": "Running", "CertDomains": ["x"], "Self": {"ID": "n'$own'", "DNSName": "'$own'.ts.net.", "UserID": 1, "TailscaleIPs": ["'$at'"]}, "User": {"1": {"LoginName": "me@x"}}, "Peer": {"p": {"ID": "npixel", "DNSName": "pixel.ts.net.", "UserID": 1, "OS": "android", "Online": true, "TailscaleIPs": ["127.0.0.1"]}}}';;  # furb: public
+  status) echo '{"BackendState": "Running", "TUN": '$card', "CertDomains": ["x"], "Self": {"ID": "n'$own'", "DNSName": "'$own'.ts.net.", "UserID": 1, "TailscaleIPs": ["'$at'"]}, "User": {"1": {"LoginName": "me@x"}}, "Peer": {"p": {"ID": "npixel", "DNSName": "pixel.ts.net.", "UserID": 1, "OS": "android", "Online": true, "TailscaleIPs": ["127.0.0.1"]}}}';;  # furb: public
   whois) cat "$0.${3##*:}" 2>/dev/null || echo '{"Node": {"StableID": "n'$from'", "ComputedName": "'$from'", "Name": "'$from'.ts.net.", "Addresses": ["'$near'/32"], "User": 1}}';;
   cert) cat "${0%/*}/box.pem";;
+  nc) exec /usr/bin/nc ::1 "$3";;  # mini has no network card, so nothing else reaches the number of box
 esac
 """
 class Way(socketserver.StreamRequestHandler):
@@ -105,11 +106,11 @@ class Desk(World):
     threading.Thread(target=way.serve_forever, daemon=True).start()
     return {"proxy": {"server": "http://127.0.0.1:%s" % way.server_address[1]}, "ignore_https_errors": True}
   def line(self, node=None):
-    out = socket.socket()
-    out.bind(("127.0.0.1", 0))
+    out = socket.socket(socket.AF_INET6)
+    out.bind(("::1", 0))
     (self.at / f"tailscale.{out.getsockname()[1]}").write_text(json.dumps({"Node": node})) if node else None
     out.settimeout(20)
-    out.connect(("127.0.0.1", self.port))
+    out.connect(("::1", self.port))
     out.settimeout(None)
     return out
   def opens(self):
@@ -392,7 +393,7 @@ def ends(w):
   w.ends_()
   w.page.get_by_text("Tailscale on here").wait_for()
 
-@law("page = Server(now[0])", 'page = Server("0.0.0.0")', "door.py")
+@law("page = Server(now[0])", 'page = Server("::")', "door.py")
 @law('if one["User"] == site.owner and', "if", "door.py")
 @law(' and not one.get("Tags")', "", "door.py")
 @law(' and one["StableID"] != site.id', "", "door.py")
@@ -573,8 +574,8 @@ def lacks(w):
   has("", "")
   w.step("see/20 https://box.ts.net:")
   takes = lambda port: on.write_text(json.dumps({**w.kept("on"), "port": port}))
-  with socket.socket() as other:
-    other.bind(("127.0.0.1", 0)); other.listen()
+  with socket.socket(socket.AF_INET6) as other:
+    other.bind(("::1", 0)); other.listen()
     takes(other.getsockname()[1])
     w.step("see/20 Address already in use")
   w.step("see/20 https://box.ts.net:")
@@ -747,7 +748,9 @@ def speaks(w):
 def stands(*_): raise Red("it stands still")
 @law("every=every, to=lives_here())", "every=every)", "window.py")
 @law("  over.set()", "  os._exit(0)", "way.py")
-@law("raise Shut(OFF)", "raise", "way.py")
+@law("Shut(OFF) if", "x if", "way.py")
+@law('status().get("TUN", True)', "1", "way.py")
+@law('if got.get("TUN", True) else "127.0.0.1"', 'if 1 else ""', "door.py")
 @law("may(one.device) or one.terminate()", "0", "door.py")
 @law('"removed"]: return said', '"removed"]: pass', "look.py")
 @law("opens(to.", "0 and opens(to.", "door.py")
@@ -768,7 +771,7 @@ def fleet(w):
   subprocess.run([env["FURB"], "begin", "Compiler"], env=env, cwd=w.folder, check=True, stdout=-3)
   def network(online="true"):
     own = w.at / "tailscale.new"
-    own.write_text(TAILSCALE.replace("status) echo", """status) [ $own = box ] && it=mini to=::1 || { it=box to=127.0.0.1; }; echo""").replace('"Peer": {', '"Peer": {"x": {"ID": "nold", "DNSName": "old.ts.net.", "UserID": 1, "OS": "macOS", "Online": false, "TailscaleIPs": ["127.0.0.1"]}, "o": {"ID": "n\'$it\'", "DNSName": "\'$it\'.ts.net.", "UserID": 1, "OS": "linux", "Online": ' + online + ', "TailscaleIPs": ["\'$to\'"]}, ').replace("from=pixel", "from=mini"))
+    own.write_text(TAILSCALE.replace("status) echo", """status) [ $own = box ] && it=mini to=127.0.0.1 || { it=box to=192.0.2.7; }; echo""").replace('"Peer": {', '"Peer": {"x": {"ID": "nold", "DNSName": "old.ts.net.", "UserID": 1, "OS": "macOS", "Online": false, "TailscaleIPs": ["127.0.0.1"]}, "o": {"ID": "n\'$it\'", "DNSName": "\'$it\'.ts.net.", "UserID": 1, "OS": "linux", "Online": ' + online + ', "TailscaleIPs": ["\'$to\'"]}, ').replace("from=pixel", "from=mini"))
     own.chmod(0o755)
     own.replace(w.at / "tailscale")
   sees = lambda: (json.loads(runs("print(json.dumps(look.fleet()))").stdout or "[]") or [{}])[0]

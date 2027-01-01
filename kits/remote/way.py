@@ -4,7 +4,8 @@ import http.client, json, os, pathlib, secrets, shutil, socket, ssl, subprocess,
 
 OLD, OFF = "its furb is too old. Type /update there", "Fleet is off there, or furb is not on it. Open furb on that machine and type /remote"
 over = threading.Event()  # he said his last word, as git does before it has read the answer
-GONE = ConnectionError, http.client.RemoteDisconnected, http.client.CannotSendRequest
+NOBODY = ConnectionRefusedError, ConnectionResetError, ssl.SSLEOFError  # the last two by `tailscale nc`
+GONE = ConnectionError, ssl.SSLEOFError, http.client.CannotSendRequest, http.client.NotConnected
 
 class Shut(OSError): """Why nobody comes in there, and what he can do."""
 
@@ -13,6 +14,16 @@ def asks(it, *of): return json.loads(subprocess.run([tailscale(), it, "--json", 
 def status():
   try: return asks("status")
   except (OSError, ValueError, subprocess.SubprocessError): return {}
+def line(at, port, patient):
+  """Where Tailscale has no network card, as in a container, its own program alone reaches another machine."""
+  if status().get("TUN", True):
+    own = socket.create_connection((at, port), patient)
+    own.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+  else:
+    own, its = socket.socketpair()
+    own.settimeout(patient)
+    with its: subprocess.Popen([tailscale(), "nc", at, str(port)], stdin=its, stdout=its, stderr=-3)
+  return own
 def label(one): return one["DNSName"].partition(".")[0]
 
 class Door:
@@ -20,9 +31,9 @@ class Door:
   def __init__(self, url, at="", patient=15, **_):
     to, own = urllib.parse.urlsplit(url), "/etc/ssl/cert.pem"  # a Python of its own maker finds no list of the system by itself
     def opens():
-      line = http.client.HTTPSConnection(to.netloc, timeout=patient, context=ssl.create_default_context(cafile=own if os.path.exists(own) else None))
-      line._create_connection = lambda _, *more: socket.create_connection((at or to.hostname, to.port), *more)
-      return line
+      way = http.client.HTTPSConnection(to.netloc)
+      way.auto_open, way.sock = 0, ssl.create_default_context(cafile=own if os.path.exists(own) else None).wrap_socket(line(at or to.hostname, to.port, patient), server_hostname=to.hostname)
+      return way
     self.opens, self.line = opens, None
   def asks(self, path, body=None):
     """Its answer. A line that lay still can be shut by now, so it is opened once more."""
@@ -32,9 +43,8 @@ class Door:
         self.line.request("GET" if body is None else "POST", path, body)
         got = self.line.getresponse()
         break
-      except ConnectionRefusedError: raise Shut(OFF)
-      except GONE:
-        if not again: raise
+      except GONE as x:
+        if not again: raise Shut(OFF) if isinstance(x, NOBODY) else x
     if got.status >= 400: raise Shut({401: OLD, 404: OLD, 502: OFF}.get(got.status) or got.read(300).decode(errors="replace"))
     return got
 

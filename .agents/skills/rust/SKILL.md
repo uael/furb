@@ -85,14 +85,12 @@ pub fn stop(folder: &Path) -> io::Result<()> {
 | Signal, then mark | A supervisor that starts between the two sees no stop and runs on for ever | The mark is all, so there is no order |
 | The number out of a file | Its process may be gone, and a stranger has the number | Only the supervisor signals, by the number and the birth of the command |
 | `wait`, `force` | Four functions in one, and `stop_job(&f, true, false)` says nothing at its call | One job. Who waits calls `run`, and that one does the forcing, by its limit |
-| `Box<dyn Error>`, the ignored result of `kill` | Nobody can react, and one failure is silent | `io::Result`, and each failure goes up |
 
 ## Types
 
 - `match` names each case, so a new case fails to compile where nobody handles it. An enum that another crate can grow, as `io::ErrorKind`, takes `if` or `matches!`. Destructure a struct whole where each field counts, as in an encoder or `PartialEq`.
 - Two arguments of one type that can be swapped take types of their own, or one struct with named fields.
-- An enum holds a closed set. A trait is for cases that others add. `dyn` is only for a value whose type has no name, or where a crate asks for it.
-- Take `&str`, `&Path` and `&[T]` for what you read, and the value for what you keep. A generic needs two types that call it.
+- A generic needs two types that call it.
 - What the numbers of a program must hold among each other is checked when it compiles: `const _: () = assert!(FRONT.is_multiple_of(1 << 16));`.
 - A number from outside takes `checked_` or `saturating_` operations: an overflow panics in release too.
 - Compare a length that an interpreter or a peer gives with a bound before you take memory for it. Fuel does not count the work of a host function, so bound that work too.

@@ -58,7 +58,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 - While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
-- It stops what a folder does by itself, and is no wall against an agent.
 
 ## The second copy of a session
 
