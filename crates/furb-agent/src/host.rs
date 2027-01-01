@@ -98,7 +98,7 @@ impl Interpreter {
   }
 
   async fn fresh(&self) -> Result<Sandbox> {
-    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, runs: String::new(), again: true };
+    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, runs: String::new(), full: false, behind: false };
     let mut store = Store::new(&self.engine, host);
     store.limiter(|host| host);
     let made = self.pre.instantiate_async(&mut store).await.map_err(interpreter)?;

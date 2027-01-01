@@ -94,9 +94,8 @@ impl Interpreter {
 }
 
 impl Sandbox {
-  /// Lets the agent hear one event, with the time and the row that the log gives it, or `again` one of its past, and gives its answer.
-  pub fn step(&mut self, now: f64, row: i64, event: &(impl Serialize + ?Sized), again: bool) -> Result<Said, Stopped> {
-    self.0.store.data_mut().again = again;
+  /// Lets the agent hear one event, with the time and the row that the log gives it, and gives its answer.
+  pub fn step(&mut self, now: f64, row: i64, event: &(impl Serialize + ?Sized)) -> Result<Said, Stopped> {
     let event = serde_json::to_vec(event).map_err(|why| Stopped::Raised(why.to_string()))?;
     serde_json::from_str(self.hear(now, row, &event)?).map_err(|why| Stopped::Raised(why.to_string()))
   }

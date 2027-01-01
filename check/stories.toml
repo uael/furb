@@ -769,8 +769,8 @@ computes = '''core 7 | Only the program that computes too long, or wakes itself 
 model pause 6\nsay("It went on")
 say Go
 state model.py
-run x = bytes(800 << 20)
-see its memory is full
+run x = []; any(x.append(bytes(999)) for _ in iter(int, 1))
+see MemoryError
 see It went on
 $ furb begin one; (furb run one 'while 1: pass' > ../why 2>&1 &); furb ask one Hello
 see heard: Hello
@@ -5637,6 +5637,7 @@ answers shorter all: Each has 2000 rows.
 answers says There are 9 doors.
 run compact()
 see against it.
+see Each has 2000 rows
 say And doors?
 see There are 9 doors
 spends at most 45000'''

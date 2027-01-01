@@ -74,8 +74,8 @@ def face(name, words=True):
 
 def shown(node):
   """A kit, a class or a def with its words, and all in it that has some."""
-  words = node.body[:ast.get_docstring(node) is not None]
-  if "args" in node._fields: node.body = words or [ast.Expr(ast.Constant(...))]
+  words = node.body[:bool(ast.get_docstring(node))]
+  if hasattr(node, "args"): node.body = words or [ast.Expr(ast.Constant(...))]
   else: node.body = words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and one.name[0] != "_" and ast.get_docstring(one)]
   return node
 
@@ -127,7 +127,7 @@ def asks(*a, real, **k):
   return real(*a, **k)
 for one in "stat", "lstat", "scandir", "access": setattr(os, one, functools.partial(asks, real=getattr(os, one)))
 
-def fault(x): return "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t)) + REACH * ("[Errno" in str(x))
+def fault(x): return _furb.library(" ") or "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t)) + REACH * ("[Errno" in str(x))
 
 async def came(value): return await value if inspect.iscoroutine(value) else value
 

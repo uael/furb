@@ -192,7 +192,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
       body.sandbox = fresh(site, &body.log, &came.said)?;
       (body.born, body.spent, body.opened) = (row, 0, 0);
     }
-    let heard = if came.kind() == "born" { Ok(Said::default()) } else { body.sandbox.step(body.now, row, heard(&came.said), false) };
+    let heard = if came.kind() == "born" { Ok(Said::default()) } else { body.sandbox.step(body.now, row, heard(&came.said)) };
     let said = match heard {
       Ok(said) => said,
       Err(why) => {
@@ -447,7 +447,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   let mut held = kits.iter().map(|kit| log.keep(kit.text(1))).collect::<Result<Vec<_>>>()?;
   let first = Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone));
   // All with the same kits share one snapshot. A kit that fails there, or whose first turn never ends, comes alone, so its fault is told.
-  if fresh(site, log, &born(&held)).is_ok_and(|mut one| one.step(now, 2, &first.said, false).is_ok()) { kits.clear() } else { held.clear() }
+  if fresh(site, log, &born(&held)).is_ok_and(|mut one| one.step(now, 2, &first.said).is_ok()) { kits.clear() } else { held.clear() }
   let mut all = vec![Came::new(Value::Array(born(&held))), first];
   all.extend(sets.into_iter().chain(kits).chain(begin));
   Ok(all)
@@ -708,7 +708,7 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   for one in [&mut event].into_iter().chain(&mut calls).filter(|one| one.kind() == "begin") {
     one.said = body.log.whole(mem::take(&mut one.said))?;
   }
-  let said = body.sandbox.step(event.at, row, heard(&event.said), true).at(format!("row {row} of its past does not play"))?;
+  let said = body.sandbox.step(event.at, row, heard(&event.said)).at(format!("row {row} of its past does not play"))?;
   if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));
   }

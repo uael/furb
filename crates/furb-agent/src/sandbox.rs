@@ -31,12 +31,14 @@ impl Sandbox {
     let host = self.store.data_mut();
     (host.now, host.chance) = (now, row.unsigned_abs() ^ host.own ^ now.to_bits());
     host.runs.clear();
+    (host.full, host.behind) = (false, false);
     self.call("step", &[format!("[{now:?},{row},").as_bytes(), event, b"]"]).await
   }
 
   pub(crate) async fn call(&mut self, export: &str, words: &[&[u8]]) -> Result<(), Stopped> {
     match self.pass(export, words).await {
       Ok(true) => Ok(()),
+      Ok(false) if self.store.data().full => Err(Stopped::Cut("its memory is full".to_owned())),
       Ok(false) => Err(Stopped::Raised(self.text().to_owned())),
       Err(why) if why.downcast_ref() == Some(&Trap::OutOfFuel) => Err(Stopped::Cut("it computed for too long with no `await`: give heavy work to python3 by bash()".to_owned())),
       Err(why) => Err(Stopped::Cut(why.root_cause().to_string())),

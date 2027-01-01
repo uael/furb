@@ -30,18 +30,23 @@ pub(crate) struct Host {
   pub(crate) chance: u64,
   /// The program that went on last in this step, also behind its turn.
   pub(crate) runs: String,
-  /// Whether it plays its past, with all the room that it had then.
-  pub(crate) again: bool,
+  /// Whether a program of this step heard that its memory is full, and whether furb went on behind it.
+  pub(crate) full: bool,
+  pub(crate) behind: bool,
 }
 
-/// A step that asks for more ends there: what goes on in a full memory leaves no next step any room. Programs have three quarters of it.
-/// `cut` is the engine as it packs all names for a new memory: it hears that this one is full, and leaves the largest behind.
+/// A program has three quarters and hears `MemoryError` there. What furb needs behind it has the rest, and ends with its step where that is full.
+/// `cut` is the engine as it packs all names for a new memory, and hears it too.
 impl ResourceLimiter for Host {
   fn memory_growing(&mut self, _: usize, to: usize, _: Option<usize>) -> wasmtime::Result<bool> {
     if self.runs == "cut" {
       return Ok(to <= 1 << 30);
     }
-    ensure!(self.again || to <= if self.runs.is_empty() { 1 << 30 } else { 3 << 28 }, "its memory is full");
+    if !self.runs.is_empty() && !self.behind && to > 3 << 28 {
+      self.full = true;
+      return Ok(false);
+    }
+    ensure!(to <= 1 << 30, "its memory is full");
     Ok(true)
   }
 
@@ -88,6 +93,7 @@ async fn library(mut caller: Caller<'_, Host>, name: i32, size: i32) -> wasmtime
   let name = str::from_utf8(name)?;
   if let Some(runs) = name.strip_prefix(' ') {
     runs.clone_into(&mut host.runs);
+    host.behind = host.full;
     return Ok(0);
   }
   let Some(text) = host.library.get(name)? else { return Ok(0) };
