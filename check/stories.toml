@@ -408,7 +408,15 @@ press await write
 see 2 − total = price
 see 2 + total = price * tax
 see 4 + c = 3
-gone − b = 2'''
+gone − b = 2
+model await write("calc.py", (await read("calc.py")).replace(chr(13), ""))
+model say("One kind of line end")
+send Clean it
+see One kind
+press +0
+press await write("calc.py", (await
+press write('calc.py')
+see only line ends changed'''
 long = '''client window 3 | A long output that he opens begins where he pressed, and stays there as the rest of it comes
 model await bash('for n in $(seq 1 30); do echo "row $n $(printf %0380d 0)"; done')\nsay("All is done")
 go

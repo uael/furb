@@ -106,7 +106,7 @@ def drawn_change(old, new, ending):
 def changed_by(b):
   _, now_, _, was, *_ = [w if isinstance(w, str) else "" for w in (*whole_of(b, "words"), "", "", "", "")]
   if len(now_) + len(was) > 400_000: return [text(("too long to show here: click its name to open the file", "faint"))]
-  return drawn_change(was, now_, b.what.rpartition(".")[2]) or [text(("no changes", "faint"))]
+  return drawn_change(was, now_, b.what.rpartition(".")[2]) or [text(("no changes" if was == now_ else "only line ends changed", "faint"))]
 
 # The 16 named colors become inks of furb, readable on each paper. Any other is plain.
 
