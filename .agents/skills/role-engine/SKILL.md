@@ -44,7 +44,7 @@ You own the engine, the kernel and the Python that runs them.
 
 ## What shows that you do it well
 
-- The engine is read whole in the system prompt. `uv run -q check/bounds.py`: `engine whole` and `kernel whole` stand at their bound, so a word that comes in takes one out. No area has a bound of its own: what is free belongs to whoever commits first. A story pays none. `product` hears only of a full bound where your part has nothing left to take out, with the power and what it costs.
+- The engine is read whole in the system prompt. `uv run -q check/bounds.py`: `engine whole` and `kernel whole` stand at their bound, so a word that comes in takes one out. No area has a bound of its own: what is free belongs to whoever commits first. `product` hears only of a full bound where your part has nothing left to take out, with the power and what it costs.
 - What an agent reads at its start has 6,000 tokens at most, held by the story worth-it.start, and is full.
 - `check/wall.py engine` plays your stories. Those that need a real model have no play.
 
