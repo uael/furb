@@ -207,11 +207,20 @@ pub enum What {
     #[serde(default)]
     name: String,
   },
-  /// Answers what a sign-in asks. It can be a key, so nobody keeps it.
+  /// Begins a program of a kit on the machine of the session, for a window that runs on another one. It lasts as long as the link: each line that
+  /// it writes comes by [`Told::Line`], [`What::Types`] gives it one, and its end is the answer, a refusal with the last line of its stderr.
+  Program {
+    kit: String,
+    /// The name of a file of Python in the folder of the kit.
+    file: String,
+    #[serde(default)]
+    words: Vec<String>,
+  },
+  /// Answers what a sign-in asks, or gives a program a line. It can be a key, so nobody keeps it, and behind a lost link it is not said again.
   Types {
-    /// The key of the line that began the sign-in.
+    /// The key of the line that began it.
     of: String,
-    /// What he typed, or an empty one to give the sign-in up.
+    /// What he typed, or an empty one, which shuts the stdin of the program.
     text: String,
   },
   /// Gives the list of each [`Person`] who has a right here.
@@ -273,6 +282,12 @@ pub enum Told {
   People(Vec<Person>),
   /// The accounts of the providers, after [`Told::Hello`] and at each change.
   Accounts(Vec<Account>),
+  /// What a program of this face wrote: JSON as it stands, and else a text.
+  Line {
+    /// The key of [`What::Program`].
+    key: String,
+    line: Value,
+  },
   /// What a sign-in of this face wants next. [`What::Types`] answers what it asks.
   Signs {
     key: String,
@@ -827,7 +842,7 @@ impl What {
       | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
       Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove { .. } | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit | Self::Hold { .. } => Some(May::Command),
-      Self::Allow { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,
+      Self::Allow { .. } | Self::Login { .. } | Self::Program { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,
     }
   }
 }

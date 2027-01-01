@@ -603,16 +603,25 @@ def guarded(kit, name, f, *x):
 
 beside_it = {}  # the programs that run beside the window, by name
 class Program:
-  """A program of a kit on his machine, kits/<kit>/<file>. heard(line) gets each JSON of it, then None, the reason in .why."""
-  why, ends = "", False
+  """A program of a kit, kits/<kit>/<file>, where the session in view runs, or with no file a command on his machine. heard(line) gets each JSON of it, then None, the reason in .why."""
+  why, ends, to = "", False, None
   def __init__(self, file, heard, *words):
     kit = inspect.unwrap(heard).__globals__["__name__"]
     me.count += 1  # a name comes once, or the end of an old one would be taken for that of a new one
-    self.name, self.kit, self.heard = f"{kit} {file} {me.count}", kit, heard
+    self.name, self.kit, self.heard = f"{me.id}.{me.count}", kit, heard
     beside_it[self.name], self.stands = self, loading != "furb"  # then it begins anew with the window
-    do("start", self.name, [*["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file), *map(str, words)])
-  def say(self, **line): do("give", self.name, line)
-  def end(self): do("give", self.name)
+    if file and (me.at or in_view().get("at")): self.to = whole_id(view.id); self.tells(self.name, "program", kit=kit, file=file, words=[*map(str, words)])
+    else: do("start", self.name, [*["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file), *map(str, words)])
+  def tells(self, key_, do_, **more): do("send", {"key": key_, "do": do_, "in": self.to, **more})  # no send(): it would say again what a lost link took
+  def say(self, **line):
+    me.count += 1
+    do("give", self.name, line or None) if self.to is None else self.tells(f"{me.id}.{me.count}", "types", of=self.name, text=line and json.dumps(line) or "")
+  end = say
+def wrote(name, line, *why):
+  if not (each := beside_it.get(name)) or each.ends: return
+  if why: each.why, each.ends = why[0], True
+  guarded(each.kit, "a program", each.heard, line)
+def ends_far(why): [wrote(name, None, why) for name, each in [*beside_it.items()] if each.to is not None]
 
 def show(name, *x):
   """What a named part of the page shows now, through each kit that changes it."""
@@ -1720,6 +1729,9 @@ def hears(said):
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # the row before it asks for his program, and no window gets it
       if s.line["do"] != "run" and (s.line["do"] not in ("say", "ask") or not (t := talks.get(s.line.get("in"))) or s.row and s.row in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed
+    case "kept": me.seq -= 1  # nothing here waited for it
+    case "line": return wrote(x["key"], x["line"])
+    case "given" | "refused" if x["key"] in beside_it: wrote(x["key"], None, x.get("why", ""))
     case "given": answered(x["key"], x["value"])
     case "refused": why = x["why"].rstrip(); answered(x["key"], x.get("printed") or None, re.sub(r"^(furb\.)?Refused: ", "", why.split("\n")[-1]) if why[:10] == "Traceback " else why)
   emit(kind, x)
@@ -1793,9 +1805,9 @@ def receive(kind, *x):
         id, _, at = line.get("in", "").partition("@")
         if at: ats[id], line = at, {**line, "in": id}
         waits_for_it(line)
-    case ["linked"]: links()
-    case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why
-    case ["told", said]: me.heard = me.now; me.seq += "grows" not in said; guarded("furb", "a line of the session", hears, said)
+    case ["linked"]: ends_far(me.why); links()  # one begun meanwhile was never heard of there
+    case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why; ends_far(why)
+    case ["told", said]: me.heard = me.now; me.seq += not {"grows", "line"} & said.keys(); guarded("furb", "a line of the session", hears, said)
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
     case ["cell", size]: me.cell = size
     case ["beside", open_]: me.sided = len(open_)  # of an app: so a kit knows it as in a terminal
@@ -1823,8 +1835,8 @@ def receive(kind, *x):
     case ["goes"]:
       keeps_state()
       if (me.unkept or not me.linked) and (left := show("left")): do("act", {"leaves": left})  # it stands in his terminal then
-    case ["line", name, value] if each := beside_it.get(name): guarded(each.kit, name, each.heard, value)
-    case ["ended", name, why] if each := beside_it.get(name): each.why, each.ends = why, True; guarded(each.kit, name, each.heard, None)
+    case ["line", name, value]: wrote(name, value)
+    case ["ended", name, why]: wrote(name, None, why)
   if kind != "told": emit(kind, *x)
   me.acting = False
 

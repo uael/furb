@@ -1,21 +1,63 @@
-//! A sign-in at a provider. The program of a kit does it, as `kits/PROVIDER.md` says, and nothing that the person types stays here.
+//! The programs of kits that talk with a face: a sign-in at a provider, as `kits/PROVIDER.md` says, and what a window begins on the machine of
+//! its session. Nothing that the person types stays here.
 
 use crate::{pool::held, core::{Happened, Whom}, kits::python, looks, settings::{each, text}, site::{Asks, Info, Site}};
-use furb_machine::{Fault, Result};
+use furb_machine::{Fault, Result, aside, here};
 use furb_protocol::{Scope, Told};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, io::{BufRead as _, BufReader, Write as _}, process::{ChildStdin, Stdio}, sync::Mutex};
+use std::{collections::BTreeMap, io::{self, BufRead as _, BufReader, Write as _}, path::Path, process::{ChildStdin, Stdio}, sync::{Mutex, mpsc::{Receiver, SyncSender, sync_channel}}, thread};
 
-/// The sign-ins that run, by the face and the key that began them. One whose stdin closes gives up, and one with none is through and waits
-/// for the list that shows its account. The second lock is for who writes settings, since the loop takes the first.
+/// So many lines wait for a program that reads none.
+const MOST: usize = 1000;
+
+/// A face, and the key of its line.
+type Of = (u64, String);
+
+/// Those that run, by the face and the key that began them. Once its sender goes the stdin of one closes, by which it ends, and a sign-in with
+/// none is through and waits for the list that shows its account. The second lock is for who writes settings, since the loop takes the first.
 #[derive(Default)]
-pub(crate) struct Logins(Mutex<BTreeMap<(u64, String), Option<ChildStdin>>>, Mutex<()>);
+pub(crate) struct Logins(Mutex<BTreeMap<Of, Option<SyncSender<String>>>>, Mutex<()>);
+
+fn gives(mut stdin: ChildStdin, takes: Receiver<String>) { aside("gives", move || while takes.recv().is_ok_and(|line| writeln!(stdin, "{line}").is_ok()) {}, |_| ()); }
 
 impl Logins {
+  /// Makes its place before the program stands, so a face that leaves meanwhile ends it too.
+  pub(crate) fn begins(&self, of: &Of) -> Receiver<String> {
+    let (gives, takes) = sync_channel(MOST);
+    held(&self.0).insert(of.clone(), Some(gives));
+    takes
+  }
+
+  /// Runs a program of a kit to its end, and tells the face each line of it.
+  pub(crate) fn plays(&self, site: &Site, of: &Of, info: &Info, (kit, file, words): (&str, &str, &[String]), takes: Receiver<String>, say: &impl Fn(Happened)) {
+    let whom = Whom::Face(of.0);
+    let plays = || -> Result<()> {
+      let counts = site.counts(info);
+      let program = counts.kit(kit)?.0.join(file);
+      if Path::new(file).file_name().is_none_or(|name| name != file) || !program.is_file() {
+        return Err(Fault(format!("the kit {kit} has no {file} on {}", here())));
+      }
+      let mut child = python(&[], site.env(&counts, false)).arg(program).args(words).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+      let (Some(stdin), Some(stdout), Some(stderr)) = (child.stdin.take(), child.stdout.take(), child.stderr.take()) else { return Ok(()) };
+      gives(stdin, takes);
+      let last = thread::spawn(|| BufReader::new(stderr).lines().map_while(io::Result::ok).filter(|line| !line.is_empty()).last());
+      for line in BufReader::new(stdout).lines().map_while(io::Result::ok) {
+        let line = serde_json::from_str(&line).unwrap_or_else(|_| line.into());
+        say(Happened::Answered { whom: whom.clone(), told: Told::Line { key: of.1.clone(), line } });
+      }
+      let end = child.wait()?;
+      if end.success() { Ok(()) } else { Err(Fault(last.join().ok().flatten().unwrap_or_else(|| end.to_string()))) }
+    };
+    let done = plays();
+    held(&self.0).remove(of);
+    let told = done.map_or_else(|why| Told::refused(of.1.clone(), why.0), |()| Told::Given { key: of.1.clone(), value: Value::Null });
+    say(Happened::Answered { whom, told });
+  }
+
   /// Signs in to its end, and tells the face each step.
-  pub(crate) fn runs(&self, site: &Site, of: &(u64, String), account: (&str, &str), say: &impl Fn(Happened)) {
+  pub(crate) fn runs(&self, site: &Site, of: &Of, account: (&str, &str), takes: Receiver<String>, say: &impl Fn(Happened)) {
     let (face, key) = of.clone();
-    let (done, out) = (self.talks(site, of, account, say), account.1.starts_with('-'));
+    let (done, out) = (self.talks(site, of, account, takes, say), account.1.starts_with('-'));
     let renews = || say(Happened::Offers(site.renewed(0.0)));
     let well = done.is_ok();
     // The list that shows the account comes before the end, or the face goes on with the one of before. One provider can hold it for long, so
@@ -33,14 +75,14 @@ impl Logins {
     if well && out { renews(); }
   }
 
-  fn talks(&self, site: &Site, of: &(u64, String), (service, name): (&str, &str), say: &impl Fn(Happened)) -> Result<String> {
+  fn talks(&self, site: &Site, of: &Of, (service, name): (&str, &str), typed: Receiver<String>, say: &impl Fn(Happened)) -> Result<String> {
     let counts = site.counts(&Info::default());
     let Asks { by: kit, program, settings, .. } = site.provider(&counts, &format!("{service}/"))?;
     let mut child = python(&[], site.env(&counts, false)).arg(program).args(["login", service, name])
       .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
-    let (Some(mut gives), Some(takes)) = (child.stdin.take(), child.stdout.take()) else { return Ok(String::new()) };
-    writeln!(gives, "{}", json!({"settings": settings}))?;
-    held(&self.0).insert(of.clone(), Some(gives));
+    let (Some(mut stdin), Some(takes)) = (child.stdin.take(), child.stdout.take()) else { return Ok(String::new()) };
+    writeln!(stdin, "{}", json!({"settings": settings}))?;
+    gives(stdin, typed);
     let mut end = Err(Fault("the sign-in ended with no word".to_owned()));
     for line in BufReader::new(takes).lines() {
       let said: Value = serde_json::from_str(&line?)?;
@@ -76,16 +118,16 @@ impl Logins {
         say(Happened::Answered { whom: Whom::Face(of.0), told: Told::Signs { key: of.1.clone(), open: text("open"), says: text("says"), asks: text("asks") } });
       }
     }
-    held(&self.0).insert(of.clone(), None);
+    held(&self.0).entry(of.clone()).and_modify(|gives| *gives = None);
     child.wait()?;
     end
   }
 
-  /// Gives what he typed to a sign-in, or ends it when that is nothing. One that is through needs neither.
-  pub(crate) fn types(&self, (face, key): (u64, String), of: &str, text: &str) -> Happened {
+  /// Gives a line to one, or shuts its stdin when that is nothing. A sign-in that is through needs neither.
+  pub(crate) fn types(&self, (face, key): Of, of: &str, text: &str) -> Happened {
     let of = (face, of.to_owned());
-    let took = if text.trim().is_empty() { held(&self.0).remove(&of).is_some() } else { held(&self.0).get_mut(&of).is_some_and(|gives| gives.as_mut().is_none_or(|gives| writeln!(gives, "{}", text.trim()).is_ok())) };
-    Happened::Answered { whom: Whom::Face(face), told: if took { Told::Kept { key, row: 0 } } else { Told::refused(key, "that sign-in is over: begin it again") } }
+    let took = if text.trim().is_empty() { held(&self.0).remove(&of).is_some() } else { held(&self.0).get(&of).is_some_and(|gives| gives.as_ref().is_none_or(|gives| gives.try_send(text.trim().to_owned()).is_ok())) };
+    Happened::Answered { whom: Whom::Face(face), told: if took { Told::Kept { key, row: 0 } } else { Told::refused(key, "that is over, or reads nothing: begin it again") } }
   }
 
   pub(crate) fn leaves(&self, face: u64) { held(&self.0).retain(|(of, _), _| *of != face); }

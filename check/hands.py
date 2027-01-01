@@ -1387,6 +1387,18 @@ def kits_come_back(hand):
     h = hand(opens={"off": {"bad": None}, "bare": 30.0 * (not own)}); h.told(kits=own).brings(**tried()); h.sends("/update").sends("/bad_it").sees("bad did it"); assert h.asked("off")[-1] == {}
   h.guarded("bad", "it", lambda: h.guarded("good", "it", lambda: None) or h.said.append(bytes(h.runs[5:]).rstrip(b"\0"))); assert h.said[-1] == b"bad" and not any(h.runs[5:])
 
+@law((Window, "file and (me.at", "(me.at"), (Window, 'me.at or in_v', "in_v"), (Window, "= whole_id(view.id)", "= view.id"), (Window, "; ends_far(why)"), (Window, "ends_far(me.why); "), (Window, ', "line"}', '}'), (Window, 'case "kept": me.seq -= 1', 'case "kept": 0'), (Window, " or each.ends"))
+def programs_far(hand):
+  """A program of a kit begins on the machine of the session, and one with no file where he sits. It ends with the link, and its lines make no row new."""
+  for opens, at, to in ({"at": "mini"}, "", "main"), ({}, "mini", "main@mini"):
+    h = hand(opens=opens, at=at).brings(ear='def heard(line): me.got.append(line)\n@command\ndef hear(file="hear.py"):\n  """Hear"""\n  me.got, me.its = [], Program(file, heard, 1)\n')
+    held, said = h.holds("program"), h.holds("types"); h.guarded("ear", "", h.Program, "", lambda _: 0); h.step(); assert not held
+    begins = lambda: h.sends("/hear") and held[-1]; one = begins(); assert [one[k] for k in ("in", "kit", "file", "words")] == [to, "ear", "hear.py", ["1"]]
+    h.stands("two").goes_to("two"); h.rest(); its = h.me.its; its.say(n=1); h.step(); assert [said[-1][k] for k in ("in", "of", "text")] == [to, one["key"], '{"n": 1}']
+    was = h.me.seq; h.told(line={"key": one["key"], "line": 2}).told(kept={"key": "x", "row": 0}); assert h.me.got == [2] and h.me.seq == was
+    h.refused(one, "no"); h.told(line={"key": one["key"], "line": 3}); assert h.me.got == [2, None] and its.why == "no"
+    h.goes_to("main"); begins(); h.step(["lost", "gone"]); assert h.me.its.why == "gone"; begins(); h.links(); assert h.me.its.ends
+
 @law((Window, 'loading != "furb":', '0:'), (Window, "inspect.unwrap(heard)", "heard"), (Window, '(s.kit', '("furb"'), (Views, ' and as_kit(kit_, act)'), (Window, ', ours(f)', ', f'), (Window, 'ours(then)', 'then'))
 def names_who_computes(h):
   """What a kit gives furb to call runs under its name, so one that computes without end goes off."""

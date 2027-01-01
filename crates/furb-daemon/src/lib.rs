@@ -320,8 +320,14 @@ impl Shell {
         });
       }
       Act::Login { face, key, service, name } => {
-        let logins = Arc::clone(&self.logins);
-        self.starts.does("", true, move || aside("login", move || logins.runs(&site, &(face, key), (&service, &name), &say), |_| ()));
+        let (logins, of) = (Arc::clone(&self.logins), (face, key));
+        let takes = logins.begins(&of);
+        self.starts.does("", true, move || aside("login", move || logins.runs(&site, &of, (&service, &name), takes, &say), |_| ()));
+      }
+      Act::Program { face, key, info, kit, file, words } => {
+        let (logins, of) = (Arc::clone(&self.logins), (face, key));
+        let takes = logins.begins(&of);
+        self.starts.does("", true, move || aside("program", move || logins.plays(&site, &of, &info, (&kit, &file, &words), takes, &say), |_| ()));
       }
       Act::Types { face, key, of, text } => say(self.logins.types((face, key), &of, &text)),
       Act::Spare(id) => {

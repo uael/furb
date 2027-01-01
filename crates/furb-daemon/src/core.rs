@@ -125,6 +125,7 @@ pub(crate) enum Act {
   Pack(Vec<(String, i64, bool)>),
   Offers(f64),
   Login { face: u64, key: String, service: String, name: String },
+  Program { face: u64, key: String, info: Info, kit: String, file: String, words: Vec<String> },
   Types { face: u64, key: String, of: String, text: String },
   Put(Info, Option<Box<Stand>>),
   Note { who: String, name: String, value: Value },
@@ -1602,6 +1603,10 @@ impl Core {
         self.took(whom, key);
       }
       What::Login { service, name } => self.acts.push(Act::Login { face: signs()?, key, service, name }),
+      What::Program { kit, file, words } => {
+        let info = self.sessions.get(&own()?).map_or_default(|one| one.info.clone());
+        self.acts.push(Act::Program { face: signs()?, key, info, kit, file, words });
+      }
       What::Types { of, text } => self.acts.push(Act::Types { face: signs()?, key, of, text }),
       What::As { .. } => self.took(whom, key),
       What::Restart => {

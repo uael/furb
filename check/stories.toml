@@ -6564,9 +6564,10 @@ $ export FURB_AS=@bob; furb say main Hi && furb run main "print('ran' * 2)"
 see @bob may not do that here
 gone ranran
 allow @bob "command"
-$ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; (python3 -c 'print("{\"key\": \"1\", \"text\": \"" + "x" * (17 << 20))'; echo '{"key": "2", "do": "fly"}'; sleep 1) | furb link
+$ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; (python3 -c 'print("{\"key\": \"1\", \"text\": \"" + "x" * (17 << 20))'; echo '{"key": "2", "do": "fly"}'; echo '{"key": "3", "in": "his", "do": "program", "kit": "compact", "file": "agent.py"}'; sleep 1) | furb link
 see 42
 see @bob may not do that here
+see "3","why":"@bob may not
 see "1","why":"this line has more than 16 MB
 see "2","why":"this line says nothing that furb knows
 $ furb run his 'await call("furb", {"do": "begin", "folder": me.cwd, "name": "kid"})'
@@ -6800,6 +6801,22 @@ see judge3@box
 $ cd ../u/new; furb begin --no-folder none@box; printf '#!/bin/sh\nsleep 4; echo it sleeps >&2; exit 1\n' > ../../h/ways/bare; kill -9 $DAEMON; (furb run two@bare 'print(42)' > ../g 2>&1 &)
 see none2@box
 holds grep "no furb answers at bare: it sleeps" ../u/g'''
+beside-it = '''core | What a window begins runs where its session is, on another machine of his too. Each side hears the other and why it ended, it ends with the window or the link, and is refused while that machine is away
+$ $LINKED; mkdir -p ../h2/kits/ear; cd ../h2/kits/ear; echo "about = 'It'" > kit.toml; printf 'import sys\nprint("up", *sys.argv[1:], flush=True)\nfor line in sys.stdin:\n  if "fall" in line: sys.exit("it fell")\n  print(line[::-1].strip(), flush=True)\nopen(sys.argv[1] + ".over", "w")\n' > ear.py; cd - ; furb begin there@box; echo '(echo "{\"key\": \"p\", \"in\": \"there@box\", \"do\": \"program\", \"kit\": \"ear\", \"file\": \"${4:-ear.py}\", \"words\": [\"$PWD/../$1\"]}"; until grep -qE "up|refused" ../$1; do sleep 0.1; done; echo "{\"key\": \"t\", \"in\": \"there@box\", \"do\": \"types\", \"of\": \"p\", \"text\": \"$2\"}"; sleep $3) | furb link > ../$1' > ../says
+$ sh ../says a desrever 2; grep -E '^."(line|given|refused|kept)"' ../a
+see up
+see "line":"reversed"
+holds test -e ../a.over
+$ sh ../says b fall 2; sh ../says c "" 2; sh ../says d x 1 ../ear/ear.py; grep -hE '"key":"p"' ../b ../c ../d
+see "why":"it fell"
+see "value":null
+see the kit ear has no ../ear/ear.py
+holds test -e ../c.over
+$ (((sh ../says e desrever 60) &) 2>&-); until grep -q reversed ../e; do sleep 0.2; done; touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
+holds test -e ../e.over
+holds grep -E '"refused":."key":"p"' ../e
+$ sh ../says f x 1; grep refused ../f
+see "key":"p"'''
 fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, also when no link carries it at first, a command runs there on the files of now, and a stop ends it there
 run print("it", "stands")
 see it stands

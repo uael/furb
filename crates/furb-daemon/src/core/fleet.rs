@@ -126,6 +126,9 @@ impl Far {
 /// Whether somebody who said this line waits for what comes of it.
 const fn speaks(what: &What) -> bool { matches!(what, What::Say { .. } | What::Ask { .. } | What::Run { .. } | What::End) }
 
+/// Whether it ends with the link over which it was said, so no later one says it again.
+const fn passing(what: &What) -> bool { matches!(what, What::Login { .. } | What::Program { .. } | What::Types { .. }) }
+
 /// Who said a line, and its row there, for one of an agent.
 pub(super) fn order(key: &str) -> Option<(&str, i64)> { key.split_once(' ').filter(|(id, _)| is_id(id)).and_then(|(id, name)| Some((id, row_of(name)?))) }
 
@@ -234,6 +237,9 @@ impl Core {
     let Whom::Face(face) = *whom else { return self.asks(at, whom.clone(), line) };
     let (opens, words) = (matches!(line.what, What::Open { .. }), speaks(&line.what));
     let Some(far) = self.far.get_mut(at) else { return Ok(()) };
+    if passing(&line.what) && let Is::Lost(why, _) = &far.is {
+      return Err(why.clone());
+    }
     let looks = far.faces.entry(face).or_default();
     if opens || matches!(line.what, What::Close) {
       looks.lines.retain(|one| one.session != line.session || !matches!(one.what, What::Open { .. }));
@@ -395,7 +401,7 @@ impl Core {
         }
         self.tell(&Whom::Face(face), Told::State(state));
       }
-      (told @ (Told::Rows(_) | Told::Grows { .. } | Told::Settings(_) | Told::Signs { .. } | Told::Kept { .. } | Told::Given { .. } | Told::Refused { .. }), Some(face)) => {
+      (told @ (Told::Rows(_) | Told::Grows { .. } | Told::Settings(_) | Told::Line { .. } | Told::Signs { .. } | Told::Kept { .. } | Told::Given { .. } | Told::Refused { .. }), Some(face)) => {
         if let Some(looks) = self.far.get_mut(&at).and_then(|far| far.faces.get_mut(&face)) {
           looks.hears(&told);
         }
@@ -500,6 +506,7 @@ impl Core {
     let mut halted = Vec::new();
     for (face, looks) in &mut far.faces {
       looks.link = 0;
+      self.acts.extend(looks.lines.extract_if(.., |line| passing(&line.what)).map(|line| Act::Tell { face: *face, told: Told::refused(line.key, why) }));
       halted.extend(looks.states.values().map(|state| (*face, state.clone())));
     }
     for (_, state) in &mut halted {
