@@ -22,9 +22,8 @@ def lists(w):
   got = w.go("print(await skills('of codex'))")
   assert "The tint of Codex" in got and "The dim" not in got, got
   for name in "tomllib", "pip": w.put(f"home/.codex/{name}.py", "raise ImportError")
-  w.put("home/.codex/config.toml", '[plugins."dim@mart"]\nenabled = true\n')
-  w.env["PYTHONPATH"] = str(w.folder / "home/.codex")
-  assert "The dim" in w.go("print(await skills('of codex'))")
+  w.put("home/.codex/config.toml", '[plugins."dim@mart"]\nenabled = true\n[half')
+  for w.env["PYTHONPATH"] in "", str(w.folder / "home/.codex"): assert "The dim" in w.go("print(await skills('of codex'))")
 
 def stands(w):
   """A skill that came behind a cut while a program ran, or by the first words of a session, stands there once when the new start comes, and its code runs. So does one of which a new memory hears with no cut"""
