@@ -1040,7 +1040,7 @@ def closes(n=0):
   keys.on, code_ = "", [*Closing.ways.values()][int(n)]
   if those := code_ and {s["id"] for s in works_here()}: return [run(code_, id, lambda _, w, id=id: untaken(w) if w else those.discard(id) or those or closes()) for id in [*those]]
   if view.id: keeps_state()
-  if is_bare() and not (draft.text or view.talk.log): send("remove")
+  if holds_none(): send("remove", row=view.talk.last)
   do("quit", "")
 for each in ("file", "link"): press(each, tip=lambda it: f"{homed(opened(it))}   click to open it")(lambda it: do("open", it))
 press("clip", tip="click to copy it")(copy)
