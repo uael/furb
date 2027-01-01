@@ -20,7 +20,7 @@ The brand comes first, and the website, the window, the README, a chart, a film 
 | orange, `--model` | `#ffab5e` | the model at work, and nothing else. On white its words take `--warm` |
 | ink | `#181620` | words, and the plate under a command |
 
-`--dim` is for what is beside the point, `--soft` for the ground of a program, `--line` for a line of 1 px. In the dark theme the page is nearly black, violet stays for what runs, and the end stays lilac. There is no blue, no gradient in a letter and no second bright color.
+`--dim` is for what is beside the point, `--soft` for the ground of a program, `--line` for a line of 1 px. A program has the code colors of the window, `--word` to `--old`. In the dark theme the page is nearly black, violet stays for what runs, and the end stays lilac. Outside a program there is no blue, and nowhere a gradient in a letter or a second bright color.
 
 A color never says alone that something passed or failed: a word or a hatch says it too.
 

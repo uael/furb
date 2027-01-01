@@ -51,7 +51,7 @@ header a:hover, header [aria-current] { text-decoration: underline; text-decorat
 .plate .copy { flex: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 16px; line-height: 24px; color: var(--field-ink); background: var(--own); transition: background .15s }
 .plate .copy:hover { background: #fff }
 .install { white-space: nowrap }
-.k { color: var(--dim) } .s { color: var(--string) } .n { color: var(--warm) } .f { font-weight: 700 }
+.k { color: var(--word) } .s { color: var(--string) } .n { color: var(--number) } .f { color: var(--name) }
 .panel { position: relative; background: var(--soft); border-radius: 16px; padding: 18px 92px 18px 20px; font-size: 18px; line-height: 1.6 }
 .panel pre { white-space: pre-wrap; overflow-wrap: anywhere }
 .panel pre code > span { display: block; padding-left: calc((var(--i) + 2) * 1ch); text-indent: calc((var(--i) + 2) * -1ch) }
@@ -87,7 +87,7 @@ main.doc .plate { display: flex; justify-content: space-between }
 .said { padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; font-size: 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere }
 .panel .said { margin: 0; padding: 0; border: 0; font-size: inherit }
 .said code > span { display: block; padding-left: calc((var(--i) + 2) * 1ch); text-indent: calc((var(--i) + 2) * -1ch) }
-pre .c { color: var(--dim) } pre .new { color: var(--string) } pre .old { color: var(--warm) }
+pre .c { color: var(--dim) } pre .new { color: var(--new) } pre .old { color: var(--old) }
 .warning { padding: 20px 24px; border-radius: 16px; background: var(--warn) }
 .warning p + p { margin-top: 8px }
 .scrolls { overflow-x: auto; margin: 28px 0; font-size: 18px; line-height: 1.45 }
