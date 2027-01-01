@@ -185,7 +185,11 @@ def token(who, ends): return signs({"exp": ends, "https://api.openai.com/auth": 
 
 def service(plays):
   server = serves(0, type("Service", (Service,), {"plays": plays, "codes": [200, 403, 0, 200]}))
-  threading.Thread(target=server.serve_forever, daemon=True).start()
+  server.timeout = 1
+  def serve():  # until its world ends: hundreds that were left in one process took the whole machine
+    while os.path.exists(plays): server.handle_request()
+    server.server_close()
+  threading.Thread(target=serve, daemon=True).start()
   return "http://127.0.0.1:%d" % server.server_address[1]
 
 
