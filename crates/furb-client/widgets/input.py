@@ -58,8 +58,11 @@ def laid_out():
 def _(early_):
   """What he wrote before his kept draft stood goes on in it at its caret."""
   if (was := early_.get("draft")) and was != dict(draft):
-    n, draft.things = len(draft.things), [*draft.things, *was["things"]]
-    change(draft.caret, draft.caret, "".join(chr(ord(sign) + n) if ord(sign) >= SIGN else sign for sign in was["text"]))
+    joins(was)
+def joins(p):
+  """A piece stands at the caret with its things."""
+  n, draft.things = len(draft.things), [*draft.things, *p["things"]]
+  puts_here("".join(chr(ord(sign) + n) if ord(sign) >= SIGN else sign for sign in p["text"]))
 @on("notes")
 def _(told):
   """His draft stands and ends in each open window. AGENTS.md says which of two goes on."""
@@ -172,7 +175,7 @@ def pastes(said):
     new = " ".join(puts_in("picture" if IMAGE.search(path) else "file", path) for path in paths)
     for path in paths * bool(me.at): send("paths", None, lambda got, why, path=path: lacks_it(got, path) and notice(f"{path} isn't on {me.at}, where this session runs. scp '{path}' {me.at}:/tmp copies it there", "warn", 30), word=path, folders=False)
   elif said.count("\n") + 1 >= WIDTH[0] or len(said) >= WIDTH[1]: new = puts_in("paste", said.strip("\n"))
-  else: return puts_here(said)
+  else: return joins(piece_of(said))
   lo, hi = picked() or (draft.caret, draft.caret)
   change(lo, hi, " " * bool(lo and not draft.text[lo - 1].isspace()) + new + " " * (not draft.text[hi:hi + 1].isspace()))
 draws("left")(lambda below: whole() or "".join(past_.said[-1:]).removeprefix("/run "))  # what he wrote last
@@ -270,18 +273,16 @@ def values(w, low):
   return [pair for kit_, f, _ in doors.get(("completes", kind), []) for pair in guarded(kit_, kind, f, low) or []]
 def efforts(): return ["default", *those] if (those := known_now().get("efforts")) else []
 
-def addressed(said):
-  """The sessions with whose names his words begin, as "@judge stop that", and what follows."""
-  those = []
-  while (first := named_first(said))[0]: those.append((first[0], said[:len(said) - len(first[1])])); said = first[1]
-  return {"name": " and ".join(name_of(s["id"]) if s["id"] in stands else s["name"] for s, _ in those), "says": {s["id"]: name + "".join(each for _, each in those if each != name) + said for s, name in those}} if those else None, said
+def addressed():
+  """The sessions with whose names his draft begins, as "@judge stop that", and where the rest of it does. It reads what stands in the input, where a thing that he picked names itself."""
+  those, at = {}, 0
+  while first := named_first(draft.text[at:]): end, id = first; those[id] = whole(slice(at, at + end)); at += end
+  return {"name": " and ".join(name_of(id) if id in stands else said for id, said in those.items()), "says": {id: name + "".join(each for each in those.values() if each != name) + whole(slice(at, None)) for id, name in those.items()}} if those else None, at
 def named_first(said):
-  if m := re.match(rf"{SESSION}[\s,:;]*", said): return m.groupdict(), said[m.end():]
+  if (t := thing_at(said[:1] or " ")) and t[0] == "session": return re.match(r".[\s,:;]*", said).end(), t[2]
   if is_name(said) and re.split(r"[\s,:;]", said)[0] not in [p["name"] for p in me.people]:
     ends_ = r" +(?=[^\s#]|$)" if draft.python else r"[\s,:;]+"  # alone in its row it is a decorator
-    for s in sorted(sessions_named(), key=lambda s: -len(s["name"])):
-      if m := re.match(rf"@{re.escape(s['name'])}(?:@{re.escape(stands_in(s))})?(?:{ends_}|$)", said): return s, said[m.end():]
-  return None, said
+    return max(((m.end(), s["id"]) for s in sessions_named() if (m := re.match(rf"@{re.escape(s['name'])}(?:@{re.escape(stands_in(s))})?(?:{ends_}|$)", said))), key=lambda one: one[0], default=None)
 def callable_():
   """Each session behind @, as [name, what it is, id], with its worktree or project where two have one name."""
   those = sessions_named()
@@ -456,9 +457,9 @@ def lit(q): return stands_at(q) if gives(q) == "answer" else -1
 @draws("aims")
 def aims(below=None, q=None):
   """What enter does with his draft, and who else gets it."""
-  said, q = whole() if ord(draft.text[:1] or " ") >= SIGN else draft.text, q or asked_here()
-  to, rest_ = addressed(whole())
-  if to and [*to["says"]] != [view.id]: return "goes" if not rest_ else "run" if draft.python else "says", to
+  said, q = draft.text, q or asked_here()
+  to, at = addressed()
+  if to and [*to["says"]] != [view.id]: return "goes" if at == len(draft.text) else "run" if draft.python else "says", to
   if draft.python or an_order(said): return "run" if draft.python else "order", None
   if is_removed(): return "begins", {"name": "a new session"}
   if not q or not has_keys(q): return "message", None
@@ -675,7 +676,7 @@ def why_not(line):
     if names_ and said_ not in (*names_, "yes", "no", "on", "off") and "=" not in said_: return (f"nothing that {does_} is called {said_}" if does_ else f"{said_} is no {w['name']}") + f": {', '.join(' '.join(each).strip() if does_ else each[0] for each in names_.items())}"
 def runs_it(to):
   """What is not whole yet gets a new line."""
-  said, last = addressed(whole())[1], draft.text[:draft.caret].rpartition("\n")[2]
+  said, last = whole(slice(addressed()[1], None)), draft.text[:draft.caret].rpartition("\n")[2]
   try: ast.parse(said); opens_ = last[:1] == " " and bool(last.strip())
   except SyntaxError as why: opens_ = bool(re.search("never closed|expected an indented|unterminated triple|unexpected EOF", str(why)))
   if opens_: return change(draft.caret, draft.caret, "\n" + " " * (len(last) - len(last.lstrip()) + 2 * (last.rstrip()[-1:] == ":")))
@@ -755,7 +756,7 @@ def at_place(at_):
   return next(((*m.span(), ("session", "skill")[m[0][0] == "$"], m[0][1:]) for m in named_in(draft.text) if to in range(*m.span())), None)
 def named_in(said):
   names = {each["name"] for each in stands.values()}
-  return [m for m in NAMED.finditer(said[:len(said) - len(addressed(said)[1]) if draft.python else 20000]) if m[0][0] == "$" or m[0][1:] in names]
+  return [m for m in NAMED.finditer(said[:addressed()[1] if draft.python else 20000]) if m[0][0] == "$" or m[0][1:] in names]
 def presses_on(thing):
   lo, hi, kind, what = thing
   if kind in ("paste", "skill"): change(lo, hi, what if kind == "paste" else "$")  # behind $ the list of all skills opens
@@ -864,8 +865,8 @@ def beside_ways(): return within() - 27
 @press("others", tip="click to pick somebody else")
 def _(_):
   if not callable_(): return notice("There's no other session yet. /new starts one", "dim")
-  to, rest_ = addressed(whole())
-  if to or not re.match(r"@(\s|$)", draft.text): change(0, next(n for n in range(len(draft.text) + 1) if len(whole(slice(n, None))) <= len(rest_)), "@" + " " * bool(rest_)); draft.caret = 1
+  to, at = addressed()
+  if to or not re.match(r"@(\s|$)", draft.text): change(0, at, "@" + " " * (at < len(draft.text))); draft.caret = 1
   hand.whom = True
 def pays():
   name = known_now().get("by")

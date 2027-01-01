@@ -332,9 +332,9 @@ def for_whom(h):
   h.key("esc")
   h.stands("judge").knows().types("look at it").clicks("others")
   h.key("enter", "end").press("@ files"); assert h.draft == "@judge look at it @" and "src/" in h.page
-  h.key("ctrl+y"); assert not h.addressed("@judge\ndef f(): 0")[0]
+  h.key("ctrl+y"); h.own["fills"]("@judge\ndef f(): 0"); assert not h.addressed()[0]
 
-@law((Side, " if borne[end] == 1"), (Side, "of(filter(awake, stands.values())", "of(stands.values()"), (Side, 'every_session', 'stands.values'), (Side, "place and ", "0 and "), (Side, 'top_of(s) != top_of', 'project_name(s) != project_name'), (Input, 're.sub("[()]", "", what)', "what"), (Input, 'rsplit', 'split'), (Input, ".replace(' ', chr(160))"), (Parts, 'm["id"] or ', ''), (Input, 'name_of(s["id"]) if s["id"] in stands else '), (Input, 'f"session of {stands_in(s)}', '"session'))
+@law((Side, " if borne[end] == 1"), (Side, "of(filter(awake, stands.values())", "of(stands.values()"), (Side, 'every_session', 'stands.values'), (Side, "place and ", "0 and "), (Side, 'top_of(s) != top_of', 'project_name(s) != project_name'), (Input, 're.sub("[()]", "", what)', "what"), (Input, 'rsplit', 'split'), (Input, ".replace(' ', chr(160))"), (Parts, 'm["id"] or ', ''), (Input, 'name_of(id) if id in stands else said for', 'said for'), (Input, 'f"session of {stands_in(s)}', '"session'))
 def like_named(h):
   """Two projects of one name are told apart by the folder above where one is named."""
   for one in "xy": h.stands(one, name="j of k", project=one, top=f"/home/ada/(o of {one})/room")
@@ -342,7 +342,7 @@ def like_named(h):
   h.stands("old", project="old", top="/old/ada/room", does="ended").stands("gone", does="ended")
   h.knows(1); [h.stands(one, top=f"/{one}/app", does="ended") for one in ("one", "two")]
   h.types("@j").sees(*(f"session of {one}/room" for one in ("ada", "(o of x)", "(o of y)"))).press("session of (o of x)/room").types("Go").rest().sees("send to j of k of (o of")
-  h.enter(); assert [(one["in"], one["text"][:16]) for one in h.of("say")] == [("x", "@j of k (session")]; h.shows("sent to j of k of (o of x)/room")
+  h.enter(); assert [(one["in"], one["text"][:16]) for one in h.of("say")] == [("x", "@j of k (session")]; h.shows("sent to j of k of (o of x)/room").key("up"); assert h.whole() == h.of("say")[-1]["text"] and h.own["draft"].things, h.whole(); h.key("ctrl+u")
   for on, whom in ("j of k@(o of x)/room", "j of k of (o of x"), ("j of k@/home/ada/(o of y)/room", "j of k of (o of y"), ("j of k", "j of k  "), ("gone", "gone  "): h.state("main", does="waits", on=on).rest(1); assert re.search(rf"Waiting .*for {re.escape(whom)}", h.page), h.page
   h.says("Read @a.py and ask @j of k (session y of o of y/room)", "@ada").rest(); assert h.finds("j of k of (o of y)/room") == "goes y" and h.finds("a.py") == "file a.py"
   h.show_view("Sessions"); h.rest(1).sees("one/app", "two/app")
@@ -1151,7 +1151,7 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.step(["wheel", "wheelup", ""]); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
-@law((Parts, r"|(?<![\s,:;])@"), (Parts, '![\\s,:;]', '=\\w'), (Parts, '[\\s,:;]', '\\s'), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, "text_ = "), (Input, 'len(whole(slice(n, None))) <=', 'n >= len(whole()) -'), (Input, " if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_"))
+@law((Parts, r"|(?<![\s,:;])@"), (Parts, '![\\s,:;]', '=\\w'), (Parts, '[\\s,:;]', '\\s'), (Input, '" " in name or ', ''), (Window, 's.get("project") != own.get("project"), ', ''), (Input, "text_ = "), (Input, 'change(0, at, "@"', 'change(0, 0, "@"'), (Input, " if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_"))
 def words_of_a_name(h):
   """A session whose name has several words goes with its id when he picks it in a sentence, reaches whom the row under the input names, comes back whole with the arrow up, and one word that two projects have means the session of his own."""
   h.stands("z", name="review of tests").knows(1).types("Ask @rev").rest().clicks("take review of tests").types("now").enter(); assert "Ask @review of tests (session z of " in h.of("say")[-1]["text"], h.of("say")
@@ -1165,7 +1165,7 @@ def words_of_a_name(h):
   h.stands("y", name="review of tests").knows(1); assert "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page; h.stands("y", name="other").knows(1)
   h.key("ctrl+u").stands("afar", name="review notes@v2!@box", at="box", top="/far/ada/room").knows(1).types("@review").rest().clicks("take review notes@v2!@box").types("look").enter(); said = h.of("say")[-1]; h.key("up").rest(); assert said["in"] == "afar" and h.whole() == said["text"] and h.own["draft"].things[0][1][:20] == "review notes@v2!@box", (said, h.own["draft"].things)
   h.key("ctrl+u").types("@rev").rest().clicks("take review of tests").types("Two").rest().clicks("others"); assert h.whole() == "@ Two", h.whole()
-  for gap in ",:": h.key("end", "ctrl+u").types(f"@judge{gap}@review of tests (session z of home/room) go").enter(); assert [one["in"] for one in h.of("say")[-2:]] == ["judge", "z"], (gap, h.of("say")[-2:])
+  for gap in ",:": h.key("end", "ctrl+u").step(["paste", f"@judge{gap}@review of tests (session z of home/room) go"]).enter(); assert [one["in"] for one in h.of("say")[-2:]] == ["judge", "z"], (gap, h.of("say")[-2:])
 
 @law((Input, ' {1}", "{0', '", "{0} {1'), (Input, 'each[0] == "@"', '0'), (Input, '.startswith(what)', ' == what'), (Input, 'any(s["name"].startswith(what)', '0 and any(s["name"]'), (Input, 'bool(SORTS.get(about.partition(" ")[0]))', "0"))
 def picked_file_gets_nothing(h):
