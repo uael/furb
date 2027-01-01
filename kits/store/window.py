@@ -54,7 +54,8 @@ def anew(): goes_over.until, goes_over.tried, me.tries = 0, me.newer, ""; do("an
 def update(kit: "kit" = ""):
   """Update furb, your kits and this window. Running work continues"""
   takes(kit)
-  if me.newer or me.off or me.bare: anew()
+  brings_back()
+  if me.newer: anew()
 @draws("newer")
 def _(below):
   """A release that is newer than this furb. Once he took it here the window goes over with no other press."""

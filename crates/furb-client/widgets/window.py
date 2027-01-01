@@ -574,6 +574,9 @@ def takes_kits():
     guarded(name, "window.py", takes_kit, name, code if me.now >= me.bare else "", each.get("settings") or {})
   me.kits = {name: each for name, each in me.kits.items() if each["settings"] is not None}  # one whose folder is gone leaves the list
   if me.off != off: do("off", me.off)
+def brings_back():
+  """Each kit that took too long is on here again at once, so what he types behind /update finds it."""
+  me.off, me.bare = {}, 0.0; do("off", {}); takes_kits()
 runs = bytearray([1, 107, 105, 116, 2, *[0] * 59])  # whose code runs now. It keeps its place, where window.rs reads it once a step was cut
 raised = set()  # what the faults of the home have, since a drawing raises at each frame
 def as_kit(kit, f):

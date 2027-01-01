@@ -1058,7 +1058,7 @@ def effort(level: "effort"):
 @command
 def update():
   """Update this window to the latest version. Running work continues."""
-  me.tries = ""
+  me.tries = ""; brings_back()
   do("anew", True)
 key("f7")(update)
 @on("ended")
