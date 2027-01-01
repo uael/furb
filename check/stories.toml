@@ -7476,6 +7476,7 @@ window 2
 press yes
 see shipped True
 window 1
+see shipped True
 key enter
 see The question you wrote this for is over
 key enter
