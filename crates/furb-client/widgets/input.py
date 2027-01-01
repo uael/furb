@@ -192,7 +192,7 @@ def rest():
 def failed_(said):
   """Whether a line of his raised when he gave it last, or names a file that is gone."""
   if next((fault_in(a) for a in reversed(view.talk.log) if is_a("run", a) and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
-  those = [m[0][1:].strip('"').rstrip("/") for m in NAMED.finditer(said) if m[0][0] == "@" and "." in m[0]]
+  those = [m[0][1:].strip('"').rstrip("/") for m in NAMED.finditer(said) if m[0][0] == "@" and "." in m[0].strip("@./")]
   return any(lacks_it(got, path) for path in those for got in [given("paths", 60, word=path, folders=False)])
 def waits_still():
   """The last message of his that no reply has read, when nothing came after it."""
@@ -750,10 +750,10 @@ def at_place(at_):
   if " " in str(at_): return None  # in the field of a view
   to = sign_at(int(at_))
   if t := thing_at(draft.text[to:to + 1] or " "): return to, to + 1, t[0], t[2] if t[0] == "session" else t[1]
-  return next(((*m.span(), ("session", "skill")[m[0][0] == "$"], m[0][1:]) for m in named_in(draft.text) if to in range(*m.span())), None)
+  return next((one for one in named_in(draft.text) if to in range(*one[:2]) and one[2] != "file"), None)
 def named_in(said):
   names = {each["name"] for each in stands.values()}
-  return [m for m in NAMED.finditer(said[:addressed()[1] if draft.python else 20000]) if m[0][0] == "$" or m[0][1:] in names]
+  return [(*m.span(), kind, m[0][1:]) for m in NAMED.finditer(said[:addressed()[1] if draft.python else 20000]) for kind in ["skill" if m[0][0] == "$" else "session" if m[0][1:] in names else "file" if re.search("[/.~]", m[0]) else ""] if kind]
 def presses_on(thing):
   lo, hi, kind, what = thing
   if kind in ("paste", "skill"): change(lo, hi, what if kind == "paste" else "$")  # behind $ the list of all skills opens
@@ -831,7 +831,7 @@ def typed(below):
   q, name, (does_, to) = None if stops_here() else asked_here(), knows("name") or "furb", aimed()[1:]  # he writes as ever
   first, _, more_ = rest().partition("\n")
   if held_ := draft.back and as_sent(draft.held).strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(held_), shown_, re.I)]
-  inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
+  inks_ += [[lo, hi, f"chip-{kind.replace('session', 'agent')}"] for lo, hi, kind, _ in named_in(shown_)]
   colors = {"code": [*([len(each), look_] for each, look_ in python(shown_[:20000])), [0, ""]]} if draft.python else {}
   mark = {"from": at[draft.start]} if picked() else {}
   if those := begins_with(): shown_, here_, mark = those[0], len(those[0]), {"from": 0}

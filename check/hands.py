@@ -1252,7 +1252,7 @@ def others_words(h):
   was = h.me.seq
   h.knows(70); assert h.me.seq < was + 2
 
-@law((Input, "hand.down == at_ and "), (Input, "hand.down = None; "), (Input, ' if kind == "paste" else "$"'), (Work, " + draft.text[hi:hi + 1].isspace()"), (Input, " or m[0][1:] in names"), (Input, 'thing_at(sign, p)', 'ord(sign) >= SIGN'), (Input, 'thing_at(draft.text[n])', 'ord(draft.text[n]) >= SIGN'))
+@law((Input, "hand.down == at_ and "), (Input, "hand.down = None; "), (Input, ' if kind == "paste" else "$"'), (Work, " + draft.text[hi:hi + 1].isspace()"), (Input, '"session" if m[0][1:] in names else ', ''), (Input, 'thing_at(sign, p)', 'ord(sign) >= SIGN'), (Input, 'thing_at(draft.text[n])', 'ord(draft.text[n]) >= SIGN'))
 def chips(h):
   """The foot names a thing in his draft, a press opens it or makes a paste text again, and the second button removes it."""
   h.stands("kid").knows(); said = "\n".join(f"line {n}" for n in range(9)); hits = lambda at: (h.step(["caret", at, "down"]), h.step(["caret", at, "press"]))
@@ -1267,6 +1267,14 @@ def chips(h):
   hits(at("≡"))
   h.clears().step(["paste", "/tmp/door.png"]).step(["paste", "🎉 <pasted lines=\"1\">\nx\n</pasted>"]); assert "🎉" in h.draft, h.draft  # no sign of a letter is a thing
   h.clears().types("@ki🎉s").key("left", "left").rest().key("tab").rest(); assert h.draft.rstrip() == "@kid", h.draft
+
+@law((Input, '"file" if re', '"" if re'), (Parts, r"|(?:~|\.\.?)(?!\.)", ""), (Parts, r"?)(?!\.)", "?)"), (Input, '.strip("@./")', ''), (Parts, '[/.~$]', '[/.$]'))
+def typed_paths(h):
+  """A path has its color as he types, dots at an end none."""
+  h.sends("At home"); h.types("At @../a/ @.. @. @~ @..."); own = lambda: nodes(h.tree, "e")[-1][1]
+  assert [h.laid_out()[0][lo:hi] for lo, hi, _ in own()["inks"]] == ["@../a/", "@..", "@.", "@~"]
+  h.enter(); assert h.finds("@~", look=True) == "chip-file"
+  h.gives["paths"] = ["../a"]; h.types("At").rest(); assert "@~" in own()["rest"]
 
 @law((Side, ", TURN"), (Stops, "not card and "), (Stops, 'kept_back.later != q.key', "1"), (Side, 'r.get("stuck")', "0"), (Stops, '.get("does")', '["does"]'), (Parts, 'w["stops"] and w["why"] ', "0 "), (Input, 'not q.form.get("stops") and '), (Input, " stops_here() or"))
 def stops_all(hand):

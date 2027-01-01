@@ -370,7 +370,7 @@ def holds(key_, name):
 
 BEHIND = re.compile(r'<pasted lines="(\d+)">\n|!\[([^\]\n]+)\]\(((?:[^()\n]|\([^()\n]*\))+)\)')
 IMAGE = re.compile(r"\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$", re.I)
-NAMED = re.compile(r"(?<![\w@$/.~-])(?:@\"[^\"\n]+\"|@[\w.~/-]*[\w/]|\$[a-z][\w:-]{2,})(?![\w/-])")
+NAMED = re.compile(r"(?<![\w@$/.~-])(?:@\"[^\"\n]+\"|@(?:[\w.~/-]*[\w/]|(?:~|\.\.?)(?!\.))|\$[a-z][\w:-]{2,})(?![\w/-])")
 SIGN = 0xE000  # the first of the signs that stand for one thing each in a text: a paste, a picture or a file
 
 SESSION = r"@(?P<name>(?:[^@()\n]|(?<![\s,:;])@)+) \(session (?P<id>\S+) of (?P<place>[^()\n]*)\)"  # as the name of one goes out, which can hold blanks, and behind @ its machine
@@ -421,7 +421,7 @@ def dressed(node, things, key_):
       n, end = ord(m[0][0]) - SIGN, m.end()
       if 0 <= n < len(things): word_ = [label(*things[n]), f"chip-{things[n][0]}", f"pasted {n} {key_}" if things[n][0] == "paste" else f"file {things[n][1]}"]
       elif m[0][0] == "@" and (to := session_of(m["id"] or m[0][1:])): word_ = [f"{icon('agent')[0]}{name_of(to['id'])}", "chip-agent", f"goes {to['id']}"]
-      elif not m["id"] and re.search("[/.$]", m[0]): word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
+      elif not m["id"] and re.search("[/.~$]", m[0]): word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
       else: continue
       made_ += [[said[at:m.start()], look_], word_]; at = end
     made_.append([said[at:], look_, *on_])
