@@ -3600,7 +3600,7 @@ holds grep old $TOML | grep blue | grep red
 holds grep bob $TOML && test $(grep -o 'name = "ann"' $TOML | wc -l) = 1'''
 login = '''core 2 | A sign-in at a terminal opens the page, takes what he types and shows none of it there, since it can be a key, and tells a wrong code
 kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]
-kit acme/ask.py says = lambda line: print("{%s}" % line, flush=True)\ninput()\nsays('"says": "The page can take a while"')\nsays('"open": "https://acme", "says": "Sign in there"')\nsays('"says": "It wants the code of that page", "asks": "The code"')\nsays('"done": "%s", "says": "It knows him"' % ("" if input() == "blue" else "no such code"))
+kit acme/ask.py says = lambda line: print("{%s}" % line, flush=True)\ninput()\nsays('"says": "The page can take a while"')\nsays('"open": "https://acme", "says": "Sign in there"')\nsays('"says": "It wants the code of that page", "asks": "The code"')\ncode = input()\nimport os, time\nif code == "late" and not os.path.exists(mark := os.environ["FURB_HOME"] + "/late"): open(mark, "w"); time.sleep(60)\nsays('"done": "%s", "says": "It knows him"' % ("no such code" if code == "red" else ""))
 file typed.py import os, subprocess, termios\ndef plays(ends):\n  own, its = os.openpty()\n  one, said = subprocess.Popen(["furb", "login", "acme"], stdin=its, stdout=its, stderr=its), b""\n  while b"of that page" not in said: said += os.read(own, 999)\n  ends(own, one)\n  one.wait()\n  print("it shows again" if termios.tcgetattr(its)[3] & termios.ECHO else "it stays hidden")\n  os.write(own, b"over\x0a")\n  while b"over" not in said: said += os.read(own, 999)\n  return said\nsaid = plays(lambda own, one: os.write(own, b"blue\x0a"))\nprint("all is hidden" if b"blue" not in said and b"with 4 signs" in said else said)\nplays(lambda own, one: one.terminate())
 file bin/open #!/bin/sh\necho opened $1 > pages
 $ chmod +x bin/open; ln -s open bin/xdg-open; export PATH="$PWD/bin:$PATH"; for code in blue red; do echo $code | $WITHIN 20 furb login acme; done; cat pages; $WITHIN 40 python3 typed.py | xargs
@@ -3610,7 +3610,10 @@ see It wants the code of that page
 see It knows him
 see no such code
 see opened https://acme
-see it shows again all is hidden it shows again'''
+see it shows again all is hidden it shows again
+# A script gives its code once, and the daemon dies behind it
+$ (echo late | $WITHIN 20 furb login acme 2>&1 | tail -n 1 | sed 's/^/late: /') & until test -e $FURB_HOME/late; do sleep 0.1; done; kill -9 $DAEMON; wait
+see late: It knows him'''
 faults = '''core | After something went wrong he prints only the rows that failed, however far back, and not what was stopped. The last rows say when others stand before them, also behind a search
 run stop(bash("sleep 31"))
 run await bash("cat not-there")
