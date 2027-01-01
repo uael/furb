@@ -6705,12 +6705,12 @@ $ cd ../u/app; furb run lead 'a = ask(str, "Slow again?", "judge@box")'; sleep 1
 holds/60 cd ../u/app; furb run lead 'print(await a)' | grep "over here"
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
 holds furb sessions --json | python3 -c 'import json, os, sys; one = next(one for one in json.load(sys.stdin) if one.get("at")); assert one["since"] >= os.stat("../u/bin/cut").st_mtime; print(one["id"])' > ../id
-$ kill -9 $DAEMON; (((for at in "" @box; do echo '{"key": "k'$at'", "in": "'$(cat ../id)$at'", "do": "say", "text": "Good morning"}'; done; sleep 90) | furb link) > ../said 2>&1 &); (cd ../u/app; furb run lead 'print("late", await ask(str, "Still there?", "judge@box"))' > ../b 2>&1 &)
+$ kill -9 $DAEMON; furb sessions; (((for at in "" @box; do echo '{"key": "k'$at'", "in": "'$(cat ../id)$at'", "do": "say", "text": "Good morning"}'; done; sleep 90) | furb link) > ../said 2>&1 &); (cd ../u/app; furb run lead 'print("late", await ask(str, "Still there?", "judge@box"))' > ../b 2>&1 &)
 holds/30 cd ../u/app; furb log lead | grep "waits until box answers"
 $ rm ../u/bin/cut
-holds grep "or stands on box" ../said
+holds grep "or stands on bare or box" ../said
 holds/60 grep "late heard: Still there?" ../u/b
-holds/40 FURB_HOME=$P/../h2 furb log judge | grep "Good morning"
+holds/40 FURB_HOME=$P/../h2 furb log $(cat ../id) | grep "Good morning"
 model await bash("sleep 4771")
 $ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until pgrep -f "[s]leep 4771"; do sleep 0.2; done; furb run lead 'stop(b)'
 holds ! pgrep -f "[s]leep 4771"
