@@ -896,6 +896,9 @@ def login(world):
   w.settings.update(said[-2]["set"])
   w.settings["accounts"].append(dict(w.settings["accounts"][0], name="b-c"))
   holds("differs from b-c" in str(w.runs("login", "desk", "b.c", said="sk-secret\n")), "the key of b.c takes the place of that of b-c")
+  w.settings["accounts"][1:] = [dict(w.settings["accounts"][0], key={"file": "/old"})]
+  said = w.runs("login", "desk", "a", said="sk-secret\n")
+  holds([one["name"] for one in said[-2].get("set", {}).get("accounts", ())] == ["a"], "an account that stood there twice still does:", said)
   w.settings["accounts"].pop()
   w.runs("login", "desk", "-a")
   holds(not os.listdir(w.at + "/home/providers/keys"), "his key stays on the disk")
@@ -988,6 +991,15 @@ ask.starts()"""
   holds("given up" in str(said) and "open" not in str(said[:-1]), "a page opens that nobody wants:", said)
 
 
+@play("desk")
+def same_name(world):
+  """A machine whose name equals that of a maker of another kit but for its signs is named and lends nothing, since both would share one list."""
+  w = world(a="")
+  w.settings.update(machines=["quill_labs"], makers=w.settings["makers"] + [dict(w.settings["makers"][0], path=w.at + "/quill-labs.py", models=["labs*"])])
+  rows = [one for one in w.runs("models")[-1]["accounts"] if one["name"] == "quill_labs"]
+  holds(len(rows) == 1 and "something else has this name" in rows[0]["why"], rows)
+
+
 @play()
 def small(world):
   """A program that waits is small: compiled once, and with no network of Python."""
@@ -1035,7 +1047,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(dict.fromkeys(names, why))", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not')],
-    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place"), ("if same and not out", "if 0"), ('if service == "claude" and', "if 0 and")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
+    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place"), ("if same and not out", "if 0"), ("[*{(one[\"of\"], one[\"name\"]): one for one in settings.get(\"accounts\") or ()}.values()]", "settings[\"accounts\"]"), ('if service == "claude" and', "if 0 and")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
     "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
     "keeps": [(" and time.time() <= t.read + t.maker.KEEPS:", ":"), ("left and left - 1", "left - 1 if left else 0"),
@@ -1083,6 +1095,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
   },
   "openai.py": {
     "models": [(' if thinks.get("mandatory") or thinks.get("default_enabled") else None', ""), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
+    "same_name": [("*makers, ", "")],
     "key_of_another": [("name == service and ", ""), ("(401, 403): raise", "(): raise")],
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False")],
     "hangs.desk": [("if not router: yield", "if router: yield")],

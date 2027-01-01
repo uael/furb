@@ -2430,7 +2430,7 @@ $ mkdir ../disk
 set spare "$P/../disk"
 $ furb ask two Hi
 holds ls ../disk/$(basename $TWO) && cat ../disk/* | grep -a "heard: Hi"
-$ mv ../disk ../away; furb ask main Hi > /dev/null; (echo '$LINE "open"}'; sleep 5; mv ../away ../disk) | furb link | grep -o "The folder for backups, .*until it is back"
+$ mv ../disk ../away; touch ../said; (echo '$LINE "open"}'; until grep -q "until it is back" ../said; do sleep 0.1; done; mv ../away ../disk; until grep faults ../said | tail -n 1 | grep -qv "until it is back"; do sleep 0.1; done) | furb link > ../said; grep -o "The folder for backups, .*until it is back" ../said | head -1
 see is not there, so they stand on the disk of furb until it is back
 kill link
 $ log=$TWO/log; mv ../disk ../away; $FILLS; furb ask two "What is it?"; furb ask main "And you?"; sleep 2; mv ../away ../disk; furb ask two "And now?"; furb log two
@@ -3704,23 +3704,25 @@ see it cannot go back there
 $ (for n in 1 2; do echo '{"key":"k","do":"begin","folder":"'$PWD'","copy":["main",null]}'; sleep 5; done) | furb link | grep -o '"name":"main2"' | uniq -c
 see 2 "name":"main2"'''
 two-logins = '''core 2 | Of two sign-ins that run at once each adds its account, neither takes away that of the other, and one account for which both were has what the last one says
-kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]\n[settings.keys]\ntype = "list of texts"\ndefault = ["old"]\n[settings.rows]\ntype = "list of tables"\ndefault = [{name = "ann"}]\n[settings.rows.fields]\nname = { type = "text", about = "Who" }\nkey = { type = "text", about = "By what" }
-kit acme/ask.py import json, os, sys, time\nsays, at = lambda **of: print(json.dumps(of), flush=True), os.path.expanduser("~/")\nhad = json.loads(input())["settings"]\nopen(at + sys.argv[3], "w").close()\nwhile not (os.path.exists(at + "blue") and os.path.exists(at + "red")): time.sleep(0.1)\nsays(set={"keys": had["keys"] + [sys.argv[3]], "rows": [{"name": "ann", "key": sys.argv[3]}]})\nsays(done="", says="It knows him")
+kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]\n[settings.keys]\ntype = "list of texts"\ndefault = ["old"]\n[settings.rows]\ntype = "list of tables"\ndefault = [{name = "ann"}, {name = "ann", key = "old"}]\n[settings.rows.fields]\nname = { type = "text", about = "Who" }\nkey = { type = "text", about = "By what" }
+kit acme/ask.py import json, os, sys, time\nsays, at = lambda **of: print(json.dumps(of), flush=True), os.path.expanduser("~/")\nhad = json.loads(input())["settings"]\nopen(at + sys.argv[3], "w").close()\nwhile not (os.path.exists(at + "blue") and os.path.exists(at + "red")): time.sleep(0.1)\nred = sys.argv[3] == "red"\nwhile red and os.system('grep -q bob "$FURB_HOME/furb.toml"'): time.sleep(0.1)\nsays(set={"keys": had["keys"] + [sys.argv[3]], "rows": [{"name": "ann", "key": "red"}] if red else had["rows"] + [{"name": "bob"}]})\nsays(done="", says="It knows him")
 $ for one in blue red; do $WITHIN 30 furb login acme $one & done; wait
 see It knows him
 holds grep old $TOML | grep blue | grep red
-holds test $(grep -o 'name = "ann"' $TOML | wc -l) = 1'''
-login = '''core 2 | A sign-in at a terminal opens the page, takes what he types, and tells a wrong code
+holds grep bob $TOML && test $(grep -o 'name = "ann"' $TOML | wc -l) = 1'''
+login = '''core 2 | A sign-in at a terminal opens the page, takes what he types and shows none of it there, since it can be a key, and tells a wrong code
 kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]
 kit acme/ask.py says = lambda line: print("{%s}" % line, flush=True)\ninput()\nsays('"says": "The page can take a while"')\nsays('"open": "https://acme", "says": "Sign in there"')\nsays('"says": "It wants the code of that page", "asks": "The code"')\nsays('"done": "%s", "says": "It knows him"' % ("" if input() == "blue" else "no such code"))
+file typed.py import os, subprocess, termios\ndef plays(ends):\n  own, its = os.openpty()\n  one, said = subprocess.Popen(["furb", "login", "acme"], stdin=its, stdout=its, stderr=its), b""\n  while b"of that page" not in said: said += os.read(own, 999)\n  ends(own, one)\n  one.wait()\n  print("it shows again" if termios.tcgetattr(its)[3] & termios.ECHO else "it stays hidden")\n  os.write(own, b"over\x0a")\n  while b"over" not in said: said += os.read(own, 999)\n  return said\nsaid = plays(lambda own, one: os.write(own, b"blue\x0a"))\nprint("all is hidden" if b"blue" not in said and b"with 4 signs" in said else said)\nplays(lambda own, one: one.terminate())
 file bin/open #!/bin/sh\necho opened $1 > pages
-$ chmod +x bin/open; ln -s open bin/xdg-open; export PATH="$PWD/bin:$PATH"; for code in blue red; do echo $code | $WITHIN 20 furb login acme; done; cat pages
+$ chmod +x bin/open; ln -s open bin/xdg-open; export PATH="$PWD/bin:$PATH"; for code in blue red; do echo $code | $WITHIN 20 furb login acme; done; cat pages; $WITHIN 40 python3 typed.py | xargs
 see The page can take a while
 see Sign in there:
 see It wants the code of that page
 see It knows him
 see no such code
-see opened https://acme'''
+see opened https://acme
+see it shows again all is hidden it shows again'''
 faults = '''core | After something went wrong he prints only the rows that failed, however far back, and not what was stopped. The last rows say when others stand before them, also behind a search
 run stop(bash("sleep 31"))
 run await bash("cat not-there")
@@ -5450,13 +5452,13 @@ holds/40 furb log main | grep "say.*The first half"
 $ furb run main 'stop()'
 holds grep left asked
 $ furb say main Again
-holds/40 test $(furb log main | grep -c "say.*The first half") = 2
+holds/40 test $(furb log main | grep -c "began say.*The first half") = 2
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; rm half
 window 1
 see box doesn't answer
 see The first half
 $ rm ../u/bin/cut
-holds/60 test $(furb log main | grep -c "say.*It is over") = 2
+holds/60 test $(furb log main | grep -c "began say.*It is over") = 2
 $ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml; python3 -c 'import glob, json, sys, time; at, = glob.glob(sys.argv[1]); known = json.load(open(at)); known.update(looked=time.time(), heard=time.time() - 60); json.dump(known, open(at, "w"))' "$FURB_HOME/providers/accounts/box*.json"
 holds/30 furb begin judge@box 2>&1 | grep "takes no sessions from other machines"
 $ furb say main Last
@@ -6805,6 +6807,13 @@ see no session is named "far"
 see only a person can say that
 see main@
 gone @owner: From an agent'''
+far-words = '''core | Words that begin with the name of an agent on another machine reach it, by the short name of that machine too
+$ $BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/lab.home; chmod +x ../h/ways/lab.home; furb begin lead
+set machines ["lab.home"]
+holds/60 furb begin judge@lab.home
+holds/40 furb sessions | grep judge@lab
+$ furb say main "@judge@lab Check the build"
+holds/30 furb log judge@lab.home | grep "heard: .*Check the build"'''
 fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, ends what it does there, and reads at once what is missing there
 run print("it", "stands")
 see it stands
@@ -7019,6 +7028,8 @@ run say("From afar", "main@@x/other")
 log main@@x/other "main@.*From afar"
 $ furb run judge@red 'rename("wise")'; cd ../other; furb begin judge; furb run wise@red 'say("Over", "judge")'
 log judge@other Over
+$ furb say main "@judge@other Look from p"
+log judge@other "heard: .*Look from p"
 $ furb begin judge
 run me.cwd = "../red"; say("Mine", await start_agent("judge"))
 log judge@red Mine

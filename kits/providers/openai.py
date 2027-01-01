@@ -43,7 +43,8 @@ def here(): return [name for name, (_, variable, _) in SERVICES.items() if os.en
 
 def machines(settings):
   """Those that can lend. One whose name differs from that of a provider or of one before it in signs alone would share its list."""
-  had = {stands(one): None for one in (*SERVICES, "local", "codex", "chatgpt", *(one["of"] for one in settings["accounts"]))}
+  makers = (os.path.basename(one["path"])[:-3] for one in settings.get("makers") or ())
+  had = {stands(one): None for one in (*SERVICES, "local", "codex", "chatgpt", *makers, *(one["of"] for one in settings["accounts"]))}
   return [at for at in settings.get("machines") or [] if had.setdefault(stands(at), at) == at]
 
 

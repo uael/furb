@@ -2,7 +2,9 @@
 
 use furb_machine::{Fault, Result, here, now, takes};
 use furb_protocol::{Asked, Does, HANGS, Line, Mouth, Place, State, Stuck, Told, What, at, hangs, join, key};
+use rustix::termios::{self, LocalModes, OptionalActions, Termios};
 use serde_json::{Value, json};
+use signal_hook::{consts::{SIGHUP, SIGINT, SIGTERM}, iterator::Signals, low_level::emulate_default_handler};
 use std::{collections::{BTreeMap, BTreeSet}, env, fmt::Display, io::{self, IsTerminal as _}, mem, process::{self, Stdio}, sync::mpsc::{self, Receiver, Sender}, thread, time::{Duration, Instant}};
 
 /// After so long with no word a command looks at what it waits for.
@@ -17,6 +19,30 @@ enum Comes {
   Told(Told),
   Typed(String),
   Gone,
+}
+
+/// A terminal that shows nothing of what a person types, such as a key, until this goes or a signal ends the command.
+struct Hidden(Termios);
+
+impl Hidden {
+  /// Nothing where no person types.
+  fn begins() -> Option<Self> {
+    let (own, mut modes) = (Self(termios::tcgetattr(io::stdin()).ok()?), termios::tcgetattr(io::stdin()).ok()?);
+    let (mut signals, was) = (Signals::new([SIGHUP, SIGINT, SIGTERM]).ok()?, modes.clone());
+    thread::spawn(move || {
+      for signal in &mut signals {
+        drop(Self(was.clone()));
+        drop(emulate_default_handler(signal));
+      }
+    });
+    modes.local_modes.remove(LocalModes::ECHO);
+    termios::tcsetattr(io::stdin(), OptionalActions::Now, &modes).ok()?;
+    Some(own)
+  }
+}
+
+impl Drop for Hidden {
+  fn drop(&mut self) { let _shown = termios::tcsetattr(io::stdin(), OptionalActions::Now, &self.0); }
 }
 
 pub(crate) struct Link {
@@ -91,6 +117,8 @@ impl Link {
     let lasts = waits.asks || matches!(line.what, What::Run { .. });
     let to = |session: &str, what: What| Line { key: key(), session: session.to_owned(), what, ..line.clone() };
     let (began, mut last) = (Instant::now(), Instant::now());
+    // What he pastes for a sign-in can be a key, also before it is asked for.
+    let hidden = matches!(line.what, What::Login { .. }).then(Hidden::begins).flatten();
     loop {
       // When nobody hears it the link ends too.
       drop(self.mouth.say(&line));
@@ -101,7 +129,12 @@ impl Link {
         let mut next = Vec::new();
         match come {
           Ok(Comes::Gone) => break,
-          Ok(Comes::Typed(text)) if matches!(line.what, What::Login { .. }) => next.push(to(&line.session, What::Types { of: line.key.clone(), text })),
+          Ok(Comes::Typed(text)) if matches!(line.what, What::Login { .. }) => {
+            if hidden.is_some() && !text.is_empty() {
+              tells(format!("It came, with {} signs", text.chars().count()));
+            }
+            next.push(to(&line.session, What::Types { of: line.key.clone(), text }));
+          }
           Ok(Comes::Typed(text)) => next.extend(waits.typed(text.trim()).map(|(of, what)| to(&of, what))),
           Ok(Comes::Told(told)) => match told {
             Told::Given { key, value } if key == line.key => {

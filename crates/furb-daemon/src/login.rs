@@ -57,10 +57,10 @@ impl Logins {
             let lists = |all: &[Value], one: &Value| all.iter().any(|other| id(other) == id(one));
             now.retain(|one| !lists(&was, one) || lists(new, one));
             for one in new.iter().filter(|one| !was.contains(one)) {
-              match now.iter_mut().find(|old| id(old) == id(one)) {
-                Some(old) => one.clone_into(old),
-                None => now.push(one.clone()),
-              }
+              // It takes the place of each that stood there for that account: an older furb could leave two.
+              let at = now.iter().position(|old| id(old) == id(one)).unwrap_or(now.len());
+              now.retain(|old| id(old) != id(one));
+              now.insert(at, one.clone());
             }
             &now.into()
           }

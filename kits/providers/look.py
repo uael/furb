@@ -15,7 +15,7 @@ def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at i
 
 def account(settings, name, free=""):
   """What the settings hold from then on, and words for who asked."""
-  ask.brings(settings)
+  settings = ask.brings(settings)
   own = settings["accounts"]
   all_ = [one for service in ask.serving(settings) for one in ask.accounts(service, settings)]
   mine = next((one for one in all_ if one.name == name), None)

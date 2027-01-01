@@ -1221,7 +1221,7 @@ impl Core {
   }
 
   /// The session with whose name the words of a person begin, and those behind it. The longest name counts, as in a window, since one can
-  /// be the begin of another. A name reaches his project and his other machines, an id each session.
+  /// be the begin of another. A name alone reaches his project, one with its folder or its machine and an id each session.
   fn named_in<'a>(&self, who: &str, own: Option<&str>, text: &'a str) -> Result<Option<(String, &'a str)>, String> {
     if let Some((id, rest)) = meant_in(text) {
       if !self.sessions.contains_key(id) && self.leads(id)?.is_none() {
@@ -1231,13 +1231,14 @@ impl Core {
     }
     let project = own.and_then(|id| self.sessions.get(id)).map_or("", |one| &one.info.project);
     let Some(said) = text.strip_prefix('@').filter(|_| self.person_in(who, project, text).is_none()) else { return Ok(None) };
-    let ends = |name: &str, place: &dyn Fn(&str) -> bool| {
+    let ends = |name: &str, alone: bool, place: &dyn Fn(&str) -> bool| {
       let rest = said.strip_prefix(name)?;
       let end = rest.split(parts).next()?;
-      (end.is_empty() || end.strip_prefix('@').is_some_and(place)).then_some(name.len() + end.len())
+      (if end.is_empty() { alone } else { end.strip_prefix('@').is_some_and(place) }).then_some(name.len() + end.len())
     };
-    let here = self.sessions.values().filter(|one| one.info.project == project && !one.info.ended).filter_map(|one| Some((ends(&one.info.name, &|end| one.lies(end))?, one)));
-    let (here, there) = (here.collect::<Vec<_>>(), self.elsewhere().filter_map(|one| ends(&one.name, &|_| false)).max());
+    let here = self.sessions.values().filter(|one| !one.info.ended).filter_map(|one| Some((ends(&one.info.name, one.info.project == project, &|end| one.lies(end))?, one)));
+    let afar = |one: Stands| ends(one.name.strip_suffix(&*one.at)?.strip_suffix('@')?, false, &|at| self.machine(at) == Some(&one.at));
+    let (here, there) = (here.collect::<Vec<_>>(), self.elsewhere().filter_map(afar).max());
     let Some(long) = here.iter().map(|(long, _)| *long).max().max(there) else { return Ok(None) };
     let those: Vec<&Session> = here.iter().filter(|(own, _)| *own == long).map(|(_, one)| *one).collect();
     let (name, rest) = said.split_at(long);

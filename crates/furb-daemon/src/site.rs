@@ -219,10 +219,7 @@ impl Site {
       self.index().note(SPARE, &named.to_string_lossy(), &Value::Bool(true))?;
       folder.clone_from(named);
     }
-    match named.filter(|named| *named != folder) {
-      Some(named) => self.tells("spare", false, format!("The folder for backups, {}, is not there, so they stand on the disk of furb until it is back", named.display()), String::new()),
-      None => self.mended("spare"),
-    }
+    self.lacks(named.filter(|named| *named != folder));
     fs::create_dir_all(&folder).at(&folder)?;
     let spare = folder.join(id);
     if there(fs::metadata(&spare)).at(&spare)?.is_some() {
@@ -233,6 +230,13 @@ impl Site {
       }
     }
     own.copy(&spare, None)
+  }
+  /// Says that this folder for backups is away, or takes that back.
+  fn lacks(&self, named: Option<PathBuf>) {
+    match named {
+      Some(named) => self.tells("spare", false, format!("The folder for backups, {}, is not there, so they stand on the disk of furb until it is back", named.display()), String::new()),
+      None => self.mended("spare"),
+    }
   }
   pub(crate) fn faults(&self) -> Vec<Wrong> { held(&self.faults).0.values().cloned().collect() }
   /// Says what is wrong with furb until [`Site::mended`] takes it back by the same name.
@@ -701,6 +705,13 @@ impl Site {
       1 => few("1 GiB left. Under 64 MiB furb begins nothing new"),
       _ => few("64 MiB left, so furb begins nothing new until there is room. What runs goes on"),
     }
+    let named = named(&self.home.0);
+    let hangs = !self.away(&named).is_empty();
+    let gone = named.filter(|one| hangs || !one.is_dir());
+    // One that never stood there is made with the first copy, which says when it cannot be.
+    if gone.as_ref().is_none_or(|one| self.made(one).unwrap_or_default()) {
+      self.lacks(gone);
+    }
     let (faults, told) = { let mut all = held(&self.faults); (all.0.clone(), mem::replace(&mut all.1, away.is_empty())) };
     if changed.is_none() && moved.is_empty() && away.is_empty() && told {
       return None;
@@ -1022,9 +1033,13 @@ fn verb(line: &str) -> Option<&str> {
 }
 
 /// Where second copies stand: in the folder of the setting while that is there, and else beside the sessions. The named one comes behind.
-fn spares(home: &Path) -> (PathBuf, Option<PathBuf>) {
+fn named(home: &Path) -> Option<PathBuf> {
   let file = home.join("furb.toml");
-  let named = settings::joined(fs::read_to_string(&file).ok().map(|text| (file, text))).get("spare").as_str().filter(|one| !one.is_empty()).map(his);
+  settings::joined(fs::read_to_string(&file).ok().map(|text| (file, text))).get("spare").as_str().filter(|one| !one.is_empty()).map(his)
+}
+
+fn spares(home: &Path) -> (PathBuf, Option<PathBuf>) {
+  let named = named(home);
   (named.clone().filter(|one| one.is_dir()).unwrap_or_else(|| home.join("spares")), named)
 }
 

@@ -41,10 +41,10 @@ MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, an
 
 
 def brings(settings):
-  """The settings, with what other kits bring. Of two for one service the last counts."""
+  """The settings, with what other kits bring. Of two for one service the last counts, and of two rows for one account."""
   for one in settings.get("makers") or (): BROUGHT[os.path.basename(one["path"])[:-3]] = one
   for one in settings.get("accounts") or (): one.setdefault("of", one["name"])
-  return settings
+  return dict(settings, accounts=[*{(one["of"], one["name"]): one for one in settings.get("accounts") or ()}.values()])
 
 
 def whole(service, name): return name if any("/" not in one for one in BROUGHT.get(service, {}).get("models", ())) else f"{service}/{name}"
@@ -545,7 +545,7 @@ def models():
 
 def login(service, name=""):
   """Sign in, or take a key, and say what the settings then hold. -NAME signs out: a row that is off stands against this machine's own."""
-  settings = brings(json.loads(sys.stdin.readline())["settings"])
+  settings = brings(stood := json.loads(sys.stdin.readline())["settings"])
   own = [dict(one.given, of=service) for one in accounts(service, settings)]
   if service == "claude" and service not in BROUGHT and not own: return say(done="Claude signs in by Claude Code, whose kit is not here yet. Open furb and type /login claude")
   out, asked, name = name[:1] == "-", name, name.lstrip("-") or (own[0]["name"] if own else service)
@@ -562,7 +562,7 @@ def login(service, name=""):
     found = out or maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)
   except (Fault, OSError) as no: return say(done=": ".join(filter(None, (str(no := far(service, no)), no.said))))
   own = [given if one is known else one for one in own] if known in own else own + [given]
-  if own + others != settings["accounts"]: say(set={"accounts": own + others})
+  if own + others != stood.get("accounts"): say(set={"accounts": own + others})
   for place in known.values() if out else ():
     if isinstance(place, dict) and place.get("file", "").startswith(HOME + "/keys/"): tidy(lambda: os.remove(place["file"]))
   (mine := Account(service, given)).learns(signed=time.time(), full={}, shut=0, why="", no="")
