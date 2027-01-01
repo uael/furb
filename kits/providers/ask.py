@@ -540,11 +540,12 @@ def models():
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
   first = says("first") or next((name + "/%s" % effort * (effort in (told[name]["efforts"] or ())) for name, effort in their_models() if name in able), None) or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local", *openai.machines(settings))), able[0] if len(able) == 1 else None)  # of several that he pays by use he picks one
+  mine = {name: one for name, one in told.items() if named(name)[0] not in openai.machines(settings)}
   theirs = afar.adds(openai.machines(settings), told)
   first, able = first or theirs, [name for name in told if told[name]["by"]]
   cheap = says("cheap", able) or first
   say(**(out := {"first": first, "names": {"cheap": cheap} if cheap else {}, "models": told, "accounts": sorted(rows, key=lambda row: services.index(row["of"]))}))
-  tidy(lambda: afar.offers(settings, dict(out, models={name: one for name, one in told.items() if not afar.near(name)})))
+  tidy(lambda: afar.offers(settings, dict(out, models=mine)))
 
 
 def login(service, name=""):

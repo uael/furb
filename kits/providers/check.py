@@ -795,6 +795,8 @@ for line in sys.stdin if sys.argv[1] == "link" else ():
 def afar(world):
   """A machine with no account is answered by those of another one: its models are listed, a request runs there and no key or sign-in comes along. While that one sleeps it says so and goes on by itself, and at a limit the next account there answers."""
   mac, pc = world(a="", b=""), world()
+  mac.settings.update(machines=["my"])
+  save(mac.at + "/home/providers/lists/my.json", {"q": {}})
   mac.runs("models")
   pc.puts("furb", '''#!%s
 import json, os, subprocess, sys
@@ -811,7 +813,7 @@ for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "k
   pc.env["FURB"] = pc.at + "/furb"
   pc.settings.update(machines=["mac"])
   told = pc.runs("models")[-1]["models"]
-  holds(told.get("desk/m", {}).get("by") == "a on mac", told)
+  holds(told.get("desk/m", {}).get("by") == "a on mac" and "my/q" not in told, told)
   one = pc.done(model="desk/m")
   holds(one.by == "a" and one.last("used")["by"].endswith(" on mac") and len(mac.asked("a")) == 1, one.rows)
   keys = [name for folder, _, files in os.walk(pc.at) for name in files if name in ("a", "a.key", "b.key")]
