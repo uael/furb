@@ -90,6 +90,8 @@ struct Window<'a> {
   waits: PathBuf,
   room: Room,
   clock: Option<f64>,
+  /// Since when he sees the last page that nothing of his came before.
+  shown: f64,
   next: Events,
   /// How many sandboxes failed, how many of them soon after another by no fault of a kit, and when the last of these did.
   cuts: u32,
@@ -194,7 +196,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     work.join().unwrap_or_else(|_| Err(Fault("the interpreter of the window did not begin".to_owned())))
   })?;
   let mut window = Window {
-    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, clock: None, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, off: Map::new(), kept: String::new(),
+    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, clock: None, shown: 0.0, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, off: Map::new(), kept: String::new(),
     picture: 0.0, pace: 0.1, wrong: String::new(), goes: Goes::On,
   };
   window.begin()?;
@@ -302,9 +304,8 @@ impl Window<'_> {
     }
     let [keys, ..] = &all;
     let came = !keys.revents().is_empty();
-    // What waited there already was struck on the page of before, however long a slow machine drew this one.
-    if now() - at > STILL {
-      self.painter.seen = at;
+    if now() - self.shown > STILL {
+      self.painter.seen = self.painter.seen.max(self.shown);
     }
     let Some(inputs) = self.face.read(came, arena) else {
       self.goes = Goes::Out(String::new());
@@ -374,6 +375,10 @@ impl Window<'_> {
       self.hand.redraw = true;
       return self.step(events, arena);
     };
+    // What waits there already was struck on the page of before, however long a slow machine drew this one.
+    if poll(&mut self.face.waits().map(|one| PollFd::from_borrowed_fd(one, PollFlags::IN)), Some(&Timespec::default())) == Ok(0) {
+      self.shown = now();
+    }
     self.face.shows(&page)?;
     if self.painter.moved != 0 {
       self.hand.slides();
