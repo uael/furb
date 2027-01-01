@@ -151,7 +151,7 @@ def stands():
   if why := kept("stays"): lacks += ["", f"**After a restart** of this computer no device gets in {why}"]
   return {"on": True, **way, **({"code": code} if way.get("url") else {"code": {}, **needs()}), "devices": devices, "lacks": lacks}
 
-# His machines: each has a file with its address and its secret, and beside it the program by which `furb --at NAME` goes there.
+# His machines: a file of address and secret for each, and the way that `furb --at NAME` runs.
 
 HIS_OWN, WAYS = KEPT / "machines", KEPT.parent / "ways"
 def side(f, those):
@@ -165,8 +165,7 @@ def fleet():
   return side(tells, sorted(HIS_OWN.glob("[!.]*")))
 def tells(at):
   if kept(f"machines/{at.name}").get("parted"): return {"machine": at.name, "parted": True}
-  own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / at.name
-  if not laid.exists() or laid.read_text() != own: lays(laid, own, 0o700)
+  opens(at.name)
   try: got = json.loads(Door(**json.loads(at.read_text()), patient=6).asks("/now").read())
   except Shut as x:
     if "not know" in str(x): at.unlink(missing_ok=True)  # it forgot us, so they join anew
@@ -174,6 +173,9 @@ def tells(at):
   except (OSError, ValueError, http.client.HTTPException): return {"machine": at.name, "why": "away", "seen": at.stat().st_mtime, "sessions": []}
   os.utime(at)
   return {"machine": at.name, "why": "", **got}
+def opens(name):
+  own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / name
+  if not laid.exists() or laid.read_text() != own: lays(laid, own, 0o700)
 def lays(at, said, may):
   at.parent.mkdir(0o700, True, True)
   takes(at, lambda new: (new.touch(may), new.write_text(said)))
@@ -186,7 +188,6 @@ def computers():
   got = status()
   return {"https://" + one["DNSName"].rstrip("."): one for one in got.get("Peer", {}).values() if one["UserID"] == got["Self"]["UserID"] and one["Online"] and one["OS"] in ("macOS", "linux", "windows")}
 def near(one, *port):
-  """Where its door is: at the port of here, or at a usual one."""
   for port in dict.fromkeys((*port, 7791, 7792)):
     url = f"https://{one['DNSName'].rstrip('.')}:{port}"
     try:
@@ -204,6 +205,7 @@ def lets(name, secret):
   puts(f"devices/{hashlib.sha256(secret.encode()).hexdigest()}", {"name": name, "machine": name})
 def holds(name, url, secret):
   lays(HIS_OWN / name, json.dumps({"url": url, "secret": secret}), 0o600)
+  opens(name)
 def forgets(name):
   """Removed: neither comes back by itself."""
   (WAYS / name).unlink(missing_ok=True)

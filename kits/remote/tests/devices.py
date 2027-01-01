@@ -718,7 +718,7 @@ def fleet(w):
     try:
       (w.at / "tailscale").write_text(TAILSCALE.replace('"User":', '"Peer": {"a": {"DNSName": "mini.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}, "b": {"DNSName": "desk.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}}, "User":'))
       w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
-      if not (home / "remote/machines/desk").exists(): raise Red("mini has no way back")
+      if not (home / "ways/desk").exists(): raise Red("mini has no way back")
       if (mode := (w.home / "remote/machines/mini").stat().st_mode & 0o777) != 0o600: raise Red(f"others read the secret of mini: {mode:o}")
       forged = json.dumps({"url": f"http://[::1]:{w.port}", "n": "forged", "secret": "x", "again": True})
       if said := subprocess.run(["curl", "-s", "-m", "20", "-d", forged, f"http://127.0.0.1:{w.port}/join"], capture_output=True).stdout: raise Red(f"a program here gets a secret of its own: {said}")
