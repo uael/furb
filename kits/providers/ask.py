@@ -505,7 +505,9 @@ def models():
     helped = lambda account, no: "%s. %s" % (no.rstrip("."), helps(account, no)) if no and not re.search(r"(^| )/[a-z]", no) else no
 
     def asks(account):
-      try: found[account.name] = its.models(account, settings)
+      try:
+        found[account.name] = its.models(account, settings)
+        "who" in account.known() or account.learns(who="")  # somebody is signed in, though his maker may not say who
       except (Fault, ValueError, KeyError, OSError) as no:
         no = far(account.name, no)
         account.out = 1, time.time(), helped(account, str(no)) if no.kind == "person" else str(no)
@@ -523,7 +525,7 @@ def models():
       if afar and not no and not listed(service): continue  # it has none to lend
       why = account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down
       late = "no list of its models yet" if not why and account.name not in found and not listed(service) else None  # no fault: it answers all the same
-      if late and service in BROUGHT and not known.get("who"): why, late = late, None  # perhaps nobody ever signed in there
+      if late and service in BROUGHT and "who" not in known and account.given not in settings["accounts"]: why, late = late, None  # perhaps nobody ever signed in there
       rows.append({"name": account.name, "of": "local" if afar else service, "who": late or known.get("who"), "why": why, "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
     for name, one in (all_ or own and listed(service) or {}).items():
       full = whole(service, name)
