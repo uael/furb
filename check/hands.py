@@ -293,8 +293,8 @@ def prove(laws=LAWS):
   if lost := unknown(): sys.exit(f"RED nobody gives these names to the file that reads them: {', '.join(lost)}")
   global PLAYED
   if not (PLAYED := [one for one in laws if not asked or one[0].__name__ in asked]): sys.exit(f"no law has the name {asked}: {', '.join(one[0].__name__ for one in laws)}")
-  with multiprocessing.get_context("fork").Pool(4) as pool:
-    for said in filter(None, (pool.imap if sys.platform == "linux" and not once else map)(judged, range(len(PLAYED)))): bad += 1; print(said, flush=True)
+  with multiprocessing.get_context("fork").Pool(max(4, os.cpu_count() // 2)) as pool:
+    for said in filter(None, pool.imap(judged, range(len(PLAYED)))): bad += 1; print(said, flush=True)
   print(f"{len(PLAYED)} laws of the hand, {'whose faults still have their place' if once else 'each with its planted faults'}, {bad} red, in {time.monotonic() - begun:.1f} s")
   sys.exit(bool(bad))
 
