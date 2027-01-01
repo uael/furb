@@ -104,6 +104,11 @@ main.doc .kits h3 { font-size: 22px; margin: 0 0 4px }
 .kits .copy { display: inline-flex; gap: 16px; align-items: center; margin-top: 12px; padding: 7px 14px; border-radius: 10px; font-size: 16px; text-align: left; background: var(--soft) }
 .kits .copy:hover { background: var(--line) }
 .kits .copy span { font-weight: 600; font-size: 15px }
+.post > p:first-child, .post p:has(img) + p { font-size: 16px; line-height: 1.5; color: var(--dim) }
+.post p:has(img) { margin: 36px 0 0 } main.doc .post p:has(img) + p { margin: 12px 0 36px }
+.post > p:first-child em, .post p:has(img) + p em { font-style: normal }
+.post img { display: block; width: 100%; height: auto }
+@media (min-width: 1251px) { .post > :is(.panel, p:has(img)) { width: 920px } .post > .panel { font-size: 16px } }
 main.doc .posts h2 { margin: 0 0 6px }
 .posts a { text-decoration: none }
 @media (max-width: 1250px) { main.doc { grid-template-columns: 230px minmax(0, 740px) } }
@@ -112,7 +117,7 @@ main.doc .posts h2 { margin: 0 0 6px }
   body { font-size: 18px }
   h1 { font-size: clamp(46px, 14.4vw, 64px) } h2 { font-size: 44px }
   header { gap: 18px; height: 72px; font-size: 16px; width: auto } header .name { margin-right: auto } header [href="./#install"], header [href="https://github.com/uael/furb"] { display: none }
-  .panel { padding-right: 20px; padding-top: 52px; font-size: 16px } .plate { font-size: 16px } .panel pre code > span { padding-left: calc((var(--i) * .5 + 2) * 1ch); text-indent: -2ch }
+  .panel { padding-right: 20px; padding-top: 52px; font-size: 16px } .plate { font-size: 16px } .panel pre code > span { padding-left: calc((var(--i) * .5 + 2) * 1ch) }
   .band { padding-bottom: 74px } .band { min-height: 306px } .band .scene { --x: 1.16; --y: -.42; --s: .94; --glow: 30% 60% at 100% 60%; --sun: 260% 260% at 30% 15% } .band h1 { margin-top: 34px; max-width: calc(100vw - 148px); font-size: 38px; line-height: 1.04 }
   main.doc { border-radius: 26px 26px 0 0; padding-top: 44px } main.doc h2 { font-size: 30px; margin-top: 64px }
   footer { display: block; padding-top: 120px } footer nav { margin: 22px 0 0 !important }

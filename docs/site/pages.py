@@ -1,4 +1,4 @@
-"""The pages Start, Functions and Kits of the website, made from start.md, functions.md and kits.md, and its blog, made from blog/, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
+"""The pages Start, Functions and Kits of the website, made from start.md, functions.md and kits.md, and its blog, made from blog/ beside them, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
 import json, datetime, html, pathlib, re, shutil, sys
 import markdown
 from inks import code, field, shown
@@ -23,13 +23,14 @@ def kit(row):
   title = f'<a href="{to.replace("/blob/", "/tree/")}">{html.escape(own)}</a>'
   return f'<li><h3>{title}</h3>{markdown.markdown(says)}' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
 
-def lay(name, title, about, inner, image="share.png"):
-  """One page in the frame of the first one, with what a shared link of it shows."""
+def lay(name, title, about, inner, image="share.png", draft=False):
+  """One page in the frame of the first one, with what a shared link of it shows. No search engine lists a draft."""
   if raw := re.search("[^\n]*`[^\n]*", re.sub(r"<!--.*?-->|<(pre|code|button)\b.*?</\1>|<[^>]+>", "", inner, flags=re.S)): sys.exit(f"{name}.md: this stands on the page with its signs, and not as code: {raw[0][:200]}")
   here, says = f"https://uael.github.io/furb/{name}.html", html.escape(about)
   head = first[:first.index("<section")].replace('<link rel="stylesheet" href="first.css">\n', "")  # the look of the first page is its own
   for old, new in [(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>"), (r'(rel="canonical" href=|og:url" content=)".*?"', rf'\1"{here}"'), (r'(name="description" content=|og:description" content=)".*?"', rf'\1"{says}"'),
                    (r'(og:title" content=)".*?"', rf'\1"{html.escape(title)}"'), (r'(og:image" content=".*/)[^/"]+"', rf'\1{image}"')]: head = re.sub(old, new, head)
+  if draft: head = head.replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"')
   top = header.replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
   h1 = re.search(r"<h1.*?</h1>", inner, re.S)[0]
   (out / f"{name}.html").write_text(f"{head}<div class=\"band\">\n{scene}\n{top}\n{h1}\n</div>\n<main class=\"doc\">\n{inner.replace(h1, '', 1)}\n</main>\n{frame('footer')}\n<script src=\"copy.js\"></script>\n<script type=\"module\" src=\"mark.js\"></script>\n</html>\n")
@@ -42,48 +43,63 @@ def block(found):
   typed = "\n".join(one[2:] for one in text.split("\n") if one.startswith("$ ") and not re.search(r", exit \d", one))  # what furb itself says of a command begins with the same sign
   return f'<div class="panel line">{said}<button type="button" class="copy" data-line="{html.escape(typed)}">Copy</button></div>' if typed else said
 
+def film(found):
+  """A recorded window of this repository keeps its place while it loads, and a phone gets the one that was taken narrow."""
+  size = lambda file: 'width="{}" height="{}"'.format(*(1 + int.from_bytes(file.read_bytes()[at:at + 3], "little") for at in (24, 27)))
+  wide, narrow = docs / f"{found[1]}.webp", docs / f"{found[1]}-narrow.webp"
+  made = found[0].replace("<img ", f"<img {size(wide)} ")
+  return f'<picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/uael/furb/main/docs/{narrow.name}" {size(narrow)}>{made}</picture>' if narrow.exists() else made
+
 def drawn(text):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
   made = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
   made = re.sub(r'<pre><code(?: class="language-(\w+)")?>(.*?)</code></pre>', block, made, flags=re.S)
+  made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/(\w+).webp"[^>]*>', film, made)
   made = re.sub(r"<blockquote>(?=\s*<p>(?:<[^>]+>\s*)*Warning)", '<blockquote class="warning">', made)
   return re.sub("<blockquote>(.*?)</blockquote>", lambda found: field("\n\n".join(html.unescape(re.sub("<.*?>", "", one)) for one in re.findall("<p>(.*?)</p>", found[1], re.S))), made, flags=re.S)  # a message to furb is typed too
+
+def parts(body): return '<nav class="on" aria-label="On this page">' + "".join(f'<a href="#{at}">{says}</a>' for at, says in re.findall(r'<h2 id="(.+?)">(.+?)</h2>', body)) + "</nav>"
 
 def page(name, title, about, extra=""):
   text = re.sub(r"\]\(([^)]+)\)", link, (docs / f"{name}.md").read_text())
   if name == "kits": text = re.sub(r"\| Kit \| What it does \|\n\|.*\n((?:\|.*\n)+)", lambda found: '\n<ul class="kits">' + "".join(map(kit, found[1].splitlines())) + "</ul>\n", text)
   body = drawn(text)
-  aside = '<nav class="on" aria-label="On this page">' + "".join(f'<a href="#{at}">{says}</a>' for at, says in re.findall(r'<h2 id="(.+?)">(.+?)</h2>', body)) + "</nav>"
-  lay(name, title, about, f"{aside}\n<article>\n{body.replace('</h1>', '</h1>' + extra, 1)}\n</article>")
+  lay(name, title, about, f"{parts(body)}\n<article>\n{body.replace('</h1>', '</h1>' + extra, 1)}\n</article>")
 
-def blog(files):
-  """Each file DAY-NAME.md is `# Its title`, a line `*Its writer, the day*`, and the text, whose first paragraph a shared link and the list show. A picture NAME.png beside it is that of the link."""
+def blog(files, out_now):
+  """Each file NAME.md is `# Its title`, a line `*Its writer, the day*`, and the text, whose first paragraph a shared link and the list show. A picture NAME.png beside it is that of the link. One of HIDDEN is built too, for who has its address: the list shows it only while nothing else is out, and no other page links there."""
   told = []
-  for file in sorted(files, reverse=True):
-    day, name = file.stem[:10], file.stem[11:]
+  for file in files:
+    name, draft = file.stem, file not in out_now
     text = rest = file.read_text()
     has = []
-    for lacks, form in ("its first line, # title", r"# (.+)\n+"), ("its line *Writer, day*", r"\*(.+?), .+\*\n+"), ("a first paragraph", r"(?!#)((?:.+\n)+)"):
+    for lacks, form in ("its first line, # title", r"# (.+)\n+"), ("its line *Writer, 2 January 2027*", r"\*(.+?), (\d+ \w+ \d{4})\*\n+"), ("a first paragraph", r"(?!#)((?:.+\n)+)"):
       if not (m := re.match(form, rest)): sys.exit(f"{file.name} lacks {lacks}")
-      has.append(m[1]); rest = rest[m.end():]
-    title, by, start = has
+      has += m.groups(); rest = rest[m.end():]
+    title, by, day, start = has
+    day = datetime.datetime.strptime(day, "%d %B %Y").date().isoformat()
     about = " ".join(re.sub("<.*?>", "", html.unescape(drawn(start))).split())
     image = f"{name}.png" if file.with_name(f"{name}.png").exists() else "share.png"
-    lay(name, title, about, f"<article class=\"post\">\n{drawn(text)}\n</article>", image)
-    told.append((day, name, title, by, about))
+    lay(name, title, about, f"{parts(body := drawn(text))}\n<article class=\"post\">\n{body}\n</article>", image, draft)
+    if not (draft and out_now): told.append((day, name, title, by, about))
+  told.sort(reverse=True)
   for one in files[0].parent.glob("*"):
     if one.suffix != ".md": shutil.copy(one, out)
   rows = "".join(f'<li><h2><a href="{name}.html">{html.escape(title)}</a></h2><p class="small"><time datetime="{day}">{dated(day)}</time></p><p>{html.escape(about)}</p></li>' for day, name, title, _, about in told)
-  lay("blog", "The blog of furb", "What is new in furb, and why it is made as it is.", f'<article><h1>Blog</h1>\n<ul class="posts">{rows}</ul>\n<p class="small"><a href="feed.xml">Feed</a></p></article>')
+  feed = '\n<p class="small"><a href="feed.xml">Feed</a></p>'
+  lay("blog", "The blog of furb", "What is new in furb, and why it is made as it is.", f'<article><h1>Blog</h1>\n<ul class="posts">{rows}</ul>{feed * bool(out_now)}</article>', draft=not out_now)
+  if not out_now: return
   at = "https://uael.github.io/furb/"
   (out / "feed.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>furb</title><id>{at}blog.html</id><link href="{at}blog.html"/><link rel="self" href="{at}feed.xml"/><updated>{told[0][0]}T00:00:00Z</updated>' + "".join(
     f'<entry><title>{html.escape(title)}</title><id>{at}{name}.html</id><link href="{at}{name}.html"/><updated>{day}T00:00:00Z</updated><author><name>{html.escape(by)}</name></author><summary>{html.escape(about)}</summary></entry>' for day, name, title, by, about in told) + "</feed>\n")
   (out / "index.html").write_text(first.replace("<link rel=\"stylesheet\"", '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1))
 
-posts = [*pathlib.Path(__file__).resolve().parent.glob("blog/????-??-??-*.md")]
-if posts: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer
+HIDDEN = {"a-coding-agent-without-tools"}  # online for who has the address, and listed nowhere, until its writer says that it is out
+posts = [*docs.glob("blog/*.md")]
+out_now = [one for one in posts if one.stem not in HIDDEN]
+if out_now: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer
 header, scene = frame("header"), re.search(r'<div class="scene".*?</div>', first, re.S)[0]
-if posts: blog(posts)
+if posts: blog(posts, out_now)
 page("start", "Getting started with furb", "A first session with furb: connect a model, give it a real task, step in while it works, leave and come back.")
 page("functions", "Turn a recurring task into a function", "How a task that comes back every few weeks becomes a function, then a skill that furb finds by itself, then a weekly run.")
 page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a page in the window, or something that your agents can do.", '\n<input type="search" id="find" placeholder="Find a kit" aria-label="Find a kit"><p id="none" hidden>No kit here does that. Type <code>/store</code> in furb to find those that others made, or ask your agent to make one.</p>')
