@@ -3477,7 +3477,7 @@ try home login= && mkdir -p ../h/providers/lists && echo '{"quill-small": {"mode
 open 100x40
 send /model
 see current
-see quill-small current quill-small-5, 200k context effort
+see quill-small current
 see quill-small-5, 200k context, $1 in, $5 out per million tokens at list price
 see ChatGPT models not signed in yet
 send codex
