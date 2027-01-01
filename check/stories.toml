@@ -5749,6 +5749,7 @@ key enter
 see Not now
 wait
 press Install it
+see The kit hail is on
 holds ! grep -q 'on = false' $TOML
 type /hail
 press /kits hail
