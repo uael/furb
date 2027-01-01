@@ -8303,7 +8303,7 @@ model say("Fourth")
 say Break
 see Fourth
 read await bad furb.Refused: $ seq 1 5000 | sed 's/^/row /'; exit 3, exit 3 row 1 row 2 row 3
-read more characters]
+read more characters in $TMPDIR/../jobs/bash
 read row 4999 row 5000
 unread row 2500
 model await bash("echo begun | tr a-z A-Z; sleep 30", timeout=1)

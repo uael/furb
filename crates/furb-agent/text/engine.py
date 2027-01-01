@@ -1,6 +1,6 @@
 # furb: you, with a living Python. This code runs under you.
 #
-# Your reply is one Python program, no fence and no prose. Each statement runs once it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
+# Your reply is one Python program, no fence and no prose. Each statement runs once it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print or a show picks, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
 #
 # - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One left running wakes you at its end: never sleep and look again. `await bash12` works in later replies, $TMPDIR/../jobs/bash12/out holds what it wrote so far, stop("bash12") ends it and stop() all.
 # - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, a command with its output, stderr too, but for a search that finds nothing. ok=None takes each exit code.
@@ -51,6 +51,9 @@ class Text(str):
   def show(self, how):
     here = {0, *how(rows := self.lines)}
     lines = [f"@{n}\n" * (n - 1 not in here) + row for n, row in enumerate(rows, 1) if n in here]
+    if self.shown == program.get() and len(lines) == len(rows):  # a print behind a read that showed
+      self.shown = 1
+      return f"{self!r}: you saw what show picked. Again shows all"
     return "\n".join([f"{self.path}, {len(lines)} of {len(rows)} lines", *lines])
 
 def defined(*names):
@@ -185,8 +188,8 @@ def ran(line):
 
 def note(*row): transcript.append([row[0], ran(line(*row))])
 
-def shorten(text, most=40000):
-  return text if len(text) <= most else f"{text[:most // 2]}\n[{len(text) - most} more characters]\n{text[-most // 2:]}"
+def shorten(text, most=40000, at=""):
+  return text if len(text) <= most else f"{text[:most // 2]}\n[{len(text) - most} more characters{at}]\n{text[-most // 2:]}"
 
 def tell(who, what, by="", it="", *end):
   if getattr(what, "shown", 0):  # you read what its show picked
@@ -245,7 +248,7 @@ def receive(kind, *words):
     case ["done", id, value, error, *_] if (a := calls.get(id)) and not a.done():
       if id in running: written(a, None if error else ""); value = None  # the end of its text
       try:
-        if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + value[1]
+        if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + shorten(value[1], 12000, f" in $TMPDIR/../jobs/{id}/out")
         a.waits = a._callbacks[:]
         a.heard |= any(not at.get(program) or error and not (at[current].done() or "completion" in str(f)) for f, at in a.waits)  # so a kit awaits it, or a task that lives has the fault, which wait() and as_completed() hand to nobody. What else is heard once a task has it, since gather() keeps it back beside a fault
         if error: raise Refused(error)
@@ -254,7 +257,7 @@ def receive(kind, *words):
         a.set_result(value)
         if a.show:
           tell(a.program or id, shorten(value.show(a.show), *[4000] * ("write" in id)))  # a file made of data costs little
-          value.shown = True
+          value.shown = a.program or 1
       except Exception as x: tell(a.program or id, fault(x)) if a.done() else a.set_exception(x)
   for f in hooks[kind]: start(f, *words)
 

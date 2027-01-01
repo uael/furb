@@ -21,7 +21,7 @@ def send(kind, *words):
 
 def source(name, code=None):
   """The text of a program, a kit or furb, where a traceback looks for it."""
-  if code is not None: linecache.cache[name] = 0, None, code.splitlines(True), name
+  if code != None: linecache.cache[name] = 0, None, code.splitlines(True), name
   return "".join(linecache.getlines(name))
 
 def define(name, code, space): exec(compile(source(name, code), name, "exec"), space)
@@ -62,7 +62,7 @@ def bound(k, v):
 def python(text, ran=True):
   """A program as the past holds it: a comment when it never ran or does not parse."""
   try: ast.parse(ran and text)
-  except Exception: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
+  except: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
   return text
 
 def face(name, words=True):
@@ -105,7 +105,7 @@ def fits(v, t=None):
   if o is Literal: return v in a
   if o is Union: return any(fits(v, x) for x in a)
   if o: return isinstance(v, o) and all(fits(x, a[-1]) for x in (v.values() if o is dict else v))
-  return isinstance(v, t or types.NoneType)
+  return isinstance(v, t or type(None))
 
 def written(a, text):
   """Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off."""
@@ -128,7 +128,7 @@ def asks(*a, real, **k):
   return real(*a, **k)
 for one in "stat", "lstat", "scandir", "access": setattr(os, one, functools.partial(asks, real=getattr(os, one)))
 
-def fault(x): return _furb.library(" ") or "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t)) + REACH * ("[Errno" in str(x))
+def fault(x): return _furb.library(" ") or re.sub("[~^]{9}", "", "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t))) + REACH * ("[Errno" in str(x))
 
 async def came(value): return await value if inspect.iscoroutine(value) else value
 
@@ -149,11 +149,12 @@ def statements(text, id):
     yield ast.fix_missing_locations(node)
     if odd := {k: v for k, v in kept.items() if not callable(now := getattr(furb, k, 0)) and now is not v}:  # by a setup
       vars(furb).update(odd)
-      raise furb.Refused(f"furb itself needs {[*odd]}: take other names")
+      raise furb.Refused(f"furb needs {[*odd]}: take other names")
 
 def turn(self):
   """One order for a set of what can be awaited."""
-  self.turn = getattr(self, "turn", 0) or next(turns)
+  try: return self.turn
+  except: self.turn = next(turns)
   return self.turn
 
 seen = set()  # each program and each text that came
@@ -166,10 +167,10 @@ def stuck():
   me.idle = me.idle * (new <= seen) + (fails or (code in seen or last[:3] == "Tra") + 0.25)  # a new try counts a quarter, a known one whole
   seen.update(new, [code])
   if me.idle < 4: return
-  me.idle, why = 0, f"No model answers: {last}" if fails else "My replies bring nothing new"
+  me.idle, why = 0, f"No model answers: {last}" if fails else "My replies bring nothing"
   furb.program.set("reply")  # which is who asks
   for id in [*furb.asks]: id[0] == "@" or id in furb.calls or furb.answer(furb.Refused(why), id)  # who asked can go another way
-  furb.ask(str, f'{why}. How do I go on with "{me.about}"? Another /model may help', "@people")
+  furb.ask(str, f'{why}. How do I go on with "{me.about}"? Try another /model', "@people")
   furb.program.set("")
   return True
 
@@ -243,5 +244,5 @@ def begin(engine, kits, *_):
 def seal():
   """What stands here never moves."""
   sys.meta_path.append(sys.modules["start"].Early)  # of interpreter.c: a module that is lacking comes from the pinned library
-  ast.dump(ast.parse("0"))  # the first one costs more than all else of a start
+  ast.dump(ast.parse(""))  # the first one costs more than all else of a start
   gc.collect(); gc.freeze()
