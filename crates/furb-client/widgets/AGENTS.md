@@ -65,7 +65,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 
 - What the daemon does not know of a session stands in the notes of the person, which each window of his has: `pins`, `groups`, `seen.ID`, `side`.
 - Each folder and each worktree has a heading of its own, and those of one repository stand beside each other (88; one for the whole repository 62). A group that he names takes its place, since a session stands at one place only (80). No row stands below another: who began it says its tip.
-- A new talk is a session of its own (88, an agent in the same session 60). It begins on the machine in view and carries his draft and his model, `begins_in()`.
+- A new talk is a session of its own (88, an agent in the same session 60). It begins on the machine in view and carries his draft and his model, `begins_in()`. Until it is there all that he writes and sends stands in the note of the one from which he asked, by `later.waits`, whose own draft waits in `later.own`: so a start that fails, a kill and the next window have one way back (90; told apart by its text at the end 40: each case was one more repair).
 - A dot says that something came since he last looked (82). `unread()` takes `said` and not `last`, which moves by what furb does by itself (90), so no key, guard or wait hangs on `last`: `held_since()` says since when a reply is held up.
 
 ## See and prove it

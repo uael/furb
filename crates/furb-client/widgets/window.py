@@ -1611,21 +1611,23 @@ def as_call(c, rest):
     return said if re.fullmatch(r"-?\d+(\.\d+)?", said) and every[name].get("type") != "str" else repr(said)
   words_ = [*[typed_(*each) for each in got.items()], *[f"{name}={typed_(name, said)}" for name, said in named.items()]]
   return f"{c['name']}({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
-moving = {}  # by session: on which machine the new one starts that he asked for there, which gets what he sends from then on
-later = state("later", sends=[], moves=False)  # what he sent and its session can't take yet, each as whether it is Python and its words, and whether it is for another machine
+moving = {}  # by session: on which machine the new one starts that he asked for there, which gets what he writes and sends from then on
+later = state("later", sends=[], waits=False, own=None)  # what he sent and its session can't take yet, each as whether it is Python and its words, whether it waits for a new session, and the draft that stays here then
 def hands_on(python, said):
-  """What he sends goes out in its order. It waits while its session is on its way to another machine, or behind a command that no session knows yet."""
-  later.sends, later.moves = [*later.sends, [python, said]], view.id in moving
-  goes_next(); tells_held()
+  """What he sends goes out in its order. It waits while its session is on its way, or behind a command that no session knows yet."""
+  later.sends = [*later.sends, [python, said]]
+  goes_next()
 def tells_held():
-  if n := len(later.sends): notice((f"All {n} that you sent go" if n > 1 else f"{short(' '.join(later.sends[0][1].split()), 30)} goes") + f" out once {moving.get(view.id) or me.at or 'this machine'} answers" if later.moves else f"{short(' '.join(later.sends[0][1].split()), 30)} waits until the session has started", "dim", 1e9 if later.moves else 8, "sends")
+  n = len(later.sends); is_past("sends"); first_ = n and short(" ".join(later.sends[0][1].split()), 30)
+  if n or later.own and moving.get(view.id): notice((f"All {n} that you sent go" if n > 1 else f"{first_ or 'What you send now'} goes") + f" out once {moving.get(view.id) or me.at or 'this machine'} answers" if later.waits else f"{first_} waits until the session has started", "dim", 1e9 if later.waits else 8, "sends")
 def goes_next():
-  while later.sends and not later.moves:
+  while later.sends and not later.waits:
     python, said = later.sends[0]
     name = not python and an_order(said)
-    if name and not commands() and not doors.get(("command", name[1])): return
+    if name and not commands() and not doors.get(("command", name[1])): break
     later.sends = later.sends[1:]
     run(said) if python else order(said) if name else send("say", text=said)
+  tells_held()
 def commands(): return knows("commands", [])
 def order(line):
   """Do a line with a slash: a command of the window, or of a kit, which runs in the session."""
@@ -1735,7 +1737,7 @@ def bars(why): me.barred = why; notice(f"no session starts: {why}", "bad", 60)
 def begins(name="", model="", folder="", then=None, leaves=None, fails=bars):
   def stands_(got, why):
     if why: return fails(why)
-    if leaves: leaves()
+    if leaves: leaves(got["id"])
     lists([got]); goes_to(got["id"])
     if then: then()
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)

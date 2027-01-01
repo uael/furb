@@ -84,6 +84,7 @@ def holds_all(by, other): return all(by.get(w, 0) >= n for w, n in other.items()
 def ended(d, b, by):
   """Whether a draft ended there with all these letters. What is older than all that it holds did."""
   return holds_all(d["over"][b], by) if b in d["over"] else len(d["over"]) > 19 and float(b) < min(map(float, d["over"]))
+def over_with(over, those): return newest({**over, **{b: p["by"] for b, (_, p) in those.items()}})
 def both(a, b): return {**(collections.Counter(a) | collections.Counter(b))}
 def meets(mine, other, after=0):
   """Take another note of his into mine, and say whether mine gained by it, and whether the other lacks what stands then. after: his last act here."""
