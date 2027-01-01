@@ -21,8 +21,8 @@ def theme(paper, text, dark):
   inks = space["inks"](None, dark)
   looks = {name: found[-1] for name, look in space["looks_on"](paper, tuple(inks.items())).items() if (found := re.findall(r"#\w{6}", look))}
   return {"paper": paper, "text": text, "ink": inks["ink"], **looks}
-themes = theme("#101010", "#d4d4d4", True), theme("#f8f8f8", "#181818", False)  # the paper and the letters of the terminal in which the window is recorded
+dark, light = themes = theme("#101010", "#d4d4d4", True), theme("#f8f8f8", "#181818", False)  # the paper and the letters of the terminal in which the window is recorded
+dark["night"], light["night"] = dark["quiet"], dark["paper"]  # the band in which somebody plays is dark on both pages
 if lost := [name for name in used if name not in themes[0] and not re.search(rf"--{name}:", css + (page.parent / "index.html").read_text())]: sys.exit(f"The window has no color {lost}, and {page.name} asks for it")
 if "/*COLORS*/" not in css: sys.exit(f"{page} has no /*COLORS*/, where its colors belong")
-dark, light = ("; ".join(f"--{name}: {one[name]}" for name in one if name in used) for one in themes)
-page.write_text(css.replace("/*COLORS*/", f":root, .window, .night {{ color-scheme: dark light; {dark} }}\n@media (prefers-color-scheme: light) {{ :root {{ {light} }} }}"))
+page.write_text(css.replace("/*COLORS*/", ":root { color-scheme: light dark; " + "; ".join(f"--{name}: light-dark({light[name]}, {dark[name]})" for name in dark if name in used) + " }"))
