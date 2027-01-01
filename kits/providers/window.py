@@ -74,7 +74,7 @@ class Accounts(Sheet):
   def type(self, name, said):  # what he types while nothing is asked would seek in the list behind it
     if not self.doing or self.field: super().type(name, said)
   def drawn_field(self, each=None):
-    if self.doing and self.field: self.field.hidden = bool(re.match(r"\s*[\w-]{20}", self.field.text))  # a key, and no address, file or command
+    if self.doing and self.field: self.field.hidden = bool(re.match(r"\s*(?![~/.$]|\w+://)\S{20}", self.field.text))  # a key or a code, and no file, command or address
     return super().drawn_field(each)
   def moves(self, by, turns=False):
     if not self.doing: return super().moves(by, turns)
