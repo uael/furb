@@ -1,5 +1,5 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, concurrent.futures, contextlib, http.client, itertools, json, os, pathlib, plistlib, re, shlex, ssl, subprocess, sys, tempfile, threading, time, types
+import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, shlex, ssl, subprocess, sys, tempfile, threading, time, types
 from way import OFF, Door, Shut, asks, label, status, tailscale
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
@@ -142,7 +142,7 @@ def may(id):
 def lets(id, name, on):
   """Removes a device of his, or takes that back. The door ends what it has open."""
   puts(f"devices/{id}", {**kept(f"devices/{id}"), "name": name, "removed": not on})
-  if not on: opens(name, False)
+  if not on: opens(name)
 
 def stands():
   if not (on := kept("on")): return {"on": False, **needs()}
@@ -163,8 +163,10 @@ def stands():
 WAYS = KEPT.parent / "ways"
 def fleet():
   """Each other computer of his, with its sessions and what it has free, or with why it says nothing."""
-  if not kept("open").get("url"): return []
-  now = status()
+  now = status() if kept("on") else {}
+  if now.get("BackendState") != "Running":
+    why = "Tailscale is not connected on this computer" if kept("on") else "Fleet is off on this computer"
+    return [{"machine": at.name, "id": one["id"], "known": True, "removed": False, "sessions": [], "why": why} for at in sorted((KEPT / "machines").glob("[!.]*")) if (one := kept(f"machines/{at.name}")).get("id") and (WAYS / at.name).exists()]
   those = [one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"] and one["OS"] in ("macOS", "linux", "windows") and not one.get("Tags")]
   with concurrent.futures.ThreadPoolExecutor(16) as many: return sorted(many.map(tells, those), key=lambda one: one["machine"])
 def tells(one):
@@ -172,10 +174,9 @@ def tells(one):
   had = kept(file)
   said = {"machine": name, "id": one["ID"], "known": bool(had), "removed": bool(kept(f"devices/{one['ID']}").get("removed")), "sessions": [], "why": ""}
   if said["removed"]: return said
-  if had: opens(name)
   if not one["Online"]: return {**said, "why": "asleep", **({"seen": (KEPT / file).stat().st_mtime} if had else {})}
   for port in dict.fromkeys((int(had.get("url", "").rpartition(":")[2] or kept("on")["port"]), kept("on")["port"], 7791)):
-    to = {"url": f"{url}:{port}", "at": one["TailscaleIPs"][0]}
+    to = {"url": f"{url}:{port}", "at": one["TailscaleIPs"][0], "id": one["ID"]}
     try: got = json.loads(Door(**to, patient=5).asks(f"/now?port={kept('on')['port']}").read())
     except Shut as x:
       said["why"] = str(x)
@@ -183,27 +184,13 @@ def tells(one):
     except (ValueError, ssl.SSLError): said["why"] = f"something else than furb answers at its port {port}"
     except (OSError, http.client.HTTPException) as x: said["why"] = f"does not answer, though it is awake. A firewall there may hold furb back: {x}"; break
     else:
-      puts(file, to)
-      opens(name)
+      opens(name, to)
       return {**said, "known": True, "why": "", **got}
   return said
-def opens(name, on=True):
-  own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / name
-  had = laid.read_text() if laid.exists() else ""
-  if had[:60] not in ("", own[:60]): return  # his own
-  if not on: laid.unlink(missing_ok=True)
-  elif had != own: WAYS.mkdir(0o700, True, True); takes(laid, lambda new: (new.touch(0o700), new.write_text(own)))
-
-def moves(now):
-  """What the door before this one knew by a secret is known by its id at Tailscale: the notices of a phone go on, and what he removed stays away."""
-  ids = {label(one): one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"]}
-  for at in (KEPT / "machines").glob("[!.]*"):
-    had, one = kept(f"machines/{at.name}"), ids.get(at.name)
-    if "parted" in had: one and lets(one["ID"], at.name, False); at.unlink()
-    elif "secret" in had: puts(f"machines/{at.name}", {"url": had["url"], "at": one["TailscaleIPs"][0]}) if one else at.unlink()
-  for at in (KEPT / "devices").glob("?" * 64):
-    had, one = kept(f"devices/{at.name}"), ids.get(kept(f"devices/{at.name}").get("name"))
-    if one and not had.get("machine"):
-      puts(f"devices/{one['ID']}", {"name": had["name"]})
-      with contextlib.suppress(OSError): (KEPT / "notices" / at.name).replace(KEPT / "notices" / one["ID"])
-    at.unlink()
+def opens(name, to=None):
+  """Keeps where furb answers there and lays the way to it, or takes that way. It leads to the text of now, so no older one reads what a newer one kept."""
+  if to and kept(file := f"machines/{name}") != to: puts(file, to)
+  laid = WAYS / name
+  if laid.exists() and laid.read_text()[:60] != pathlib.Path(__file__).with_name("way.py").read_text()[:60]: return  # his own
+  if not to: laid.unlink(missing_ok=True)
+  elif not laid.is_symlink(): WAYS.mkdir(0o700, True, True); takes(laid, lambda new: new.symlink_to("../remote/kit/way.py"))

@@ -533,6 +533,7 @@ def desk(w):
 @law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "way.py")
 @law('if not now.get("CertDomains")', "if 0", "look.py")
 @law("if re.search('\"ShieldsUp", "if 0 and re.search('\"ShieldsUp", "look.py")
+@law('"needs": "wall"', '"needs": "shields"', "look.py", MAC)
 @law("if got.returncode: raise", "if 0: raise", "door.py")
 @law('except OSError as x: raise Shut(f"Set', 'except OSError as x: return print(f"Set', "door.py")
 @law('(puts("open", {"why"', '(0 and puts("open", {"why"', "door.py")
@@ -550,6 +551,12 @@ def lacks(w):
   w.steps("see/20 Turn on HTTPS in Tailscale", "key enter", "holds/20 grep login.tailscale.com/admin/dns ../opened", "window 1")
   has("  cert)", """  debug) [ -e "$0.let" ] || echo '{"ShieldsUp": true}';;\n  set) touch "$0.let";;\n  cert)""")
   w.steps("see/20 Let your devices in", "key enter", "see/20 https://box.ts.net:")
+  if MAC:
+    (wall := w.at / "wall").write_text("#!/bin/sh\necho Firewall is set to block all non-essential incoming connections"); wall.chmod(0o755)
+    w.dies()
+    w.step("see/40 Open your firewall settings")
+    wall.unlink()
+    w.step("see/40 https://box.ts.net:")
   has("  cert)", "  cert) echo cert access denied >&2; exit 1;;\n  no)")
   w.dies()
   w.step("see/40 cert access denied")
@@ -612,22 +619,6 @@ def app(w):
   opens(s=was)
   until(lambda _: parts.get("head", {}).get("id"))
   assert parts["head"]["id"] == was, parts["head"]
-
-@law("      moves(got)", "      0", "door.py")
-@law('.replace(KEPT / "notices" / one["ID"])', "", "look.py")
-@law('one and lets(one["ID"], at.name, False); ', "", "look.py")
-def before(w):
-  """A phone that came in by a code of before keeps its notices, and a computer that he had removed stays away"""
-  at, old = w.home / "remote", "a" * 64
-  def begins(**those):
-    for name, said in those.items(): (at / name.replace("_", "/")).write_text(json.dumps(said))
-    w.dies()
-    w.until(lambda: not [*at.glob(f"*/{old}"), *at.glob("machines/*")], 30, lambda: [*map(str, at.glob("*/*"))])
-    w.step("see/20 https://box.ts.net:")
-  begins(**{f"devices_{old}": {"name": "pixel"}, f"notices_{old}": {"to": {"endpoint": "http://127.0.0.1:9/x", "keys": {}}, "told": {}}})
-  assert (at / "notices/npixel").exists() and w.asks_("/now") == 200
-  begins(machines_pixel={"parted": True})
-  assert w.asks_("/now") == 403
 
 @law("Restart=on-failure\\n", "", "look.py", not MAC)
 @law("RestartForceExitStatus=SIGTERM", "RestartForceExitStatus=", "look.py", not MAC)
@@ -748,7 +739,9 @@ def stands(*_): raise Red("it stands still")
 @law("  over.set()", "  os._exit(0)", "way.py")
 @law("raise Shut(OFF)", "raise", "way.py")
 @law("may(one.device) or one.terminate()", "0", "door.py")
-@law('return said\n  if had', 'pass\n  if had', "look.py")
+@law('"removed"]: return said', '"removed"]: pass', "look.py")
+@law("opens(to.", "0 and opens(to.", "door.py")
+@law('now.get("BackendState") != "Running":\n    why', '0:\n    why', "look.py")
 @law("?port=", "?no=", "look.py")
 @law('if "seen" in m', "if m", "window.py")
 def fleet(w):
@@ -773,6 +766,7 @@ def fleet(w):
   with subprocess.Popen([sys.executable, "-B", str(w.kit / "door.py")], env=env, stderr=-3) as door, contextlib.ExitStack() as last:
     last.callback(door.kill)
     w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
+    if not (home / "ways/box").is_symlink(): raise Red("who was asked by another computer has no way to it yet")
     w.until(lambda: sees().get("known"), 30, sees)
     got = subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
     if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
@@ -784,7 +778,7 @@ def fleet(w):
     w.steps("wait 2", "key ctrl+b", "see/20 Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
     w.until(lambda: [at for name, at in there() if name == "main"] == [str(w.folder.resolve())], 20, there)
     w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
-    w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
+    w.steps("send /remote", "see/20 mini ", "type old", "see no matches for", *["key esc"] * 3, "send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
     w.until(lambda: "Compiler" not in str(there()), 20, "the session there goes on")
     w.steps(*["key esc"] * 4)
     link = subprocess.Popen([home / "ways/box"], env=env, stdin=-1, stdout=-3, stderr=-3)
@@ -799,10 +793,12 @@ def fleet(w):
     w.step("see/60 asleep since")
   network()
   w.step("see/60 Fleet is off there")
+  (own := w.at / "tailscale.new").write_text("#!/bin/sh\necho '{\"BackendState\": \"Stopped\"}'\n"); own.chmod(0o755); own.replace(w.at / "tailscale")
+  w.until(lambda: "Tailscale is not connected" in sees().get("why", ""), 60, sees)  # and no word of ssh
 
 # What a law plays with in place of what no machine of a test has: no Tailscale at all, and a list of whom to trust
 HELD = {"both": [("look.py", '    puts("on", {"port"', "    if not kept('slow'): puts('slow', 1); time.sleep(12)\n    puts(\"on\", {\"port\"")],
-        "lacks": [("way.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=os.environ["FURB_HOME"] + "/..") or "/none')],
+        "lacks": [("way.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=os.environ["FURB_HOME"] + "/..") or "/none'), ("look.py", 'WALL = "', 'WALL = os.environ["FURB_HOME"] + "/../wall" or "')],
         "fleet": [("way.py", '"/etc/ssl/cert.pem"', 'os.environ["FURB_HOME"] + "/../box.pem"'), ("look.py", ", 7791)", ', int(open(os.environ["FURB_HOME"] + "/../usual").read()))')]}
 def play(name):
   began = time.time()
@@ -820,7 +816,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lacks before", "calls": "calls", "speaks": "speaks", "fleet": "fleet"}  # each a story of its own
+PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks", "fleet": "fleet"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")

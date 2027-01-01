@@ -5,7 +5,7 @@
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `devices/` has a file for each one by its id at Tailscale, and `open` says what is so here."""
 import contextlib, fcntl, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, ssl, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
-from look import AGENT, KEPT, handed, kept, may, moves, needs, place, points, puts
+from look import AGENT, KEPT, handed, kept, may, needs, opens, place, points, puts
 from way import Shut, asks, status, tailscale
 
 ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
@@ -158,7 +158,7 @@ class Site(http.server.BaseHTTPRequestHandler):
     self.came(True)
     if port := self.said.get("port"):
       to, one = self.node.of["Name"].rstrip("."), self.node.of["Addresses"][0].partition("/")[0]
-      if kept(at := f"machines/{to.partition('.')[0]}") != (to := {"url": f"https://{to}:{port}", "at": one}): puts(at, to)
+      opens(to.partition(".")[0], {"url": f"https://{to}:{port}", "at": one, "id": self.node.id})
     self.says(200, json.dumps({"cores": os.cpu_count(), "load": os.getloadavg()[0], "sessions": sessions()}), "application/json")
   def link(self, _):
     """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""
@@ -238,7 +238,6 @@ def stays():
         now = own["TailscaleIPs"][0] if got.get("TUN", True) else "127.0.0.1", own["DNSName"].rstrip("."), own["ID"], own["UserID"]
         if now != stood:
           seals(now[1])
-          moves(got)
           if page: page.shutdown(); page.server_close(); page = stood = None
           site.id, site.owner, site.login = own["ID"], own["UserID"], got["User"][str(own["UserID"])]["LoginName"]
           try: page = Server(now[0])

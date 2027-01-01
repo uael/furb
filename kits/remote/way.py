@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The way to another machine of his, in the place of ssh: `furb --at NAME` runs it as $FURB_HOME/ways/NAME, a copy that look.py lays there. It speaks with `furb link` behind the door of Fleet on that machine, asks nothing, and ends with 255 and why."""
+"""The way to another machine of his, in the place of ssh: `furb --at NAME` runs it as $FURB_HOME/ways/NAME, a link that look.py lays there. It speaks with `furb link` behind the door of Fleet on that machine, asks nothing, and ends with 255 and why."""
 import http.client, json, os, pathlib, secrets, shutil, socket, ssl, subprocess, sys, threading, urllib.parse
 
 OLD, OFF = "its furb is too old. Type /update there", "Fleet is off there, or furb is not on it. Open furb on that machine and type /remote"

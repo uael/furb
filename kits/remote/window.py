@@ -71,7 +71,7 @@ class Remote(Sheet):
     if me.at or not known().get("on") and not those: return []
     lets = lambda m, on: acts("lets", m["id"], m["machine"], on, then=lambda _, why: notice(why, "bad", 20) if why else [had.update(at=-99) for had in seen.values()])  # what was asked before it is asked again, and its rows stay until then
     gone = lambda m: (unnames(m["machine"]), m.get("ssh") or lets(m, False))
-    others = [m for m in all_ or [] if m["machine"] not in [one["machine"] for one in those]]
+    others = [m for m in all_ or [] if m["machine"] not in [one["machine"] for one in those] and (m["known"] or m["removed"] or m["why"][:12] not in ("asleep", "Fleet is off"))]  # where no furb ever was, as on the other system of a PC, says nothing
     return [item("", ("Your computers", "bold")),
       *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: order(f"/new @{m['machine']}")), ("delete", "remove it", lambda m=m: gone(m))]) for m in those],
       *[item(f"near {m['machine']}", m["machine"], ("removed", "dim"), [("enter", "let it in again", lambda m=m: lets(m, True))]) if m["removed"] else item(f"near {m['machine']}", m["machine"], free(m)) for m in others],
@@ -81,7 +81,7 @@ class Remote(Sheet):
     s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
     if s.get("needs"): return column(above, "", says("Open your sessions on your phone and your other computers too. They connect to this computer over Tailscale, a private network of your own machines, free for personal use.", "dim"), says(NEEDS[s["needs"]][2]))
     if not s.get("on"): return above
-    if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Starting the page for your devices", "dim"), "", says("Every device signed in to your Tailscale account can then use this computer as you do, until you remove it here.", "dim"))
+    if not s.get("url"): return column(above, "", says(s["why"], "warn") if s.get("why") else says("Starting the page for your devices. The first time this takes up to a minute, while Tailscale makes its certificate", "dim"), "", says("Every device signed in to your Tailscale account can then use this computer as you do, until you remove it here.", "dim"))
     return column(above, "", *[text(one, left=2) for one in code()], says(f"**On your phone**, signed in to Tailscale as {s['login']}, {'point the camera at the code, or ' * bool(code())}open {s['url']}"), says("**On another computer** open furb and type /remote. Both then find each other."), *map(says, s["lacks"]))
   def rows(self):
     s = known()
