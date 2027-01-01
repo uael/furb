@@ -38,7 +38,7 @@ see/20 heard: Hello"""
 
 # Its own program, since what plays goes behind check/door.py
 PLAYS = """import concurrent.futures, play, sys
-those = [play.Story("goes-over", one) for said in sys.argv[1:] if "\\n" in said for one in said.split("\\n\\n")] + [one for one in play.stories() if one.name in sys.argv[1:]][::-1]
+those = [play.Story("goes-over", one) for one in sys.stdin.read().split("\\n\\n") if one] + [one for one in play.stories() if one.name in sys.argv]
 twice = lambda one: play.play(one) and play.play(one)
 with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, those)]
 sys.exit("\\n".join("\\n".join([f"RED {one.name} | {one.says}", *why]) for one, why in zip(those, whys) if why) or 0)"""
@@ -60,13 +60,13 @@ def unpacks(out, to):
   with tarfile.open(out / f"furb-{TARGET}.tar.gz") as tar: tar.extractall(to)
   return to
 
-def tried(still, *words, **env):
+def tried(still, *words, says="", **env):
   """A check of this tree on a packed furb."""
-  return subprocess.run([*map(str, words)], capture_output=True, text=True, cwd=TREE, env=os.environ | {"PYTHONPATH": str(TREE / "check"), "FURB_PLAYED": str(still / "furb"), "STILL": str(still)} | env)
+  return subprocess.run([*map(str, words)], input=says, capture_output=True, text=True, cwd=TREE, env=os.environ | {"PYTHONPATH": str(TREE / "check"), "FURB_PLAYED": str(still / "furb"), "STILL": str(still)} | env)
 
 def plays(still, olds=(), first=FIRST):
   """Why FIRST is red on a packed furb, or OVER from one of the older ones."""
-  got = tried(still, sys.executable, "-B", "-c", PLAYS, *((OVER.replace(BACK, "") if "/v0.5.0/" in str(one) else OVER).replace("OLD", str(one)) for one in olds), *first)
+  got = tried(still, sys.executable, "-B", "-c", PLAYS, *first, says="\n\n".join((OVER.replace(BACK, "") if "/v0.5.0/" in str(one) else OVER).replace("OLD", str(one)) for one in olds))
   return got.returncode and got.stderr[-9000:]
 
 def main(new, *olds):
