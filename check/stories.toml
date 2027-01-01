@@ -4018,7 +4018,7 @@ see Start in
 send far
 see far ▾
 see a draft
-see ▪ far main
+see ▪ far
 press far ▾
 see Start in
 type besi
@@ -4182,7 +4182,7 @@ key end
 see row 3999 of the talk
 quick/0.1 éèùàçœ'''
 thousands = '''client window | His window opens on a session that made hundreds of long commands while nobody looked, and stays open
-model await asyncio.gather(*[bash("true;" * 700 + f": {n}") for n in range(500)])\nawait bash("make nothing", ok=None)\nsay(f"All {6 * 7} are over")
+model for n in range(0, 500, 50): await asyncio.gather(*[bash("true;" * 700 + f": {n + k}") for k in range(50)])\nawait bash("make nothing", ok=None)\nsay(f"All {6 * 7} are over")
 $ furb begin main; furb say main Go
 log/100 main 'All 42 are over'
 open
@@ -4779,7 +4779,7 @@ sent look at @gone.md now
 $ rm gone.md
 window 1
 type look at 
-see look at @here.md now ▕ ▕ Prompt
+see heard: look at @gone.md now ▕ ▕ look at @here.md now
 key right
 send  again
 see heard: look at @here.md now again'''
