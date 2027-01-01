@@ -32,15 +32,15 @@
     const safe = ways.filter(one => one[2] >= game.body.length); return (safe.length ? safe : ways).sort((a, b) => a[1] - b[1])[0]?.[0] ?? game.way
   }
   const draw = () => {
-    const score = `${game.body.length - 3}`, told = playing ? game.over ? [["game over, an arrow starts again", "game over"], "x6"] : [["arrows steer, esc pauses", "arrows steer"], "x15"] : [[touch ? "tap to play" : "click to play"], "x0"]
+    const score = `${game.body.length - 3}`, told = playing ? game.over ? [["game over, an arrow starts again", "game over"], "x639"] : [["arrows steer, esc pauses", "arrows steer"], "x580"] : [[touch ? "tap to play" : "click to play"], "x446"]
     const wide = room - 7 - score.length - `  best ${best}   `.length - 8, says = (told[0].find(one => one.length <= wide) ?? "").padEnd(wide)
     const lead = rows[top].match(/^ */)[0], out = [...rows]
-    out[top - 1] = `${lead}<b>Snake  </b><i class=x0>${score}</i><i class=x3>  best ${best}   </i><i class=${told[1]}>${says}</i> <i class=x3>close ✕</i>`
+    out[top - 1] = `${lead}<b>Snake  </b><i class=x446>${score}</i><i class=x447>  best ${best}   </i><i class=${told[1]}>${says}</i> <i class=x447>close ✕</i>`
     for (let y = 0; y < h; y++) {
       const look = Array(w).fill("")
-      game.body.forEach((one, n) => { if (one[1] === y) look[one[0]] = n ? "x4" : "x5" })
-      if (game.food?.[1] === y) look[game.food[0]] = "x6"
-      out[top + 1 + y] = `${lead}<i class=x3>│</i>${look.map(one => one === "x6" ? "<i class=x6>◆ </i>" : one ? `<i class=${one}>  </i>` : "  ").join("")}<i class=x3>│</i>`
+      game.body.forEach((one, n) => { if (one[1] === y) look[one[0]] = n ? "x641" : "x640" })
+      if (game.food?.[1] === y) look[game.food[0]] = "x639"
+      out[top + 1 + y] = `${lead}<i class=x447>│</i>${look.map(one => one === "x639" ? "<i class=x639>◆ </i>" : one ? `<i class="cell ${one}">  </i>` : "  ").join("")}<i class=x447>│</i>`
     }
     pre.innerHTML = out.join("\n")
   }

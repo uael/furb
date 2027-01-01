@@ -297,13 +297,8 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: #
 .w .h42 { color:#16141d;background:#141319 }
 .w .h43 { color:#78787e }
 .w .h44 { color:#9886d1;background:#1a1626 }
-.w .x0 { color:#a78bfa }
 .w .x2 { background:#232325 }
-.w .x3 { color:#717177 }
-.w .x4 { background:#6fd0bd }
-.w .x5 { background:#eab968 }
-.w .x6 { color:#f47c95 }
-.w .x15 { color:#96969d }
+.w .cell { background:currentColor }
 .w .x8 { background:#444447 }
 .w .x446 { color:#a78bfa }
 .w .x447 { color:#717177 }
