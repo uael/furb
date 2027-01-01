@@ -28,14 +28,14 @@ So the log is what is true. Every process may die between two steps, and the sam
 
 Each part has one owner, for good. The skills `role-NAME` alone say who has what, `print(await crew())` shows them, and the longest place counts. Such a skill holds what a role is for, what it decides and what shows that it is done well, and never a day or what is under way: that stands on the list.
 
-A kit in `kits/` is on for everybody, until a person turns it off, and a release brings no kit from anywhere else. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories. All else, the website too, stays in this one. `product` says what comes next and who has it, and `dx` whether it holds.
+A kit in `kits/` is on for everybody, until a person turns it off, and a release brings no kit from anywhere else. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories.
 
 ## Make a change
 
 1. Find its story in `check/stories.toml`, or write it there first with its play, as something that a person does and sees. A new promise needs `product` first. It is red until its play ran on the real program, and a play that never does what the story says is green for nothing.
 2. Read the contract of the part, which is what the table says to read first, and `docs/design.md` when you decide something. A weight there is out of 100 and stands beside the strongest other way, so bring a new fact before you weigh again.
 3. Change the files of the one owner. Those of another you change once you have begun a work of the list that names both them and you, and he reads it after. Else you ask him, `await ask(str, "..", "core")`, with your change as a patch that was played, and he applies and commits it. A contract changes once both sides said yes, and in one commit with both sides. One that others wait for comes before all else.
-4. Do his case yourself in the real window by `check/look.py`, narrow and wide: that alone would have caught four of ten repairs. Once it is right there it goes in, and its other cases come after it in one commit. Play here only what no window shows: the story and all plays begin behind the push and hold no commit. Read `git diff HEAD -- <paths>`, since others leave lines in your files too, and by the skill `contribute` `await land('fix: What is so now', *paths)`. All work stands in this folder on `main`: no branch, no worktree, and a copy only to try something.
+4. Do his case yourself in the real window by `check/look.py`, narrow and wide. Once it is right there it goes in, and its other cases come after it in one commit. Play here only what no window shows: the story and all plays begin behind the push and hold no commit. Read `git diff HEAD -- <paths>`, since others leave lines in your files too, and by the skill `contribute` `await land('fix: What is so now', *paths)`. All work stands in this folder on `main`: no branch, no worktree, and a copy only to try something.
 
 A title says what is so now, in one plain sentence. `fix: ` in front means that it repairs what had been committed, and only that: the count of repairs reads it.
 
