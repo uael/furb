@@ -339,7 +339,7 @@ pub(crate) fn gb(bytes: u64) -> f64 { bytes as f64 / 1e9 }
 mod system {
   use super::Process;
   use rustix::process::Pid;
-  use std::{ffi::CStr, mem::{size_of, zeroed}, ptr::null_mut};
+  use std::{cell::RefCell, ffi::CStr, mem::{size_of, zeroed}, ptr::null_mut};
 
   /// The level of `kern.memorystatus_vm_pressure_level` at which macOS begins to end programs.
   const CRITICAL: u64 = 4;
@@ -383,14 +383,17 @@ mod system {
   /// The words of a process, and the variables of its beginning. A program of macOS shows none of these, nor does any in the moment in
   /// which it becomes another one, as `/usr/bin/python3` becomes the Python of Xcode.
   pub(super) fn words(id: Pid) -> Option<Vec<u8>> {
-    // As much as all words and variables of a process may take.
-    let (mut name, mut words) = ([libc::CTL_KERN, libc::KERN_PROCARGS2, id.as_raw_pid()], vec![0_u8; 1 << 20]);
-    let mut size = words.len();
-    #[expect(unsafe_code, reason = "no safe call tells the variables of another process")]
-    // SAFETY: the name has three numbers, and the system writes at most `size` bytes into the list, which is its size. It keeps no pointer.
-    let got = unsafe { libc::sysctl(name.as_mut_ptr(), 3, words.as_mut_ptr().cast(), &raw mut size, null_mut(), 0) };
-    words.truncate(size);
-    (got == 0).then_some(words)
+    thread_local! {
+      /// As much as all words and variables of a process may take. To get that from the system and give it back costs more than the question.
+      static ROOM: RefCell<Vec<u8>> = RefCell::new(vec![0; 1 << 20]);
+    }
+    ROOM.with_borrow_mut(|words| {
+      let (mut name, mut size) = ([libc::CTL_KERN, libc::KERN_PROCARGS2, id.as_raw_pid()], words.len());
+      #[expect(unsafe_code, reason = "no safe call tells the variables of another process")]
+      // SAFETY: the name has three numbers, and the system writes at most `size` bytes into the list, which is its size. It keeps no pointer.
+      let got = unsafe { libc::sysctl(name.as_mut_ptr(), 3, words.as_mut_ptr().cast(), &raw mut size, null_mut(), 0) };
+      (got == 0).then(|| words.get(..size).map(<[u8]>::to_vec))?
+    })
   }
 
   fn number(name: &CStr) -> Option<u64> {
