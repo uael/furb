@@ -769,6 +769,8 @@ computes = '''core 7 | Only the program that computes too long, or wakes itself 
 model pause 6\nsay("It went on")
 say Go
 state model.py
+run async def f(): bytes(1023 << 20)\nprint(len(await asyncio.gather(f(), f(), return_exceptions=True)), "full")
+see 2 full
 run x = []; any(x.append(bytes(999)) for _ in iter(int, 1))
 see MemoryError
 see It went on

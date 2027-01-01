@@ -30,9 +30,8 @@ pub(crate) struct Host {
   pub(crate) chance: u64,
   /// The program that went on last in this step, also behind its turn.
   pub(crate) runs: String,
-  /// Whether a program of this step heard that its memory is full, and whether furb went on behind it.
+  /// Whether a program of this step heard that its memory is full.
   pub(crate) full: bool,
-  pub(crate) behind: bool,
 }
 
 /// A program has three quarters and hears `MemoryError` there. What furb needs behind it has the rest, and ends with its step where that is full.
@@ -42,7 +41,7 @@ impl ResourceLimiter for Host {
     if self.runs == "cut" {
       return Ok(to <= 1 << 30);
     }
-    if !self.runs.is_empty() && !self.behind && to > 3 << 28 {
+    if !self.runs.is_empty() && to > 3 << 28 {
       self.full = true;
       return Ok(false);
     }
@@ -93,7 +92,6 @@ async fn library(mut caller: Caller<'_, Host>, name: i32, size: i32) -> wasmtime
   let name = str::from_utf8(name)?;
   if let Some(runs) = name.strip_prefix(' ') {
     runs.clone_into(&mut host.runs);
-    host.behind = host.full;
     return Ok(0);
   }
   let Some(text) = host.library.get(name)? else { return Ok(0) };

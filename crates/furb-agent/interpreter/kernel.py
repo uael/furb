@@ -203,7 +203,7 @@ class Loop(asyncio.BaseEventLoop):
       ready = [*self.waits, *self._ready]
       self.waits = [h for h in ready if paused(h._context.get(furb.program) or None)]
       self._ready = Ready(h for h in ready if h not in self.waits)
-      if not self._ready and (sleeps(True) or 1e99) > self.now: return
+      if not self._ready and (sleeps(True) or 1e99) > self.now: return _furb.library(" ")
       self._run_once()
 
 loop = Loop()

@@ -31,7 +31,7 @@ impl Sandbox {
     let host = self.store.data_mut();
     (host.now, host.chance) = (now, row.unsigned_abs() ^ host.own ^ now.to_bits());
     host.runs.clear();
-    (host.full, host.behind) = (false, false);
+    host.full = false;
     self.call("step", &[format!("[{now:?},{row},").as_bytes(), event, b"]"]).await
   }
 
