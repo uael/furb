@@ -74,4 +74,10 @@ def prose(w):
   w.go(f"say({asks!r})")
   assert len(w.said) == 7, w.said
 
-prove("kits/questions", {prose: [("len(said) > 80 and ", ""), ("“[^”]*”|", ""), ("(?!’)", ""), ("(?<!\\w)", ""), ("said)[-1])", "said)[0])"), (".{0,80}$", ""), ("|[？؟]", ""), (' and to[:1] in ("", "@")', ""), (' or any(hasattr(b, "his") and not b.done() for b in calls.values())', ""), ('raise Refused("Nothing', 'print("Nothing')], alone: [("next_ < 70 or ", ""), (' and settings["lead"] < 101', "")], at_once: [("since = -20", "since += 0"), (" and not a.heard", "")], close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or a.free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})
+def late(w):
+  """A card stands once through a compact, and then its best holds at its time and not before"""
+  card = CLOSE.split("\n")[0][10:].replace("})", "}, within=3600)")
+  w.go(f"card = {card}\nforget()")
+  assert "asked that already" in w.go(card) and "so your best" not in w.go("+3000") and "so your best" in w.go("+700")
+
+prove("kits/questions", {late: [('@on("begin")\n', "")], prose: [("len(said) > 80 and ", ""), ("“[^”]*”|", ""), ("(?!’)", ""), ("(?<!\\w)", ""), ("said)[-1])", "said)[0])"), (".{0,80}$", ""), ("|[？؟]", ""), (' and to[:1] in ("", "@")', ""), (" or _open())", ")"), ('raise Refused("Nothing', 'print("Nothing')], alone: [("next_ < 70 or ", ""), (' and settings["lead"] < 101', "")], at_once: [("since = -20", "since += 0"), (" and not a.heard", "")], close: [("not (many or his) and", "True or"), ("asked == question", "0")], his: [("not (many or his)", "not many"), ("not his and best", "best"), ("if his and within", "if 0")], back: ("if own :=", "if 0 and"), beside: [('"reply" in a.program and ', ""), ("await asyncio.sleep(3)", "return"), ("a.exception() or free or ", ""), ('tell("q', '0 and tell("q')], away: ("me.away, took, me.took = \"\", me.took, []", "took = []")})

@@ -51,7 +51,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | `pageup` `pagedown` | half a screen |
 | a letter | writes. It is an act only in a view where nobody writes |
 
-- `ctrl+p` finds each command by a few letters of its name. One key loads the window anew with the draft kept, and stands beside that command there.
+- `ctrl+p` finds each command by a few letters of its name.
 - No act needs a key with ⌘, since a terminal keeps those for itself.
 - A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
 
@@ -62,7 +62,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - `/`, `$` and `@` open a list over the input while he goes on writing. It is filtered by what he types, says what each entry does, marks the current value, and goes on to the values: after `/model ` come the models. Each value says what it gives, and an effort also what it costs in time.
 - Each list that opens has both edges of the input, shows 8 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight. One of five entries or fewer shows no field for a filter until he types.
 - A picture, a file and a long paste become a chip at their place in the text. A picture has a small colored icon and a name with a number and its true kind, such as image-1.png and then image-2.jpg. A press on a chip opens it, and one delete takes it away. A color or a mark in the input begins and ends on the cells of its words, also after an emoji, in a wrapped row and in Python.
-- A question stands right above the input, and the input takes its hue while the question has the keys. One choice is lit from the start, a press takes one, a number and `enter` too, and the last is his own words, which he writes in the input. While a draft stands, the question waits and takes no key. With several open it is plain which one he answers.
+- A question stands right above the input, and the input takes its hue while the question has the keys. One choice is lit from the start, a press takes one, a number and `enter` too, and the last is his own words, which he writes in the input. With several open it is plain which one he answers.
 - A message that waits for the agent is seen at the end of the talk, and he can still change it or take it back.
 
 ## A wait

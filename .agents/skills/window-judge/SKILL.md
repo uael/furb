@@ -98,7 +98,7 @@ Say the verdict first. Then the faults, the heaviest first, one for each cause, 
 
 Film from before the input until all rests, and look at the frames that differ, with their times. A judge sees no film: give him what `film` says and its image, and claim nothing of a frame that is not in it. Film one minute with no key and no pointer too: the seconds go on, and a pause, a lost link or a silent provider shows and leaves within a second.
 
-Hold it against `window-feel`. Each of these is a fault of weight A: an answer later than its bound, a row that he did not move, a frame that is empty or half drawn, a thing that leaves the pointer or does not light as a whole, and work that looks still or rest that looks alive.
+Hold it against `window-feel`: each rule that it breaks is a fault of weight A.
 
 ## Judge a flow
 
@@ -134,4 +134,4 @@ Put the same moment of another program beside yours, both from a real terminal a
 - Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves.
 - A window that froze before a person is kept open, and a `sample` of it is read before anybody ends it.
 - What a script cannot show, such as the feel of a real mouse and the font of a real terminal, you tried once in one, or you say that nobody did.
-- Only the owner accepts how it looks, on images of a real session. It comes into his furb by itself, minutes after its build was tried: look at that very window then, on his own session, before you call him.
+- Only the owner accepts how it looks, on images of a real session. Look at it in his own window, on his own session, before you call him.
