@@ -74,7 +74,7 @@ def words(ask):
 def tells(url, names, here, seen):
   """Each question goes once to each device where he does not look, after a minute if he looks elsewhere. It says whether one waits."""
   now, held = time.time(), False
-  for at in [one for one in (KEPT / "notices").glob("*") if not one.suffix]:
+  for at in [*(KEPT / "notices").glob("[!.]*")]:
     id, one = at.name, kept(f"notices/{at.name}")
     if not (KEPT / "devices" / id).exists(): at.unlink(missing_ok=True)
     if not one or now < later.get(id, 0): continue
@@ -105,7 +105,7 @@ def hears(site, windows):
   names, waits, opened, sure, you, here, looked = {}, {}, set(), False, "", True, 0
   try:
     wants("sessions")
-    while not site.over and any((KEPT / "notices").glob("*")):
+    while not site.over and any((KEPT / "notices").glob("[!.]*")):
       line = '{"": 0}'
       with contextlib.suppress(queue.Empty): line = lines.get(timeout=1)
       if not line: return
@@ -130,6 +130,6 @@ def follows(site, windows):
   """It has that line only while a device wants to be told, and begins it again after each end."""
   while not site.over:
     try:
-      if any((KEPT / "notices").glob("*")): hears(site, windows)
+      if any((KEPT / "notices").glob("[!.]*")): hears(site, windows)
     except Exception: traceback.print_exc()
     time.sleep(1)

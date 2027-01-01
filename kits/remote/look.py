@@ -39,7 +39,7 @@ def puts(name, value):
   takes(KEPT / name, lambda new: new.write_text(json.dumps(value)))
 def takes(at, makes):
   """A file or a link comes whole in the place of the older one, also from two writers at once or when the power goes."""
-  new = KEPT / f".{at.name}.{os.getpid()}-{threading.get_ident()}"  # never seen in between as one of those beside it
+  new = at.with_name(f".{at.name}.{os.getpid()}-{threading.get_ident()}")  # on the same disk, and no list here takes one with a dot
   new.unlink(missing_ok=True)  # one that a loss of power left
   makes(new)
   held = os.open(new, os.O_RDONLY); os.fsync(held); os.close(held)
@@ -101,7 +101,7 @@ def points():
   takes(KEPT / "begin", lambda new: (new.write_text(said), new.chmod(0o700)))
   if sys.platform == "darwin":  # with no ProcessType launchd throttles the door and each window behind all that runs here. It begins for ever what ended, so once `on` or the text of the door is gone, for longer than an update takes, the job takes itself away. A StandardErrorPath would bring that folder back
     AGENT.parent.mkdir(parents=True, exist_ok=True)
-    AGENT.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": ["/bin/sh", "-c", f'[ -e "$3" ] || sleep 3; [ -e "$0" ] && [ -e "$3" ] && exec "$@" 2>>"${{0%on}}faults"; rm "{AGENT}"; launchctl bootout {HIS}/{LABEL}', str(KEPT / "on"), *words], "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Interactive", "AbandonProcessGroup": True}))
+    takes(AGENT, lambda new: new.write_bytes(plistlib.dumps({"Label": LABEL, "ProgramArguments": ["/bin/sh", "-c", f'[ -e "$3" ] || sleep 3; [ -e "$0" ] && [ -e "$3" ] && exec "$@" 2>>"${{0%on}}faults"; rm "{AGENT}"; launchctl bootout {HIS}/{LABEL}', str(KEPT / "on"), *words], "EnvironmentVariables": env, "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Interactive", "AbandonProcessGroup": True})))
   return words
 def begins():
   points()
@@ -142,8 +142,7 @@ def stands():
     code["qr"] = qr(f"{way['url']}/#{code['code']}")
     puts("code", code)
   devices, called = [], False
-  for one in sorted((KEPT / "devices").glob("*")):
-    if one.suffix: continue
+  for one in sorted((KEPT / "devices").glob("[!.]*")):
     bell, now = kept(f"notices/{one.name}"), one.name in way.get("here", [])
     called, why = called or bool(bell), bell.get("why")
     devices.append({"id": one.name, **kept(f"devices/{one.name}"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
@@ -158,7 +157,7 @@ def side(f, those):
   with concurrent.futures.ThreadPoolExecutor(16) as many: return [*many.map(f, those)]
 def fleet():
   """Each machine that he added, with its sessions and what it has free, or with why it says nothing."""
-  return side(tells, sorted(HIS_OWN.glob("*")))
+  return side(tells, sorted(HIS_OWN.glob("[!.]*")))
 def tells(at):
   own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / at.name
   if not laid.exists() or laid.read_text() != own: lays(laid, own, 0o700)
@@ -173,7 +172,7 @@ def lays(at, said, may):
 def nears(port):
   """The computers of his network that he did not add: `url` where /remote is on."""
   got = status()
-  had = {json.loads(at.read_text())["url"].rpartition(":")[0] for at in HIS_OWN.glob("*")}
+  had = {json.loads(at.read_text())["url"].rpartition(":")[0] for at in HIS_OWN.glob("[!.]*")}
   return side(lambda one: near(one, port), [one for one in got.get("Peer", {}).values() if one["UserID"] == got["Self"]["UserID"] and one["Online"] and one["OS"] in ("macOS", "linux", "windows") and "https://" + one["DNSName"].rstrip(".") not in had])
 def near(one, *port):
   """Where its door is: at the port of here, or at a usual one."""
