@@ -3254,12 +3254,12 @@ folders = '''core | The list of sessions says of each folder its branch and how 
 $ git init -q -b main . && printf '1\n2\n3\n' > a && git add a && $GIT commit -qm one; mkdir ../plain; furb begin bare --in ../plain
 model await bash("(echo 1; echo 9; echo 8; echo 7) > a; echo x > n")\nsay("Both changed")
 open
-holds furb sessions --json | tr -d ' ' | grep '"git":{"branch":"main","files":0,"added":0,"gone":0}'
+holds furb sessions --json | tr -d ' ' | grep '"git":{"branch":"main","files":0,"added":0,"gone":0,"upstream":false}'
 send Change them
 see Both changed
-holds/10 furb sessions --json | tr -d ' ' | grep '"git":{"branch":"main","files":2,"added":3,"gone":2}'
-$ git checkout -q -b side && git add . && $GIT commit -qm two
-holds/60 furb sessions --json | tr -d ' ' | grep '"git":{"branch":"side","files":0,"added":0,"gone":0}'
+holds/10 furb sessions --json | tr -d ' ' | grep '"git":{"branch":"main","files":2,"added":4,"gone":2,'
+$ git checkout -q --track -b side && git add . && $GIT commit -qm two
+holds/60 furb sessions --json | tr -d ' ' | grep '"git":{"branch":"side","files":0,"added":0,"gone":0,"upstream":true}'
 holds furb sessions --json | python3 -c 'import json, sys; assert [one["name"] for one in json.load(sys.stdin) if "git" not in one] == ["bare"]''''
 folds = '''client window | Each project stands over its sessions, and a press on its name folds them and opens them again, in his next window too
 $ mkdir -p ../shop && cd ../shop && furb begin prices && furb begin checkout

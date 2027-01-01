@@ -397,9 +397,12 @@ pub struct Git {
   pub branch: String,
   /// How many files changed, new ones too.
   pub files: u64,
-  /// How many lines came and went in the files that git knows.
+  /// How many lines came and went.
   pub added: u64,
   pub gone: u64,
+  /// Whether its branch follows one of another repository.
+  #[serde(default)]
+  pub upstream: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

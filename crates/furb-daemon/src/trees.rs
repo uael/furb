@@ -8,7 +8,7 @@ use crate::{core::fleet::grown, kits::runs, pool::held, settings::text, site::{I
 use furb_machine::{At as _, Fault, GIT, Result, files::{digest, replace, there}};
 use furb_protocol::{Git, Line, Origin, What, key};
 use serde_json::{Value, json};
-use std::{fs, mem, path::{Path, PathBuf}, process::Command, time::Duration};
+use std::{fs, io::Read as _, mem, path::{Path, PathBuf}, process::Command, time::Duration};
 
 /// A first commit of a large repository can take long on a slow link.
 const MOST: Duration = Duration::from_hours(1);
@@ -33,10 +33,13 @@ impl Tree<'_> {
   /// What a list of sessions says of it. No other git has to wait for this one, and none begins in a submodule, which has settings of its own.
   fn says(&self) -> Option<Git> {
     let asks = |words: &[&str]| self.within(Duration::from_secs(5), &[("GIT_OPTIONAL_LOCKS", "0")], words).ok();
-    let all = asks(&["status", "--porcelain=v2", "--branch", "--untracked-files=all", "--ignore-submodules=dirty"])?;
-    let head = |name: &str| all.lines().find_map(|line| line.strip_prefix("# branch.")?.strip_prefix(name)).unwrap_or_default();
+    let all = asks(&["status", "--porcelain=v2", "--branch", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=dirty"])?;
+    let head = |name: &str| all.split('\0').find_map(|line| line.strip_prefix("# branch.")?.strip_prefix(name)).unwrap_or_default();
     let branch = Some(head("head ")).filter(|name| *name != "(detached)").unwrap_or_else(|| head("oid ").get(..7).unwrap_or_default()).to_owned();
-    let mut git = Git { branch, files: all.lines().map(|line| u64::from(!line.starts_with('#'))).sum(), ..Git::default() };
+    // No diff counts a file that git does not know, and there can be many.
+    let added = all.split('\0').filter_map(|line| lines(&self.at.join(line.strip_prefix("? ")?))).take(500).sum();
+    let files = all.split('\0').map(|line| u64::from(!line.is_empty() && !line.starts_with('#'))).sum();
+    let mut git = Git { branch, files, added, gone: 0, upstream: !head("upstream ").is_empty() };
     // With no commit yet there is nothing to compare with, and a file that is no text has no lines.
     for line in asks(&["diff", "--numstat", "--no-ext-diff", "--no-textconv", "--ignore-submodules=dirty", "HEAD"]).unwrap_or_default().lines() {
       let mut counts = line.split('\t').map(|part| part.parse().unwrap_or(0));
@@ -93,6 +96,14 @@ impl Tree<'_> {
     // Where no machine answers, which furb itself says, it would wait again for nothing.
     tries().or_else(|Fault(why)| if why.lines().any(|line| line.starts_with("furb: ")) { Err(Fault(why)) } else { tries() }).map(drop).map_err(why)
   }
+}
+
+/// How many lines its first MB has.
+fn lines(path: &Path) -> Option<u64> {
+  let mut first = Vec::new();
+  path.symlink_metadata().ok().filter(fs::Metadata::is_file)?;
+  fs::File::open(path).ok()?.take(1 << 20).read_to_end(&mut first).ok()?;
+  Some(first.split(|one| *one == b'\n').skip(1).map(|_| 1).sum())
 }
 
 /// Whether no link carried it, in the words of `furb carries`, and not git refused it.
