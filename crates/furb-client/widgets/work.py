@@ -239,12 +239,13 @@ def lit_words(b, own=""):
   if b.kind == "furb": return does(f"the {thing} {short(b.words[0].get('name') or b.words[0].get('in') or 'itself', 90)}")
   if b.kind in ("read", "write"):
     path = untemp(inside(file_of(b))); at = path[:-1].rfind("/") + 1
-    return [[(0, ("Changing " if b.kind == "write" and b.end is None else f"{verb} ", "dim")), (3, *[altered_in(own, b, [(said, "dim")]) for said in [path[:at], *["…" + path[n:at] for n in range(at) if path[n] == "/"]]]),
+    return [[(0, [("Changing " if b.kind == "write" and b.end is None else f"{verb} ", "dim")]), (3, *[altered_in(own, b, [(said, "dim")]) for said in [path[:at], *["…" + path[n:at] for n in range(at) if path[n] == "/"]]]),
       (0, altered_in(own, b, [(path[at:], "bold" * (b.kind == "write" and not b.error))]))]]
   if b.kind == "bash":
     if by := by_command(b): return does(by)
-    said = untemp(done_by(plain(b.what), (b.exit or b.error) and not stopped(b))); name = next((n for n in ways_of(b)[0] if said.startswith(n)), short(said, 90))
-    return does(name, rest_ := said[len(name):], " "[:rest_[:1] == " "])
+    said = untemp(done_by(plain(b.what), (b.exit or b.error) and not stopped(b))); name = next((n for n in ways_of(b)[0] if said.startswith(n.split(" ")[0])), said)
+    for each in name.split(): said = re.sub(rf"(^|\s+){re.escape(each)}(?![^\s,])", "", said, count=1)  # git -C DIR log
+    return does(short(name, 90), said.strip(), said[:1].strip(","))
   if b.kind == "look" and b.words[1:]: return does(b.words[0], brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), ": ")
   return does(tailed(inside(untemp(b.what if b.words else "")), 90))
 def lines_changed(those):

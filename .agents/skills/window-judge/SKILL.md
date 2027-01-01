@@ -14,7 +14,7 @@ One maker holds the whole screen, with one goal: each screen makes sense at firs
 - **Work in the window that was committed last.** What you meet there yourself comes first in your next change. With nothing asked, look at the living session at full size, repair what is worst, commit it within minutes and begin again.
 
 1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list. When a person proposes a look, weigh it against your own best one, and say in three sentences what it gains, what it costs and which you take.
-2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. A tidy demo hides what is wrong. An image that he gave of what he wants lies beside each capture until every difference is meant. A new power goes first into a row, a menu or a view that he knows.
+2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant. A new power goes first into a row, a menu or a view that he knows.
 3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none, on a real session too: an empty one hides what a list cuts or covers. A color, a product or a sign that he names is a direction, so draw one other way to the same wish. When a new look can go more than one good way, its owner decides by what these readers do with two to four real screens at full size, and the person sees it finished. No switch between variants stays in the code.
 4. **Build it whole and rough**, then see it within seconds, and let who asked open it within an hour. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
 5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. First what the whole says, then the parts, then the cells. Go on while a round still finds a fault. Lay the view beside its drawing, and repair each difference or write it down as a decision. Turn a word of taste, such as heavy, into things to count, and count them on ours and on another program.
@@ -25,7 +25,7 @@ One maker holds the whole screen, with one goal: each screen makes sense at firs
 **Tell a poor execution from a wrong idea**: did the person refuse what it is, or how it does it, such as slow, badly spaced or hidden at first? The second gets one short round of polish that measures and repairs each fault that was named, and no new design. After the first, or when he refuses the whole window a second time, begin from the empty screen with each named screen, one set of colors and your way of work: a list of small repairs answers nothing.
 **A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it. An explanation on the screen is the last way.
 
-A fault that somebody tells you is one example of its kind. Look for the others yourself: the list is your work and never his.
+A fault that somebody tells you is one example of its kind. Look for the others yourself.
 
 ## Commands
 
@@ -57,7 +57,7 @@ At full size, a cell of 9 by 18 pixels or more, a judge sees nearly every fault:
 
 - **Each detail that the change touches gets a crop at double size**: a bar, a seam, a sign, a hue, the end of a row.
 - **A smaller image only finds where to look**, and never ends in "good".
-- **An image that is too wide loses detail without a word.** One with a side of more than 1,568 pixels is made smaller before a model sees it, which is a screen of 104 columns by `png`. `diff` and `film` cut to the part that changed, and a film of whole screens is an overview.
+- **An image that is too wide loses detail without a word.** One with a side of more than 1,568 pixels is made smaller before a model sees it, which is a screen of 104 columns by `png`.
 
 An image costs its width times its height in pixels, divided by 784, in tokens: 1,900 for 74x40 by `png`, 2,300 for 120x40, 300 to 600 for a crop. A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
 
@@ -66,7 +66,6 @@ An image costs its width times its height in pixels, divided by 784, in tokens: 
 2. Which of these does a number or a text settle, better than an eye? Read these first. `look` gives each word with its row and its column, so edges and gaps too, the steps above tell of contrast and motion, and the milliseconds behind each step how late it came.
 3. Which one rich scene shows most of the rest together, in place of four poor ones? A long name, an open question, a command that runs and a thing under the pointer fit in one frame. Ask of it: if this fault were there, would I see it here, at this size?
 4. What must stand alone? The balance of the whole, the first and the empty screen, and a motion: a crowded scene hides them.
-Name the flows that the open changes can alter, and play and film these alone, one for several changes.
 
 A detail that somebody shows on a picture of his own: crop his picture there first and name what stands at each point, from left to right, then the same place on yours.
 
@@ -146,15 +145,12 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 - a link that is lost, a session that ends, a window that is closed and opened again;
 - worst real data: a name of 80 letters, a path of 200, one item, a thousand, a sign of two columns, a command that writes 10 MB, an empty answer.
 
-Keep each walk that broke as a scenario, so that nobody walks it by hand again.
-
 ## Beside others
 
 Put the same moment of another program beside yours: the first screen, a long answer, six commands at once, a question, a failure, a change, the list of commands, a picker, the settings, an image that he pastes, one that an agent shows, the input, a view of a kit, the history, a completion, a session elsewhere. Of a fixed set of 30 such moments ours wins each aspect against the best image of any other program, and one that is lost or equal stays open work. For each name the program that solves it best, and what furb does beyond it.
 
 - **Who is in it.** The best apps of this month, sought anew before each round by the installs of 30 days at formulae.brew.sh, the stars at GitHub, the ratings of the App Store and what people wrote who used several, and never from memory. Take the finish of their details, and never a layout or a number of views.
 - **Before you draw a view**, go through the acts of the best graphical program for it, and say for each whether the window has it and answers as well. A limit of the terminal, the sandbox or the session is moved first, and excuses a poorer one only after a try that failed.
-- **Compare what a terminal showed and never a drawing.** What our own code draws from cells, as `png` does, only says where to look.
 - No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine. Keep the moment of each step beside the frames of a film, and count from there how late an answer came.
 
 ## Before you say that it is right
@@ -162,7 +158,7 @@ Put the same moment of another program beside yours: the first screen, a long an
 - Each state, paper and width that you name was looked at, by an eye or by the number that settles it. Say which.
 - Each message in which the person spoke of this part was read again, and each demand has the run that shows it, or is open.
 - A verdict on the look rests on the living session, at its end and at three places of its past, and never on a scene that its maker wrote.
-- Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves. The whole screen comes only when the part alone does not show it.
+- Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves.
 - A window that froze before a person is kept open, and a `sample` of it is read before anybody ends it.
 - What a script cannot show, such as the feel of a real mouse and the font of a real terminal, you tried once in one, or you say that nobody did.
 - Only the owner accepts how it looks, on images of a real session. It comes into his furb by itself, minutes after its build was tried: look at that very window then, on his own session, before you call him.

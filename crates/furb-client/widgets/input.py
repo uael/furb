@@ -856,7 +856,7 @@ def goes_out(name, to):
   base, more_ = basename(model) or "no model" * view.talk.come, show("model")
   by_ = lambda said, post="", **how: fitting(said, "" if model else "warn", "view model", pre="  ", post=post, **how)
   thinks = {"model": [by_(base, more_, least=16, most=16), by_(base, least=4, most=16)], "effort": [level and [("  ", ""), (level, "dim", "key f3")]]}
-  shown = in_room(within() - 4, ("ways", [*[(f"  {each}  ", "bold tab" if draft.python == (each == "Python") else "dim", each.lower()) for each in ("Prompt", "Python")], (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), " " * (4 if me.width >= 90 else 1)]), ("quiet", quiet(False) * (not fresh())), *who_(12) * bool(to),
+  shown = in_room(within() - 4, ("ways", [*[(f"  {each}  ", "bold tab" if draft.python == (each == "Python") else "dim", each.lower()) for each in ("Prompt", "Python")], (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), " " * (4 if me.width >= 90 else 1)]), ("quiet", quiet(False) * (draft.python or not fresh())), *who_(12) * bool(to),
     *[*[(each, *thinks[each]) for each in sorted(thinks, key=lambda one: one in goes and len(goes) - goes.index(one))], *works_where()] * (not draft.python), *who_(),
     *[("model", by_(model or "no model yet" * view.talk.come, more_, least=999), by_(base, more_, least=6))] * (not draft.python), ("quiet", quiet() or pays()))
   return text(*[p for each in ("ways", "who", *show("frame")["bar"], "machines", "projects", "sessions", "kits") for p in shown.get(each, [])], right=shown["quiet"], cut=True)
