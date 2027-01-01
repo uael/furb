@@ -13,6 +13,7 @@ LONG = {  # what several stories say in the same words
   "$TAKEN": r'''(python3 -c 'import fcntl, os, time; open("asks", "w"); fcntl.flock(os.open("../h/lock", os.O_RDWR), 2); open("held", "w"); [time.sleep(0.1) for _ in iter(lambda: os.path.exists("go"), True)]' > /dev/null 2>&1 &); until test -e asks; do sleep 0.1; done; for n in $(seq 99); do kill -9 $DAEMON; sleep 0.2; test ! -e held || break; done''',
   "$TORN": r'''printf '\ndef unpack(*_): raise ValueError("torn state")\nvars(furb).update(unpack=unpack)\n' >> $text\nsleep 3\nfurb run one 'forget([], "all of it")'\nsleep 3\nfurb run one 'print("kept is", kept + 1)'\nfurb ask one "Still there?"\nsleep 1; furb log one''',
   "$FAR": r'''$BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"''',
+  "$LINKED": r'''$BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box''',
   "$MARKED": r'''for n in $(seq 40); do test -e ../h2/before/mark || sleep 0.5; done''',
   "$DOORS": r'''try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")''',
   "$PHONES": 'uv run -q --no-project -p 3.14 --with pyte,playwright python -B $T/kits/remote/tests/devices.py',

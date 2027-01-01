@@ -3842,7 +3842,7 @@ $ head -1 $TOML
 see # colour = 1'''
 import-there = '''kits window | In a session on another machine /import brings in a session of Claude Code that lies there, whatever its title, and it goes on there
 file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "content": "Add up @my invoices"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "a", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header"}]}}\n
-$ $BOX; mkdir -p ../h/ways ../away/app ../u/app; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; d=../away/.claude/projects/$(cd ../away/app; pwd -P | sed 's/[^A-Za-z0-9]/-/g'); mkdir -p $d; mv talk.jsonl $d/3f2a.jsonl
+$ $LINKED; mkdir -p ../away/app ../u/app; d=../away/.claude/projects/$(cd ../away/app; pwd -P | sed 's/[^A-Za-z0-9]/-/g'); mkdir -p $d; mv talk.jsonl $d/3f2a.jsonl
 holds cd ../u/app; furb begin yard@box
 open 140x40
 press yard
@@ -4059,7 +4059,7 @@ key esc
 size 63x40
 see model.py beside ▾ 12 kits ▾'''
 machine = '''client window | Once he has a second machine he picks it before his first words, as the folder and the model. His draft and his model go along, the folders offered are those of that machine, and his words begin the session there. With one machine nothing of it stands
-$ $BOX; mkdir -p ../h/ways ../away/app ../away/other ../u/app; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box
+$ $LINKED; mkdir -p ../away/app ../away/other ../u/app
 open 70x30
 see this machine ▾
 press p ▾
@@ -6674,7 +6674,7 @@ see only a person can say that
 see main@
 gone @owner: From an agent'''
 far-words = '''core | Who begins an agent on his other machine while the way there hangs has it within seconds once a better way is laid, which makes it his with no setting, until it is gone. Words that begin with the name of an agent on another machine reach it, by the short name of that machine too. A name that one here bears as well reaches neither, and who said it reads why
-$ $BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nexec sleep 4391\n' > ../h/ways/lab.home; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../way; chmod +x ../h/ways/lab.home; furb begin lead
+$ $LINKED; mv ../h/ways/box ../way; printf '#!/bin/sh\nexec sleep 4391\n' > ../h/ways/lab.home; chmod +x ../h/ways/lab.home; furb begin lead
 holds $ASLEEP 4391
 $ (sleep 2; cat ../way > ../h/ways/lab.home) & $WITHIN 30 furb begin judge@lab.home
 see judge@lab.home
@@ -6691,7 +6691,7 @@ holds ! furb sessions | grep judge@lab'''
 fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, says since when a silent one is silent, ends what it does there, and reads at once what is missing there
 run print("it", "stands")
 see it stands
-$ $BOX; mkdir -p ../h/ways ../away ../u/app; for at in box bare; do printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- %s "exec furb link"\n' "$P" "$P" $at > ../h/ways/$at; chmod +x ../h/ways/$at; done; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; furb begin lead; furb run lead 'print(await start_agent("judge@shed"))'
+$ $LINKED; mkdir -p ../u/app; sed 's/-- box/-- bare/' ../h/ways/box > ../h/ways/bare; chmod +x ../h/ways/bare; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; furb begin lead; furb run lead 'print(await start_agent("judge@shed"))'
 see no machine is named "shed"
 holds cd ../u/app; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
 $ cat ../away/app/one.txt; cd ../u/app; furb sessions; furb run lead 'await start_agent("two@bare")'
@@ -6760,7 +6760,7 @@ holds grep "no furb answers at bare: it sleeps" ../u/g'''
 fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, also when no link carries it at first, a command runs there on the files of now, and a stop ends it there
 run print("it", "stands")
 see it stands
-$ $BOX; mkdir -p ../h/ways ../away ../u/app/sub ../u/bare; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; sed 's/^HOME/FURB_AS=@bob HOME/' ../h/ways/box > ../h/ways/guest; chmod +x ../h/ways/*; cd ../u/app; $GIT init -q -b main .; echo one > sub/one.txt; $GIT add .; $GIT commit -qm one; echo open >> sub/one.txt; echo new > new.txt; furb begin lead --in sub; cd ../bare; furb begin plain
+$ $LINKED; mkdir -p ../u/app/sub ../u/bare; sed 's/^HOME/FURB_AS=@bob HOME/' ../h/ways/box > ../h/ways/guest; chmod +x ../h/ways/*; cd ../u/app; $GIT init -q -b main .; echo one > sub/one.txt; $GIT add .; $GIT commit -qm one; echo open >> sub/one.txt; echo new > new.txt; furb begin lead --in sub; cd ../bare; furb begin plain
 holds cd ../u/app/sub; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
 $ cd ../u/app/sub; furb run lead 'print("At once", *sorted(await asyncio.gather(start_agent("judge@box"), start_agent("judge@box"))))'
 see At once judge2@box judge3@box
@@ -6858,6 +6858,31 @@ window 2
 see/30 heard: Again
 see The session is back
 holds test $(ls ../h2/sessions $COUNT_IS 1 -a ! -e ../h/sessions'''
+far-sleeps = '''client window | While another machine sleeps its session says so, and what he writes there goes once it is back, once, also when all of furb was killed between
+$ $LINKED
+set machines ["box"]
+open
+send Hello
+see heard: Hello
+holds/40 furb begin nap@box
+window 1
+press nap
+see nap ▾
+$ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
+window 1
+see/40 once box is back
+send Still here?
+see waits for box
+kill all
+open
+see/30 no furb answers at box
+$ rm ../u/bin/cut
+window 2
+see/60 nap
+press nap
+see/60 heard: Still here?
+once heard: Still here?
+gone/2 no furb answers at box'''
 far-asks = '''core window 2 | What an agent on another machine asks of a second one there, and that one of him, reaches him in the window that he looks at and the script that began it, also when the link is lost meanwhile
 $INBOX; ../furb begin far --in "$P"; ../furb begin two --in "$P"
 model a = await ask(str, "Which color?", "two"); [answer("far says " + a, one) for one in [*asks]]

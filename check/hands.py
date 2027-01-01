@@ -1279,13 +1279,12 @@ def far_asleep(h):
   h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); all_ = [{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]; h.told(faults=all_); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["no furb answers"]); h.sessions["far"].update(does="halted", why=lost("it does not answer: timed out")); h.knows(1).goes("far")
   h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
 
-@law((Window, 'do("send", led(line))', 'do("send", line)'), (Window, 'do("send", led(s.line))', 'do("send", s.line)'), (Window, '[led(s.line) for', '[s.line for'), (Window, 'do("session", whole_id(id))', 'do("session", id)'), (Window, "if at: ats[id]", "if 0: ats[id]"), (Window, 'x["name"], whole_id(x["id"]))', 'x["name"])'))
+@law((Window, 'do("send", led(line))', 'do("send", line)'), (Window, 'do("session", whole_id(id))', 'do("session", id)'), (Window, "if at: ats[id]", "if 0: ats[id]"), (Window, 'x["name"], whole_id(x["id"]))', 'x["name"])'))
 def waits_by_machine(hand):
   """Each line to a session of another machine names that too, so after a new start of furb on either side it waits for the machine: a name alone was refused as one that no session has."""
   h = hand(); h.stands("far", at="mini").knows(1).goes("far").rest(3); h.deaf = True; h.sends("Still here?").rest(1); kept = [one for kind, one, _ in h.did if kind == "waits"][-1]
   assert ("open", "far@mini") in h.to and any(act[:2] == ["session", "far@mini"] for act in h.did) and [line["in"] for line in kept if line["do"] == "say"] == ["far@mini"]
-  h.to.clear(); h.links(); assert ("say", "far@mini") in h.to
-  new = hand(waits=kept, opens={"session": "far@mini"}); assert {("open", "far@mini"), ("say", "far@mini")} <= {*new.to}
+  new = hand(waits=kept, opens={"session": "far@mini"}); assert ("open", "far@mini") in new.to
   new.hears = lambda line: []; new.stands("far", at="mini").state("far").rest(3).sees("Still here?"); assert new.view.id == "far"
 
 @law((Parts, ' if w["of"] != "setting"'), (Parts, "not those[1:] ", "1 "), (Parts, "*map(json.dumps, json.loads(x))", "x"))
