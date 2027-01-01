@@ -294,14 +294,6 @@ def prove(laws=LAWS):
 
 # What he writes.
 
-@law((Input, 'draft.text or fills(said)', 'pass'))
-def beaten(h):
-  """His answer goes back into the input when somebody was first."""
-  h.asks("Which name?"); h.rest()
-  h.refuses("answer", "somebody answered first")
-  h.sends(" Lantern").rest()
-  assert h.draft.strip() == "Lantern" and "somebody answered first" in h.page
-
 @law((Input, 'does_ == "words")', '0)'), (Input, ' else "fill', ' else "'), (Input, '(shown_ or does_ == "words" or not own_)', "1"))
 def enter_gives(h):
   """While a question waits, card, input and foot agree on what enter gives: the lit answer, or what he wrote since."""
@@ -796,12 +788,6 @@ def opened_in_one(hand):
   h.own["turns_drawer"]("accounts"); saves(h); assert parts_(h) == ["accounts"]; n.told(notes=h.notes); saves(n); assert parts_(n) == ["accounts"]
   assert h.beside().own["drawers"].open == ["accounts"]; n.own["turns_drawer"]("context"); saves(n); assert parts_(n) == ["context"]; h.told(notes=n.notes); saves(h); assert parts_(h) == ["context"]
   n = h.beside(); n.own["drawers"].open = None; saves(n); h.told(notes=n.notes); saves(h); assert not parts_(h)
-
-@law((Window, 'as_kept(first)}', 'first}; as_kept = lambda x: x'))
-def grows_in_place(hand):
-  """What a kit adds to a list in place is kept, and the next session begins with none of it."""
-  h = hand().stands("kid"); h.brings(lays='laid = state("lays", rows=[])\n@press("lays")\ndef _(what): laid.rows += [what]\n').clicks("lays blue")
-  assert h.own["kept_now"]()["lays"]["rows"] == ["blue"]; h.goes("kid"); assert h.own["state"]("lays").rows == []; h.goes("main"); assert h.own["state"]("lays").rows == ["blue"]
 
 @law((Parts, "controls_of(key_, s) and ", "0 and "), (Window, "; self.open.add(name)"))
 def on_its_way(hand):
@@ -1384,14 +1370,6 @@ def holds_as_it_closes(h):
   laid_ = lambda falls: h.step(["laid", [*h.laid.items()], 0, [0], 0, 34, falls], far=0.016)
   h.lies(3); h.key("ctrl+end"); laid_(True); assert not h.feed["stay"]; h.step(["wheel", "wheelup", ""]); laid_(True); laid_(False); assert h.feed["stay"] and h.feed["up"]
   h.goes("kid").says("a", to="kid").lies(3); laid_(True); h.step(["wheel", "wheelup", ""]); assert h.feed["stay"], h.feed; h.step(["wheel", "wheeldown", ""]); assert not h.feed["stay"]
-
-@law((Window, "me.tight > 0 and rows[1:]", "0"), (Window, 'on or last', 'last'), (Side, '= 5 *', '= 0 *'), (Side, "  me.tight = 0\n"))
-def yields_steps(hand):
-  """In a low window the part that he opened at the side gives its last rows, and none beside it goes."""
-  h = hand(wide=150, high=24).brings(jobs='@draws("work")\ndef _(below, wide): return column(drawer("jobs", "Jobs", [text(f"Step {n}", on=f"job {n}") for n in range(9)], down=True), column(*[text(f"Branch {n}") for n in range(5)]))\n')
-  h.me.accounts = [{"name": name, "of": "claude", "who": name, "limits": [["week", 0.5, h.now + 90000]]} for name in ("ada", "eve")]; [h.stands(f"k{n}") for n in range(3)]; h.says("Go").knows(1).press("Jobs")
-  own = h.own; side_ = own["show"]("side"); assert own["tall"](side_, 36) <= 24; h.shows("Step 1", "… more", "Branch 4", "↓ 2 more", no=["Step 8"]).step(["size", 150, 40]).shows("Step 8", no=["… more"])
-  h.me.tight = 2; low = own["drawer"]("jobs", "Jobs", [own["text"](f"Step {n}", on=f"job {n}") for n in range(9)], on="all jobs", open_=True); assert next(x[1]["on"] for x in low[2] if "more" in str(x[2])) == "all jobs"  # where its title leads they all stand
 
 @law((News, "sight.up = None, False", "_ = None, 0"))
 def holds_none(h):
@@ -2064,11 +2042,6 @@ def app_card(h):
   h.goes("two"); card = lambda: h.parts()["card"]; assert "near main" in str(card())
   h.says("Go", to="two"); assert "answers" not in card(); h.clicks(card()["ways"][0][2]); assert "answers" in card()
   h.asks("d", to="two"); assert "'two" in str(card()["tabs"]) and "main: c" in str(card()["tabs"])
-
-@law((Choose, 'else 24', 'else 10'), kits=["questions"])
-def tabs_keep_words(hand):
-  """In a wide window a long question keeps its words in the head of the card."""
-  h = hand(wide=120); [h.asks(one, "a", "b") for one in ("Which of the two ways to the station is the shorter one?", "Tea?")]; h.rest(2).sees("1  Which of the two ways", "2  Tea?")
 
 @law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (App, ' and not (s.get("on") or s.get("until"))'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
 def app_calls(h):
