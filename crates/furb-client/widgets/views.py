@@ -415,7 +415,7 @@ Navigate
 ctrl+p|Search commands, sessions and settings
 esc|Close what's open
 alt+left|Go back, like the back button of a mouse
-alt+right|Go forward
+alt+right|Go forward. As you write, accept the next gray word
 ctrl+n|Start a new session
 ctrl+b|Show or hide the sidebar
 Control the agent

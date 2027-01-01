@@ -585,11 +585,13 @@ mod tests {
   use furb_client::face::Row;
   use std::ops::Range;
 
-  /// What a terminal gets for a page of these cells.
+  /// What a terminal gets for a page of these cells, without what goes around each.
   fn page(screen: &mut Shown, cells: &[Cell], wide: usize, rolls: (Range<usize>, Range<usize>, isize), signs: &Signs) -> String {
     let rows: Vec<_> = (0..cells.len() / wide).map(|y| Row { x: 0, y, from: y * wide, to: y * wide + wide }).collect();
     screen.changes(&Page { cells, rows: &rows, wide, high: rows.len(), rolls, signs, names: &["", "link https://a.b/é", "open 1"].map(Box::from).into() });
-    screen.out.clone()
+    let out = screen.out.strip_prefix("\x1b[?2026h\x1b[?25l").and_then(|out| out.strip_suffix("\x1b[0m\x1b[?2026l"));
+    assert_eq!(out.is_none(), screen.out.is_empty());
+    out.unwrap_or_default().into()
   }
 
   /// A ground that is left `OPEN` was painted black.
@@ -602,8 +604,8 @@ mod tests {
       page(&mut screen, &cells, 7, (0..0, 0..0, 0), &Signs::new())
     });
     assert_eq!(said[1..], [
-      "\x1b[?2026h\x1b[?25l\x1b[1;5H\x1b[0msix\x1b[0m\x1b[?2026l", "",
-      "\x1b[?2026h\x1b[?25l\x1b[1;5H\x1b[0;1;38;2;0;0;1;48;2;32;32;32ms\x1b[38;2;0;0;2mi\x1b[38;2;0;0;3mx\x1b[0m\x1b[?2026l",
+      "\x1b[1;5H\x1b[0msix", "",
+      "\x1b[1;5H\x1b[0;1;38;2;0;0;1;48;2;32;32;32ms\x1b[38;2;0;0;2mi\x1b[38;2;0;0;3mx",
     ]);
   }
 
@@ -615,10 +617,10 @@ mod tests {
       page(&mut screen, &cells, 2, (0..3, across, by), &Signs::new())
     };
     said("a1b2c3d4", 0..1, 0);
-    let ends = "\x1b[0m\x1b[?2026l";
-    assert_eq!(said("b1c2e3d4", 0..1, -1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[1;1s\x1b[1S\x1b[?69l\x1b[r\x1b[3;1H\x1b[0me{ends}"));
-    assert_eq!(said(" 1b2c3d4", 0..1, 1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[1;1s\x1b[1T\x1b[?69l\x1b[r{ends}"), "a row with nothing on it stands so already");
-    assert_eq!(said(" 2b3c d4", 1..2, -1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[2;2s\x1b[1S\x1b[?69l\x1b[r{ends}"), "what stands at its left stays");
+    let rolled = |by, new| format!("\x1b[0m\x1b[?69h\x1b[1;3r\x1b[{by}\x1b[?69l\x1b[r{new}");
+    assert_eq!(said("b1c2e3d4", 0..1, -1), rolled("1;1s\x1b[1S", "\x1b[3;1H\x1b[0me"));
+    assert_eq!(said(" 1b2c3d4", 0..1, 1), rolled("1;1s\x1b[1T", ""), "a row with nothing on it stands so already");
+    assert_eq!(said(" 2b3c d4", 1..2, -1), rolled("2;2s\x1b[1S", ""), "what stands at its left stays");
   }
 
   /// A tap in a terminal opened the one row of an address on which it fell.
@@ -627,7 +629,7 @@ mod tests {
     let cells: Vec<_> = "abcd".chars().zip([0, 1, 1, 2]).map(|(sign, on)| Cell { glyph: sign.into(), on, ..BLANK }).collect();
     let said = [false, true].map(|few| page(&mut Shown { few, ..Shown::default() }, &cells, 2, (0..0, 0..0, 0), &Signs::new()));
     let link = "\x1b]8;id=1;https://a.b/%C3%A9\x1b\\";
-    assert_eq!(said, [format!("a{link}b\x1b[2;1Hc\x1b]8;;\x1b\\d"), "ab\x1b[2;1Hcd".to_owned()].map(|said| format!("\x1b[?2026h\x1b[?25l\x1b[1;1H\x1b[0m{said}\x1b[0m\x1b[?2026l")));
+    assert_eq!(said, [format!("a{link}b\x1b[2;1Hc\x1b]8;;\x1b\\d"), "ab\x1b[2;1Hcd".to_owned()].map(|said| format!("\x1b[1;1H\x1b[0m{said}")));
   }
 
   /// The Terminal of macOS 15 took each number of a color with 24 bits for a look of its own: each plate was blue.

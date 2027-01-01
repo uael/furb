@@ -805,7 +805,7 @@ class Input(View):
     over_ = far_ and (not draft.text or held(far_) or could_answer(far_))  # one that waits, or of another session, which tab takes up with what he wrote
     several = [("space", "mark", None), (" ", "", lambda: ticks(q, max(stands_at(q), 0)))] if q and not draft.text and is_many(q) and not his_own(q) else []
     adds = lambda to=None: change(draft.caret, draft.caret, rest()[:to])
-    go = several + [("right", "", adds), ("alt+right", "", lambda: adds(jump(rest(), 0, 1)))] * bool(rest())
+    go = several + [("right", "", adds), *[(name, "", lambda: adds(re.match(r"\s*([^\W_]+|([^\w\s]|_)*)", rest()).end())) for name in ("alt+right", "alt+f", "ctrl+right")]] * bool(rest())
     return [("esc", ("not now" if stops_ else "keep it") if q and q.takes else "back" if q and (choice.back or q.talk.id != view.id) else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) or one("Answer").shut() else leads_to() if place.key and not at_work() else "", leaves_off),
       ("enter", those[1] if those else ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if could_answer(far_) else turns_to)(far_.key)) if over_ else None),
       *go, *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
