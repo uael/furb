@@ -4,7 +4,7 @@ COMMANDS = {"away": "Work on without asking me, until I write again. Each choice
 async def MINE():
   if me.away: yield "# Who wants to be asked nothing now\nme.away"
 vars(me).update({"away": "", "took": [], "cards": {}} | vars(me))  # cards: the open ones, by their id. A compact takes what stands on a call, and a timer
-late = {}
+_timers = {}
 
 def choose(question, options: dict, many=False, his="", within=0, to="@people"):
   """Let a person decide, never in prose, and ask(str, .., "@people") for what he tells in his own words. Await one of your options, or a list with many=True. His own words end your program, so that you read them. Weigh first: {"red": [90, "its pros and cons", "a preview"]}, each in Markdown, where a fence `diff` and ![](shot.png) show. One of 70 or more is taken at once when no other has 70 or it leads by 20, and he can take it back. Not with his="The branch is gone for good", which says why nobody can undo it. With within=3600 your best holds after so many seconds with no answer."""
@@ -38,7 +38,7 @@ def _takes(question, best):
 async def _waits(*_):
   me.cards = _open()
   for id, (*_, until) in me.cards.items():
-    if until and id not in late: late[id] = loop.call_at(until, _late, id, "Nobody answered in time")
+    if until and id not in _timers: _timers[id] = loop.call_at(until, _late, id, "Nobody answered in time")
 
 def _his(question, free, begin, best=None, until=0):
   """The same question to a person stands open once."""
@@ -52,7 +52,7 @@ def _his(question, free, begin, best=None, until=0):
 @on("done")
 async def _beside(id, got=None, error=None, *_):
   """The agent reads his answer and acts on it while its program waits for something slow. Beside another question only his own words do."""
-  if id in late: late.pop(id).cancel()
+  if id in _timers: _timers.pop(id).cancel()
   if not (card := me.cards.pop(id, 0)) or error: return
   a, ((question, _), free, *_) = calls[id], card
   if me.reply in running and not a.heard: calls[me.reply].since = -20  # nobody awaits it, so it waits for no program
