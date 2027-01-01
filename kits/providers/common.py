@@ -1,5 +1,5 @@
 """What every maker shares: files, faults and their classes, secrets, the network, an account with its limits, and a sign-in on a page."""
-import base64, contextlib, fcntl, hashlib, json, os, queue, re, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.parse
+import base64, contextlib, fcntl, hashlib, json, os, queue, re, shlex, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.parse
 
 HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb"), "providers")
 LONG = "more than one reply holds, so go on in parts"
@@ -54,6 +54,21 @@ def save(path, value):
   part = "%s.%d.%d" % (path, os.getpid(), threading.get_ident())  # two accounts are asked at once in one program
   with private(part) as file: file.write(value if isinstance(value, str) else json.dumps(value))
   os.replace(part, path)
+
+
+def links():
+  """What `furb carries` runs finds this kit by a link, which follows each update."""
+  link, here = os.path.join(HOME, "kit"), os.path.dirname(os.path.abspath(__file__))
+  if not os.path.islink(link) or os.readlink(link) != here:
+    os.symlink(here, part := "%s.%d" % (link, os.getpid()))
+    os.replace(part, link)
+
+
+def publishes(way, words, env=""):
+  """Puts a program of this kit where `furb carries` finds it as a port of this home."""
+  links()
+  save(way, "#!/bin/sh\n%sFURB_HOME=%s exec python3 -BS %s %s\n" % (env, shlex.quote(os.path.dirname(HOME)), shlex.quote(os.path.join(HOME, "kit", "start.py")), words))
+  os.chmod(way, 0o700)
 
 
 def stands(*place):

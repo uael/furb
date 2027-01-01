@@ -782,6 +782,8 @@ for line in sys.stdin if sys.argv[1] == "link" else ():
   with open(w.at + "/its.key", "w") as file: file.write("sk-port\n")
   said = w.runs("login", "local", str(port), said=w.at + "/its.key\n")
   holds("by your other machines" in said[-1].get("says", ""), said)
+  w.runs("login", "local", str(port), said="sk-wrong\n")
+  holds(os.path.exists(way), "a wrong key took the one that works")
   with subprocess.Popen([way], env=w.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as pipe:
     pipe.stdin.write(ask_)
     pipe.stdin.flush()
@@ -1207,7 +1209,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return")],
   },
   "openai.py": {
-    "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("    gone()\n    raise", "    raise"), ('found[port] = {"": {"url": url, "reads": None}}', "pass"), ("return found and unlocked(found, at)", "return {}")],
+    "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("  try: got(\"http:", "  gone()\n  try: got(\"http:"), ('found[port] = {"": {"url": url, "reads": None}}', "pass"), ("return found and unlocked(found, at)", "return {}")],
     "models": [(' if thinks.get("mandatory") or thinks.get("default_enabled") else None', ""), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
     "same_name": [("*makers, ", "")],
     "key_of_another": [("name == service and ", ""), ("(401, 403): raise", "(): raise")],

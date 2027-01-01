@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine, or <machine>/<model> on another one of his."""
-import hashlib, json, os, re, shlex, subprocess, sys, time, urllib.parse
-from common import Account, Fault, HOME, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, save, secret, side_by_side, stands, stream, theirs
+import hashlib, json, os, re, subprocess, sys, time, urllib.parse
+from common import Account, Fault, HOME, LONG, answers, broken, by_page, got, keyed, listed, lists, links, parted, publishes, refusal, room, save, secret, side_by_side, stands, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -104,14 +104,6 @@ def keyed_ports():
   except FileNotFoundError: return []
 
 
-def links():
-  """What `furb carries` runs for a keyed port finds this kit by a link, which follows each update."""
-  link, here_ = os.path.join(HOME, "kit"), os.path.dirname(os.path.abspath(__file__))
-  if not os.path.islink(link) or os.readlink(link) != here_:
-    os.symlink(here_, part := "%s.%d" % (link, os.getpid()))
-    os.replace(part, link)
-
-
 def unlocks(name):
   """Take the key of the server on a port of this machine, or take it back with -PORT."""
   port = int(name.lstrip("-"))
@@ -121,18 +113,14 @@ def unlocks(name):
       if os.path.lexists(one): os.remove(one)
   if name[:1] == "-": gone(); return "port %d has no key any more" % port
   if not (key := answers("The key of the server on port %d, or the file that holds it" % port)): raise Fault("person", "no key was given")
+  held = os.path.abspath(path) if os.path.isfile(path := os.path.expanduser(key)) else None
+  try: got("http://127.0.0.1:%d/v1/models" % port, heads={"Authorization": "Bearer " + (secret({"file": held}) if held else key)})  # before the one that works goes
+  except NONSENSE as no: raise Fault("person", "the server on port %d does not list its models with this key: %s" % (port, no))
   gone()
-  os.makedirs(os.path.dirname(kept), 0o700, True)
-  if os.path.isfile(path := os.path.expanduser(key)): os.symlink(os.path.abspath(path), kept)
+  room(kept)
+  if held: os.symlink(held, kept)
   else: save(kept, key)
-  try: got("http://127.0.0.1:%d/v1/models" % port, heads=heads(port))
-  except NONSENSE as no:
-    gone()
-    raise Fault("person", "the server on port %d does not list its models with this key: %s" % (port, no))
-  links()
-  os.makedirs(os.path.dirname(way), 0o700, True)
-  save(way, "#!/bin/sh\nFURB_HOME=%s exec python3 -BS %s relay %d\n" % (shlex.quote(os.path.dirname(HOME)), shlex.quote(os.path.join(HOME, "kit", "start.py")), port))
-  os.chmod(way, 0o700)
+  publishes(way, "relay %d" % port)
   return "the server on port %d is used with its key, here and by your other machines" % port
 
 

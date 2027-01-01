@@ -1,6 +1,6 @@
 """The accounts of one machine answer for the sessions of another one of his: `serve` there, `relay` here. No key or sign-in leaves the machine that has it."""
-import base64, contextlib, json, os, shutil, subprocess, sys, tempfile, threading, time
-from common import HOME, load, save, say, stands
+import base64, contextlib, json, os, shlex, shutil, subprocess, sys, tempfile, threading, time
+from common import HOME, load, publishes, save, say, stands
 
 WAY = os.path.join(os.path.dirname(HOME), "ports", "providers")  # what `furb carries MACHINE "port providers"` runs there
 KEPT = os.path.join(HOME, "afar.json")
@@ -13,14 +13,7 @@ def offers(settings, told):
       with contextlib.suppress(FileNotFoundError): os.remove(one)
     return
   save(KEPT, {"settings": dict(settings, machines=[]), "told": told})  # no request goes on to a third one
-  os.makedirs(os.path.dirname(WAY), 0o700, True)
-  link, here = os.path.join(HOME, "kit"), os.path.dirname(os.path.abspath(__file__))
-  if not os.path.islink(link) or os.readlink(link) != here:  # it follows each update
-    os.symlink(here, part := "%s.%d" % (link, os.getpid()))
-    os.replace(part, link)
-  import shlex
-  save(WAY, "#!/bin/sh\nPATH=%s FURB_HOME=%s exec python3 -BS %s afar\n" % (shlex.quote(os.environ["PATH"]), shlex.quote(os.path.dirname(HOME)), shlex.quote(os.path.join(link, "start.py"))))
-  os.chmod(WAY, 0o700)
+  publishes(WAY, "afar", "PATH=%s " % shlex.quote(os.environ["PATH"]))
 
 
 def serve(main):
