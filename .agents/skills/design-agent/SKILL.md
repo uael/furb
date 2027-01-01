@@ -4,12 +4,9 @@ description: Use before you change or judge crates/furb-agent/text/engine.py, th
 ---
 # Decisions: how an agent runs
 
-What stands in `crates/furb-agent/text/` is what each model reads, so a decision here is a word in each session.
-
 ## Who speaks next
 
-An agent has one talk, and an ask is an item in it that is owed. The talk is exactly one of these: it is due, its program runs, it waits on named calls, or it waits on a person. One function,
-`ask_model()`, decides after each event whether it is due.
+An agent has one talk, and an ask is an item in it that is owed. After each event `ask_model()` alone decides whether the talk is due, its program runs, or it waits on named calls or a person.
 
 ## How an agent runs
 
@@ -34,7 +31,7 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 
 **Each statement runs as soon as it is complete, while the model still writes** (86, against the reply once it is whole, 64): commands start early, and a fault stops the reply before the rest is written.
 
-The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since (85). Each waits for the line that begins the next statement, since an `else` can follow. The event `wrote` carries its text (88), and is committed with the effects of its step, so no statement runs twice after a restart. So a reply gives the same result streamed or whole.
+The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since (85). Each waits for the line that begins the next statement, since an `else` can follow. The event `wrote` carries its text (88), and is committed with the effects of its step, so no statement runs twice after a restart.
 
 The statements of a reply are one program, so an `await` that waits holds back those after it. A fault stops the model at once (88), and the turn holds what ran. What a stop or a cut left of its last statement stands there as a comment, since people saw it. Once a reply is whole, its turn never changes (always cutting it to what ran: 20), since its provider holds it in the cache.
 
@@ -46,8 +43,6 @@ The statements of a reply are one program, so an `await` that waits holds back t
 | Who waits for it | A person too, for some milliseconds: he waited for the same looks before | 86. He is asked first (0): then his agent has another past than all others |
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | It yields programs in `FIRST`, `HERE`, `MINE` or `NOW`, by how often they change, each asked for once the one before it ran | 82. All side by side (70): no faster, and none can rest on the one before |
-
-Two turns in front that define a function and use it again saved a tenth in 20 pairs of tasks. A comment says what a step does: while the engine asked for the thought itself there, Claude stopped 48 of 5,659 replies that began with one.
 
 ## Compaction
 
@@ -71,10 +66,9 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | A `Refused` for a task of a person | It goes out at once | It is told once that size, or a plan that waits for a yes, blocks nothing (88): a small model gave up three of four features in 40 s |
 | An ask to an agent that itself waits for an answer of this one | It counts as any other call. Each question wakes its agent once, and one that then answers nothing is not asked again while its own question is open | It never counts as something that will wake it (88): two that ask each other go on |
 | A wait that nothing can end | The agent is asked again, and `What runs` names the program | The program is stopped and told why (90) |
-| A value takes the name of a verb | The text of the engine says that a name hides a verb until `del`. At that moment nothing is told | It is told at once, with the line that brings the verb back (80) |
+| A value takes the name of a verb | The text of the engine says that a name hides a verb until `del`. At that moment nothing is told. A setup runs in furb itself, so one that takes a name there is refused (85): a kit with `news` ended its sessions for good | It is told at once, with the line that brings the verb back (80) |
 | A call that nobody awaits | A bare one is awaited by itself. Of `x = models()` nothing is told | It is told at once, since the function did not run (88) |
 | `x = await ..` that fails | The name stays unbound, and the error bears both ends of the output | The name takes what came, and the program ends there (88) |
-| What tells the date and the time that passed | The line of each turn, and the kit rules after an hour in which nobody spoke | The system text (0): the cache is lost |
 | Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90. By `stuck()` of the kernel, 86 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one. In the engine (60): 230 tokens for each agent |
 
 ## The words

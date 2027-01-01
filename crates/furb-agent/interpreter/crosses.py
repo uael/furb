@@ -73,7 +73,7 @@ def fills(one, state):
     elif k == "_abc_impl": [abc._abc_register(one, sub) for sub in v]
     else: (type.__setattr__ if isinstance(one, type) else setattr)(one, k, v)
 
-def by_c(kind, name): return next(v for b in kind.__mro__ if isinstance(v := vars(b).get(name), (types.BuiltinFunctionType, types.WrapperDescriptorType, types.MethodDescriptorType)))
+def by_c(kind, name): return next(v for b in kind.__mro__ if hasattr(v := vars(b).get(name), "__text_signature__"))  # as no def has
 
 def instance(kind, args):
   """One of which no line of the agent hears."""
@@ -171,10 +171,10 @@ class Pickler(pickle.Pickler):
   def other(self, x):
     kind = type(x)
     if asyncio.isfuture(x):
-      if not isinstance(x, furb.Call) and not x.done(): return gone, (kind.__name__,)
+      if not (ours := isinstance(x, furb.Call)) and not x.done(): return gone, (kind.__name__,)
       fault = x.done() and (asyncio.CancelledError() if x.cancelled() else x.exception())
       end = (None if fault else x.result(), fault) if x.done() else ()
-      return (again, (x.id, x.program, getattr(x, "at", 0), *((None, None) if end else (x.made, x.show)), *end)) if isinstance(x, furb.Call) else (ended, end)
+      return (again, (x.id, x.program, getattr(x, "at", 0), *((None, None) if end else (x.made, x.show)), *end)) if ours else (ended, end)
     if k := self.named(x): return found, (kind.__module__, k)
     if kind in copyreg.dispatch_table: return copyreg.dispatch_table[kind](x)
     own = not stands(kind)

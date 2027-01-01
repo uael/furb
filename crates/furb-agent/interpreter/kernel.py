@@ -3,7 +3,7 @@
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
 import _furb, ast, asyncio, builtins, collections, contextvars, functools, gc, inspect, itertools, json, linecache, os, re, sys, traceback, types, typing
 
-out, verbs, turns, kit, current = [], {}, itertools.count(), contextvars.ContextVar("kit"), contextvars.ContextVar("current")
+out, verbs, turns, kit, current = [], {}, itertools.count(1), contextvars.ContextVar("kit"), contextvars.ContextVar("current")
 main = sys.modules["__main__"] = types.ModuleType("__main__")
 names = vars(main)  # the module in which the programs run
 names["__builtins__"] = verbs
@@ -78,17 +78,14 @@ def shown(node):
   else: node.body = words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and one.name[0] != "_" and ast.get_docstring(one)]
   return node
 
-async def steps_of(first):
-  """The names of a FIRST for furb 0.5, each bound whole."""
-  for k, f in first.items():
-    if v := await came(f()): setattr(furb, k, v); yield k
-
 def share():
   """Where Python looks for a name that nobody binds."""
   verbs.clear()
-  verbs.update(vars(builtins) | vars(furb) | {"call": own, "exec": runs, "shows ": shows})  # with a space no program can bind it
+  verbs.update(vars(builtins) | vars(furb) | {"call": kept["call"], "exec": runs, "shows ": shows})  # with a space no program can bind it
   for kit in furb.kits.values():
-    if type(first := kit.get("FIRST")) is dict: kit["FIRST"], _ = lambda first=first: steps_of(first), kit.pop("HERE", 0)
+    if type(first := kit.get("FIRST")) is dict:  # of furb 0.5, each name whole
+      kit["FIRST"] = lambda first=first: (k for k, f in first.items() if (v := await came(f())) and not setattr(furb, k, v))
+      kit.pop("HERE", 0)
     kit["below"] = {**verbs}
     verbs.update(kit)
   furb.call = verbs["call"]
@@ -147,10 +144,13 @@ def statements(text, id):
     names["__builtins__"] = verbs  # an agent that clears its names took it too
     if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("shows "), [node.value, ast.Constant(ast.unparse(getattr(node.value, "target", node.value)))]))
     yield ast.fix_missing_locations(node)
+    if odd := {k: v for k, v in kept.items() if not callable(now := getattr(furb, k, 0)) and now is not v}:  # by a setup
+      vars(furb).update(odd)
+      raise furb.Refused(f"furb itself needs {[*odd]}: take other names")
 
 def turn(self):
   """One order for a set of what can be awaited."""
-  if not hasattr(self, "turn"): self.turn = next(turns)
+  self.turn = getattr(self, "turn", 0) or next(turns)
   return self.turn
 
 seen = set()  # each program and each text that came
@@ -217,18 +217,18 @@ def step(data):
   if event[0] == "say": furb.me.idle, furb.me.about = 0, " ".join(event[2][:99].split())  # until a kit names the work
   exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
-  text = json.dumps({"calls": out, "clock": sleeps(True), "sleeps": sleeps(), "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})
+  text = json.dumps({"calls": out, "clock": sleeps(True), "sleeps": sleeps(), "me": {k: getattr(furb.me, k) for k in ("name", "model", "cwd")}} | {k: sorted(getattr(furb, k)) for k in ("running", "asks", "held", "news")})
   out.clear()
   return text.encode()
 
 def begin(engine, kits, *_):
-  global furb, own
+  global furb, kept
   source("kernel", sys._getframe(1).f_locals.get("text", ""))  # boot() of interpreter.c holds it, so read() finds each def of it
   furb = sys.modules["furb"] = types.ModuleType("furb")
   define("furb", engine, vars(furb))
   furb.me.idle, furb.me.about = 0, "it"
-  vars(furb)["__builtins__"] = verbs  # a program of the setup runs there, and finds what a kit offers
-  own = furb.call
+  furb.__builtins__ = verbs  # a program of the setup runs there, and finds what a kit offers
+  kept = {**vars(furb)}
   share()
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises
   assert {kind for kind, *_ in out} <= {"told", "commands"}  # a call would have no row

@@ -463,7 +463,7 @@ def _():
   assert w.told[-1][1] == "deep"
   w.step("run", "print(known_rules['b.md'])")
   assert w.told[-1][1] == 'He said "no"'
-also("What such a kit gave is whole for a program, and only its row is cut", "setattr(furb, k, v); yield k", "yield bound(k, v)")
+also("What such a kit gave is whole for a program, and only its row is cut", "(k for k, f in first", "(bound(k, v) for k, f in first")
 also("A kit in the form of furb 0.5 gives what it gave, each value behind its name", 'if type(first := kit.get("FIRST")) is dict', "if 0")
 also("What is of the folder stands behind all that is alike", '"FIRST", "HERE"', '"HERE", "FIRST"')
 also("A kit with a wrong FIRST costs no other one its own", "except Exception as x: yield part", "except KeyError as x: yield part")
@@ -604,10 +604,12 @@ also("One that fails as it comes back goes too, before the new memory hears of i
 
 @law("A start that raises holds nobody, and people and the agent read why", '(lambda _: running.pop("first"))', '(lambda t: t.exception() or running.pop("first"))')
 def _():
-  KITS["odd"] = "async def FIRST(): yield 5"
-  try: w, _ = start("say('Hello')\n", who="@ada")
-  finally: del KITS["odd"]
-  assert "TypeError" in w.read and "TypeError" in str(w.told) and w.said == ["Hello"]
+  for code, why in ("5", "TypeError"), ("'(news := [1])'", "furb itself needs"), ("'call = 5'", "furb itself needs"):
+    KITS["odd"] = "async def FIRST(): yield " + code
+    try: w, _ = start("say('Hello')\n", who="@ada")
+    finally: del KITS["odd"]
+    assert why in w.read and why in str(w.told) and w.said == ["Hello"]
+also("A setup that takes a name of furb for its own costs that step alone, and not the session", "vars(furb).update(odd)", "0")
 
 @law("A text stands as Python with nothing changed", "|[{q}]\\Z|", "|")
 def _():
