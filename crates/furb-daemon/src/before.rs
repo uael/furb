@@ -27,8 +27,13 @@ pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)
 /// Copies files to their places in a folder. One that goes meanwhile is none of it.
 pub(crate) fn copies(all: &[(PathBuf, PathBuf)], folder: &Path) -> Result<()> {
   for (from, to) in all {
+    // Level by level: `create_dir_all` brings back a home that somebody deleted meanwhile.
+    let mut at = folder.to_owned();
+    for one in to.parent().into_iter().flat_map(Path::components) {
+      at.push(one);
+      fs::create_dir(&at).or_else(|why| if at.is_dir() { Ok(()) } else { Err(why) }).at(&at)?;
+    }
     let to = folder.join(to);
-    to.parent().map_or(Ok(()), fs::create_dir_all).at(&to)?;
     there(fs::copy(from, &to)).at(from)?;
   }
   Ok(())
@@ -112,6 +117,8 @@ mod tests {
     assert_eq!(kept(TEXTS[0])?, "next", "a newer one that served takes its place");
     fs::remove_dir_all(&home)?;
     assert!(keep(stands()?).is_err() && !home.exists(), "a home that somebody deleted is there again");
+    let copied = copies(&[(program.clone(), "interpreter/furb".into())], &home);
+    assert!(copied.is_err() && !home.exists(), "one that was deleted while furb copied is there again");
     fs::remove_dir_all(&at)?;
     Ok(())
   }

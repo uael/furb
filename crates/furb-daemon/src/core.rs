@@ -7,7 +7,7 @@ use furb_log::{Entry, row_of};
 use furb_machine::{files::{Places, digest}, here};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Origin, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::Duration};
+use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::{Duration, SystemTime}};
 
 pub(crate) mod fleet;
 
@@ -210,8 +210,8 @@ pub(crate) struct Limits {
   /// Of the models whose names begin so.
   pub(crate) models: BTreeMap<String, u64>,
   pub(crate) names: BTreeMap<String, String>,
-  /// The other machines that he added.
-  pub(crate) machines: BTreeSet<String>,
+  /// The other machines that he added, each with the stamp of the way that a kit laid for it, if one did.
+  pub(crate) machines: BTreeMap<String, Option<(u64, SystemTime)>>,
   /// Whether they may begin sessions here.
   pub(crate) takes: bool,
   /// Whether the disk has no room for anything new.

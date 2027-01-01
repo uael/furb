@@ -343,6 +343,7 @@ impl Site {
       // What its source set for itself alone holds for it too. The memory goes before the log, or it could hold what the copy never heard.
       let mut all = ["furb.toml", "heap"].map(|name| (from.join(name), name.into())).to_vec();
       before::below(from.join("kits"), "kits".into(), &mut all)?;
+      fs::create_dir_all(&own).at(&own)?;
       before::copies(&all, &own)?;
       // One that has not begun yet has no past to give, and its log is being made at this moment.
       if log.last()? > 0 {
@@ -623,7 +624,7 @@ impl Site {
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
-    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines: joined.machines().map(str::to_owned).collect(), takes: joined.get("takes") != false, full: false }
+    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines: joined.machines().map(|at| (at.to_owned(), before::stamp(&self.home.0.join("ways").join(at)))).collect(), takes: joined.get("takes") != false, full: false }
   }
 
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
@@ -848,6 +849,8 @@ impl Site {
         folders.insert(folder.clone());
       }
     }
+    // A kit can lay a way to another machine while the link by ssh still waits.
+    files.insert(self.home.0.join("ways"));
     let own = self.home.0.join("kits");
     // Each kit that was read, also for a session at rest, and nothing below one that does not answer.
     let read = held(&self.marks).iter().filter(|(_, one)| !one.2.is_empty()).map(|(kit, one)| (kit.clone(), one.2.clone())).chain([(own.clone(), vec![own])]).collect::<BTreeMap<_, _>>();
