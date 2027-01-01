@@ -2,12 +2,13 @@ name: pages
 on:  # Pages of a branch are built at most ten times an hour
   push: { branches: [main], paths: ["docs/site/**", docs/start.md, docs/kits.md, docs/functions.md] }
   release: { types: [published] }  # the line of the page then brings another furb
+  schedule: [{ cron: "41 2 * * *" }]  # the line alone, since GitHub, a system or the installer can break it with no commit
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: pages
 jobs:
   site:
-    if: github.event_name != 'release'
+    if: "!contains('release schedule', github.event_name)"
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
@@ -23,32 +24,41 @@ jobs:
     strategy: { fail-fast: false, matrix: { on: [macos-15, ubuntu-24.04] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 10
+    env: { SITE: "https://uael.github.io/furb" }
     steps:
       - run: |
-          curl -fsSL https://uael.github.io/furb/ > page
+          curl -fsSL "$SITE/" > page
           sed -n 's|.*install"><code>\(.*\)</code>.*|\1|p' page > line.sh
           grep . line.sh  # red when the page shows none
           sh line.sh
           ~/.local/bin/furb begin new
           ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
-      - run: |  # the short way in, which fetches the release and runs it with the same words. Until a page names it, it may be missing
-          code=$(curl -sSL -o short.sh -w '%{http_code}' "$SITE/install.sh")
-          if [ "$code" = 404 ] && ! grep -q 'furb/install[.]sh' page; then echo "no page names a short way yet"; exit 0; fi
-          [ "$code" = 200 ]
-          HOME=$(mktemp -d "${TMPDIR:-/tmp}/h.XXXX")
-          sh < short.sh
-          ~/.local/bin/furb begin new
-          ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
+      - if: runner.os == 'Linux'  # and where nothing was set up, by root and by somebody else: the furb that comes is that of the last release
+        run: |
+          last() { gh api "repos/$GITHUB_REPOSITORY/commits/$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)" -q .sha | cut -c 1-9; }
+          cat > bare.sh <<'E'
+          command -v curl || apk add -q curl || { apt-get -qq update && apt-get -qqy install curl ca-certificates; }
+          adduser -D him || useradd -m him
+          for who in root him; do su "$who" -c 'cd && sh /at/line.sh && ~/.local/bin/furb begin new && ~/.local/bin/furb run new "print(40 + 2)" && echo "$(whoami) has $(~/.local/bin/furb --version)"'; done
+          E
+          for on in ubuntu alpine; do
+            was=$(last)
+            docker run --rm -v "$PWD:/at:ro" $on sh /at/bare.sh 2>&1 | tee said
+            now=$(last)  # a newer one can come meanwhile
+            for who in root him; do grep -E "^$who has furb .*($was|$now)" said; done
+          done
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: |  # it goes again by the same address, and says why nothing came when the network is gone
+          curl -fsSL "$SITE/install.sh" > short.sh
           sh -s -- --remove < short.sh
           [ ! -e ~/.local/bin/furb ] && [ ! -e ~/.local/share/furb ]
           mkdir none; printf '#!/bin/sh\necho "curl: (6) no way out" >&2\nexit 6\n' | tee none/curl > none/wget; chmod +x none/*
           if PATH=$PWD/none:$PATH sh < short.sh > said 2>&1; then echo "red: a fetch that fails ends well"; cat said; exit 1; fi
           grep . said  # with its reason
           [ ! -e ~/.local/bin/furb ]
-        env: { SITE: "https://uael.github.io/furb" }
       - if: runner.os == 'Linux'  # what the page Start has for a container, with no terminal
         run: |
-          curl -fsSL https://uael.github.io/furb/start.html > page
+          curl -fsSL "$SITE/start.html" > page
           python3 - <<'E'
           import html, re
           box, inside = re.findall("<pre><code.*?>(.*?)</code></pre>", html.unescape(open("page").read().partition('id="run-it-in-a-container"')[2]), re.S)[:2]

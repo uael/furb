@@ -89,9 +89,9 @@ def newest():
   return told
 
 def pages():
-  """The red runs of pages.yml that stand: the last, and the last that laid the site, since one behind a release only reads what is online."""
+  """The red runs of pages.yml that stand: the last, and the last that laid the site, since one behind a release or of each night only reads what is online."""
   over = [run for run in runs("pages.yml", "--limit", 20) if run["conclusion"] in ("success", "failure")]
-  last, laid = over[:1], [run for run in over if run["event"] != "release"][:1]
+  last, laid = over[:1], [run for run in over if run["event"] not in ("release", "schedule")][:1]
   return [run for run in last + laid * (laid != last) if run["conclusion"] == "failure"]
 
 def git(*words): return subprocess.run(["git", "-C", ROOT, *words], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True)
