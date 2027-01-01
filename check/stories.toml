@@ -3961,9 +3961,10 @@ import-there = '''kits window | In a session on another machine /import brings i
 file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "content": "Add up @my invoices"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "a", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header"}]}}\n
 $ $BOX; mkdir -p ../h/ways ../away/app ../u/app; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; d=../away/.claude/projects/$(cd ../away/app; pwd -P | sed 's/[^A-Za-z0-9]/-/g'); mkdir -p $d; mv talk.jsonl $d/3f2a.jsonl
 set machines ["box"]
-$ cd ../u/app; furb begin yard@box
+holds cd ../u/app; furb begin yard@box
 open 140x40
 press yard
+see box ▾ app ▾
 send /import
 see/30 Add up
 press Add up
