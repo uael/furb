@@ -811,9 +811,12 @@ impl Site {
   fn changed(&self, infos: &[Info]) -> Option<bool> {
     let (mut files, mut folders, mut prints) = (BTreeSet::new(), BTreeSet::new(), Vec::new());
     let print = |of: Vec<PathBuf>, name: &str| (Some((BuildHasherDefault::<DefaultHasher>::default().hash_one(of), UNIX_EPOCH)), PathBuf::from(name));
+    // Most sessions have the very same files, and what these say is some fifty to read.
+    let mut same = BTreeMap::new();
     for info in infos.iter().chain([&Info::default()]) {
-      files.extend(self.files(info));
-      let kits = self.counts(info).kits;
+      let its = self.files(info);
+      let kits = same.entry(its.iter().filter(|one| one.exists()).cloned().collect::<Vec<_>>()).or_insert_with(|| self.counts(info).kits);
+      files.extend(its);
       // Which kits it has counts as a file, since nothing else shows one that a setting names and that went or did not come yet.
       prints.push(print(kits.values().map(|(folder, _)| folder.clone()).collect(), &info.id));
       for (folder, kit) in kits.values() {
@@ -832,9 +835,10 @@ impl Site {
     // Which ones are silent counts as one too, so each that goes or comes back is a change.
     prints.push(print(held(&self.asked.0).iter().filter(|(_, at)| at.elapsed() >= SILENT).map(|(one, _)| one.clone()).collect(), "silent"));
     let rests = |one: PathBuf| (before::stamp(&one).filter(|_| !grows(&one)), one);
-    let files: Vec<_> = files.into_iter().map(|at| (before::stamp(&at), at)).chain(folders.into_iter().map(rests)).chain(prints).collect();
+    let lives = |one: &PathBuf| !one.starts_with(&self.used); // a copy stays, and has a new time after each use
+    let files: Vec<_> = files.into_iter().filter(lives).map(|at| (before::stamp(&at), at)).chain(folders.into_iter().filter(lives).map(rests)).chain(prints).collect();
     let (mut changed, mut new, mut seen) = (false, false, held(&self.seen));
-    for (is, path) in files.into_iter().filter(|one| !one.1.starts_with(&self.used)) { // a copy stays, and has a new time after each use
+    for (is, path) in files {
       match seen.insert(path, is) {
         Some(was) => changed |= was != is,
         None => new = true,
