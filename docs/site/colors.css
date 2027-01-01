@@ -4,7 +4,7 @@
   --own: #bfa8ff; --own-low: #8e7ebb; --own-high: #f9f4ff; --model: #ffab5e; --model-low: #b0681c; --model-high: #f8e3d2;
   --deep: #1e192a; --deep-soft: #14101d; --deep-line: #3d3652; --deep-dim: #bdb5d6; --deep-run: #5c4e82; --deep-call: #743b1a; --deep-warm: #eba86e; --rival: #8e899d; --shine: #9a72ff;
   --page: light-dark(#ffffff, #100e18); --soft: light-dark(#f4f2fe, #1f1b29); --ink: light-dark(#181620, #faf4ff); --dim: light-dark(#625d73, #b3acca); --line: light-dark(#e2ddf2, #363146);
-  --warm: light-dark(#a75700, #eba86e); --run: light-dark(#e0d2ff, #4e426e); --call: light-dark(#ffdbc5, #633318); --string: light-dark(#0a3069, #a5d6ff); --word: light-dark(#bf3989, #ff9bce); --name: light-dark(#6639ba, #d2a8ff); --number: light-dark(#0550ae, #79c0ff); --new: light-dark(#116329, #7ee787); --old: light-dark(#cf222e, #ff7b72); --warn: light-dark(#faebdf, #2e1d0d);
+  --warm: light-dark(#a75700, #eba86e); --run: light-dark(#e0d2ff, #4e426e); --call: light-dark(#ffdbc5, #633318); --string: light-dark(#0a3069, #a5d6ff); --word: light-dark(#bf3989, #ff9bce); --name: light-dark(#6639ba, #d2a8ff); --number: light-dark(#0550ae, #79c0ff); --new: light-dark(#116329, #8fd0a0); --old: light-dark(#cf222e, #f08c88); --warn: light-dark(#faebdf, #2e1d0d);
   --fur-root: #25105c; --fur-mid: #5a2ec4; --fur-tip: #9a72ff; --fur-tip2: #f2b0ff; --fur-sheen: #f0e4ff; --fur-band: #fff0ff;
   --ground: light-dark(#ece6fa, #100e18);
 }

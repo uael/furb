@@ -13,7 +13,7 @@ def seen_on(color, paper, least):
 @draws("inks")
 def inks(below, dark):
   """What each look is mixed from, to be read on the paper. A kit can give others."""
-  return dict(ink="#d3c2ff", accent="#bfa8ff", you="#bfa8ff", good="#7ee787", bad="#ff7b72", warn="#ffa657", keyword="#ff9bce", string="#a5d6ff", number="#79c0ff", call="#d2a8ff", rose="#f778ba", link="#79c0ff") if dark else \
+  return dict(ink="#d3c2ff", accent="#bfa8ff", you="#bfa8ff", good="#8fd0a0", bad="#f08c88", warn="#e6ac88", keyword="#ff9bce", string="#a5d6ff", number="#79c0ff", call="#d2a8ff", rose="#f778ba", link="#79c0ff") if dark else \
     dict(ink="#2a1758", accent="#5a2ec4", you="#5a2ec4", good="#116329", bad="#cf222e", warn="#953800", keyword="#bf3989", string="#0a3069", number="#0550ae", call="#6639ba", rose="#99286e", link="#0969da")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
@@ -23,7 +23,7 @@ def looks_on(paper, inks_):
   ink = hues.pop("ink")
   panel, quiet, tab = (mix(paper, ink, a if dark else b) for a, b in ((0.09, 0.07), (0.045, 0.035), (0.24, 0.18)))
   lit = hues["accent"]
-  if dark and max(lit[i:i + 2] for i in (1, 3, 5)) == lit[3:5]: lit = f"#{int(lit[1:3], 16) * 3 // 4:02x}{lit[3:]}"  # a lime mixed into a dark paper turns khaki, but for less red
+  if dark and max(lit[i:i + 2] for i in (1, 3, 5)) == lit[3:5]: lit = f"#{int(lit[1:3], 16) * 3 // 4:02x}{lit[3:]}"  # else lime turns khaki on dark paper
   stands_ = "on:" + mix(paper, lit, 0.3)  # where he stands in a list, and what a press does: grey on grey is hard to see
   hues = {k: seen_on(v, panel, 4.9) for k, v in hues.items()}  # so each keeps 4.5 on a line of a change
   tint = lambda k, share: "on:" + mix(paper, hues[k], share)

@@ -61,11 +61,11 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 
 ## The colors of the window
 
-`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, as on the website. The greys and the plates have a tint of it. Code, changes and links have the colors of GitHub, dark and light, out of `@primer/primitives`: texts light blue, calls violet, numbers blue, what was added green and what went red. Only its keywords take the pink of GitHub in place of its red, since red means here that something failed. Orange waits for an answer and stands in no code.
+`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, as on the website. The greys and the plates have a tint of it. Code and links have the colors of GitHub, dark and light, out of `@primer/primitives`: texts light blue, calls violet, numbers blue. On dark paper what was added, what went and what waits have a green, a red and an orange of our own, each about as light as the violet and no more colorful, since a sign that stands there all day is never the brightest thing. Only its keywords take the pink of GitHub in place of its red, since red means here that something failed. Orange waits for an answer and stands in no code.
 
 New colors come first as a theme that one can take, laid beside the theme that its person uses. They are the default once he chose them in his own terminal, and no vote on pictures stands for that. `check/hands.py` refuses colors whose mark has no line here:
 
-- `6e96d94c`: Lilac with the code colors of GitHub. The person who works in it saw the strings of `22b6f0fe`, a pale orange, in his own terminal and asked for a variant of GitHub dark and light that fits Lilac, 1 January 2027
+- `096273c6`: Lilac with the code colors of GitHub, and with a softer orange, green and red. The person who works in it found the orange of `6e96d94c` way too bright and not in harmony with the rest in his own window, 1 January 2027
 
 ## A picture of the window
 
