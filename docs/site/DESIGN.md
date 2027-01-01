@@ -4,12 +4,16 @@ The window of furb is where its look comes from. The website, the README, a char
 
 ## The form
 
-A letter of the terminal is the measure. All stands on its columns: 104 on a wide page, 72 on a tablet, 44 on a phone, as `--cols` in `docs/site/page.css`.
+**The page is the run.** One real request opens it, drawn from edge to edge of the screen: the width is the time that it took, a violet block is a stretch in which the model wrote, and the line between two blocks is what ran without it. A second has the same width in each run further down, so a short run ends early and leaves its room to the request.
 
-- **What one types stands on a plate**: a grey ground with a violet edge of 2 px at its left. In the window it is the message, on the site the request and each command.
-- **What furb writes stands on the bare ground**, and its code on a quieter grey with no edge.
-- Corners are square, lines are 1 px, and nothing has a shadow or a gradient. A picture of somebody else keeps a corner of 3 px, so that it reads as a picture.
+- A run has a zero, its last second and the name of its model. A block says what was written in it, and one too narrow for words stays plain.
+- The claim stands above the run and what came of it right below, on the same scale. Nothing has a frame around it: parts are told apart by space and by their form, and no two parts that show different things share one.
+- **What one types stands on a plate**, a grey ground with a violet Copy at its right. A program or an output stands on the bare ground, between two thin lines where it can be copied.
+- A request is a heading that begins with "You ask:".
+- Corners are square, lines are 1 px, and nothing has a shadow or a gradient. Only the window has round corners, of 10 px, since it is a picture of a thing.
+- The night is one band over the whole page, for the one part in which somebody plays.
 
+In the window a letter of the terminal is the measure, the message stands on a grey ground with a violet edge, and what furb writes on the bare one.
 ## The logo
 
 `docs/mark.svg` for light, `docs/mark-dark.svg` for dark: a ring with a λ whose arms run into it, all of one thickness.
@@ -20,13 +24,13 @@ A letter of the terminal is the measure. All stands on its columns: 104 on a wid
 
 ## The colors
 
-Violet marks what the person does: it is the edge of his words, what he can press and where he stands in a list. It is also furb itself, as the λ of the logo and as the bar of furb in a chart. It never means that something passed, is new or is good, and it fills no large ground.
+Violet is furb at work: the seconds in which its model writes, its bar in a chart, the λ of the logo. It is also what one can press, and in the window the edge of the person's words. It never means that something passed, is new or is good, and it fills no large ground but the blocks of a run.
 
 | Word | Means | Dark | Light |
 |---|---|---|---|
 | `paper` | the ground, in the window that of the terminal | `#101010` | `#f8f8f8` |
 | `ink` | headings and what counts | `#e8e8f4` | `#1c1a2c` |
-| `accent` | what the person does | `#a78bfa` | `#6d3fdc` |
+| `accent` | the model at work, and what one can press | `#a78bfa` | `#6d3fdc` |
 | `good` | passed, added | `#6fd0bd` | `#096e61` |
 | `bad` | failed, taken away | `#f47c95` | `#be1c4b` |
 | `warn` | waits for the person | `#eab968` | `#885600` |
@@ -38,24 +42,23 @@ The values stand in `inks()` of `crates/furb-client/widgets/widgets.py` alone. T
 
 ## The letters
 
-JetBrains Mono, regular and bold, for the logo, headings, names, numbers, labels and all that somebody types or furb wrote. On the site a sentence stands in IBM Plex Sans, and a piece of code within it in JetBrains Mono at 90% of its size. In the window the letters are those of the terminal.
+IBM Plex Sans for all that is said, headings and labels too, and JetBrains Mono for commands, programs and what they wrote. So a letter of the terminal always means that it stood in one. In the window all letters are those of the terminal.
 
-On the first screen a text has 18 px, below it and on the other pages 19 to 20. A note has 17 px and a program 14. Headings are bold and have 40, 36, 30 or 24 px, a little closer than the font sets them. Nothing stands in capitals or italics.
-
+On a wide page the claim has 63 px, a request or a heading 42, the result of the first run 38, a smaller heading 25, a text 18 or 19, a note 15 and a program 14 or 15. On a phone they are 34, 29, 30, 21, 17 to 19, 15 and 13. Headings have the weight 600 and stand closer than the font sets them. Nothing stands in capitals or italics.
 ## A picture of the window
 
-- It is drawn from the cells of a real session, in the first theme, dark and light. It is never painted by hand, and no color of it is changed to fit a page.
-- It stands in a line of 1 px, with no bar of a system around it.
-- In an example the request caps the frame. The result stands at the left and its program at the right, and the few lines of which the text speaks stand on `panel`.
-- The words of a run stay as they were written. What is left out shows as three dots.
-
+- It is drawn from the cells of a real session, in the first theme and dark on each page. It is never painted by hand, and no color of it is changed to fit a page.
+- It has no bar of a system around it. Its program stands beside it, and the button that plays it right below.
+- What is a recording says so below it, in one place.
+- The words of a run stay as they were written. What is left out shows as three dots, or stands behind a button that says how much it is.
 ## A chart
 
 - It begins at zero, and furb is violet and all others are grey.
 - Its numbers stand in columns at the right, with one head above all of them. What failed is an outline in `bad`, so that violet stays the strongest mark.
 - Beside it stand how many runs it comes from and where furb loses.
 
-## Two that were wrong
+## Three that were wrong
 
 - A website whose own color was mint, beside a window in violet. Each was fine alone, and together they came from two makers. Mint also meant "passed", so half of the page looked as if a test had passed.
 - A strip of 50 small bars as the first picture. It was exact, and nobody could say what it showed. A result comes first as the thing that a person has afterwards, and its measure below it.
+- A page in the letters of the terminal, with a violet edge at each request and a frame around each example. It was tidy, and it looked made by a machine, since each of its parts had the same form and could have stood on the page of any tool. The run from edge to edge can stand on no other.
