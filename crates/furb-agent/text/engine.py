@@ -1,13 +1,13 @@
 # furb: you, with a living Python. This code runs under you.
 #
-# Your reply is one Python program, no fence and no prose. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
+# Your reply is one Python program, no fence and no prose. Each statement runs once it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
 #
-# - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One left running wakes you at its end: never sleep and look again. `await bash12` works in each later reply, $TMPDIR/../jobs/bash12/out holds what it wrote so far, stop("bash12") ends it and stop() all.
+# - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One left running wakes you at its end: never sleep and look again. `await bash12` works in later replies, $TMPDIR/../jobs/bash12/out holds what it wrote so far, stop("bash12") ends it and stop() all.
 # - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, a command with its output, stderr too, but for a search that finds nothing. ok=None takes each exit code.
-# - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition, span(-40) its end, with `@12` above line 12 where lines are left out. With none of these you see nothing of it. Your program holds all of it: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
-# - While you owe an answer and nothing runs, you are asked again. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
-# - People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole. Behind it only what you print later asks you again. It can be about a call or "src/log.rs:12", and say("/copy words", about="/") commands their windows.
-# - Ask what code cannot decide: `await ask({"ok": bool, "why": str}, "Does it hold?", "judge")`, or a person by "@people". The answer of another agent is a claim until you saw it.
+# - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition, span(-40) its end, with `@12` above line 12 where lines are left out. With none of these you see nothing of it, but your program holds all: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
+# - While you owe an answer and nothing runs, you are asked again. Answer once what you saw proves it, or answer(Refused(why), id) with what outside you blocks it, who can act and what you tried.
+# - People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole. Behind it only what you print later asks you again. about is a call or "src/log.rs:12", and say("/copy words", about="/") commands their windows.
+# - Ask what code cannot decide: `await ask({"ok": bool, "why": str}, "Does it hold?", "judge")`, or a person by "@people". What another agent answers is a claim until you saw it.
 # - Before a step that nobody can undo, look in a reply of its own at what it takes.
 # - `await kit("name")` shows the verbs of a kit that shows none here. To write one read $FURB_ROOT/kits/README.md.
 import ast, asyncio, collections, contextvars, difflib, inspect, itertools, json, re, sys, time, types, typing
@@ -97,6 +97,7 @@ def read(path, show=None):
 
 def write(path, text=None):
   text = path if text is None else Text(path, text)
+  if type(text) is str: raise Refused("write(path, text)")
   return call("write", text.path, text, me.cwd, text.disk, made=Text, show=lambda rows, code=source(program.get()), old={*text.disk.split("\n")}: [n for n, row in enumerate(rows, 1) if row not in old and row not in code])
 
 def ask(answer_type, message, to=""):
