@@ -76,7 +76,7 @@ class Fleet(Sheet):
       *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: order(f"/new @{m['machine']}")), ("delete", "remove it", lambda m=m: gone(m))]) for m in those],
       *[item(f"near {m['machine']}", m["machine"], ("removed", "dim"), [("enter", "let it in again", lambda m=m: lets(m, True))]) if m["removed"] else item(f"near {m['machine']}", m["machine"], free(m)) for m in near],
       *[item("", ("Looking in your network" if all_ is None or not known().get("url") else "Install furb on another computer and type /fleet there. Each then finds the other", "faint"))] * (not those and not near)]
-  def stands(self): return super().stands() and (here.on or getattr(state("onboard"), "step", "") == "devices" or self.ends())  # a device that comes in begins with the talk
+  def stands(self): return super().stands() and (here.on or getattr(state("onboard"), "step", "") == "fleet" or self.ends())  # a device that comes in begins with the talk
   def head(self):
     s, above, says = known(), super().head(), lambda said, ink="": text(*inline(said, ink), left=2)
     if s.get("needs"): return column(above, "", says("Open your sessions on your phone and your other computers too. They connect to this computer over Tailscale, a private network of your own machines, free for personal use.", "dim"), says(NEEDS[s["needs"]][2]))

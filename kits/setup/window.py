@@ -66,7 +66,7 @@ def doctor():
   show_view("Doctor")
 
 WALK = {"accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
-  "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Fleet", "Your phone and your other machines."), "import": ("Import", "What other tools left here and at home.")}
+  "kits": ("Kits", "What furb can do, and what you can add."), "fleet": ("Fleet", "Your phone and your other machines."), "import": ("Import", "What other tools left here and at home.")}
 WORTH = {"guard": "Asks before risky commands. Without it, furb never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps a list of what you ask for. A task stays there until it's done."}
 steps = state("onboard", step="", none=False, more=False, since=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, and when he began
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
@@ -131,7 +131,7 @@ def kits_(v, by):
   wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
   adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name], "dim")], ("add", "accent"), [("enter", "add it", lambda name=name: presses(f"takes {name}"))]) for name in lacking()]
   return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
-def devices_(v, by):
+def fleet_(v, by):
   s = look("fleet", "stands", every=2) or {"on": True}
   return "" if s["on"] or s.get("needs") else "Do you want your sessions on your phone and your other computers too?", [goes_on(then_() if s["on"] else "Not now", "Open this anytime with /fleet.")]
 def import_(v, by): return "Found on this machine, from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
@@ -156,7 +156,7 @@ def leads(below, v, those):
   v.was, v.stays, v.title, v.step = "Setup", True, v.title if getattr(v, "doing", None) else steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
   if v.sought: return those
   first, stood = {"model", *(i.name for i in rows if i.name)}, vars(v).get("stood")  # the model had its own step
-  if each := steps.step not in ("accounts", "devices") and next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
+  if each := steps.step not in ("accounts", "fleet") and next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
     so = each.name, each.does[0][1], str(each.left[1:2])
     if not stood or stood[0] != v.at: v.stood = so
     elif stood != so: each.does = [("enter", then_()[0].lower() + then_()[1:], passes), *each.does[1:]]
@@ -176,7 +176,7 @@ def holds(step):
     case "settings":
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar", "kits.providers.accounts") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
       return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {many(len(own), 'setting')} changed" * bool(own), "dim")]
-    case "devices":
+    case "fleet":
       s = look("fleet", "stands", every=2) or {}
       return [((many(len(s["devices"]), "device") if s["devices"] else "on, none connected yet") if s.get("on") else "off", "dim")]
     case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on" + f", {len(lacking())} recommended" * bool(lacking()), "dim")]
