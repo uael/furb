@@ -1609,13 +1609,14 @@ def as_call(c, rest):
     return said if re.fullmatch(r"-?\d+(\.\d+)?", said) and every[name].get("type") != "str" else repr(said)
   words_ = [*[typed_(*each) for each in got.items()], *[f"{name}={typed_(name, said)}" for name, said in named.items()]]
   return f"{c['name']}({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
-moving = types.SimpleNamespace(of="", at="")  # the session whose draft goes to a new one in this window, and on which machine
+moving = {}  # by session: on which machine the new one starts that he asked for there, which gets what he sends from then on
 later = state("later", sends=[], moves=False)  # what he sent and its session can't take yet, each as whether it is Python and its words, and whether it is for another machine
 def hands_on(python, said):
   """What he sends goes out in its order. It waits while its session is on its way to another machine, or behind a command that no session knows yet."""
-  later.sends, later.moves = [*later.sends, [python, said]], moving.of == view.id
-  goes_next()
-  if n := len(later.sends): notice((f"All {n} that you sent go" if n > 1 else f"{short(' '.join(said.split()), 30)} goes") + f" out once {moving.at or me.at or 'this machine'} answers" if later.moves else f"{short(' '.join(later.sends[0][1].split()), 30)} waits until the session has started", "dim", 1e9 if later.moves else 8, "sends")
+  later.sends, later.moves = [*later.sends, [python, said]], view.id in moving
+  goes_next(); tells_held()
+def tells_held():
+  if n := len(later.sends): notice((f"All {n} that you sent go" if n > 1 else f"{short(' '.join(later.sends[0][1].split()), 30)} goes") + f" out once {moving.get(view.id) or me.at or 'this machine'} answers" if later.moves else f"{short(' '.join(later.sends[0][1].split()), 30)} waits until the session has started", "dim", 1e9 if later.moves else 8, "sends")
 def goes_next():
   while later.sends and not later.moves:
     python, said = later.sends[0]

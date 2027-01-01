@@ -788,8 +788,8 @@ def typed(below):
   if q and not draft.python:
     those, open_ = picks(q), does_ not in ("answer", "words")
     which = ", ".join(labelled(those[n]) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if 0 <= n < len(those)) if draft.text and does_ == "answer" else ""
-    under = text(*send_, *[] if send_ and not which and q.talk.id == view.id else (("  " * bool(send_), ""), ("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint")), right=quiet(), cut=True)
-  else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
+    under = text(*send_, *[] if send_ and not which and q.talk.id == view.id else (("  " * bool(send_), ""), ("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint")), right=quiet(20 * (me.width >= 60)), cut=True)
+  else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet(beside_ways() - measured(pieces(goes_))) or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, here_ if keys.on != "Search" and not ((v := holder()).room and v.over) and (shown_ or does_ == "words" or not own_) else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark, **own_), *["", under] if me.height >= 16 else [under] * bool(send_)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
   """Who gets what he types, and the `bar`. With no room for all a long name of a model is cut, then where he works goes, then what `goes` names, the first one first."""
@@ -803,7 +803,7 @@ def goes_out(name, to):
   aimed_, thinks = [("who", who_(99), who_(8), lambda left: who_(left - 6))] * bool(to), {"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ())), "effort": (level and [("  ", ""), (level, "dim", "key f3")],)}
   thinks = [*[(name_, *thinks[name_]) for name_ in sorted(thinks, key=lambda one: one in goes and len(goes) - goes.index(one))], ("place", lambda left: show("place", left))]
   named_ = [("who", who_(99), lambda left: who_(max(8, left - 6)))] * bool(to or name_here())
-  shown = in_room(beside_ways() - gap_ - measured(quiet()), *aimed_, *thinks * (not draft.python), *named_, *[("model", answers(model), answers(base), lambda left: answers(short(base, left - 2 - measured(more_))) * (left > 7))] * (not draft.python))
+  shown = in_room(beside_ways() - gap_ - measured(quiet(0)), *aimed_, *thinks * (not draft.python), *named_, *[("model", answers(model), answers(base), lambda left: answers(short(base, left - 2 - measured(more_))) * (left > 7))] * (not draft.python))
   return [(" " * gap_, ""), *shown.get("who", []), *[p for part in show("frame")["bar"] for p in shown.get(part, [])], *shown.get("place", [])]
 def name_here(): return view.talk.name if view.talk.name.removesuffix("@" + in_view().get("at", "")) != "main" or len(near()) > 1 or in_view().get("at") and not fresh() else ""  # one alone in a folder needs no name, but on another machine
 def beside_ways(): return within() - 27
@@ -816,13 +816,12 @@ def _(_):
 def pays():
   name = known_now().get("by")
   return [(f"  account {name}", "faint", "orders /usage")] if name in [a["name"] for a in me.accounts] and me.width >= 70 and not breadth() and not draft.python else []
-def quiet():
-  """What he can bring back, at the end of the row under the input."""
+def quiet(room_):
+  """What he can bring back, at the end of the row under the input: its key alone with no more room, so it takes none from who gets the message, the folder and the model."""
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
   if before(hand.missed): return [("no match in what you sent" if draft.text else "you haven't sent anything yet", "faint")]
-  wide_ = me.width >= 60  # else the key alone stands, and leaves who gets it in sight
-  if rest(): return [(keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * wide_]
-  return [*[("draft saved  ", "faint", "aside")] * wide_, (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
+  if rest(): return [(" ", ""), (keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * (room_ >= 9)]
+  return [(" ", ""), *[("draft saved  ", "faint", "aside")] * (room_ >= 16), (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
 
 @draws("standing")
 def standing(below):
