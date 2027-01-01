@@ -546,6 +546,9 @@ def models():
 def login(service, name=""):
   """Sign in, or take a key, and say what the settings then hold. -NAME signs out: a row that is off stands against this machine's own."""
   settings = brings(stood := json.loads(sys.stdin.readline())["settings"])
+  if service == "local" and name.lstrip("-").isdigit():
+    try: return say(done="", says=openai.unlocks(name))
+    except (Fault, OSError) as no: return say(done=str(no))
   own = [dict(one.given, of=service) for one in accounts(service, settings)]
   if service == "claude" and service not in BROUGHT and name[:1] != "-": return say(done="Claude signs in by Claude Code, whose kit is off or not here yet. Open furb and type /login claude")
   out, asked, name = name[:1] == "-", name, name.lstrip("-") or (own[0]["name"] if own else service)
@@ -582,7 +585,7 @@ def lent(at):
   openai.renews(at)
 
 
-def starts(): {"models": models, "login": login, "lent": lent}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
+def starts(): {"models": models, "login": login, "lent": lent, "relay": lambda port: openai.relay(int(port))}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
 
 
 if __name__ == "__main__": starts()

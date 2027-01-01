@@ -749,6 +749,34 @@ def first(world):
 
 
 @play("desk")
+def keyed_port(world):
+  """A server of this machine that wants a key takes it once by /login local PORT, from a file too, and what `furb carries` runs for its port adds it, so the other machine sends none."""
+  class Wants(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+      right = self.headers["Authorization"] == "Bearer sk-port"
+      self.send_response(200 if right else 401)
+      self.end_headers()
+      if right: self.wfile.write(b'{"data": [{"id": "voice"}]}')
+    def log_message(self, *_): pass
+  server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Wants)
+  threading.Thread(target=server.serve_forever, daemon=True).start()
+  w, port = world(a=""), server.server_address[1]
+  way, ask_ = "%s/home/ports/%d" % (w.at, port), b"GET /v1/models HTTP/1.1\r\nHost: pc\r\nConnection: close\r\n\r\n"
+  said = w.runs("login", "local", str(port), said="sk-wrong\n")
+  holds("does not list" in said[-1]["done"] and not os.path.exists("%s/home/providers/keys/port-%d" % (w.at, port)), "a wrong key is kept:", said)
+  with open(w.at + "/its.key", "w") as file: file.write("sk-port\n")
+  said = w.runs("login", "local", str(port), said=w.at + "/its.key\n")
+  holds("by your other machines" in said[-1].get("says", ""), said)
+  with subprocess.Popen([way], env=w.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as pipe:
+    pipe.stdin.write(ask_)
+    pipe.stdin.flush()
+    got = pipe.stdout.read()
+  holds(b" 200 " in got and b"voice" in got, "the key is not added on the way:", got)
+  w.runs("login", "local", "-%d" % port)
+  holds(not os.path.exists(way) and os.path.exists(w.at + "/its.key"), "his own file is gone, or the way stays")
+  server.shutdown()
+
+@play("desk")
 def local(world):
   """A model of this machine is found by itself, also once its server comes back, and goes with it. One that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
   w = world(a="")
@@ -1120,6 +1148,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.without', "t.effort")],
   },
   "openai.py": {
+    "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("    gone()\n    raise", "    raise")],
     "models": [(' if thinks.get("mandatory") or thinks.get("default_enabled") else None', ""), ('one if account.of == "openrouter" else more', "one"), ("if float(own.get(word, -1)) >= 0", "if word in own")],
     "same_name": [("*makers, ", "")],
     "key_of_another": [("name == service and ", ""), ("(401, 403): raise", "(): raise")],

@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine, or <machine>/<model> on another one of his."""
-import hashlib, json, os, re, subprocess, sys, time, urllib.parse
-from common import Account, Fault, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stands, stream, theirs
+import hashlib, json, os, re, shlex, subprocess, sys, time, urllib.parse
+from common import Account, Fault, HOME, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, save, secret, side_by_side, stands, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -54,7 +54,9 @@ def accounts(service, settings): return [{"name": service}] * (service in here()
 def where(account, settings, name=""):
   """The address of a service and its key. The key of a variable goes to its own service alone."""
   given, (url, variable, _) = account.given, SERVICES.get(account.of) or ("", "", "")
-  if account.of == "local" and not given.get("url") or "at" in given: return loaded(name, settings, given.get("at", "")) + "/v1", ""
+  if account.of == "local" and not given.get("url") or "at" in given:
+    url = loaded(name, settings, given.get("at", ""))
+    return url + "/v1", heads(int(url.rpartition(":")[2])).get("Authorization", "")[7:] if "at" not in given else ""
   if not given.get("url") and (not url or "$" in url): raise Fault("person", f"{account.of} has no address. /login {account.of} finds one")
   try: key = secret(given["key"]) if "key" in given else secret({"env": variable}) if not given.get("url") else ""
   except Fault as no: raise Fault("person", "%s has no key: %s. /login %s" % (account.name, no, account.of))
@@ -66,17 +68,81 @@ def servers(settings):
   found = {}
 
   def look(port):
-    url, kind, reads = "http://127.0.0.1:%d" % port, "A server", {}
-    try: names = [one["id"] for one in got(url + "/v1/models", timeout=1)["data"] or [] if "embed" not in one["id"].lower()]
+    url, kind, reads, key = "http://127.0.0.1:%d" % port, "A server", {}, heads(port)
+    try: names = [one["id"] for one in got(url + "/v1/models", heads=key, timeout=1)["data"] or [] if "embed" not in one["id"].lower()]
     except NONSENSE: return
     for name, (path, how, _) in KINDS.items():
       try:
-        kind, reads = name, how(got(url + path, timeout=1))
+        kind, reads = name, how(got(url + path, heads=key, timeout=1))
         break
       except NONSENSE: pass
     found[port] = {name: {"url": url, "kind": kind, "reads": reads.get(name, reads.get(None))} for name in names}
-  side_by_side(look, settings["ports"], 3)
-  return {name: one for port in reversed(settings["ports"]) for name, one in found.get(port, {}).items()}
+  ports = [*dict.fromkeys([*settings["ports"], *keyed_ports()])]
+  if keyed_ports(): links()
+  side_by_side(look, ports, 3)
+  return {name: one for port in reversed(ports) for name, one in found.get(port, {}).items()}
+
+
+def keyfile(port): return os.path.join(HOME, "keys", "port-%d" % port)
+def heads(port): return {"Authorization": "Bearer " + secret({"file": keyfile(port)})} if os.path.exists(keyfile(port)) else {}
+
+
+def keyed_ports():
+  """The ports of this machine for which he gave a key."""
+  try: return [int(one[5:]) for one in os.listdir(os.path.join(HOME, "keys")) if one.startswith("port-")]
+  except FileNotFoundError: return []
+
+
+def links():
+  """What `furb carries` runs for a keyed port finds this kit by a link, which follows each update."""
+  link, here_ = os.path.join(HOME, "kit"), os.path.dirname(os.path.abspath(__file__))
+  if not os.path.islink(link) or os.readlink(link) != here_:
+    os.symlink(here_, part := "%s.%d" % (link, os.getpid()))
+    os.replace(part, link)
+
+
+def unlocks(name):
+  """Take the key of the server on a port of this machine, or take it back with -PORT."""
+  port = int(name.lstrip("-"))
+  way, kept = os.path.join(os.path.dirname(HOME), "ports", str(port)), keyfile(port)
+  def gone():
+    for one in way, kept:
+      if os.path.lexists(one): os.remove(one)
+  if name[:1] == "-": gone(); return "port %d has no key any more" % port
+  if not (key := answers("The key of the server on port %d, or the file that holds it" % port)): raise Fault("person", "no key was given")
+  gone()
+  os.makedirs(os.path.dirname(kept), 0o700, True)
+  if os.path.isfile(path := os.path.expanduser(key)): os.symlink(os.path.abspath(path), kept)
+  else: save(kept, key)
+  try: got("http://127.0.0.1:%d/v1/models" % port, heads=heads(port))
+  except NONSENSE as no:
+    gone()
+    raise Fault("person", "the server on port %d does not list its models with this key: %s" % (port, no))
+  links()
+  os.makedirs(os.path.dirname(way), 0o700, True)
+  save(way, "#!/bin/sh\nFURB_HOME=%s exec python3 -BS %s relay %d\n" % (shlex.quote(os.path.dirname(HOME)), shlex.quote(os.path.join(HOME, "kit", "start.py")), port))
+  os.chmod(way, 0o700)
+  return "the server on port %d is used with its key, here and by your other machines" % port
+
+
+def relay(port):
+  """One request of another machine of his, with the key added here, so it never leaves. A stop ends stdin, and this with it."""
+  import socket, threading
+  head = b""
+  while b"\r\n\r\n" not in head:
+    if not (more := os.read(0, 65536)): return
+    head += more
+  head, rest = head.split(b"\r\n\r\n", 1)
+  first, *lines = head.split(b"\r\n")
+  lines = ["%s: %s" % one for one in heads(port).items()] + [line.decode("latin-1") for line in lines if not line.lower().startswith(b"authorization:")]
+  its = socket.create_connection(("127.0.0.1", port))
+  its.sendall(b"\r\n".join([first, *(line.encode("latin-1") for line in lines), b"", rest]))
+  def back():
+    while more := its.recv(65536):
+      while more: more = more[os.write(1, more):]
+    os._exit(0)
+  threading.Thread(target=back, daemon=True).start()
+  while more := os.read(0, 65536): its.sendall(more)
 
 
 def lent(at):
