@@ -42,10 +42,12 @@ def reads(yml):
   if got.returncode: sys.exit(f"REFUSED: GitHub cannot read this workflow: {(got.stdout or got.stderr)[:900]}")
   return yml
 
+def slow(steps): return bool(re.search(r"/tests/|check/\w+\.py", steps))  # a program of tests, often with a browser
+
 def new(rev):
   """The stories that these commits brought or changed and that nobody here played twelve times, those that begin a program of tests or checks apart: one takes a minute alone, so twelve on one core met their end."""
   held, was, steps = {one.get("play") for one in map(json.loads, PLAYED.read_text().splitlines()) if one.get("times", 0) > 11} if PLAYED.exists() else {}, marked(rev.rpartition("..")[0] or rev + "^").values(), needs.stories(rev.rpartition("..")[2])
-  those = {name: bool(re.search(r"/tests/|check/\w+\.py", steps[name][1])) for name, mark in marked(rev.rpartition("..")[2]).items() if mark not in was and mark not in held}
+  those = {name: slow(steps[name][1]) for name, mark in marked(rev.rpartition("..")[2]).items() if mark not in was and mark not in held}
   return [["--alone"] * slow + names for slow in (False, True) if (names := [name for name, one in those.items() if one == slow])]
 
 def fell(run):
@@ -116,6 +118,7 @@ def main(words):
     if needs.PROVE in paths: reads(pathlib.Path(ROOT, needs.PROVE).read_text())
     marks, tree = marked(**env), ran("git", "write-tree", **env)
     if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
+    if times and not mac and "--alone" not in sys.argv and (long := [one for one, steps in needs.stories(**env).items() if one in names and slow(steps[1])]): sys.exit(f"{', '.join(long)}: so many at once on one core each meet their end, so play this apart with --alone")
     if whole:
       said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" or "interpreter.lock" in str(asked) else {})  # a Mac alone builds one
       said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked))}
