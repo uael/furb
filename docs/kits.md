@@ -6,9 +6,9 @@ Kits are extensions. Eleven of them come with furb and are already on, the other
 /install git
 ```
 
-If the name has two words, put a dash between them: `/install plan-mode`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
+If you add three, start with Web, Git and Guard. If the name has two words, put a dash between them: `/install plan-mode`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
 
-A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb shows you what it can do and then asks. An agent that wants a kit always has to ask you.
+A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb lists what it finds in its code, such as running commands or writing files, and then asks. The list is for you to judge by: nothing holds an installed kit to it. An agent that wants a kit always has to ask you.
 
 ## Come with furb
 
@@ -18,12 +18,12 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Skills](../kits/skills) | Loads skills from your project, your home folder and plugins |
 | [Rules](../kits/rules) | Reads AGENTS.md and CLAUDE.md, an AGENTS.opus.md for Opus alone, and tells the agent when a file it has read changes |
 | [Agents](../kits/agents) | Lets agents start other agents. Each one is a session you can open |
-| [Questions](../kits/questions) | Decisions come to you on a card, with a score for each answer. If one is clearly the best it's taken for you, and `/decisions` lets you change that |
+| [Questions](../kits/questions) | Decisions come to you on a card. The agent scores each answer, and a clear winner is taken for you. `/decisions` shows those, and the setting that stops it is under Ctrl+P |
 | [Compact](../kits/compact) | Shortens the context when it gets too long |
 | [Images](../kits/images) | Screenshots, photos and drawings in your messages |
 | [Import](../kits/import) | `/import` takes over your rules, MCP servers and sessions from Claude Code, Cursor and others, and suggests skills and kits for the project |
 | [Setup](../kits/setup) | `/onboard`, `/doctor` when something's broken, and `/demo` |
-| [Kit store](../kits/store) | `/kits` and `/install`. Changes you made to a kit survive its updates |
+| [Kit store](../kits/store) | `/kits` and `/install`. Changes you made to a kit survive its updates. Where you and its author changed the same lines, yours stays |
 | [Remote](../kits/remote) | `/remote` opens your sessions on your phone or another computer, over Tailscale |
 
 ## Your code
@@ -33,7 +33,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Git](https://github.com/uael/furb-git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
 | [Branch](https://github.com/uael/furb-branch) | The branch, its pull request and its checks, at the top of the window |
 | [Rewind](https://github.com/uael/furb-rewind) | Back to an earlier message with `/rewind`, files included. `/revert` undoes a single change |
-| [Guard](https://github.com/uael/furb-guard) | Asks before risky commands. You can also name files that no agent may open, like `.env`. What gets deleted outside the project goes to the trash. `/read_only` stops all changes |
+| [Guard](https://github.com/uael/furb-guard) | Asks before risky commands, which nothing does until you install it. You can also name files that no agent may open, like `.env`. What gets deleted outside the project goes to the trash. `/read_only` stops all changes |
 
 ## What your agents can do
 
@@ -43,7 +43,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Browser](https://github.com/uael/furb-browser) | A real browser that agents can click through and look at. Needs Google Chrome and Node |
 | [MCP](https://github.com/uael/furb-mcp) | MCP servers, including the ones you've already set up in Claude Code, Codex, Pi or OpenCode |
 | [Schedule](https://github.com/uael/furb-schedule) | Work at a set time: once, every 20 minutes, every weekday at nine |
-| [Rex](https://github.com/uael/furb-rex) | Only for the Rex terminal. Agents, servers and editors in panes beside your window, Ctrl+O opens one |
+| [Rex](https://github.com/uael/furb-rex) | Only for the terminal [Rex](https://www.superlogical.com/rex). Agents, servers and editors in panes beside your window, Ctrl+O opens one |
 
 ## Plans, lessons and costs
 
@@ -62,7 +62,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Voice](https://github.com/uael/furb-voice) | Talk with a session from your phone, out loud, while it works |
 | [Shortcuts](https://github.com/uael/furb-shortcuts) | `!` runs a command, `:` inserts an emoji, `/quote` quotes an answer, and a few more |
 | [Charts](https://github.com/uael/furb-charts) | Charts, sortable tables and buttons in the answers |
-| [Inspect](https://github.com/uael/furb-inspect) | For when you want to know what the model was thinking, and what was in its variables. Also marks results it made up |
+| [Inspect](https://github.com/uael/furb-inspect) | For when you want to know what the model was thinking, and what was in its variables. Also marks where the model wrote a result itself, which furb cut |
 | [Threads](https://github.com/uael/furb-threads) | Comments on lines, files and commands, for everyone in the project and for the agents |
 
 ## Models and editors
@@ -83,4 +83,4 @@ A kit can do everything you can do on your machine. The ones on this page come f
 
 Ask for it: `Make a kit that shows the weather in the window`. The agent knows how to write one and try it. If you'd rather write it yourself, start with [kits/README.md](../kits/README.md).
 
-To share a kit, select it in `/kits` and press Ctrl+G. After one more question furb publishes it as a public repository in your GitHub account, and others find it with `/kits`.
+To share a kit, select it in `/kits` and press Ctrl+G. furb lists the files, searches them for keys and private paths, and once you say yes publishes them as a public repository in your GitHub account, and others find it with `/kits`.
