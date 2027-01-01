@@ -16,7 +16,7 @@ LONG = re.compile(r"check/|wait \d\d|/\d{3} ")  # a play that begins a whole che
 def words(text): return re.findall(r"[a-z]{3,}", re.sub(r"([a-z])([A-Z])", r"\1 \2", text).lower())
 
 def nearest(stories, diff, files):
-  """Those of the stories that these files can turn red whose words are most like those of the change, a rare word more than a common one."""
+  """Those of the stories that these files can turn red whose words are most like those of the change, a rare word more than a common one. Phrases in place of words find no more breaks."""
   stories = [one for one in stories if any(needs.reaches(file, one.way, "\n".join(one.steps)) for file in files)]
   bags = {one.name: collections.Counter(words(" ".join([one.name, one.says, *one.steps]))) for one in stories}
   known, changed = collections.Counter(word for bag in bags.values() for word in bag), collections.Counter(words(diff))
