@@ -188,6 +188,7 @@ class Hand:
     given = lambda value: [{"given": {"key": key, "value": value}}]
     noted = lambda row: {"kept": {"key": key, "row": row}}
     last = lambda: [{"rows": {"in": name, "rows": self.rows[name][-1:]}}, {"state": self.sessions[name] | {"row": self.row}}, noted(self.row)]
+    if do == "begin": assert all(isinstance(line[k], str) for k in ("folder", "name", "model")), line  # the daemon takes no other
     if do in ("say", "answer", "run", "ask", "set", "back", "begin", "end", "remove", "name", "restart"): self.said.append({k: v for k, v in line.items() if k != "key"})
     match do:
       case "sessions": return given([self.brief(one) for one in self.sessions])
@@ -458,7 +459,7 @@ def rewritten_stays_his(hand):
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).step(*anew[5:]).rest(3).enter().rest(); assert [one["text"] for one in h.of("say")] == ["There"] and not h.of("answer")
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).rest(3).step(*anew[5:]).rest(3).enter().rest(); assert [one["value"] for one in h.of("answer")] == ["There"] and not h.of("say")
 
-@law((Views, " and (takes or not own_)", ""), (Views, 'typed.append(now_[len(said):]); fills(said)', 'pass'), (Views, 'typed:', '0:'), (Views, "typed[0]); keeps_state()", "typed[0])"))
+@law((Views, " and (takes or not own_)", ""), (Views, 'if was or moves else ""', "if was or moves else False"), (Views, 'typed.append(now_[len(said):]); fills(said)', 'pass'), (Views, 'typed:', '0:'), (Views, "typed[0]); keeps_state()", "typed[0])"))
 def begins_beside(hand):
   """A session that he named stays when he begins the next one, with no word in it too. What he types before that one is there goes to it, and to the old one goes none of it."""
   for name, goes in ("main", 1), ("reviewer", 0):
