@@ -322,19 +322,19 @@ draws("limit bar")(lambda below, *how: text(*limit_bar(*how)))
 def _(name): presses(name.split("\t", 2)[2])
 @draws("accounts")
 def _(below, wide):
-  marks_ = {a["name"]: show("logo", a.get("of")) for a in me.accounts}; in_ = 3 * any(marks_.values()); wide -= in_
+  wide -= 3  # a mark before each name
   room_ = wide - 2 - min(max((measured(a["name"]) for a in me.accounts), default=0), wide // 3)
   own = known_now().get("by")  # it stands first and in ink, also with no limit to show
   those = [(a, fullest(a), show("account", a, room_)) for a in me.accounts]
   silent = {}
   for a, most, says in those:
     if a["name"] == own and not (most or says) and (any(m or s for _, m, s in those) or not breadth()): says = text(("in use", "dim"))
-    if says: silent.setdefault(str(says), (says, []))[1].append(a["name"])
-  those = [(a["name"], a, says) for a, most, says in those if most and not says] + [(many(len(names_), "account") if names_[1:] else names_[0], None, says) for says, names_ in silent.values()]
+    if says: silent.setdefault(str(says), (says, []))[1].append(a)
+  those = [(a["name"], a, says, a.get("of")) for a, most, says in those if most and not says] + [(many(len(of_), "account"), None, says, "") if of_[1:] else (of_[0]["name"], None, says, of_[0].get("of")) for says, of_ in silent.values()]
   those.sort(key=lambda each: each[0] != own)
   if not those: return None
   first = min(max(measured(name) for name, *_ in those), wide // 3)
-  line_ = lambda hours: wide - first - 2 - max((measured(ends_(a, hours and most[2])) for _, a, _ in those if a and (most := fullest(a))), default=0)
+  line_ = lambda hours: wide - first - 2 - max((measured(ends_(a, hours and most[2])) for _, a, *_ in those if a and (most := fullest(a))), default=0)
   both = line_(True) >= 3
   opens_ = lambda a: a and (both or fullest(a)[1] > 0.8 or a["name"] == own) and fullest(a)[2]  # the bar of that one stands below
   def left_(a, says):
@@ -342,7 +342,7 @@ def _(below, wide):
     hour = opens_(a)
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
     return text(*limit_bar(a, line, f"account {a['name']}"), w=line), text(*ends_(a, hour), end="right", grow=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(a) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text(*[marks_.get(name) or "  ", " "] * bool(in_), (short(name, first), "" if own in (None, name) else "dim"), w=first + 2 + in_), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(a) for _, a, *_ in those) else "used" * any(a for _, a, *_ in those), "faint")), *[row(text(*mark_of(of), (short(name, first), "" if own in (None, name) else "dim"), w=first + 5), *left_(a, says), on=f"account {name}") for name, a, says, of in those], "")
 def accounts_part(wide):
   """The account in use as one row over its bar, else the one at its limit that begins anew first, and above it each that he has to mend. A press opens the others."""
   rows_ = lambda x: [z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]
@@ -356,7 +356,7 @@ def accounts_part(wide):
   a = own or min(filter(till, me.accounts), key=till, default=None) or lone or {}
   most, says, mends = fullest(a), a and show("account", a, wide), [x for x in those if mends_(x)]
   if mends and not those[1:]: return column("", mends[0])
-  name_ = ["  ", *([mark_, " "] if (mark_ := show("logo", a.get("of"))) else []), (short(a["name"], wide // 3), "dim")] if a else []
+  name_ = ["  ", *mark_of(a.get("of")), (short(a["name"], wide // 3), "dim")] if a else []
   until, old, runs_ = a and till(a), read_at(a), most and not says
   said_ = [(f"  {most[0]}", "faint"), *ends_(a, 0)[1:]] if runs_ else [(f"  until {clock(until)}", "bad")] if until else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
   on_ = f"account {a['name']}" if lone else "drawer accounts"
