@@ -53,7 +53,6 @@ def _(below):
 def goes_there(name): do("becomes", ["furb", "--at", name])
 press("machine", tip="click to open furb there")(goes_there)
 def unnames(name):
-  """Where /config names it."""
   def takes(got, why):
     had = next((k["value"] for k in got["keys"] if k["key"] == "machines"), None) or [] if got else []
     if why: notice(why, "bad", 20)
