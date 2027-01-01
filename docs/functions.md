@@ -119,3 +119,15 @@ furb.Refused: Commit your own changes first
 [Scripts and CI](drive.md#github-actions) has a GitHub workflow to copy, and says how to give it a key.
 
 For a longer function, look at [`tdd` in the README](../README.md#skills-as-functions). It has the model write the test too, and stops if the model changes it later to get it to pass.
+
+## What other agents can do here
+
+Claude Code can save a job as a workflow, and Pi has a code mode. This is what the program of such a job can do:
+
+| Inside the job | furb, a function | Claude Code, a workflow | Pi, codemode |
+|---|---|---|---|
+| Ask a model and branch on its answer | Yes | Yes, in a subagent | Decision models only |
+| Run a command or call an MCP tool | Yes | Through a subagent | Yes |
+| Ask you a question and go on with your answer | Yes | No | With an extension |
+
+This comes from the docs of [Claude Code](https://code.claude.com/docs/en/workflows) and [Pi](https://pi.dev/docs/latest/codemode), read on 1 January 2027. There's also an extension, pi-extensible-workflows, with which a Pi script can ask any model and wait for your approval.
