@@ -1281,15 +1281,15 @@ def stops_all(hand):
   h.key("esc").press("open")
   h = hand().says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
-@law((Window, 'if "away" in s: s["does"] = "away"', "pass"), (Window, 'if x not in [w["says"] for w in me.faults]', "if 1"), (Window, "if s['away'] else", "if 0 else"), (Window, '("halted", "away")', '("halted",)'), (Side, 'if how == "away": return "waits", at', "pass"), (Side, ' or s["does"] == "away"', ""), (Stops, 'why * (not s["away"])', '""'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
+@law((Window, 'if "away" in s: s["does"] = "away"', "pass"), (Window, 'if x not in [w["says"] for w in me.faults]', "if 1"), (Window, "if s['away'] else", "if 0 else"), (Window, '("halted", "away")', '("halted",)'), (Side, 'if how == "away": return "waits", at', "pass"), (Side, " or unreached(s)) for", ") for"), (Side, "not unreached(s) and "), (Side, 'unreached(s).replace(" is", ",", 1)', "s.get('at')"), (Window, 'is_past(was["why"]', '(was["why"]'), (Stops, 'why * (not s["away"])', '""'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
 def far_asleep(h):
   """A machine that sleeps is no session that can't go on: the card says so once, with the way home."""
   lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"
   def far(away): h.sessions["far"].update(does="halted", why=lost(away or "[Errno 60] Operation timed out"), away=away); h.knows(1)
   h.stands("far", name="far@mini", at="mini", does="works", since=h.now - 600).knows(1); h.says("Go", to="far"); h.rest(6); far(""); h.rest(6).sees("1 waiting", no=["can't go on", "Errno", "working"]).goes("far").rest(6)
   h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck", "loading"]).press("See what happened").sees("Errno 60")
-  far("/fleet is off there"); h.sees("mini is out of reach", "/fleet is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
-  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); h.told(faults=[{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); far(""); h.goes("far")
+  h.sessions["far"]["last"] = h.now - 9000; far("/fleet is off there"); h.sees("mini is out of reach", "/fleet is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini, out of reach", no=["Waits for you", "quiet"])
+  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); h.told(faults=[{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); far(""); h.told(notice=lost("four")); h.rest(1).sees("four"); h.sessions["far"].update(does="idle", why=""); del h.sessions["far"]["away"]; h.knows(1).rest(1).sees(no=["four"]); far(""); h.goes("far")
   h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"]); h.deaf = False
   h.stands("new", name="new@mini", at="mini", does="halted", why=lost("x"), away="").knows(1).goes("new").rest(1).sees("mini is asleep", no=["What should we work on"])
 

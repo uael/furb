@@ -101,7 +101,7 @@ def waits_on(s):
   end = place and "/" + place.lstrip("/")
   those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and (where(each).endswith(end) or top_of(each).endswith(end))]
   return name_of(min(those, key=lambda each: [not where(each).endswith(end), *(each.get(of) != s.get(of) for of in ("project", "tree"))])["id"]) if those else s.get("on", "")
-def busy(s): return does(s) in ("works", "opens", "waits")
+def busy(s): return not unreached(s) and does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only in view it turns: nobody reads beside ten that turn."""
   match "asks" if asks_now(s) else does(s):
@@ -114,14 +114,14 @@ def doing(s):
   how = does(s)
   if how == "opens": return f"waking up {s.get('why', '')}".rstrip()
   if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(s["question"]), 60)
-  if to := s["at"] if unreached(s) else waits_on(s): return f"waits for {to}"
+  if to := unreached(s).replace(" is", ",", 1) or waits_on(s): return f"waits for {to}"
   if how == "waits" and s.get("until"): return f"until {clock(s['until'])}"
   if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short("".join(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", "")))), 60)
   return how if how in ("paused", "ended") else short(bared(s.get("why", "")), 60) if how in ("halted", "waits") else ""
 QUIET = 1200  # seconds with no row, from which on what works has a mark
 def since(s):
   how, at = now_of(s)
-  return f"quiet {seconds(me.now - s['last'])}" if how in ("works", "waits") and me.now - (s.get("last") or me.now) > setting("quiet", QUIET) else "" if not s.get("since") or how == "opens" else seconds(int(me.now - at)) if how in ("works", "waits", "asks") and me.now - at < 86400 else clock(at)
+  return f"quiet {seconds(me.now - s['last'])}" if busy(s) and how != "opens" and me.now - (s.get("last") or me.now) > setting("quiet", QUIET) else "" if not s.get("since") or how == "opens" else seconds(int(me.now - at)) if how in ("works", "waits", "asks") and me.now - at < 86400 else clock(at)
 def aged(s):
   """For how long it does that, in three signs. Only the first minute counts its seconds."""
   if (said := since(s))[:5] == "quiet": again(60); return " ".join(said.split(" ")[:2])
@@ -137,8 +137,8 @@ def counted(those, wide=999):
   new = sum(map(unread, those))
   some = lambda *of: sum(does(s) in of for s in those)
   stuck_, held_ = some("halted"), some("paused")
-  late_ = sum(held_back(s) or s["does"] == "away" for s in those) - stuck_
-  work_ = sum(map(busy, those)) - late_
+  late_ = sum(bool(held_back(s) or unreached(s)) for s in those) - stuck_
+  work_ = sum(busy(s) and not held_back(s) for s in those)
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
   him = f"ask{'s' * (asks_ == 1)}"
   return sum(in_room(wide, ("asks", told_(asks_, him, "warn")), ("stuck", told_(stuck_, "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),

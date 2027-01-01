@@ -1748,6 +1748,7 @@ def answered(key_, value, why=""):
 def chipped(s):
   """A session as it came, with a chip in its first and last words for what somebody pasted there. One whose machine gives no answer is `away`, which no older window reads."""
   if "away" in s: s["does"] = "away"
+  elif unreached(was := stands.get(s["id"], {})): is_past(was["why"].partition(":")[0])
   for of, name in (s, "first"), (s.get("said") or {}, "text"):
     if of.get(name): of[name] = re.sub(r'<pasted lines="(\d+)">', lambda m: f"≡ {many(int(m[1]), 'line')}", of[name])
   return s
