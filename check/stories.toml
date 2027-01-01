@@ -5390,7 +5390,8 @@ $ rm ../u/bin/cut
 holds/60 test $(furb log main | grep -c "began say.*It is over") = 2
 $ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml
 holds/30 furb begin judge@box 2>&1 | grep "takes no sessions from other machines"
-$ python3 -c 'import glob, json, sys, time; at, = glob.glob(sys.argv[1]); known = json.load(open(at)); known.update(looked=time.time(), heard=time.time() - 60); json.dump(known, open(at, "w"))' "$FURB_HOME/providers/accounts/box*.json"
+$ python3 -c 'import glob, json, sys, time; at, = glob.glob(sys.argv[1]); known = json.load(open(at)); known.update(looked=0, heard=0); json.dump(known, open(at, "w"))' "$FURB_HOME/providers/accounts/box*.json"
+holds/70 furb run main 'print("box/qwen" in str(await models()))' | grep False
 $ furb say main Last
 window 1
 see/40 lends no models to other machines
