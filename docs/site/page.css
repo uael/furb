@@ -67,6 +67,11 @@ footer nav a:hover { text-decoration: underline }
 /* The pages of words: Start, Functions, Kits and the blog. Their heading stands on the field of the first page, and the words on a sheet that rises over it */
 .band { position: relative; background: var(--ground); overflow: hidden; padding-bottom: 96px }
 .band .scene { --x: .56; --y: -.5; --s: 2.3; --glow: 34% 90% at 80% 50% }
+/* The ring grows with the height of the band, so on a narrower screen it stands further right, clear of a title of two lines: check each width */
+@media (max-width: 1700px) { .band .scene { --x: .68 } }
+@media (max-width: 1400px) { .band .scene { --x: .8 } }
+@media (max-width: 1100px) { .band .scene { --x: .92 } }
+@media (max-width: 900px) { .band .scene { --x: 1.32 } }
 .band h1 { position: relative; z-index: 2; margin: 84px calc(50vw - var(--wide) / 2) 0; max-width: 9.5em; font-size: clamp(44px, 5.4vw, 88px); line-height: 1 }
 main.doc { position: relative; z-index: 3; margin-top: -36px; padding: 76px calc(50vw - var(--wide) / 2) 0; border-radius: 36px 36px 0 0; background: var(--page); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 740px) minmax(0, 1fr) }
 main.doc .on { position: sticky; top: 28px; align-self: start; padding-right: 40px; font-size: 17px }
