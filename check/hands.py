@@ -1088,11 +1088,19 @@ def brings_over(h):
   hears = h.hears; h.refuses("run", "no room"); h.show_view("Import"); h.shows("Rules in .cursorrules").key("home").enter().shows(no=["importing"]); h.hears = hears
   h.enter().enter(); assert len(h.of("run")) == 1, h.of("run"); h.shows("importing"); h.gives["import found"] = rules(True); h.rest(70).shows("imported", no=["importing"])
 
-@law((Views, '(beside, "accent"), '), (Views, '[("effort ", "dim")] + '), (Views, ' * (not m.get("effort"))'), wide=70)
+@law((Setup, "if not known(): return", "if 0: return"), (Setup, "not before(steps.since + 8) or "), kits=["import", "setup"])
+def stands_still(hand):
+  """The first page of /onboard comes once all that it tells is known, or after eight seconds, so no row of it moves."""
+  hand().sends("/onboard").shows("Looking at what this machine has", no=["Kits"]).rest(9).shows("Kits")
+  h = hand(); h.gives |= {"import found": {"those": [], "servers": "", "judge": ""}, "import sessions": []}; h.sends("/onboard").shows("Kits", no=["Looking"])
+
+@law((Views, '(beside, "accent"), '), (Views, '("effort ", "dim"), '), (Views, "len(those) > 1 and", "len(those) > 3 and"), (Views, "whole_[lo - 1][2]", '""'), (Views, ' * (not m.get("effort"))'), wide=70)
 def thinks(h):
-  """How much a model can think begins at the level of now, also one that it took itself. The default has its name where furb knows it."""
+  """How much a model can think begins at the level of now, also one that it took itself. The default has its name where furb knows it. A long name stays whole beside the one level that then has room, and what lies beside that is a press."""
+  long_ = "a-very-very-very-very-long-one-"
   h.gives["models"].append(h.gives["models"][-1] | {"name": "one-of-a-longer-name-too"}); h.gives["models"][1]["effort"] = "low"; h.rest(70); row = h.line
   h.key("f2"); assert "current" in row("effort default low"); h.key("down"); assert row("effort low high")
+  h.key("esc"); h.gives["models"].append(h.gives["models"][0] | {"name": long_ + "name"}); h.rest(70).key("f2"); h.types(long_).shows(long_ + "name", "effort … high …").press("… ").shows("effort … medium …")
 
 def high(node):
   """How many rows a tree of widgets takes, before a narrow window breaks them. What floats takes none."""

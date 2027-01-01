@@ -321,7 +321,7 @@ class Model(Finds):
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       if me.parts: made.append(self.in_app(m)); continue
       lit, name = m["name"] == at, m.get("called") or (m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"])
-      bar_ = self.bar(m, lit, room_ - measured(name) - 2)
+      bar_ = self.bar(m, lit, room_ - measured(name) - 4)
       wide = broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - measured(bar_) - 2)
       told_ = ", ".join(facts_ := [f for f in facts_of(m, self.sought.strip()) if f not in shared])
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - 2 if m.get("why") and is_slim() else room_ - wide - measured(bar_) - 4
@@ -340,9 +340,10 @@ class Model(Finds):
     if not lit: return [(f"  {has} effort", "dim", f"level {m['name']} {has}")]
     pad = " " * (me.width >= 80)
     those = whole_ = [(f"{pad}{each} ", "bold tab" if each == has else "", f"level {m['name']} {each}") for each in levels_of(m)]
-    while len(those) > 3 and measured(those) + 7 + 4 * (those != whole_) > room_:  # those near the lit one stay
+    while len(those) > 1 and measured(those) + 7 + 4 * (those != whole_) > room_:  # those near the lit one stay
       those = those[:-1] if 2 * next((k for k, each in enumerate(those) if each[1]), 0) < len(those) else those[1:]
-    return [("effort ", "dim")] + [("… ", "faint")] * (those[0] != whole_[0]) + those + [("… ", "faint")] * (those[-1] != whole_[-1])
+    lo = whole_.index(those[0]); hi = lo + len(those)
+    return [("effort ", "dim"), *[("… ", "faint", whole_[lo - 1][2])] * (lo > 0), *those, *[("… ", "faint", (whole_[hi:] or whole_)[0][2])] * (hi < len(whole_))]
   def does(self, m):
     if m.get("why"): return [("enter", "sign in" if signs_in(m) else f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
     whole_ = "/".join(filter(None, (m["name"], self.level(m))))

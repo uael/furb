@@ -91,6 +91,9 @@ def passes():
   keeps(steps.step, *[f"import {here()}"] * (steps.step == "import"), *["done"] * (not after))  # what is here for import is of this folder alone
   enters(after) if after else show_view("Setup", at="start")
 def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
+def known():
+  """Whether all that its first page tells is known, so no row moves once it stands. What never answers holds it up for eight seconds."""
+  return not before(steps.since + 8) or given("models", 60) is not None and (not one("Import") or one("Import").rows()[0].name) and (not one("Remote") or look("remote", "stands", every=2) is not None)
 def then_(): return f"Continue to {next_one().capitalize()}" if next_one() else "Finish" + " without importing" * (steps.step == "import" and len(left_over()) == len(elsewhere()))
 
 def accounts_(v, by):
@@ -185,6 +188,7 @@ class Setup(Sheet):
   title, hint, stays = "Set up furb", "Choose a step, or type what you want", True
   def rows(self):
     steps.step, those = "", walk()
+    if not known(): return [item("", shine("Looking at what this machine has"))]
     left_ = [step for step in those if step not in kept()]
     self.opens = those.index(left_[0]) if left_ else 0
     row_ = lambda name, said, does, *left: item(name, [icon("done") if name in kept() and not (name in ("accounts", "model") and alone() or name == "import" and left_over()) else ("  ", ""), cell(name.capitalize(), 13, "fills"), *left], does=[("enter", "open", does)], said=said)

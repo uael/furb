@@ -48,7 +48,7 @@ class Accounts(Sheet):
       quiet = quiets(a)
       does = [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a))), *[("f", "free reset", lambda a=a: self.asks("Last day of its free reset, as 2026-12-31, or none", lambda day: first(a["name"], day), text=""))] * (a in able and a["of"] != "codex")]
       now_ = ", ".join(["connected"] * (a in able) + ["in use here"] * (a["name"] == own) + ["next"] * (a["name"] == then_))
-      if not name: now_ = many(n, "model") if (n := sum(m.get("by") == a["name"] for m in given("models", 10) or [])) else "not running"
+      if not name: now_ = many(n, "model") if (n := sum(m.get("by") == a["name"] and "/" in m["name"] for m in given("models", 10) or [])) else "not running"
       now_ = (f"back at {clock(a['until'])}", "bold") if a.get("until") else (now_, "good" if a["name"] == own else "dim")
       whose, told_ = quiet * (not why) if not name else f"{a['of']}  {who}".rstrip() if a["of"] != a["name"] else who, a.get("said") or ""
       told_ = f"{why}. {told_}" if told_ not in why else why * (len(why) > 60)  # whole, once lit
