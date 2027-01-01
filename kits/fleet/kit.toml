@@ -7,3 +7,9 @@ title = "Port for your devices"
 type = "number"
 default = 7791
 about = "Open on your Tailscale network alone, to the devices of your own account"
+
+[settings.alone]
+title = "Settings for this computer alone"
+type = "list of text"
+default = []
+about = "All other settings are the same on each of your computers, and so are your own kits. Name one that differs here, such as model, kits.theme or kits.voice.hearing. Keys, accounts, servers with their commands or addresses, memory, folders, ports and machines never leave a computer"

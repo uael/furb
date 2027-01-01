@@ -155,6 +155,7 @@ def stands():
     says, ink = ("removed", "dim") if one.get("removed") else (f"cannot be called: {why}", "bad") if why else (("open now" if now else "last used {}") + ", notices on" * bool(bell), "good" if now else "dim")
     devices.append({"removed": False, **one, "id": at.name, "seen": at.stat().st_mtime, "says": says, "look": ink})
   lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
+  for key, why in way.get("apart", {}).items(): lacks += ["", f"**{key}** of your other computers does not hold here: {why}"]
   if why := kept("stays"): lacks += ["", f"**After a restart** of this computer no device gets in {why}"]
   return {"on": True, **way, **({"qr": qr(way["url"])} if way.get("url") else needs()), "devices": devices, "lacks": lacks}
 

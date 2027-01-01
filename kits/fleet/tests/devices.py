@@ -756,23 +756,9 @@ def speaks(w):
   w.page.get_by_text("Allow the microphone").wait_for()
 
 def stands(*_): raise Red("it stands still")
-@law("every=every, to=lives_here())", "every=every)", "window.py")
-@law("  over.set()", "  os._exit(0)", "way.py")
-@law("Shut(OFF) if", "x if", "way.py")
-@law('status().get("TUN", True)', "1", "way.py")
-@law('if got.get("TUN", True) else "127.0.0.1"', 'if 1 else ""', "door.py")
-@law("may(one.device) or one.terminate()", "0", "door.py")
-@law("self.says(502)", "self.says(404)", "door.py")
-@law('"removed"]: return said', '"removed"]: pass', "look.py")
-@law("opens(to.", "0 and opens(to.", "door.py")
-@law('now.get("BackendState") != "Running":\n    why', '0:\n    why', "look.py")
-@law("?port=", "?no=", "look.py")
-@law('if "seen" in m', "if m", "window.py")
-@law('(now.get("Peer") or {}).values() if label', 'now["Peer"].values() if label', "way.py")
-@law('{"computer": kept', '{"no": kept', "look.py")
-@law("if door.line else", "if 0 else", "look.py")
-def fleet(w):
-  """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
+@contextlib.contextmanager
+def beside(w):
+  """Another computer of his, mini, whose door runs here too."""
   home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "PATH": f"{w.at}:{w.env['PATH']}", "FURB": w.kept("on")["furb"]}
   for name in "devices", "machines": (home / "remote" / name).mkdir(parents=True)
   (home / "kits").mkdir()
@@ -795,6 +781,66 @@ def fleet(w):
     w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
     if not (home / "ways/box").is_symlink(): raise Red("who was asked by another computer has no way to it yet")
     w.until(lambda: sees().get("known"), 30, sees)
+    yield home, env, runs, network, sees, door, last
+
+@law("if not NAME.fullmatch(name): return {}", "", "shares.py")
+@law("OWN.fullmatch(key) or", "", "shares.py")
+@law("or any(f", "or 0 and any(f", "shares.py")
+@law("if RUNS.search", "if 0 and RUNS.search", "shares.py")
+@law("; (new / to).chmod(mode)", "", "shares.py")
+@law("fromkeys(gone if", "fromkeys(() if", "shares.py")
+@law('if one["file"] else None', "", "shares.py")
+@law("> (had[0]", "> (0 * had[0]", "shares.py")
+def settings(w):
+  """What he changes in his settings on one computer holds on his others, the newer of two changes also behind a time apart, and a kit that he made comes with its files. What he keeps for one computer alone stays there, as does each account, key, folder and port"""
+  with beside(w) as (home, _, runs, network, *_):
+    (home / "furb.toml").touch()
+    def holds(at, one): w.until(lambda: one in (at / "furb.toml").read_text(), 90, lambda: f"{one}: {(at / 'furb.toml').read_text()} {[(up / 'remote/shared').read_text() for up in (home, w.home) if (up / 'remote/shared').exists()]}")
+    def adds(at, text): (new := at / "new.toml").write_text(text + "\n" + (at / "furb.toml").read_text()); new.replace(at / "furb.toml")
+    adds(w.home, "quiet = 777\nmemory = 41\noutside = []\nmachines = []\nkits.providers.accounts = []")
+    holds(home, "quiet = 777")
+    (kit := home / "kits/hey").mkdir()
+    (kit / "kit.toml").write_text('about = "It"\n[settings.word]\ntype = "text"\ndefault = ""\nabout = "It"\n[settings.servers]\ntype = "table"\ndefault = {}\nabout = "It"'); (kit / "go").write_text("#!/bin/sh"); (kit / "go").chmod(0o755)
+    for one in kit, *kit.iterdir(): os.utime(one, (1, 1))
+    adds(home, 'kits.hey.on = true\nkits.hey.word = "hi"\nkits.fleet.alone = ["edge"]\nkits.hey.servers.a.env.K = "x"')
+    holds(w.home, 'word = "hi"'); holds(w.home, "on = true")
+    if not os.access(w.home / "kits/hey/go", os.X_OK): raise Red("a program of a kit came as none")
+    text = (w.home / "furb.toml").read_text()
+    (w.home / "furb.toml").write_text(text.replace("quiet = 777", "edge = false\nmotion = false"))
+    holds(home, "motion = false")
+    w.until(lambda: "quiet" not in (home / "furb.toml").read_text(), 20, "a line that he took away stays there")
+    if re.search("memory|outside|machines|accounts|port|edge = ", said := (home / "furb.toml").read_text()): raise Red(f"what belongs to one computer alone went to another: {said}")
+    if "servers" in (w.home / "furb.toml").read_text(): raise Red("a server went to another computer with its keys")
+    if (got := runs("from way import Door; print(Door(**look.kept('machines/box')).asks('/kit?name=..').read().decode()[:99])")).stdout != "{}\n": raise Red(f"a name that is no kit gives files of the home: {got.stdout[:99]} {got.stderr[-300:]}")
+    shutil.rmtree(kit)
+    w.until(lambda: not (w.home / "kits/hey").exists(), 90, "a kit that he took away stays there")
+    network("false")
+    adds(w.home, "quiet = 1")
+    w.until(lambda: '"quiet": [' in (said := (w.home / "remote/shared").read_text()) and json.loads(said)["quiet"][1] == 1, 20, "a change is not seen while the other is away")
+    adds(home, "quiet = 2")
+    time.sleep(3)
+    if "quiet = 1" not in (w.home / "furb.toml").read_text(): raise Red("it asks a computer that is away")
+    network()
+    holds(w.home, "quiet = 2"); holds(home, "quiet = 2")
+
+@law("every=every, to=lives_here())", "every=every)", "window.py")
+@law("  over.set()", "  os._exit(0)", "way.py")
+@law("Shut(OFF) if", "x if", "way.py")
+@law('status().get("TUN", True)', "1", "way.py")
+@law('if got.get("TUN", True) else "127.0.0.1"', 'if 1 else ""', "door.py")
+@law("may(one.device) or one.terminate()", "0", "door.py")
+@law("self.says(502)", "self.says(404)", "door.py")
+@law('"removed"]: return said', '"removed"]: pass', "look.py")
+@law("opens(to.", "0 and opens(to.", "door.py")
+@law('now.get("BackendState") != "Running":\n    why', '0:\n    why', "look.py")
+@law("?port=", "?no=", "look.py")
+@law('if "seen" in m', "if m", "window.py")
+@law('(now.get("Peer") or {}).values() if label', 'now["Peer"].values() if label', "way.py")
+@law('{"computer": kept', '{"no": kept', "look.py")
+@law("if door.line else", "if 0 else", "look.py")
+def fleet(w):
+  """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
+  with beside(w) as (home, env, runs, network, sees, door, last):
     asks = lambda: subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
     got = asks()
     if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
@@ -835,7 +881,7 @@ def fleet(w):
 # What a law plays with in place of what no machine of a test has: no Tailscale at all, and a list of whom to trust
 HELD = {"both": [("look.py", '    puts("on", {"port"', "    if not kept('slow'): puts('slow', 1); time.sleep(12)\n    puts(\"on\", {\"port\"")],
         "lacks": [("way.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=os.environ["FURB_HOME"] + "/..") or "/none'), ("look.py", 'WALL = "', 'WALL = os.environ["FURB_HOME"] + "/../wall" or "')],
-        "fleet": [("way.py", '"/etc/ssl/cert.pem"', 'os.environ["FURB_HOME"] + "/../box.pem"'), ("look.py", ", 7791)", ', int(open(os.environ["FURB_HOME"] + "/../usual").read()))')]}
+        **dict.fromkeys(("fleet", "settings"), [("way.py", '"/etc/ssl/cert.pem"', 'os.environ["FURB_HOME"] + "/../box.pem"'), ("look.py", ", 7791)", ', int(open(os.environ["FURB_HOME"] + "/../usual").read()))')])}
 def play(name):
   began = time.time()
   (f, plants), why, as_ = LAWS[name], "", "RED"
@@ -852,7 +898,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks", "fleet": "fleet"}  # each a story of its own
+PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks", "fleet": "fleet", "settings": "settings"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")

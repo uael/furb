@@ -3547,6 +3547,9 @@ see holds: fleet'''
 fleet = '''kits count | Another computer of his joins with no code and no ssh, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps says so, and one that he removes stays away
 $ $PHONES fleet
 see holds fleet'''
+settings = '''core count | What he changes in his settings on one computer holds on his others, the newer of two changes also where one was away, and a kit that he made comes with its files. What he keeps for one alone stays there, as does each key, account, folder and port
+$ $PHONES settings
+see holds settings'''
 desk = '''kits count | In a browser of a computer he has what a terminal gives him: shift+enter begins a line, an emoji stands whole, what he marks is copied, a link opens, and ctrl+W, which closes the tab there, asks first
 $ $PHONES desk
 see holds desk'''

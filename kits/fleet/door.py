@@ -4,13 +4,13 @@
 
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `devices/` has a file for each one by its id at Tailscale, and `open` says what is so here."""
 import contextlib, fcntl, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, ssl, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
-import notices
+import notices, shares
 from look import AGENT, KEPT, handed, kept, may, needs, opens, place, points, puts
 from way import Shut, asks, status, tailscale
 
 ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
-site = types.SimpleNamespace(id="", owner="", login="", url="", why="", near=0, over=False)
+site = types.SimpleNamespace(id="", owner="", login="", url="", why="", near=0, over=False, apart={})
 sys.excepthook = lambda *why: (puts("open", {"why": f"The page for your devices fell: {why[1]}"}), sys.__excepthook__(*why))
 
 class Window:
@@ -90,8 +90,8 @@ class Site(http.server.BaseHTTPRequestHandler):
     super().setup()
     self.node = who(self.client_address)
   def log_message(self, *_): pass
-  def do_GET(self): self.goes({"asked": self.asked, "out": self.out, "file": self.file, "link": self.link, "now": self.now})
-  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "tells": self.tells, "link": self.hears})
+  def do_GET(self): self.goes({"asked": self.asked, "out": self.out, "file": self.file, "link": self.link, "now": self.now, "kit": self.kit})
+  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "tells": self.tells, "link": self.hears, "shares": self.shares})
   def goes(self, ways):
     path, _, said = self.path[1:].partition("?")
     self.said, size = dict(urllib.parse.parse_qsl(said)), int(self.headers.get("Content-Length", 0))
@@ -166,6 +166,8 @@ class Site(http.server.BaseHTTPRequestHandler):
       to, one = self.node.of["Name"].rstrip("."), self.node.of["Addresses"][0].partition("/")[0]
       opens(to.partition(".")[0], {"url": f"https://{to}:{port}", "at": one, "id": self.node.id})
     self.says(200, json.dumps({"cores": os.cpu_count(), "load": os.getloadavg()[0], "sessions": sessions()}), "application/json")
+  def shares(self, body): self.says(200, json.dumps(shares.joins(json.loads(body))), "application/json")
+  def kit(self, _): self.says(200, json.dumps(shares.files(self.said["name"])), "application/json")
   def link(self, _):
     """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""
     self.came(True)
@@ -276,7 +278,7 @@ if __name__ == "__main__" and ON:
     at.write_text('#!/bin/sh\nexec curl -s --data-raw "$1" "$OPENS"\n')
     at.chmod(0o755)
   # A restart of this machine begins this door, and the first look at his sessions begins furb: what was at work goes on, and what is due comes
-  for one, words in (near.serve_forever, ()), (stays, ()), (sessions, ()), (notices.follows, (site, windows)): threading.Thread(target=one, args=words, daemon=True).start()
+  for one, words in (near.serve_forever, ()), (stays, ()), (sessions, ()), (notices.follows, (site, windows)), (shares.follows, (site,)): threading.Thread(target=one, args=words, daemon=True).start()
   began, stood, told, at = text(), None, None, 0
   while (written := text()) and kept("on") == ON and (windows or written == began):  # a new text runs once no window is open
     for one in [*windows.values()]:
