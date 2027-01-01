@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-An open-source coding agent for the terminal that does its work by writing Python.
+An open-source coding agent that does its work by writing Python.
 
 It runs on your **Claude or ChatGPT subscription**, an API key, OpenRouter, or whatever you have in Ollama. Anthropic hasn't approved furb, though, so please read [the part about Claude](#claude) before you connect that one.
 
