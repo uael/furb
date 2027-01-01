@@ -7,7 +7,7 @@ import array, concurrent.futures, contextlib, faulthandler, filecmp, http.client
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS, SAFARI, MAC = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv, sys.platform == "darwin"
 sys.path.insert(0, str(KIT.parents[1] / "check"))
-from play import FURB, Red, World
+from play import Red, World
 
 TAILSCALE = """#!/bin/sh
 # One network of two computers and a phone, all on this machine. A line from a port with a file of its own comes from whom that names
@@ -819,7 +819,6 @@ def play(name):
 PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lacks before", "calls": "calls", "speaks": "speaks", "fleet": "fleet"}  # each a story of its own
 
 if __name__ == "__main__":
-  if KIT.parents[1] not in FURB.parents: sys.exit(f"The door takes the kit beside its furb, and that is {FURB}: lay a copy of it into {KIT.parents[1]}/target/debug, and name no FURB_PLAYED")
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")
   flags = [one for one in sys.argv[1:] if one[:2] == "--"]
   those = " ".join(PARTS.get(one, one.lstrip("=")) for one in sys.argv[1:] if one not in flags).split() or [one for one in LAWS if not SAFARI or one != "calls"]  # it asks Chrome what its worker shows
