@@ -477,7 +477,8 @@ def desk(w):
   w.comes(lambda: js("copied") == ["Signs"], "no copy")
   js("refuses = 1")
   drags("Signs", 3)
-  w.page.get_by_text("Press to copy").click()
+  w.comes(lambda: js("link.textContent") == "Press to copy", "nothing to press")
+  mouse.click(*js("[link.offsetLeft + 9, link.offsetTop + 9]"))  # a locator's click once stood still for 2 minutes in a Chrome on a Mac at GitHub
   key.type("Third")
   w.sees("Third")
   assert js("copied") == ["Signs", "Sign"]
