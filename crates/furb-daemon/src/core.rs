@@ -1259,9 +1259,10 @@ impl Core {
     let there: Vec<&Session> = all.iter().copied().filter(|one| typed.is_none_or(|typed| typed.is_some_and(|(project, _)| project == one.info.project))).collect();
     let (project, tree) = own.or(typed.flatten()).filter(|_| plain).unzip();
     let rank = |one: &Session| (one.info.id == name, one.info.name == name, tree == Some(one.tree()), one.info.by == near && !one.info.ended, project == Some(one.info.project.as_str()), !one.info.ended);
-    let best: Vec<&Session> = there.iter().copied().filter(|one| there.iter().all(|other| rank(other) <= rank(one))).collect();
-    let newest = best.iter().max_by(|one, other| one.info.born.total_cmp(&other.info.born));
-    let sure = newest.filter(|one| best.iter().all(|other| other.tree() == one.tree()));
+    // One that was put away stands before no open one, or a question goes to it while another project has the one that works.
+    let open = |one: &Session| !one.info.ended && self.right(who, &one.info.project).is_some();
+    let best: Vec<&Session> = there.iter().copied().filter(|one| there.iter().all(|other| rank(other) <= rank(one) || other.info.ended && open(one))).collect();
+    let sure = best.iter().max_by(|one, other| one.info.born.total_cmp(&other.info.born)).filter(|one| best.iter().all(|other| other.tree() == one.tree()));
     sure.map(|one| one.info.id.clone()).ok_or_else(|| if best.is_empty() { self.whom(who, name, "no session of this project is named", all) } else { self.whom(who, name, SEVERAL, &best) })
   }
 

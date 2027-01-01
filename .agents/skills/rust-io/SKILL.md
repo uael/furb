@@ -10,11 +10,10 @@ Ask three things of each effect: **what stands after a kill at this line, who do
 ## 1. An effect that a kill can cut
 
 Write the kills down as a table before the code: after each step, what stands, and what the next process does. A job of `furb_machine::job` is the model: after the rename of its folder and before its `claim` nothing ran yet, so the next process starts a supervisor.
-- **A thing appears whole or not at all**, by `files::replace`. Its two syncs take some 5 ms on a quiet Mac and 70 to 130 on a busy one, whatever the size. So put what changes together into one file, and let no key wait for it.
+- **A thing appears whole or not at all**, by `files::replace`, and a folder by a `sync` before its rename. Its two syncs take some 5 ms on a quiet Mac and 70 to 130 on a busy one, whatever the size. So put what changes together into one file, and let no key wait for it.
 - On macOS a write into a file waits while another thread syncs it. So let what writes there wait for that, and serve the others.
 - **The intent stands before the first part of the act, the end after the last.** Once the heaviest process was dead, nothing showed that the rest had to end too. An answer can be lost while its effect stands: look for it under a name that you compute again, before you repeat anything.
 - **Who acts writes who he is, himself.** When its parent writes the id of a command, a kill between the two leaves one that nobody can find.
-- **"I do not know" is an answer**, as `How::Lost`. A guess of 0 would tell the model that its command worked.
 - **Effects that must all happen are each tried.** A `?` in a loop over stops, closes or removals leaves the rest undone. Keep the first fault for the end: `first = first.and(stop(folder))`.
 
 ## 2. Processes

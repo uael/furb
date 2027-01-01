@@ -1,6 +1,7 @@
 //! The furb of before: a copy of all with which this one serves, for when a newer one does not start. `furb_protocol::join` starts it then.
 
 use furb_machine::{At as _, Fault, Result, files::{digest, there}};
+use rustix::fs::sync;
 use std::{fs, path::{Path, PathBuf}, time::SystemTime};
 
 const TEXTS: [&str; 7] = ["version", "crates/furb-daemon/bin", "crates/furb-agent/text", "crates/furb-agent/interpreter/kernel.py", "crates/furb-agent/interpreter/crosses.py", "crates/furb-client/widgets", "kits"];
@@ -78,6 +79,7 @@ pub(crate) fn keeps(home: &Path, root: &Path, program: &Path, interpreter: &Path
     return fs::remove_dir_all(&new).at(&new);
   }
   fs::write(new.join("mark"), &mark).at(&new)?;
+  sync(); // a power cut behind the rename left files with no byte in them under their last name
   there(fs::remove_dir_all(&old)).at(&old)?;
   there(fs::rename(&before, &old)).at(&before)?;
   fs::rename(&new, &before).at(&new)?;
