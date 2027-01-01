@@ -531,11 +531,13 @@ see It is three
 gone tell("pay"'''
 grey = '''client window | After a program failed or was stopped, its lines that never ran are grey
 model x = 1\nraise ValueError("bad")\nsay("never")
+model say("It is over")
 go
 see ValueError: bad
 press Failed at line 2
 see say("never")
 raw say\("never"\)
+see It is over
 # Where a verb of a kit refused, the line is that of his program, and none of the kit
 model x = 1\ny = 2\nchoose("Which?", {"red": 90}, his="It is gone", within=9)
 go
