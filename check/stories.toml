@@ -6573,10 +6573,10 @@ holds $ASLEEP 4325
 do {"do": "name", "name": "other"}
 run stop(gone.id)
 holds ! $ASLEEP 4325'''
-asleep = '''core | A session that he put away works on for an agent that asks it, by its clock too, stands in each list meanwhile, and stays away
+asleep = '''core | A session that he put away works on for an agent that asks it, by its clock too, goes on with what a kit has for it behind that, stands in each list meanwhile, and stays away
 run 1
 kit slow Its start takes a while
-kit slow/agent.py async def FIRST():\n  await asyncio.sleep(2)\n  yield "0"\n
+kit slow/agent.py async def FIRST():\n  await asyncio.sleep(2)\n  yield "0"\n@on("done")\nasync def more(id, *_):\n  if id[:5] == "reply":\n    await asyncio.sleep(12)\n    await bash("touch more")\n
 begin two
 do {"do": "end", "in": "two"}
 model await bash("touch nods")\nawait asyncio.sleep(5)\nanswer("woke up", [*asks][0])
@@ -6587,6 +6587,7 @@ holds/1 furb pause --project . && sleep 1 && furb sessions | grep -w two
 holds furb resume --project .
 see so woke up
 holds ! furb sessions | grep -w two
+holds test -e more
 $ furb end two
 holds $WITHIN 20 furb run two "await asyncio.sleep(2); print('slept')" | grep slept'''
 put-away = '''core | A session that he put away while nobody could read its log stays away when furb begins again

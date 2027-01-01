@@ -352,8 +352,9 @@ impl Session {
   /// Whether somebody put it away and nothing works there. Who asks it since has it work, in sight of all, until it rests again.
   fn away(&self) -> bool { self.info.ended && (self.ends || self.stand.rested()) }
 
-  /// When its agent wants to be woken. One that was put away is woken only for a program that runs, as for who asked it since.
-  fn clock(&self) -> Option<f64> { self.stand.clock.filter(|_| !self.info.ended || !self.stand.running.is_empty()) }
+  /// When its agent wants to be woken. One that was put away is woken only for who asked it since: for a program that runs, and for what
+  /// comes right behind the last one, as a kit that has more work for it.
+  fn clock(&self) -> Option<f64> { self.stand.clock.filter(|at| !self.info.ended || !self.stand.running.is_empty() || self.stand.sought && *at < self.stand.last + 99.0) }
 
   fn tree(&self) -> &Path { alone(&self.info, &self.top) }
 

@@ -1,6 +1,6 @@
 //! How a session stands, worked out from its rows alone. It is kept with each step, so a start asks no log for it.
 
-use crate::settings::text;
+use crate::{settings::text, work::AWAY};
 use furb_agent::Said;
 use furb_log::{Entry, Step, row_of};
 use furb_protocol::{Asked, Does, Runs, Spoken};
@@ -38,6 +38,8 @@ pub(crate) struct Stand {
   pub(crate) spoke: (String, i64),
   /// The row of the last words or program that somebody brought.
   pub(crate) came: i64,
+  /// Whether somebody spoke to it since it was put away.
+  pub(crate) sought: bool,
   /// For whom alone it works: who spoke while it had nothing else to do, and nobody once it works for a second one too.
   pub(crate) alone: String,
   /// Who gave each program that a line brought, a person or a session, while it runs.
@@ -157,7 +159,7 @@ impl Stand {
     if matches!(event.kind(), "say" | "run") || self.last == 0.0 || event.kind() == "done" && !self.named(event.text(1)).is_some_and(own) {
       self.last = event.at;
     }
-    (self.row, self.came) = (step.calls.last().unwrap_or(event).row, if matches!(event.kind(), "say" | "run") { event.row } else { self.came });
+    (self.row, (self.came, self.sought)) = (step.calls.last().unwrap_or(event).row, if matches!(event.kind(), "say" | "run") { (event.row, event.text(1) != AWAY) } else { (self.came, self.sought) });
     let (from, row) = event.key.as_deref().map_or_default(|key| key.split_once(' ').unwrap_or((key, "")));
     if self.idle() {
       self.alone = if event.kind() == "say" { from.to_owned() } else { String::new() };
