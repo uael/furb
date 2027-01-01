@@ -73,7 +73,7 @@ class Sessions(Sheet):
     said, top = last_of(s), top_of(s)
     words_ = self.words(s)
     place_ = [project_name(s)] * away_ + [basename(s["folder"])] * (s["folder"] != top)
-    return item(s["id"], [icon("ticked") if s in chosen else sign(s), me.gap, (told_apart(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(by_)}  " if (by_ := stands.get(s["by"])) and awake(by_) else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
+    return item(s["id"], [icon("ticked") if s in chosen else sign(s), " ", (told_apart(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(by_)}  " if (by_ := stands.get(s["by"])) and awake(by_) else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
       (since(s), "warn" if since(s)[:5] == "quiet" else "dim"),
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top, at_of(s)))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):

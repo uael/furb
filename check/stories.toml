@@ -7580,8 +7580,8 @@ key back
 see Waiting for judge, which waits for
 gone scout asks
 see Sessions 1 working
-moves · main
-calm · judge
+moves ·  main
+calm ·  judge
 key forward
 see began scout
 key back
@@ -7609,15 +7609,15 @@ see The far door now
 menu    judge
 press Archive
 gone judge now
-press ▪ p
+press ▪  p
 gone The far door
 point Message main
 see ▪ p 2
-point ▪ p
+point ▪  p
 see ▸ p New session
 point New session
 still/1 New session
-press ▸ p
+press ▸  p
 see The far door
 # In a narrow window the head counts them, and one key opens them over the page
 size 70x55
@@ -9151,17 +9151,17 @@ gone ? kid-11
 see more 1 asks you
 wheel up 20 more  1 asks you
 see ? kid-11
-press ▪ p
+press ▪  p
 gone kid-07 a loop
 see ▪ p kid-11 asks
-press ▪ p
+press ▪  p
 see kid-07 a loop
-press ? kid-11
+press ?  kid-11
 see ← kid-11
 see Which door do you mean?
 wait
 send The red one
-press · main
+press ·  main
 see to main
 $LETS
 see ✓ kid-07 It is safe
@@ -9178,11 +9178,11 @@ send Ask the shop
 see for checkout of shop
 see checkout a loop
 see prices
-press ▪ shop
+press ▪  shop
 gone prices
 model await ask(str, "Which price?", "@people")
 $ cd ../shop; furb say prices Ask me
 window 1
 see ▪ shop prices asks
-press ▪ shop
+press ▪  shop
 see · checkout a loop'''
