@@ -2,7 +2,7 @@
 import base64, contextlib, fcntl, hashlib, json, os, queue, re, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.parse
 
 HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb"), "providers")
-LONG = "it was longer than the model may write"
+LONG = "more than one reply holds, so go on in parts"
 # What the words of a maker mean. The first that fits counts, and a status counts before the last two.
 CLASSES = (
   ("shut", "account is on hold|organization has been disabled|disabled Claude subscription access"),
