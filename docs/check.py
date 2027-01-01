@@ -58,6 +58,14 @@ def doubles(texts):
       if where != place and len(rare & few) >= max(3, len(rare | few) / 2) and len(words & theirs) >= .4 * len(words | theirs): yield f"{place}: {where} says it already: {one[:90]}"
     for word in rare: holds[word].append((words, rare, place))
 
+names = {other: word for word, others in re.findall(r"(?m)^\| [^|\n]+ \| ([^|\n]+) \| ([^|\n]+) \|$", (root / ".agents/skills/window/SKILL.md").read_text().split("Word | Not |")[1].split("\n\n")[0]) for other in others.split(", ")}
+def misnamed(page, text):
+  """A label calls each part of furb by its one word. A sentence may explain it by another."""
+  shown = re.sub(r"(?ms)^ *```.*?^ *```|<(script|style|svg)\b.*?</\1>", lambda one: "\n" * one[0].count("\n"), text)
+  for one in re.finditer(r'(?ms)<(a|h\d|button|summary|title)\b[^>]*>(.*?)</\1>|^#{1,6} ([^\n]+)|\[([^\]\n]+)\]\(|^title = "([^"\n]+)"', shown):
+    for other in re.findall(rf"(?i)\b({'|'.join(names)})s?\b", re.sub(r"<[^>]*>", "", one[one.lastindex])):
+      yield f"{page}:{shown.count(chr(10), 0, one.start()) + 1}: a label says {other}, and furb calls it {names[other.lower()]}"
+
 def unlisted(page):
   """Each kit that comes with furb has its row, by the name that /kits gives it, which leads to its folder."""
   for path in held:
@@ -71,10 +79,12 @@ if __name__ == "__main__":
   if len(seen := [*faults(root / ".agents/skills/AGENTS.md", planted)]) != len(KINDS): sys.exit(f"the check is blind: of {len(KINDS)} planted faults it sees {seen}")
   twin = "Each door that a kit can use stands in one page, and nowhere else in this repository"
   if len([*doubles({"one": twin, "other": "Remember: " + twin.lower()})]) != 1: sys.exit("the check is blind to a sentence that stands twice")
+  if len([*misnamed("one", '[Extensions](a) <a>Plugins</a>\n# Kits\nKits are extensions')]) != 2: sys.exit("the check is blind to a second name")
   if not [*unlisted("")]: sys.exit("the check is blind to a kit that no row names")
   pages = [root / path for path in held if (root / path).is_file() and re.search(r"^(README|docs/.*|.*AGENTS|kits/[A-Z]+|\.agents/.*)\.md$", path)]
   bad = [one for page in pages for one in faults(page, page.read_text())]
   bad += doubles({str(page.relative_to(root)): page.read_text() for page in pages if re.search(r"AGENTS\.md$|/\.agents/|/kits/[A-Z]+\.md$", str(page))})
+  bad += [one for path in held if re.fullmatch(r"README\.md|docs/[a-z-]+\.md|docs/site/.*\.html|kits/\w+/kit\.toml", path) and (root / path).is_file() for one in misnamed(path, (root / path).read_text())]
   bad += unlisted((root / "docs/kits.md").read_text())
   readme = (root / "README.md").read_text()
   bad += [f"README.md: it says no more: {word}" for word in ("runs commands without asking you first", "container", "Claude or ChatGPT subscription", "https://github.com/uael/furb-claude-cli") if word not in readme]

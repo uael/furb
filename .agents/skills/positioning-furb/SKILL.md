@@ -4,7 +4,7 @@ description: Use before you write or change what furb says of itself to stranger
 ---
 # What furb says of itself, on every page
 
-The words of each page are its writer's. What comes first, and what may be claimed, stands here alone.
+The words of each page are its writer's. What comes first, and what may be claimed, stands here alone. A part of furb has one name everywhere, that of the table in the skill `window`: the word that a newcomer knows explains it once in a sentence, and never takes its place. `docs/check.py` refuses it in a label.
 
 ## The one idea
 
@@ -36,8 +36,6 @@ OpenAI has a sign-in for open-source and locally hosted apps, and `/login chatgp
 
 ## How such a page is made and judged
 
-- **Nothing that a person sees may read or look as if an AI made it**: article, README, docs, site, charts, pictures, window. Lay each among pieces of people that a reader does not know by name, and let a fresh one say which is ours and by what. Ask him before that what happened in its main example and why he would want it, and lay the page beside the window and a chart: a page that rose in each blind round had an example that nobody followed and colors of its own. None counts in a bound: give a thought the words that it needs.
-- Two readers of two makers, who use other agents, get `README.md` as GitHub draws it, and the other pages in one brief that asks which two places clash.
+- **Nothing that a person sees may read or look as if an AI made it**: article, README, docs, site, charts, pictures, window. How that is tried stands in the notes of who makes them. None counts in a bound: give a thought the words that it needs.
 - Only an article says `I`, and what it says so its owner said himself: find his words first, for a reason above all. `README.md`, the docs and the site speak as a project of many: what furb does, with no `I` and no `we`. `README.md` is a shop window: its highlights say what one gains, each held by a number, a run or a link. Above them stands that a subscription of Claude or ChatGPT works, with what stands against it in the next sentence and where one connects it. It says nothing of how furb is built. It warns that nothing asks for approval, and the word "people" stands nowhere.
-- Beside each number stands how many runs it comes from and what failed in them. What only furb has is said by a fact that the reader can check, never by "first" or "only", once the pages of the others were read that day: no tool calls stand in TauRLM, code that runs while it is written in Eager, an agent that changes itself in Autolith, variables that stay between calls in the code mode of Codex and in Unharnessed.
-- The film is one real run, drawn from its cells as `window.webp`, 1,620 wide for 104 columns. Its first picture shows work already, since a stranger judges by that one before the rest has loaded. A new one asks a real model: once a rehearsal with the stand-in is right, record it and ask nobody, once a week at most, since each stays in the history for ever.
+- Beside each number stands how many runs it comes from and what failed in them. What only furb has is said by a fact that the reader can check, never by "first" or "only", once the pages of the others were read that day.
