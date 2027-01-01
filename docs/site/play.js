@@ -6,14 +6,16 @@ for (const part of document.querySelectorAll(".run, .game")) {
   const seen = margin => new Promise(done => new IntersectionObserver((all, one) => { if (all.some(it => it.isIntersecting)) { one.disconnect(); done() } }, { rootMargin: margin }).observe(part.querySelector(".window")))
   let turn = 0
   async function play(begins) {
-    const mine = ++turn, pre = [...part.querySelectorAll(".w")].find(one => one.offsetWidth), end = pre.innerHTML
+    const mine = ++turn, pre = [...part.querySelectorAll(".w")].find(one => one.offsetWidth), end = pre.end ??= pre.innerHTML  // a press while it waits finds the first frame there
     const rest = () => { pre.innerHTML = end; pre.style.height = prog.style.height = ""; if (!game) { inked(1e9); clock.hidden = true } again.hidden = false }
     try {
       const { rows, frames, speed, fast, over } = await (await fetch(`play/${game ? "game-" : ""}${pre.classList[1]}-${pre.classList[2]}.json`)).json(), loop = game || await (await fetch("play/loop.json")).json()
       if (mine !== turn) return  // pressed again while the file was on its way
       const show = n => { pre.innerHTML = frames[n][1].map(row => rows[row]).join("\n") }
-      pre.style.height = pre.offsetHeight + "px"; if (!game) { prog.style.height = prog.offsetHeight + "px"; inked(0) } again.hidden = true; show(0)
+      pre.style.height = pre.offsetHeight + "px"; if (!game) { prog.style.height = prog.offsetHeight + "px"; inked(0) } show(0)
       await begins
+      if (mine !== turn) return
+      again.hidden = true
       if (!game) clock.hidden = false
       const begun = performance.now()
       let next = 1, written = 0
