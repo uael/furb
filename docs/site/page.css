@@ -177,6 +177,7 @@ pre.narrow { --cell: calc(100cqw / 44) }
 .bars td b { font-size: 21px }
 .cost .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 56px }
 .cost .notes > div { display: block }
+.cost .long { grid-column: 1 / -1 }
 .sheet { display: grid; grid-template-columns: 190px repeat(3, minmax(0, 1fr)); margin-top: 40px; font-size: 17px; line-height: 1.52 }
 .sheet article { display: grid; grid-row: span 5; grid-template-rows: subgrid }
 .sheet article:first-child { grid-column: 1 / span 2; grid-template-columns: subgrid }
@@ -199,6 +200,7 @@ pre.narrow { --cell: calc(100cqw / 44) }
 .try h3 { margin: 72px 0 20px }
 .try > ol { max-width: var(--column) }
 .hello .small { margin-top: 12px }
+@media (scripting: enabled) { .hello .frame:not(.live, .plain) .m { visibility: hidden } }
 .hello .w { line-height: round(1.32em, 1px) }
 .hello .w i, .hello .w b { display: inline-block; vertical-align: top }
 .live .w { position: relative; z-index: 0 }
@@ -549,6 +551,7 @@ h3 { font-size: 22px; letter-spacing: -.015em }
 .say .note { font-size: 15px; margin-top: 4px }
 .see { color-scheme: dark; position: relative; display: flex; flex-direction: column; background: var(--night); border-radius: 18px; overflow: hidden; color: #eef3f6 }
 .turns { flex: 1; min-height: 0; width: 100%; display: block }
+.still { position: absolute; top: 10%; left: 15%; width: 70%; height: 62% }
 .see .dots { margin: 26px 0 14px }
 .dots circle { fill: light-dark(#bfc4c6, #4b5054) }
 .dots .mine { fill: var(--accent) }

@@ -33,6 +33,7 @@
 </div>
 <div class="see">
 <canvas class="turns" aria-hidden="true"></canvas>
+<noscript><svg class="still" viewBox="-112.5 -112.5 225 225" aria-hidden="true"><use href="#mark"/></svg></noscript>
 <dl class="facts">
 <div><dt>43% cheaper</dt><dd>than Codex over ten tasks</dd></div>
 <div><dt>0 model calls</dt><dd>in a saved job that updated five packages</dd></div>
@@ -173,6 +174,7 @@ furb end &quot;$id&quot;">Copy</button></div>
 <div class="notes">
 <div><p class="text">Each agent ran at medium effort. furb was debugged on these ten, and ten are too few to say who solves more. <a href="https://github.com/uael/furb-bench">Every run, and the script</a></p></div>
 <div><p class="text">Against Claude Code furb was 28 to 34% cheaper, but Claude Code ran on a subscription, where the prompt cache is kept for an hour and costs more. With an API key the difference would be about 13 to 19%.</p></div>
+<div class="long"><p class="text"><b>Longer sessions cost less than in Pi, too.</b> One session built 9 to 11 features in a row, with Claude Sonnet 5.6, in three repositories. With each agent’s default settings furb cost 38% less per feature. With both shortening the conversation at 250,000 tokens it was 20% less per feature, and 12% less for the whole sessions. <a href="https://github.com/uael/furb-bench#long-work-in-one-session">How&nbsp;we&nbsp;measured</a></p></div>
 </div>
 </section>
 <section class="part game">

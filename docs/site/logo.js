@@ -11,7 +11,7 @@
     const pre = [...part.querySelectorAll(".w")].find(one => one.offsetWidth)
     if (!pre) return
     const name = `${pre.classList[1]}-${pre.classList[2]}`, sheet = sheets[name] ??= Object.assign(new Image(), { src: `play/logo-${name}.webp` })
-    try { await sheet.decode() } catch { return delete sheets[name] }
+    try { await sheet.decode() } catch { part.classList.add("plain"); return delete sheets[name] }
     if (!on) return
     const wide = sheet.width, high = sheet.height / FRAMES / 4, look = getComputedStyle(pre)
     const cell = parseFloat(look.fontSize) * .6, row = parseFloat(look.lineHeight), scale = Math.max(devicePixelRatio, 1)
