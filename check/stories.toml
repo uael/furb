@@ -3989,7 +3989,14 @@ set kits.mcp.on false
 send /import
 see config.toml off
 key enter
-see config.toml in use here'''
+see config.toml in use here
+key esc
+$ furb run main "await call('furb', {'do': 'set', 'name': 'kits.mcp.on', 'value': False, 'place': 'session'})"
+send /import
+see config.toml off
+key enter
+see config.toml in use here
+holds ! grep -rA2 'kits.mcp' ../h/sessions/*/furb.toml | grep -q false'''
 ready = '''engine window | A project of another program is made ready for furb: he picks on a card what is made, it works at once, and what he typed there he types here
 file .claude/commands/check/names.md No name has a blank in it
 $ touch "a b.txt"

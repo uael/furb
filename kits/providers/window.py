@@ -89,7 +89,7 @@ class Accounts(Sheet):
   def begins(self, service, name="", came=False):  # came: its kit, of which this window may not know yet
     if service == "another" and not name: return self.asks("Its name, such as mistral", lambda said: self.adds("-".join(re.findall(r"\w+", said.lower())) or service), text="")
     if not came and service in apart():
-      if not (me.kits.get("store") or {}).get("on"): return notice(f"{OUTSIDE[service][0]} comes by a kit of the kit store, which is off. /kits turns it on", "warn", 20)
+      if not setting("kits.store.on"): return notice(f"{OUTSIDE[service][0]} comes by a kit of the kit store, which is off. /kits turns it on", "warn", 20)
       took.asked = service, name, me.now
       return presses(f"takes {OUTSIDE[service][1]}")
     if service in OUTSIDE and not me.kits.get(kit := OUTSIDE[service][1], {"on": True})["on"]: return order(f"/kits {kit}")
