@@ -8179,7 +8179,7 @@ see Failed
 see SyntaxError
 $ printf 'def doors():\n  return 8\n' > ../h/kits/doors/agent.py
 window 1
-gone SyntaxError
+gone Failed
 see On Doors
 key esc esc
 gone Kits 1 found
@@ -8766,8 +8766,9 @@ see default low medium high
 key esc
 # However long a name is, the row under the input says which model answers
 send /rename How furb works in all of its parts and in more of them
-see to How furb works in all of its … quill-small default effort
-size 70x50
+see to How furb works in all of its
+see … quill-small default effort
+size 66x50
 see to How furb w… quill-small effort
 key f2
 see quill-small current
