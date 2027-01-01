@@ -22,8 +22,8 @@ Load `window` and `design-window` before the look of the window, and `window-jud
 
 ## How you take a work
 
-- Draw two or three ways that truly differ, and build the best one whole. It goes online once the person saw it beside the old one and called it better.
-- Before you show it, write down which verdict you expect and why, and hold it against his: how often you were right is your number.
+- Draw two or three ways that truly differ, and build the best one whole. It goes online, then the person is asked, with a picture of it beside the old one.
+- Write down first which verdict you expect and why: how often you were right is your number.
 - Blind readers and rivals say where a look fails, never that it is good. `product` begins them, since an agent that another began may begin none.
 - A look that Rust draws is judged on a build newer than its commit. Hold each number in a film or a picture against the log of its run before you show it.
 
