@@ -1,6 +1,7 @@
 """kernel: the Python under furb, which no model reads.
 
 It makes a heap a pure function of its events, which bring the time and name each call by row."""
+from typing import *
 import _furb, ast, asyncio, builtins, collections, contextvars, functools, gc, inspect, itertools, json, linecache, os, re, sys, traceback, types, typing
 
 out, verbs, turns, kit, current = [], {}, itertools.count(1), contextvars.ContextVar("kit"), contextvars.ContextVar("current")
@@ -93,15 +94,15 @@ def share():
 
 def typed(t): return t if isinstance(t, str) else re.sub(r"<class '(\w+)'>", r"\1", repr(t))
 
-def fits(v, t):
-  """Whether a value is of an answer type, as each refusal is."""
+def fits(v, t=None):
+  """Whether a value is of this type, as each refusal is."""
   if isinstance(t, str): t = eval(t)
   if isinstance(t, list): t = list[*t]
-  o, a = typing.get_origin(t), typing.get_args(t)
-  if isinstance(v, furb.Refused) or t is typing.Any: return True
-  if isinstance(t, dict): return isinstance(v, dict) and v.keys() == t.keys() and all(fits(v[k], t[k]) for k in t)
-  if o is typing.Literal: return v in a
-  if o is typing.Union: return any(fits(v, x) for x in a)
+  o, a = get_origin(t), get_args(t)
+  if isinstance(v, furb.Refused) or t is Any: return True
+  if isinstance(t, dict): return isinstance(v, dict) and v.keys() == t.keys() and all(map(fits, v.values(), map(t.get, v)))
+  if o is Literal: return v in a
+  if o is Union: return any(fits(v, x) for x in a)
   if o: return isinstance(v, o) and all(fits(x, a[-1]) for x in (v.values() if o is dict else v))
   return isinstance(v, t or types.NoneType)
 
@@ -213,13 +214,16 @@ def sleeps(kits=False):
   return min((h._when for h in loop._scheduled if not h.cancelled() and (kits or h._context.get(furb.program))), default=None)
 
 def step(data):
-  loop.now, loop.row, event = json.loads(data)
-  if event[0] == "say": furb.me.idle, furb.me.about = 0, " ".join(event[2][:99].split())  # until a kit names the work
-  exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
-  loop.drain(); furb.ask_model(); loop.drain()
-  text = json.dumps({"calls": out, "clock": sleeps(True), "sleeps": sleeps(), "me": {k: getattr(furb.me, k) for k in ("name", "model", "cwd")}} | {k: sorted(getattr(furb, k)) for k in ("running", "asks", "held", "news")})
   out.clear()
-  return text.encode()
+  loop.now, loop.row, event = json.loads(data)
+  try:
+    if event[0] == "say":
+      furb.me.idle, furb.me.about = 0, " ".join(event[2][:99].split())  # until a kit names the work
+      fits(None, *event[3:])
+  except Exception: send("answer", event[1], furb.Refused(f"{event[3]} is no type. list[str] and Literal['yes', 'no'] are"))
+  else: exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
+  loop.drain(); furb.ask_model(); loop.drain()
+  return json.dumps({"calls": out, "clock": sleeps(True), "sleeps": sleeps(), "me": {k: getattr(furb.me, k) for k in "name model cwd".split()}} | {k: sorted(getattr(furb, k)) for k in "running asks held news".split()}).encode()
 
 def begin(engine, kits, *_):
   global furb, kept
@@ -232,7 +236,6 @@ def begin(engine, kits, *_):
   share()
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises
   assert {kind for kind, *_ in out} <= {"told", "commands"}  # a call would have no row
-  out.clear()
 
 def seal():
   """What stands here never moves."""

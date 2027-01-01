@@ -35,7 +35,7 @@ def function(code, space, name, cells):
 
 def cached(f, most, typed): return functools.lru_cache(most, typed)(f)
 
-def matched(how, text, lo, hi, regs): return next(m for f, at in ((how.search, lo), (how.match, lo), (how.fullmatch, lo), (how.match, regs[0][0])) if (m := f(text, at, hi)) and m.regs == regs)
+def matched(how, text, hi, regs): return next(m for f in (how.match, how.fullmatch) if (m := f(text, regs[0][0], hi)) and m.regs == regs)
 
 def variable(kind, name): return eval("kind(name)", names, locals())  # it takes the module that calls it
 
@@ -129,8 +129,6 @@ def of_class(x):
   own = {k: v for k, v in own.items() if space.get(k) is None}
   return klass, (type(x), x.__name__, x.__bases__, space), own, None, None, fills
 
-def of_view(x): return getattr(dict, type(x).__name__[5:]), (gc.get_referents(x)[0],)
-
 HOW = {  # a coroutine and a generator once they ended
   types.ModuleType: of_module, types.FunctionType: of_def, types.CodeType: of_code, types.CellType: of_cell,
   types.CoroutineType: lambda x: 1/0 if x.cr_frame else (iter, ((),)), types.GeneratorType: lambda x: 1/0 if x.gi_frame else (iter, ((),)),
@@ -139,10 +137,10 @@ HOW = {  # a coroutine and a generator once they ended
   types.MappingProxyType: lambda x: (types.MappingProxyType, (gc.get_referents(x)[0],)),
   functools._lru_cache_wrapper: lambda x: (cached, (x.__wrapped__, *x.cache_parameters().values())),
   weakref.ref: lambda x: (weakref.ref, (set() if x() is None else x(), x.__callback__)),
-  re.Match: lambda x: (matched, (x.re, x.string, x.pos, x.endpos, x.regs)),
-  itertools.count: lambda x: (itertools.count, at if isinstance(at := ast.literal_eval(repr(x)[5:]), tuple) else (at,)),
+  re.Match: lambda x: (matched, (x.re, x.string, x.endpos, x.regs)),
+  itertools.count: lambda x: (eval, (repr(x), {"count": itertools.count})),
   furb.Out: lambda x: (furb.Out, (x.path, x[:], x.disk)),  # one of an older furb loses its line break
-} | dict.fromkeys((classmethod, staticmethod), lambda x: (type(x), (x.__func__,))) | dict.fromkeys(map(type, ({}.keys(), {}.values(), {}.items())), of_view)
+} | dict.fromkeys((classmethod, staticmethod), lambda x: (type(x), (x.__func__,))) | dict.fromkeys(map(type, ({}.keys(), {}.values(), {}.items())), lambda x: (getattr(dict, type(x).__name__[5:]), (gc.get_referents(x)[0],)))
 
 class Pickler(pickle.Pickler):
   def __init__(self, to):

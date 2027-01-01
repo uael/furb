@@ -2210,6 +2210,11 @@ $ furb begin one; (echo green; echo 2) | python3 -c 'import pty, sys; pty.spawn(
 see 2 blue
 see that is no answer to it
 see through blue'''
+no-type = '''core | A script that asks for what is no type hears so at once, with two that work, and no model is asked
+model answer("no", [*asks][0])
+model answer('no', [*asks][0])
+$ furb begin one; for type in 'nonsense[' "Literal['yes', 'no']" "typing.Literal['no']"; do furb ask one Hi --type "$type" 2>&1; echo so $?; furb log one | grep -q 'answer(.no' && echo asked; done | xargs
+see nonsense[ is no type. list[str] and Literal[yes, no] are so 1 no so 0 asked no so 0 asked'''
 working = '''core | Who waits at a terminal for an answer reads after some seconds who works on what, and only the answer stays there. A script reads nothing of it
 $NAPS 8" + ".3")\nanswer("so it is", [*asks][0])
 $ furb begin one; python3 -c 'import pty, sys; pty.spawn(sys.argv[1:])' $WHAT < /dev/null | tr '\r\033' '\n^'

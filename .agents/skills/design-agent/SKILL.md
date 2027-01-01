@@ -25,15 +25,15 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 
 **What Python cannot do here is refused with the form that works (88).** Each `[Errno ..` names the verbs that reach files. A question to the disk, as `os.path.exists()`, `glob.glob()` or `shutil.which()`, raises the same (90): its no would be wrong, and one of three real runs looped over no files, did nothing and was done.
 
-**Nothing happens to an agent in silence (90).** What furb or a kit adds to a turn, and each change of a name or of the past, is told under the name of who did it. Of a text from nowhere a model makes a wrong picture of what runs it.
+**Nothing happens to an agent in silence (90).** What furb or a kit adds to a turn, and each change of a name or of the past, is told under the name of who did it.
 
 ## When a reply runs
 
 **Each statement runs as soon as it is complete, while the model still writes** (86, against the reply once it is whole, 64): commands start early, and a fault stops the reply before the rest is written.
 
-The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since (85). Each waits for the line that begins the next statement, since an `else` can follow. The event `wrote` carries its text (88), and is committed with the effects of its step, so no statement runs twice after a restart.
+The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since. Each waits for the line that begins the next statement, since an `else` can follow. The event `wrote` carries its text, and is committed with the effects of its step, so no statement runs twice after a restart.
 
-The statements of a reply are one program, so an `await` that waits holds back those after it. A fault stops the model at once (88), and the turn holds what ran. What a stop or a cut left of its last statement stands there as a comment, since people saw it. Once a reply is whole, its turn never changes (always cutting it to what ran: 20), since its provider holds it in the cache.
+The statements of a reply are one program, so an `await` that waits holds back those after it. A fault stops the model at once (88), and the turn holds what ran. What a stop or a cut left of its last statement stands there as a comment, since people saw it. Once a reply is whole, its turn never changes: its provider holds it in the cache.
 
 ## How an agent begins
 
@@ -58,7 +58,7 @@ Before you lower a limit of the kit `compact`, play real tasks: another harness 
 | A message during work | A reply that has thought for under 10 s begins anew with the new word. One that writes already, or a longer thought, goes on beside a second reply that answers at once. The program of the longer one waits until the newer reply is written, so a `not yet` comes in time. Three replies at most, 88. The word of another agent waits for the thought. On Opus a side question was answered in 9 s while the work went on, and a change of plan stopped the old thought | Always beside (80): two seconds of thought are paid twice. Always anew (40): in one session ten thoughts of over 10 s that his words ended lost 24 minutes |
 | `stop()` | It ends all else that programs began, for an ask or for none. The asks stay, 88 | It is refused (72): a person then stops each thing by its name |
 | Several programs that await one call | The stop of one ends the call for all of them | Each has a wait of its own, and the call ends with the last (93) |
-| An answer that names no ask | It is refused, with all that the agent owes. `ask8` names `@ada.ask8` | It ends the only one that is owed (90): most agents owe one |
+| An answer that names no ask | It is refused, with all that the agent owes | It ends the only one that is owed (90): most agents owe one |
 | A `Refused` for a task of a person | It goes out at once | It is told once that size, or a plan that waits for a yes, blocks nothing (88): a small model gave up three of four features in 40 s |
 | An ask to an agent that itself waits for an answer of this one | It counts as any other call. Each question wakes its agent once, and one that then answers nothing is not asked again while its own question is open | It never counts as something that will wake it (88): two that ask each other go on |
 | A wait that nothing can end | The agent is asked again, and `What runs` names the program | The program is stopped and told why (90) |
@@ -69,7 +69,7 @@ Before you lower a limit of the kit `compact`, play real tasks: another harness 
 
 | Name | What decided |
 |---|---|
-| agent, `start_agent()` | 95. The function of the kit has a verb (90): Haiku, Sonnet and gpt-6.1-terra wrote it first in 6 of 6. `spawn` (74) was taken for a task of asyncio, `agent()` (58) reads as a thing and an act. A person who types `/agent` sees `/start_agent` in the list |
+| agent, `start_agent()` | 95. The function of the kit has a verb (90): Haiku, Sonnet and gpt-6.1-terra wrote it first in 6 of 6. `spawn` (74) was taken for a task of asyncio, `agent()` (58) reads as a thing and an act. |
 | `answer_type` | A ruling, so it stays |
 
 A session keeps the engine that wrote its log until its next compact. Old names beside the new ones (30) would teach a model both.
