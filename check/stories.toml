@@ -5385,12 +5385,12 @@ $LISTS 'No account is signed''''
 brought-off = '''engine | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins. While the kit that asks for it is off it says so
 $ grep ^model $TOML | cut -d'"' -f2 > ../model
 try home 'a=text say("begun")\\n | pause 60 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $TOML
-model await bash("touch ../beside")\nx = 1\npause 12\nawait bash("echo other >> ran")
+model await bash("touch beside")\nx = 1\npause 12\nawait bash("echo other >> ran")
 say Go
 log main "reply.* wrote"
 $ furb begin two --model $(cat ../model)
 in two: say Go
-holds test -e ../beside
+holds test -e beside
 set kits.maker.on false
 state No kit that is on answers for quill-small
 holds grep other ran
