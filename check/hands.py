@@ -1940,7 +1940,7 @@ def accounts_in_a_row(hand):
   h.brings(way='@draws("accounts")\ndef _(below, wide): return column(below(), text("spent $3"))\n').rest().sees("Accounts ▸").press("Accounts").sees("bob", "spent $3")
   head_ = lambda name: next(r[2] for r in nodes(h.tree, "r") if f"['{name}'," in str(r[2][0])); long_ = lambda: sum(t[1].get("w") or len("".join(s[0] for s in t[2])) for t in head_("eve"))
   has(one("bob", why="/login claude"), one("ada", 0.5), one("eve", 0.25), one("kim", 0.5, of="x")); was = long_()
-  h.brings(signs='@draws("logo")\ndef _(below, top): return ("@ ", "") if top == "claude" else below()\n').key("right").rest(); assert [head_(n)[0][2][0][0] for n in ("bob", "eve", "kim")] == ["@ ", "@ ", "  "] and long_() == was
+  h.brings(signs='draws("logo")(lambda below, top: top == "claude" and ("@ ", ""))\n').key("right").rest(); assert [head_(n)[0][2][0][0] for n in ("bob", "eve", "kim")] == ["@ ", "@ ", "  "] and long_() == was
   h = hand().says("Go").rest(); h.own["kept"]["reads"]["open"] = True; h.key("right").rest().sees("Context ▾").press("Context").sees("Context ▸")
 
 @law((Side, '1 - (', '('), (Side, "|week"), (Side, ': 168', ': 24'), (Side, 'limit or '), (Side, 'limit[0]] ==', '"week"] =='), (Side, '== name.split("\\t")[:2]', '[1:] == name.split("\\t")[1:2]'), kits=["providers"])

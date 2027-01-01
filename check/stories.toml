@@ -1993,6 +1993,7 @@ drafts = '''client window | Two windows of one person keep both drafts, each for
 begin blue
 begin red
 open
+key ctrl+b
 see blue
 wait
 press blue
@@ -3070,6 +3071,7 @@ open 150x45
 holds furb log main
 begin kid
 window 1
+key ctrl+b
 press kid
 see to kid
 press main
@@ -3094,6 +3096,7 @@ say Hello
 state heard: Hello
 begin kid
 open
+key ctrl+b
 press main
 see ← main
 press ←
@@ -3247,6 +3250,7 @@ gone step 1'''
 folds = '''client window | Each project stands over its sessions, and a press on its name folds them and opens them again, in his next window too
 $ mkdir -p ../shop && cd ../shop && furb begin prices && furb begin checkout
 open 150x50
+key ctrl+b
 see prices
 see checkout
 press shop
@@ -3762,7 +3766,6 @@ press Go on with the setup
 see Start working
 key enter
 see 3 of 6
-see ◨
 key ctrl+b
 see stays open for this step
 key down
@@ -3859,6 +3862,7 @@ file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "conte
 $ $LINKED; mkdir -p ../away/app ../u/app; d=../away/.claude/projects/$(cd ../away/app; pwd -P | sed 's/[^A-Za-z0-9]/-/g'); mkdir -p $d; mv talk.jsonl $d/3f2a.jsonl
 holds cd ../u/app; furb begin yard@box
 open 140x40
+key ctrl+b
 press yard
 see box ▾ app ▾
 see box by ssh
@@ -5781,7 +5785,7 @@ see is a kit, and no command. /install
 key ctrl+c
 send /kits
 see On Agents
-see Official kits to install Dew Falls softly Kits by others to install Hail Says hello
+see Official kits to install Dew Falls softly ▾ Kits by others to install Hail Says hello
 type hail
 see/60 42
 see It can run its own files: bin/hail, hail.py, tool.
@@ -5807,7 +5811,7 @@ press Update it
 see hail is updated to
 holds grep -q mine ../h/kits/hail/kit.toml
 send /kits
-see Hail Says hello by them Official kits to install Dew
+see Hail Says hello by them ▾ Official kits to install Dew
 type dew
 see github.com/uael/furb-dew
 key esc esc
