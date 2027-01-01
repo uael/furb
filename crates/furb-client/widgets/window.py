@@ -885,15 +885,22 @@ class View:
   def closing(self, word="close"): return [("esc", word, self.ends), ("ctrl+c", "", self.ends)]
   def wheel(self, rows): return False
   def turning(self, **by): return [(name, "", lambda by=by: self.moves(by)) for name, by in (by or {"up": -1, "down": 1}).items()]
+def in_room(room, *parts):
+  """What of a row has room, as {name: pieces}. A part is a name and its forms from the longest to the shortest, what matters most first, and one with no room is empty. A form that is a function gets the room that is left. A name that comes again gets more, once what stands between has its place."""
+  shown = {}
+  for name, *forms in parts:
+    left = room - sum(measured(x) for one, x in shown.items() if one != name)
+    shown[name] = next((made for form in forms if (made := pieces(form(left) if callable(form) else form)) and measured(made) <= left), shown.get(name, []))
+  return shown
 def way_out(*more):
   return [*more, ("   esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
 def headed(left, field, wide, *more):
-  """The head of a list, so wide. What he types stands there first, then the way out, then what else is told, and the title gets what is left."""
+  """The head of a list, so wide. What he types stands there first, and the way out, then the title, then each more that has room. A longer title is cut."""
   _, _, said, caret = field
-  left, right, takes_ = pieces(left), pieces(way_out(*more)), 2 + measured(said) + (caret >= len(said))
-  if takes_ + measured(right) > wide: right = pieces(way_out())
-  w = min(4 + measured(left), wide - measured(right) - takes_ + 2)
+  left, room_ = pieces(left), wide - measured(way_out()) - 2 - measured(said) - (caret >= len(said))
+  shown = in_room(room_, ("title", [*left, ("  ", "")], lambda most: short(letters(left), max(1, most))), *enumerate(more)); told_ = [p for n in range(len(more)) for p in shown[n]]
+  right, w = pieces(way_out(*told_)), min(4 + measured(left), room_ - measured(told_) + 2)
   return row(text(*left, left=2, right="  ", w=w, cut=True) if w > 7 else text("", w=2), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
@@ -976,12 +983,12 @@ class Sheet(Page):
     elif each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
   def head(self):
     n, high, called_ = sum(bool(i.name) for i in self.seen or []), me.height >= 32, (self.title or self.name, "bold")
-    self.free = me.width - (29 if high else 33 + measured([called_]))
+    self.free = me.width - (21 if high else 33) - measured([called_])
     those = self.counts()
-    told_ = [*(those and [("  ", ""), *those]) * (measured(those) <= self.free), (f"   {self.step}" * bool(self.step), "dim")]
+    shown = in_room(self.free + 2, ("step", (f"   {self.step}" * bool(self.step), "dim")), ("counts", those and [("  ", ""), *those]), ("found", (f"  {n} found" * bool(self.sought and n), "faint")))
     field = self.writes_in(self.sought, not self.field, hint=self.hint, grow=True, lead=pieces("  " * high))
-    if high: return column(text(called_, (f"  {n} found" * bool(self.sought and n), "faint"), lead="  ", right=[*way_out(*told_), "  "], cut=True), "", field)
-    return box(headed([called_], field, me.width - 6, *told_), edge="none", left=0, inset=2)
+    if high: return column(text(called_, *shown["found"], lead="  ", right=[*way_out(*shown["counts"], *shown["step"]), "  "], cut=True), "", field)
+    return box(headed([called_], field, me.width - 6, shown["counts"], shown["step"]), edge="none", left=0, inset=2)
   def counts(self): return []
   def drawn_item(self, i, lit):
     left, right = i.left, [*spaced(*i.right), *["  "] * bool(i.right)]  # all ends stand below the way out

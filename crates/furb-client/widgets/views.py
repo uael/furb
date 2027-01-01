@@ -174,12 +174,12 @@ def _(below, room_):
   if not fresh(): return []
   far_ = in_view().get("at", "") if moving.at is None else moving.at
   on_, machine_ = sum(bool(k["on"]) for k in me.kits.values()), far_ or own_machine()
-  those = [(machine_, "machines")] * bool(far_ or setting("machines")) + [*[(view.talk.name.removesuffix(f"@{far_}"), "sessions")] * (me.width >= 84), (many(on_, "kit"), "kits")]
-  own_, room_of = project_name(view.talk.state), lambda: room_ - sum(measured(word_) + 4 for word_, _ in those) - 4
-  if those[0][0] == machine_ and room_of() < min(6, measured(own_)): those.pop()  # what he chose the machine for goes before the kits
-  left_ = room_of()
-  if left_ >= min(6, measured(own_)): those.insert(those[0][0] == machine_, (short(own_, left_), "projects"))
-  return [each for word_, name in those for each in (("  ", ""), (word_, "ember" + " glow" * setting("motion", True) if name == "machines" and moving.at is not None else "", f"view {name}"), (" ▾", "faint", f"view {name}"))]
+  own_, word_ = project_name(view.talk.state), lambda said, name, look_="": [("  ", ""), (said, look_, f"view {name}"), (" ▾", "faint", f"view {name}")]
+  lit_, name_ = "ember" + " glow" * setting("motion", True) if moving.at is not None else "", view.talk.name.removesuffix(f"@{far_}")
+  parts_ = [("machine", 16, machine_, "machines", lit_)] * bool(far_ or setting("machines")) + [("folder", 6, own_, "projects"), *[("session", 12, name_, "sessions")] * (me.width >= 84)]
+  least_ = [(part, word_(short(said, least), *more)) for part, least, said, *more in parts_]; at = 2 * (parts_[0][0] == "machine")  # the folder that he chose a machine for goes before the kits
+  shown = in_room(room_, *least_[:at], ("kits", word_(many(on_, "kit"), "kits")), *least_[at:], *[(part, lambda left, said=said, least=least, more=more: word_(short(said, max(least, left - 4)), *more)) for part, least, said, *more in parts_])
+  return [p for name in ("machine", "folder", "session", "kits") for p in shown.get(name, [])]
 
 
 class History(Sheet):
@@ -292,7 +292,7 @@ class Model(Finds):
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - 2 if m.get("why") and is_slim() else room_ - wide - measured(bar_) - 4
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (next((w for n in range(len(facts_), 0, -1) if len(w := ", ".join(facts_[:n])) <= left_ - len(now_)), "" if lit else short(told_, max(1, left_ - len(now_)))) * (left_ > 15), "dim")], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
+      made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), *in_room((left_ - len(now_)) * (left_ > 15), ("facts", *[(", ".join(facts_[:n]), "dim") for n in range(len(facts_), 0, -1)], *[lambda left: (short(told_, max(1, left)), "dim")] * (not lit)))["facts"]], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
     return made + ways_ * (not self.sought.strip())
   def in_app(self, m):
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m, self.sought.strip()))

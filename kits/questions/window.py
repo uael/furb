@@ -140,10 +140,8 @@ def _(below, q, n):
     """rest: the letters of each other one, which with none stands by its number alone."""
     return [[(f"{k}  ", "warn", f"turns {one_.key}"), (short(name_, most) + "    ", "bold", f"turns {one_.key}")] if one_.key == q.key else [(f"{k}  " if rest else f"{k} ", "faint", f"turns {one_.key}"), *[(short(name_, rest) + "    ", "dim", f"turns {one_.key}")] * bool(rest)] for (k, one_), name_ in zip(those.items(), names_)]
   most = 48 if me.parts else 24
-  for tabs in (*(heads(n, n) for n in range(most, 11, -2)), *(heads(n, 0) for n in range(most, 9, -1))):  # a long question gives way, so that each keeps its number
-    if sum(map(measured, tabs)) <= free: break
-  while at and sum(map(measured, tabs[:at + 1])) > free: tabs, at = tabs[1:], at - 1  # the one in sight has its place
-  return column(text(*sum(tabs, []), cut=True), "")
+  forms = *((n, n, slice(None)) for n in range(most, 11, -2)), *((n, 0, slice(None)) for n in range(most, 5, -1)), *((6, 0, slice(k, None)) for k in range(1, at + 1)), *((6, 0, slice(at, end_)) for end_ in range(len(those) - 1, at, -1))  # a long question gives way, so that each keeps its number, then those before it, then the last ones
+  return column(text(*in_room(free, ("tabs", *[lambda _, n=n, rest=rest, k=k: heads(n, rest)[k] for n, rest, k in forms]))["tabs"], cut=True), "")
 @draws("ways")
 def _(below, q): return [("later", "", "key ctrl+l"), *[*[("answer with your words", "", "key tab")] * could_answer(q), ("go there", "", f"near {q.talk.id}")] * (q.talk.id != view.id)]  # an app has no foot
 def turns(to):

@@ -139,11 +139,9 @@ def counted(those, wide=999):
   late_ = sum(map(held_back, those)) - stuck_
   work_ = sum(map(busy, those)) - late_
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
-  all_ = [each for each in (told_(asks_, f"ask{'s' * (asks_ == 1)} you", "warn"), told_(stuck_, "stuck", "warn"), told_(new, "unread", "accent"), [("  ", ""), *shine(f"{work_} working")] if work_ else [], told_(late_, "waiting", "dim"), told_(held_, "paused", "warn")) if each]
-  less_ = [[(word.replace(" you", ""), *look_) for word, *look_ in each] for each in all_]
-  if measured(sum(less_, [])) <= wide < measured(sum(all_, [])): all_ = less_
-  while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()  # a count is whole or away
-  return sum(all_, [])
+  him = f"ask{'s' * (asks_ == 1)}"
+  return sum(in_room(wide, ("asks", told_(asks_, him, "warn")), ("stuck", told_(stuck_, "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),
+    ("late", told_(late_, "waiting", "dim")), ("held", told_(held_, "paused", "warn")), ("asks", told_(asks_, f"{him} you", "warn"))).values(), [])
 draws("session", "fleet", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
 
@@ -403,7 +401,7 @@ class Beside(Sheet):  # the same column over the page
   def here(self): return [x[1]["on"] for part in list_rows(me.width) for x, _ in part] if self.about == "Sessions" else []
   def head(self):
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
-    return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*counted(others(alive())) * (self.about == "Sessions")), "  "], cut=True)
+    return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*counted(others(alive()), me.width - 32) * (self.about == "Sessions")), "  "], cut=True)
   def draw(self):
     if breadth(): keys.on = ""; return None
     return super().draw()

@@ -793,21 +793,17 @@ def typed(below):
   else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, here_ if keys.on != "Search" and not ((v := holder()).room and v.over) and (shown_ or does_ == "words" or not own_) else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark, **own_), *["", under] if me.height >= 16 else [under] * bool(send_)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
-  """Who gets what he types, and the `bar`. With no room for all the account goes first, then what `goes` names."""
-  frame, (model, level), gap_ = show("frame"), model_now(), 6 if me.width >= 90 else 3
+  """Who gets what he types, and the `bar`. With no room for all a long name of a model is cut, then where he works goes, then what `goes` names, the first one first."""
+  (model, level), base, goes = model_now(), basename(model_now()[0]), show("frame")["goes"]
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(efforts())
-  name, made = to["name"] if to else name, {"model": show("model")} | ({"effort": [(level, "dim", "key f3")]} if level else {})
-  laid = lambda: [p for part in frame["bar"] if part in made for p in (("  ", ""), *made[part])][1:]
-  behind_ = show("place", beside_ways() - gap_ - min(16, len(basename(model))) - measured(pieces(laid())))
-  if draft.python: made, behind_ = {}, []
-  free_ = lambda: beside_ways() - gap_ - measured(pieces([*laid(), *behind_, *quiet()]))
-  for part in frame["goes"]:
-    if free_() < 8: made.pop(part, None)
-  if measured(model + name) + 6 > (room_ := free_()): model = basename(model)
-  left_ = room_ - measured(model) * bool(made) - 6  # what the name can have
-  who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or name_here() and left_ >= min(8, measured(name)) else []
-  if made: made["model"] = [(short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *made["model"]]
-  return [(" " * gap_, ""), *who_, *laid(), *behind_]
+  name, more_, gap_ = to["name"] if to else name, show("model"), 4 if me.width >= 90 else 1  # each part begins with two more
+  who_ = lambda most: [("  to ", "dim", "others"), (short(name, max(8, most)), "bold accent" if to else "dim", "others"), (" ", "")]
+  answers = lambda said, more_=more_: [("  ", ""), (said or "no model" * view.talk.come, "" if model else "warn", "view model"), *more_]
+  aimed_, thinks = [("who", who_(99), who_(8))] * bool(to), {"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ())), "effort": (level and [("  ", ""), (level, "dim", "key f3")],)}
+  thinks = [*[(name_, *thinks[name_]) for name_ in sorted(thinks, key=lambda one: one in goes and len(goes) - goes.index(one))], ("place", lambda left: show("place", left))]
+  named_ = [("who", who_(99), lambda left: who_(left - 6))] * bool(to or name_here())
+  shown = in_room(beside_ways() - gap_ - measured(quiet()), *aimed_, *thinks * (not draft.python), *named_, *[("model", answers(model), answers(base), lambda left: answers(short(base, left - 2 - measured(more_))) * (left > 7))] * (not draft.python))
+  return [(" " * gap_, ""), *shown.get("who", []), *[p for part in show("frame")["bar"] for p in shown.get(part, [])], *shown.get("place", [])]
 def name_here(): return view.talk.name if view.talk.name.removesuffix("@" + in_view().get("at", "")) != "main" or len(near()) > 1 else ""  # one alone in a folder needs no name
 def beside_ways(): return within() - 27
 @press("others", tip="click to pick somebody else")
@@ -856,17 +852,15 @@ def standing(below):
 def foot_words(stands_):
   """The words at the left of the foot, in one place with a tip behind them and without. What is a button of its own has room before it."""
   return [("  ", ""), *[p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]]
-def hints(those, stands_=()):
+def hints(keys_, stands_=()):
   """The keys that do something now, as many as fit, and always the way out."""
-  size = lambda k: len(keyed(k[0])) + measured(k[1]) + 4
+  says_ = lambda name, what, *_: [(keyed(name), ""), (f" {what}   ", "dim")]
   parted = foot_words(stands_)
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
-  left, ends = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]
-  room_, those = within() - sum(map(size, ends)) + 1, those[:len(those) - len(ends)]
-  if me.width < 80 and sum(map(size, those[:1])) > room_ - measured(left): left = left[:1]  # what he can do goes first
-  far = [*itertools.accumulate(map(size, those), initial=measured(left))]
-  shown_ = [k for k, end in zip(those, far[1:]) if end < room_]
-  return row(text(*left, w=measured(left), cut=True), *[text((keyed(name), ""), (f" {what}   ", "dim"), on=on_[0] if on_ else f"key {name}") for name, what, *on_ in [*shown_, *ends]], text(""))
+  left, ends = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in keys_[-1:] if k[0] == "esc"]
+  those = [(n, says_(*k)) for n, k in enumerate(keys_)]
+  shown = in_room(within(), *those[-1:] * bool(ends), *those[:1], ("left", left, *[left[:n] for n in range(len(left) - 1, 0, -1)]), *those)
+  return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n]], text(""))
 @draws("hints")
 def offered(below):
   """The foot while the input has the keys, as (key, what it does, press). What a kit adds goes first."""
