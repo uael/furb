@@ -4,7 +4,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 ## What must hold
 
-- One thread decides here, `Core` in `src/core.rs`, and it touches no disk, no process and no clock. What waits for the disk, a lock or a process goes to a thread of a `Pool` or to a supervisor. A mapped file is the disk too. Any folder can hang for ever, as on a network disk, and a program that stands in it outlives its kill: what reads there goes by `there` of `Shell` or asks `away`, with no lock held, as that of the index, which the loop takes. `Act::Watch` takes along what the loop holds of the index, so what is old there is right at the next look.
+- One thread decides here, `Core` in `src/core.rs`, and it touches no disk, no process and no clock. What waits for the disk, a lock or a process goes to a thread of a `Pool` or to a supervisor. A mapped file is the disk too. Any folder can hang for ever, and a program that stands in it outlives its kill: what reads there goes by `there` of `Shell` or asks `away`, with no lock held, as that of the index, which the loop takes. `Act::Watch` takes along what the loop holds of the index, so what is old there is right at the next look.
 - Between what the log keeps and what acts on it a kill can come. For each new effect name what stands then and what the next start makes of it, and play it by `check/play.py NAME --kills`. A restart cuts the threads as a kill does. What stands in memory alone, such as `inbox`, a start has to find again: a `Stand` keeps what its agent knows, as `zone` and `top`, and `loads` compares it. The index says nothing before the log does, or who asks again finds no old name. What a session knows before its first row, as whether its model was given to it, goes into the row that the index gets at its birth.
 - What writes below the home at a time of its own, as `keeps` in `src/before.rs`, fails where the home is gone, and never makes it by `create_dir_all`: a home that somebody deleted came back, and a window began a daemon in it.
 - A line of a face can come again hours late. What it changes outside of a log is the same when it is done twice, or notes its key in the same file and step, also when it changed nothing.
@@ -57,7 +57,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 `src/settings.rs` reads and writes them, `src/site.rs` joins them for a session, and `kits/README.md` says what a kit may declare. The decisions stand in the skill `design-settings`: load it before you change one.
 
-One table, `OWN`, holds the settings of furb itself, as a kit names its own. The defaults, `/config`, the form and the messages come from it, so none can differ. One function, `Site::counts`, reads the files and gives a value. Nothing else looks for a setting.
+One table, `OWN`, holds the settings of furb itself, as a kit names its own. The defaults, `/config`, the form and the messages come from it, so none can differ. One function, `Site::counts`, reads the files and gives a value.
 
 - `Site::changed` looks at the files only while somebody looks on or work runs, since that was nearly all that furb did at rest.
 - **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so: the last whole text of each file stands in the index of the home, and counts until the file can be read again or is deleted.
@@ -66,7 +66,6 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 - A kit whose `agent.py` cannot be read is left out until it can, and is named: who judges a file reads it as the one who uses it does. One that lacks it is named once its folder rested for a minute, since who makes a kit writes one file after the other (88; at once 0).
 - When the files of furb go away under an open session, all goes on with the copy that stands in `before` of the home (`Site::root`), and one line says so. A deletion takes a folder entry by entry, so once the program beside them is gone, all that stood before stays (92).
 - `off` acts on what runs (90; a check at the start of a reply alone 30): a reply whose kit was turned off is cut, and a kit that an agent loaded goes also when `off` changes no value. The name of the kit that answers stands in the file `kit` beside `ask.json`. So a reply is cut too when another kit that is on has the same model, and that one answers then (88).
-- Before you tighten a kind of setting, read the `about` of each: a value with a meaning of its own, as -1 for never, stands there in words alone.
 
 What a cloned folder brings is as if it were absent until the person said yes to it.
 

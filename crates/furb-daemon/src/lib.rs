@@ -10,7 +10,7 @@ use crate::{core::{Act, Core, Happened, MOST, Whom, fleet}, faces::Mouth, pool::
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Line, Place, Told, What};
 use rustix::process::setsid;
-use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, ptr, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, mem, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, ptr, sync::{Arc, mpsc::{self, Receiver, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 mod before;
 mod core;
@@ -95,7 +95,7 @@ pub fn serve(place: Place) -> Result<()> {
   }, |_| ());
   let cores = thread::available_parallelism().map_or(4, usize::from);
   let one = |name| Pool::new(name, 1, 0);
-  let shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), packs: one("pack"), stops: one("stop"), starts: one("start"), logins: Arc::default() };
+  let mut shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), packs: one("pack"), stops: one("stop"), starts: one("start"), logins: Arc::default(), recalls: mpsc::channel() };
   let mut mouths = BTreeMap::<u64, Mouth>::new();
   let mut ways = BTreeMap::<u64, Sender<Line>>::new();
   loop {
@@ -202,6 +202,8 @@ struct Shell {
   starts: Pool,
   logins: Arc<login::Logins>,
   left: Sender<PathBuf>,
+  /// What reads an answer out of a log holds the first, and a removal waits at the second.
+  recalls: (Sender<()>, Receiver<()>),
 }
 
 impl Shell {
@@ -226,7 +228,7 @@ impl Shell {
   }
 
   #[expect(clippy::too_many_lines, reason = "each act is one arm")]
-  fn does(&self, act: Act) -> Result<()> {
+  fn does(&mut self, act: Act) -> Result<()> {
     let (site, says) = (Arc::clone(&self.site), self.says.clone());
     // With no loop left nobody hears it, and the next daemon asks the log.
     let say = move |happened| drop(says.send(happened));
@@ -241,7 +243,8 @@ impl Shell {
           Act::Settings(_) => (&self.sets, Info::default(), false),
           _ => (&self.reads, Info::default(), false),
         };
-        self.there(pool, info, first, move || looks(&site, act, &say));
+        let recalls = matches!(act, Act::Recall { .. }).then(|| self.recalls.0.clone());
+        self.there(pool, info, first, move || drop((looks(&site, act, &say), recalls)));
       }
       Act::First(id) => {
         self.steps.hurries(&id);
@@ -267,14 +270,18 @@ impl Shell {
         self.starts.does("", true, move || aside("job", { let job = Arc::clone(&job); move || job.run() }, |why| job.lacks(why)));
       }
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
-      Act::Remove { info, top, whom, key } => self.starts.does("", true, move || aside("remove", move || {
-        let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
-        // The disk refused it. It is back before he hears so, or his next word finds nothing.
-        if site.folder(&info.id).exists() {
-          say(Happened::Begun { whom: Whom::Nobody, key, chosen: String::new(), row: site.row(&info.id), info, project: top, far: false });
-        }
-        say(Happened::Answered { whom, told });
-      }, |_| ())),
+      Act::Remove { info, top, whom, key } => {
+        let recalls = mem::replace(&mut self.recalls, mpsc::channel()).1;
+        self.starts.does("", true, move || aside("remove", move || {
+          recalls.recv_timeout(Duration::from_secs(9)).unwrap_or_default();
+          let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
+          // The disk refused it. It is back before he hears so, or his next word finds nothing.
+          if site.folder(&info.id).exists() {
+            say(Happened::Begun { whom: Whom::Nobody, key, chosen: String::new(), row: site.row(&info.id), info, project: top, far: false });
+          }
+          say(Happened::Answered { whom, told });
+        }, |_| ()));
+      }
       Act::Hold { id, name, on } => {
         let steps = self.steps.clone();
         self.marks(id, name, "paused or resumed", move |site, id, name| {
