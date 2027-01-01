@@ -5574,7 +5574,7 @@ $ kill -STOP $DAEMON; cp $R/check/maker/quill.py ../h/kits/maker/quill.py; kill 
 holds grep served ran'''
 brought-anew = '''engine | Each kit of furb can come from a folder of his, a maker takes the place of the service whose name it bears, and one laid down anew cuts nothing of a reply
 try home 'a=text say("begun")\\n | pause 9 | text await bash("echo quill >> ran")'
-$ cp -R $R/kits ../own && cd ../own && { printf 'from = "%s/providers"\n' $PWD; for one in [!p]*/kit.toml; do printf '[kits.%s]\nfrom = "%s"\n' ${one%/*} $PWD/${one%/*}; done; } >> $FURB_HOME/furb.toml && cd $FURB_HOME/kits/maker && mv quill.py codex.py && sed -i.old 's|quill.py|codex.py|; s|quill\*|codex/*|; s|"quill"|"codex"|; s|quill-small|codex/small|' kit.toml ../../furb.toml
+$ sed -i.old '/^.kits.store/d; /^looks/d' $TOML; cp -R $R/kits ../own && cd ../own && { printf 'from = "%s/providers"\n' $PWD; for one in [!p]*/kit.toml; do printf '[kits.%s]\nfrom = "%s"\n' ${one%/*} $PWD/${one%/*}; done; } >> $FURB_HOME/furb.toml && cd $FURB_HOME/kits/maker && mv quill.py codex.py && sed -i.old 's|quill.py|codex.py|; s|quill\*|codex/*|; s|"quill"|"codex"|; s|quill-small|codex/small|' kit.toml ../../furb.toml
 say Go
 log main "reply.* wrote"
 $ for one in $FURB_HOME/kits/maker ../own/providers; do mv $one ../out && sleep 2 && mv ../out $one; done
@@ -5876,6 +5876,7 @@ release = '''engine window | He hears once when a newer release of furb is out, 
 $ d=~/.local/share/furb; mkdir -p $d/0.5.0-a ~/.local/bin; ln -s $R/* $d/0.5.0-a; cp $(command -v furb) $d/0.5.0-a; ln -s $d/0.5.0-a/furb ~/.local/bin; printf '#!/bin/sh\nunset FURB_ROOT; exec ~/.local/bin/furb "$@"' > ../furb; chmod +x ../furb; echo "PATH=$(cd ..; pwd):\$PATH" > ~/.profile; furb sessions
 file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; $GO; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac
 $ chmod +x ../curl
+set kits.store.looks true
 open
 see furb 0.6.0 is out install
 type keep this

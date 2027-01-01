@@ -236,7 +236,7 @@ class World:
     outside = {named(kit): pathlib.Path(kit).expanduser().resolve() for kit in [*filter(None, os.environ.get("FURB_KITS", "").split(":")), *kits, *(beside() if way == "all" else ())]}
     (self.home / "kits").mkdir()
     for name, kit in outside.items(): shutil.copytree(kit, self.home / "kits" / name, symlinks=True, ignore=LEFT)  # a play that changes one changes its own
-    (self.home / "furb.toml").write_text(f'model = "scripted/{self.model}/model.py"\n[kits.scripted]\nfrom = "{self.env["FURB_ROOT"]}/check/scripted"\n' + "".join(f"[kits.{name}]\n" for name in outside))  # the kit on trial stands last, so its check.py appends its settings
+    (self.home / "furb.toml").write_text(f'model = "scripted/{self.model}/model.py"\n' + "[kits.store]\nlooks = false\n" * ("store" not in outside) + f'[kits.scripted]\nfrom = "{self.env["FURB_ROOT"]}/check/scripted"\n' + "".join(f"[kits.{name}]\n" for name in outside))  # the kit on trial stands last, so its check.py appends its settings
     (self.folder / "a.py").write_text("x = 1\ny = 2\n")
     subprocess.run("git init -qb main && git add a.py && git -c user.name=a -c user.email=a@b commit -qm one", shell=True, cwd=self.folder, check=True)
     self.told, self.names, self.windows, self.face, self.link_, self.programs, self.daemon, self.held, self.hand = [], [], [], None, None, 0, None, [], None
