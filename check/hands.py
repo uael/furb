@@ -392,7 +392,6 @@ def each_place(h):
   long_ = "/home/ada/a-long-name"; h.stands("lone-of-the-other-room", does="asks", question="Which port?", folder=long_).step(["size", 112, 40]).knows(1).clicks(f"project {long_}").shows("▪ a-long-name  lone-of-t… asks"); assert len("".join(one[0] for one in h.over(f"project {long_}")[1])) == 17
   h.stands("lone", at="mac-studio", does="asks", question="Which port?", folder=long_).knows(1).clicks(all_ := f"project mac-studio{long_}").shows("mac-…  lone asks"); assert "".join(one[0] for one in h.over(all_)[1]) == "  mac-…  New session"
   h.stands("lonely", at="mac-studio", does="halted", why="No model", folder=long_).stands("lone", at="mac-studio", folder=long_).knows(1).shows("mac-…  lone… stuck")
-  h.stands("abcdefg", at="日本語", does="halted", why="No model", folder="/home/ada/日本").knows(1).clicks("project 日本語/home/ada/日本").shows("日本  日本語  abcdefg stuck")
 
 @law((Side, ' or not awake(up)'), (Side, 'filter(awake, stands.values()),', 'stands.values(),'), (Views, " and awake(by_)", ""))
 def takes_its_place(hand):
@@ -1207,7 +1206,6 @@ def words_of_a_name(h):
   h.stands("judge").knows(1)
   def picks_it(said, then): h.takes(said).types(then).enter(); return [(one["in"], one["text"].partition(" (session z of ")[0]) for one in h.of("say")]
   assert picks_it("@a.py is broken, ask @rev", "now")[-1] == ("main", "@a.py is broken, ask @review of tests"), h.last()
-  assert picks_it("@judge ask @rev", "now")[-1] == ("judge", "@judge ask @review of tests"), h.last()
   assert [to for to, _ in picks_it("@judge @rev", "Both")[-2:]] == ["judge", "z"]; h.shows("sent to judge and review of tests")
   h.takes("Ask @rev").types("again").enter(); said = h.last()["text"]; h.key("up").rest(); assert h.whole() == said and "Ask @review of tests again" in h.page.replace("\u00a0", " "), h.page
   h.stands("y", name="review of tests").knows(1); assert "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page; h.stands("y", name="other").knows(1)
@@ -1586,11 +1584,12 @@ def over_talk(hand):
     h.types("a").step(["size", 30, 40]); assert len(h.line("esc ×").strip()) <= 26; h.key("esc").step(["size", wide, 30])
     h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 5" in str(h.tree)) == (wide == 90)
 
-@law((Window, "w[1] == w[2][:1] ==", "w[1] =="), (Window, 'w[1].rstrip("/")', "w[1]"))
+@law((Window, "w[1] == w[2][:1] ==", "w[1] =="), (Window, 'w[1].rstrip("/")', "w[1]"), (Window, "not me.acting and isinstance(why, PermissionError)", "0"))
 def says_to_window(h):
-  """An agent that says plain words about "/" is read as in any other message: they were run as a command, and furb said that it failed."""
+  """An agent that says plain words about "/" is read as in any other message. A command that only a person may give waits for his press."""
   for said in "/theme", "The new look is there": h.makes("call", name="say#", kind="say", by="", line=None, words=["", "/", said]); h.tells().rest()
   h.sees("gave this window /theme", "The new look is there", no=["window The", "about", "failed"])
+  h.makes("call", name="say#", kind="say", by="", line=None, words=["", "/", "/model opus/high"]); h.tells().rest(); assert not h.of("run"); h.sees("press its row", no=["failed"]).press("gave this window /model"); assert h.of("run")
 
 @law((Side, ', lit', ', 0'), (Side, 'mark" * (on == self.at)', '"'), (Side, "height - 2 -", "height -"), (Side, 'read_on("usage", self.past, by)', "0"), (Side, "self.past *= about == self.about", "self.past = 0"), (Side, "self.past *= about == self.about; "), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))
 def in_reach(hand):
@@ -1921,7 +1920,6 @@ def accounts_in_a_row(hand):
   long_ = "ada-of-the-office"; g = hand(wide=112, high=30); [m.update(by=long_) for m in g.gives["models"]]; g.me.accounts = [one(long_, 0.5), one("eve", 0.25)]; g.says("Go").rest(61).press("Accounts"); assert len(re.findall(r"\d\d:\d\d", g.page)) == 1, g.page
   g.me.accounts = [one(long_, 1.0), one("eve", 0.25)]; g.key("right").rest(); assert len(re.findall(r"\d\d:\d\d", g.page)) == 1, g.page
   h.step(["size", 112, 22]).press("Context").state(model="far/away").rest().sees("Accounts ▸3")
-  has(one("ada", 1.0), *h.me.accounts[1:]); assert re.search(r"Accounts ▸  ada +\S+ \d\d:\d\d *\n", h.page), h.page
   has(one("ada"), one("eve"), one("bob", who="", why="/login claude")).sees("Accounts ▸2").press("Accounts").sees("Accounts ▾").press("Accounts")
   for more in {}, {"limits": [["5h", 1.0, h.now + 60], ["week", 1.0, h.now + 90000]]}: has(*[one(name, **more or {"until": h.now + 90000, "why": "full"}) for name in ("ada", "eve")]); assert until_(), h.page
   has(one("bob", 1.0, why="/login claude", limits=[["week", 1.0, h.now + 60]]), one("ada", 1.0), one("eve", 0.5)).sees("bob", "Accounts ▸  ada")

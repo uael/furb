@@ -597,6 +597,7 @@ def guarded(kit, name, f, *x):
   """Run a function of furb or of a kit. What it raises shows as one line, kept in /kits until the kit changes."""
   try: return as_kit(kit, f)(*x)
   except Exception as why:
+    if name[:1] == "/" and not me.acting and isinstance(why, PermissionError): return notice(f"{name} waits for you: press its row to do it", "warn", 20)  # an agent's
     me.broken[kit] = said = fault(why)
     line = f"{name} of {kit} failed: {said}"
     if line not in raised and len(raised) < 99: raised.add(line); do("fault", line)
