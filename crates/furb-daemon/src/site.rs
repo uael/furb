@@ -545,11 +545,12 @@ impl Site {
     joined.renames(&was, &files);
     let known = settings::known(&kits);
     joined.judge(&known);
-    // A way that a kit laid leads to a machine of his, which no setting has to name. One with a dot in front is half written. Of those that
-    // he names each counts that can stand in a path and behind an @.
-    let laid = inside(&self.home.0.join("ways")).into_iter().filter_map(|at| Some(at.file_name()?.to_str()?.to_owned())).filter(|at| !at.starts_with('.'));
+    // Each that can stand in a path and behind an @. His order holds: a new session takes a model of the first that lends one.
     let named = joined.get("machines").as_array().into_iter().flatten().filter_map(Value::as_str).filter(|at| !at.is_empty() && !at.contains(['/', '@']));
-    let machines = laid.chain(named.map(str::to_owned)).collect();
+    let mut machines = Vec::from_iter(named.map(str::to_owned));
+    // A way with a dot in front is half written.
+    let laid = inside(&self.home.0.join("ways")).into_iter().filter_map(|at| Some(at.file_name()?.to_str()?.to_owned()));
+    machines.extend(BTreeSet::from_iter(laid.filter(|at| !at.starts_with('.') && !machines.contains(at))));
     joined.wrong.extend(waits);
     let mut counts = Counts { joined, machines, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml"), info: info.clone() };
     for (name, (file, line, why)) in counts.clashes(&root) {
@@ -921,8 +922,8 @@ pub(crate) struct Asks {
 
 pub(crate) struct Counts {
   pub(crate) joined: Joined,
-  /// His other machines: those that the setting names, and each to which a kit laid a way.
-  pub(crate) machines: BTreeSet<String>,
+  /// His other machines, those of the setting first.
+  pub(crate) machines: Vec<String>,
   /// Each kit by its name, with its folder and what its `kit.toml` says.
   pub(crate) kits: BTreeMap<String, (PathBuf, Value)>,
   /// Each name that a kit had before, with the one that it has now.

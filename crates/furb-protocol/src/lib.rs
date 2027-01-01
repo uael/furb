@@ -705,9 +705,9 @@ pub struct Settings {
   #[serde(default, rename = "in")]
   pub session: String,
   pub keys: Vec<Setting>,
-  /// His other machines, also those that a kit joined and that no setting names.
+  /// His other machines, also those that no setting names.
   #[serde(default)]
-  pub machines: BTreeSet<String>,
+  pub machines: Vec<String>,
   /// Each line that counts as not there: the file, the line and why.
   pub wrong: Vec<(PathBuf, usize, String)>,
 }
