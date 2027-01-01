@@ -17,26 +17,10 @@ function play(box, { end, draw, rest = 5, next }) {
   return { again() { at = 0; last = 0; on &&= true; if (still) draw(null) } }
 }
 
-// The two runs of upgrade(): the lane, the line of the code, and each package
-{
-  const box = one(".runs"), runs = JSON.parse(one("#runs").textContent), lines = all(".live .code code", box), packs = all(".packs li", box)
-  let now = "second"
-  const lane = name => one(`.race[data-run=${name}]`, box), whole = Math.max(runs.first.end, runs.second.end), put = (at, text) => { if (at.textContent !== text) at.textContent = text }
-  const draw = at => {
-    const run = runs[now], own = lane(now), plays = at !== null, time = plays ? at : run.end, lit = run.lines.findLast(([from]) => from <= time)?.[2] ?? []
-    box.classList.toggle("playing", plays)
-    for (const name in runs) { const mine = lane(name), its = name === now && plays; mine.classList.toggle("playing", its); const to = (its ? time : runs[name].end) / whole * 100 + "%"; mine.style.setProperty("--at", to); one(".head", mine).style.left = to; put(one(".secs", mine), Math.round(its ? time : runs[name].end) + "") }
-    put(one(".calls", lane("first")), (now === "first" && plays ? run.model.filter(([from]) => from <= time).length : 10) + "")
-    lines.forEach((line, n) => line.classList.toggle("on", plays && lit.includes(n)))
-    for (const row of packs) {
-      const its = run.packs[row.dataset.pack]; let state = "off", told = ""
-      if (its) { const { from, ask, done } = its; [state, told] = time < from ? ["wait", ""] : time >= done ? ask ? ["fixed", "code changed, passed"] : ["done", "passed"] : !ask || time < ask[0] ? ["going", "testing"] : time < ask[1] ? ["asks", "the model writes"] : ["going", "testing again"] }
-      row.className = state; put(row.lastElementChild, told)
-    }
-    for (const pick of all(".pick button", box)) { pick.classList.toggle("on", pick.dataset.run === now); pick.ariaPressed = pick.dataset.run === now }
-  }
-  const film = play(box, { end: () => runs[now].end, draw, rest: 4, next() { now = now === "first" ? "second" : "first" } })
-  box.addEventListener("click", it => { const to = it.target.closest("[data-run]"); if (to) { now = to.dataset.run; film.again(); if (still) draw(null) } })
+// Both runs begin together, once they are loaded and seen. Until then, and with no script, each picture shows its end
+if (!still) {
+  const films = all("[data-film]"), loaded = Promise.all(films.map(async it => URL.createObjectURL(await (await fetch(it.dataset.film)).blob())))
+  new IntersectionObserver(async (now, eye) => { if (now.at(-1).isIntersecting) { eye.disconnect(); (await loaded).forEach((film, n) => films[n].src = film) } }, { rootMargin: "0px 0px -35% 0px" }).observe(films[0])
 }
 
 // The skill by tests, step by step
@@ -47,18 +31,6 @@ function play(box, { end, draw, rest = 5, next }) {
     for (const step of steps) { const from = +step.dataset.from, to = +step.dataset.to; step.classList.toggle("on", at !== null && at >= from && at < to); step.classList.toggle("past", at === null || at >= to); step.style.setProperty("--p", Math.max(0, Math.min(1, ((at ?? end) - from) / (to - from)))) }
     const text = Math.round(at ?? 27) + ""; if (secs.textContent !== text) secs.textContent = text
   } })
-}
-
-// What a terminal said, line by line, then the prompt waits
-for (const box of all(".own .panel:has(.said)")) {
-  const rows = all(".said code > span", box); for (const { lastChild: end } of rows) if (end.data) end.data = end.data.replace(/\n$/, "")
-  play(box, { end: () => rows.length * .5, rest: 14, draw(at) { const last = at === null ? rows.length - 1 : Math.floor(at / .5); rows.forEach((row, n) => { row.classList.toggle("hid", n > last); row.classList.toggle("here", n === last) }) } })
-}
-
-// The page in Notion, line by line in the 3 seconds that it took
-{
-  const box = one(".desk"), parts = all(".sheet h3, .sheet li, .at", box)
-  play(box, { end: () => 3, rest: 9, draw(at) { box.classList.toggle("writing", at !== null); parts.forEach((part, n) => part.classList.toggle("hid", at !== null && at < .5 + n * 2.2 / parts.length)) } })
 }
 
 // Ten tasks for each agent: who pays less is done sooner. One task under the pointer shows what each agent paid for it
