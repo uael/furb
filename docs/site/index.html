@@ -23,8 +23,8 @@
 <div class="get" id="install">
 <div class="plate line"><pre class="install"><code>curl -fsSL https://uael.github.io/furb/install.sh | sh</code></pre><button type="button" class="copy">Copy</button></div>
 </div>
-<p class="text use">Works with your <b>Claude or ChatGPT subscription</b>, an API key or a local model. <span>Anthropic <a href="#claude">hasn’t approved it</a> for Claude plans.</span></p>
-<p class="small note">It runs commands without asking. <a href="#container">A container</a> limits it to one folder.</p>
+<p class="text use">Works with your <b>Claude or ChatGPT subscription</b>, an API key or a local model.</p>
+<p class="small note">Anthropic <a href="#claude">hasn’t approved it</a> for Claude plans. It runs commands without asking. <a href="#container">A container</a> limits it to one folder.</p>
 </div>
 <div class="frame" id="session">
 <p class="plate ask">Update our dependencies one at a time. Run the tests after each, and leave out what breaks them.</p>
@@ -32,7 +32,7 @@
 <p class="won">7 of 8 updated <span>in 96 seconds, and the tests pass</span></p>
 <ul class="tries"><li><b>express</b><i>4.18.2</i><em class=bad>✖ 5.3.0 failed</em><em class=good>✔ <b>4.22.3</b> passed</em></li><li><b>js-yaml</b><i>3.14.1</i><em class=bad>✖ 5.6.2 failed</em><em class=good>✔ <b>3.15.3</b> passed</em></li><li><b>marked</b><i>4.3.0</i><em class=bad>✖ 18.4.5 failed</em><span>stays, newest 4.x</span></li><li class="rest"><span><span>compression</span>, <span>date-fns</span>, <span>dotenv</span>, <span>mime-types</span> and <span>nanoid</span></span><em class=good>✔ newest version</em></li></ul>
 <p class="by">Claude Sonnet 5.6 wrote one program for all of it. This function in it tries a version, and puts the files back when the tests fail:</p>
-<div class="prog"><code style="--i:0"><i class="k">async</i> <i class="k">def</i> <i class="f">attempt</i>(n, v):</code><code style="--i:4"><i class="k">await</i> <i class="f">bash</i>(<i class="s">'mkdir -p "$TMPDIR/keep" &amp;&amp; cp package.json package-lock.json "$TMPDIR/keep/"'</i>)</code><code style="--i:4">r = <i class="k">await</i> <i class="f">bash</i>(<i class="s">f"npm install --save-exact {n}@{v} 2&gt;&amp;1 &amp;&amp; npm test 2&gt;&amp;1"</i>, ok=<i class="k">None</i>)</code><code style="--i:4"><i class="k">if</i> r.code:</code><code style="--i:8"><i class="k">await</i> <i class="f">bash</i>(<i class="s">'cp "$TMPDIR/keep/package.json" "$TMPDIR/keep/package-lock.json" . &amp;&amp; npm ci 2&gt;&amp;1'</i>)</code><code style="--i:4"><i class="k">return</i> r</code></div>
+<div class="prog"><code style="--i:0"><i class="k">async</i> <i class="k">def</i> <i class="f">attempt</i>(n, v):</code><code style="--i:4"><i class="k">await</i> <i class="f">bash</i>(<i class="s">'mkdir -p "$TMPDIR/keep" </i><span><i class="s">&amp;&amp; cp package.json <u>package-lock.json</u> "$TMPDIR/keep/"'</i>)</span></code><code style="--i:4">r = <i class="k">await</i> <i class="f">bash</i>(<i class="s">f"npm install --save-exact {n}@{v} 2&gt;&amp;1 </i><span><i class="s">&amp;&amp; npm test 2&gt;&amp;1"</i></span>, ok=<i class="k">None</i>)</code><code style="--i:4"><i class="k">if</i> r.code:</code><code style="--i:8"><i class="k">await</i> <i class="f">bash</i>(<i class="s">'cp "$TMPDIR/keep/package.json" <u>"$TMPDIR/keep/package-lock.json"</u> . </i><span><i class="s">&amp;&amp; npm ci 2&gt;&amp;1'</i>)</span></code><code style="--i:4"><i class="k">return</i> r</code></div>
 <div class="told"><a href="#session">Show the whole session</a><button type="button" hidden>Play it from the start</button></div>
 </div>
 <div class="run">
