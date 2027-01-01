@@ -2551,6 +2551,7 @@ tries = '''client window 4 | A window takes a newer furb only once that one drew
 $ $COPY; FURB_LEFT=tries furb && echo drawn; printf '#!/bin/sh\nexec env FURB_ROOT=%s %s\n' "$FURB_ROOT" $WRAPS
 see drawn
 open
+see What should we work on
 type my plan
 $ echo torn >> ../new/crates/furb-client/widgets/widgets.py
 key f7
