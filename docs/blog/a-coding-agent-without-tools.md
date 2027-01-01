@@ -28,12 +28,14 @@ async def upgrade():
         r = await bash(update, ok=None)
         if r.code != 0:
             await ask(str, f"The update of {name} fails. Change our code until "
-                f"it's in and the tests pass, and leave the tests alone:\n{r}")
-            r = await bash(f"git checkout -q HEAD -- test && {update}", ok=None)
+                f"it's in and the tests pass. Leave the tests alone and "
+                f"commit nothing:\n{r}")
+            r = await bash("git checkout -q HEAD -- test && git clean -fdq test"
+                f" && {update}", ok=None)
         if r.code == 0:
             await bash(f"git add -A && git commit -qm 'Update {name}'")
         else:
-            await bash("git checkout -q . && git clean -fdq && npm ci")
+            await bash("git reset -q --hard && git clean -fdq && npm ci")
             broken[name] = r
     print(f"{len(old) - len(broken)} updated, held back: {', '.join(broken) or 'none'}")
     return broken
@@ -41,7 +43,7 @@ async def upgrade():
 
 If a command fails, `bash` stops the function, unless you allow the exit code with `ok`. `ask` gives some work to the model and waits until it's done (`str` is the type of the answer). So this function only needs a model if something breaks. Afterwards it puts your tests back and does the update again, because the model might have changed the tests to get them to pass. (They're in `test` here. Change that if yours are somewhere else.)
 
-You can run it from CI or cron too, in the folder of your project:
+You can run it in CI too, in the folder of your project:
 
 ```sh
 set -e  # a refusal fails the job
@@ -63,7 +65,7 @@ await skill("upgrade")
 broken = await upgrade()
 ```
 
-The first line loads the skill. `broken` has the output of the tests for every package that was held back, and it's still there when the function has ended. You can print it, or the model can use it in its next program, even tomorrow.
+The first line loads the skill. `broken` has the output of the failed update for every package that was held back, and it's still there when the function has ended. You can print it, or the model can use it in its next program, even tomorrow.
 
 I started furb because I wanted to work like this. In May I had a bash script that ran Claude Code in a `while true`, and I had to sit there and press Ctrl-C when I thought that the code was good enough. I wanted to have the agent write such a script for me, with a real condition instead of `true`.
 

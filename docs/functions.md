@@ -20,7 +20,7 @@ async def upgrade():
         if r.code == 0:
             await bash(f"git add -A && git commit -qm 'Update {name}'")
         else:
-            await bash("git checkout -q . && git clean -fdq && npm ci")
+            await bash("git reset -q --hard && git clean -fdq && npm ci")
             broken[name] = r
     print(f"{len(old) - len(broken)} updated, held back: {', '.join(broken) or 'none'}")
     return broken
@@ -62,8 +62,10 @@ Inside a function, `ask` gives the model something to do and waits until it's do
 ```python
         if r.code != 0:
             await ask(str, f"The update of {name} fails. Change our code until "
-                f"it's in and the tests pass, and leave the tests alone:\n{r}")
-            r = await bash(f"git checkout -q HEAD -- test && {update}", ok=None)
+                f"it's in and the tests pass. Leave the tests alone and "
+                f"commit nothing:\n{r}")
+            r = await bash("git checkout -q HEAD -- test && git clean -fdq test"
+                f" && {update}", ok=None)
 ```
 
 `str` is the type of the answer, and the function throws the answer away. The model may say that everything works now, but the function puts your own tests back (they're in `test` here) and does the update again to find out. If that fails, the package goes back to its old version, along with whatever the model tried.
@@ -96,7 +98,7 @@ Type `/install schedule` in furb, then tell it when:
 
 The answer comes in the same session. You can close the window meanwhile, and if the computer was off on Monday at 9, it happens once when it's back.
 
-You can also call it from cron or CI. A new session doesn't know the function yet, so turn the skill on first. Here each run gets its own session:
+You can also call it in CI. A new session doesn't know the function yet, so turn the skill on first. Here each run gets its own session:
 
 ```sh
 set -e  # a refusal fails the job
