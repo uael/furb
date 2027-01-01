@@ -44,11 +44,12 @@ def goes_on(w):
   assert "Left" in w.past(late) and "Go?" not in w.past(late) and "is cut now" not in w.past()
 
 def finds(w):
-  """After /clear nothing of before is in the past, and what it seeks there is not hidden by the question about it, nor by its own search"""
-  asked = []
+  """After /clear nothing of before is in the past, and what it seeks there is not hidden by the question about it, nor by its own search. One text in several rows comes once, and one that stands in front of it not again"""
+  asked, texts = [], ["Blue it is", *["a" * 900 + "blue"] * 2]
   w.go("@Blue it is")
-  w.do_furb = lambda id, line: ({"rows": asked.append(line["before"]) or [{"row": 1}]} if line["do"] == "find" else {"text": "a" * 900 + "blue"}, None)
-  assert 0 < w.go("print(await past('Blue'))").count("aaa") < 101
+  w.do_furb = lambda id, line: ({"rows": asked.append(line["before"]) or [{"row": n} for n in range(3)]} if line["do"] == "find" else {"who": "@ada", "text": texts[line["row"]]}, None)
+  got = w.go("print(await past('Blue'))")
+  assert 0 < got.count("aaa") < 101 and "@ada: a" in got and "Blue it is" not in got, got
   w.go("/clear()")
   assert "Blue" not in w.past() and "past('words') finds what was before" in w.past("past") and "def past(" in w.past("first")
   assert [more for who, _, *more in w.told if who == "past"] == [[True]]
@@ -266,7 +267,7 @@ prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
   once: ("int(id[5:]) < me.anew", "me.anew"),
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
-  finds: [(" - around", ""), (' or rows["me.anew"][0] == "me.anew = 1"', ""), ("if n > at or sets_up(t) or t[0].split()[-1] in asks]", "]"), ("n > at or", ""), ("news.intersection_update(", "list("), ("or sets_up(t) or t[0]", "or t[0]"), (', "", "", True)', ")")],
+  finds: [("at - n):", "at):"), ("seen = bare(str(transcript))", 'seen = ""'), ("seen += bare(got[-1])", "pass"), (' or rows["me.anew"][0] == "me.anew = 1"', ""), ("if n > at or sets_up(t) or t[0].split()[-1] in asks]", "]"), ("n > at or", ""), ("news.intersection_update(", "list("), ("or sets_up(t) or t[0]", "or t[0]"), (', "", "", True)', ")")],
   heavy: [('str([t for t in transcript if id in t[0]])', "source(id)"), (" if k in was]", "]"), ("all > 2e6 and", ""), ("])[::-1]", "])"), ("names.get(k), Call |", "names.get(k),"), ("{me.pinned}", ""), ("{rows['me.history']}", "{transcript}"), ("{rows['me.history']}", "{rows['me.history'][0]}")],
   many: [("[:int(2e9 / len(use))]", "")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ('its[0] if who[0] == "@" else _key(who)', "its[0]"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],

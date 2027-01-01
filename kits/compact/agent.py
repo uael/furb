@@ -30,9 +30,19 @@ def clear():
 
 async def past(words, most=5, around=300):
   """The newest texts from before a cut with this exact phrase, and letters around it."""
-  rows = (await call("furb", {"do": "find", "text": words, "most": most, "before": me.anew or me.cut}))["rows"]
-  texts = [" ".join(map(str, (await call("furb", {"do": "whole", "row": row["row"]})).values())) for row in rows]
-  return "\n\n".join(text[max(0, text.lower().find(words.lower()) - around):][:2 * around] for text in texts) or f"None holds {words!r}"
+  bare, got = lambda text: re.sub(r"\\+\w|\W+", "", text), []  # one text has other signs in a call, at its end and where it is printed
+  seen = bare(str(transcript))
+  rows = (await call("furb", {"do": "find", "text": words, "most": most * 4, "before": me.anew or me.cut}))["rows"]
+  for row in rows[::-1]:
+    whole = await call("furb", {"do": "whole", "row": row["row"]})
+    text = max(map(str, whole.values()), key=lambda one: words.lower() in one.lower())
+    at = text.lower().find(words.lower())
+    near = lambda n: text[max(0, at - n):][:2 * n]
+    if bare(near(around * 3 // 4)) not in seen:
+      got.append(f"{whole.get('who', row['row'])}: {near(around)}")
+      seen += bare(got[-1])
+    if len(got) == most: break
+  return "\n\n".join(got) or f"None holds {words!r}" + " but what stands here" * bool(rows)
 
 def _most():
   """How many tokens a past may have for this model."""
