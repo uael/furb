@@ -9,7 +9,7 @@ cd my-project
 furb
 ```
 
-If you just want to see what it does, type `/demo`. It fixes a small bug in a project of its own, and you don't need an account for it. To get back to your project, pick it in `/sessions`.
+If you just want to see what it does, type `/demo`. It fixes a small bug in a project of its own, and you don't need an account for it. To get back, pick `main` below the name of your folder in `/sessions`.
 
 ## Connect a model
 
@@ -20,7 +20,7 @@ furb needs a model from somewhere. Type the command for the account you have:
 | a ChatGPT plan | `/login codex` |
 | OpenRouter | `/login openrouter` |
 | an API key | `/login anthropic`, `/login groq` and so on. If yours isn't in the list that `/login` shows, pick `another` there and type its name |
-| Ollama, LM Studio, llama.cpp | nothing. Start it before you press F2, which lists its models. Those on [your other computers](release.md#your-other-computers) are in the same list |
+| Ollama, LM Studio, llama.cpp | nothing. Start it with a model in it, for instance by `ollama pull qwen3:8b`, and F2 lists that. Those on [your other computers](release.md#your-other-computers) are in the same list |
 | a Claude subscription | `/login claude`, but [read this first](../README.md#claude) |
 
 If you're already signed in to Codex, or have `OPENROUTER_API_KEY` set, you can skip this, furb will use that. Type `/login` to see what it found. `/onboard` takes you through all of the setup step by step if you prefer that.
@@ -60,7 +60,7 @@ To stop everything, press Esc twice. To stop a single command, click `■ stop` 
 
 ## Leave and come back
 
-Ctrl+C twice closes the window. If something's still running you can let it. `furb` in the same folder brings you back, and `/sessions` has all the others.
+Ctrl+C twice closes the window. If something's still running, furb asks whether it should go on, pause or end. `furb` in the same folder brings you back, and `/sessions` has all the others.
 
 ## Make it yours
 
@@ -70,7 +70,7 @@ It takes a few minutes and you get a kit: a folder with some Python in `~/.furb/
 
 If there's something you do every week, you can [turn it into a function](functions.md).
 
-Ctrl+Y turns the input into a Python prompt in the same session. Try `print(await bash("ls"))`.
+Ctrl+Y turns the input into a Python prompt in the same session, and back. Try `print(await bash("ls"))`.
 
 ## Run it in a container
 
