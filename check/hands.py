@@ -712,7 +712,7 @@ def nothing_jumps(hand):
   for behind in "", "w9()\n":  # an answer that is still written as the past is cut, and is said behind it
     h, was = hand(), []; one = h.begin(); h.grows(one, f"{behind}say('S9')\n").makes("cut", text="", clear=False); h.tells(); holds(); h.writes(one, f"{behind}say('S9')\n"); says("S9", one, 1 + bool(behind)); h.done(one); holds()
 
-@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "len(said) < 3", 'said.count("/") < 2'), (Work, " * (file_ and texts_.count(texts_[k + 1]) > 1)", ""), (Work, "texts_.count(texts_[k + 1]) > 1", "0"), (Work, "k:k + 1 + (k + 1 in counts_)", "k:k + 1"), (Work, "counts_[-1] + 1 if counts_ else "), (Work, ' and shown.get("rest", 1)'), (Work, 'not in ("", " ", ",")', '!= "no"'), (Work, '"://" if file_ else ', ''), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
+@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "len(said) < 3", 'said.count("/") < 2'), (Work, " * (file_ and texts_.count(texts_[k + 1]) > 1)", ""), (Work, "texts_.count(texts_[k + 1]) > 1", "0"), (Work, "k:k + 1 + (k + 1 in counts_)", "k:k + 1"), (Work, "counts_[-1] + 1 if counts_ else "), (Work, ' and shown.get("rest", 1)'), (Work, 'not in ("", " ", ",")', '!= "no"'), (Work, '"://" if file_ else ', ''), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'), (Work, "within() - 18: result = []", "99: result = []"), (Work, " or k > end_"), (Work, "if twins_ and len", "if 0 and len"))
 def one_row(hand):
   """All work between two answers is one row: its purpose or first words, what ran and what came last. A failed one leads on."""
   h = hand()
@@ -725,12 +725,13 @@ def one_row(hand):
   works("# Put it in\nr = await bash('git')", "git commit -m 'fix: one' -m 'By: a b'; git commit -m \"c $i\"; git commit -m 'fix: the price holds the tax'", value=""); assert "The price holds the tax   ran make, make test and git commit" in h.page.replace("make test, git", "make test and git")
   h = hand(wide=40); one = h.replies("t = await read('a')"); h.ends(h.begin("read", "/opt/shop/letters/AGENTS.md", ".", by=one), value="# Rule\n" * 50).done(one).sees("/AGENTS.md", no=["/opt"]).press("/AGENTS.md").sees("40  # Rule", "10 lines below")
   h = hand(wide=60); one = h.replies("# The quotes of all shipped skills are read anew\nawait write('a')"); h.ends(h.begin("write", "quote_all_skills.py", "x", ".", "", by=one, line=2)).done(one); assert len(h.line("quote_all_skills.py")) <= 54
+  for name, no in ("src/configuration_file.json", ["+1"]), ("src/settings.json", ["zz"]): h = hand(wide=40); one = h.replies("await write(t)"); h.ends(h.begin("write", name, "b", ".", "a", by=one), lines=1, gone=1).done(one).sees(name[4:], *["+1 −1"] * (no == ["zz"]), no=no)
   assert "…/abcdef/gh/" in h.letters(h.purposed([("Read ", "dim"), ("日本語/abcdef/gh/", "dim"), ("notes.txt", "")], [], 27))
   said = lambda room_, *words_: h.letters(h.purposed([(each, "dim") for each in words_], [], room_))
   one, two = ("Changed ", "src/hands/", "turns.sh", " +1", " −1", ", ran 5 commands"), ("Changed ", "docs/agents/", "SKILL.md", " +20", " −11", ", ", "docs/brief/", "SKILL.md", " +3")
   for shown, room_, *words_ in (("Read …/notes.txt", 18, "Read ", "a-long-folder/", "notes.txt"), ("Read …/notes.txt", 24, "Read ", "A folder with words/", "notes.txt"), ("Read …/a-folder/notes.txt", 25, "Read ", "src/a-folder/", "notes.txt"),
       ("Changed …/turns.sh", 18, *one), ("Changed …/turns.sh +1 −1", 24, *one), ("Changed …/turns.sh +1 −1, ran 5 commands", 34, *one), ("Changed …/hands/turns.sh +1 −1, ran 5 commands", 46, *one), ("".join(one), 48, *one),
-      ("Changed …/SKILL.md, …/SKILL.md", 30, *two), ("Changed …/agents/SKILL.md, …/brief/SKILL.md", 43, *two), ("Changed …/agents/SKILL.md +20 −11, …/brief/SKILL.md +3", 54, *two), ("".join(two), 60, *two),
+      ("Changed …/agents/SKILL.md …", 30, *two), ("Ran make, sh test.sh …", 21, "Ran ", "make", ", sh test.sh", ", curl"), ("Changed …/agents/SKILL.md, …/brief/SKILL.md", 43, *two), ("Changed …/agents/SKILL.md +20 −11, …/brief/SKILL.md +3", 54, *two), ("".join(two), 60, *two),
       ("Changed …/a.py +1 −1, read …/notes.txt", 34, "Changed ", "src/", "a.py", " +1", " −1", ", read ", "docs/", "notes.txt")): assert (got := said(room_, *words_)) == shown, got  # a + with no − reads like new lines alone
   assert h.letters(h.purposed([("Listed ", "dim"), ("src/extraordinarily-long-folder/", "")], [], 18)) == "Listed …/extraordinarily-long-folder/"
 
@@ -1532,7 +1533,7 @@ def saved_form(hand):
   h.enter().types("na").key("esc").shows("add one", no=["“na”"]).key("enter", "ctrl+s").rest(25).step(*(["told", one] for one in hears(held[0]))).shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25).key("esc").types("own").key("enter", "esc", "esc").shows("1 found")
 
-@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'high -= 1', 'break'), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 5 - len(cut_), ', 'in_room(999, '), (Window, 'for cut_ in "", " …":', 'for cut_ in "",:'), (Window, "group = n, next(", "group = 0, next("), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"),
+@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'high -= 1', 'break'), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 7 - len(cut_), ', 'in_room(999, '), (Window, 'for cut_ in "", " …":', 'for cut_ in "",:'), (Window, "group = n, next(", "group = 0, next("), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"),
   (Parts, ' 6 +', ' 6 or'))
 def all_open(hand):
   """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below counts what follows and names its groups, that of the last row too."""

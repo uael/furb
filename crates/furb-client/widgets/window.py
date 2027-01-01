@@ -1067,7 +1067,7 @@ class Sheet(Page):
       elif n >= self.first + end and i and i.name and not hasattr(i, "under"): more += 1; ahead_[group] = 1
     names_ = [name for _, name in ahead_ if name]
     for cut_ in "", " …":  # one that is too long takes none of the others with it
-      shown_ = in_room(room_ - 5 - len(cut_), ("more", many(more, "more row")), *enumerate(f", {name}" for name in names_)); named_ = letters(p for n in range(len(names_)) for p in shown_[n])[2:]
+      shown_ = in_room(room_ - 7 - len(cut_), ("more", many(more, "more row")), *enumerate(f", {name}" for name in names_)); named_ = letters(p for n in range(len(names_)) for p in shown_[n])[2:]
       if all(shown_.values()): break
     rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
     says_more = [*air, text(icon("more"), (many(more, "more row") + f"   {named_}{cut_}" * bool(named_), "faint"), lead="  ") if more else ""] * (full > high)

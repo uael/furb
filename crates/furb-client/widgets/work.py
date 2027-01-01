@@ -310,10 +310,11 @@ def purposed(words_, those, room):
   for more_ in [*twins_, *[(-k, words_[k:k + 1 + (k + 1 in counts_)]) for k in counts_ if k - 1 not in counts_], *[("rest", rest_)] * bool(rest_)], folders_:
     if (shown := in_room(room, *parts_))["name"] and shown.get("rest", 1): parts_ += more_  # behind one that is cut nothing takes its room
   shown = in_room(room, *parts_)
+  if twins_ and len({letters(shown[k]) for k, _ in twins_}) < len({said for _, said in twins_}): (k, last_), (end_, _) = twins_[:2]; return purposed([*words_[:k], (last_ + words_[k + 1][0], *words_[k + 1][1:]), *words_[k + 2:end_ - 1], (" …", "dim")], [], room)  # two that read the same name neither
   words_ = [(letters(shown[k]) or least_[k], *p[1:]) if k in least_ else p for k, p in enumerate(words_) if k not in counts_ or shown.get(-k) or shown.get(1 - k)]
   made_, at, whole_ = [], 0, measured(words_)
   for k, (said, look_, *on_) in enumerate(words_):
-    if made_ and whole_ > room and said[:1] in ", " and said[1:2] not in "+−" and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * (at + 2 <= room and not letters(made_).endswith("…")), "faint")]
+    if made_ and whole_ > room and said[:1] in ", " and said[1:2] not in "+−" and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * ((at + 2 <= room or k > end_) and not letters(made_).endswith("…")), "faint")]  # with no room for the mark the painter cuts a command, and no name
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += measured(said)
   return made_
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z|\d+[:-]|[\w.~-]*/)(?=[a-z0-9][^{}<>=]*$).*\b(?:\d[\d,.]* [a-z]{3,}|ok|done|pass(?:ed|es)|holds?|failed|clean|up to date|nothing|success\w*|finished|no [a-z]{3,})(?=[.,:;!)]*(?:\s|\Z))")
@@ -470,6 +471,7 @@ def program(below, a):
   else: what = [*summed(those, own=a.key), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad and getattr(culprit, "kind", "") != "write" else [])] or [(short(plain(a.error), 90) if a.error else "Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
   if culprit and len(those) == 1: bad = None  # the row of the call says it
   result = [] if open_ or asks_ else (halted_by(those[-1]), "dim") if stops_ else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), red(a)) if odd else [] if runs_ or bad else outcome(those)
+  if those and those[0].kind == "write" and not (those[1:] or bad) and measured(pieces(result)) + measured(basename(those[0].what)) > within() - 18: result = []  # the name goes before its lines
   right = [("  ", ""), *pieces(result), *leads_on(a) * (not runs_), (f"  {seconds(int(took) if runs_ else took)}" * (took >= 1 and not (runs_ and open_)), "dim"), *controls(a.name, runs_) * bool(runs_), *[icon(" open")] * bool(open_)]
   sign = icon("paused") if runs_ and is_held(a.name) else icon("failed", red(a)) if failed else icon("stopped") if stops_ else "  " if open_ else icon("folded")
   if failed and not runs_ and not open_ and not stops_ and red(a) == "bad" and (why_ := f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit and bad else bad[1] if bad else because_of(culprit or odd[-1])):  # it waits for him, with why below
