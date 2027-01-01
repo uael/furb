@@ -705,17 +705,21 @@ Server(("::1", door.PORT), door.Site).serve_forever()
 @law('"secret": secret}), 0o600', '"secret": secret}), 0o644', "look.py")
 @law("every=every, to=lives_here())", "every=every)", "window.py")
 @law("  over.set()", "  os._exit(0)", "way.py")
+@law('Door(said["url"]).asks(f"/joined', 'str(f"/joined', "door.py")
 def fleet(w):
-  """Another computer of his comes in by the code that it shows, with no ssh. Its sessions stand in his list, he begins and ends one there and comes back, and one that sent him away or sleeps says so"""
-  home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "FURB": w.kept("on")["furb"]}
+  """Another computer of his joins with no code and no ssh, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps says so, and one that he removes stays away"""
+  home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "PATH": f"{w.at}:{w.env['PATH']}", "FURB": w.kept("on")["furb"]}
   (home / "remote/devices").mkdir(parents=True)
-  for name, value in ("on", {"port": w.port, "furb": env["FURB"]}), ("code", {"code": "BCDFGHJK", "until": time.time() + 600}): (home / "remote" / name).write_text(json.dumps(value))
+  (home / "remote/on").write_text(json.dumps({"port": w.port, "furb": env["FURB"]}))
   subprocess.run([env["FURB"], "begin", "Compiler"], env=env, cwd=w.folder, check=True, stdout=-3)
   with subprocess.Popen([sys.executable, "-B", "-c", MINI, str(w.kit)], env=env, stderr=-3) as door:
     try:
-      (w.at / "tailscale").write_text(TAILSCALE.replace('"User":', '"Peer": {"a": {"DNSName": "mini.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}}, "User":'))
-      w.steps("see/40 not added", "press not added", "see shows on mini", "type bcdf ghjk", "key enter", "see/20 Machines", "key esc", "send /sessions", "see/20 Compiler")
+      (w.at / "tailscale").write_text(TAILSCALE.replace('"User":', '"Peer": {"a": {"DNSName": "mini.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}, "b": {"DNSName": "desk.ts.net.", "UserID": 1, "Online": true, "OS": "linux"}}, "User":'))
+      w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
+      if not (home / "remote/machines/desk").exists(): raise Red("mini has no way back")
       if (mode := (w.home / "remote/machines/mini").stat().st_mode & 0o777) != 0o600: raise Red(f"others read the secret of mini: {mode:o}")
+      forged = json.dumps({"url": f"http://[::1]:{w.port}", "n": "forged", "secret": "x", "again": True})
+      if said := subprocess.run(["curl", "-s", "-m", "20", "-d", forged, f"http://127.0.0.1:{w.port}/join"], capture_output=True).stdout: raise Red(f"a program here gets a secret of its own: {said}")
       got = subprocess.run([w.home / "ways/mini"], stdin=-3, stdout=-1, timeout=60)  # as git, which says all and then reads
       if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
       far = 'mkdir ../app; cd ../app; git init -q .; echo open > new.txt; $FURB begin lead; $FURB run lead "print(await bash_at(\'mini\', \'cat new.txt; pwd\'))"'
@@ -730,15 +734,15 @@ def fleet(w):
       w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
       w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
       w.steps("key esc", "key esc")
-      for one in (home / "remote/devices").glob("*"): one.unlink()
-      w.steps("see/60 it does not know")
+      w.steps("key esc", "key esc")
     finally: door.kill()
-    w.steps("see/60 away since")
+    w.steps("see/60 away since", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key delete", "gone/30 open furb there", "wait 8", "gone open furb there")
+    if not json.loads((w.home / "remote/machines/mini").read_text()).get("parted"): raise Red("what he removed comes back by itself")
 
 # What a law plays with in place of what no machine of a test has: no Tailscale at all, and another computer behind its https
 HELD = {"both": [("look.py", '    puts("on", {"port"', "    if not kept('slow'): puts('slow', 1); time.sleep(12)\n    puts(\"on\", {\"port\"")],
         "lacks": [("look.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=KEPT.parents[1]) or "/none')],
-        "fleet": [("look.py", """f"https://{one['DNSName'].rstrip('.')}:{port}\"""", 'f"http://[::1]:{port}"'), ("look.py", '"https://" + one["DNSName"].rstrip(".")', '"http://[::1]"')]}
+        "fleet": [("look.py", """f"https://{one['DNSName'].rstrip('.')}:{port}\"""", 'f"http://[::1]:{port}"'), ("look.py", '"https://" + one["DNSName"].rstrip("."): one', '("http://127.0.0.1" if one["DNSName"] == "desk.ts.net." else "http://[::1]"): one'), ("look.py", '"url": kept("open")["url"], "n"', '"url": f\'http://127.0.0.1:{kept("on")["port"]}\', "n"')]}
 def play(name):
   began = time.time()
   (f, plants), why, as_ = LAWS[name], "", "RED"

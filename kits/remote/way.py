@@ -2,7 +2,7 @@
 """The way to another machine of his, in the place of ssh: `furb --at NAME` runs it as $FURB_HOME/ways/NAME, a copy that look.py lays there. It speaks with `furb link` behind the door of /remote on that machine, asks nothing, and ends with 255 and why."""
 import http.client, json, os, pathlib, secrets, ssl, sys, threading, urllib.parse
 
-WHY = {401: "it does not know this machine any more. Add it again with the code that /remote shows there", 404: "its furb is too old. Type /update there", 502: "/remote is off there. Type it on that machine"}
+WHY = {401: "it does not know this machine any more. Leave /remote on here and there, and they join again", 404: "its furb is too old. Type /update there", 502: "/remote is off there. Type it on that machine"}
 over = threading.Event()  # he said his last word, as git does before it has read the answer
 GONE = ConnectionError, http.client.RemoteDisconnected, http.client.CannotSendRequest
 

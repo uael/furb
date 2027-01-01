@@ -1,5 +1,5 @@
 """remote: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, types
+import collections, concurrent.futures, contextlib, hashlib, http.client, itertools, json, os, pathlib, plistlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, types
 from way import Door, Shut
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
@@ -143,6 +143,7 @@ def stands():
     puts("code", code)
   devices, called = [], False
   for one in sorted((KEPT / "devices").glob("[!.]*")):
+    if kept(f"devices/{one.name}").get("machine"): continue
     bell, now = kept(f"notices/{one.name}"), one.name in way.get("here", [])
     called, why = called or bool(bell), bell.get("why")
     devices.append({"id": one.name, **kept(f"devices/{one.name}"), "seen": one.stat().st_mtime, "says": f"cannot be called: {why}" if why else ("open now" if now else "last used {}") + ", notices on" * bool(bell), "look": "bad" if why else "good" if now else "dim"})
@@ -156,13 +157,20 @@ HIS_OWN, WAYS = KEPT / "machines", KEPT.parent / "ways"
 def side(f, those):
   with concurrent.futures.ThreadPoolExecutor(16) as many: return [*many.map(f, those)]
 def fleet():
-  """Each machine that he added, with its sessions and what it has free, or with why it says nothing."""
+  """Each of his machines, with its sessions and what it has free, or with why it says nothing. Once /remote is on here and there, both join."""
+  if kept("open").get("url"):
+    for one in nears(kept("on")["port"]):
+      if one["url"] and not (HIS_OWN / one["name"]).exists():
+        with contextlib.suppress(OSError, ValueError, http.client.HTTPException): joins(one["name"], one["url"])
   return side(tells, sorted(HIS_OWN.glob("[!.]*")))
 def tells(at):
+  if kept(f"machines/{at.name}").get("parted"): return {"machine": at.name, "parted": True}
   own, laid = pathlib.Path(__file__).with_name("way.py").read_text(), WAYS / at.name
   if not laid.exists() or laid.read_text() != own: lays(laid, own, 0o700)
   try: got = json.loads(Door(**json.loads(at.read_text()), patient=6).asks("/now").read())
-  except Shut as x: return {"machine": at.name, "why": str(x), "sessions": []}
+  except Shut as x:
+    if "not know" in str(x): at.unlink(missing_ok=True)  # it forgot us, so they join anew
+    return {"machine": at.name, "why": str(x), "sessions": []}
   except (OSError, ValueError, http.client.HTTPException): return {"machine": at.name, "why": "away", "seen": at.stat().st_mtime, "sessions": []}
   os.utime(at)
   return {"machine": at.name, "why": "", **got}
@@ -171,9 +179,12 @@ def lays(at, said, may):
   takes(at, lambda new: (new.touch(may), new.write_text(said)))
 def nears(port):
   """The computers of his network that he did not add: `url` where /remote is on."""
+  had = {kept(f"machines/{at.name}").get("url", "").rpartition(":")[0] for at in HIS_OWN.glob("[!.]*")}
+  return side(lambda one: near(one, port), [one for url, one in computers().items() if url not in had])
+def computers():
+  """His other computers that are awake, by their address."""
   got = status()
-  had = {json.loads(at.read_text())["url"].rpartition(":")[0] for at in HIS_OWN.glob("[!.]*")}
-  return side(lambda one: near(one, port), [one for one in got.get("Peer", {}).values() if one["UserID"] == got["Self"]["UserID"] and one["Online"] and one["OS"] in ("macOS", "linux", "windows") and "https://" + one["DNSName"].rstrip(".") not in had])
+  return {"https://" + one["DNSName"].rstrip("."): one for one in got.get("Peer", {}).values() if one["UserID"] == got["Self"]["UserID"] and one["Online"] and one["OS"] in ("macOS", "linux", "windows")}
 def near(one, *port):
   """Where its door is: at the port of here, or at a usual one."""
   for port in dict.fromkeys((*port, 7791, 7792)):
@@ -182,12 +193,24 @@ def near(one, *port):
       if json.loads(Door(url, patient=3).asks("/manifest.json").read())["name"] == "furb": return {"name": one["DNSName"].partition(".")[0], "url": url}
     except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException): pass
   return {"name": one["DNSName"].partition(".")[0], "url": ""}
-def joins(name, url, code):
-  """His code of there lets this machine in."""
-  secret = re.search(r"furb_remote=([\w-]+)", Door(url).asks("/pair", code.encode()).headers["Set-Cookie"])[1]
-  Door(url, secret).asks("/now").read()
+def joins(name, url, again=False):
+  """Each gets a secret of the other. again: he takes back that he removed it."""
+  puts("joining", n := secrets.token_urlsafe(32))
+  said = {"url": kept("open")["url"], "n": n, "secret": (mine := secrets.token_urlsafe(32)), "again": again}
+  if not (secret := json.loads(Door(url).asks("/join", json.dumps(said).encode()).read())): return forgets(name)
+  lets(name, mine); holds(name, url, secret)
+def lets(name, secret):
+  """That computer comes in here by this secret."""
+  puts(f"devices/{hashlib.sha256(secret.encode()).hexdigest()}", {"name": name, "machine": name})
+def holds(name, url, secret):
   lays(HIS_OWN / name, json.dumps({"url": url, "secret": secret}), 0o600)
-  tells(HIS_OWN / name)
+def forgets(name):
+  """Removed: neither comes back by itself."""
+  (WAYS / name).unlink(missing_ok=True)
+  lays(HIS_OWN / name, '{"parted": true}', 0o600)
+  for at in (KEPT / "devices").glob("[!.]*"):
+    if kept(f"devices/{at.name}").get("machine") == name: at.unlink(missing_ok=True)
 def parts(name):
-  if (HIS_OWN / name).exists():  # else its way is one that he laid himself
-    for at in WAYS / name, HIS_OWN / name: at.unlink(missing_ok=True)
+  if not (HIS_OWN / name).exists(): return  # a way that he laid himself
+  with contextlib.suppress(OSError, ValueError, TypeError, http.client.HTTPException): Door(**json.loads((HIS_OWN / name).read_text())).asks("/part", b"").read()
+  forgets(name)

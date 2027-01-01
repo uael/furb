@@ -5,7 +5,8 @@ An app says its code to /pair once and keeps the cookie. /out?as=page&at=0&s=SES
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `code` lets one device in, `devices/` has a file for each one, and `open` says what is so here."""
 import contextlib, fcntl, hashlib, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices
-from look import AGENT, KEPT, asks, handed, kept, needs, place, points, puts, tailscale
+from look import AGENT, KEPT, asks, computers, forgets, handed, holds, kept, lets, needs, place, points, puts, tailscale
+from way import Door
 
 ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
@@ -61,8 +62,8 @@ def hashed(secret): return hashlib.sha256(secret.encode()).hexdigest()
 
 class Site(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
-  def do_GET(self): self.goes({"": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "asked": self.asked, "out": self.out, "file": self.file, "link": self.link, "now": self.now})
-  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "pair": self.pair, "tells": self.tells, "opens": self.opens, "link": self.hears})
+  def do_GET(self): self.goes({"": lambda _: self.says(200, (HERE / "page.html").read_text().replace("SERVER", notices.b64(notices.point(notices.times(notices.own()))))), "asked": self.asked, "out": self.out, "file": self.file, "link": self.link, "now": self.now, "joined": self.joined})
+  def do_POST(self): self.goes({"in": self.takes, "put": self.put, "pair": self.pair, "tells": self.tells, "opens": self.opens, "link": self.hears, "join": self.join, "part": self.part})
   def goes(self, ways):
     path, _, said = self.path[1:].partition("?")
     self.said, body = dict(urllib.parse.parse_qsl(said)), self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 24))
@@ -98,6 +99,21 @@ class Site(http.server.BaseHTTPRequestHandler):
     with contextlib.suppress(OSError, ValueError, KeyError, subprocess.SubprocessError): name = asks("whois", self.headers.get("X-Forwarded-For", ""))["Node"]["ComputedName"]
     puts(f"devices/{hashed(secret)}", {"name": name})
     self.says(200, Set_Cookie=f"furb_remote={secret}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict")
+  def join(self, body):
+    """Another computer of his asks in. Only it knows the number that it sends, so it is asked back."""
+    said = json.loads(body)
+    if not (one := computers().get(said["url"].rpartition(":")[0])): return self.says(403)
+    name = one["DNSName"].partition(".")[0]
+    if kept(f"machines/{name}").get("parted") and not said["again"]: return self.says(200, "null")
+    Door(said["url"]).asks(f"/joined?n={said['n']}").read()
+    holds(name, said["url"], said["secret"])
+    lets(name, mine := secrets.token_urlsafe(32))
+    self.says(200, json.dumps(mine))
+  def joined(self, _): self.says(200 if self.said.get("n") == kept("joining") else 403)
+  def part(self, _):
+    if not (device := self.device()): return self.says(401)
+    if name := kept(f"devices/{device}").get("machine"): forgets(name)
+    self.says(204)
   def tells(self, body):
     """Where the service of this device takes a call for it."""
     if not (device := self.device()): return self.says(401)
