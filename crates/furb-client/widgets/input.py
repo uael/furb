@@ -1088,4 +1088,3 @@ def closes(n=0):
   do("quit", "")
 for each in ("file", "link"): press(each, tip=lambda it: f"{homed(opened(it))}   click to open it")(lambda it: do("open", it))
 press("clip", tip="click to copy it")(copy)
-

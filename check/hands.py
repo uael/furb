@@ -1585,6 +1585,12 @@ def over_talk(hand):
     h.types("a").step(["size", 30, 40]); assert len(h.line("esc ×").strip()) <= 26; h.key("esc").step(["size", wide, 30])
     h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 5" in str(h.tree)) == (wide == 90)
 
+@law((Window, "w[1] == w[2][:1] ==", "w[1] =="), (Window, 'w[1].rstrip("/")', "w[1]"))
+def says_to_window(h):
+  """An agent that says plain words about "/" is read as in any other message: they were run as a command, and furb said that it failed."""
+  for said in "/theme", "The new look is there": h.makes("call", name="say#", kind="say", by="", line=None, words=["", "/", said]); h.tells().rest()
+  h.sees("gave this window /theme", "The new look is there", no=["window The", "about", "failed"])
+
 @law((f"{Widgets}/widgets.py", 'accent="#8ec5e6"', 'accent="#8ec5e7"'))
 def of_one_brand(h):
   """The window draws in the colors that the website has."""
