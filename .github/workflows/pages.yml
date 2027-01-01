@@ -36,6 +36,7 @@ jobs:
       - if: runner.os == 'Linux'  # and where nothing was set up, by root and by somebody else: the furb that comes is that of the last release
         run: |
           last() { gh api "repos/$GITHUB_REPOSITORY/commits/$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)" -q .sha | cut -c 1-9; }
+          gh api "repos/$GITHUB_REPOSITORY/readme" -H "Accept: application/vnd.github.raw" | grep -xFf line.sh  # README.md shows the same line
           cat > bare.sh <<'E'
           command -v curl || apk add -q curl || { apt-get -qq update && apt-get -qqy install curl ca-certificates; }
           adduser -D him || useradd -m him
@@ -45,7 +46,7 @@ jobs:
             was=$(last)
             docker run --rm -v "$PWD:/at:ro" $on sh /at/bare.sh 2>&1 | tee said
             now=$(last)  # a newer one can come meanwhile
-            for who in root him; do grep -E "^$who has furb .*($was|$now)" said; done
+            for who in root him; do grep -E "^$who has furb [0-9.]+ \(($was|$now), " said; done
           done
         env: { GH_TOKEN: "${{ github.token }}" }
       - run: |  # it goes again by the same address, and says why nothing came when the network is gone
