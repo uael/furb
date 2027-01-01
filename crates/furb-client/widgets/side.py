@@ -371,10 +371,10 @@ def turns_drawer(name):
   opens(f"side {name}", (lambda: turns_drawer(name)) if name in drawers.open else None)
 @draws("side")
 def _(below):
-  if (inner := breadth() - 2) < 0: return None
+  if (inner := breadth() - 2 - (side_at() == "left")) < 0: return None  # one column more towards the talk, where the other side has its scroll bar
   if show("side at"):  # what he chooses a side for, also where none of it is there yet
     part = lambda name, says: [cornered(text((name, "bold"))) if name == "Sessions" else text((name, "bold")), text((says, "dim")), ""]
-    return plate(column("", *part("Sessions", "Your agents, and who needs you"), *part("Changes", "The files that they edited"), *[""] * (me.height - 13), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=inner + 2)
+    return plate(column("", *part("Sessions", "Your agents, and who needs you"), *part("Changes", "The files that they edited"), *[""] * (me.height - 13), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=breadth())
   those, frame, squeezed[:] = others(filter(awake, stands.values())), show("frame"), []
   parts_ = {"fleet": lambda: (x := show("fleet", inner)) and column(*[""] * bool(those), x), "work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
   made = {name: f() for name, f in parts_.items()}
@@ -391,8 +391,8 @@ def _(below):
   me.tight = 0
   made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True, yields=True)}
   if heads_: made["sessions"] = column(cornered(made["sessions"][2][0]), *made["sessions"][2][1:]) if made["sessions"][0] == "c" else made["sessions"]
-  near_ = lambda x: box(x, edge="none", left=1, inset=1)
-  return column(*[near_(cornered(text("")))] * (not heads_), *[near_(x) if name else x for name in frame["beside"] if (x := made.get(name))], w=inner + 2, on="tell side") if breadth() else None
+  near_ = lambda x: box(x, edge="none", left=1, inset=breadth() - inner - 1)
+  return column(*[near_(cornered(text("")))] * (not heads_), *[near_(x) if name else x for name in frame["beside"] if (x := made.get(name))], w=breadth(), on="tell side") if breadth() else None
 class Beside(Sheet):  # the same column over the page
   about = "Sessions"
   def here(self): return [x[1]["on"] for part in list_rows(me.width) for x, _ in part] if self.about == "Sessions" else []

@@ -1750,14 +1750,15 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
-@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'left_ else "', 'not left_ else "'), (Settings, 'value != "hidden"', "True"), (Settings, 'many and', '0 and'), (Side, '(not heads_),', '0,'), (Side, 'show("side at") or '), (Side, 'breadth() and show("side at")', '0'), (Window, 'show("side at") or', ""), (Side, '("side first", False) if is_first() else '), (Side, ' first"', '"'), (Side, 'view.talk.come or not aside.now', '1'), (Parts, 'view.since', 'me.began'))
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'left_ else "', 'not left_ else "'), (Settings, 'value != "hidden"', "True"), (Settings, 'many and', '0 and'), (Side, '(not heads_),', '0,'), (Side, 'show("side at") or '), (Side, 'breadth() and show("side at")', '0'), (Window, 'show("side at") or', ""), (Side, '("side first", False) if is_first() else '), (Side, ' first"', '"'), (Side, ' - (side_at() == "left")'), (Side, 'view.talk.come or not aside.now', '1'), (Parts, 'view.since', 'me.began'))
 def sign_of_the_side(hand):
-  """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone. Beside the logo it begins closed, also in each picture as his draft goes to the next one, which holds for no talk."""
+  """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone. At the left it stands one column further from the talk. Beside the logo it begins closed, also in each picture as his draft goes to the next one, which holds for no talk."""
   h, late, _ = to_box(hand, wide=150, notes={}); held = h.holds("open"); h.begun(late[-1]); assert held and "Context" not in h.page
   del h.hears; [h.step(["told", one]) for line in held for one in h.hears(line)]; h.shows("red door", "What should we work on", no=["Context"])
   h = hand(wide=150, notes={}).rest(); beside_ = lambda: "Context" in h.page; assert [beside_(), *[h.press("◨").rest() and beside_() for _ in "ab"], h.says("Go").rest() and beside_()] == [False, True, False, True], h.page
   for wide, side in itertools.product((70, 150), ("left", "right")):
     h = hand(wide=wide); h.sets(setting("sidebar", "Sidebar", "left or right", side)).says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
+    if open_: assert f"'inset': {1 + (side == 'left')}" in str(h.tree[2][-(side == "right")]), h.tree
     for _ in range(5): assert h.page.count(sign) == 1 and (("Context" if wide > 100 else "Usage") in h.page) == open_ == (f"'{sign}', 'faint" in str(h.tree)), h.page; h.press(sign).rest(); open_ ^= 1
     h.press(sign).rest().sends("/config sidebar").rest().key(side).shows("◉ hidden", "← → choose", no=[f"to {side}"]).enter().shows("Sidebar", side).key("enter", "enter", side).shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
     if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Your agents" in h.page and "'◧', 'faint" in str(h.tree); h.press("◧").rest().sees("stays open for this step"); assert h.me.notes["side"] is False
