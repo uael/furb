@@ -442,6 +442,7 @@ impl Core {
     let Some(far) = self.far.get_mut(at) else { return };
     (far.is, far.since) = (Is::Here, now);
     let faces: Vec<u64> = far.faces.keys().copied().collect();
+    self.warns();
     self.goes(at);
     for face in faces {
       self.follows_on(at, face);

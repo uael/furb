@@ -545,6 +545,13 @@ impl Site {
     joined.renames(&was, &files);
     let known = settings::known(&kits);
     joined.judge(&known);
+    // A way that a kit laid leads to a machine of his, so no setting has to name it. One with a dot in front is half written.
+    let folder = self.home.0.join("ways");
+    let mut all = BTreeSet::from_iter(inside(&folder).iter().filter_map(|at| Some(at.file_name()?.to_str()?.to_owned())).filter(|at| !at.starts_with('.')));
+    if !all.is_empty() {
+      all.extend(joined.machines().map(str::to_owned));
+      joined.keys.entry("machines".to_owned()).or_default().push((Value::from_iter(all), folder, 1));
+    }
     joined.wrong.extend(waits);
     let mut counts = Counts { joined, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml"), info: info.clone() };
     for (name, (file, line, why)) in counts.clashes(&root) {
@@ -852,6 +859,7 @@ impl Site {
       }
     }
     let own = self.home.0.join("kits");
+    files.insert(self.home.0.join("ways"));
     // Each kit that was read, also for a session at rest, and nothing below one that does not answer.
     let read = held(&self.marks).iter().filter(|(_, one)| !one.2.is_empty()).map(|(kit, one)| (kit.clone(), one.2.clone())).chain([(own.clone(), vec![own])]).collect::<BTreeMap<_, _>>();
     let away = self.away(read.keys().filter(|one| self.far(one)));

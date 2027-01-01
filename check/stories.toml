@@ -3843,7 +3843,6 @@ see # colour = 1'''
 import-there = '''kits window | In a session on another machine /import brings in a session of Claude Code that lies there, whatever its title, and it goes on there
 file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "content": "Add up @my invoices"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "a", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header"}]}}\n
 $ $BOX; mkdir -p ../h/ways ../away/app ../u/app; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; d=../away/.claude/projects/$(cd ../away/app; pwd -P | sed 's/[^A-Za-z0-9]/-/g'); mkdir -p $d; mv talk.jsonl $d/3f2a.jsonl
-set machines ["box"]
 holds cd ../u/app; furb begin yard@box
 open 140x40
 press yard
@@ -4061,7 +4060,6 @@ size 63x40
 see model.py beside ▾ 12 kits ▾'''
 machine = '''client window | Once he has a second machine he picks it before his first words, as the folder and the model. His draft and his model go along, the folders offered are those of that machine, and his words begin the session there. With one machine nothing of it stands
 $ $BOX; mkdir -p ../h/ways ../away/app ../away/other ../u/app; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box
-set machines ["box"]
 open 70x30
 see this machine ▾
 press p ▾
@@ -5298,7 +5296,6 @@ file ollama.py import http.server, json, os, threading\nthreading.Timer(280, os.
 $ $BOX; mkdir -p ../h/ways ../away/.cache ~/.cache/furb; ln -s ~/.cache/furb ../away/.cache/; printf '#!/bin/sh\nHOME=%s/../away exec python3 -c "import subprocess, sys; subprocess.call(sys.argv[1:], start_new_session=True)" %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; (python3 ollama.py > asked 2>&1 &); until grep port asked; do sleep 0.1; done; printf '\n[kits.providers]\nports = [%s]\n' $(sed -n 's/port //p' asked) >> ../h2/furb.toml
 see port
 set kits.providers.ports [1]
-set machines ["box"]
 open
 send /model
 type qwen
@@ -6676,22 +6673,26 @@ see no session is named "far"
 see only a person can say that
 see main@
 gone @owner: From an agent'''
-far-words = '''core | Who begins an agent on his other machine while the way there hangs has it within seconds once a better way is laid. Words that begin with the name of an agent on another machine reach it, by the short name of that machine too. A name that one here bears as well reaches neither, and who said it reads why
+far-words = '''core | Who begins an agent on his other machine while the way there hangs has it within seconds once a better way is laid, which makes it his with no setting, until it is gone. Words that begin with the name of an agent on another machine reach it, by the short name of that machine too. A name that one here bears as well reaches neither, and who said it reads why
 $ $BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nexec sleep 4391\n' > ../h/ways/lab.home; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../way; chmod +x ../h/ways/lab.home; furb begin lead
-set machines ["lab.home"]
 holds $ASLEEP 4391
 $ (sleep 2; cat ../way > ../h/ways/lab.home) & $WITHIN 30 furb begin judge@lab.home
 see judge@lab.home
 $ furb say main "@judge@lab Check the build"
 holds/30 furb log judge@lab.home | grep "heard: .*Check the build"
 $ mkdir ../lab.home; (cd ../lab.home; furb begin judge); furb run lead 'say("Which of you?", "judge@lab.home")'
-holds furb log lead | grep 'Nobody heard your words: "judge@lab.home" is a session in the folder''''
+holds furb log lead | grep 'Nobody heard your words: "judge@lab.home" is a session in the folder'
+$ touch ../u/bin/cut; kill $(cat ../u/bin/links); kill -9 $DAEMON; furb sessions; ((sleep 60 | furb link) > ../said 2>&1 &)
+holds grep '^{"faults.*at lab.home' ../said
+$ rm ../u/bin/cut
+holds grep '^{"faults' ../said | tail -1 | grep -v lab.home
+$ rm ../h/ways/lab.home
+holds ! furb sessions | grep judge@lab'''
 fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, says since when a silent one is silent, ends what it does there, and reads at once what is missing there
 run print("it", "stands")
 see it stands
-$ $BOX; mkdir -p ../h/ways ../away ../u/app; for at in box bare; do printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- %s "exec furb link"\n' "$P" "$P" $at > ../h/ways/$at; chmod +x ../h/ways/$at; done; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; furb begin lead; furb run lead 'print(await start_agent("judge@box"))'
-see no machine is named "box"
-set machines ["box", "bare"]
+$ $BOX; mkdir -p ../h/ways ../away ../u/app; for at in box bare; do printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- %s "exec furb link"\n' "$P" "$P" $at > ../h/ways/$at; chmod +x ../h/ways/$at; done; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; furb begin lead; furb run lead 'print(await start_agent("judge@shed"))'
+see no machine is named "shed"
 holds cd ../u/app; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
 $ cat ../away/app/one.txt; cd ../u/app; furb sessions; furb run lead 'await start_agent("two@bare")'
 see one
@@ -6760,7 +6761,6 @@ fleet-files = '''core | An agent on another machine begins with the files as the
 run print("it", "stands")
 see it stands
 $ $BOX; mkdir -p ../h/ways ../away ../u/app/sub ../u/bare; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; sed 's/^HOME/FURB_AS=@bob HOME/' ../h/ways/box > ../h/ways/guest; chmod +x ../h/ways/*; cd ../u/app; $GIT init -q -b main .; echo one > sub/one.txt; $GIT add .; $GIT commit -qm one; echo open >> sub/one.txt; echo new > new.txt; furb begin lead --in sub; cd ../bare; furb begin plain
-set machines ["box", "guest"]
 holds cd ../u/app/sub; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
 $ cd ../u/app/sub; furb run lead 'print("At once", *sorted(await asyncio.gather(start_agent("judge@box"), start_agent("judge@box"))))'
 see At once judge2@box judge3@box

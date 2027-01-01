@@ -50,24 +50,21 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 ## Settings and trust
 
-`src/settings.rs` reads and writes them, `src/site.rs` joins them for a session, and `kits/README.md` says what a kit may declare. The decisions stand in the skill `design-settings`: load it before you change one.
+`src/settings.rs` reads and writes them, `src/site.rs` joins them for a session, and `kits/README.md` says what a kit may declare.
 
-One table, `OWN`, holds the settings of furb itself, as a kit names its own. The defaults, `/config`, the form and the messages come from it, so none can differ. One function, `Site::counts`, reads the files and gives a value.
+One table, `OWN`, holds the settings of furb itself. `/config`, the form and the messages come from it, so none can differ.
 
-- **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so: the last whole text of each file stands in the index of the home, and counts until the file can be read again or is deleted.
-- A secret reaches the program of a kit as its place, and only that program reads it. One spelled out stays in the log: give its place.
+- **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so.
 - A kit whose `agent.py` cannot be read is left out until it can, and is named: who judges a file reads it as the one who uses it does. One that lacks it is named once its folder rested for a minute, since who makes a kit writes one file after the other.
 - When the files of furb go away under an open session, all goes on with the copy that stands in `before` of the home (`Site::root`), and one line says so. A deletion takes a folder entry by entry, so once the program beside them is gone, all that stood before stays (92).
 - `off` acts on what runs: a reply whose kit was turned off is cut, and a kit that an agent loaded goes also when `off` changes no value. The name of the kit that answers stands in the file `kit` beside `ask.json`. So a reply is cut too when another kit that is on has the same model, and that one answers then (88).
 
-What a cloned folder brings is as if it were absent until the person said yes to it.
-
 - While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
-- It stops what a folder does by itself, and is no wall against an agent. He cannot say the yes himself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
+- It stops what a folder does by itself, and is no wall against an agent.
 
 ## The second copy of a session
 
-`spare` names a folder, as on another disk, and `spares` in `src/site.rs` brings the copy of each log there up to it, by `Log::follow`. With none it stands in `spares` of `$FURB_HOME`. A session whose log is gone or damaged goes on from it, and says so.
+`spare` names a folder, and `spares` in `src/site.rs` brings the copy of each log there up to it, by `Log::follow`. With none it is that of `$FURB_HOME`.
 
 - No folder is made for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, which nobody reads, and furb says so.
