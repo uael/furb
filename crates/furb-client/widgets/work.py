@@ -299,8 +299,8 @@ def purposed(words_, those, room):
   if for_ := purpose(those, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - measured(name_)))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, measured(words_)
   for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
-    if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and not re.search(" |://", said):
-      tails_ = ["…" + said[m.start():] for m in re.finditer("/(?=.)", said)]
+    if (over_ := whole_ - room) > 0 and said[-1:] == "/" and len(said) > 2 and not re.search(" |://", said):
+      tails_ = ["…" + said[m.start():] for m in re.finditer("/" if letters(words_[k + 1:k + 2])[:1] not in ("", " ", ",") else "/(?=.)", said)] or [said]  # with no file behind it the last folder is what the row is about
       words_[k] = (letters(in_room(measured(said) - over_, ("folder", *tails_))["folder"]) or tails_[-1], *how_); whole_ += measured(words_[k][0]) - measured(said)
   for k, (said, look_, *on_) in enumerate(words_):
     if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]

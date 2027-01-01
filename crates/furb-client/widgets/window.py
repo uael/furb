@@ -1060,14 +1060,17 @@ class Sheet(Page):
     last_ = max((n for n, i in enumerate(lines) if each and i and i.name == each.name), default=at)
     self.first = max(0, min(max(self.first, last_ - high + 1), len(lines) - high))
     while hasattr(lines[self.first] if lines else 0, "under") and self.first < at: self.first += 1  # no row begins without its name
-    seen_, end, group, more, ahead_ = lines[self.first:self.first + high], high, "", 0, {}
+    seen_, end, group, more, ahead_ = lines[self.first:self.first + high], high, (0, ""), 0, {}
     if any(i and i.name and not hasattr(i, "under") for i in lines[self.first + high:]): end = max((n for n, i in enumerate(seen_, 1) if i and i.name and not hasattr((lines[self.first + n:] or [0])[0], "under")), default=high)  # no heading stands last
     for n, i in enumerate(lines):  # what stands below, with the group of each, also of one that began above
-      if i and not i.name and i.left: group = next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip()
+      if i and not i.name and i.left: group = n, next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip()
       elif n >= self.first + end and i and i.name and not hasattr(i, "under"): more += 1; ahead_[group] = 1
-    names_ = [*filter(None, ahead_)]
+    names_ = [name for _, name in ahead_ if name]
+    for cut_ in "", " …":  # one that is too long takes none of the others with it
+      shown_ = in_room(room_ - 5 - len(cut_), ("more", many(more, "more row")), *enumerate(f", {name}" for name in names_)); named_ = letters(p for n in range(len(names_)) for p in shown_[n])[2:]
+      if all(shown_.values()): break
     rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
-    says_more = [*air, text(icon("more"), *[(p[0], "faint") for some in in_room(room_ - 4, ("more", many(more, "more row")), ("names", *("   " + ", ".join(names_[:n]) + " …" * (n < len(names_)) for n in range(len(names_), 0, -1)))).values() for p in some], lead="  ") if more else ""] * (full > high)
+    says_more = [*air, text(icon("more"), (many(more, "more row") + f"   {named_}{cut_}" * bool(named_), "faint"), lead="  ") if more else ""] * (full > high)
     return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)
   def keys(self):
     i, f = self.here(), self.field

@@ -696,7 +696,7 @@ def nothing_jumps(hand):
   for behind in "", "w9()\n":  # an answer that is still written as the past is cut, and is said behind it
     h, was = hand(), []; one = h.begin(); h.grows(one, f"{behind}say('S9')\n").makes("cut", text="", clear=False); h.tells(); holds(); h.writes(one, f"{behind}say('S9')\n"); says("S9", one, 1 + bool(behind)); h.done(one); holds()
 
-@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "whole_ - room) > 0", "0)"), (Work, "in_room(measured(said) - over_, ", "in_room(len(said) - over_, "), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
+@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "whole_ - room) > 0", "0)"), (Work, "len(said) > 2", 'said.count("/") > 1'), (Work, 'not in ("", " ", ",")', '!= "no"'), (Work, '"/" if letters(words_[k', '"/(?=.)" if letters(words_[k'), (Work, "in_room(measured(said) - over_, ", "in_room(len(said) - over_, "), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
 def one_row(hand):
   """All work between two answers is one row: its purpose or first words, what ran and what came last. A failed one leads on."""
   h = hand()
@@ -710,6 +710,8 @@ def one_row(hand):
   h = hand(wide=40); one = h.replies("t = await read('a')"); h.ends(h.begin("read", "/opt/shop/letters/AGENTS.md", ".", by=one), value="# Rule\n" * 50).done(one).sees("/AGENTS.md", no=["/opt"]).press("/AGENTS.md").sees("40  # Rule", "10 lines below")
   h = hand(wide=60); one = h.replies("# The quotes of all shipped skills are read anew\nawait write('a')"); h.ends(h.begin("write", "quote_all_skills.py", "x", ".", "", by=one, line=2)).done(one); assert len(h.line("quote_all_skills.py")) <= 54
   assert "…/abcdef/gh/" in h.letters(h.purposed([("Read ", "dim"), ("日本語/abcdef/gh/", "dim"), ("notes.txt", "")], [], 27))
+  for folder, room_, shown in ("src/extraordinarily-long-folder/", 18, "Read …/notes.txt"), ("extraordinarily-long-folder/", 18, "Read …/notes.txt"), ("src/a-folder/", 25, "Read …/a-folder/notes.txt"): assert (got := h.letters(h.purposed([("Read ", "dim"), (folder, "dim"), ("notes.txt", "")], [], room_))) == shown, got
+  assert h.letters(h.purposed([("Listed ", "dim"), ("src/extraordinarily-long-folder/", "")], [], 18)) == "Listed …/extraordinarily-long-folder/"
 
 @law((Work, ', "raise Refused("'), (Work, "(b.error or way_(b) not in known_) and "), (Work, " or one_.cut"), (Work, 'tall(all_ := column(*small_), within(', 'bool(all_ := column(*small_'), (Work, "some.pop()", "break"), (Work, "None or agent_of(b)", "None"), (Work, "asked_[1:]", "0"), (Work, "(len(asked_) == ROLLS + 1)", "0"), (Work, "* bool(asked_[most:])", "* 0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"), (Work, "not FAILS.search(said) and"), (Work, '(?<!/)'), (Work, '/|[', '['), (Work, r"(?::|\s+[–—-])\s+", r"\W+"), (Work, r"(?::|\s+[–—-])\s+", ":::"), (Work, 'open_ or bad ', 'open_ '), (Work, '"))[1', '"))[0'), (Work, "|holds", '?|holds'), (Work, r"(?=[.,:;!)]*(?:\s|\Z))"),
   (Work, "p.code or "), (Work, "n < last_", "0"), (Work, "short(name_of(who), most)", "name_of(who)"), (Work, 'OPTIONS.sub("", code_)', "code_"), (Work, "one_ or"), (Work, r"|[:=] ?0\b"), (Work, "(map(asks_me, those)", '(b.kind == "ask" for b in those'), wide=70)
@@ -1484,7 +1486,7 @@ def saved_form(hand):
   h.enter().types("na").key("esc").shows("add one", no=["“na”"]).key("enter", "ctrl+s").rest(25).step(*(["told", one] for one in hears(held[0]))).shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25).key("esc").types("own").key("enter", "esc", "esc").shows("1 found")
 
-@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'high -= 1', 'break'), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 4, ("more"', 'in_room(999, ("more"'), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"),
+@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'high -= 1', 'break'), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 5 - len(cut_), ', 'in_room(999, '), (Window, 'for cut_ in "", " …":', 'for cut_ in "",:'), (Window, "group = n, next(", "group = 0, next("), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"),
   (Parts, ' 6 +', ' 6 or'))
 def all_open(hand):
   """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below counts what follows and names its groups, that of the last row too."""
@@ -1501,6 +1503,8 @@ def all_open(hand):
     h = hand(high=high, wide=50); h.settings = [*[setting(f"kits.paint.{n}", f"paint {n}!", "text", "word " * 9) for n in range(30)], setting("kits.zed.1", "zed 1", "number", 1)]; h.links({"kits": [h.kit("paint"), h.kit("zed")]}).sends("/config").rest()
     said = re.search(r"↓ (\d+) more rows   (.*)", h.page); assert said[2] == "Paint, Zed" and int(said[1]) + len({*re.findall(r"paint \d+!", h.page)}) == 31, h.page
   h = hand(high=12).stands("a").stands("b").stands("far", project="x", top="/x/harbor").knows().sends("/sessions").shows(" more rows   Today, harbor")
+  h = hand(high=12).stands("a").stands("b").stands("one", project="x", top="/x/build").stands("two", project="y", top="/y/build").knows().sends("/sessions").shows(" more rows   Today, build, build")
+  h = hand(high=12, wide=50); h.settings = [*[setting(f"kits.aa.{n}", f"first {n}", "number", n) for n in range(9)], setting("kits.a.1", "long 1", "number", 1), setting("kits.zed.1", "zed 1", "number", 1)]; h.links({"kits": [h.kit("a", title="Kits by others that one can install"), h.kit("aa", title="Aa"), h.kit("zed", title="Zed")]}).sends("/config").rest(); assert re.search(r"more rows   .*Zed.* …\n", h.page), h.page
 
 @law((Settings, ' 2 or', ' 9 or'), (Settings, " or value is None"), (Settings, 'value == ways_[0]', '0'), (Settings, 'change"', 'turn it"'), (Settings, "flips_to({}, sort, value)", '"change"'), (Settings, 'pressed.get(k["key"], k["value"])', 'k["value"]'), (Settings, " < 14", " < 99"), (Views, 'k["value"] == "" and '), (Settings, ' or place == "person" and at_of(stands.get(id) or {}) == at_of(in_view())'))
 def one_of_two(hand):
