@@ -49,26 +49,29 @@ def private(path):
   return open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w")
 
 
-def save(path, value):
+def save(path, value, mode=0o600):
   """Write a file whole or not at all."""
   part = "%s.%d.%d" % (path, os.getpid(), threading.get_ident())  # two accounts are asked at once in one program
   with private(part) as file: file.write(value if isinstance(value, str) else json.dumps(value))
+  os.chmod(part, mode)
   os.replace(part, path)
+
+
+def points(link, to):
+  os.symlink(to, part := "%s.%d" % (link, os.getpid()))
+  os.replace(part, link)
 
 
 def links():
   """What `furb carries` runs finds this kit by a link, which follows each update."""
   link, here = os.path.join(HOME, "kit"), os.path.dirname(os.path.abspath(__file__))
-  if not os.path.islink(link) or os.readlink(link) != here:
-    os.symlink(here, part := "%s.%d" % (link, os.getpid()))
-    os.replace(part, link)
+  if not os.path.islink(link) or os.readlink(link) != here: points(link, here)
 
 
 def publishes(way, words, env=""):
   """Puts a program of this kit where `furb carries` finds it as a port of this home."""
   links()
-  save(way, "#!/bin/sh\n%sFURB_HOME=%s exec python3 -BS %s %s\n" % (env, shlex.quote(os.path.dirname(HOME)), shlex.quote(os.path.join(HOME, "kit", "start.py")), words))
-  os.chmod(way, 0o700)
+  save(way, "#!/bin/sh\n%sFURB_HOME=%s exec python3 -BS %s %s\n" % (env, shlex.quote(os.path.dirname(HOME)), shlex.quote(os.path.join(HOME, "kit", "start.py")), words), 0o700)
 
 
 def stands(*place):

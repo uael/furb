@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine, or <machine>/<model> on another one of his."""
 import hashlib, json, os, re, subprocess, sys, time, urllib.parse
-from common import Account, Fault, HOME, LONG, answers, broken, by_page, got, keyed, listed, lists, links, parted, publishes, refusal, room, save, secret, side_by_side, stands, stream, theirs
+from common import Account, Fault, HOME, LONG, answers, broken, by_page, got, keyed, listed, lists, links, parted, points, publishes, refusal, room, save, secret, side_by_side, stands, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -100,7 +100,7 @@ def heads(port): return {"Authorization": "Bearer " + secret({"file": keyfile(po
 
 def keyed_ports():
   """The ports of this machine for which he gave a key."""
-  try: return [int(one[5:]) for one in os.listdir(os.path.join(HOME, "keys")) if one.startswith("port-")]
+  try: return [int(one[5:]) for one in os.listdir(os.path.join(HOME, "keys")) if one.startswith("port-") and one[5:].isdigit()]
   except FileNotFoundError: return []
 
 
@@ -114,13 +114,12 @@ def unlocks(name):
   if name[:1] == "-": gone(); return "port %d has no key any more" % port
   if not (key := answers("The key of the server on port %d, or the file that holds it" % port)): raise Fault("person", "no key was given")
   held = os.path.abspath(path) if os.path.isfile(path := os.path.expanduser(key)) else None
-  try: got("http://127.0.0.1:%d/v1/models" % port, heads={"Authorization": "Bearer " + (secret({"file": held}) if held else key)})  # before the one that works goes
+  try: got("http://127.0.0.1:%d/v1/models" % port, heads={"Authorization": "Bearer " + (secret({"file": held}) if held else key)})
   except NONSENSE as no: raise Fault("person", "the server on port %d does not list its models with this key: %s" % (port, no))
-  gone()
-  room(kept)
-  if held: os.symlink(held, kept)
-  else: save(kept, key)
   publishes(way, "relay %d" % port)
+  room(kept)
+  if held: points(kept, held)
+  else: save(kept, key)
   return "the server on port %d is used with its key, here and by your other machines" % port
 
 
