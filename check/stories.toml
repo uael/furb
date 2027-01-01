@@ -3699,6 +3699,12 @@ see no session is named "nobody"
 see it cannot go back there
 $ (for n in 1 2; do echo '{"key":"k","do":"begin","folder":"'$PWD'","copy":["main",null]}'; sleep 5; done) | furb link | grep -o '"name":"main2"' | uniq -c
 see 2 "name":"main2"'''
+two-logins = '''core 2 | Of two sign-ins that run at once each adds its account, and neither takes away that of the other
+kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]\n[settings.keys]\ntype = "list of texts"\ndefault = ["old"]
+kit acme/ask.py import json, os, sys, time\nsays, at = lambda **of: print(json.dumps(of), flush=True), os.path.expanduser("~/")\nkeys = json.loads(input())["settings"]["keys"]\nopen(at + sys.argv[3], "w").close()\nwhile not (os.path.exists(at + "blue") and os.path.exists(at + "red")): time.sleep(0.1)\nsays(set={"keys": keys + [sys.argv[3]]})\nsays(done="", says="It knows him")
+$ for one in blue red; do $WITHIN 30 furb login acme $one & done; wait
+see It knows him
+holds grep old $TOML | grep blue | grep red'''
 login = '''core 2 | A sign-in at a terminal opens the page, takes what he types, and tells a wrong code
 kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]
 kit acme/ask.py says = lambda line: print("{%s}" % line, flush=True)\ninput()\nsays('"says": "The page can take a while"')\nsays('"open": "https://acme", "says": "Sign in there"')\nsays('"says": "It wants the code of that page", "asks": "The code"')\nsays('"done": "%s", "says": "It knows him"' % ("" if input() == "blue" else "no such code"))

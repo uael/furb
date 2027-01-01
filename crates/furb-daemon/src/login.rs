@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, io::{BufRead as _, BufReader, Write as _}, process::{ChildStdin, Stdio}, sync::Mutex};
 
 /// The sign-ins that run, by the face and the key that began them. One whose stdin closes gives up, and one with none is through and waits
-/// for the list that shows its account.
+/// for the list that shows its account. The second lock is for who writes settings, since the loop takes the first.
 #[derive(Default)]
-pub(crate) struct Logins(Mutex<BTreeMap<(u64, String), Option<ChildStdin>>>);
+pub(crate) struct Logins(Mutex<BTreeMap<(u64, String), Option<ChildStdin>>>, Mutex<()>);
 
 impl Logins {
   /// Signs in to its end, and tells the face each step.
@@ -46,7 +46,20 @@ impl Logins {
       let said: Value = serde_json::from_str(&line?)?;
       let text = |name: &str| text(&said, name);
       for (setting, value) in each(&said, "set") {
+        // Another sign-in can have ended since this one began, so of a list only what this one took away or added changes, one at a time.
+        let alone = held(&self.1);
+        let rows = |of: &Value| of[setting].as_array().cloned().unwrap_or_default();
+        let (was, mut now) = (rows(&settings), rows(&site.provider(&info, &format!("{service}/"))?.settings));
+        let value = match value.as_array() {
+          Some(new) if now != was => {
+            now.retain(|one| !was.contains(one) || new.contains(one));
+            now.extend(new.iter().filter(|one| !was.contains(one)).cloned());
+            &now.into()
+          }
+          _ => value,
+        };
         looks::set(site, &info, &format!("kits.{kit}.{setting}"), value, Scope::Person)?;
+        drop(alone);
         say(Happened::Due);
       }
       if said.get("done").is_some() {
