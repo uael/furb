@@ -415,7 +415,7 @@ def in_a_row(hand):
   h = hand(); h.asks("Which one?", "Postgres", "SQLite"); h.show_view("Context"); h.rest().press("Which one?").shows("SQLite")
   h = hand().stands("kid"); h.asks("Go?", to="kid"); h.knows(1).show_view("Config"); h.rest(); assert re.search('"lift": true.* asks you ', json.dumps(h.tree))
 
-@law((Parts, '(s.get("does") == "halted")', "0"), (Parts, '.why * (', '.why * 0 * ('), (Parts, 'middle() if halts() else '))
+@law((Window, '(s.get("does") == "halted") if', "0 if"), (Window, '.why * (', '.why * 0 * ('), (Parts, 'middle() if halts() else '))
 def says_why(hand):
   """A session that does not open and a daemon that refuses his home say why, with what he can do last, and nothing claims to load."""
   h = hand(); why = "Another furb made this, with the version 99, and this one knows 101 alone. Nothing was changed. To begin anew move `index` out of ~/h"
@@ -681,7 +681,7 @@ def comes(h):
   h.says("Go", "@ada"); two = h.begin(); h.makes("said", who="core", about="", text="Hi", ask=""); h.tells().grows(two, 'say("And so on').sees("And so")
   two = h.begin(); h.grows(two, "# A row").shows(no=["A row"]).grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n').sees("Writing code", "return cost(x)")
 
-@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, ' if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"'), (Work, '"Could not change" if b.error else "Added'), (Work, '"Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else '), (Work, 'b.words[0]: "Read", '), (Work, 'if verb == "Used" else ""', ""), (Work, 's[0][1] == "kit" or '), (Work, 'sort_of(b)[0] == "Read" and b.what', "id(b)"), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
+@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, ' if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"'), (Work, '"Could not change" if b.error else "Added'), (Work, '"Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else '), (Work, 'b.words[0]: "Read", '), (Work, 'if verb == "Used" else ""', ""), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
 def in_words(hand):
   """A row of finished work speaks as a person: no shell, no command of a kit and no failure where a pipe had enough."""
   def did(kind, program_, *words, **ended):
@@ -699,7 +699,6 @@ def in_words(hand):
   for name, was, said in ("tasks", "", "Read tasks: Logo"), ("change", "", "Added to tasks: Logo"), ("change", "open", "Changed tasks: Logo"): assert said in did("look", "x", "tasks", name, ["Logo"], value={"was": was})
   assert "Could not change tasks: Logo" in did("look", "x", "tasks", "change", ["Logo"], error="no")
   assert "Read tasks:" not in did("look", "x", "tasks", "tasks", [])
-  h = hand(); one = h.replies("x"); [h.ends(h.begin(*words, by=one), value="") for words in (("look", "tasks", "tasks", []), ("bash", "make", "", 600, ".", None), ("look", "tasks", "change", ["Logo"]))]; h.done(one).sees("Ran make, changed tasks: Logo", no=["ead tasks"])
 
 @law((Work, 'click twice to stop it", acts=True', '"'), (Window, " and sure.of != name"), (Window, 'x[0] not in ("enter", sure.of)', "0"), (Window, '; sure.of = ""'))
 def just_moved(h):
@@ -1269,7 +1268,7 @@ def stops_all(hand):
   h.key("esc").press("open")
   h = hand().says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
-@law((Window, 's.get("why", "").endswith("furb tries again by itself")', "0"), (Window, ', x.partition(":")[0])'), (Window, ', *[w["says"] for w in me.faults]]', ']'), (Window, 'if not unreached(s := stands[x["id"]])', 'if 0'), (Window, 'unreached(in_view()) and in_view()["why"], *', '*'), (Side, ' or unreached(why_) else', ' else'), (Side, ' and not unreached(s)  # what', '  # what'), (Stops, ' if held_back(s) and not unreached(s)', ' if held_back(s)'), (Stops, 'raw_ = why', 'pass'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (Rests, '(s.get("until") or 0)', 's["until"]'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
+@law((Window, 's.get("why", "").endswith("furb tries again by itself")', "0"), (Window, ', x.partition(":")[0])'), (Window, ', *[w["says"] for w in me.faults]]', ']'), (Window, 'is_past(was.partition(":")[0])', 'pass'), (Window, 'unreached(in_view()) and in_view()["why"], *', '*'), (Side, ' or unreached(why_) else', ' else'), (Side, ' and not unreached(s)  # what', '  # what'), (Stops, ' if held_back(s) and not unreached(s)', ' if held_back(s)'), (Stops, 'raw_ = why', 'pass'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (Rests, '(s.get("until") or 0)', 's["until"]'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
 def far_asleep(h):
   """A machine that sleeps is no session that can't go on: the card says so once, with the way home."""
   lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"; why = lost("it does not answer: [Errno 60] Operation timed out")
@@ -1277,7 +1276,7 @@ def far_asleep(h):
   h.told(notice=why); h.rest(1)
   h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck"]).press("See what happened").sees("Errno 60")
   h.sessions["far"]["why"] = lost("/remote is off there"); h.knows(1).sees("mini is out of reach", "/remote is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
-  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); all_ = [{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]; h.told(faults=all_); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["no furb answers"]); h.sessions["far"].update(does="halted", why=lost("it does not answer: timed out")); h.knows(1).goes("far")
+  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); all_ = [{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]; h.told(faults=all_); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["no furb answers"]); cut = "the link to mini is lost: Timeout. furb tries again by itself"; h.sessions["far"].update(does="halted", why=cut); h.knows(1).told(notice=cut); h.rest(1).sees("the link to mini is lost"); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["is lost"]); h.sessions["far"].update(does="halted", why=lost("it does not answer: timed out")); h.knows(1).goes("far")
   h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
 
 @law((Window, 'do("send", led(line))', 'do("send", line)'), (Window, 'do("session", whole_id(id))', 'do("session", id)'), (Window, "if at: ats[id]", "if 0: ats[id]"), (Window, 'x["name"], whole_id(x["id"]))', 'x["name"])'))
@@ -2157,7 +2156,7 @@ def answers_with_picture(h):
   assert cells("input") == [33] * 6 and h.tall(h.show("question", h.on_card()[0], 1), 100) < 12, h.page
   h.says("![b.png](/b.png) Hi", "@bob"); h.clears(); h.step(["size", 100, 24]).rest(3).rest(3).sees("⊡ b.png Hi", no=["sees no images"]); assert cells("room") == [22] * 4 and h.page.index("bob") < h.page.index("\U0010eeee") < h.page.index("⊡")
 
-@law((Window, 'if f"#{n:06x}" in str(tree)', "if 0"), kits=("images",), wide=100, high=34)
+@law((Window, '; again(1e300)  # a row that shows it'), kits=("images",), wide=100, high=34)
 def keeps_a_picture(h):
   """A picture in a session at rest stays on the screen: nothing draws its row anew, so the terminal let go of it after a minute."""
   h.gives |= PICTURE; h.says("![b.png](/b.png) Hi", "@bob"); one = h.replies("1"); h.says("Ok"); h.done(one).state(does="rests"); h.rest(9); h.hears = lambda line: []

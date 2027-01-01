@@ -10,7 +10,7 @@ class Import(Sheet):
   def rows(self):
     got = me.settings and look("import", "found", here(), {k["key"]: k["value"] for k in me.settings if k["key"] in ("kits.rules.files", "kits.mcp.servers")})
     talks_ = look("import", "sessions", here(), every=60)
-    if not got or talks_ is None: return [item("no", "Nothing comes while this session can't go on", below=[text((knows("why"), "dim"))]) if knows("does") == "halted" else item("", shine("Looking for what other programs left here"))]
+    if not got or talks_ is None: return [item("", looking("Looking for what other programs left here"))]
     made = []
     for p in got["those"]:
       if self.goes == (p["id"], p["taken"]): self.goes = None

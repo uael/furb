@@ -70,10 +70,6 @@ press("hides", tip="click to put it away")(lambda x: note("hides", [*(me.notes.g
 @press("notice", tip="click to fold or open it")
 def _(end): folded.symmetric_difference_update({float(end)})
 
-def halts():
-  """Why nothing goes on here until he acts, whole: its last words say what he can do."""
-  s = view.talk.state
-  return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
 def screen(below):
   """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
@@ -179,7 +175,7 @@ def top(below):
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
   first, name = is_first(), name_here()
   why = show("newer") or []
-  if is_gone() or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
+  if is_gone() or view.id and not view.talk.come and not halts(): why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
   alone_ = not breadth() and (not why or me.width >= 80)  # with no side beside the talk
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)

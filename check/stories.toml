@@ -6858,7 +6858,7 @@ window 2
 see/30 heard: Again
 see The session is back
 holds test $(ls ../h2/sessions $COUNT_IS 1 -a ! -e ../h/sessions'''
-far-sleeps = '''client window | While another machine sleeps its session says so, and what he writes there goes once it is back, once, also when all of furb was killed between
+far-sleeps = '''client window | While another machine sleeps its session and each view of it say so, and what he writes there goes once it is back, once, also when all of furb was killed between
 $ $LINKED
 set machines ["box"]
 open
@@ -6871,6 +6871,9 @@ see nap ▾
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
 window 1
 see/40 once box is back
+send /import
+see This fills once it is back
+press esc
 send Still here?
 see waits for box
 kill all

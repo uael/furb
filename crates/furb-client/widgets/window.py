@@ -75,12 +75,16 @@ def mix(one, two, share):
 def shine(word, look_="ember"):
   """A word that says what goes on, under the light of the page, which the window moves with no page."""
   return [(word, look_ + " glow" * setting("motion", True))]
+def looking(word):
+  """What a view says before its first answer: that it looks, or why none can come."""
+  if unreached(s := in_view()): return [(f"{s['at']} is {far_off(s['why'])}. This fills once it is back", "warn")]
+  return [("Nothing comes while this session can't go on", "warn")] if halts() else shine(word)
 def spaced(*x): return [("  ", ""), *x] if any(y and y[0] for y in x) else []
 def waits_for(name): me.late = [me.now, (name, "")]
 def looks_for(said_):
   """That furb looks for something, and which of his keys wait for it."""
   keys_ = [said or f" {keyed(name)} " for name, said in me.late[1:]] if me.late and me.now - me.late[0] > 0.3 else []
-  return [*shine("looking for", "dim"), (f" {said_}", ""), (f", then{''.join(keys_)}" * bool(keys_), "dim")]
+  return looking("") if halts() else [*shine("looking for", "dim"), (f" {said_}", ""), (f", then{''.join(keys_)}" * bool(keys_), "dim")]
 def text(*x, lead=None, right=None, rest=None, **o):
   """A paragraph. lead stands before its first row and indents the others, right at the end of the first,
   rest=("─", style) fills what is free there, cut=True keeps one row, on="name" takes a click."""
@@ -418,7 +422,7 @@ def picture(path, name="", wide=0, deep=0):
   wide, high = max(1, min(wide, round(across * part / x))), max(1, min(high, round(down * part / y)))
   number = int(shot.sha[:6], 16) ^ (wide << 7 | high) or 1  # one that has another size there is another image to the terminal
   if number not in painted: do("act", {"image": [number, wide, high, shot.bytes, "".join(MARKS[:max(wide, high)])]})
-  painted[number] = me.now
+  painted[number] = 0; again(1e300)  # a row that shows it is never kept, since only a drawn one says that it is there
   return column(*[text((row, f"#{number:06x} aside", f"file {path}"), cut=True) for row in seats(wide, high)], said)
 @functools.lru_cache(50)
 def seats(wide, high): return ["".join("\U0010eeee" + MARKS[y] + MARKS[x] for x in range(wide)) for y in range(high)]
@@ -430,11 +434,11 @@ def arrives(shot, data="", sha="", why=""):
     size = [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # one that was cut before its size has none
     shot.sha, shot.bytes, shot.size, shot.why = (sha, data, size, "") if head[:4] == b"\x89PNG" and all(size) else (sha, "", None, "isn't a PNG, so it opens outside this window")
 held_for = types.SimpleNamespace(images=60)  # seconds
-def forgets(tree):
+def forgets():
   """Let go of what no page showed for a minute, in the terminal and here."""
-  for n in [n for n, at in painted.items() if me.now - at > held_for.images]:
-    if f"#{n:06x}" in str(tree): painted[n] = me.now  # a row that is kept draws none anew
-    else: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
+  for n, at in [*painted.items()]:
+    if not at: painted[n] = me.now
+    elif me.now - at > held_for.images: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
   if not painted and not me.parts: shots.clear()
 def by_line(said):  # of a text colored as one, since a line within a long string says nothing of that
   made = [[]]
@@ -1453,6 +1457,11 @@ def stood(**more):
   return types.SimpleNamespace(**{"id": view.id, "name": v.name if v else "", "how": dict(vars(v)) if v else {}, "seek": None, "at": None, "older": view.older, "since": me.now} | more)
 def in_view(): return stands.get(view.id, {})
 def unreached(s): return bool(s.get("at")) and s.get("does") == "halted" and s.get("why", "").endswith("furb tries again by itself")
+def halts():
+  """Why nothing goes on here until he acts, whole: its last words say what he can do."""
+  s = view.talk.state
+  return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
+def far_off(why): return "asleep or offline" if re.search("(?i)time|down|route|unreach", why) else "out of reach"
 def knows(name, other=None): return view.talk.state.get(name, other)
 def is_here(s): return s["id"] == view.id
 def is_name(who): return who[:1] == "@"
@@ -1726,10 +1735,11 @@ def lists(those):
   [*map(chipped, those)]
   if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost")): me.seq, me.next = me.seq - 1, min(me.was, me.now // 1 + 1)  # no new row, and these show a second later
   for x in those:
+    was = stands.get(x["id"], {}).get("why", "")
     if x["id"] not in talks or x["id"] not in stands: stands[x["id"]] = x
     else: stands[x["id"]] = {**stands[x["id"]], **x}
     if x["id"] not in talks and asks_him(stands[x["id"]]): follows(x["id"], 0)
-    if not unreached(s := stands[x["id"]]): is_past(f"no furb answers at {s.get('at')}")
+    if was != stands[x["id"]].get("why", ""): is_past(was.partition(":")[0])
 def links():
   """The link stands: follow each session after its last row here, and say again what has no answer."""
   if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}{', and its work went on' * (knows('does') in ('works', 'waits') or any(a.kind not in PROGRAMS and str(*a.words[:1])[:1] != '@' for a in running()))}. What stopped it: {me.why}", "dim", 20)
@@ -1836,7 +1846,7 @@ def draw():
   if (wide := me.wide - (side[1].get("w", 0) if side else me.sided)) != me.width: me.width = wide; me.laid.clear()
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
   if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over and not show("side at") else side][::-1 if side_at() == "left" else 1])
-  if painted: forgets(tree)
+  if painted: forgets()
   if status and status[:2] != me.status:
     me.status = status[:2]
     do("act", {"status": [status[0], base64.b64encode(homed(status[1]).encode()).decode()]})
