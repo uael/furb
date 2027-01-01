@@ -125,7 +125,7 @@ send /login quill
 see Sign in to Quill on this page
 see The code that the page shows
 send wrong
-see not signed in Invalid code
+see not signed in: Invalid code
 key enter
 see The code that the page shows
 send good
@@ -3973,7 +3973,7 @@ wait
 press Install it
 see The code that the page shows
 send wrong
-see not signed in Invalid code
+see not signed in: Invalid code
 key esc
 see Sign in with Claude Code
 press Sign in with Claude Code

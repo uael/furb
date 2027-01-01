@@ -105,7 +105,7 @@ class Accounts(Sheet):
     self.field = None
     seen.clear()
     if d and why:  # it stays till he tries again or closes it
-      d.key, d.page, d.other, d.offer, d.says = "", "", "", "Try again", f"not signed in: {why}"
+      d.key = d.page = d.other = ""; d.offer, d.says = "Try again", f"not signed in: {why}"
       return
     self.doing, self.at, self.new = None, "go" if d else "", self.new or bool(value)
     notice(value or f"not signed in: {why}", "good" if value else "bad", 30, "signed in" * bool(value))

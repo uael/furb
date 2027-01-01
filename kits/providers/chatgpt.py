@@ -187,8 +187,8 @@ def joins(account, settings):
   who = {"client_id": host["client"]} if host.get("client") else {"client_id": "dynamic_agent_client", "agent_name_hint": "furb"}
   words, gives = by_page(lambda asks: AUTH + "/api/accounts/authorize?" + urllib.parse.urlencode(dict(asks, **who, ext_agent_host_id=host["id"], nonce=asks["code_challenge"], scope="openid profile email offline_access resource.invoke " + PLAN, resource=OPEN)), host="127.0.0.1")
   client = words.get("client_id") or host.get("client")
-  trades(place(account), client, proved(gives["code_verifier"]), **gives)
   save(file, dict(host, client=client))
+  trades(place(account), client, proved(gives["code_verifier"]), **gives)
   return place(account)
 
 
