@@ -6,12 +6,16 @@ def turns_on(key):
   file = next((k["file"][0] for k in me.settings if k["key"] == key and k.get("file")), "")
   send("set", name=key, value=True, place="private") if "/.furb/furb.toml" in file else presses(f"sets {key} yes")
 class Import(Sheet):
+  goes = None  # what he takes or takes back just now, and how it stands then
   def rows(self):
     got = look("import", "found", here(), {k["key"]: k["value"] for k in me.settings if k["key"] in ("kits.rules.files", "kits.mcp.servers")})
     talks_ = look("import", "sessions", here(), every=60)
     if got is None or talks_ is None: return [item("", shine("Looking for what other programs left here"))]
     made = []
-    for p in got["those"]: made.append(item(p["id"], p["title"], ("imported", "accent") if p["taken"] else "", [("enter", "undo" if p["taken"] else "import", lambda p=p: self.changes(p))], [text((p["why"], "dim")), text(*code("\n".join(p["shows"]), "diff"))]))
+    for p in got["those"]:
+      if self.goes == (p["id"], p["taken"]): self.goes = None
+      does, so = (("enter", "undo" if p["taken"] else "import", lambda p=p: self.changes(p)), ("imported", "accent") if p["taken"] else "") if not self.goes or self.goes[0] != p["id"] else (("enter", "", lambda: None), ("importing" if self.goes[1] else "undoing", "dim"))
+      made.append(item(p["id"], p["title"], so, [does], [text((p["why"], "dim")), text(*code("\n".join(p["shows"]), "diff"))]))
     if got["servers"]:
       mcp = me.kits.get("mcp"); on = mcp and setting("kits.mcp.on")  # here, since a kit is on in the window while one session has it
       said, *does = (("in use here", "accent"), ("enter", "see them", lambda: show_view("Servers"))) if on else (("off", "dim"), ("enter", "turn the kit mcp on", lambda: turns_on("kits.mcp.on"))) if mcp else (("add", "accent"), ("enter", "add the kit mcp", lambda: presses("takes mcp"))) if setting("kits.store.on") else (("needs the kit mcp", "dim"), ("enter", "turn the kit store on, which adds it", lambda: turns_on("kits.store.on")))
@@ -24,8 +28,10 @@ class Import(Sheet):
       made.append(item(id, title, ("imported", "accent") if to in stands else (clock(at), "dim"), does, [text((last, "dim"))], last))
     return made
   def changes(self, p):
+    self.goes = p["id"], not p["taken"]  # a second enter would ask for the same again
     def comes(got, why):
       me.did = me.now
+      if why: self.goes = None
       if why: notice(why, "bad", 30)
     run("await undo_import({id})" if p["taken"] else "await take_import({id})", then=comes, id=p["id"])
   def brings(self, id, title):

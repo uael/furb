@@ -88,7 +88,7 @@ def passes():
   is_past("signed in")
   if steps.step != "settings": is_past("setup")
   one("Answer").passes(steps.since)
-  keeps(steps.step, *["done"] * (not after))
+  keeps(steps.step, *[f"import {here()}"] * (steps.step == "import"), *["done"] * (not after))  # what is here for import is of this folder alone
   enters(after) if after else show_view("Setup", at="start")
 def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
 def then_(): return f"Continue to {next_one().capitalize()}" if next_one() else "Finish" + " without importing" * (steps.step == "import" and len(left_over()) == len(elsewhere()))
@@ -102,7 +102,7 @@ def accounts_(v, by):
   for i in [i for i in by.values() if i.does and i.does[0][1] == "choose its model"]: i.does = [("enter", "go on", passes), *i.does[1:]]
   if steps.none:
     fails = [by[at] for a in me.accounts if (at := f"{a['of']} {a['name']}") in by]  # one that is there and does not answer says why
-    return "No account yet. Pick one to sign in." if not fails else "An account is here and does not answer. Mend it, or pick another.", [*fails, *[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
+    return "No account yet. Pick one to sign in." if not fails else "An account is here and does not answer. Mend it, or pick another.", [*fails, *[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "chatgpt", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
   return "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60) and any(a["of"] == "codex" and not a.get("why") for a in me.accounts)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by], item("", ("Your accounts", "bold"))] * bool(also)]
 def model_(v, by):
   for i in by.values():  # enter takes it for new sessions too, as ctrl+s does
@@ -115,7 +115,7 @@ def settings_(v, by):
   def all_(): steps.more, v.at = True, next((name for name in by if name not in ("", "model", *shown)), "")
   tells = lambda *_: notice("ctrl+b or the icon in the top corner shows and hides the sidebar", of="setup")
   asks_ = [goes_on(f"Keep it on the {side}", "Open settings anytime with /config or F6.", first=tells), goes_on(f"Move it to the {other}", name="side", first=lambda: (send("set", name="sidebar", value=other, place="person"), tells())), item("", ("Other defaults", "bold"))]
-  return "Which side do you want the sidebar on?" if me.wide >= 110 else "Change these now or later.", [*(asks_ if me.wide >= 110 else [goes_on(then_(), "Open settings anytime with /config or F6.")]), *[by[name] for name in shown],
+  return "Which side do you want the sidebar on?" if me.wide >= 110 else "Change these now or later.", [*(asks_ if me.wide >= 110 else [goes_on(then_(), "Open settings anytime with /config or F6.", first=tells)]), *[by[name] for name in shown],
     *[item("all", "See all settings", does=[("enter", "see them", all_)])] * (not steps.more)]
 @draws("side at")
 def side_at(below):
@@ -180,7 +180,7 @@ def holds(step):
       left, had = left_over(), [p[0] for i in elsewhere() for p in i.right]
       named = [letters(i.left) for i in left if i.name in ("rules", "servers") or "/" in i.name]  # each other one is a session
       what = named[0] + f" and {len(left) - 1} more" * (len(left) > 1) if named else many(len(left), "Claude Code session")
-      return [(", ".join([f"{had.count(how)} {how}" for how in ("imported", "in use here") if how in had] + [("skipped: " if step in kept() else "not imported yet: ") + what] * bool(left)), "dim")]
+      return [(", ".join([f"{had.count(how)} {how}" for how in ("imported", "in use here") if how in had] + [("skipped: " if f"import {here()}" in kept() else "not imported yet: ") + what] * bool(left)), "dim")]
 class Setup(Sheet):
   title, hint, stays = "Set up furb", "Choose a step, or type what you want", True
   def rows(self):

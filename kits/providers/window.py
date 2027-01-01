@@ -1,5 +1,5 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
-KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, another way", "Approve furb on OpenAI's page, if the sign-in above fails"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models, billed by use"]]
+KNOWN = [["codex", "ChatGPT", "Your plan, with its limits shown"], ["chatgpt", "ChatGPT, another way", "On OpenAI's page, if ChatGPT above fails"], ["anthropic", "Anthropic API key", "Claude, billed by use"], ["openrouter", "OpenRouter", "Many models, billed by use"]]
 WIDE = 24
 OUTSIDE = {"claude": ("Claude Code", "claude-cli")}  # its kit comes by his press alone, since he has to know the terms
 NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "openrouter": "OpenRouter", "google": "Gemini", "xai": "xAI", "zai": "Z.ai", "deepseek": "DeepSeek", "opencode": "OpenCode Zen", "opencode-go": "OpenCode Go"}  # of which another program may keep a key

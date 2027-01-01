@@ -1055,22 +1055,26 @@ def picks_a_model(hand):
   h.show_view("Accounts"); v.new = True; h.seen.clear(); h.shows("Choose a model", "OpenAI ").key("home").enter().shows("Change the model", "OpenAI", "Z.ai", no=["zai/two"])
   h.gives["models"] += [h.gives["models"][0] | {"name": "small", "by": "openai", "kit": "providers"}, h.gives["models"][0] | {"name": "tall", "by": "work", "kit": "providers"}]; h.told(accounts=[{"name": name, "of": "openai", "limits": []} for name in ("openai", "work")]).rest(61).shows("small", "account work", no=["Providers", "account openai"]).types("small").shows("small", "OpenAI", no=["tall"])
   h.key("esc", "esc").state(model="openai/one").show_view("Accounts"); v.new = True; h.shows("Continue", no=["Choose a model"]).key("home").enter().shows(no=["Accounts, in this order", "Change the model"])
-@law((Views, "{m.get('called') or ''} "), (Providers, 'took.asked.pop(kit, ("", "", 0))', 'took.asked.popitem()[1]'), (Input, 'model = base = level = ""', "pass"), (Input, 'is_a("reply", a) and a.code', "0"), kits=["providers"])
+@law((Views, "{m.get('called') or ''} "), (Providers, 'took.asked.pop(kit, ("", "", 0))', 'took.asked.popitem()[1]'), (Input, 'model = base = level = ""', "pass"), (Input, 'is_a("reply", a) and a.code', "0"), (Views, ' if m.get("kit") and not m.get("why")', ""), kits=["providers"])
 def lacks_an_account(h):
   """An account that is not signed in is found by the name that its row bears. The sign-in behind a kit waits for that kit, whatever else comes first. With nobody signed in no model stands at the input."""
   out = {"name": "codex", "of": "codex", "limits": [], "why": "not signed in to ChatGPT. /login codex"}; h.told(accounts=[out]); h.key("f2").types("chatgpt models").shows("ChatGPT models", "not signed in yet").key("esc", "esc")
-  h.gives |= {"providers here": {"claude": ""}, "models": []}; h.settings = [{"key": "kits.store.on", "type": "yes or no", "default": True, "value": True, "about": "", "file": None}]; h.told(settings={"in": "main", "keys": h.settings, "wrong": []}); h.rest(70).shows("no model yet", no=["opus"])
+  h.gives |= {"providers here": {"claude": ""}, "models": [h.gives["models"][0] | {"name": "opus", "kit": "", "by": ""}]}; h.settings = [{"key": "kits.store.on", "type": "yes or no", "default": True, "value": True, "about": "", "file": None}]; h.told(settings={"in": "main", "keys": h.settings, "wrong": []}); h.rest(70).shows("no model yet", no=["opus"])
   one = h.begin(); h.writes(one, "say('So')\n"); h.rest().shows("opus", no=["no model yet"]); h.ends(one)
   h.show_view("Accounts"); h.one("Accounts").begins("claude"); h.emit("took", "mcp", True); assert not h.one("Accounts").doing; h.emit("took", "claude-cli", True); assert h.one("Accounts").doing.at == "claude"
 
-@law((Imports, '"/.furb/furb.toml" in file', "0"), (Setup, '("imported", "in use here") if how', '("imported",) if how'), kits=["import", "setup"])
+@law((Imports, '"/.furb/furb.toml" in file', "0"), (Imports, "if not self.goes or ", "if 1 or "), (Imports, "if why: self.goes = None", "pass"), (Setup, 'f"import {here()}" in kept()', '"import" in kept()'), (Setup, '("imported", "in use here") if how', '("imported",) if how'), kits=["import", "setup"])
 def brings_over(h):
-  """What he turns on for the servers of another tool is on for him alone where his project shares that it is off. What stands in use is not called imported."""
+  """What he turns on for the servers of another tool is on for him alone where his project shares that it is off. What stands in use is not called imported. A second enter brings nothing over twice, and what he skipped in one folder is new in the next one."""
   h.gives |= {"import found": {"those": [], "servers": ".mcp.json", "judge": ""}, "import sessions": []}; h.me.kits["mcp"] = h.kit("mcp", on=False)
   has = lambda value, file: [{"key": "kits.mcp.on", "type": "yes or no", "default": True, "value": value, "about": "", "file": [file, 1]}]
   for file, place in ("/home/ada/room/.furb/furb.toml", "private"), ("/home/ada/.furb/home/furb.toml", "person"):
     h.settings = has(False, file); h.told(settings={"in": "main", "keys": h.settings, "wrong": []}); h.show_view("Import"); h.shows("MCP servers in .mcp.json", "off").enter(); assert h.of("set")[-1]["place"] == place, h.of("set"); h.key("esc")
-  h.told(settings={"in": "main", "keys": has(True, file), "wrong": []}); h.show_view("Setup"); h.shows("1 in use here", no=["imported"])
+  h.told(settings={"in": "main", "keys": has(True, file), "wrong": []}); h.show_view("Setup"); h.shows("1 in use here", no=["imported"]).key("esc")
+  rules = lambda taken: {"those": [{"id": "rules", "title": "Rules in .cursorrules", "why": "", "shows": ["+ a: b"], "taken": taken}], "servers": "", "judge": ""}
+  h.gives["import found"] = rules(False); kept = ["import", "import /home/ada/other"]; h.told(notes={"onboard": kept}); h.rest(70).show_view("Setup"); h.shows("not imported yet"); h.told(notes={"onboard": [*kept, f"import {h.view.talk.state.get('cwd') or h.me.folder}"]}); h.shows("skipped: Rules in .cursorrules").key("esc")
+  hears = h.hears; h.refuses("run", "no room"); h.show_view("Import"); h.shows("Rules in .cursorrules").key("home").enter().shows(no=["importing"]); h.hears = hears
+  h.enter().enter(); assert len(h.of("run")) == 1, h.of("run"); h.shows("importing"); h.gives["import found"] = rules(True); h.rest(70).shows("imported", no=["importing"])
 
 @law((Views, '(beside, "accent"), '), (Views, '[("effort ", "dim")] + '), (Views, ' * (not m.get("effort"))'), wide=70)
 def thinks(h):

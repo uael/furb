@@ -259,9 +259,9 @@ def model_now(named=None):
 def models(): return given("models", 60) or []
 @draws("unsigned")
 def unsigned(_=None):
-  """Whether nobody is signed in and no model answers here, None before that is known."""
+  """Whether nobody is signed in and no model answers here, None before that is known. A name such as cheap stands in the list with no kit while what it names is not there."""
   got, of = given("models", 60), knows("model", "").partition("/")[0]
-  return not any(a.get("who") for a in me.accounts) and (None if got is None else of not in {m["name"].partition("/")[0] for m in got})
+  return not any(a.get("who") for a in me.accounts) and (None if got is None else of not in {m["name"].partition("/")[0] for m in got if m.get("kit") and not m.get("why")})
 def known_now():
   """All that is known of the model of the session, sought here alone: the list can hold hundreds."""
   name, _ = model_now()
