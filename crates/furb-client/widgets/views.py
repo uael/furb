@@ -370,7 +370,7 @@ def facts_of(m, alone=False):
   """What a list says of a model: what its short name means now and what it holds, or what it needs first. alone: no heading names its maker."""
   if m.get("why"): return ["not signed in yet" if signs_in(m) else f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
-  return [*filter(None, (maker_of(m) * bool(alone and (of := service_of(m)) and of not in m["name"] and "/" not in m["name"]), ("named cheap, now " if "called" in m else "the model for small jobs, now ") * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version"), f"account {by_}" * bool(by_ and by_ not in (*m["name"].split("/"), service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
+  return [*filter(None, (maker_of(m) * bool(alone and (of := service_of(m)) and of not in m["name"] and "/" not in m["name"]), ("named cheap, now " if "called" in m else "the model for small jobs, now ") * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version"), f"account {by_}" * bool(by_ and by_ not in m["name"].split("/") and (sum(a["of"] == by_ for a in me.accounts) > 1 or by_ != service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]
 @press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command
