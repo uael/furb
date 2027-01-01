@@ -2031,6 +2031,20 @@ see second
 gone first words
 key up
 see first words'''
+drafts-older = '''client window | While furb goes over to a newer one, a window of the older one stays open beside that of the newer: what he types in either stands in the other too, or one key up
+open
+see kits ▾
+type newer
+$SAVED '"newer"'
+$ cp -R $R ../was; git -C $T archive e070dc857^ crates/furb-client/widgets | tar x -C ../was && printf '#!/bin/sh\nFURB_ROOT=%s exec %s "$@"' "$(cd ../was; pwd)" "$(command -v furb)" > ../furb && chmod +x ../furb
+open
+see kits ▾
+type older
+window 1
+see older
+gone newer
+key up
+see newer'''
 closes = '''core | What a client says before he closes is heard to its end, also by a session that still opens
 said Hello
 file says cp ../h/lock ../was; furb link < in | (echo '{"key": "b", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["main", null]}' >&3; grep -m1 '{"given"' && seq -f '{"key": "%g", "in": "two", "do": "say", "text": "a word"}' 5 >&3) 3> in || rm ../was

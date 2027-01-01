@@ -646,6 +646,7 @@ kept, firsts, of_kits = {}, {}, set()  # what the view of a session keeps, what 
 def as_kept(value): return json.loads(json.dumps(value))  # as it comes back from the daemon
 def state(name, **first):
   """The state of a widget in the session that he sees. The daemon holds it, so each window of his has it."""
+  name = {"draft": "drafts"}.get(name, name)  # so a note bears it, and a window of an older furb finds no draft there in a form that it cannot read
   if loading != "furb" and name not in firsts: of_kits.add(name)
   each, firsts[name] = kept.setdefault(name, State()), {**firsts.get(name, {}), **as_kept(first)}
   for k, v in as_kept(first).items(): each.setdefault(k, v)  # two copies, or a list that grows in place is its own first value and never kept
@@ -662,7 +663,7 @@ def whole_note():
   """The note of this session: what this window changed since it took or said the note last, and else what stands there, since another window of his can have said it. His draft and what he sent are joined where they are told."""
   emit("keeps")
   mine, there = as_kept(kept_now()), me.notes.get(f"window.{view.id}") or {}
-  own_ = {k for k in {*mine, *me.had} if k in ("draft", "past") or mine.get(k) != me.had.get(k)}
+  own_ = {k for k in {*mine, *me.had} if k in ("drafts", "past") or mine.get(k) != me.had.get(k)}
   return {k: v for k, v in there.items() if k not in own_} | {k: v for k, v in mine.items() if k in own_}
 def waits():
   """What has no answer stands on this disk too, with what he writes over a cut link: the window after a kill says it again by its keys."""

@@ -127,7 +127,7 @@ def gives_back(n=0):
     if python == draft.python: fills(joined(now_))
     else: draft.other = piece_of(joined(as_sent(draft.other)))
   if n: return
-  if later.own: meets({"draft": draft, "past": past_}, {"draft": later.own})  # as the draft of another window
+  if later.own: meets({"drafts": draft, "past": past_}, {"drafts": later.own})  # as the draft of another window
   later.update(waits=False, own=None); me.dirty = True
   if those: notice("What you sent did not go out, so it is back in the input" + f", the {'words' if draft.python else 'Python'} behind {keyed('ctrl+y')}" * (len({each[0] for each in those}) > 1), "warn", 20)
 @on("view")
@@ -158,9 +158,9 @@ def begins_in(folder="", name="", other="", takes=False):
     if here_: keeps_state()
     had = as_kept(me.notes.get(f"window.{from_}") or {}); d, waited = whole_draft(had), had.get("later") or {}
     chosen = [[False, f"/model {chosen_()}"]] * (here_ and chosen_() not in ("", model))
-    note(f"window.{got['id']}", {"draft": {**d, "marks": {"words": {me.id: me.now}}, "beside": ""}, "keys": had.get("keys") or {}, "along": {"model": model}, "later": {"sends": [*chosen, *(waited.get("sends") or [])]}})
-    left = {**(waited.get("own") or as_kept(firsts["draft"])), "marks": d["marks"]}; stamps(left, d)
-    note(f"window.{from_}", {**{k: v for k, v in had.items() if k not in ("later", "keys")}, "draft": left})
+    note(f"window.{got['id']}", {"drafts": {**d, "marks": {"words": {me.id: me.now}}, "beside": ""}, "keys": had.get("keys") or {}, "along": {"model": model}, "later": {"sends": [*chosen, *(waited.get("sends") or [])]}})
+    left = {**(waited.get("own") or as_kept(firsts["drafts"])), "marks": d["marks"]}; stamps(left, d)
+    note(f"window.{from_}", {**{k: v for k, v in had.items() if k not in ("later", "keys")}, "drafts": left})
     if here_: takes_state()
     if gone: send("remove", from_, lambda _, why: why and notice(f"The session before this one is still there: {why}"), row=row)
   def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_)); return True

@@ -56,7 +56,7 @@ def laid_out():
 @on("joins")
 def _(early_):
   """What he wrote before his kept draft stood goes on in it at its caret."""
-  if (was := early_.get("draft")) and was != dict(draft):
+  if (was := early_.get("drafts")) and was != dict(draft):
     joins(was)
 def joins(p):
   """A piece stands at the caret with its things."""
@@ -70,16 +70,20 @@ def _(told):
   for line in on_way("note"):  # it goes out over what furb had by then
     if (to := line["name"])[:7] != "window." or to == here_ or not told.get(to): continue
     new = as_kept(line["value"]); marks = whole_draft(new)["marks"]
-    if any(marks.values()) and all(covers(told[to]["draft"]["marks"].get(at, {}), by) for at, by in marks.items()): new["later"] = told[to].get("later") or {}  # furb had this line already, and what waited in it came back since
+    if any(marks.values()) and all(covers(told[to]["drafts"]["marks"].get(at, {}), by) for at, by in marks.items()): new["later"] = told[to].get("later") or {}  # furb had this line already, and what waited in it came back since
     meets(new, told[to]); new == line["value"] or note(to, new)
   if not told.get(here_): return
-  stamps(draft, me.had.get("draft")); news = meets({"draft": draft, "past": past_}, told[here_], me.touched); me.had["draft"] = as_kept(draft)
+  stamps(draft, me.had.get("drafts")); news = meets({"drafts": draft, "past": past_}, told[here_], me.touched); me.had["drafts"] = as_kept(draft)
   if news[me.notes[here_] is told[here_]]: keeps_state()  # or a kill leaves only what was told
 def whole_draft(of):
-  """The draft of a note, whole. What the note leaves out he never touched."""
-  d = of.setdefault("draft", {}); [d.setdefault(k, v) for k, v in as_kept(firsts["draft"]).items()]
-  for k in "held", "other", "aside":
-    if isinstance(d[k], str): d.update({k: piece_of(d[k]) if d[k] else None})  # furb 0.5.0 kept bare words
+  """The draft of a note, whole. What the note leaves out he never touched. One that an older furb wrote there joins it, as written apart."""
+  first_ = as_kept(firsts["drafts"])
+  if old := of.pop("draft", None):
+    was = {k: old.get(k, v) for k, v in first_.items()}
+    was |= {k: piece_of(was[k]) if was[k] else None for k in ("held", "other", "aside") if isinstance(was[k], str)}  # furb 0.5.0 kept bare words
+    if "marks" not in old: was["marks"] = {at: {str(hash(as_sent(p))): was["born"] or 1} for at, p in in_places(was).items() if p}  # each of its states counts once, by when that draft began
+    if of.setdefault("drafts", was) is not was: meets(of, {"drafts": was})
+  d = of.setdefault("drafts", {}); [d.setdefault(k, v) for k, v in first_.items()]
   return d
 def in_places(d):
   """What stands in each of its three places: his words, his Python, and what he put by."""
@@ -89,10 +93,10 @@ def same(p, q): return bool(p) == bool(q) and (not p or (p["text"], p["things"])
 def stamped(by): return {**dict(sorted(by.items(), key=lambda i: i[1])[-20:]), me.id: max(me.now, by.get(me.id, 0) + 1e-6)}  # no time of a window stands for two states
 def stamps(d, was):
   """Each place that changed since `was` holds a change of this window, also where nothing stands now."""
-  had = in_places(whole_draft({"draft": was or {}}))
+  had = in_places(whole_draft({"drafts": was or {}}))
   d["marks"] = {**d["marks"], **{at: stamped(d["marks"].get(at, {})) for at, p in in_places(d).items() if not same(p, had[at])}}
 @on("keeps")
-def _(): stamps(draft, me.had.get("draft"))
+def _(): stamps(draft, me.had.get("drafts"))
 def covers(a, b): return all(a.get(w, 0) >= n for w, n in b.items())
 def meets(mine, other, after=0):
   """Take another note of his into mine, place by place, and say whether mine gained by it, and whether the other lacks what stands then. after: his last act here."""
@@ -117,7 +121,7 @@ def meets(mine, other, after=0):
   elif d["back"] or not same(own, d): d.update({**PIECE, **(own or {}), "start": None, "back": 0, "held": None})
   first_ = next((n for n, p in enumerate(said) if p in theirs), 0)  # what stands before it fell out there
   now_ = [*said[:first_], *theirs, *(p for p in said[first_:] if p not in theirs)]
-  now_ = [*(p for p in now_ if p not in lost), *lost][-61:]; his.update(said=now_)
+  now_ = [*(p for p in now_ if p not in lost and not any(p != each and each.startswith(p) for each in (*lost, o["beside"]))), *lost][-61:]; his.update(said=now_)
   d.update(other=other_, aside=made["aside"], marks=marks, beside=next((b for b in (d["beside"], o["beside"], *lost) if [b] == now_[-1:]), ""))
   lacks = lambda of, by: any(not same(made[at], of[at]) or not covers(by.get(at, {}), marks[at]) for at in made)
   return lacks(had, marks) or {*now_} != {*said}, lacks(new, o["marks"]) or {*lost} - {*theirs}  # by what they hold: two that met at once have it in two orders
