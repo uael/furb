@@ -39,7 +39,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| What a fresh agent begins with | Programs of its own, each run by the door of a reply, with what they gave behind them: first the rest of the engine with `set_up()`, then each program that this yields | 93, by the owner: nothing comes from nowhere, and it shows how one works here. Python with no program before it (40): nobody saw who chose the setup |
+| What a fresh agent begins with | Programs of its own, each run by the door of a reply, with what they gave behind them: first the rest of the engine with `set_up()`, then each program that this yields. The model reads the whole engine: its words may get better in place, and no summary or guide to its verbs replaces it | 93, by the owner: nothing comes from nowhere, and it shows how one works here. Python with no program before it (40): nobody saw who chose the setup |
 | Who waits for it | A person too, for some milliseconds: he waited for the same looks before | 86. He is asked first (0): then his agent has another past than all others |
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | It yields programs in `FIRST`, `HERE`, `MINE` or `NOW`, by how often they change, each asked for once the one before it ran | 82. All side by side (70): no faster, and none can rest on the one before |
@@ -55,7 +55,7 @@ Before you lower a limit of the kit `compact`, play real tasks: another harness 
 
 | Question | What the engine does | The other way |
 |---|---|---|
-| A message during work | A reply that has thought for under 10 s begins anew with the new word. One that writes already, or a longer thought, goes on beside a second reply that answers at once. The program of the longer one waits until the newer reply is written, so a `not yet` comes in time. Three replies at most, 88. The word of another agent waits for the thought. On Opus a side question was answered in 9 s while the work went on, and a change of plan stopped the old thought | Always beside (80): two seconds of thought are paid twice. Always anew (40): in one session ten thoughts of over 10 s that his words ended lost 24 minutes |
+| A message during work | A reply that has thought for under 10 s begins anew with the new word. One that writes already, or a longer thought, goes on beside a second reply that answers at once. The program of the longer one waits until the newer reply is written, so a `not yet` comes in time. Three replies at most, 88. The word of another agent waits for the thought. | Always beside (80): two seconds of thought are paid twice. Always anew (40): in one session ten thoughts of over 10 s that his words ended lost 24 minutes |
 | `stop()` | It ends all else that programs began, for an ask or for none. The asks stay, 88 | It is refused (72): a person then stops each thing by its name |
 | Several programs that await one call | The stop of one ends the call for all of them | Each has a wait of its own, and the call ends with the last (93) |
 | An answer that names no ask | It is refused, with all that the agent owes | It ends the only one that is owed (90): most agents owe one |
