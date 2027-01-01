@@ -6802,7 +6802,7 @@ $ cd ../u/new; furb begin --no-folder none@box; printf '#!/bin/sh\nsleep 4; echo
 see none2@box
 holds grep "no furb answers at bare: it sleeps" ../u/g'''
 beside-it = '''core | What a window begins runs where its session is, on another machine of his too. Each side hears the other and why it ended, it ends with the window or the link, and is refused while that machine is away
-$ $LINKED; mkdir -p ../h2/kits/ear; cd ../h2/kits/ear; echo "about = 'It'" > kit.toml; printf 'import sys\nprint("up", *sys.argv[1:], flush=True)\nfor line in sys.stdin:\n  if "fall" in line: sys.exit("it fell")\n  print(line[::-1].strip(), flush=True)\nopen(sys.argv[1] + ".over", "w")\n' > ear.py; cd - ; furb begin there@box; echo '(echo "{\"key\": \"p\", \"in\": \"there@box\", \"do\": \"program\", \"kit\": \"ear\", \"file\": \"${4:-ear.py}\", \"words\": [\"$PWD/../$1\"]}"; until grep -qE "up|refused" ../$1; do sleep 0.1; done; echo "{\"key\": \"t\", \"in\": \"there@box\", \"do\": \"types\", \"of\": \"p\", \"text\": \"$2\"}"; sleep $3) | furb link > ../$1' > ../says
+$ $LINKED; mkdir -p ../h2/kits/ear; cd ../h2/kits/ear; echo "about = 'It'" > kit.toml; printf 'import sys\nprint("up", *sys.argv[1:], flush=True)\nfor line in sys.stdin:\n  if "fall" in line: sys.exit("it fell")\n  print(line[::-1].strip(), flush=True)\nopen(sys.argv[1] + ".over", "w")\n' > ear.py; cd - ; furb begin there@box; echo '(echo "{\"key\": \"p\", \"in\": \"there@box\", \"do\": \"program\", \"kit\": \"ear\", \"file\": \"${4:-ear.py}\", \"words\": [\"$PWD/../$1\"]}"; until grep -qE "^.\"(line|refused)\"" ../$1; do sleep 0.1; done; echo "{\"key\": \"t\", \"in\": \"there@box\", \"do\": \"types\", \"of\": \"p\", \"text\": \"$2\"}"; sleep $3) | furb link > ../$1' > ../says
 $ sh ../says a desrever 2; grep -E '^."(line|given|refused|kept)"' ../a
 see up
 see "line":"reversed"
@@ -6812,7 +6812,7 @@ see "why":"it fell"
 see "value":null
 see the kit ear has no ../ear/ear.py
 holds test -e ../c.over
-$ (((sh ../says e desrever 60) &) 2>&-); until grep -q reversed ../e; do sleep 0.2; done; touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
+$ (((sh ../says e desrever 60) &) 2>&-); until grep -q '"line":"reversed' ../e; do sleep 0.2; done; touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
 holds test -e ../e.over
 holds grep -E '"refused":."key":"p"' ../e
 $ sh ../says f x 1; grep refused ../f
