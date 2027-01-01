@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/mark-dark.svg"><img src="docs/mark.svg" width="88" alt="The furb logo"></picture></p>
+<p align="center"><img src="docs/fur.webp" width="200" alt="The furb logo, in violet fur"></p>
 
 <h1 align="center">furb</h1>
 

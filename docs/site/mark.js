@@ -8,6 +8,6 @@ try {
   if (made) {
     addEventListener("resize", () => Object.assign(made.options, place()))
     const wears = () => made.inks(inks())
-    new MutationObserver(wears).observe(document.documentElement, { attributeFilter: ["data-colors", "data-theme"] }); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wears)
+    new MutationObserver(wears).observe(document.documentElement, { attributeFilter: ["data-theme"] }); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wears)
   }
 } catch (why) { console.warn("The plain logo stays:", why) }

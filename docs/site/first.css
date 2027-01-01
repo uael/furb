@@ -164,7 +164,7 @@ h2.mid { font-size: clamp(32px, 3.6vw, 56px); margin: 110px 0 32px }
 .game figcaption { margin-top: 22px; font-size: 16px; line-height: 1.5; color: var(--dim) }
 .window { container-type: inline-size; color: #d4d4d4; background: #101010; border-radius: 18px; overflow: hidden }
 .window b { font-weight: 700 } .window i { font-style: normal }
-.snake { cursor: pointer; box-shadow: 0 24px 44px -26px color-mix(in srgb, var(--field-dim) 66%, transparent) }
+.snake { cursor: pointer; box-shadow: 0 24px 44px -26px color-mix(in srgb, var(--field-dim) 48%, transparent) }
 .snake:focus { outline: 3px solid var(--field-ink); outline-offset: 4px }
 pre.w { --cell: calc(100cqw / 72); font-size: calc(var(--cell) / .6); line-height: 1.32; padding: calc(2 * var(--cell)) 0; overflow: hidden }
 pre.w.narrow { --cell: calc(100cqw / 44); display: none }

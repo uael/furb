@@ -1,25 +1,26 @@
 # How furb looks
 
-The brand comes first, and the website, the window, the README, a chart, a film and a post follow it. None of them lends it a color. Who makes a new piece reads this page first. The values stand in `docs/site/colors.css`: moss is the set below, and the others are on trial until one is chosen on the page.
+The brand comes first, and the website, the window, the README, a chart, a film and a post follow it. None of them lends it a color. Who makes a new piece reads this page first. The values stand in `docs/site/colors.css`, and the person who leads furb chose them on the page itself, out of seven sets.
 
 ## What people remember
 
-**The logo in fur.** furb is a word for something soft and alive, so the ring and its λ grow green fur that moves as in a light wind and turns to who points at it. It stands once on each page, large, and runs out at the edge. Nothing else is furry: no icon, no bar, no button.
+**The logo in fur.** furb is a word for something soft and alive, so the ring and its λ grow violet fur that moves as in a light wind and turns to who points at it. It stands once on each page, large, and runs out at the edge. Nothing else is furry: no icon, no bar, no button.
 
 - The claim beside it is one sentence that no other agent can say. The proof of it, a real command with its seconds and its tokens, begins on the same screen.
 - Who asked his system for less motion sees the fur stand still. Who has no graphics card, no WebGL or no script sees the plain logo at the same place.
-- Two grounds take turns, lime and deep green, each as a large sheet with round corners that lies over the one before. What one has to read for long stands between them on the plain page.
+- Two grounds take turns, pale lilac and a violet near to black, each as a large sheet with round corners that lies over the one before. What one has to read for long stands between them on the plain page.
 
 ## The colors
 
 | Name | Value | For |
 |---|---|---|
-| lime, `--own` and `--field` | `#c9e265` | the brand: the ground of the first screen, of a wish and of the end, and furb in a chart on deep green |
-| deep | `#13210d` | the other ground, in both themes: what runs and what it costs |
-| coral, `--model` | `#ff8157` | the model at work, and nothing else. On white its words take `--warm` |
-| ink | `#141a0d` | words, and the plate under a command |
+| lilac, `--field` | `#ece6fa` | the ground of the first screen, of a wish and of the end |
+| violet, `--own` | `#bfa8ff` | the brand: code that runs, Copy, and furb in a chart on the deep ground |
+| deep | `#1e192a` | the other ground, in both themes: what runs and what it costs |
+| orange, `--model` | `#ffab5e` | the model at work, and nothing else. On white its words take `--warm` |
+| ink | `#181620` | words, and the plate under a command |
 
-`--dim` is for what is beside the point, `--soft` for the ground of a program, `--line` for a line of 1 px. In the dark theme the page is nearly black, lime stays for what runs, and the end stays lime. There is no blue, no gradient in a letter and no second bright color.
+`--dim` is for what is beside the point, `--soft` for the ground of a program, `--line` for a line of 1 px. In the dark theme the page is nearly black, violet stays for what runs, and the end stays lilac. There is no blue, no gradient in a letter and no second bright color.
 
 A color never says alone that something passed or failed: a word or a hatch says it too.
 
@@ -39,7 +40,7 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 - One thing leads each screen. Two neighbouring parts never have the same form, since they show different things.
 - An example has what a developer writes today on the left and what furb makes of it on the right, row by row.
 - An example that needs a legend or an explanation is left out.
-- A command stands on a dark plate with a lime Copy at its right. A program stands on the soft ground, with Copy as a word.
+- A command stands on a dark plate with a violet Copy at its right. A program stands on the soft ground, with Copy as a word.
 - Corners are round: 36 px for a sheet, 22 for a program, 14 for a plate, 8 for a button, 4 for a mark in a chart. Only the logo and the window throw a shadow.
 - A ground never changes under a row of text.
 
@@ -54,12 +55,13 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 `docs/mark.svg` for light, `docs/mark-dark.svg` for dark: a ring with a λ whose arms run into it, all of one thickness.
 
 - Small it stands in one ink. 16 px is its smallest size, and a quarter of its width around it stays empty. Only the large one in fur may run out at an edge.
+- In fur on no ground, for a place that runs no script, it is `docs/fur.webp`.
 - It is never filled or drawn without its ring.
 - The name is `furb`, in small letters also at the start of a sentence, bold and right of the mark. It is a coding agent.
 
 ## The colors of the window
 
-`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, since lime, the color of the website, looks yellow on a black terminal. The greys have a tint of violet. Code has soft inks of one strength. What was added is teal beside the red of what went. Coral stays out: beside removed lines it reads as a fault.
+`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, as on the website. The greys have a tint of violet. Code has soft inks of one strength. What was added is teal beside the red of what went. The orange of the model stays out: there it reads as a warning.
 
 New colors come first as a theme that one can take, laid beside the theme that its person uses. They are the default once he chose them in his own terminal, and no vote on pictures stands for that. `check/hands.py` refuses colors whose mark has no line here:
 
@@ -73,7 +75,7 @@ New colors come first as a theme that one can take, laid beside the theme that i
 
 ## A chart
 
-- It begins at zero. furb is lime and all others are one grey green, with the names at the left and the numbers in a column at the right.
+- It begins at zero. furb is violet and all others are one grey, with the names at the left and the numbers in a column at the right.
 - A box is one task, as wide as it cost, and hatched when it was not solved.
 - Beside it stand how many runs it comes from and where furb loses.
 - A table has our column in bold words and never on a ground of its own.
