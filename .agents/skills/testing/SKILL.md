@@ -6,7 +6,7 @@ description: Use before you write, change or delete a test, a story, a scene or 
 ---
 # Testing
 
-How a check is written, played and fooled. The way from a fault to its cause stands in `repair`, numbers in `measure`, and what fools a play in `check/AGENTS.md`.
+How a check is written, played and fooled. The way from a fault to its cause stands in `repair`, numbers in `measure`. Before you write or judge a play read `plays.md` beside this: what fools one.
 
 A test that breaks one of these three is no good test, whatever it catches. Repair it, or take it away.
 
