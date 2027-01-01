@@ -271,7 +271,8 @@ if __name__ == "__main__" and ON:
     at = KEPT / "bin" / name
     at.write_text('#!/bin/sh\nexec curl -s --data-raw "$1" "$OPENS"\n')
     at.chmod(0o755)
-  for one, words in (near.serve_forever, ()), (stays, ()), (notices.follows, (site, windows)): threading.Thread(target=one, args=words, daemon=True).start()
+  # A restart of this machine begins this door, and the first look at his sessions begins furb: what was at work goes on, and what is due comes
+  for one, words in (near.serve_forever, ()), (stays, ()), (sessions, ()), (notices.follows, (site, windows)): threading.Thread(target=one, args=words, daemon=True).start()
   began, stood, told, at = text(), None, None, 0
   while (written := text()) and kept("on") == ON and (windows or written == began):  # a new text runs once no window is open
     for one in [*windows.values()]:

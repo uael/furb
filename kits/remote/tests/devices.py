@@ -446,8 +446,11 @@ def gone(w):
 @law("if not (said.exists() and ", "if not (0 and ", "door.py")
 @law('(KEPT / "on").unlink(missing_ok=True)  # so', "0  # so", "door.py")
 @law('[ -e "$0" ] && ', "", "look.py", MAC)
+@law("(sessions, ()), ", "", "door.py")
 def off(w):
-  """Who turns this kit off ends the way in with it"""
+  """After a restart of this machine furb runs again with no window open. Who turns this kit off ends the way in with it"""
+  w.kill("window"); w.kill("link"); w.dies()
+  w.until(w.serves, 20, "furb waits until somebody asks for it")
   w.step("set kits.remote.on false")
   w.ends_()
 

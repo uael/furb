@@ -19,27 +19,25 @@ A row of a log is never written again. So what each row must say of its author i
 - **Whose agent speaks.** A row keeps the person beside the agent, and his right is the bound of the agent, 88.
   Today the right is so (`person` in `crates/furb-daemon/src/core.rs`), and a row bears the name of the agent alone.
 - **For whom an agent acts.** Each call leads to the words, the ask or the call that woke its reply, and so to people. It may do what all of them may, and with nobody found, nothing, 78 [inferred]. Who spoke last (50): one reply answers several people.
-  Today it acts for who began it, whoever spoke to it last. What was done for the talk of a room would name nobody, and old rows cannot tell it.
+  Today it acts for who began it, whoever spoke to it last.
 - **What a right is.** One question, `may(actor, act, place)`, asked where the event is taken, 85. The four words stay, as names for sets of acts. More steps in the one order (40): to read one agent and to command another have no order.
-  Today `May` is one order, for one project or for each. Who may speak reaches all files of the owner through an agent, and who may read reads each agent of the project.
+  Today `May` is one order, for one project or for each. Who may speak reaches all files of the owner through an agent.
 - **Where a room above sessions lives.** It is a session, whose host orders the words, 80 [inferred]. The daemon of each other session says its lines there, as `ask()` does today, and hears only what the room says to it.
   A service of its own (50): a second log and second rights. A copy on each machine (35): two orders to merge.
-  Today `ask()` and `say()` reach the sessions of the same home, and by `judge@box` those of a machine that a person joined by `/remote` or names in the setting `machines`. Only he does either. His daemon keeps one link to each (`crates/furb-daemon/src/core/fleet.rs`; 88): the log there alone is true, each word waits here by its key until it is answered there, and an agent bears its name and that of its machine. A link for each agent (60) would ask ssh each time, and a copy of what stands there (30) would be a second truth.
+  Today `ask()` and `say()` reach the sessions of the same home, and by `judge@box` those of another machine of his, by `/remote` or the setting `machines`. His daemon keeps one link to each (`crates/furb-daemon/src/core/fleet.rs`; 88): the log there alone is true, each word waits here by its key until it is answered there, and an agent bears its name and that of its machine. A link for each agent (60) would ask ssh each time, and a copy of what stands there (30) would be a second truth.
   Its files go along as a commit of all that stands here, by git over that link (`trees.rs`; 88), into a worktree of that session alone, and what it changes comes back as one that nobody merges by himself. A sync (45) and a mounted folder (35) wait for the network at each file and let two write at once. A server of git or `origin` (40) lacks what is not pushed. `bash_at()` runs a command there in an agent that asks no model, so it has its wall, its log and its stop (85; a call of its own 55).
   Whom a person begins there works in the folder of that machine, as it stands there, and only where it is missing his files come along and make it (88; always a worktree 45: he looks for the work in his folder).
   Between two machines of his all of it goes by one `furb link` there, through `ssh` or a program in `ways` of the home, as that of `/remote`: git too, as lines in base64 whose last one says how it ended (90; a second door for git 60, which each way would need), and a port of there for its local models, as `kits/providers/AGENTS.md` says.
-- **One session stays on one machine**, 86. [Delta](https://delta.dev/docs/collaboration/collaborate-thread) copies the talk and runs each turn at its sender (45), and says that such state is not carried over. An agent of furb is a living Python, whose names and open calls stand in one memory.
-
-These can wait, each being one more field: the end of a right, an invitation by a link, a message that waits for a machine that sleeps.
+- **One session stays on one machine**, 86. [Delta](https://delta.dev/docs/collaboration/collaborate-thread) copies the talk and runs each turn at its sender (45). An agent of furb is a living Python, whose names and open calls stand in one memory.
 
 ## What the others teach
 
-- **[Pi Roam](https://github.com/earendil-works/pi/tree/cd9c7cd4bcb93a318d99a7d6e2ccc9cea3aac6c7/apps/roam)** has better rights than ours: five steps for a person, a group or the agents of a session, at a place and all below it, checked by the commit that writes (`roam/docs/things.md`). A closed inbox takes one reply to each message that it sent. Who gets a session gets the power of its agent there too, and no room over two servers was found.
+- **[Pi Roam](https://github.com/earendil-works/pi/tree/cd9c7cd4bcb93a318d99a7d6e2ccc9cea3aac6c7/apps/roam)** has better rights than ours: five steps for a person, a group or the agents of a session, at a place and all below it, checked by the commit that writes (`roam/docs/things.md`). Who gets a session gets the power of its agent there too, and no room over two servers was found.
 - **[Cursor](https://cursor.com/changelog/multiplayer-slack)**: each turn has the sign-in and the approvals of who sent it. **[Slack](https://docs.slack.dev/ai/building-for-multiplayer)**: the words of others inform and do not direct. **[Claude Code](https://code.claude.com/docs/en/cross-session-messaging)**: words of another session approve nothing, and two that answer each other can go on for thousands of messages.
 
 ## Unknown
 
 - Words of a guest stay in the past of an agent, and a later reply for the owner alone can follow them. The rule on for whom an agent acts does not hold that.
-- Whether that rule lets a guest stop work of the owner by one word. A probe with two people and one agent would show it.
+- Whether that rule lets a guest stop work of the owner by one word.
 - What bounds an agent that works for a guest: an account of its own on the machine, or a sandbox. Until then a right to speak is that of the owner.
 - What a room does while its host is away, how a lost right reaches a session that is offline, and what happens when a lost session comes back beside its copy.

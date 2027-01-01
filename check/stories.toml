@@ -3530,7 +3530,7 @@ see holds: remote'''
 together = '''kits count | His phone and another machine have one session open at once, and a cut line loses nothing
 $ $PHONES together
 see holds: remote'''
-lasts = '''kits count | The way from his phone goes over to a newer furb and ends with it. Who has no Tailscale reads what to do
+lasts = '''kits count | After a restart of his machine furb runs again with no window open. The way from his phone goes over to a newer furb and ends with it. Who has no Tailscale reads what to do
 $ $PHONES lasts
 see holds: remote'''
 fleet = '''kits count | Another computer of his joins with no code and no ssh, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps says so, and one that he removes stays away
