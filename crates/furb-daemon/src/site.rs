@@ -624,7 +624,7 @@ impl Site {
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
-    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines: joined.machines().map(|at| (at.to_owned(), before::stamp(&self.home.0.join("ways").join(at)))).collect(), takes: joined.get("takes") != false, full: false }
+    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines: joined.machines().map(|at| (at.to_owned(), held(&self.seen).get(&self.home.0.join("ways").join(at)).copied().flatten())).collect(), takes: joined.get("takes") != false, full: false }
   }
 
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
@@ -839,16 +839,13 @@ impl Site {
     let mut same = BTreeMap::new();
     for info in infos.iter().chain([&Info::default()]) {
       let its = self.files(info);
-      let kits = same.entry(its.iter().filter(|one| one.exists()).cloned().collect::<Vec<_>>()).or_insert_with(|| {
-        let all = self.counts(info);
-        // A kit can lay a way to another machine while the link by ssh still waits.
-        files.extend(all.joined.machines().map(|at| self.home.0.join("ways").join(at)));
-        all.kits
-      });
+      let all = same.entry(its.iter().filter(|one| one.exists()).cloned().collect::<Vec<_>>()).or_insert_with(|| self.counts(info));
+      // A kit can lay a way to another machine while the link by ssh still waits.
+      files.extend(all.joined.machines().map(|at| self.home.0.join("ways").join(at)));
       files.extend(its);
       // Which kits it has counts as a file, since nothing else shows one that a setting names and that went or did not come yet.
-      prints.push(print(kits.values().map(|(folder, _)| folder.clone()).collect(), &info.id));
-      for (folder, kit) in kits.values() {
+      prints.push(print(all.kits.values().map(|(folder, _)| folder.clone()).collect(), &info.id));
+      for (folder, kit) in all.kits.values() {
         let maker = kit.pointer("/provider/maker").and_then(Value::as_str);
         files.extend(["kit.toml", "agent.py", "look.py", "window.py"].into_iter().chain(maker).map(|name| folder.join(name)));
         folders.insert(folder.clone());
