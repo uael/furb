@@ -33,9 +33,8 @@ jobs:
           sh line.sh
           ~/.local/bin/furb begin new
           ~/.local/bin/furb run new 'print(40 + 2)' | grep 42
-      - if: runner.os == 'Linux'  # and where nothing was set up, by root and by somebody else: the furb that comes is that of the last release
+      - if: runner.os == 'Linux'  # and where nothing was set up, by root and by somebody else: the furb that comes is one of the last three releases, since GitHub can lead to an older one for a minute and a newer one can come meanwhile
         run: |
-          last() { gh api "repos/$GITHUB_REPOSITORY/commits/$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)" -q .sha | cut -c 1-9; }
           gh api "repos/$GITHUB_REPOSITORY/readme" -H "Accept: application/vnd.github.raw" | grep -xFf line.sh  # README.md shows the same line
           cat > bare.sh <<'E'
           command -v curl || apk add -q curl || { apt-get -qq update && apt-get -qqy install curl ca-certificates; }
@@ -43,16 +42,16 @@ jobs:
           for who in root him; do su "$who" -c 'cd && sh /at/line.sh && ~/.local/bin/furb begin new && ~/.local/bin/furb run new "print(40 + 2)" && echo "$(whoami) has $(~/.local/bin/furb --version)"'; done
           E
           for on in ubuntu alpine; do
-            was=$(last)
             docker run --rm -v "$PWD:/at:ro" $on sh /at/bare.sh 2>&1 | tee said
-            now=$(last)  # a newer one can come meanwhile
-            for who in root him; do grep -E "^$who has furb [0-9.]+ \(($was|$now), " said; done
+            of=$(gh release list -R "$GITHUB_REPOSITORY" -L 3 --json tagName -q 'map(.tagName[1:]) | join("|")')
+            for who in root him; do grep -E "^$who has furb ($of) \(\w{9}, " said; done
           done
         env: { GH_TOKEN: "${{ github.token }}" }
       - run: |  # it goes again by the same address, and says why nothing came when the network is gone
           curl -fsSL "$SITE/install.sh" > short.sh
           sh -s -- --remove < short.sh
-          [ ! -e ~/.local/bin/furb ] && [ ! -e ~/.local/share/furb ]
+          [ ! -e ~/.local/bin/furb ]
+          [ ! -e ~/.local/share/furb ]
           mkdir none; printf '#!/bin/sh\necho "curl: (6) no way out" >&2\nexit 6\n' | tee none/curl > none/wget; chmod +x none/*
           if PATH=$PWD/none:$PATH sh < short.sh > said 2>&1; then echo "red: a fetch that fails ends well"; cat said; exit 1; fi
           grep . said  # with its reason
