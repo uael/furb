@@ -446,7 +446,7 @@ gone went on
 send Last
 see Three
 gone exit 141
-see Ran git -C /nowhere status
+see Ran git status -C /nowhere
 send Again
 see Four
 see Ran git init, git add, git commit
