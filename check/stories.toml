@@ -2175,7 +2175,7 @@ log/9 judge "heard: @judge and this"
 holds ! furb log main | grep -E "stop that|and this"
 key f4
 see ■ Everything
-press ◆ judge
+press ◆  judge
 see Message judge
 key esc
 wait
