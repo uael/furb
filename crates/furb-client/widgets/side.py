@@ -347,7 +347,7 @@ def _(below, wide):
 def accounts_part(wide):
   """The account in use as one row over its bar, else the one at its limit that begins anew first, and above it each that he has to mend. A press opens the others."""
   rows_ = lambda x: [z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]
-  those = [x for x in rows_(show("accounts", wide - 2) or column()) if x[0] != "t" or x[2] and x[2][0][0] not in ("Accounts", "")]
+  those = [x for x in rows_(show("accounts", wide) or column()) if x[0] != "t" or x[2] and x[2][0][0] not in ("Accounts", "")]
   if not those: return None
   if not any(x[0] == "r" for x in those): return column("", text(("Accounts  ", ""), *those[0][2], **those[0][1]), *those[1:])  # none yet
   mends_ = lambda x: "'orders " in str(x)
@@ -364,8 +364,7 @@ def accounts_part(wide):
   when = (f"until {clock(until)}", "bad") if until else (f"as of {clock(old)}" if old else f"resets {clock(most[2])}" if runs_ and most[2] else "", "faint")
   foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_), *[text((pace_of(most)[1].partition(",")[0] * bool(most[2] and not old), "faint"), right=when, cut=True, on=on_)] * bool(when[0])] if runs_ else []
   if lone: return column("", text(("Accounts", ""), *name_, right=said_, cut=True, on=f"account {lone['name']}"), *foot)
-  under_ = lambda xs: [box(x, edge="none", left=2) for x in xs]
-  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends and not (foot and x[1].get("on") == f"account {a['name']}")), *name_, said_, stays=under_(mends), foot=foot)
+  return drawer("accounts", "Accounts", [x for x in those if x not in mends and not (foot and x[1].get("on") == f"account {a['name']}")], *name_, said_, stays=mends, foot=foot)
 @press("drawer", tip=lambda name: f"click to {'fold' if is_open(name) else 'open'} it")
 def turns_drawer(name):
   drawers.open = [n for n in open_parts() if n != name] + [name] * (not is_open(name))
@@ -373,10 +372,10 @@ def turns_drawer(name):
 @draws("side")
 def _(below):
   aside.none = False
-  if (inner := breadth() - 4) < 0: return None
+  if (inner := breadth() - 2) < 0: return None
   if show("side at"):  # what he chooses a side for, also where none of it is there yet
     part = lambda name, says: [cornered(head) if name == "Sessions" else head for head in [text((name, "bold"))]] + [text((says, "dim")), ""]
-    return plate(column("", *part("Sessions", "Your agents, and who needs you"), *part("Changes", "The files that they edited"), *[""] * (me.height - 13), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=inner + 4)
+    return plate(column("", *part("Sessions", "Your agents, and who needs you"), *part("Changes", "The files that they edited"), *[""] * (me.height - 13), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=inner + 2)
   those, frame, squeezed[:] = others(filter(awake, stands.values())), show("frame"), []
   parts_ = {"fleet": lambda: (x := show("fleet", inner)) and column(*[""] * bool(those), x), "work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}
   made = {name: f() for name, f in parts_.items()}
@@ -394,7 +393,8 @@ def _(below):
   me.tight = 0
   made |= {"sessions": those and show("sessions", inner, left_() - 3), "": column(grow=True, yields=True)}
   if heads_: made["sessions"] = column(cornered(made["sessions"][2][0]), *made["sessions"][2][1:]) if made["sessions"][0] == "c" else made["sessions"]
-  return column(*[box(cornered(text("")), **BARE)] * (not heads_), *[x if not name else box(x, **BARE) for name in frame["beside"] if (x := made.get(name))], w=inner + 4, on="tell side") if breadth() else None
+  near_ = lambda x: box(x, edge="none", left=1, inset=1)
+  return column(*[near_(cornered(text("")))] * (not heads_), *[near_(x) if name else x for name in frame["beside"] if (x := made.get(name))], w=inner + 2, on="tell side") if breadth() else None
 class Beside(Sheet):  # the same column over the page
   about = "Sessions"
   def here(self): return [x[1]["on"] for part in list_rows(me.width) for x, _ in part] if self.about == "Sessions" else []
@@ -440,12 +440,12 @@ def turns_side():
     shows_side()
     if is_hidden() or show("side"): return
   show_view("Beside")
-def cornered(x):
-  """The first row with the sign of the sidebar in its outer corner."""
+def cornered(x, out=0):
+  """The first row with the sign of the sidebar in its outer corner. So many blanks beyond it are pressed as well."""
   if x[0] != "t": return column(cornered(text("")), x)
   left_, ink = side_at() == "left", "faint" if breadth() or keys.on == "Beside" else "dim"
-  sign_ = [("◧" if left_ else "◨", f"{ink} aside", "sidebar")]
-  return ["t", {**x[1], **({"lead": pieces([*sign_, (" ", "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), ("  ", "", "sidebar"), *sign_])})}, x[2]]
+  sign_, out_ = [("◧" if left_ else "◨", f"{ink} aside", "sidebar")], [(" ", "", "sidebar")] * out
+  return ["t", {**x[1], **({"lead": pieces([*out_, *sign_, (" ", "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), ("  ", "", "sidebar"), *sign_, *out_])})}, x[2]]
 press("sidebar", tip=lambda _: f"click to {'hide' if breadth() or keys.on == 'Beside' else 'show'} the sidebar   {keyed('ctrl+b')}")(lambda _: turns_side())
 def topped():
   if me.parts: return show("top")
@@ -453,4 +453,4 @@ def topped():
   me.width -= 5  # what the sign takes from its words
   try: top_ = show("top")
   finally: me.width += 5
-  return box(cornered(top_), **BARE)
+  return box(cornered(top_, 1), **BARE | {"left" if side_at() == "left" else "inset": 1})

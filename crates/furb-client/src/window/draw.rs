@@ -155,6 +155,8 @@ struct End {
   below: isize,
   /// While empty rows stand there with nothing over them: since when, and how many they were then.
   falls: Option<(f64, isize)>,
+  /// How many rows at its foot give way to what lies over the page, and the bar with them.
+  clear: usize,
 }
 
 /// What a drag of the mouse went over. It holds each row that it met, since a text can be longer than the screen.
@@ -428,7 +430,7 @@ impl Painter {
 
   /// How far down the feed a row of the screen stands: so many rows, of so many.
   pub(crate) fn along(&self, y: usize) -> Option<(usize, usize)> {
-    let tall = self.feed.len().checked_sub(1).filter(|tall| *tall > 0)?;
+    let tall = self.feed.len().checked_sub(1 + self.end.clear).filter(|tall| *tall > 0)?;
     Some((y.saturating_sub(self.top).min(tall), tall))
   }
 
@@ -518,7 +520,7 @@ impl Painter {
 
   /// Another session comes: what stood here is none of its rows, though it can have the same words.
   pub(super) fn leaves(&mut self) {
-    self.end = End { below: self.end.below.max(0), falls: None };
+    self.end = End { below: self.end.below.max(0), ..End::default() };
     self.feed.clear();
   }
 
@@ -542,7 +544,7 @@ impl Painter {
     let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), was, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena), left: 0 };
     let lines = frame.block(tree, room.wide, Some(room.high));
     let Frame { laid, hits, rows, bar, floats, .. } = frame;
-    let End { below, falls } = self.end;
+    let End { below, falls, .. } = self.end;
     let [skip, empty] = [below, -below].map(|many| many.max(0).unsigned_abs());
     self.spare.clear();
     // The empty rows under an end that got shorter hold none of the list, and `skip` counts them, so the way up is longer by them.
@@ -570,7 +572,7 @@ impl Painter {
       self.lay((0, y), line.iter().copied().chain(repeat_n(gap, wide - span(line))));
     }
     if let [from, size, of] = bar && of.size() > size.size() {
-      let (style, on, tall, of) = (self.look("line aside"), place(&mut self.names, "bar"), self.feed.len(), of.size());
+      let (style, on, tall, of) = (self.look("line aside"), place(&mut self.names, "bar"), self.feed.len().saturating_sub(self.end.clear), of.size());
       let long = size.size().saturating_mul(tall).div_ceil(of).max(2);
       let from = (from.size().saturating_mul(tall) / of).min(tall.saturating_sub(long));
       for at in 0..tall {
@@ -1155,7 +1157,7 @@ impl<'a> Frame<'_, 'a> {
     }.min(most);
     *moved = any.map_or(0, |place| below - place);
     let rest = if below == most { 0 } else { (-below).max(0) }; // all of it is there, so no empty row is too many
-    *end = End { below: below.max(-rest), falls: (rest > clear.max(0) && !up).then(|| falls.unwrap_or((*time, rest))) };
+    *end = End { below: below.max(-rest), falls: (rest > clear.max(0) && !up).then(|| falls.unwrap_or((*time, rest))), clear: clear.unsigned_abs() };
     self.bar = if most > 0 || skip > 0 { opts.get("bar").list() } else { &[] };
     let seen = (most - below).unsigned_abs().min(lines.len())..lines.len() - below.max(0).unsigned_abs();
     lines.truncate(seen.end);
@@ -1461,6 +1463,8 @@ mod tests {
     assert_eq!(free(10.0, &bare, &nine), 3);
     painter.take(8, 0, true);
     assert_eq!(painter.picked(), [], "an empty row has no line to take");
+    framed(&mut painter, &json!(["f", {"clear": over, "bar": [0, 9, 18]}, [["b", ["t", {}, [["b\n".repeat(20), ""]]]]]]), 9, 9);
+    assert_eq!([0, 5, 6, 8].map(|y| painter.named(painter.at(8, y))), ["bar", "bar", "", ""], "the bar went on beside what lies over the page");
     for _ in 0..2 {
       framed(&mut painter, &json!(["t", {}, [["another page", ""]]]), 9, 9);
     }

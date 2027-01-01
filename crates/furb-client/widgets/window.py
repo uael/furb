@@ -113,13 +113,9 @@ def box(x, title=None, edge="round", style="", pad=0, **o):
   rule = lambda start, said, end: text(*pieces(said), lead=(start, style), right=(end, style), rest=("─", style), cut=True)
   return column(rule("╭─", title, "╮"), ["b", {"before": side("│ "), "after": side(" │")}, *nodes([x])], rule("╰─", None, "╯"), **o)
 def aired(x, fill, under=True, **o):
-  """A box on its own paper, with half a row above and below, a whole one beside a bar, since no line is half as high."""
-  if me.parts: return box(x, fill=fill, **o)
-  ink = (fill[3:] if fill[:3] == "on:" else fill + "-air") + " aside"
-  in_ = int(o.get("edge") == "level")
-  air = lambda sign: text(rest=(sign, ink), left=in_, inset=in_)
-  if o.get("edge") == "bar": return box(column("", x, ""), fill=fill, **o)
-  return column(air("▄"), box(x, fill=fill, **o), *[air("▀")] * under, **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
+  """A box on its own paper, with an empty row of it above and below, so that each gap on the page is one row."""
+  if not me.parts: x = column("", loose(x, **{k: o.pop(k) for k in ("most", "named", "from") if k in o}), *[""] * under)
+  return box(x, fill=fill, **o)
 def edge(): return 0 if me.parts else 2  # where words with no plate begin
 def within(): return me.width
 def loose(x, **o): return x and box(x, edge="none", **o)
@@ -1834,7 +1830,7 @@ def draw():
   if notices: again(min(n[2] for n in notices) - me.now)
   if (theme := show("theme")) != me.theme:
     me.theme = theme
-    do("theme", {**theme, **{f"{name}-air": look_[3:] for name, look_ in theme.items() if look_[:3] == "on:"}})
+    do("theme", theme)
   status = show("status")
   if me.parts: show("parts")
   side = None if me.parts else show("side")

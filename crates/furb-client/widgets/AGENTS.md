@@ -1,7 +1,5 @@
 # crates/furb-client/widgets/: the widgets of furb
 
-A docstring says what its function does: here stands what no function shows.
-
 | File | It holds |
 |---|---|
 | `kernel.py` | the step of the sandbox, after `crates/furb-agent/interpreter/kernel.py` |
@@ -62,7 +60,7 @@ A docstring says what its function does: here stands what no function shows.
 
 ## See and prove it
 
-- `check/hands.py` plays keys, presses and drafts on these widgets alone. It reads each file anew for each fault, so an edit of another ends it with `stands 0 times`, and a plant whose text you changed is `BLIND`: play it in a clone. `check/lives.py` draws the real sessions of this home, which hold what no `Hand` does, and `No real session was judged` is no green: both before each commit, since a row that raises there holds each newer furb back from him. It cuts and wraps no row, so a height is `h.own["tall"](node, 82)`, and only a real window shows whether all fits. A card takes back a press of its first 0.7 s: `h.rest(3)` behind `h.asks()`.
+- `check/hands.py` plays keys, presses and drafts on these widgets alone. With a name or `--all` it plants each fault too, and an edit of another then ends it with `stands 0 times`: play it in a clone. `check/lives.py` draws the real sessions of this home, which hold what no `Hand` does, and `No real session was judged` is no green: both before each commit, since a row that raises there holds each newer furb back from him. It cuts and wraps no row, so a height is `h.own["tall"](node, 82)`, and only a real window shows whether all fits. A card takes back a press of its first 0.7 s: `h.rest(3)` behind `h.asks()`.
 - After a change of a row that stands while work runs, of `page()` or of the feed of the painter run `check/motion.py ends reads streams`: no play sees a row that jumps or is gone for one frame.
 - A window that computes all the time: count its steps by their events. `faults` in the home names the kit whose code ran when the fuel ended it.
 
