@@ -161,12 +161,13 @@ async def _late():
   while await _more.wait():
     due = loop.time() + step
     await asyncio.sleep(step)
-    runs = [a for a in calls.values() if a.program and a.id[:4] == "bash" and not a.done()]
+    waits = [a for a in calls.values() if a.program and not a.done()]
+    runs = [a for a in waits if a.id[:4] == "bash"]
     quiet, sent = quiet + step if me.sent == sent and loop.time() < due + 60 else 0, me.sent  # later means that it was closed, and what opened it comes right behind this
     if quiet >= 900 and (new := [a.id for a in runs if a.id not in me.long and a.at <= loop.time() - 900]):
       me.long += new
       tell("agents", f"{', '.join(new)} has run for 15 minutes. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
-    if over := me.by and 0 < settings["rest"] <= quiet and not runs and not asks and not any(job["due"] for job in getattr(me, "jobs", {}).values()): _furb("end")
+    if over := me.by and 0 < settings["rest"] <= quiet and not waits and not asks and not any(job["due"] for job in getattr(me, "jobs", {}).values()): _furb("end")
     if over or not me.by and not runs: _more.clear()
 
 @on("done")

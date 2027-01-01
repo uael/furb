@@ -132,20 +132,20 @@ def late(w):
   assert w.log.count(None) == 2 and w.past("agents").count("jobs/bash") == 1
 
 def rests(w):
-  """One that an agent began ends after an hour with nothing to do, but with a job or no such hour set it stays, as one of a person does. One that is opened again begins that hour anew"""
+  """One that an agent began ends after an hour with nothing to do, but with a job, an open question or no such hour set it stays, as one of a person does. One that is opened again begins that hour anew"""
   w.do_bash = lambda *_: None
   w.go("a = bash('sleep 9000')\npause()")
   w.go("+9000")
   w.end(w.last("bash"), ["$ sleep 9000", "", 0])
   w.go("+9000")
   assert not w.furb.did("end")
-  for one in "/resume()", "me.by = 'main'", "@Go on", "+3000": w.go(one)
+  for one in "/resume()", "me.by = 'main'\nsay('Yes')", "@Go on", "say('Yes')", "+3000": w.go(one)
   assert not w.furb.did("end")
-  for step in "me.jobs = {1: {'due': 1}}", "me.jobs, kits['agents']['settings']['rest'] = {}, 0":
-    w.go(step)
+  for step in "me.jobs = {1: {'due': 1}}", "me.jobs, q = {}, ask(str, 'Which?', '@people')", "stop(q); kits['agents']['settings']['rest'] = 0":
+    w.go(step + "\nsay('Yes')")
     w.go("+9000")
     assert not w.furb.did("end"), step
-  w.go("kits['agents']['settings']['rest'] = 3600")
+  w.go("kits['agents']['settings']['rest'] = 3600\nsay('Yes')")
   for _ in range(5): w.now += 9000; w.step("clock"); w.settle()  # each time it was closed, and an ask opens it
   assert not w.furb.did("end")
   w.go("+9000")
@@ -198,5 +198,5 @@ prove("kits/agents", {
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
   late: [("me.long += new", "pass"), ("me.long", "hooks['long']"), (" and a.at <= loop.time() - 900", "")],
-  rests: [("over := me.by and 0 <", "over := 0 <"), (' and not any(job["due"]', ' and not any(0 and job["due"]'), ('0 < settings["rest"] <= quiet', 'settings["rest"] <= quiet'), (" and loop.time() < due + 60", "")],
+  rests: [("not waits", "not runs"), ("over := me.by and 0 <", "over := 0 <"), (' and not any(job["due"]', ' and not any(0 and job["due"]'), ('0 < settings["rest"] <= quiet', 'settings["rest"] <= quiet'), (" and loop.time() < due + 60", "")],
 }, furb=Furb)

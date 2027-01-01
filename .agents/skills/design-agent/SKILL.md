@@ -49,12 +49,9 @@ The statements of a reply are one program, so an `await` that waits holds back t
 **One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks. All of it in a kit (52) guards no open ask of another kit, and in the core (45) nobody could choose when to compact.
 
 `forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88): of 481 cuts in a day 125 came so, and as long as the old one stayed until that program ended (60), it stood beside the new one, 14,000 tokens in one session. What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. To write it all into the cache again cost $14 in an hour, and with a start that waits for the next cut (60) a session of 60 days had 11,785 steps to play at each start. The kit decides when, and asks the model what to keep.
-Thinking is lost with a compaction and a change of the model, so do both before the hard question.
-Before you lower a limit of the kit `compact`, play real tasks: another harness cost 1.7 times as much with a compaction at 100,800 tokens as at 167,000 ([HarnessTax](https://arxiv.org/html/2612.05657v1), table 34). State in a living Python lost 3 to 4 points where a summary lost 21 ([source](https://arxiv.org/html/2608.21690v1)). So keep parts word for word.
+Before you lower a limit of the kit `compact`, play real tasks: another harness cost 1.7 times as much with a compaction at 100,800 tokens as at 167,000 ([HarnessTax](https://arxiv.org/html/2612.05657v1), table 34). State in a living Python lost 3 to 4 points where a summary lost 21 ([source](https://arxiv.org/html/2608.21690v1)).
 
 ## Other ways that were weighed
-
-Each had its reason, and most were measured. Weigh one again before you bring it in: the engine is at its bound.
 
 | Question | What the engine does | The other way |
 |---|---|---|
@@ -72,8 +69,6 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90. By `stuck()` of the kernel, 86 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one. In the engine (60): 230 tokens for each agent |
 
 ## The words
-
-The skill `model-text` says how a name is chosen and tried.
 
 | Name | What decided |
 |---|---|
