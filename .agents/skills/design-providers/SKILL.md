@@ -28,11 +28,9 @@ When the accounts, their order, the credits or the fallback change, a reply that
 A sign-out stops no other ask, since one process that cannot reach the login would stop them all, and a limit stops each. What a sign-out does is to put that account behind the others for half an hour, for each past that lies in no cache there (84, against an ask that finds it out anew, 40: each message began with a refusal and a row in the talk). While nobody is signed in to any, the last word in the talk stays the command that he has to press, and no word comes between two tries. A person can lift a limit early, so a full account is tried again each half hour, and each minute by one ask alone while no other one serves (90): what Claude refuses costs no token. By each ask that waits (30), ten agents are refused at once.
 While every account is full the requests wait in the program, with no model asked, and go on by themselves (92). An agent that plans by what is left (0) holds back work that a reset, one press of a person, sets free.
 
-**`ask.py models` gives each model by its name, with `reads`, the tokens that it reads, and `used` of a reply its exact name as `model`, and once `was`, when the name stands for another version now** (88). The program alone knows its service, and keeps the list for a day where it has to ask for it. With no network the last list stands. As a row for each model in `models()` (45) an agent reads hundreds of OpenRouter.
+**`ask.py models` gives each model by its name, with `reads`, the tokens that it reads, and `used` of a reply its exact name as `model`, and once `was`, when the name stands for another version now** (88). The program alone knows its service, and keeps the list for a day where it has to ask for it. As a row for each model in `models()` (45) an agent reads hundreds of OpenRouter.
 
 A program that knows what a person had set elsewhere says it as `first` of what `ask.py models` gives: `design-settings` says when furb asks.
-
-A program says `done` before its own upkeep, so no slow disk or list of models holds back a reply.
 
 **A start has two borders for the cache, behind what the machine has alike and behind what the folder has** (86). Played over 413 starts of 26 hours, 5.9 million tokens are written with both marked at each reply, 6.3 with that of the folder alone, and 8.1 with one border and no such order. A maker takes four marks, and three are for the system text, the end and the turn before, so a later reply marks the border that was renewed longest ago.
 
@@ -41,7 +39,7 @@ The thinking of a reply is bound to each byte before it, the system text too, an
 What another model or [another account](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking) cannot read the service leaves out by itself, unpaid and with no error, so the past goes along whole. Open models solved 6 to 23
 points fewer tasks without theirs. So after a change of a provider send two asks of one agent to its stand-in and compare the bytes: the second begins
 with the first. `python3 -B kits/providers/check.py cache` does that for each maker, and for the real Claude Code `wire.py` of https://github.com/uael/furb-claude-cli, in seconds and for nothing. Once it is in use, look at the cache reads in three real logs: right answers can miss the whole cache.
-A stand-in takes what the server refuses: a mark for the cache held in each try, and then stopped real agents within two minutes. A real try costs, so who pays says yes to it first. Its texts are real ones, such as skills, with a new number in the system text: Claude stops random words as unsafe, and a text that was sent before is read from the cache.
+A change of the wire changes the stand-ins of `check/stories.toml` too, such as its `ollama.py`: grep there for the old field before the push. A stand-in takes what the server refuses: a mark for the cache held in each try, and then stopped real agents within two minutes. A real try costs, so who pays says yes to it first. Its texts are real ones, such as skills, with a new number in the system text: Claude stops random words as unsafe, and a text that was sent before is read from the cache.
 
 The thinking of a model is bounded by its effort and never turned off to save tokens (85): a model that must act without it writes the whole answer blind.
 

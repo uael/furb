@@ -84,10 +84,13 @@ def servers(settings):
 def unlocked(found, at=""):
   """The models alone. With none, a server that wants a key says what to type."""
   locked = found.pop("", None)
-  if locked and not found:
-    port = locked["url"].rpartition(":")[2]
-    raise Fault("person", "its server on port %s wants a key. /login local %s%s" % (port, port, at and " on " + at))
+  if locked and not found: raise Fault("person", wanted(locked, at))
   return found
+
+
+def wanted(locked, at=""):
+  port = locked["url"].rpartition(":")[2]
+  return "its server on port %s wants a key. /login local %s%s" % (port, port, at and " on " + at)
 
 
 def keyfile(port): return os.path.join(HOME, "keys", "port-%d" % port)
@@ -159,8 +162,9 @@ def lent(at):
     finally: link.kill()
   import afar  # here, since it rests on the same files
   if told is not None: afar.learns(at, told)
-  Account(at, {"name": at}).learns(heard=time.time())
   found = found and {name: dict(one, url="furb://%s:%s" % (at, one["url"].rpartition(":")[2])) for name, one in found.items()}
+  beside = "" in (found or ()) and len(found) > 1 and wanted(found[""], at) or ""
+  Account(at, {"name": at}).learns(heard=time.time(), locked=beside)
   keeps(at, {name: one for name, one in (found or {}).items() if name})
   return found and unlocked(found, at)
 

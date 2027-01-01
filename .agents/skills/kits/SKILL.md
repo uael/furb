@@ -4,7 +4,7 @@ description: Use before you change a kit of furb (a folder in kits/, or a reposi
 ---
 # Kits
 
-`green` in this folder is a small one that runs: an example with no other name is its own.
+An example with no other name is the kit `green`, small and in this folder.
 
 | You | Load too |
 |---|---|
@@ -27,9 +27,9 @@ Keep there what is true of the agent, in plain values. What stands in `calls`, `
 
 What is outside goes through a call, so the daemon does it, a stop reaches it, and a law can end it in any order. What must hold an ask open is a call or a timer of a program of the agent: while only a call of a kit runs, an ask that is open is asked again at once.
 
-- A raise in `made` reaches the one who awaits, so check the value there.
+-
 - What a verb starts and nobody awaits is told at its end and wakes the model. What a hook starts and nobody awaits is told too, under a name that says nothing, and wakes nobody. So await each call where you know what its end means, as `_again` does.
-- `bash()` takes exit 1 with no output for a search that found nothing, so `test -f a.txt` once proved a file that was not there. Where the code decides, take `ok=None` and read `out.code`.
+- `bash()` takes exit 1 with no output for a search that found nothing. Where the code decides, take `ok=None` and read `out.code`.
 
 ## Hooks
 
@@ -55,7 +55,7 @@ Ask three things at each hook:
 | An update | what the furb before saved is still read: one law saves the older form |  |
 | A step back of the talk | what came after the moment goes from `me` too, and `"went"` comes | `_wrote` begins anew at the next event |
 
-Judge what a compaction left by the lines of the past: `any(now in line for _, line in transcript)`. A flag such as `told = True` in `me` outlives the text that it speaks of, and the agent then loses its list in silence.
+Judge what a compaction left by the lines of the past: `any(now in line for _, line in transcript)`. A flag such as `told = True` outlives that text.
 Never catch `BaseException` or a bare `except`: it eats the stop.
 
 ## Another kit
@@ -66,4 +66,3 @@ Reach it at the moment of use, by `if "web" in kits:`, and do without it when it
 
 - Write one law for each row of the table above that touches your kit, and for each refusal.
 - In seconds: the laws that your change touches, by its `check.py`, and once by `check/kit.py` what is new, as the agent reads it: used, failed, off and on again, behind a compaction. What a person sees you look at in the real window.
-- Its `check.py` counts in its size. When `check/bounds.py --kits` says that it carries too much, redo the idea: what moves to where nothing counts it is no cut, and a power that would go waits for his yes, also one that no log shows in use.

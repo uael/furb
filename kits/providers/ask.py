@@ -534,7 +534,8 @@ def models():
       why = account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down
       late = "no list of its models yet" if not why and account.name not in found and not listed(service) else None  # no fault: it answers all the same
       if late and service in BROUGHT and "who" not in known and account.given not in settings["accounts"]: why, late = late, None  # perhaps nobody ever signed in there
-      rows.append({"name": account.name, "of": "local" if afar else service, "who": late or known.get("who"), "why": why, "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
+      rows.append({"name": account.name, "of": "local" if afar else service, "who": late or known.get("who") or why and afar and account.name or None, "why": why, "said": known.get("said"), "until": end if end > time.time() else None, "limits": {} if twin(account, own) else limits, "told": known.get("told"), "twin": twin(account, own)})
+      if afar and known.get("locked"): rows.append(dict(rows[-1], who=account.name, why=known["locked"], limits={}))
     for name, one in (all_ if found else own and listed(service) or {}).items():
       full = whole(service, name)
       if named(full)[0] != service: continue  # only another furb knows it

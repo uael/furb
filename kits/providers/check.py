@@ -769,18 +769,19 @@ def keyed_port(world):
   w.settings.update(ports=[port], accounts=[])
   why = [row["why"] for row in w.runs("models")[-1]["accounts"] if row["name"] == "local"]
   holds("/login local %d" % port in str(why), "a locked server says nothing:", why)
-  pc = world()
-  pc.puts("furb", '''#!%s
+  for open_ in {"x": {"url": ":1", "reads": 0}}, {}:
+    pc = world()
+    pc.puts("furb", '''#!%s
 import json, subprocess, sys
 for line in sys.stdin if sys.argv[1] == "link" else ():
-  found = "settings" not in line and json.loads(subprocess.check_output([sys.executable, "-B", "-c", "import json, look; print(json.dumps(look.servers(%d)))"], env=%r))
+  found = "settings" not in line and json.loads(subprocess.check_output([sys.executable, "-B", "-c", "import json, look; print(json.dumps(look.servers(%d) | %r))"], env=%r))
   print(json.dumps({"given": {"value": found or {"keys": [{"key": "kits.providers.lends", "value": True}, {"key": "kits.providers.ports", "value": [%d]}]}}}), flush=True)
-''' % (sys.executable, port, w.env, port))
-  os.chmod(pc.at + "/furb", 0o700)
-  pc.env["FURB"] = pc.at + "/furb"
-  pc.settings.update(machines=["mac"])
-  why = [row["why"] for row in pc.runs("models")[-1]["accounts"] if row["name"] == "mac"]
-  holds("/login local %d on mac" % port in str(why), "the other machine says nothing:", why)
+''' % (sys.executable, port, open_, w.env, port))
+    os.chmod(pc.at + "/furb", 0o700)
+    pc.env["FURB"] = pc.at + "/furb"
+    pc.settings.update(machines=["mac"])
+    rows = [row for row in pc.runs("models")[-1]["accounts"] if row["name"] == "mac" and row["why"]]
+    holds("/login local %d on mac" % port in str(rows) and all(row["who"] for row in rows), rows)
   way, ask_ = "%s/home/ports/%d" % (w.at, port), b"GET /v1/models HTTP/1.1\r\nHost: pc\r\nConnection: close\r\n\r\n"
   said = w.runs("login", "local", str(port), said="sk-wrong\n")
   holds("does not list" in said[-1]["done"] and not os.path.exists("%s/home/providers/keys/port-%d" % (w.at, port)), "a wrong key is kept:", said)
