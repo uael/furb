@@ -145,7 +145,7 @@ def counted(those, wide=999):
 draws("session", "fleet", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
 
-draws("logo")(lambda below, top: None)  # a kit gives the logo of a project here, in two columns
+draws("logo")(lambda below, top: None)  # a kit gives the logo of a folder or a service here, in two columns
 def mark_of(title, top=""):
   return show("logo", top) or ("▪ ", "faint")
 def says_of(s):
@@ -324,6 +324,7 @@ draws("limit bar")(lambda below, *how: text(*limit_bar(*how)))
 def _(name): presses(name.split("\t", 2)[2])
 @draws("accounts")
 def _(below, wide):
+  marks_ = {a["name"]: show("logo", a.get("of")) for a in me.accounts}; in_ = 2 * any(marks_.values()); wide -= in_
   room_ = wide - 2 - min(max((measured(a["name"]) for a in me.accounts), default=0), wide // 3)
   own = known_now().get("by")  # it stands first and in ink, also with no limit to show
   those = [(a, fullest(a), show("account", a, room_)) for a in me.accounts]
@@ -343,7 +344,7 @@ def _(below, wide):
     hour = opens_(a, most := fullest(a))
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
     return text(*limit_bar(a, line, f"account {a['name']}"), w=line), text(*ends_(a, hour and most[2]), end="right", grow=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if any(a and opens_(a, fullest(a)) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(a and opens_(a, fullest(a)) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text(marks_.get(name) or ("  "[:in_], ""), (short(name, first), "" if own in (None, name) else "dim"), w=first + 2 + in_), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
 def accounts_part(wide):
   """The account in use as one row over its bar, else the one at its limit that begins anew first, and above it each that he has to mend. A press opens the others."""
   rows_ = lambda x: [z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]
