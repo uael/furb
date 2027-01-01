@@ -6789,7 +6789,7 @@ see Your folder is no repository of git
 $ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'
 see guest says: only the owner of this machine reaches its files and ports
 $ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'
-holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select sum(ended), sum(busy) from session")" = "1|0"
+holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select sum(ended > 0), sum(busy) from session")" = "1|0"
 $ kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"
 holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 3
 model answer(await bash("cat more.txt"), [*asks][-1])
