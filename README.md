@@ -53,7 +53,7 @@ for name, version in package["dependencies"].items():
         held_back[name] = r
 ```
 
-In the recording above, which is a small blog, that left out express 5, js-yaml 5 and marked 18. (The program there also gave each of them a second try with an older version, which is cut here.) Close the laptop, come back tomorrow and ask for an issue about each of them: `held_back` still has the npm output of all three in it.
+On the small blog from the recording above, this loop leaves out express 5, js-yaml 5 and marked 18. Close the laptop, come back tomorrow and ask for an issue about each of them: `held_back` still has the npm output of all three in it.
 
 `ask` puts a question to a model and returns the type you pass in. With a changelog at hand, the loop above could also do this:
 
