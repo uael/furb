@@ -12,7 +12,7 @@ use furb_machine::{aside, here};
 use furb_protocol::{Does, Home, Line, State, Stands, Told, What, far};
 use serde::Deserialize as _;
 use serde_json::json;
-use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, sync::mpsc::{Receiver, Sender}, thread, time::{Duration, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, sync::mpsc::{Receiver, Sender}, thread, time::Duration};
 
 /// A link that held for so many seconds failed by chance, and the next one begins at once.
 const HELD: f64 = 10.0;
@@ -73,8 +73,6 @@ struct Looks {
 pub(super) struct Far {
   is: Is,
   link: u64,
-  /// The way by which that link goes, as it stood.
-  way: Option<(u64, SystemTime)>,
   /// How often its link ended in a row, and since when it holds.
   fails: u32,
   since: f64,
@@ -161,7 +159,7 @@ impl Core {
   }
 
   /// Links with each machine that he added, and forgets each one that he took away.
-  pub(super) fn machines(&mut self) {
+  pub(super) fn machines(&mut self, was: &super::Limits) {
     let gone: Vec<String> = self.far.keys().filter(|at| !self.limits.machines.contains_key(*at)).cloned().collect();
     for at in gone {
       self.unlinks(|(of, _)| *of == at);
@@ -175,11 +173,11 @@ impl Core {
     }
     for (at, way) in self.limits.machines.clone() {
       // By a way that a kit laid meanwhile it can answer now, where the link before it waits on.
-      if self.far.get(&at).is_none_or(|far| far.way != way && !matches!(far.is, Is::Here)) {
+      if self.far.get(&at).is_none_or(|far| was.machines.get(&at) != Some(&way) && !matches!(far.is, Is::Here)) {
         self.unlinks(|(of, _)| *of == at);
         let link = self.joins(&at, None, 0.0);
         let far = self.far.entry(at).or_default();
-        (far.link, far.way, far.fails) = (link, way, 0);
+        (far.link, far.fails) = (link, 0);
       }
     }
   }

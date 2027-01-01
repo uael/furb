@@ -839,7 +839,12 @@ impl Site {
     let mut same = BTreeMap::new();
     for info in infos.iter().chain([&Info::default()]) {
       let its = self.files(info);
-      let kits = same.entry(its.iter().filter(|one| one.exists()).cloned().collect::<Vec<_>>()).or_insert_with(|| self.counts(info).kits);
+      let kits = same.entry(its.iter().filter(|one| one.exists()).cloned().collect::<Vec<_>>()).or_insert_with(|| {
+        let all = self.counts(info);
+        // A kit can lay a way to another machine while the link by ssh still waits.
+        files.extend(all.joined.machines().map(|at| self.home.0.join("ways").join(at)));
+        all.kits
+      });
       files.extend(its);
       // Which kits it has counts as a file, since nothing else shows one that a setting names and that went or did not come yet.
       prints.push(print(kits.values().map(|(folder, _)| folder.clone()).collect(), &info.id));
@@ -849,8 +854,6 @@ impl Site {
         folders.insert(folder.clone());
       }
     }
-    // A kit can lay a way to another machine while the link by ssh still waits.
-    files.insert(self.home.0.join("ways"));
     let own = self.home.0.join("kits");
     // Each kit that was read, also for a session at rest, and nothing below one that does not answer.
     let read = held(&self.marks).iter().filter(|(_, one)| !one.2.is_empty()).map(|(kit, one)| (kit.clone(), one.2.clone())).chain([(own.clone(), vec![own])]).collect::<BTreeMap<_, _>>();

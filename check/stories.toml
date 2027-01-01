@@ -6665,7 +6665,7 @@ late-way = '''core | Who begins an agent on his other machine while the way ther
 $ $BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nexec sleep 4391\n' > ../h/ways/box; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../way; chmod +x ../h/ways/box ../way
 set machines ["box"]
 holds $ASLEEP 4391
-$ (sleep 2; mv ../way ../h/ways/box) & $WITHIN 30 furb begin judge@box
+$ (sleep 2; cat ../way > ../h/ways/box) & $WITHIN 30 furb begin judge@box
 see judge@box'''
 far-words = '''core | Words that begin with the name of an agent on another machine reach it, by the short name of that machine too. A name that one here bears as well reaches neither, and who said it reads why
 $ $BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/lab.home; chmod +x ../h/ways/lab.home; furb begin lead

@@ -580,7 +580,7 @@ impl Core {
           self.tells(&Told::Kits(news));
         }
         let was = mem::replace(&mut self.limits, limits);
-        self.machines();
+        self.machines(&was);
         for id in self.those(|_| was.full) {
           self.begins(&id);
         }

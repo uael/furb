@@ -28,7 +28,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 ## What was decided
 
-- An agent works with a copy of each kit as it loaded it, in `kits-1` of the cache by the digest of all its files (`keeps` in `src/site.rs`; 90; the folder of the older install 64: the next one deletes it). Its path is one for all homes, so all that begin with the same kits share one first snapshot.
+- An agent works with a copy of each kit as it loaded it, in `kits-1` of the cache by the digest of all its files (`keeps` in `src/site.rs`; 90). Its path is one for all homes, so all that begin with the same kits share one first snapshot.
 - The daemon asks the login shell for its PATH on a thread of its own at its start, since that can take a second, and again until one comes whole (`paths` in `src/site.rs`; 88; the first answer for good 0: one with a NUL let no command begin).
 - A furb is one folder, program and texts. A newer one begins once the daemon ended, and commands and replies run on meanwhile in processes of their own (90). When it does not serve, `join` of `furb-protocol` begins the one of before, whole, and people read why once.
 - The one to go back to served for an hour, or for 10 s while none of today stands there (`PROVED` and `GOOD` in `src/lib.rs`, `src/before.rs`).
@@ -36,7 +36,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings along that of the first one.
 - While the system begins no program a command waits as a reply does, and `programs` says why. `watch` in `src/jobs.rs` tries again.
 - A command finds the `rm` of furb first, in `bin` (88; in a kit 60), which puts a folder right in a home into the trash.
-- Where an agent writes stands in the setting `outside`, and `src/wall.rs` holds it: `write()` everywhere, and each command on a Mac by a wall of the system (88; more names beside `rm` 55). A refusal says how to ask, and only the owner's answer to that very question lets places in (`lent`), and the first ends the `/`. With `/` in the list only the home as a whole is held.
+- Where an agent writes stands in the setting `outside`, and `src/wall.rs` holds it: `write()` everywhere, and each command on a Mac by a wall of the system. A refusal says how to ask, and only the owner's answer to that very question lets places in (`lent`), and the first ends the `/`. With `/` in the list only the home as a whole is held.
 - What the wall held back says the log of macOS, asked behind a command that names or shows a refusal. So one that hides it, as BSD `find -delete` with its exit 0, goes on unwarned.
 - By its name alone nothing gets out of the wall: a browser does from `/Applications`, and a wall of Xcode from where the system keeps it, since no agent writes there. Nobody moves a folder above what says where he may write.
 - The wall does not hold a server on a port, one at a socket in `/tmp` that is no terminal, a simulator, a program that was let out, a session in another folder, or a program that a kit names in its call. That and a look for an agent find it as `FURB_WALL`, since none begins in another (88; `sandbox-exec` let out 30: that of the kit stood alone). What a kit runs that one session alone has stays in it, its maker too, and no program out of it finds one of that kit (`behind`; 86; each kit that the agent can write 30: he makes his own there). It gets `$FURB_HOME/<kit>` only where his own kit of that name asks models. So one turned on for all is free. Nothing in it begins a program outside: by `open`, an event, launchd or a socket not let in.
@@ -47,7 +47,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - What a start asks of each session stands in the index. `stands` in `src/site.rs` writes it as a session's Python goes. A new question of a start goes there.
 - `MOST` sessions keep their Python though they have nothing to do, and an idle one lets it go after 10 s (`STAYS`). Steps have half of the cores, with `MOST` threads more for a session that a person looks at or spoke to last (`first` in `src/core.rs`, `src/pool.rs`): `furb run` and `furb ask` follow theirs too, so it counts as looked at. What waits goes by turns of the sessions.
 - The memory of a session never shrinks, so one that grew past `LARGE`, or past twice what it began with, begins anew with no cut once no program runs (`renews` in `src/work.rs`; 84).
-- What is large in a `$TMPDIR`, or in a folder there, is told at once, and goes after three days with no use (82; after hours 40): on a Mac no read leaves a mark, so what only runs looks unused. Of an agent that ended its saved memory goes after an hour (84; after a day 50: 400 of a day held 10 GB), and its log alone stays after a day.
+- What is large in a `$TMPDIR`, or in a folder there, is told at once, and goes after three days with no use (82; after hours 40): on a Mac no read leaves a mark, so what only runs looks unused. Of an agent that ended its saved memory goes after an hour, and its log alone stays after a day.
 - The words of a person open an agent that ended, and it plays its past, and those of an agent one that an agent put away (`his` of `Info`; 90). What he put away himself works for who asks it, stands in each list until it rests, and is away again. A command opens nothing.
 - The owner of a home has one name for good, that of the first start that knew it (`owner` in `src/site.rs`; 92; by the system 55: who worked as `@owner` in a container would lose his right).
 - Who takes back a question ends all that the other agent does only where that one works for him alone (`alone` in `src/stand.rs`; 88; the question alone 70). A guest who loses his right ends all, since who took it looks on.
@@ -72,6 +72,7 @@ What a cloned folder brings is as if it were absent until the person said yes to
 - While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
 - It stops what a folder does by itself, and is no wall against an agent. He cannot say the yes himself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
+- Before a yes he has to read the settings of the project as they stand there (85).
 
 ## The second copy of a session
 

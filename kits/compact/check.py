@@ -45,11 +45,11 @@ def goes_on(w):
 
 def finds(w):
   """After /clear nothing of before is in the past, and what it seeks there is not hidden by the question about it, nor by its own search. One text in several rows comes once, and one that stands in front of it not again"""
-  asked, texts = [], ["Blue it is", *["a" * 900 + "blue"] * 2]
+  asked, texts = [], ["Blue it is", *["a" * 900 + "blue"] * 2, "blue sky"]
   w.go("@Blue it is")
-  w.do_furb = lambda id, line: ({"rows": asked.append(line["before"]) or [{"row": n} for n in range(3)]} if line["do"] == "find" else {"who": "@ada" * (line["row"] < 2), "name": "bash7", "text": texts[line["row"]]}, None)
+  w.do_furb = lambda id, line: ({"rows": asked.append(line["before"]) or [{"row": n} for n in range(4)]} if line["do"] == "find" else {"who": "@ada" * (line["row"] != 2), "name": "bash7", "text": texts[line["row"]]}, None)
   got = w.go("print(await past('Blue'))")
-  assert 0 < got.count("aaa") < 101 and "bash7: a" in got and "Blue it is" not in got, got
+  assert 0 < got.count("aaa") < 101 and "bash7: a" in got and "@ada: blue sky" in got and "Blue it is" not in got, got
   w.go("/clear()")
   assert "Blue" not in w.past() and "past('words') finds what was before" in w.past("past") and "def past(" in w.past("first")
   assert [more for who, _, *more in w.told if who == "past"] == [[True]]
