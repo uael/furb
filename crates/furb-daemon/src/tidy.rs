@@ -15,6 +15,8 @@ const STARTS: usize = 16;
 const DAY: Duration = Duration::from_hours(24);
 /// What nobody used for so long goes, a day after its agent heard of it. Of what holds a GB or more he hears at once, and it goes sooner.
 const UNUSED: Duration = Duration::from_hours(7 * 24);
+/// What an agent keeps is weighed again after so long, which is less than the hour between two looks.
+const WALKED: Duration = Duration::from_mins(50);
 const LARGE: Duration = Duration::from_hours(3 * 24);
 
 /// All that lies in a folder, and nothing for one that is not there.
@@ -23,10 +25,14 @@ pub(crate) fn inside(folder: &Path) -> Vec<PathBuf> { fs::read_dir(folder).into_
 /// What a path takes on the disk with all below it, and its last use. A look into a folder is no use, a change of what lies there is one.
 fn weighs(path: &Path) -> (u64, SystemTime) {
   let Ok(own) = fs::symlink_metadata(path) else { return (0, SystemTime::UNIX_EPOCH) };
+  let below = if own.is_dir() { inside(path) } else { Vec::new() };
+  sums(&own, below.iter().map(|one| weighs(one)))
+}
+
+fn sums(own: &fs::Metadata, below: impl Iterator<Item = (u64, SystemTime)>) -> (u64, SystemTime) {
   let read = own.accessed().ok().filter(|_| !own.is_dir());
   let last = own.modified().into_iter().chain(read).max().unwrap_or(SystemTime::UNIX_EPOCH);
-  let below = if own.is_dir() { inside(path) } else { Vec::new() };
-  below.iter().map(|one| weighs(one)).fold((own.blocks() * 512, last), |(bytes, last), one| (bytes + one.0, last.max(one.1)))
+  below.fold((own.blocks() * 512, last), |(bytes, last), one| (bytes + one.0, last.max(one.1)))
 }
 
 fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).at(path) }
@@ -56,7 +62,18 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
   if over {
     site.fells(info)?;
   }
-  if over { ["tmp", "heap", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name))).map(|()| Vec::new()) } else { unused(&own, SystemTime::now()) }
+  if over {
+    return ["tmp", "heap", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name))).map(|()| Vec::new());
+  }
+  // To weigh a clone with its build takes seconds of the processor, and a daemon can start many times in an hour.
+  let (list, now) = (own.join("going"), SystemTime::now());
+  let walked = fs::metadata(&list).and_then(|list| list.modified()).is_ok_and(|at| now.duration_since(at).is_ok_and(|since| since < WALKED));
+  if walked || !own.join("tmp").is_dir() {
+    return Ok(Vec::new());
+  }
+  let new = unused(&own, now)?;
+  fs::File::options().append(true).create(true).open(&list).and_then(|list| list.set_modified(now)).at(&list)?;
+  Ok(new)
 }
 
 /// Takes away what nobody used in the folder for what is temporary, once its agent knew it for a day, and gives the names to tell him now.
@@ -67,11 +84,12 @@ fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
   let since = |at: SystemTime| now.duration_since(at).unwrap_or_default();
   // Many keep all their work in one folder, so its large parts count in its place. A link leads out of here.
   let all = inside(&tmp).into_iter().flat_map(|path| {
-    let parts = if path.is_symlink() { Vec::new() } else { inside(&path).into_iter().filter(|part| weighs(part).0 >> 30 > 0).collect() };
-    if parts.is_empty() { vec![path] } else { parts }
+    let Ok(its) = fs::symlink_metadata(&path) else { return Vec::new() };
+    let parts: Vec<_> = if its.is_dir() { inside(&path).into_iter().map(|part| (weighs(&part), part)).collect() } else { Vec::new() };
+    let (large, small): (Vec<_>, Vec<_>) = parts.into_iter().partition(|part| part.0.0 >> 30 > 0);
+    if large.is_empty() { vec![(sums(&its, small.into_iter().map(|part| part.0)), path)] } else { large }
   });
-  for path in all {
-    let (bytes, used) = weighs(&path);
+  for ((bytes, used), path) in all {
     let (name, size) = (path.strip_prefix(&tmp).unwrap_or(&path).to_string_lossy(), (bytes >> 30).checked_ilog2());
     // By another name each time it is four times as large, so he hears of it again.
     let name = size.map_or_else(|| name.to_string(), |size| format!("{name} (over {} GB)", 1 << (size & !1)));
