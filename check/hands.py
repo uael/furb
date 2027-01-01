@@ -422,31 +422,34 @@ def says_why(hand):
   h.state(does="halted", why=why).shows("out of ~/h", no=["What should we work on"])
   h = hand().step(["lost", why]).rest(3).sees("out of ~/h", no=["Loading"])
 
-@law((Input, 'max(p["born"], after * (', 'max(p["born"], 0 * ('), (Input, ' and not (own and own["at"] > after)'), (Input, 'if [b] == now_[-1:]', 'if 0'), (Input, "if isinstance(d[k], str)", "if 0"), (Input, 'new["later"] = ', '_ = '), (Input, '(ends_ := new["draft"]["over"]) and all(', 'all('), (Input, "(line := line_(at or to, p or q)) not in [*said, *theirs]: lost.append(line)", "0: pass"))
+@law((Input, "after * (at == here)", "0"), (Input, ' and max(marks[here].values(), default=0) <= after'), (Input, 'if [b] == now_[-1:]', 'if 0'), (Input, "if isinstance(d[k], str)", "if 0"), (Input, 'new["later"] = ', '_ = '), (Input, "if any(marks.values()) and all(", "if all("), (Input, "def covers(a, b): return ", "def covers(a, b): return 1 or "), (Input, "line_(at, p) in {*theirs} - {*said}", "0"), (Input, "line_(at, q) in {*said} - {*theirs}", "0"))
 def elsewhere(hand):
-  """In a window stands the draft that he began after his last act there, also over an older line that he looks at, and the other waits one key up. An empty input takes each. A draft of furb 0.5.0 stands as he left it."""
+  """Of two drafts that he wrote apart the one of his last act stands, also over an older line that he looks at, and the other waits one key up. An empty input takes each. A draft of furb 0.5.0 stands as he left it."""
   tells = lambda one, *to: [x.told(notes=json.loads(json.dumps(one.notes))) for x in to]
   h, n, o = hand(), hand(), hand(); h.types("first").rest(); tells(h, o); assert o.draft == "first"
   n.now = h.now; n.types("mine").rest(); h.now = n.now; tells(h, n); assert n.draft == "mine"; tells(n, h); assert h.draft == "mine"
   for one in h, n: one.key("up"); assert one.draft == "first", one.draft
-  h, n = hand(), hand(); h.types("plan").rest(); n.now = h.now; [n.sends(f"m{k}").rest() for k in range(20)]; h.now = n.now; tells(n, h); assert not h.draft and h.key("up").draft == "plan", h.draft  # one older than all that is known of ends
+  h, n = hand(), hand(); h.types("plane").rest(); tells(h, n); n.now = h.now; n.key("backspace").rest(); h.now = n.now; tells(n, h); assert h.draft == "plan"  # a newer state of it
+  for first in 0, 1:  # sent here, and put by there
+    h, n = hand(), hand(); h.types("plan").rest(); tells(h, n); n.now = h.now; n.key("ctrl+s").rest(); h.now = n.now; h.enter().rest(); [tells(*((h, n)[::-1 if k % 2 == first else 1])) for k in range(3)]; assert not h.own["draft"].aside and not n.own["draft"].aside
+  h, n = hand(), hand(); h.types("plan").rest(); n.now = h.now; [n.sends(f"m{k}").rest() for k in range(20)]; h.now = n.now; tells(n, h); assert h.draft == "plan", h.draft  # an end that did not know it takes nothing away
   h, n, o = hand(), hand(), hand(); o.types("early").rest(); h.now = o.now; h.types("old").key("ctrl+c", "up").rest(); tells(o, h); assert h.draft == "old"; h.key("down"); assert h.draft == "early", h.draft
   h.types("?").rest(); o.now = h.now; o.key("ctrl+u").types("another").rest(); h.now = o.now; h.key("left"); tells(o, h); assert h.draft == "early?" and h.key("up").draft == "another"
   h, n = hand(), hand(); h.types("old").key("ctrl+c", "up").rest(); n.now = h.now; n.types("late").rest(); tells(n, h); assert h.draft == "late"
   h = hand(notes={"window.main": {"draft": {"text": "one plan", "born": 5, "turn": 3, "aside": "put by", "other": "1 + 1", "over": {"4": 2}, "put": 4}}}); assert h.draft == "one plan"
   h.key("ctrl+s"); assert h.draft == "put by"; h.key("ctrl+y"); assert h.draft == "1 + 1"
-  for ends in {"4": {"w": 1}}, {}:  # what waits in a line that furb had is his again elsewhere, and what it never had goes out
-    h = hand(waits=[{"do": "note", "key": "k1", "name": "window.kid", "value": {"draft": {"over": ends}, "later": {"sends": [[False, "Go"]]}}}], notes={"window.kid": {"draft": {"over": ends}, "past": {"said": ["Go"]}}})
+  for ends in {"words": {"w": 1}}, {}:  # what waits in a line that furb had is his again elsewhere, and what it never had goes out
+    h = hand(waits=[{"do": "note", "key": "k1", "name": "window.kid", "value": {"draft": {"marks": ends}, "later": {"sends": [[False, "Go"]]}}}], notes={"window.kid": {"draft": {"marks": ends}, "past": {"said": ["Go"]}}})
     assert bool(h.notes["window.kid"].get("later", {}).get("sends")) == (not ends), h.notes
 
-@law((Input, "def holds_all(by, other): return ", "def holds_all(by, other): return 1 or "), (Input, 'return holds_all(d["over"][b], by) if', "return 0 if"), (Input, "if not holds(p, less): lost.append(line_(at, less))", "pass"), (Input, "if made[at] and not holds(p, made[at]): lost.append(line_(at, made[at]))", "pass"), (Input, "keeps(draft.beside)", "0"), (Window, 'if s.line.get("name") == f"window.{view.id}"]', "if 0]"))
+@law((Input, "lost += [line_(at, less)]", "lost += []"), (Window, '  emit("keeps")\n'), (Input, "keeps(draft.beside)", "0"), (Window, 'if s.line.get("name") == f"window.{view.id}"]', "if 0]"))
 def apart(hand):
   """Two windows on one session, whose links are cut at random: nothing that he wrote is lost, nothing that he sent comes back, and both hold the same once the links stand."""
   for seed in range(7):
     r, store, queue, sent, free, wrote = random.Random(seed), {}, [], [], set(), []
     ws = [hand(notes=store), hand(notes=store)]; now = lambda: max(h.now for h in ws)
     words = lambda *of: {*re.findall(r"w\d+;", json.dumps(of))}
-    drafts = lambda h: {at: p["text"].strip() for at, p in h.drafts({"draft": json.loads(json.dumps(h.own["draft"]))}).values()}
+    drafts = lambda h: {at: p["text"].strip() for at, p in h.in_places(h.own["draft"]).items() if p}
     def hears(line, h, heard):
       if line.get("name") != "window.main": return heard(line)
       store["window.main"] = said = json.loads(json.dumps(line["value"])); queue.append(([w for w in ws if not w.deaf], h, line["key"], said)); return []
@@ -497,7 +500,7 @@ def rewritten_stays_his(hand):
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).step(*anew[5:]).rest(3).enter().rest(); assert [one["text"] for one in h.of("say")] == ["There"] and not h.of("answer")
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).rest(3).step(*anew[5:]).rest(3).enter().rest(); assert [one["value"] for one in h.of("answer")] == ["There"] and not h.of("say")
 
-@law((Views, " and (takes or not own_)", ""), (Views, 'if was or moves else ""', "if was or moves else False"), (Views, 'if not moves:  #', 'if 0:  #'), (Views, 'p["by"] = one_more(p["by"])', 'pass'), (Views, '"over": over_with(d["over"], those)}})', '"over": d["over"]}})'), (Views, "del moving[from_]; here_", "here_"))
+@law((Views, " and (takes or not own_)", ""), (Views, 'if was or moves else ""', "if was or moves else False"), (Views, 'if not moves:  #', 'if 0:  #'), (Views, '{at: {"own": me.now} for at in in_places(draft)}', "draft.marks"), (Views, "; stamps(left, d)"), (Views, "del moving[from_]; here_", "here_"))
 def begins_beside(hand):
   """A session that he named stays when he begins the next one, with no word in it too. What he types before that one is there goes to it, and to the old one goes none of it, in another window of his too. When none begins both are his again."""
   for name, goes in ("main", 1), ("reviewer", 0):
@@ -1465,13 +1468,14 @@ def asked_there(h):
   h.lies(3); assert not above(); h.lays(40)
   for _ in "abc": h.lies(); assert above() and "<pasted" not in h.line("Which * is __init__? 2**8+2**9") != "" and "`" not in h.page and '"pasted 0' not in json.dumps(h.tree)
 
-@law((Work, '"dim" + " glow" * (not', '"dim" + "" * (not'), (Work, "faint glow", "faint"), (Work, " and not not_going(those[0])"), (Work, "len(those) == 1 and going_of"), (Work, "glowing(commands_) if", "' glow' if"), (Side, ' + " glow" * lit_'))
+@law((Work, '"dim" + " glow" * (not', '"dim" + "" * (not'), (Work, "faint glow", "faint"), (Work, " and not not_going(those[0])"), (Work, "len(those) == 1 and going_of"), (Work, "glowing(commands_) if", "' glow' if"), (Side, ' + " glow" * lit_'), (Input, 'why[:6] not in ("until ", "waits ")', "0"))
 def times_glow(hand):
-  """What goes on glows with its own time. The sum over several, and what is held, stand still."""
+  """What goes on glows with its own time. The sum over several, and what is held, stand still. A command that just ended is no wait."""
   glow = lambda: [those for row in drawn(h.tree) if (those := [p[0].strip() for p in row if "glow" in p[2]])]
   h = hand().stands("judge").stands("scout", does="paused").knows(); one = h.replies("1"); [h.begin("ask", name, "str", "Look", by=one) for name in ("judge", "scout")]; h.ends(one).rest(4); assert glow() == [["Waiting"], ["judge", "4s", "main", "5s"], ["Working"]], h.page
   h = hand(); one = h.replies("1"); h.bash("make", one); h.ends(one).rest(4).press("Running").rest(); assert glow() == [["Running", ""], ["5s"], ["Working"]], h.page; h.bash("ls", one); h.tells().rest(2); assert glow()[0] == ["Running"], glow()
   h = hand(); h.begin(); h.begin("run", "x()", "@ada"); h.state().rest(4); assert ["Thinking", "4s"] in glow() and ["Running", "4s"] in glow(), h.page
+  h.state(does="waits", why="sleep 2").rest(); assert "Waiting" not in h.page and "sleep 2" in h.page, h.page
 
 @law((Input, r"([^\W_]+|", r"(\w+|"), (Input, ', "alt+f", "ctrl+right"', ","))
 def next_word(h):
@@ -2318,3 +2322,5 @@ def names_open(hand):
   h = hand(); one = h.replies("x"); h.ends(h.begin("write", "g.py", ("long " * 20 + "\n") * 6, ".", "", by=one), lines=6).done(one).shows("+ long").step(["size", 44, 40]).shows(no=["+ long"]).press("g.py").shows("+ long")  # too narrow for it to stand there by itself
 
 if __name__ == "__main__": prove()
+
+

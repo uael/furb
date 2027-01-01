@@ -70,7 +70,6 @@ A docstring says what its function does: here stands what no function shows.
 
 The draft is a note of the person, `What::Note`, which each of his windows hears by `Told::Notes`. The daemon keeps and never merges, so what happens to two drafts is decided in `input.py`.
 
-- A draft is one piece that moves whole: `born` names it, and `by` holds the last change of each window in it. So of two states one is older, or both went on apart (95; one count for all windows 0: words were lost).
-- `over` holds the `by` with which a draft ended. What holds a change that its end did not know goes on (92; taking it away lost words).
-- One place holds one piece. In the input that is the one that he began after his last act in the window, else the newest. Who loses waits one key up, last in `past.said` and named by `draft.beside`, and one that begins with the other takes its place.
-- A message ends the draft that named it, also after a kill between the two (92, a second line behind the message 30).
+- A draft has three places: his words, his Python, and what he put by. `marks` holds for each the time of the last change of each window in it, also where nothing stands now. So of two states one is older, or both went on apart (95; a name and an end for each piece 60: twice the code. What furb said last in place of `marks` 0: over a cut link nobody knows whether his own line arrived).
+- Of two that went on apart the one of his last act stays. The other waits one key up, last in `past.said` and named by `draft.beside`, and one that begins with the other takes its place.
+- What he sent from one window goes in each place of the other: its line stands in `past.said` of one alone.

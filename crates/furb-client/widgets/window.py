@@ -639,13 +639,9 @@ class State(dict):
   __getattr__ = dict.get
   def __setitem__(self, k, v):
     if self.get(k) == v: return
-    if k == "text":  # a draft is known by when it began, a newer state of it by the last change of each window
-      if not v: self.update(over=newest({**(self.over or {}), str(self.born): self.by}))  # an older state of it is no draft
-      self.update({} if self.text else {"born": me.now + me.count % 1000 / 1e6, "by": {}}, at=me.now); self.update(by=one_more(self.by)); me.saved *= bool(v)  # an end is told at once
+    if k == "text": self.update({} if self.text else {"born": me.now}); me.saved *= bool(v)  # an end is told at once
     super().__setitem__(k, v); me.dirty = True; me.seq += any(kept.get(name) is self for name in of_kits)  # rows of a kit show it at once
   __setattr__ = __setitem__
-def one_more(by): me.count += 1; return {**(by or {}), me.id: me.count}  # no count of a window stands for two states
-def newest(over): return dict(sorted(over.items(), key=lambda i: float(i[0]))[-20:])
 kept, firsts, of_kits = {}, {}, set()  # what the view of a session keeps, what each state holds with nothing kept, and which a kit brought
 def as_kept(value): return json.loads(json.dumps(value))  # as it comes back from the daemon
 def state(name, **first):
@@ -664,6 +660,7 @@ def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name":
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
 def whole_note():
   """The note of this session: what this window changed since it took or said the note last, and else what stands there, since another window of his can have said it. His draft and what he sent are joined where they are told."""
+  emit("keeps")
   mine, there = as_kept(kept_now()), me.notes.get(f"window.{view.id}") or {}
   own_ = {k for k in {*mine, *me.had} if k in ("draft", "past") or mine.get(k) != me.had.get(k)}
   return {k: v for k, v in there.items() if k not in own_} | {k: v for k, v in mine.items() if k in own_}
@@ -1859,3 +1856,4 @@ def draw():
   me.drawn, me.next = me.now, me.due or 1e300
   asks_on()
   return tree
+

@@ -125,7 +125,7 @@ def gives_back(n=0):
   for python in {each[0] for each in those}:
     joined = lambda had: "\n\n".join([*[said for of, said in those if of == python], *[had] * bool(had)])
     if python == draft.python: fills(joined(now_))
-    else: draft.other = piece_of(joined(as_sent(draft.other)), draft.other)
+    else: draft.other = piece_of(joined(as_sent(draft.other)))
   if n: return
   if later.own: meets({"draft": draft, "past": past_}, {"draft": later.own})  # as the draft of another window
   later.update(waits=False, own=None); me.dirty = True
@@ -144,9 +144,8 @@ def begins_in(folder="", name="", other="", takes=False):
   model = (chosen_() or state("along", model="").model) if was or moves else ""
   is_past("machine"); moving[from_] = new = types.SimpleNamespace(to=name.rpartition("@")[2]); later.update(waits=True, own=None)
   if not moves:  # his draft waits beside what he writes now
-    those = drafts({"draft": (own := as_kept(draft))})
-    lays(None, other=None, aside=None, over=over_with(draft.over, those)); later.own = own
-    for _, p in those.values(): p["by"] = one_more(p["by"])  # it goes on behind that end
+    later.own = {**as_kept(draft), "marks": {at: {"own": me.now} for at in in_places(draft)}}  # apart from that end
+    lays(None, other=None, aside=None)
   tells_held()
   def comes(got, why, at, else_=""):
     """The new one has all before this one lets it go, or a kill between the two loses it."""
@@ -157,10 +156,11 @@ def begins_in(folder="", name="", other="", takes=False):
     del moving[from_]; here_ = view.id == from_; gone = here_ and moves and is_bare(); row = view.talk.last  # another window of his can have spoken there
     if why: here_ and gives_back(); return
     if here_: keeps_state()
-    had = as_kept(me.notes.get(f"window.{from_}") or {}); those, d, waited = drafts(had), had["draft"], had.get("later") or {}
+    had = as_kept(me.notes.get(f"window.{from_}") or {}); d, waited = whole_draft(had), had.get("later") or {}
     chosen = [[False, f"/model {chosen_()}"]] * (here_ and chosen_() not in ("", model))
-    note(f"window.{got['id']}", {"draft": {**d, "over": {}, "beside": ""}, "keys": had.get("keys") or {}, "along": {"model": model}, "later": {"sends": [*chosen, *(waited.get("sends") or [])]}})
-    note(f"window.{from_}", {**{k: v for k, v in had.items() if k not in ("later", "keys")}, "draft": {**(waited.get("own") or as_kept(firsts["draft"])), "over": over_with(d["over"], those)}})
+    note(f"window.{got['id']}", {"draft": {**d, "marks": {"words": {me.id: me.now}}, "beside": ""}, "keys": had.get("keys") or {}, "along": {"model": model}, "later": {"sends": [*chosen, *(waited.get("sends") or [])]}})
+    left = {**(waited.get("own") or as_kept(firsts["draft"])), "marks": d["marks"]}; stamps(left, d)
+    note(f"window.{from_}", {**{k: v for k, v in had.items() if k not in ("later", "keys")}, "draft": left})
     if here_: takes_state()
     if gone: send("remove", from_, lambda _, why: why and notice(f"The session before this one is still there: {why}"), row=row)
   def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_)); return True
@@ -575,3 +575,4 @@ def _(name, x, y):
   else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what's in the context", context_), ("all commands", lambda: show_view("Palette"))]
   m.was, m.those, m.pick, m.at = keys.on, those, next(n for n, (_, f) in enumerate(those) if f), (x, y)
   keys.on = "Menu"
+
