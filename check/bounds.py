@@ -75,9 +75,9 @@ def face(text):
 
 @functools.cache
 def small(text):
-  """Python as a model reads the engine: minified, with each name and docstring."""
-  head, mark, setup = text.partition("\n# My setup")  # what an agent reads as his own first program stands there as it is written
-  try: return python_minifier.minify(head, remove_literal_statements=False, rename_globals=False, hoist_literals=False).strip() + "\n" * bool(mark) + mark + setup.rstrip()
+  """Minify but keep the opening instructions."""
+  head, mark, setup = text.partition("\n# My setup")  # the setup runs verbatim
+  try: return re.match("(#.*\n)*", head)[0] + python_minifier.minify(head, remove_literal_statements=False, rename_globals=False, hoist_literals=False).strip() + "\n" * bool(mark) + mark + setup.rstrip()
   except SyntaxError: return text
 
 @functools.cache
