@@ -1,6 +1,6 @@
 # How furb looks
 
-The brand comes first, and its colors stand in `brand.json` beside this page. The website, the window, the README, a chart, a film and a post follow it, and none of them lends it a color. Who makes a new piece reads this page first.
+The brand comes first, and its colors stand in `inks()` of `crates/furb-client/widgets/widgets.py`, their one home. The website, the window, the README, a chart, a film and a post follow it, and none of them lends it a color. Who makes a new piece reads this page first.
 
 ## The form
 
@@ -38,7 +38,7 @@ Blue is furb at work: the seconds in which its model writes, its bar in a chart,
 
 Code has four more, `keyword`, `string`, `number` and `call`, and they stand in code alone. Passed and failed have a sign or a word too, since a color alone says nothing to who cannot see it.
 
-`inks()` of `crates/furb-client/widgets/widgets.py` holds the values of `brand.json`, and a law is red when the two differ. The window mixes the rest from them for the ground of each terminal, so that all can be read there, and `docs/site/colors.py` runs that code as the site is built. So change a color in both, in one commit.
+The window mixes the rest from `inks()` for the ground of each terminal, so that all can be read there, and `docs/site/colors.py` runs that code as the site is built.
 
 A color that changes goes into the recorded windows, the moving logo and `share.png` too, or the page shows two makers.
 
