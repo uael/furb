@@ -15,36 +15,36 @@ each one of over 1,000 bytes, stands once in the table `text`, by its digest. Ev
 | Option | Weight | Why |
 |---|---|---|
 | **One file for each agent. One daemon serves a person, and each session is one agent** | 92 | No row, table or function of the log names an agent. An agent that nobody uses goes with its folder. A fork is a copy of a file and owes its source nothing. |
-| One file for a session, with three doors in the core: begin, deliver, end | 75 | The core still knows several agents, under other names, and what is unused stays in the file. |
+| One file for a session, with three doors in the core: begin, deliver, end | 75 | The core still knows several agents, under other names. |
 
 | Question | Taken | The strongest other |
 |---|---|---|
-| How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. It costs a process for each open ask, of 1.5 to 3.7 MB, and the key does the same work in both. |
+| How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. It costs a process for each open ask |
 | Where `ask(to=)` and `say(to=)` stand | In the engine, since `to` is an address, as `@people` is: 85 | The kit says both verbs again: 75. Two forms of one verb |
 | How a fork is made | `cp` clones the file and then its `-wal` while a read holds both still, and each key goes out (`Log::copy`): 88. Its saved memory and how it stood come along, so only one from an earlier row plays the past again | A clone by the system call: 80, with `unsafe` and none on Linux |
 | A log of another version | Who changes its form brings the step that lifts each one of a release: 90. One that no step knows, as of a newer furb, is refused by its number and stays as it is | To refuse each older one: 0. Its session would end with an update |
 
-The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`; to look which column is missing 45: an older furb then writes into a log that it does not understand).
+The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`; to look which column is missing 45).
 
 furb writes over no file that it did not make, and deletes none that it cannot read.
 
 | What stands in the place of a file of furb | What furb does | Weight, and the strongest other |
 |---|---|---|
-| No log, an empty one, or a file of another program | With a second copy of the log it goes on from there, and what stood in the place goes into the folder `damaged<time>` beside it. With none it begins anew, as in the next row | 94. An empty file is a new log (0): a torn one would be, too |
-| A log is gone, and its jobs or its last writes still stand | With no second copy the agent begins anew, past each row that was lost, and reads where what is left of its log lies. A new log is made beside its place and then takes its name, so furb never leaves a half one | 84. Refuse (60): what still holds the past helps nobody. |
-| Something else than a file that furb can make again, such as a snapshot, or a part of one | It gets another name, `<name>.aside1`, and furb makes its own anew | 90. Refuse (55): nothing of the session is lost with it |
+| No log, an empty one, or a file of another program | With a second copy of the log it goes on from there, and what stood in the place goes into the folder `damaged<time>` beside it. With none it begins anew, as in the next row | 94. An empty file is a new log (0) |
+| A log is gone, and its jobs or its last writes still stand | With no second copy the agent begins anew, past each row that was lost, and reads where what is left of its log lies. A new log is made beside its place and then takes its name, so furb never leaves a half one | 84. Refuse (60) |
+| Something else than a file that furb can make again, such as a snapshot, or a part of one | It gets another name, `<name>.aside1`, and furb makes its own anew | 90. Refuse (55) |
 
 The log carries `furb` as the `application_id` of SQLite. Each other file that furb keeps for itself has a first line with its kind, version
 and length (90). A snapshot also carries a print of its text (`print` in `crates/furb-agent/src/host.rs`), since a wrong byte in the memory of an agent shows nowhere else (88). Without one (60), an open reads that memory once less.
 
 ## What stands beside the log
 
-The faults came again and again from here: two places held one thing, and a kill fell between them. So a new one needs a row in this list, and a play with `--kills`.
+Two places hold one thing here, and a kill falls between them. So a new one needs a row in this list, and a play with `--kills`.
 
 | What | Who is right |
 |---|---|
 | `stands` in the log | It is no copy: the transaction of each step writes it |
-| How a session stands, in the index | The log, while `busy` is above 0. To ask all logs took 7 to 15 s |
+| How a session stands, in the index | The log, while `busy` is above 0. |
 | Drafts, pins, rights, trust and the last whole settings, in the index | The index alone, so they are lost with it |
 | `heap`, `made`, `kits-1`, `python-*` | The log and the files of furb: each is made anew at any doubt |
 | `spares` | The log. A copy counts where that is gone |
@@ -86,19 +86,18 @@ them, as at each start, so the undo has no path of its own. A replay meets no ev
 A save goes to a file of its own, which is written whole beside the last one and then takes its place (92). A second file of SQLite (70) also lets the thread go, but no sandbox can map it. A save that fails costs only
 time, so the agent goes on and the next one takes each page (85, against 40 for the end of the daemon).
 
-A sandbox maps that file, or the snapshot where nothing was saved yet (92). An agent then has for itself only the pages that it changed:
-0.07 MB at rest and 5.5 MB after a step, where a copy takes 19.2 MB. So no file of furb is ever changed in place.
+A sandbox maps that file, or the snapshot where nothing was saved yet (92). An agent then has for itself only the pages that it changed.
+So no file of furb is ever changed in place.
 
 After a cut the same agent goes on: what the event was for is stopped, and the agent hears why. Only an agent that cannot hear that either
-stands still, and the window says why (85). Refused: to let the programs go at once (60), since one
-bad event would then cost all that runs.
+stands still, and the window says why (85). Refused: to let the programs go at once (60).
 
 An agent knows an entry once a step of it took the event that brings it (95). That step alone ends the delivery of a stop, and it alone gives the
 right to write over a file whose text the event brought. What a write may replace is fixed at the step that made the write. Refused: the
-moment when the daemon puts the event in the queue (10), since a kill or a long word then stands between the log and the agent.
+moment when the daemon puts the event in the queue (10).
 
 Chance comes from the id of the session, which is drawn at its birth, with the row and the time (92), so a session plays again the same and no
-two sessions draw the same. Refused: an event for each draw (70), since it costs a row and tells nothing more.
+two sessions draw the same. Refused: an event for each draw (70).
 
 The collector of Python cleans up lost programs at any line, and that can start a call in the middle of a loop over the calls. So what a program calls copies its list first.
 To collect only while code of a program or a kit runs has 88, since the next loop forgets such a copy, and nothing holds it yet.
@@ -112,9 +111,9 @@ At a cut an agent gets a new memory, with the engine of now, and every name come
 
 | Question | Taken | The strongest other |
 |---|---|---|
-| What brings them | A text of its own, which the host runs in both memories at that moment: 92. One that is repaired reaches each session, whatever its engine | A part of the kernel: 70. That is as old as its session, so the fault of one release stays in all that began with it |
-| Something cannot come along, as a generator half way | It alone is lost: a `lost generator` stands there, and the agent reads which names held one. A `Task` that ran was work, so it wakes its agent: 86 | All stay in the memory of before until its `del`: 45. An older engine raised under the kits of now, and its session answered nobody. A cut that waits for each `Task`: 60, but one never ends |
-| How a def crosses | As its compiled code, with the lines of its text beside it: 90. A default keeps its value, and two that share a variable still do | Its text runs again: 60. It has no closure, each decorator acts twice, and to seek it took half of the time |
+| What brings them | A text of its own, which the host runs in both memories at that moment: 92. One that is repaired reaches each session, whatever its engine | A part of the kernel: 70. That is as old as its session |
+| Something cannot come along, as a generator half way | It alone is lost: a `lost generator` stands there, and the agent reads which names held one. A `Task` that ran was work, so it wakes its agent: 86 | All stay in the memory of before until its `del`: 45. A cut that waits for each `Task`: 60, but one never ends |
+| How a def crosses | As its compiled code, with the lines of its text beside it: 90. A default keeps its value, and two that share a variable still do | Its text runs again: 60. It has no closure, and each decorator acts twice |
 | Another Python | Refused by its magic number, so the session stays in its memory with the interpreter that made it: 85 | From the lines beside each code: 70 once one comes, and nothing to do before |
 
 A class is made with nothing in it and filled then, so no `__init_subclass__` and no decorator hears of it. Its keys go in first, or their order is lost. What an agent holds of furb itself, such as `calls` or a verb, becomes that of the new memory. Each name goes in a row with its line and its own part, as since 0.5.0: the kits of an old session are as old as it, and read these rows.
@@ -135,7 +134,7 @@ A living agent can take another name (92), and that changes nothing which has th
 | Option | Weight | Why |
 |---|---|---|
 | **Time is a value of each event, and a deadline is a call** | 91 | The core never reads a clock. A replay gets the same times, and a test moves time by a number. |
-| Order alone, with no time in the core | 48 | The purest form. But `sleep`, a timeout and a retry at the reset of a limit then need a timer of their own in each part outside. |
+| Order alone, with no time in the core | 48 | `sleep`, a timeout and a retry at the reset of a limit then need a timer of their own in each part outside. |
 
 Four rules follow:
 
@@ -146,6 +145,6 @@ Four rules follow:
   moment has passed, also after the machine slept.
 - The limit of a step is fuel: a count of the instructions that the interpreter ran, never a time (87, against 62 for a clock of the daemon). A
   busy machine then never cuts a good step, the same step ends at the same instruction on each machine, and a test can bound the work of a
-  step by a number. The log still says that a step was cut, since another engine may count otherwise.
+  step by a number. The log still says that a step was cut.
 
 The price: time stands still inside a step. A program that times a loop of its own reads zero, and it measures with a command instead.

@@ -636,6 +636,8 @@ def app(w):
 @law("notices.calling.acquire()", "0", "door.py")
 @law("executable, points()", "executable, points()[0]", "door.py")
 @law("min(2 *", "min(30 *", "notices.py")
+@law("; continue", "", "notices.py")
+@law('.get("to") == to:', '.get("to") == 0:', "door.py")
 @law(' if id not in seen and (not here or now - asked[tag]["at"] > 60)', "", "notices.py")
 def calls(w):
   """A question calls his locked phone within seconds with its answers, once, also after a restart, one in the middle of a call too, and with no window open, and not while he looks at furb. One press opens it, and one that waits no more goes from the phone"""
@@ -661,9 +663,14 @@ def calls(w):
   told = lambda: [(one["title"].split()[0], one["silent"]) for one in notes()]
   comes = lambda what, seconds: w.until(lambda: told()[-1:] == [what], seconds, f"{what} does not come: {told()}")
   asks = lambda name: w.step(f"""$ furb begin {name}; furb run {name} 'x = ask(typing.Literal["Red", "Blue"], "Paint the **{name}**?", "@people")'""")
+  def knows(id, device, **more):
+    for name, said in ("devices", device), ("notices", {"to": to, **more}): (w.home / "remote" / name / id).write_text(json.dumps(said))
   w.pairs()
+  knows("older", {"name": "phone"}, told={})  # by a door of before
   w.page.get_by_text("🔔").click()
   comes(("Notices", False), 10)
+  assert not (w.home / "remote/devices/older").exists(), "the phone stands there twice, and is called twice"
+  knows("ngone", {"name": "gone", "removed": True})
   asks("door")
   time.sleep(6)
   assert len(came) == 1, f"it calls while he looks: {told()}"
@@ -757,6 +764,9 @@ def stands(*_): raise Red("it stands still")
 @law('now.get("BackendState") != "Running":\n    why', '0:\n    why', "look.py")
 @law("?port=", "?no=", "look.py")
 @law('if "seen" in m', "if m", "window.py")
+@law('(now.get("Peer") or {}).values() if label', 'now["Peer"].values() if label', "way.py")
+@law('{"computer": kept', '{"no": kept', "look.py")
+@law("if door.line else", "if 0 else", "look.py")
 def fleet(w):
   """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
   home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "PATH": f"{w.at}:{w.env['PATH']}", "FURB": w.kept("on")["furb"]}
@@ -800,6 +810,11 @@ def fleet(w):
     w.until(lambda: link.poll() and "was removed on box" in sees().get("why", "") and not (w.home / "ways/mini").exists(), 20, sees)
     w.steps("key enter", "see/30 open furb there", "key esc", "key esc")
     w.until(lambda: not sees().get("why", "x"), 20, sees)
+    alone = runs("import way; way.status = lambda: {'BackendState': 'Running', 'Peer': None}; print(way.silent('mini', OSError()))")
+    if "no machine of your" not in alone.stdout: raise Red(f"who has no other machine any more reads no reason: {alone}")
+    (home / "remote/machines/shy").write_text('{"id": "nshy"}')  # only reached from here
+    if "nshy" in (got := runs("look.lets('nshy', 'shy', False); print(look.stands()['devices'])")).stdout or got.returncode: raise Red(f"a computer that he removed stands among his phones: {got}")
+    if "too much to do" not in (got := runs("""look.Door = lambda **_: type('', (), {'line': 1, 'asks': lambda *_: (_ for _ in ()).throw(TimeoutError())})(); print(look.fleet())""")).stdout: raise Red(f"a firewall is blamed for a machine at work: {got}")
     door.send_signal(signal.SIGSTOP)
     w.step("see/60 does not answer")
     network("false")

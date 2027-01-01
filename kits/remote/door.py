@@ -127,7 +127,10 @@ class Site(http.server.BaseHTTPRequestHandler):
   def tells(self, body):
     """Where the service of this device takes a call for it."""
     self.came()
-    if (had := kept(at := f"notices/{self.node.id}")).get("to") != (to := json.loads(body)): puts(at, {**had, "to": to})
+    had, to = kept(at := f"notices/{self.node.id}"), json.loads(body)
+    for one in (KEPT / "notices").glob("[!.]*"):  # a door of before knew it by another name, and would call it twice
+      if one.name != self.node.id and kept(f"notices/{one.name}").get("to") == to: (KEPT / "devices" / one.name).unlink(missing_ok=True); one.unlink(missing_ok=True)
+    if had.get("to") != to: puts(at, {**had, "to": to})
     self.says(204)
   def asked(self, _):
     """The questions that still wait: the page takes each other notice away."""
@@ -249,7 +252,7 @@ def stays():
         elif time.time() > sealed + 86400:
           sealed = time.time()
           with contextlib.suppress(OSError, subprocess.SubprocessError): seals(now[1])  # the one of before holds for weeks
-        site.url, site.why = f"https://{now[1]}:{PORT}", ""
+        site.url, site.why = f"https://{now[1]}" + f":{PORT}" * (PORT != 443), ""  # no browser names that one
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as x: site.url, site.why = "", str(x) if isinstance(x, Shut) else f"Tailscale does not say who is signed in here: {type(x).__name__} {x}"
     time.sleep(30 if site.url else 2)
 

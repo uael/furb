@@ -40,7 +40,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - Who computes too long at an event says the kernel, before each turn (`runs` in `furb-agent`; 90). A `set` stops that program, or the kit of its hook (84), and the event comes again.
 - Of a new text an agent reads the lines that changed, as a turn, so the cache holds (90). A new field of what stays needs a value on its class, since `__init__` runs no second time (82).
 - What a start asks of each session stands in the index. `stands` in `src/site.rs` writes it as a session's Python goes. A new question of a start goes there.
-- Steps have half of the cores, with `MOST` threads more for a session that a person looks at or spoke to last or that `furb run` and `furb ask` follow (`first` in `src/core.rs`).
 - The memory of a session never shrinks, so one that grew past `LARGE`, or past twice what it began with, begins anew with no cut once no program runs (`renews` in `src/work.rs`; 84).
 - What is large in a `$TMPDIR` goes after three days (82): on a Mac no read leaves a mark, so what only runs looks unused. Of an agent that ended its saved memory goes after an hour, and its log alone stays after a day.
 - The words of a person open an agent that ended, and it plays its past, and those of an agent one that an agent put away (`his` of `Info`; 90). What he put away himself works for who asks it, stands in each list until it rests, and is away again. A command opens nothing.

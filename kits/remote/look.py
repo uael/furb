@@ -141,7 +141,7 @@ def may(id):
   return bool(had := kept(f"devices/{id}")) and not had.get("removed")
 def lets(id, name, on):
   """Removes a device of his, or takes that back. The door ends what it has open."""
-  puts(f"devices/{id}", {**kept(f"devices/{id}"), "name": name, "removed": not on})
+  puts(f"devices/{id}", {"computer": kept(f"machines/{name}").get("id") == id, **kept(f"devices/{id}"), "name": name, "removed": not on})
   if not on: opens(name)
 
 def stands():
@@ -177,12 +177,13 @@ def tells(one):
   if not one["Online"]: return {**said, "why": "asleep", **({"seen": (KEPT / file).stat().st_mtime} if had else {})}
   for port in dict.fromkeys((int(had.get("url", "").rpartition(":")[2] or kept("on")["port"]), kept("on")["port"], 7791)):
     to = {"url": f"{url}:{port}", "at": one["TailscaleIPs"][0], "id": one["ID"]}
-    try: got = json.loads(Door(**to, patient=5).asks(f"/now?port={kept('on')['port']}").read())
+    door = Door(**to, patient=5)
+    try: got = json.loads(door.asks(f"/now?port={kept('on')['port']}").read())
     except Shut as x:
       said["why"] = str(x)
       if said["why"] != OFF: break
     except (ValueError, ssl.SSLError): said["why"] = f"something else than furb answers at its port {port}"
-    except (OSError, http.client.HTTPException) as x: said["why"] = f"does not answer, though it is awake. A firewall there may hold furb back: {x}"; break
+    except (OSError, http.client.HTTPException) as x: said["why"] = "has too much to do to answer" if door.line else f"does not answer, though it is awake. A firewall there may hold furb back: {x}"; break
     else:
       opens(name, to)
       return {**said, "known": True, "why": "", **got}

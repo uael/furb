@@ -76,7 +76,7 @@ def tells(url, names, here, seen):
   now, held = time.time(), False
   for at in [*(KEPT / "notices").glob("[!.]*")]:
     id, one = at.name, kept(f"notices/{at.name}")
-    if not may(id): at.unlink(missing_ok=True)
+    if not may(id): at.unlink(missing_ok=True); continue
     if not one or now < later.get(id, 0): continue
     told, name = {**one.get("told", {})}, lambda tag: names[tag.split()[0]]
     new = [tag for tag in asked if tag not in told]

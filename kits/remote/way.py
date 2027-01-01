@@ -65,7 +65,7 @@ def silent(name, x):
   """Why nothing came back: this machine, that one asleep, or something between them."""
   now = status()
   if now.get("BackendState") != "Running": return "Tailscale is not connected on this machine. Open it"
-  one = next((one for one in now["Peer"].values() if label(one) == name), None)
+  one = next((one for one in (now.get("Peer") or {}).values() if label(one) == name), None)
   if not one: return "it is no machine of your Tailscale network any more"
   return f"it is awake and does not answer, so a firewall there may hold furb back: {x or type(x).__name__}" if one["Online"] else "it sleeps"
 def ends(does, *words):
