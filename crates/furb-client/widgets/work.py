@@ -152,7 +152,9 @@ def detail(b):
   if b.kind == "read": return column(fenced("\n".join(rows[:most]), posixpath.splitext(b.what)[1][1:]), *over("below"))
   if sight.seek: rows = rows[:max(next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), 10**9) + TAIL // 2, TAIL)]
   return column(*over("above"), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
-def sort_of(b): return ("Could not change", "file") if b.kind == "write" and b.error else VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
+def sort_of(b):
+  if b.kind == "look" and len(b.words) > 1: return {b.words[0]: "Read", "change": "Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"}.get(b.words[1], "Used"), "kit"  # by its own name a kit lists what it holds
+  return ("Could not change", "file") if b.kind == "write" and b.error else VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
 VALUE = r"""(?:\$\((?:[^()]|\((?:[^()]|\([^()]*+\))*+\))*+(?:\)|\Z)|"(?:[^"\\]|\\.)*+"|'[^']*+'|[^\s;&|()"'])*+"""
 LEADS = re.compile(rf"\s*(?:#[^\n]*(?:\n|\Z)|(?:cd|export|set) {VALUE}(?: *(?:&&|;|\n)|\s*\Z)|(?P<name>\w+)=(?P<value>{VALUE})(?:\s*(?:&&|;|\n)|\s+|\Z)|(?P<loop>while|until|for)\b[^\n;]*[;\n]\s*do\b)\s*")  # one that somebody cut short can end in the middle of a value
 def bared(command):
@@ -249,7 +251,7 @@ def lit_words(b, own=""):
     if by := by_command(b): return does(by)
     name, more = done_by(plain(b.what), (b.exit or b.error) and not stopped(b))
     return does(short(name, 90), more.strip(), more[:1].strip(","))
-  if b.kind == "look" and b.words[1:]: return does(b.words[0], brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), ": ")
+  if b.kind == "look" and b.words[1:]: return does(b.words[0], brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), b.words[1] if verb == "Used" else "")), ": ")
   return does(tailed(inside(untemp(b.what if b.words else "")), 90))
 def lines_changed(those):
   more, less = (sum(getattr(b, what) or 0 for b in those if not b.error) for what in ("lines", "gone"))
@@ -649,7 +651,7 @@ SAID = re.compile(r"\A(?:\s|#.*)*+\Z")  # nothing but remarks is no code yet, or
 def key_in(a, t): return a.talk.kept.get(key_ := f"{a.name}~{t[0]}", key_)
 def for_people(a, t):
   """Whether people read these words. Until the `to` of a call has come they show only where a person was the last to speak."""
-  if a.asked is None: a.asked = next((is_name(s.who) for s in a.talk.log[::-1] if is_a("talk", s) and (is_name(s.who) or is_step(s))), True)
+  if a.asked is None: a.asked = next((is_name(s.who) for s in a.talk.log[::-1] if s.row < a.row and is_a("talk", s) and (is_name(s.who) or is_step(s))), True)
   return a.asked if t[3] is None else t[3]
 def unsaid(a): return [t for t in texts_of(a.code) if for_people(a, t) and key_in(a, t) not in a.said]
 @draws("key")

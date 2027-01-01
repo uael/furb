@@ -9,10 +9,9 @@ Begin a view from a copy of `ran/window.py` in the folder of this skill, a whole
 
 ## Where it goes
 
-Put a fact into a row that exists before you add a row, and a row beside a part before you make a view. A view of its own is one class. What he chooses or does something in is a `Sheet`, what is read for long is a `Page`, and rows over the input are a `View`. For these a door alone does not say how:
+Put a fact into a row that exists before you add a row, and a row beside a part before you make a view. What he chooses or does something in is a `Sheet`, what is read for long is a `Page`, and rows over the input are a `View`. For these a door alone does not say how:
 
 - What he types behind a command goes to its last argument with all its spaces, since `key=value` takes one word.
-- While `me.width < me.wide` the side stands and tells the accounts, so your foot says nothing of them.
 - What he can bring back goes into his past by `keeps(whole())`, with `/run ` before it for Python: the `text` of `state("draft")` alone holds one sign for each paste, picture and file, and its `things` what it stands for. A message that comes back names the session for which it was.
 - To move the page to a thing: `place = state("place")`, then `place.key, place.skip = KEY, rows below the screen`, and once more after `laid`, since a height that was never drawn is a guess.
 - A list to find in by a word is a `Sheet` with `said=` in each `item()`, as /kits: it stands in place of the input and says the lit row whole below its rows, so none moves. `me.width` is its own while it draws, and its rows and its foot have `me.width - 4`, never `within()`, which is the room of the page. With `room = False` the input stays, as in /rewind, which dims in the talk what would go. Its lit row is held by the name of its `item()`, also in another group.
@@ -21,7 +20,7 @@ Put a fact into a row that exists before you add a row, and a row beside a part 
 
 ## A widget is a function of what is known now
 
-It gets `below` and its item, reads the session, and gives a node. It keeps no copy of the session, for the next frame asks again.
+It keeps no copy of the session, for the next frame asks again.
 
 - The `value` of a `bash` in `view.talk.acts` is the text that it wrote, with `exit` beside it, and `out` what came so far. A `read` has `lines`, and a `write` `lines` and `gone`. `commands()` holds each command of furb and its kits, with its words, their defaults and what it is about. What your kit tells a call by `tell()` stands in `printed` of that call, and in no row.
 - `page()` is what the talk shows now, each row one thing or a list of several, so ask `in_row(row)`. `view.talk.log` is all of it that is here.
@@ -29,7 +28,6 @@ It gets `below` and its item, reads the session, and gives a node. It keeps no c
 - What a press depends on is looked at when the thing that he can press is drawn, and not at the press.
 - While the window draws it, a `look()` is asked again 10 seconds after its answer, or 2 once a command or a write of the session ended. Give `every=30` for a program that needs the network. One with no end in 10 seconds leaves what stood there and says nothing.
 - To ask a `look()` again after a command, give its entry in `seen` `["at"] = 0`: once popped, a key before the answer finds `None`. Pop only one whose old answer misleads, as the list of what he sent, and draw `None` as not here yet.
-- What a hook changes with no act of his shows within 0.2 s, and at once when it stands in `state()`.
 - Name a thing by what it is, as `f"{a.talk.id} {a.name}"`, and never by its place in a list, also the lit row and an act: others come and go above it at any moment, and enter then takes another one.
 
 ## Nodes
@@ -38,12 +36,12 @@ It gets `below` and its item, reads the session, and gives a node. It keeps no c
 text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"{'6s':>8}", "faint")], cut=True, role="code", fill="mark", on="open bash12")
 ```
 
-- `aside` in the style of a `lead` keeps it out of a copy. The text gives way to `right` and can touch it, so begin that with two spaces. Fill the text with blanks by `ljust` where the end matters more.
+- `aside` in the style of a `lead` keeps it out of a copy. The text gives way to `right` and can touch it, so begin that with two spaces.
 - One row can hold several things to press, each a piece of its own. Give code and the output of a command `role="code"`, so what he copies stays whole, and an address in it: any other row with `cut=True` leaves out one that has no room. All cells with one name light together, so give the whole row one name, and a second name only to a second act, as `■ stop`.
 - Give a column of a table its `w`, and the first words of an `item()` their room by `cell(name, wide, look)`, or each row has other columns.
 - `plate(x, "fill", edge="bar", style="you")` is a card, `plate(x, "float", soft=False)` a menu.
 - What `markdown`, `python`, `inline` and `table` give is kept for the next frame, so make a changed copy of such a node. Text from a command goes through `plain()`, or it steers the terminal.
-- A `Page` counts nothing: `me.room` is the rows that its place had in the last frame. `text("")` holds an empty piece, and `text()` holds none.
+- A `Page` counts nothing: `me.room` is the rows that its place had in the last frame.
 - Give `code()` the whole statement and cut the pieces after it, by `by_line()`: a text that was cut first colors all that follows it wrong.
 
 ## A view that takes the keys
@@ -52,7 +50,6 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 - Beside a `Page` or a `Sheet` neither the input nor the card of a question shows. So what must stay in sight then is a `notice()` or a view with `floats = True`.
 - A view comes back by its name, since `keys.on` is kept, but its own attributes begin anew, also at each `show_view()`: what it shows stands in `state()`.
 - `esc` takes one step back, by an `ends()` of yours that ends with `super().ends()`, and its word stands in `keys()`.
-- In a list of your own keep the first row that shows as a state, and move it only when the chosen row would leave the screen. Else the second press meets another thing.
 - What your kit adds by `hints` shows only while the input has the keys.
 - The foot of a view comes from its `keys()`, so all its keys stand in that list, also one with no word in the foot. `esc` stands last, and is the one that always has room.
 - `file PATH`, `link URL`, `clip TEXT`, `key NAME`, `view NAME`, `goes ID`, `orders /LINE` and `writes TEXT` as `on=` have an act already. `key NAME` presses that key where the keys go, so a sign on the page that acts gets a `@press` of its own.
@@ -76,20 +73,19 @@ A dict that `@on("row")` fills is empty after each save of the file, since no ro
 
 A `send()` that speaks for him, and each `run()`, goes out only in the step of a key or a press of his, or in the `then=` of one. What he typed himself goes by `hands_on(python, words)`, which keeps its order while his session still opens.
 Before you change words, look for each old one in all of the repository, in any case, since a menu begins it with a capital: a play waits for it, `window.py` compares it with what the daemon or a program of its kit said, and a short word in quotes can also be a key of `state()` or an attribute. Such a one stays, or what it is compared with changes in the same commit.
-What must follow a command of your `agent.py`, such as a new look at the changes after a commit, the verb of `agent.py` does before it returns.
 A command of `window.py` hides the one of `agent.py` with the same name, and its signature gives the words that complete. So give it the same words, `def schedule(what="", every="", off="")`: with some it runs the verb, and with none it opens the view.
 A view can open with no key of his. So one that asks the session for something shows then what stands already, and says which key looks. What a hook such as `@on("view")` has to send, keep in `state()` until the next `@on("strikes")`.
 
 ## What a frame costs
 
-All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls. A window that computes for too long begins again without the views of the kits, and says so.
+All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls.
 
 - Compute from all calls only when something came: put `@still` on a function that takes no words. What calls `look()` or `given()` takes none of it, or nobody asks again.
 - With words, compare by a key of your own, such as `key = len(view.talk.acts), len(running())`.
 - **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, by `functools.lru_cache` on a function of that text or under the name of its call. `short()` cuts before it reads.
-- The first draw of a thing counts too, for a turn of the wheel brings it. Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.
-- Slice a list to the rows that fit before you make nodes. A table that a file of furb works out as it loads costs a window nothing, since it stands in the snapshot of the widgets.
-- `each_second()` draws at the next second, for seconds that show, and only while something runs. `again(wait)` holds for this step alone: in a hook keep the hour in your state, and let the widget call `again()` until then.
+- Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.
+- Slice a list to the rows that fit before you make nodes.
+- `again(wait)` holds for this step alone: in a hook keep the hour in your state, and let the widget call `again()` until then.
 
 ## A wrap meets other kits
 
@@ -102,6 +98,6 @@ All widgets run again at each key, each move of the wheel, each second and each 
 
 ## Its check
 
-A kit holds what a person must be able to do in its `check.py`: `play.prove(KIT, {name: (story, (old, new))})`, as `ran/check.py` beside `ran/window.py`. The name of a story behind the command plays that alone. What a key, a press or a draft does in it at an odd moment stands beside that as a law of `check/hands.py`, in a second: `@law((FILE, old, new), kits=[KIT])`.
+A kit holds what a person must be able to do in its `check.py`: `play.prove(KIT, {name: (story, (old, new))})`, as `ran/check.py` beside `ran/window.py`. What a key, a press or a draft does in it at an odd moment stands beside that as a law of `check/hands.py`, in a second: `@law((FILE, old, new), kits=[KIT])`.
 After a change of what stands where on the page, play `kill window`, `kill daemon` and `kill all` in a long session, and see that the page stands that stood: no other story looks at that.
-A function of a key that returns nothing took it, and `return False` hands it on to the one before, the newest first. So a new use of a named key goes into the function of that name, or that one returns False. Play each key of a pair, in each view that shows its hint. One that notes a first press and returns False asks itself what lies open.
+A function of a key that returns nothing took it, and `return False` hands it on to the one before, the newest first. So a new use of a named key goes into the function of that name, or that one returns False. One that notes a first press and returns False asks itself what lies open.

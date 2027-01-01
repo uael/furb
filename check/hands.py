@@ -664,7 +664,7 @@ def one_page(h):
   begins(); h.step(far=0.6); assert h.tree
   begins(); h.types("a"); assert h.tree
 
-@law((Work, "a.asked if t[3] is None else t[3]", "t[3] is not False"), (Work, "not any(AGENT.match(code_, n, ends_) for n in commas)", "True"), (Work, "(full) and ", "(full) or "), (Parts, 'dim" * bool(s.quiet)', '"'), (Work, 'SAID.sub("", code_)', "code_"), (Work, '= never_sure(a, t)', '= True'), (Window, 'not state("place").key', "0"), (Parts, "([a-z]+\\d+)?"))
+@law((Work, "a.asked if t[3] is None else t[3]", "t[3] is not False"), (Work, "s.row < a.row and "), (Work, "not any(AGENT.match(code_, n, ends_) for n in commas)", "True"), (Work, "(full) and ", "(full) or "), (Parts, 'dim" * bool(s.quiet)', '"'), (Work, 'SAID.sub("", code_)', "code_"), (Work, '= never_sure(a, t)', '= True'), (Window, 'not state("place").key', "0"), (Parts, "([a-z]+\\d+)?"))
 def comes(h):
   """A long text that a program says later comes quietly, as the answer once its say() stands. One seen half still begins the page."""
   one = h.begin(); text = "# A cart\nA picture helps **a person** see that this is the right thing, and\nthen he reads `price` and all that stands beside it in the row.\n"
@@ -675,9 +675,10 @@ def comes(h):
   assert h.feed["first"] and h.page.count("helps") == 1
   h.makes("said", who="core", about="t9", text="Go", ask=""); h.tells().sees("Go", no=["t9"]); one = h.begin()
   for said, stands in ('say("It is so', 0), ('say("It is", "core")', 0), ('say("It is")', 1): h.grows(one, said); assert ("It is" in h.page) == stands
+  h.says("Go", "@ada"); two = h.begin(); h.makes("said", who="core", about="", text="Hi", ask=""); h.tells().grows(two, 'say("And so on').sees("And so")
   two = h.begin(); h.grows(two, "# A row").shows(no=["A row"]).grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n').sees("Writing code", "return cost(x)")
 
-@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
+@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, ' if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"'), (Work, '"Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else '), (Work, 'b.words[0]: "Read", '), (Work, 'if verb == "Used" else ""', ""), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
 def in_words(hand):
   """A row of finished work speaks as a person: no shell, no command of a kit and no failure where a pipe had enough."""
   def did(kind, program_, *words, **ended):
@@ -692,6 +693,8 @@ def in_words(hand):
   h = hand(); one = h.replies("await skill('tone')")
   for name in "ab": h.ends(h.begin("look", "skills", "text", [name], by=one), value="x")
   h.ends(one).shows("Used skills")
+  for name, was, said in ("tasks", "", "Read tasks: Logo"), ("change", "", "Added to tasks: Logo"), ("change", "open", "Changed tasks: Logo"): assert said in did("look", "x", "tasks", name, ["Logo"], value={"was": was})
+  assert "Read tasks:" not in did("look", "x", "tasks", "tasks", [])
 
 @law((Work, 'click twice to stop it", acts=True', '"'), (Window, " and sure.of != name"), (Window, 'x[0] not in ("enter", sure.of)', "0"), (Window, '; sure.of = ""'))
 def just_moved(h):

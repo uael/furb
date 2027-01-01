@@ -1,7 +1,5 @@
 # furb-client: what widgets cannot reach
 
-The head of each file says what it holds.
-
 ## Is it Rust at all?
 
 A look, a word, a key, a color and an order are Python in `crates/furb-client/widgets/`, and need no build. Rust gets what a sandbox cannot do: cells and their width, the terminal, the clock, the disk, the session and programs beside the window. When a widget cannot say what it needs, give `draw.rs` one more option on a node that it has, never a shape with a name.
