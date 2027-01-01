@@ -899,6 +899,7 @@ def login(world):
     holds("your-resource" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
   said = w.runs("login", "openrouter", said="123456\n?state=old&code=1\n")
   holds(sum("asks" in one for one in said) == 3, "nobody says that this is no address of the page:", said)
+  holds("type /login claude" in str(w.runs("login", "claude", said="x\n")), "a shell asks for a key in place of Claude Code")
 
 
 @play("desk")
@@ -1027,7 +1028,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(dict.fromkeys(names, why))", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not')],
-    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place"), ("if same and not out", "if 0")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
+    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place"), ("if same and not out", "if 0"), ('if service == "claude" and', "if 0 and")], "no_page": [("if who: return", "if 0: return"), ('his.ready("", 0) and ', ""), ('not his.known().get("no") and ', "")],
     "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
     "keeps": [(" and time.time() <= t.read + t.maker.KEEPS:", ":"), ("left and left - 1", "left - 1 if left else 0"),

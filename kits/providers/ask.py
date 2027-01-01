@@ -547,6 +547,7 @@ def login(service, name=""):
   """Sign in, or take a key, and say what the settings then hold. -NAME signs out: a row that is off stands against this machine's own."""
   settings = brings(json.loads(sys.stdin.readline())["settings"])
   own = [dict(one.given, of=service) for one in accounts(service, settings)]
+  if service == "claude" and service not in BROUGHT and not own: return say(done="Claude signs in by Claude Code, whose kit is not here yet. Open furb and type /login claude")
   out, asked, name = name[:1] == "-", name, name.lstrip("-") or (own[0]["name"] if own else service)
   others = [one for one in settings["accounts"] if one["of"] != service or one.get("off") and one["name"] != name]
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
