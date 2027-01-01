@@ -5323,6 +5323,7 @@ press box/qwen:8b
 send Hello
 see/40 It is over
 holds/40 furb begin nap@box
+holds mkdir ../h2/ports; printf '#!/bin/sh\nread a; echo says $a\n' > ../h2/ports/x; chmod +x ../h2/ports/x; echo hi | furb carries box 'port x' | grep "says hi"
 $ touch half; furb say main More
 holds/40 furb log main | grep "say.*The first half"
 $ furb run main 'stop()'

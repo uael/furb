@@ -1,9 +1,8 @@
 //! Git, and what listens on a port, over the link of furb. The one here speaks with the one on another machine, each part of its bytes as a
-//! line in base64, so where furb answers nothing else has to: no server of git, and no other way in. The daemon there says its lines between
-//! them, each a JSON.
+//! line in base64, so nothing else has to answer there. The daemon there says its lines between them, each a JSON.
 
 use crate::says;
-use furb_machine::{Fault, GIT, Result, files::there, waited};
+use furb_machine::{At as _, Fault, GIT, Result, files::there, waited};
 use furb_protocol::{Place, base64, bytes, far};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -11,13 +10,14 @@ use std::{env, fs, io::{self, BufRead, Read, Write as _}, net::{Ipv4Addr, Shutdo
 
 /// So many bytes go in one line.
 const PART: usize = 48 << 10;
-/// With a number behind it, in place of the words of a git: what listens on that port there.
+/// In place of the words of a git: what listens there on the port behind it, or the program of that name that a kit put into `ports` of the
+/// home. It ends with its stdin.
 const PORT: &str = "port ";
 /// How the words begin with which a furb refuses what it does not know.
 const STRANGE: &str = "this is no word of git";
 
-/// The first line of who asks, with the words that git gives to `ssh`, and the last one of who answers, with why it failed, or nothing. A cut
-/// between two parts looks whole, so what ends without that last one is no end.
+/// The first line of who asks, with the words of git for `ssh`, and the last one of who answers, with why it failed, or nothing. A cut
+/// between two parts looks whole, so without that last one it is no end.
 #[derive(Serialize, Deserialize)]
 struct Says { git: String }
 
@@ -30,18 +30,14 @@ pub(crate) fn carries(at: &str, words: &str) -> Result<()> {
   let mut out = io::stdout();
   while let Some(line) = ears.line() {
     if line.starts_with('{') {
-      if let Ok(Says { git }) = serde_json::from_str(&line) {
-        return match &*git {
-          "" => Ok(()),
-          old if old.starts_with(STRANGE) => Err(Fault(format!("the furb at {at} is too old for that. Update it there"))),
-          why => Err(Fault(format!("{at} says: {why}"))),
-        };
+      // Where a daemon got the first line, it knows no such word.
+      let why = asked(&line).or_else(|| line.starts_with("{\"refused\"").then(|| STRANGE.to_owned()));
+      match why.as_deref() {
+        None => continue,
+        Some("") => return Ok(()),
+        Some(old) if old.starts_with(STRANGE) => return Err(Fault(format!("the furb at {at} is too old for that. Type /update there"))),
+        Some(why) => return Err(Fault(format!("{at} says: {why}"))),
       }
-      // Its daemon got the first line, and knows no such word.
-      if line.starts_with("{\"refused\"") {
-        return Err(Fault(format!("the furb at {at} is too old to take files. Update it there: it does so by itself, or run the line that installs it")));
-      }
-      continue;
     }
     out.write_all(&bytes(&line)).and_then(|()| out.flush())?;
   }
@@ -62,10 +58,17 @@ fn runs(words: &str, from: impl BufRead + Send + 'static) -> Result<()> {
   if env::var_os("FURB_AS").is_some_and(|who| !who.is_empty()) {
     return Err(Fault("only the owner of this machine reaches its files and ports".to_owned()));
   }
-  if let Some(port) = words.strip_prefix(PORT) {
-    return serves_port(port, from);
-  }
-  let mut child = git(words)?.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|why| Fault(format!("git did not start on that machine: {why}")))?;
+  let mut its = match words.strip_prefix(PORT) {
+    Some(port) => {
+      let own = Place::found()?.home.0.join("ports").join(port);
+      if port.contains('/') || !own.is_file() {
+        return joins(port, from);
+      }
+      waited(own)
+    }
+    None => git(words)?,
+  };
+  let mut child = its.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().at(words)?;
   let (gives, out, err) = (child.stdin.take(), child.stdout.take(), child.stderr.take());
   thread::spawn(move || -> io::Result<()> {
     let Some(mut gives) = gives else { return Ok(()) };
@@ -75,11 +78,11 @@ fn runs(words: &str, from: impl BufRead + Send + 'static) -> Result<()> {
   out.map(|out| parts(out, |part| { says(part); Ok(()) })).transpose()?;
   let end = child.wait()?;
   let why = why.join().ok().and_then(Result::ok).flatten().unwrap_or_default();
-  if end.success() { Ok(()) } else { Err(Fault(if why.trim().is_empty() { format!("git ended there by {end}") } else { why.trim().to_owned() })) }
+  if end.success() { Ok(()) } else { Err(Fault(format!("{words} ended there by {end}. {}", why.trim()))) }
 }
 
 /// Joins one elsewhere with what listens on a port of this machine. Once he is gone that hears it, and a model stops there.
-fn serves_port(port: &str, from: impl BufRead + Send + 'static) -> Result<()> {
+fn joins(port: &str, from: impl BufRead + Send + 'static) -> Result<()> {
   let to = port.parse().map_err(io::Error::other).and_then(|port: u16| TcpStream::connect((Ipv4Addr::LOCALHOST, port))).map_err(|why| Fault(format!("nothing answers on port {port} there: {why}")))?;
   let mut gives = to.try_clone()?;
   thread::spawn(move || {
@@ -100,7 +103,7 @@ fn git(words: &str) -> Result<Command> {
     "git-upload-pack" => Ok(own(&["-c", "uploadpack.allowAnySHA1InWant=true", "upload-pack"])), // a newer answer moves the name of the commit
     "git-receive-pack" => {
       if there(fs::read_dir(&path))?.is_none_or(|mut all| all.next().is_none()) {
-        own(&["init", "-q"]).stdin(Stdio::null()).stdout(Stdio::null()).status().map_err(|why| Fault(format!("git did not start on that machine: {why}")))?;
+        own(&["init", "-q"]).stdin(Stdio::null()).stdout(Stdio::null()).status().at(GIT[0])?;
       }
       Ok(own(&["receive-pack"]))
     }
@@ -111,11 +114,8 @@ fn git(words: &str) -> Result<Command> {
 /// Gives what comes as it comes, in base64.
 fn parts(mut from: impl Read, mut gives: impl FnMut(String) -> io::Result<()>) -> io::Result<()> {
   let mut part = vec![0; PART];
-  loop {
-    let many = from.read(&mut part)?;
-    if many == 0 {
-      return Ok(());
-    }
+  while let many @ 1.. = from.read(&mut part)? {
     gives(base64(part.get(..many).unwrap_or_default()))?;
   }
+  Ok(())
 }
