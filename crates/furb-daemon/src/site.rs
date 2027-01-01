@@ -100,6 +100,9 @@ pub(crate) struct Info {
   pub(crate) by: String,
   pub(crate) born: f64,
   pub(crate) ended: bool,
+  /// Whether a person put it away, so no agent opens it.
+  #[serde(default)]
+  pub(crate) his: bool,
 }
 
 impl Info {
@@ -1177,7 +1180,7 @@ impl Index {
   /// Keeps what a session is, and with which state it is `born`: until its log has a row, that alone says whether its model was given.
   pub(crate) fn put(&self, info: &Info, born: Option<&Stand>) -> Result<()> {
     self.does("insert into session(id, name, model, project, folder, by, born, ended, busy, stand, tree) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?10) on conflict(id) do update set name = ?2, project = ?4, by = ?6, ended = ?8",
-      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended, born.map(serde_json::to_string).transpose()?, info.tree.to_string_lossy()])
+      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, i64::from(info.ended) + i64::from(info.his), born.map(serde_json::to_string).transpose()?, info.tree.to_string_lossy()])
   }
 
   pub(crate) fn remove(&self, id: &str) -> Result<()> {
@@ -1201,7 +1204,7 @@ impl Index {
   /// Each session with how it stood as it rested last, and how often the daemon opened it since.
   fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
     self.asks("select id, name, model, project, folder, by, born, ended, stand, busy, tree from session order by born", [], |r| {
-      let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), tree: r.get::<_, String>(10)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };
+      let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), tree: r.get::<_, String>(10)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)?, his: r.get::<_, i64>(7)? > 1 };
       let stand = r.get::<_, Option<String>>(8)?.and_then(|text| serde_json::from_str::<Stand>(&text).ok()).unwrap_or_default();
       let busy = r.get::<_, u32>(9)?.max(u32::from(stand.row == 0));
       Ok((info, stand, busy))

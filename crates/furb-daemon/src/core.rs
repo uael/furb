@@ -349,12 +349,11 @@ impl Session {
   /// Whether a reply of it still waits for the first word of a model.
   fn seeks(&self) -> bool { self.stand.open.values().any(|open| open.kind == "reply" && !open.began) }
 
-  /// Whether somebody put it away and nothing works there. Who asks it since has it work, in sight of all, until it rests again.
+  /// Whether somebody put it away and nothing works there.
   fn away(&self) -> bool { self.info.ended && (self.ends || self.stand.rested()) }
 
-  /// When its agent wants to be woken. One that was put away is woken only for who asked it since: for a program that runs, and for what
-  /// comes right behind the last one, as a kit that has more work for it.
-  fn clock(&self) -> Option<f64> { self.stand.clock.filter(|at| !self.info.ended || !self.stand.running.is_empty() || self.stand.sought && *at < self.stand.last + 99.0) }
+  /// When its agent wants to be woken. One that was put away is woken only for a program that runs.
+  fn clock(&self) -> Option<f64> { self.stand.clock.filter(|_| !self.info.ended || !self.stand.running.is_empty()) }
 
   fn tree(&self) -> &Path { alone(&self.info, &self.top) }
 
@@ -754,6 +753,11 @@ impl Core {
   fn comes(&mut self, id: &str, came: Came) {
     if let Some(one) = self.sessions.get_mut(id) {
       one.ends &= !matches!(came.kind(), "say" | "run");
+      // One that a person put away works for an agent, and is away again.
+      if one.info.ended && came.kind() == "say" && came.text(1) != "furb" && (!one.info.his || came.text(1).starts_with('@')) {
+        (one.info.ended, one.info.his) = (false, false);
+        self.acts.push(Act::Put(one.info.clone(), None));
+      }
       one.inbox.push(came);
     }
     self.steps(id, false);
@@ -1496,7 +1500,7 @@ impl Core {
       What::Begin { folder, name, model, copy, origin } => {
         let folder = self.folder(&near, folder);
         let id = origin.as_ref().map(|origin| origin.id.clone()).filter(|id| is_id(id));
-        let mut info = Info { id: id.unwrap_or_else(|| digest(full.as_bytes()).chars().take(16).collect()), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if near.is_empty() { person.clone() } else { near }, born: now, ended: false };
+        let mut info = Info { id: id.unwrap_or_else(|| digest(full.as_bytes()).chars().take(16).collect()), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if near.is_empty() { person.clone() } else { near }, born: now, ended: false, his: false };
         let copy = match copy {
           Some((name, row)) => {
             let of = self.meant(&person, &info.by, line.from.as_deref(), &name)?;
@@ -1550,7 +1554,7 @@ impl Core {
       What::End => {
         let id = own()?;
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
-        one.info.ended = true;
+        (one.info.ended, one.info.his) = (true, his || near.is_empty() || one.info.his);
         self.acts.push(Act::Put(one.info.clone(), None));
         let (why, asked) = (format!("{who} ended {} before it answered", one.info.name), one.stand.asked.clone());
         // A birth holds the program below back, and what is asked meanwhile counts. So this ends at its own row what is owed by then.
@@ -1675,11 +1679,6 @@ impl Core {
     };
     if newest {
       self.waits.insert(full.clone(), Waits { whom: whom.clone(), key, ask, run });
-    }
-    // The words of a person open one that was put away. For an agent it works, and is away again.
-    if full.starts_with('@') && let Some(one) = self.sessions.get_mut(id) && one.info.ended && said.get(0).and_then(Value::as_str) == Some("say") {
-      one.info.ended = false;
-      self.acts.push(Act::Put(one.info.clone(), None));
     }
     self.comes(id, Came::keyed(full, said));
   }
