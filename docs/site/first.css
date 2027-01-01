@@ -234,3 +234,4 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: v
 .w .x644 { color: #eee9fc }
 .w .x645 { color: #a9a1be }
 @media (max-width: 360px) { .tape, .twice figcaption { flex-wrap: wrap; row-gap: 8px } }
+.mind { text-wrap: balance }
