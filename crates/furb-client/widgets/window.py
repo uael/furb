@@ -121,6 +121,9 @@ def within(): return me.width
 def loose(x, **o): return x and box(x, edge="none", **o)
 def paged(x): return loose(x, inset=edge())
 def parted(**o): return text(rest=("─", "line"), **o)
+def rim(top, wide, ground, **o):
+  """The half row above or below a card."""
+  return text((("▄" if top else "▀") * wide, me.theme[ground][3:]), cut=True, **o)
 def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip(), "bar": []}, *x[2:]] if x else x
 def plate(x, fill="quiet", soft=True, **o):
   """A widget on a paper of its own, as a message or a program stands on one."""
@@ -1170,7 +1173,9 @@ def presses(name, *how):
   if acts and how[2:] and how[2] < STOOD and sure.of != name: return notice("it just moved there: click again", "warn", 5)
   if what == "key": return strikes(rest.rpartition(" ")[2])  # of a pair, as up down, the one that goes on
   for kit, f, _ in reversed(doors.get(("press", what), [])):
-    if guarded(kit, f"a press on {what}", f, rest) is not False: return
+    got = guarded(kit, f"a press on {what}", f, rest)
+    if got == "menu" and how[1:]: emit("menu", name, *how[:2])  # the same as the second button opens there
+    if got is not False: return
 
 
 class Act:
@@ -1824,13 +1829,13 @@ def receive(kind, *x):
     case ["paste", said]: strikes("paste", plain(said.replace("\r\n", "\n").replace("\r", "\n")))
     case ["click", name, *how]: emit("held", "click"); presses(name, *how)
     case ["rest", name, *_]: me.rests = name
-    case ["wheel", name, on_, *many]:
-      me.turned = (many or [3])[0]
+    case ["wheel", name, on_, many, around]:
+      me.turned = many
       rows, v = -me.turned if name == "wheelup" else me.turned, holder()
       def turned(over):
         me.over, what = over, over.removeprefix("tell ").split(" ")[0]
         return any(v.name == what and v.stands() and v.wheel(rows) is not False for v in views()) or any(guarded(kit, name, f, rows) is not False for kit, f, _ in reversed(doors.get(("wheel", what), [])))
-      if not any(map(turned, (on_, *many[1:]))) and not (v.room and v.wheel(rows) is not False): strikes(name)  # a list at the side turns beside a page too
+      if not any(map(turned, (on_, *around))) and not (v.room and v.wheel(rows) is not False): strikes(name)  # a list at the side turns beside a page too
     case ["goes"]:
       keeps_state()
       if (me.unkept or not me.linked) and (left := show("left")): do("act", {"leaves": left})  # it stands in his terminal then

@@ -115,7 +115,7 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 - `esc` at each depth, back and forward, a view opened from a view;
 - do, undo and redo, and a choice of one, several, one again, none and all: only the chosen changes, and one undo brings all back;
 - two hundred calls, agents or files at once: they fill in in the order in which they began, and no key waits longer;
-- a resize, a narrow window, a light paper, a wheel over each part;
+- a resize, a light paper, a wheel over each part, and each list by its keys alone from end to end, at 70 columns too;
 - a draft in the input through all of it;
 - an answer that is longer than the screen, at its end: a short one leaves room, and hides what lies over its last rows;
 - a link that is lost, a session that ends, a window that is closed and opened again;
@@ -133,5 +133,5 @@ Put the same moment of another program beside yours, both from a real terminal a
 - Each message in which the person spoke of this part was read again, and each demand has the run that shows it, or is open.
 - Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves.
 - A window that froze before a person is kept open, and a `sample` of it is read before anybody ends it.
-- What a script cannot show, such as the feel of a real mouse and the font of a real terminal, you tried once in one, or you say that nobody did.
+- What a script cannot show, as the feel of a mouse, you tried once in a real terminal, or you say that nobody did.
 - Only the owner accepts how it looks, on images of a real session. Look at it in his own window, on his own session, before you call him.

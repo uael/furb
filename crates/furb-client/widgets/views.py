@@ -38,16 +38,17 @@ def acts_on(s, chosen=()):
   return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s))] * (not some),
     *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: pauses(open_, held_)), ("ctrl+e", "archive" + some, lambda: archives(open_))] * bool(open_),
     ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: pins_(those)), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
-@menu("goes", "near")
+@menu("goes", "near", "acts")
 def _(name):
   s = session_of(name)
-  return [*[(what, f) for _, what, f in acts_on(s)], ("new session there", lambda: begins_in(where(s), at_of(s)))]
+  acts_, last = [(what, f) for _, what, f in acts_on(s)], ("archive", "remove")  # what ends it
+  return [*[each for each in acts_ if each[0] not in last], ("new session there", lambda: begins_in(where(s), at_of(s))), *[each for each in acts_ if each[0] in last]]
 @menu("project")
 def _(key_):
   those = places().get(key_) or []
   held_ = all(does(s) == "paused" for s in those)
   return those and [(stands_in(those[0]) if key_ == spot_of(those[0]) else key_, None), ("new session there", lambda: begins_in(where(those[0]), at_of(those[0]))),
-    ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("open" if key_ in marks_of("shut") else "fold", lambda: turns("shut", key_))]
+    ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("close" if key_ in are_open() else "open", lambda: turns_card(key_))]
 def every_session():
   those = {s["id"]: chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
@@ -572,7 +573,7 @@ def _(name, x, y):
   those = [(what, act and as_kit(kit_, act)) for kit_, f, _ in doors.get(("menu", sort), []) for what, act in guarded(kit_, f"the menu of {sort}", f, rest_) or []]
   i = sort == "sheet" and isinstance(v := holder(), Sheet) and next((i for i in v.rows() if i.name == rest_), None)
   if i: v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
-  titled_ = called(s) if sort in ("goes", "near", "sheet") and (s := session_of(rest_)) else short(letters(two_sides(i.left, "")[0]).strip().partition("  ")[0], 40) if i else ""
+  titled_ = called(s) if sort in ("goes", "near", "acts", "sheet") and (s := session_of(rest_)) else short(letters(two_sides(i.left, "")[0]).strip().partition("  ")[0], 40) if i else ""
   if any(f for _, f in those): those = [(titled_, None)] * bool(titled_ and those[0][1]) + those
   else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what's in the context", context_), ("all commands", lambda: show_view("Palette"))]
   m.was, m.those, m.pick, m.at = keys.on, those, next(n for n, (_, f) in enumerate(those) if f), (x, y)

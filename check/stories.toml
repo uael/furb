@@ -939,14 +939,16 @@ gone no reply
 log two -F 'say("a''''
 
 [work-in-sight]
-changed = '''client window | The files that changed say in their head how many lines came and went in all, and a press there shows each of many
+changed = '''client window | The card of a folder says how many files changed there and leads to what changed, and the row of that work shows each of many
 model for n in range(8): await write(f"part-{n}.md", "one" + chr(10) + "two" + chr(10))\nsay("all are written")
 go 150x40
 see all are written
-see Changed ▸ 8 files
-see +16
 gone part-0.md
-press ed ▸  8
+press +16
+see The kit Git shows each line that changed
+key esc
+press Changed 8 files
+press 8 done
 see part-0.md
 menu part-0.md
 see Copy its path'''
@@ -3081,18 +3083,21 @@ begin kid
 window 1
 see work on in
 key ctrl+b
+press ow  ▸
 press kid
 see to kid
-press main
+press    main
 see to main
+press ow  ▾
+gone New agent
 send Make them
 see They stand
 send /context
 see Everything
-press ed ▸  6
-see 0.py
+press ow  ▸
+see New agent
 key esc
-gone 0.py
+gone New agent
 see Everything
 key esc
 gone Everything
@@ -3268,31 +3273,33 @@ holds/10 furb sessions --json | tr -d ' ' | grep '"git":{"branch":"main","files"
 $ git checkout -q --track -b side && git add . && $GIT commit -qm two
 holds/60 furb sessions --json | tr -d ' ' | grep '"git":{"branch":"side","files":0,"added":0,"gone":0,"upstream":true}'
 holds furb sessions --json | python3 -c 'import json, sys; assert [one["name"] for one in json.load(sys.stdin) if "git" not in one] == ["bare"]''''
-folds = '''client window | Each project stands over its sessions, and a press on its name folds them and opens them again, in his next window too
+folds = '''client window | Each folder is a card, closed it says how all in it stand, and a press opens it on its sessions and closes the one that was open, in his next window too
 $ mkdir -p ../shop && cd ../shop && furb begin prices && furb begin checkout
 open 150x50
 see work on in
 key ctrl+b
-see prices
-see checkout
-press shop
-gone prices
-gone checkout
-open 150x50
 see shop
 gone prices
 press shop
-see prices'''
-signs = '''client window | The pointer on a session tells its model and who began it, and gives signs at the end of its row to rename it and to put it away
+see prices
+see checkout
+open 150x50
+see What
+see prices
+press shop
+gone prices
+gone checkout'''
+signs = '''client window | The pointer on a session tells its model and who began it, and the sign at the end of its row opens what he can do with it, as a new name or to put it away
 begin two
 said Hi
 open 150x40
+press ow  ▸
 see two
 gone started it
 point two
 see you started it
-see ¶
-press ¶
+press ⋯
+press Rename
 see A new name for two
 key left left
 type h
@@ -3301,9 +3308,8 @@ send r
 gone A new name for two
 see trhwo
 gone new session
-point trhwo
-wait
-press ×
+menu trhwo
+press Archive
 gone trhwo'''
 finds = '''client window 5 | /sessions finds each past session by its words or its name, with size and age, and opens it in the same window, and one step back leads to the one before
 $BLUE
@@ -5903,11 +5909,10 @@ see Can't reach GitHub
 see enter try again
 key esc
 $ mv ../python3.net ../python3
-press ed ▸  1
-menu ≡ a.py
-press See what changed in it
+send /changes a.py
 key enter
-see p/a.py'''
+see Changes esc ×
+see a.py'''
 cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
 $ $HUB
 $ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
@@ -6325,18 +6330,19 @@ see ← → choose
 key enter
 size 150x45
 see ◉ left
-see ◧ Sessions furb
+see ◧ Sessions + New furb
 key left
 see ◉ hidden
 gone ◧ Sessions
 key enter
 see ◉ left
-see ◧ Sessions furb
+see ◧ Sessions + New furb
 key esc esc
 gone ◉ left
+press ow  ▸
 press kid
 see to kid
-press main
+press    main
 see Message main
 press Context
 see Context ▾
@@ -6354,16 +6360,16 @@ see Row 40
 press ◧
 gone Sessions
 press ◧
-see ◧ Sessions furb
+see ◧ Sessions + New furb
 size 100x45
 gone Sessions
 size 180x45
-see ◧ Sessions furb
+see ◧ Sessions + New furb
 window 2
-see ◧ Sessions furb kid
+see ◧ Sessions + New furb kid
 kill window
 open 140x45
-see ◧ Sessions furb kid
+see ◧ Sessions + New furb kid
 see ▕
 set edge false
 gone ▕
@@ -6373,7 +6379,7 @@ kill window
 open 140x45
 see ◧ furb kid
 press ◧
-see ◧ Sessions furb kid
+see ◧ Sessions + New furb kid
 size 70x45
 press ◧
 see Sessions Usage
@@ -7647,7 +7653,7 @@ see Two look at it
 see scout asks
 see click to go there
 see Which door do you mean?
-see Sessions 1 asks you 1 working
+see Sessions 1 asks you
 press scout asks
 see began scout
 see Type your answer
@@ -7659,6 +7665,7 @@ key back
 see Waiting for judge, which waits for
 gone scout asks
 see Sessions 1 working
+press ing  ▸
 moves ·  main
 calm ·  judge
 key forward
@@ -7688,17 +7695,11 @@ see The far door now
 menu    judge
 press Archive
 gone judge now
-press ▪  p
+press ow  ▾
 gone The far door
-point Message main
-see ▪ p 2
-point ▪  p
-see ▸ p New session
-point New session
-wait 1
-state New session
-press ▸  p
+press ow  ▸
 see The far door
+see + New agent
 # In a narrow window the head counts them, and one key opens them over the page
 size 70x55
 see 2 sessions
@@ -9222,8 +9223,10 @@ model await asyncio.gather(*[start_agent(f"kid-{n:02}") for n in range(12)])\na 
 model await bash("touch began")\nt = await ask(str, "Which door do you mean?", "@people")\nanswer("The " + t, [*asks][0])
 model await bash("$GO")\nanswer("It is safe", [*asks][0])
 send Begin twelve
-see/40 ? kid-11
-see 1 asks you 1 working
+see/40 ? p kid-11 asks
+see 1 asks you
+press ks  ▸
+see ? kid-11
 see kid-07 a loop while
 press more ▸
 see more ▾
@@ -9232,10 +9235,9 @@ gone ? kid-11
 see more 1 asks you
 wheel up 20 more  1 asks you
 see ? kid-11
-press ▪  p
+press ks  ▾
 gone kid-07 a loop
-see ▪ p kid-11 asks
-press ▪  p
+press ks  ▸
 see kid-07 a loop
 press ?  kid-11
 see ← kid-11
@@ -9251,19 +9253,19 @@ see They say The The red one and It is safe
 gone asks you
 $ mkdir -p ../shop; cd ../shop; furb begin checkout; furb begin prices; furb say checkout Hello; furb say prices Hello
 window 1
-see ◆ checkout
-see ◆ prices
+see ◆ shop
 model x = await ask(str, "Does it open?", "checkout")\nsay("It says " + x)
 model await bash("while [ ! -e ../p/yes ]; $WAITS")\nanswer("yes", [*asks][0])
 send Ask the shop
 see for checkout of shop
+press shop
 see checkout a loop
 see prices
-press ▪  shop
+press shop
 gone prices
 model await ask(str, "Which price?", "@people")
 $ cd ../shop; furb say prices Ask me
 window 1
-see ▪ shop prices asks
-press ▪  shop
+see ? shop prices asks
+press shop
 see · checkout a loop'''

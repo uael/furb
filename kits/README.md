@@ -221,6 +221,7 @@ key("f6")(lambda: show_view("Branches"))
 | Code | What you write below it |
 |---|---|
 | `@draws("top")` | `f(below, *x)` returns what to show in that part, and `below()` is what would be there without you |
+| `@draws("card")` | `f(below, s, open_)` adds pieces to the card of a folder in the sidebar, as `below(s, open_) + [(" 3 open", "dim", "orders /tasks")]`. `s` is the first session there |
 | `@draws("offered")` | what stands marked in the input of a first page, and what enter does with it, as `("/onboard", "set up furb")`, else `below()`. His first key takes its place |
 | `@draws("side at")` | `"left"` or `"right"` while your kit shows at that side what stands in a sidebar, though it is hidden or empty, else `below()`. No setting changes |
 | `@draws("speaks")` | true while your kit writes down what the user says aloud: a question that comes then waits as one row, as it does while he types |

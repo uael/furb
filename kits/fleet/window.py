@@ -48,7 +48,9 @@ def _(below):
   those = {m["machine"]: m for m in others()}
   return [(name, free(m), bool(m["why"])) if (m := those.get(name)) else (name, *more) for name, *more in below()]
 def goes_there(name): do("becomes", ["furb", "--at", name])
-press("machine", tip="click to open furb there")(goes_there)
+press("machine", tip="click for what you can do there")(lambda _: "menu")
+@menu("machine")
+def _(name): return [(name, None), ("new session there", lambda: order(f"/new @{name}")), ("open furb there", lambda: goes_there(name))]
 def unnames(name):
   def takes(got, why):
     had = next((k["value"] for k in got["keys"] if k["key"] == "machines"), None) or [] if got else []
@@ -58,10 +60,10 @@ def unnames(name):
 press("own_machine", tip="click to leave this machine")(lambda _: presses("closes 0") if vars(me).get("lent") else do("becomes", ["furb", "--at", ""]))
 @draws("fleet")
 def _(below, wide):
-  those = machines()
-  if not those and not me.at: return below()
-  first = min(max((measured(m["machine"]) for m in those), default=0), wide // 2) + 5
-  return column(text(("Machines", "bold"), on="orders /fleet"), *[text(("   back to your own", "accent"), on="own_machine")] * bool(me.at), *[row(text(f"   {m['machine']}", cut=True, w=first), text(free(m), cut=True, grow=True), on=f"machine {m['machine']}") for m in those])
+  """The way back to his own machine, and each of his that gives no answer though it is awake."""
+  if me.at: return column("", text(("Back to your own machine", "accent"), on="own_machine"))
+  those = [m for m in others() if m["why"] not in ("", "asleep")]
+  return column("", *[text((m["machine"], ""), ("  " + m["why"], "dim"), lead=icon("warns"), cut=True, on=f"machine {m['machine']}") for m in those]) if those else below()
 
 class Fleet(Sheet):
   title, empty = "Your devices", "Looking"

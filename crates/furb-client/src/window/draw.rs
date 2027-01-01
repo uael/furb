@@ -55,6 +55,9 @@ const BAR: u32 = 0x2590;
 const MARK: u32 = 0x253f;
 /// Lines, blocks and squares: their color says what they stand for, so the pointer leaves it as it is.
 const SIGNS: RangeInclusive<u32> = 0x2500..=0x25a1;
+/// The half rows above and below a card.
+const HIGH: u32 = 0x2580;
+const LOW: u32 = 0x2584;
 /// The least rows of the widget that takes the rest, unless it yields them too.
 const LEAST: usize = 3;
 
@@ -379,7 +382,7 @@ impl Painter {
         (x - before.iter().rev().take_while(own).count(), x + behind.iter().take_while(own).count(), ends)
       });
       let (from, to, [first, last]) = runs.filter(|(_, to, _)| *to > x).max_by_key(|(from, to, _)| to - from)?;
-      let ground = Style { paper: line.get(clip(&line, from).len()).map_or(0, |cell| cell.style.paper), ..Style::default() }; // that of a list which holds the row
+      let ground = Style { paper: line.get(clip(&line, x).len()).map_or(0, |cell| cell.style.paper), ..Style::default() }; // that of a list which holds the row
       let on = |end: &[Cell]| end.iter().map(|cell| Cell { style: ground.with(cell.style), ..*cell }).collect::<Vec<_>>();
       Some(((y, from, to.saturating_sub(span(last)).max(from)), on(first), on(last)))
     });
@@ -648,7 +651,8 @@ impl Painter {
 
   fn lay(&mut self, (x, y): (usize, usize), line: impl IntoIterator<Item = Cell>) {
     let from = self.base.len();
-    self.base.extend(line);
+    // a terminal dims the ink alone, and half a row of a card has to stay as its ground
+    self.base.extend(line.into_iter().map(|cell| if let HIGH | LOW = cell.glyph { Cell { style: Style { marks: cell.style.marks & !DIMMED, ..cell.style }, ..cell } } else { cell }));
     self.rows.push(Row { x, y, from, to: self.base.len() });
   }
 
@@ -729,7 +733,40 @@ impl Painter {
     new.clone_from(&self.base);
     self.moves(&mut new);
     let name = self.named(self.over);
-    if !still(name) {
+    // the ground of a card or a row rises whole, with the half rows of its edge, also below a word within it that is a thing of its own
+    let rises = |on: u32| Some((on, self.theme.get(&format!("over {}", self.named(on).split(' ').next()?))?.paper));
+    let around = || {
+      let (x, y) = self.point?;
+      let names: Vec<u32> = self.line(y).iter().flat_map(|cell| repeat_n(cell.on, cell.wide.into())).collect();
+      let (before, behind) = names.split_at_checked(x)?;
+      before.iter().rev().find_map(|on| rises(*on)).filter(|(on, _)| behind.contains(on))
+    };
+    let grounded = new.iter().any(|cell| cell.on == self.over && ![0, OPEN].contains(&cell.style.paper));
+    let plate = rises(self.over).filter(|_| grounded);
+    if let Some((on, paper)) = plate.or_else(around) {
+      let (mut from, mut to, mut y) = (0, 0, None);
+      for (n, row) in self.rows.iter().enumerate() {
+        let Some(cells) = new.get_mut(row.from..row.to) else { continue };
+        // the cells of `over` can bear the name of their row, which says nothing of how wide that is
+        if let Some(first) = cells.iter().position(|cell| n < self.bare.0 && cell.on == on) {
+          let last = cells.iter().rposition(|cell| cell.on == on).unwrap_or(first);
+          (from, to, y) = (row.x + span(cells.get(..first).unwrap_or_default()), row.x + span(cells.get(..=last).unwrap_or_default()), (self.brought.map(|(at, ..)| at) == Some(row.y)).then_some(row.y).or(y));
+        } else if n < self.bare.0 || y != Some(row.y) {
+          continue; // what lies over the row for the pointer has names of its own, and a float none of it
+        }
+        let mut at = row.x;
+        for cell in cells {
+          let inside = (from..to).contains(&at);
+          at += usize::from(cell.wide);
+          match cell.glyph {
+            HIGH | LOW if inside => cell.style.ink = paper,
+            _ if inside && ![0, OPEN].contains(&cell.style.paper) => cell.style.paper = paper,
+            _ => {}
+          }
+        }
+      }
+    }
+    if plate.is_none() && !still(name) {
       for cell in new.iter_mut().filter(|cell| cell.on == self.over && cell.style.marks & SOLID == 0) {
         cell.style = match cell.glyph {
           BAR if name == "bar" => Style { ink: accent, ..cell.style },
@@ -870,14 +907,17 @@ impl<'a> Frame<'_, 'a> {
       self.laid.extend([(named, whole), (text!(self.arena, "{named} high"), lines.len())]); // what it has, and what is seen
     }
     Self::beside(&mut lines, (&before, &after), inner);
+    let framed = !before.is_empty();
     let (fill, on, stands) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()), opts.get("fill").text().starts_with("mark"));
     if fill != Style::default() {
       lines.iter_mut().for_each(|line| pad(line, wide));
     }
     let mut ends = [0, 1].map(|at| self.cells(opts.get("over").at(at)));
-    for line in lines.iter_mut().chain(&mut ends).filter(|_| fill != Style::default() || on > 0) {
+    let (rows, margin) = (lines.len(), |cell: &Cell| framed && cell.style.paper == OPEN && cell.style.marks & ASIDE != 0 && blank(cell));
+    for (n, line) in lines.iter_mut().chain(&mut ends).enumerate().filter(|_| fill != Style::default() || on > 0) {
       for cell in line {
-        (cell.style, cell.on) = (fill.with(cell.style), if cell.on == 0 { on } else { cell.on });
+        // the paper beside a plate belongs to what holds the plate
+        (cell.style, cell.on) = (fill.with(cell.style), if cell.on == 0 && (n >= rows || !margin(cell)) { on } else { cell.on });
         if stands && let Some(ink) = self.painter.stood.get(&cell.style.ink) {
           cell.style.ink = *ink;
         }
@@ -1453,6 +1493,20 @@ mod tests {
     assert_eq!(painter.named(painter.over), "kind");
     painter.again();
     assert_eq!([0, 2, 6].map(|at| painter.new[at].style.ink), [square, Style::word("#ffffff").ink, image]);
+  }
+
+  /// The pointer on a word of a card left the card dark, and on the card its edges, which are half rows, stood as before.
+  #[test]
+  fn a_card_rises_whole_with_its_edges_also_below_a_word_of_its_own() {
+    let mut painter = Painter { theme: HashMap::from([("over project".to_owned(), Style::word("on:#202020"))]), ..Painter::default() };
+    let card = json!(["c", {}, [["t", {"on": "project p"}, [["▄▄▄▄▄", "#101010"]]], ["t", {"on": "project p", "fill": "on:#101010"}, [["ab", ""], ["c", "", "near x"], [" d", ""]]]]]);
+    for x in [0, 2] {
+      framed(&mut painter, &card, 5, 2);
+      (painter.point, painter.over) = (Some((x, 1)), painter.at(x, 1));
+      painter.again();
+      assert_eq!(painter.new[0].style.ink, Style::word("#202020").ink, "the edge at {x}");
+      assert!(painter.new[5..10].iter().all(|cell| cell.style.paper == 0x0120_2020), "the row at {x}");
+    }
   }
 
   /// The end stood over empty rows for a second and more, and came down by a part in each frame, however late that came.
