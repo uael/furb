@@ -140,7 +140,7 @@ press("account", tip=lambda name: "click to " + use(name, True)[0])(lambda name:
 def _(kit, on_):
   """He signs in at once behind the kit for which he pressed here."""
   if on_: took.kit, took.at = kit, me.now
-  of, name, since = took.asked.pop(kit, ("", "", 0))
+  of, name, since = took.asked.pop(kit, ("", "", 0)) if on_ else ("", "", 0)  # a no of before can end behind his next press
   if of and here_(kit): show_view("Accounts", since=since); one("Accounts").begins(of, name, True)  # what it said goes with the page
 
 draws("outside")(lambda below: outside())
