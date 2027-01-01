@@ -11,6 +11,10 @@ def servers(*ports):
   """What this machine lends to another one of his."""
   return ask.openai.servers({"ports": ports})
 
+def offers():
+  """What the accounts of this machine answer for another one of his."""
+  return ask.afar.offered()
+
 def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
 
 def account(settings, name, free=""):

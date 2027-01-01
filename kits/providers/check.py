@@ -800,7 +800,7 @@ if sys.argv[1] == "carries":
   for line in subprocess.Popen([MAC + "/home/ports/providers"], stdout=subprocess.PIPE).stdout:  # it falls asleep behind the first words
     os.write(1, line)
     if b'"text"' in line: sys.exit(1)
-for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "kits.providers.lends", "value": True}, {"key": "kits.providers.ports", "value": []}]} if "settings" in line else {}}}), flush=True)
+for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "kits.providers.lends", "value": True}, {"key": "kits.providers.ports", "value": []}]} if "settings" in line else json.load(open(MAC + "/home/providers/afar.json"))["told"] if "offers" in line else {}}}), flush=True)
 ''' % (sys.executable, mac.at))
   os.chmod(pc.at + "/furb", 0o700)
   pc.env["FURB"] = pc.at + "/furb"
@@ -823,6 +823,11 @@ for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "k
   mac.knows("a", full={"all": time.time() + 3600}, tried=time.time())
   one = pc.done(model="desk/m")
   holds(one.by == "b" and one.last("used")["by"].startswith("b"), one.rows)
+  mac.knows("b", full={"all": time.time() + 3600}, tried=time.time())
+  spare = world(a="")
+  pc.settings.update(fallback=["local/m"], accounts=[], ports=[int(spare.url.rpartition(":")[2])])
+  pc.done(model="desk/m")
+  holds(len(spare.asked()) == 1, "at the limit of that machine its fallback here sits idle")
 
 
 @play("desk")
@@ -1194,7 +1199,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.without', "t.effort")],
   },
   "afar.py": {
-    "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return")],
+    "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return"), ('and spare():\n            link.kill()', 'and 0:\n            link.kill()')],
   },
   "openai.py": {
     "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("  try: got(\"http:", "  gone()\n  try: got(\"http:"), ('found[port] = {"": {"url": url, "reads": None}}', "pass"), ("return found and unlocked(found, at)", "return {}")],

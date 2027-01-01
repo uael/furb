@@ -152,9 +152,13 @@ def lent(at):
       its = {one["key"]: one["value"] for one in asks(do="settings")["keys"]}
       if "kits.providers.lends" not in its: raise Fault("person", "it lends no models: update furb there")
       found = asks(do="look", kit="providers", name="servers", words=its["kits.providers.ports"]) if its["kits.providers.lends"] else None
+      told = {}
+      if its["kits.providers.lends"]:
+        try: told = asks(do="look", kit="providers", name="offers", words=[])
+        except OSError: told = None  # an older furb there, or it went: what was learned before stays
     finally: link.kill()
   import afar  # here, since it rests on the same files
-  afar.learns(at, its["kits.providers.lends"])
+  if told is not None: afar.learns(at, told)
   Account(at, {"name": at}).learns(heard=time.time())
   found = found and {name: dict(one, url="furb://%s:%s" % (at, one["url"].rpartition(":")[2])) for name, one in found.items()}
   keeps(at, {name: one for name, one in (found or {}).items() if name})
