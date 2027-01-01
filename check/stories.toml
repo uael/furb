@@ -3794,6 +3794,19 @@ send /onboard
 press Start working
 gone Start working
 see The last wish'''
+picks-one = '''engine window | With models that are billed by use the setup asks for one, and enter takes the first
+kit pay/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["pay/*"]
+kit pay/ask.py import json; print(json.dumps({"models": {n: {"by": "pay", "efforts": []} for n in ("pay/a", "pay/b")}, "accounts": [{"name": "pay", "of": "pay", "who": "Ada"}]}))
+$ echo > $TOML
+open
+send /onboard
+see Start working
+key enter
+see Continue to Model
+key enter
+see New sessions start with
+key enter
+holds grep '^model = "pay/a' $TOML'''
 names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
 $ cp $TOML ../all && echo > $TOML
 open

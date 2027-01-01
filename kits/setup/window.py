@@ -108,10 +108,11 @@ def accounts_(v, by):
     return "No account yet. Pick one to sign in." if not fails else "An account is here and does not answer. Mend it, or pick another.", [*fails, *[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "chatgpt", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
   return "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60) and any(a["of"] == "codex" and not a.get("why") for a in me.accounts)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by], item("", ("Your accounts", "bold"))] * bool(also)]
 def model_(v, by):
+  model, some = view.talk.state.get("model"), False
   for i in by.values():  # enter takes it for new sessions too, as ctrl+s does
-    if does := next((f for key_, _, f in i.does if key_ == "ctrl+s"), None): i.does = [("enter", "take it", lambda f=does: (f(), passes())), *[each for each in i.does if each[0] not in ("enter", "ctrl+s")]]
-  if not (model := view.talk.state.get("model")): return "Looking for your models.", [goes_on("Continue without a model")]
-  return "New sessions start with the model you pick here.", [goes_on(f"Keep {model}", "Change it anytime with /model or F2.")]
+    if does := next((f for key_, _, f in i.does if key_ == "ctrl+s"), None): some, i.does = True, [("enter", "take it", lambda f=does: (f(), passes())), *[each for each in i.does if each[0] not in ("enter", "ctrl+s")]]
+  if not model and not some: return "Looking for your models.", [goes_on("Continue without a model")]
+  return "New sessions start with the model you pick here.", [goes_on(f"Keep {model}", "Change it anytime with /model or F2.")] * bool(model)  # with none he picks
 def settings_(v, by):
   side, other = ("left", "right") if setting("sidebar", "right") == "left" else ("right", "left")
   shown = [name for name in ("motion", "kits.store.looks", "edge", "kits.questions.lead") if name in by]
