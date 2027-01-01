@@ -13,8 +13,8 @@ def seen_on(color, paper, least):
 @draws("inks")
 def inks(below, dark):
   """What each look is mixed from, to be read on the paper. A kit can give others."""
-  return dict(ink="#e8e8f4", accent="#a78bfa", you="#a78bfa", good="#6fd0bd", bad="#f47c95", warn="#eab968", keyword="#b6a6e6", string="#9fcfbf", number="#dcb59c", call="#9dbbe6", rose="#d8a9c2", link="#8ecbff") if dark else \
-    dict(ink="#1c1a2c", accent="#6d3fdc", you="#6d3fdc", good="#0a7a6c", bad="#c81e4f", warn="#8f5b00", keyword="#7a3fc6", string="#0c7159", number="#a94a12", call="#2a5cc9", rose="#ab3576", link="#1767a6")
+  return dict(ink="#d3c2ff", accent="#bfa8ff", you="#bfa8ff", good="#8fdcc4", bad="#ff8fa6", warn="#ffb05c", keyword="#eeb0f5", string="#f6c79f", number="#93d8cf", call="#a3bcff", rose="#f59fc0", link="#8fd4ff") if dark else \
+    dict(ink="#2a1758", accent="#5a2ec4", you="#5a2ec4", good="#0b7466", bad="#c02552", warn="#a75000", keyword="#9a2fa6", string="#8a4b0c", number="#0b7068", call="#3552c8", rose="#b02a6b", link="#1769a8")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
   """The words that name a look, each color made for the paper of this terminal."""

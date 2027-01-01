@@ -61,11 +61,11 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 
 ## The colors of the window
 
-`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, as on the website. The greys have a tint of violet. Code has soft inks of one strength. What was added is teal beside the red of what went. The orange of the model stays out: there it reads as a warning.
+`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, as on the website. The greys and the plates have a tint of it. Code has soft inks of one strength, with orchid for its keywords, so that violet stays for what one can press. Orange is soft in the texts of code and strong in what waits for an answer. What was added is teal beside the red of what went.
 
 New colors come first as a theme that one can take, laid beside the theme that its person uses. They are the default once he chose them in his own terminal, and no vote on pictures stands for that. `check/hands.py` refuses colors whose mark has no line here:
 
-- `ce734e58`: the person who works in it saw the lime of 16 to 0 votes in his own terminal and took this violet again, 1 January 2027
+- `22b6f0fe`: Lilac, the colors of the website. The person who works in it could try it in his own terminal and took it for the default on a card, beside Catppuccin, 1 January 2027
 
 ## A picture of the window
 

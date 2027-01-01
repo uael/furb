@@ -2345,7 +2345,7 @@ def names_open(hand):
   h = hand(); writes(h, "c.py", says=""); writes(h, "d.py"); h.press("c.py").shows("+ new c.py", no=["1  x", "+ new d.py"])
   h = hand(); one = h.replies("x"); h.ends(h.begin("write", "g.py", ("long " * 20 + "\n") * 6, ".", "", by=one), lines=6).done(one).shows("+ long").step(["size", 44, 40]).shows(no=["+ long"]).press("g.py").shows("+ long")  # too narrow for it to stand there by itself
 
-@law((Parts, 'accent="#a78bfa"', 'accent="#a78bfb"'), (Parts, 'accent="#6d3fdc"', 'accent="#4d7001"'))
+@law((Parts, 'accent="#bfa8ff"', 'accent="#bfa8fe"'), (Parts, 'accent="#5a2ec4"', 'accent="#4d7001"'))
 def default_was_chosen(h):
   """No default colors go in that were never laid beside the theme that its person uses."""
   mark = hashlib.sha256(json.dumps([h.own["inks"](None, dark) for dark in (True, False)]).encode()).hexdigest()[:8]
