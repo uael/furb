@@ -94,8 +94,9 @@ class Link:
   def __init__(self, world):
     self.world, self.session, self.rows, self.state, self.open, self.got, self.link, self.over = world, "", {}, {}, {}, {}, None, False
     threading.Thread(target=self.hear, daemon=True).start()
-    if not (those := self.ask("sessions", folder=str(world.folder))): those = [self.ask("begin", folder=str(world.folder))]
-    self.session = those[0]["id"]
+    those = lambda: self.ask("sessions", folder=str(world.folder))
+    if world.windows: world.until(those, 20, "the open window begins no session")  # with one begun here it would stand in the second
+    self.session = (those() or [self.ask("begin", folder=str(world.folder))])[0]["id"]
     self.ask("open", most=1000)
   def hear(self):
     while not self.over:

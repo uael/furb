@@ -1612,7 +1612,7 @@ see It is long
 file a.py def one(): return "new birch"\ndef two(): return "new maple"\n
 model answer("The door is red" + chr(10) + 'pin: await read("a.py", defined("two"))' + chr(10) + 'pin: print("still", 2 + 2)', [*asks][-1])
 run compact()
-see The door is red
+see against it. The door is red
 said Again
 read new maple
 read still 4
@@ -1620,7 +1620,7 @@ unread old maple
 file a.py def one(): return "last birch"\ndef two(): return "last maple"\n
 model answer("The door is blue", [*asks][-1])
 run compact()
-see The door is blue
+see against it. The door is blue
 said Then
 read last maple
 unread new maple'''
@@ -5544,7 +5544,7 @@ grows
 answers shorter The stock has 2000 rows.
 answers says There are 9 doors.
 run compact()
-see The stock has 2000 rows
+see against it. The stock has 2000 rows
 say And doors?
 see There are 9 doors
 anew 1 because shorter
@@ -5631,7 +5631,7 @@ grows
 answers shorter all: Each has 2000 rows.
 answers says There are 9 doors.
 run compact()
-see Each has 2000 rows
+see against it.
 say And doors?
 see There are 9 doors
 spends at most 45000'''
@@ -5690,7 +5690,7 @@ grows
 answers shorter The stock has 2000 rows.
 answers says There are 7 lamps.
 run compact()
-see The stock has 2000 rows
+see against it. The stock has 2000 rows
 say And lamps?
 see There are 7 lamps
 anew 1 because system

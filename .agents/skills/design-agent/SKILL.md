@@ -56,7 +56,6 @@ Before you lower a limit of the kit `compact`, play real tasks: another harness 
 | Question | What the engine does | The other way |
 |---|---|---|
 | A message during work | A reply that has thought for under 10 s begins anew with the new word. One that writes already, or a longer thought, goes on beside a second reply that answers at once. The program of the longer one waits until the newer reply is written, so a `not yet` comes in time. Three replies at most, 88. The word of another agent waits for the thought. On Opus a side question was answered in 9 s while the work went on, and a change of plan stopped the old thought | Always beside (80): two seconds of thought are paid twice. Always anew (40): in one session ten thoughts of over 10 s that his words ended lost 24 minutes |
-| `stop("ask12")` | It ends the debt alone, and the agent ends what served it | All that runs for it ends too (40): one program can serve two asks |
 | `stop()` | It ends all else that programs began, for an ask or for none. The asks stay, 88 | It is refused (72): a person then stops each thing by its name |
 | Several programs that await one call | The stop of one ends the call for all of them | Each has a wait of its own, and the call ends with the last (93) |
 | An answer that names no ask | It is refused, with all that the agent owes. `ask8` names `@ada.ask8` | It ends the only one that is owed (90): most agents owe one |
