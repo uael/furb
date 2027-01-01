@@ -131,8 +131,7 @@ let text = fs::read_to_string(path).at(path)?;                    // Good
 - A comment in a body says why, where the code looks free to be otherwise. It restates no code.
 - When the code makes your change awkward, first change its shape in a commit that alters no behavior, then make the change.
 - A program takes its words by `clap` with `derive`: the doc comments of the struct are its help, an enum its commands, and nothing else looks at `env::args`.
-- Before you add a crate read its code, and look at what it brings: `cargo tree -e normal -i <crate>`, the seconds of a clean build and its size in the program.
-- Look in `std` before you add a crate or a helper. Stable by now: `File::try_lock`, `io::pipe`, `mem::DropGuard`, `cfg_select!`, `fmt::from_fn` (it builds a text with `write!` and `?`), `assert_matches!`, `get_disjoint_mut` of slices and `HashMap`, `extract_if` of `Vec` and maps, `str::floor_char_boundary`, `Path::with_added_extension`, async closures, `let` chains, `if let` guards, and `Allocator`.
+- Look in `std` before you add a crate or a helper. Stable by now: `File::try_lock`, `io::pipe`, `mem::DropGuard`, `cfg_select!`, `fmt::from_fn` (it builds a text with `write!` and `?`), `assert_matches!`, `get_disjoint_mut` of slices and `HashMap`, `extract_if` of `Vec` and maps, `str::floor_char_boundary`, and `Path::with_added_extension`.
 
 ## Read the diff as a stranger
 

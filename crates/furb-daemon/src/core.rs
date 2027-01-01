@@ -1021,7 +1021,7 @@ impl Core {
         // What it asked before these words, or did there by a line, comes there before them.
         self.begins_those(id, |row, open| row < call.row && matches!(&*open.kind, "ask" | "furb"));
         if let Ok(Some((at, there))) = self.leads(call.text(1)) {
-          let line = self.signs(id, &call.row.to_string(), there, What::Say { text: call.text(3).to_owned(), about: call.text(2).to_owned() });
+          let line = self.signs(id, &call.row.to_string(), there, What::Say { text: call.text(3).to_owned(), about: call.text(2).to_owned(), apart: false });
           if let Err(why) = line.and_then(|line| self.asks(&at, Whom::Nobody, line)) {
             self.comes(id, Came::keyed(key, json!(["say", "furb", format!("Nobody heard your words: {why}")])));
           }
@@ -1232,13 +1232,12 @@ impl Core {
       (end.is_empty() || end.strip_prefix('@').is_some_and(place)).then_some(name.len() + end.len())
     };
     let here = self.sessions.values().filter(|one| one.info.project == project && !one.info.ended).filter_map(|one| Some((ends(&one.info.name, &|end| one.lies(end))?, one)));
-    let there = self.elsewhere().filter_map(|one| Some((ends(&one.name, &|_| false)?, one.id)));
-    let (here, there): (Vec<_>, Vec<_>) = (here.collect(), there.collect());
-    let Some(long) = here.iter().map(|(long, _)| *long).chain(there.iter().map(|(long, _)| *long)).max() else { return Ok(None) };
+    let (here, there) = (here.collect::<Vec<_>>(), self.elsewhere().filter_map(|one| ends(&one.name, &|_| false)).max());
+    let Some(long) = here.iter().map(|(long, _)| *long).max().max(there) else { return Ok(None) };
     let those: Vec<&Session> = here.iter().filter(|(own, _)| *own == long).map(|(_, one)| *one).collect();
-    let far = there.iter().find(|(own, _)| *own == long).map(|(_, id)| id.clone());
     let (name, rest) = said.split_at(long);
-    let id = if those.is_empty() { far.unwrap_or_default() } else { self.nearest(who, own.unwrap_or_default(), None, name, &those)? };
+    // Of several on another machine the daemon there says which there are, as for a name alone.
+    let id = if those.is_empty() { name.to_owned() } else { self.nearest(who, own.unwrap_or_default(), None, name, &those)? };
     Ok(Some((id, rest.trim_start_matches(parts))))
   }
 
@@ -1310,7 +1309,7 @@ impl Core {
     let taken: BTreeSet<&str> = self.sessions.iter().filter(|(id, one)| *id != own && tree.is_none_or(|tree| one.tree() == tree || fleet::grown(id, &one.info.tree))).map(|(_, one)| one.info.name.as_str()).collect();
     let name = name.split(|sign| parts(sign) || "@\"()".contains(sign)).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
     let name = if name.is_empty() { "main" } else { &name };
-    let more = (2..=taken.len() + 1).map(|n| format!("{name}{n}"));
+    let more = (2..=taken.len() + 2).map(|n| format!("{name}{n}"));
     [name.to_owned()].into_iter().chain(more).find(|name| !is_id(name) && !taken.contains(name.as_str())).unwrap_or_default()
   }
 
@@ -1382,14 +1381,18 @@ impl Core {
       line.session.clear();
     }
     // Words that begin with the name of a session are for that one, by whatever door they came. A window says those for several to each.
-    let mut named = false;
-    if let What::Say { text, .. } = &line.what && near.is_empty() {
+    let mut named = matches!(line.what, What::Say { apart: true, .. });
+    if let What::Say { text, .. } = &line.what && near.is_empty() && !named {
       let own = self.meant(&person, "", line.from.as_deref(), &line.session).ok().or_else(|| self.leads(&line.session).ok().flatten().map(|(_, id)| id));
-      if let Some((id, rest)) = self.named_in(&person, own.as_deref(), text)? {
-        if own.as_ref() != Some(&id) && self.named_in(&person, own.as_deref(), rest).map_or(true, |more| more.is_some_and(|(more, _)| more != id)) {
+      let (mut to, mut said) = (String::new(), &**text);
+      while let Some((id, rest)) = self.named_in(&person, own.as_deref(), said)? {
+        if named && to != id {
           return Err("it begins with the names of several sessions, and one line reaches one. Say it to each".to_owned());
         }
-        (line.session, named) = (id, true);
+        (to, said, named) = (id, rest, true);
+      }
+      if named {
+        line.session = to;
       }
     }
     let leads = begins.and_then(|(_, at)| at).map_or_else(|| self.leads(&line.session), |at| Ok(Some((at, String::new()))))?;
@@ -1463,7 +1466,7 @@ impl Core {
         }
         self.took(whom, key);
       }
-      What::Say { text, about } => {
+      What::Say { text, about, .. } => {
         // Words that begin with the name of a person who has a right here are for him, and no agent answers them.
         let to = self.person_in(&person, &project, &text).filter(|_| near.is_empty() && !named);
         let who = to.map_or_else(|| who.clone(), |to| format!("{who} to {to}"));

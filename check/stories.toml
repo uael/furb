@@ -5433,8 +5433,15 @@ $ rm ../u/bin/cut
 holds/60 test $(furb log main | grep -c "say.*It is over") = 2
 $ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml; rm $FURB_HOME/providers/accounts/box*
 holds/30 furb begin judge@box 2>&1 | grep "takes no sessions from other machines"
+$ furb say main Last
+window 1
+see/40 lends no models to other machines
+$ rm $FURB_HOME/providers/accounts/box*
 set kits.providers.stall 500
-holds/60 furb run main 'print("box/qwen" in str(await models()))' | grep False'''
+holds/60 furb run main 'print("box/qwen" in str(await models()))' | grep False
+set machines ["box", "openai"]
+send /usage
+see/60 something else has this name'''
 by_key = '''engine count | By a key of OpenAI or of Anthropic a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
 try by_responses by_messages cache.openai cache.anthropic
 see exit 0'''
@@ -6991,16 +6998,17 @@ $ mkdir -p ../b/no-folder; cd ../b/no-folder; echo "it is <$(furb begin judge)>"
 see it is <judge
 see first2
 gone judge2
-$ furb begin review; furb begin "review notes"; furb say main "@review notes (session $(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])') of p) Look at mine"
+$ furb begin review; furb begin "review notes"; furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])' > ../id; furb say main "@review notes (session $(cat ../id) of p) Look at mine"
 holds furb log "review notes" | grep "heard: .*Look at mine"
 $ furb log review
 gone Look at mine
-$ id=$(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])'); furb run "$(furb begin copied | cut -d ' ' -f 2)" "rename('$id')"; furb say main "@review notes (session $id of p) Look by id"; furb say main "@review @review notes (session $id of p) Look at both"; furb say main "@review (session 0123456789abcdef of p) Look at none"
+$ id=$(cat ../id); furb run "$(furb begin copied | cut -d ' ' -f 2)" "rename('$id')"; furb say main "@review notes (session $id of p) Look by id"; furb say main "@review @review notes (session $id of p) Look at both"; furb say main "@review (session 0123456789abcdef of p) Look at none"
 see one line reaches one
 see no session has the id 0123456789abcdef
 holds furb log "review notes" | grep "heard: .*Look by id"
-$ id=$(furb sessions --json | python3 -c 'import json, sys; print(*[one["id"] for one in json.load(sys.stdin) if one["name"] == "review notes"])'); furb say main "@review,@review notes (session $id of p) Look apart"; (echo '{"key": "gone", "do": "remove", "in": "review notes"}'; sleep 1) | furb link > ../said; furb say main "@review notes (session $id of p) Look at what is gone"
+$ id=$(cat ../id); furb say review "@review @review,@review notes (session $id of p) Look apart"; furb begin 0123456789abcdef; (echo '{"key": "gone", "do": "remove", "in": "review notes"}'; sleep 1) | furb link > ../said; furb say main "@review notes (session $id of p) Look at what is gone"
 see one line reaches one
+see 0123456789abcdef2
 see it was removed
 $ for s in main review copied; do furb log $s; done; furb sessions --json | grep '"name"'
 gone Look at what is gone

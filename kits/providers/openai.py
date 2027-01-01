@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine, or <machine>/<model> on another one of his."""
 import hashlib, json, os, re, subprocess, sys, time, urllib.parse
-from common import Account, Fault, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream, theirs
+from common import Account, Fault, LONG, answers, broken, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stands, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -41,7 +41,11 @@ WHOLE = re.compile(r'(?:[^"\\]|\\[^u]|\\u(?![dD][89abAB])[0-9a-fA-F]{4}|\\u[dD][
 def here(): return [name for name, (_, variable, _) in SERVICES.items() if os.environ.get(variable)] + ["local"]
 
 
-def machines(settings): return [at for at in settings.get("machines") or () if at not in {*SERVICES, "local", "codex", "chatgpt", *(one["of"] for one in settings["accounts"])}]
+def machines(settings):
+  """Those that can lend. One whose name differs from another one in signs alone would share its list."""
+  all_ = settings.get("machines") or []
+  first = {stands(at): at for at in reversed(all_)}
+  return [at for at in all_ if first[stands(at)] == at and at not in {*SERVICES, "local", "codex", "chatgpt", *(one["of"] for one in settings["accounts"])}]
 
 
 def accounts(service, settings): return [{"name": service}] * (service in here()) or [{"name": at, "at": at} for at in machines(settings) if at == service]
@@ -120,7 +124,7 @@ def looks_round(settings):
 def loaded(name, settings, at=""):
   """The address of a model of this machine, or of another one. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
   here_, finds = at or "this machine", lambda: lent(at) if at else servers(settings)
-  all_ = listed(at) if at and name in listed(at) else finds()
+  all_ = listed(at) if at and name in listed(at) and not Account(at, {"name": at}).stale(50) else finds()  # it can have been shut meanwhile
   if all_ is None: raise Fault("person", "it lends no models to other machines, by /config there")
   if not all_: raise Fault("busy", "no model server runs there. Start Ollama, LM Studio or llama.cpp" if at else "no model server runs here. Start Ollama, LM Studio or llama.cpp. Ports tried: %s" % settings["ports"])
   if name not in all_: raise Fault("person", "%s is no model of %s. There are: %s" % (name, here_, ", ".join(all_)))

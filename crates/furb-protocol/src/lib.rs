@@ -102,6 +102,9 @@ pub enum What {
     /// What they are about, as `src/log.rs:12` or `bash12`.
     #[serde(default)]
     about: String,
+    /// Whether who says it looked for the names at its begin already, and says it to each.
+    #[serde(default)]
+    apart: bool,
   },
   /// Asks the agent, and gives its answer once it comes. A refusal is [`Told::Refused`].
   Ask {

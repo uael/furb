@@ -533,6 +533,7 @@ def models():
   services = serving(settings)
   openai.looks_round(settings)
   side_by_side(look, services, 15)
+  rows += [{"name": at, "of": "local", "who": "your other machine", "why": "something else has this name. Give the machine a new one, in ~/.ssh/config and /config"} for at in settings.get("machines") or () if at not in {*openai.machines(settings), *(one["of"] for one in settings["accounts"])}]
   told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache of starts
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]

@@ -70,4 +70,4 @@ about = "Where furb looks for Ollama, LM Studio and llama.cpp"
 title = "Lend local models"
 type = "yes or no"
 default = true
-about = "Your other machines list the local models of this one and can use them. With no, they stop within a minute"
+about = "Your other machines list the local models of this one and can use them. With no, they begin no new reply here after a minute"

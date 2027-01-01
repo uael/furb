@@ -945,7 +945,10 @@ impl Counts {
     if let Some(given) = given.as_object_mut() {
       given.extend((!makers.is_empty()).then(|| ("makers".to_owned(), makers.into())));
       let machines: Vec<Value> = self.joined.machines().map(Value::from).collect();
-      given.extend((!machines.is_empty() && kit.pointer("/provider/program").is_some()).then(|| ("machines".to_owned(), machines.into())));
+      if !machines.is_empty() && kit.pointer("/provider/program").is_some() {
+        // A kit can have a setting of its own by this name.
+        given.entry("machines").or_insert(machines.into());
+      }
     }
     given
   }

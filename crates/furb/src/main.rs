@@ -249,11 +249,11 @@ fn does(furb: Furb) -> Result<()> {
         link.asks(&one.id, run("pause()"))?;
       }
       if let Some(text) = first {
-        link.asks(&one.id, What::Say { text, about: String::new() })?;
+        link.asks(&one.id, What::Say { text, about: String::new(), apart: false })?;
       }
       says(format!("{} {}", one.name, one.id));
     }
-    Command::Say { name, words: said } => drop(Link::new()?.asks(&name, What::Say { text: words(&said)?, about: String::new() })?),
+    Command::Say { name, words: said } => drop(Link::new()?.asks(&name, What::Say { text: words(&said)?, about: String::new(), apart: false })?),
     Command::Ask { name, words: said, kind } => says(plain(&Link::new()?.asks(&name, What::Ask { text: words(&said)?, kind })?)),
     Command::Run { name, code } => print!("{}", Link::new()?.asks(&name, run(&words(&code)?))?.as_str().unwrap_or_default()),
     Command::Pause(those) => Link::new()?.each(those, &run("pause()"))?,
