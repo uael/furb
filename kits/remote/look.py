@@ -56,17 +56,16 @@ def status():
 def needs():
   """What Tailscale still needs here, and nothing once it runs."""
   if not os.path.exists(tailscale()): return {"needs": "get", "get": "https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg" if sys.platform == "darwin" else "https://tailscale.com/download"}
-  return {} if (so := status().get("BackendState")) == "Running" else {"needs": "sign" if so else "open"}
-def signs():
-  """Begins Tailscale, or its sign-in, and gives the page for that. Tailscale itself goes on with it."""
-  if needs().get("needs") == "open" and sys.platform == "darwin": return subprocess.run(["open", "-a", "Tailscale"], check=True) and ""
-  said, until = tempfile.TemporaryFile("w+"), time.time() + 8
+  return {} if (so := (now := status()).get("BackendState")) == "Running" else {"needs": "sign", "page": now.get("AuthURL")} if so else {"needs": "open"}
+def signs(what):
+  """Begins Tailscale, or its sign-in, and says why it refuses. Its page comes by needs(), however long that takes."""
+  if what == "open" and sys.platform == "darwin": return subprocess.run(["open", "-a", "Tailscale"], check=True) and ""
+  said = tempfile.TemporaryFile("w+")
   child = subprocess.Popen([tailscale(), "up"], stdin=-3, stdout=said, stderr=said, start_new_session=True)
-  while child.poll() is None and time.time() < until:
-    if page := status().get("AuthURL"): return page
-    time.sleep(0.2)
+  try: child.wait(4)
+  except subprocess.TimeoutExpired: return
   said.seek(0)
-  if child.poll() != 0: raise OSError("Tailscale says: " + (said.read().strip() or "nothing yet. Open it on this machine and sign in there"))
+  if child.returncode: raise OSError("Tailscale says: " + (said.read().strip() or f"no word, and ended with {child.returncode}"))
 
 def turns(on, port=0):
   """Open the way, also after a restart of this machine, or end it for each device."""

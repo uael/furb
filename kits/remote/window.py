@@ -1,10 +1,13 @@
 """remote: /remote, the way in for his phone and his other machines."""
-here = types.SimpleNamespace(on=False)
+here = types.SimpleNamespace(on=False, waits=False)  # waits: he pressed for the page of Tailscale, which opens once it is known
 # All here is of this machine, also while a session of another one is in view.
 def asks(name, *words, every): return look("remote", name, *words, every=every, to=lives_here())
 def acts(name, *words, then=lambda _, why: why and notice(why, "bad", 20)): send("look", lives_here(), then, kit="remote", name=name, words=[*words])
 def port(): return next((int(k["value"]) for k in (given("settings", 20, "") or {"keys": []})["keys"] if k["key"] == "kits.remote.port"), int(settings["port"]))
-def known(): return asks("stands", every=2) or {}
+def known():
+  s = asks("stands", every=2) or {}
+  if here.waits and s and (s.get("needs") not in ("open", "sign") or s.get("page")): here.waits = False; s.get("page") and do("open", s["page"])
+  return s
 def turns(on): acts("turns", on, port())
 
 def code():
@@ -16,7 +19,10 @@ NEEDS = {"get": ("Install Tailscale", "get it", "Open what your browser download
 def helps(s):
   """The one press that brings Tailscale a step on."""
   if s["needs"] == "get": return do("open", s["get"])
-  acts("signs", then=lambda page, why: notice(why, "bad", 20) if why else page and do("open", page))
+  def told_(_, why):
+    if why: here.waits = False; notice(why, "bad", 20)
+  here.waits = s["needs"] == "sign"
+  s.get("page") or acts("signs", s["needs"], then=told_)
 
 def fleet(): return not me.at and asks("fleet", every=20) or []  # what another machine has added opens from there alone
 def free(m):
@@ -72,7 +78,7 @@ class Remote(Sheet):
   def rows(self):
     s = known()
     if not s: return []
-    needs = [item("tailscale", said, "", [("enter", word, lambda: helps(s))]) for said, word, _ in [NEEDS[s["needs"]]]] if s.get("needs") else []
+    needs = [item("tailscale", said, ("waiting for Tailscale", "dim") if here.waits else "", [("enter", word, lambda: helps(s))]) for said, word, _ in [NEEDS[s["needs"]]]] if s.get("needs") else []
     if not s["on"]: return needs or [item("on", "Open these sessions on your phone and other computers", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))]), *self.machines()]
     return [*needs, *[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "disconnect it", lambda id=one["id"]: acts("ends", id))]) for one in s["devices"]],
             item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))]), *self.machines() * (not s.get("needs"))]

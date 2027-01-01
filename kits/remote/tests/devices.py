@@ -497,6 +497,7 @@ def desk(w):
 
 @law('"needs": "get"', '"needs": "open"', "look.py")
 @law('.get("AuthURL")', '.get("none")', "look.py")
+@law("here.waits and s and", "0 and", "window.py")
 @law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "look.py")
 @law('if "login.tailscale.com" in line', "if 0", "door.py")
 @law('if "https://" + site.name in said', 'if "login" not in said', "door.py")
@@ -509,8 +510,8 @@ def lacks(w):
   own.unlink()  # play() lets its door look here alone, never for the Tailscale of who plays
   w.dies()
   w.steps("see/60 Install Tailscale", "see private network of your own machines")
-  own.write_text("""#!/bin/sh\ncase $1 in status) echo '{"BackendState": "NeedsLogin", "AuthURL": "https://login.tailscale.com/a/x"}';; *) sleep 9;; esac\n"""); own.chmod(0o755)
-  w.steps("see/20 Connect Tailscale", "key enter", "holds/20 grep login.tailscale.com/a/x ../opened", "window 1")
+  own.write_text("""#!/bin/sh\ncase $1 in status) [ -e "$0.up" ] && a=https://login.tailscale.com/a/x; echo '{"BackendState": "NeedsLogin", "AuthURL": "'$a'"}';; *) sleep 6; touch "$0.up"; sleep 9;; esac\n"""); own.chmod(0o755)
+  w.steps("see/20 Connect Tailscale", "key enter", "see waiting for Tailscale", "holds/20 grep login.tailscale.com/a/x ../opened", "window 1")
   has("echo serve config denied; exit 1;")
   w.step("see/20 serve config denied")
   has('echo https://login.tailscale.com/f/serve; echo; until [ -e "$0.yes" ]; do sleep 0.2; done;')
