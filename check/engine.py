@@ -319,7 +319,7 @@ also("What a later program gathers is told by nobody else", "(a.heard or all(at[
 also("What a kit gathers is told by nobody", "not at.get(program) or error", "at.get(program) and error")
 also("One that ended before gather() took it is not told", "    self.heard = True\n    return super().result()", "    return super().result()")
 
-@law("One replace() takes many changes of a text, each once, and one that does not stand there changes nothing", "      self = Text(self.path, str.replace(self, old, new, count or -1), self.disk)\n    return self", "    return Text(self.path, str.replace(self, old, new, count or -1), self.disk)")
+@law("One replace() takes many changes of a text, each once, and one that does not stand there changes nothing", "      self = Text(self.path, str.replace(self, old, new, count or n), self.disk)\n    return self", "    return Text(self.path, str.replace(self, old, new, count or n), self.disk)")
 def _():
   w, _ = start("""t = Text('a.txt', 'one\\ntwo\\n')
 print('has', t.replace({'one': '', 'two': 'three'}).lines, t.replace('o', '0', 0).lines, t.replace('o', '0', 1).lines)
