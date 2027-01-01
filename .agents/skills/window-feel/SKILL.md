@@ -21,7 +21,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | a file, a link, a count such as `+3 −1` | the path, the address | the file, the page, the diff |
 | a sign of a state | the word for it, and since when, on the sign alone: the rest of the row tells what a press on it does | what caused it |
 | an identifier that opens nothing, such as a commit or the name of a call | what it is | it is copied, and a line says so |
-| a part of the context | its tokens and its share | that part of what the agent reads |
 
 - **Three ways to each act: the pointer, a key, and a command with a name.** Each does the same and shows the others. When one is missing, the act is not done. On one screen an act has one button in sight.
 - What looks as if it could be pressed can be pressed, and what cannot looks still. What he can change looks so at rest, by a sign or a word such as `change`. What cannot be pressed yet looks so, and says under the pointer why and what it waits for. A press that does nothing is the worst fault of a window: better no button.
@@ -52,7 +51,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | `pageup` `pagedown` | half a screen |
 | a letter | writes. It is an act only in a view where nobody writes |
 
-- A key acts at once and with no animation.
 - What ended while he looked elsewhere keeps its mark until he has seen it.
 - `ctrl+p` finds each command by a few letters of its name. One key loads the window anew with the draft kept, and stands beside that command there.
 - No act needs a key with ⌘, since a terminal keeps those for itself.
@@ -90,7 +88,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 
 ## Motion
 
-Motion tells that something works or that something changed for him, and one that tells nothing is noise. So there is one small language, the same in each view:
+Motion tells that something works or changed for him, in one small language:
 
 | It says | It looks like | Its measure |
 |---|---|---|
@@ -111,27 +109,24 @@ Motion tells that something works or that something changed for him, and one tha
 
 ## What follows the hand
 
-The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers. The motions above stay away from them.
+The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers.
 
-- **No easing, no glide of your own.** The system already slows a fling down. An animation on top comes after the hand and goes on when it stopped.
+- **No easing, no glide of your own.** The system already slows a fling down.
 - **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together.
-- **Whole rows.** A cell cannot show half a row, so evenness is all the smoothness there is. One turn moves as far as the fingers went: a terminal may send one turn for each row of a trackpad and three for each notch of a wheel, so try both by hand.
+- **Whole rows.** A cell cannot show half a row. One turn moves as far as the fingers went: a terminal may send one turn for each row of a trackpad and three for each notch of a wheel, so try both by hand.
 - **At an end the text stands**, with no bounce and no flash, and the first turn back moves it at once. What is older is asked for before he reaches the top, and it comes in above without moving his row.
-- **Only the text moves.** The head, the side, the input and the bar of the scroll keep their places. No row lights up because it passes under a pointer that rests: the light comes when the text rests.
-- **Text that streams in below** costs his scroll no frame.
+- **Only the text moves**, and no row lights up because it passes under a pointer that rests: the light comes when the text rests.
 - **What lies over the text**, such as a selection, a found word, an image or a menu, is drawn in the same frame as the text below it.
 - The view of the changes shows its first rows within 100 ms and follows the wheel as the page does, with 10,000 changed lines in 200 files.
 
-**A fast action is judged by its worst frames, never by the mean.** One frame of 50 ms among a hundred good ones is the one that he feels. `check/smooth.py` plays turns of the wheel and a menu in a long session, and `never-lags.key` in `check/stories.toml` a key and the wheel in one of 4,000 rows:
+**A fast action is judged by its worst frames, never by the mean.** `check/smooth.py` plays turns of the wheel and a menu in a long session, and `never-lags.key` in `check/stories.toml` a key and the wheel in one of 4,000 rows:
 
 | What | Good | Why |
 |---|---|---|
 | from an input to the frame that shows it | 4 ms at the median, 8 ms at the slowest | a later one misses the next picture of the display |
 | between two frames that move | 8.3 ms, and none above 16.7 ms | above it a picture is shown twice, and the eye sees a stop |
 | rows of one step | the same in 95 of 100 steps, never more than twice the usual | the eye follows a line only when it knows where the next one lands |
-| frames that change nothing | none | each one costs a whole step and takes the time of a real one |
 | rows written | those of the text, none of the head, the side or the input | what is written again can flicker |
-
 
 ## The way back
 

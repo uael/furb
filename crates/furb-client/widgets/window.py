@@ -409,7 +409,7 @@ def picture(path, name="", wide=0, deep=0):
     if shot.asked and not (shot.size or shot.why): shot.why = "hasn't arrived yet"
     shot.asked = me.now; send("bytes", then=lambda got, why: arrives(shot, (got or {}).get("data") or "", (got or {}).get("sha", ""), why), path=path, known=shot.sha)
   if sees_ and not shot.size: again(10.1 - me.now + shot.asked)  # nothing else may draw until then, and a later one takes its place
-  said = text((name or untemp(path), "link", f"file {path}"), (f"  {shot.why or 'loading the image' * bool(sees_ and not shot.size)}", "faint"))
+  said = text((name or untemp(path), "link" * (name != " "), f"file {path}"), (f"  {shot.why or 'loading the image' * bool(sees_ and not shot.size)}", "faint"))
   if me.parts and shot.size: return ["i", {"on": f"file {path}", "size": shot.size}, name or untemp(path), shot.sha]
   if not me.cell or not shot.size: return said
   (across, down), (x, y) = shot.size, me.cell

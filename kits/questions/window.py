@@ -63,8 +63,8 @@ def long_(name, node, high, first=0, **o):
   return column(node, most=high, named=name, **{"from": went.get(name, first)}, **o)
 
 def beside_it():
-  """The rows that neither the question nor its answers have. The talk keeps some of them, but not on a phone with its keyboard open."""
-  return (16 if me.height >= 30 else 12) + min(max(3, me.height // 3), rows_of(state("draft").text, me.width - 2 * edge() - 4))
+  """The rows that neither the question nor its answers have, those of a picture in his words too. The talk keeps some of them, but not on a phone with its keyboard open."""
+  return (16 if me.height >= 30 else 12) + min(max(3, me.height // 3), rows_of(state("draft").text, within() - 4)) + tall(column(show("with words")), within() - 4)
 def asked_high(q): return max(2, min(max(4, me.height // 3), me.height - beside_it() - 5 - len(picks(q))))  # its answers stay in sight
 @draws("asked")
 def _(below, q):
@@ -93,7 +93,7 @@ def _(below, q):
   at = stands_at(q) if mine_ else 0
   on_, at = at if gives(q) == "answer" else -1, -1 if gives(q) == "words" else max(at, 0)  # enter gives the lit one. None: the first shows
   shown_ = those[at].get("shows") if 0 <= at < len(those) else ""
-  wide = me.width - 2 * edge() - 6
+  wide = within() - 6
   beside_ = any(o.get("shows") for o in those) and wide >= 82
   broad = wide * 2 // 5 if beside_ else wide
   room_, least = me.height - beside_it() - min(rows_of(q.text, wide) + 99 * bool(linked(q)), asked_high(q)) - (rows_of(final, wide) if final else 0) - 2 * (len(on_card()) > 1), min(rows_of(shown_, wide), 6) + 2 if shown_ else 0
@@ -135,7 +135,7 @@ def _(below, q, n):
   """The other questions stand by their numbers in the head of the card: one message can answer several, as 1 red, 2 blue."""
   those = numbers()
   if len(those) < 2 or q.takes: return below()
-  names_, at, free = [one_name(one_, those) if me.parts else unmarked(one_.text) for one_ in those.values()], [*those.values()].index(q), me.width - 2 * edge() - 6
+  names_, at, free = [one_name(one_, those) if me.parts else unmarked(one_.text) for one_ in those.values()], [*those.values()].index(q), within() - 6
   def heads(most, rest):
     """most and rest: the letters of this one and of each other, which with none stands by its number alone."""
     return [[(f"{k}  ", "warn", f"turns {one_.key}"), *[(short(name_, most) + "    ", "bold", f"turns {one_.key}")] * bool(most)] if one_.key == q.key else [(f"{k}  " if rest else f"{k} ", "faint", f"turns {one_.key}"), *[(short(name_, rest) + "    ", "dim", f"turns {one_.key}")] * bool(rest)] for (k, one_), name_ in zip(those.items(), names_)]

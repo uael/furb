@@ -29,20 +29,22 @@ def image(path: "image" = ""):
   one("Input").type("paste", '"' + (path if path[0] in "/~$" else f"{rooted()}/{path}") + '"')
 
 def strip(those):
-  """Pictures in one row, as many as fit, with the count of the rest."""
-  fit = max(1, (me.width - 4) // 30)
-  return row(text("", w=2), *[column(picture(path, name, 24), w=30) for path, name in those[:fit]], text((f"+{len(those) - fit}" if those[fit:] else "", "dim"), grow=True))
+  """Pictures in one row, as large as it lets them be whole, as many as fit, with the count of the rest. One alone needs no name: his words below hold it."""
+  fit = min(len(those), max(1, (within() - 6) // 30)); wide, alike.high = (within() - 6) // fit - 2, max(4, me.height // 5)
+  made = row(*[column(picture(path, name if those[1:] else " ", wide), w=wide + 2) for path, name in those[:fit]], text((f"+{len(those) - fit}" if those[fit:] else "", "dim"), grow=True))
+  alike.high = 0
+  return column(made, *[""] * bool(those[1:]))
 
 def unseen():
   """The row over his words when the model of this session takes no images, as its provider says. Where nobody knows it there is none."""
   own = show("model now")
-  return [row(text("", w=2), text((f"{own['name'].rpartition('/')[2]} sees no images and reads only the name   ", "warn"), ("another model", "link", "view model"), grow=True))] if own.get("takes") is not None and "image" not in own["takes"] else []
+  return [text((f"{own['name'].rpartition('/')[2]} sees no images and reads only the name   ", "warn"), ("another model", "link", "view model"))] if own.get("takes") is not None and "image" not in own["takes"] else []
 
-@draws("input")
-def beside_words(below):
+@draws("with words")
+def _(below):
+  """They stand on the paper of his words, so they are a part of his message or his answer."""
   those = [thing[1:] for thing in things()]
-  over = those and [*unseen(), *[strip(those)] * bool(me.cell and me.height >= 30)]
-  return column(*over, below()) if over else below()
+  return column(*unseen(), *[strip(those)] * bool(me.cell and me.height >= 30)) if those else below()
 
 @draws("call look")
 def looked(below, b):

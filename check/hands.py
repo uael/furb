@@ -2118,6 +2118,13 @@ def app_card(h):
   h.says("Go", to="two"); assert "answers" not in card(); h.clicks(card()["ways"][0][2]); assert "answers" in card()
   h.asks("d", to="two"); assert "'two" in str(card()["tabs"]) and "main: c" in str(card()["tabs"])
 
+@law((Images, "me.height // 5", "me.height"), (Choose, ' + tall(column(show("with words")), within() - 4)'), (Input, 'show("with words"), '), (Images, "(within() - 6) // fit - 2", "24"), kits=("questions", "images"), wide=100, high=34)
+def answers_with_picture(h):
+  """A picture in his own answer stands whole on the paper of his words, right above them, as large as it has room, and the card gives way."""
+  h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORwAAAAAAAAAAAAAAAAAABiAAAAI2", "sha": "1"}}
+  h.asks("Which?\n\nOne\n\nTwo\n\nThree", *[{"value": n, "label": n, "weight": 50, "said": "why"} for n in "abcd"], free=True); h.rest(3); h.step(["paste", "/a.png"]).types("odd"); h.rest(3); h.rest(3)
+  assert [sum(p[0].count("\U0010eeee") for p in row) for row in drawn(h.show("input"))][1:8] == [33] * 6 + [0] and h.tall(h.show("question", h.on_card()[0], 1), 100) < 12, h.page
+
 @law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (App, ' and not (s.get("on") or s.get("until"))'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
 def app_calls(h):
   """What calls for him stands in an app until it is answered or more begins, under its session, with no answer where nobody can undo it."""

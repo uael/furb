@@ -11,7 +11,7 @@ description: Use before you begin a change of the window of furb, and before you
 
 One maker holds the whole screen, with one goal: each screen makes sense at first sight, and each detail is finished.
 
-- **Work in the window that was committed last.** What you meet there yourself comes first in your next change. With nothing asked, look at the living session at full size, repair what is worst, commit it within minutes and begin again.
+- **Work in the window that was committed last.**
 
 1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list. When a person proposes a look, weigh it against your own best one, and say in three sentences what it gains, what it costs and which you take.
 2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant. A new power goes first into a row, a menu or a view that he knows.
@@ -19,8 +19,7 @@ One maker holds the whole screen, with one goal: each screen makes sense at firs
 4. **Build it whole and rough**, then see it within seconds, and let who asked open it within an hour. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
 5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. First what the whole says, then the parts, then the cells. Go on while a round still finds a fault. Lay the view beside its drawing, and repair each difference or write it down as a decision. Turn a word of taste, such as heavy, into things to count, and count them on ours and on another program.
 6. **Then move**: play the flow and leave the path. Take one film of many acts in a row, since a fault often stands between two acts.
-7. **Then one idea more**, as `window-feel` asks.
-8. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen. Then a fresh one looks at the whole, with real images of the best others beside it, until one names no fault. What a kit draws passes `client`, who owns the look, before its owner calls it done.
+7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen. Then a fresh one looks at the whole, with real images of the best others beside it, until one names no fault.
 
 **Tell a poor execution from a wrong idea**: did the person refuse what it is, or how it does it, such as slow, badly spaced or hidden at first? The second gets one short round of polish that measures and repairs each fault that was named, and no new design. After the first, or when he refuses the whole window a second time, begin from the empty screen with each named screen, one set of colors and your way of work: a list of small repairs answers nothing.
 **A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it. An explanation on the screen is the last way.
@@ -59,7 +58,7 @@ At full size, a cell of 9 by 18 pixels or more, a judge sees nearly every fault:
 - **A smaller image only finds where to look**, and never ends in "good".
 - **An image that is too wide loses detail without a word.** One with a side of more than 1,568 pixels is made smaller before a model sees it, which is a screen of 104 columns by `png`.
 
-An image costs its width times its height in pixels, divided by 784, in tokens: 1,900 for 74x40 by `png`, 2,300 for 120x40, 300 to 600 for a crop. A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
+An image costs its width times its height in pixels, divided by 784, in tokens. A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
 
 **Think before you capture.** Write the doubts, in a line each:
 1. What can be wrong in what I changed? What else is drawn by the same part, and could be worse now?
@@ -94,9 +93,8 @@ Do this in this order and write each answer down, since an answer with no place 
 | S11 | Is what supports quieter than his words and the answer, also in grey, and still readable? Tips, times, results, and programs that ended support | B |
 | S12 | From 110 columns on, does the width show the context as a share with its bar, and the list of the sessions, also with one? Is the page neither tight nor loose, as in `density.png` of the skill `window`? | B |
 | S13 | A view, a list, a dialog: is it the same product as the main page, with its edges, top, foot, words and way back? | B |
-| S14 | With the same moment of another program beside it, both as a real terminal showed them and with no name on them: does this one win, and by which detail? Judge use, the steps to the goal, feel, taste, coherence, ease and beauty, each by itself. A tie is a no. With no such image: `not seen` | A |
-| S15 | Is it beautiful: would he show this very screen to a friend with nothing explained, and does a fresh agent that never saw it say from the image alone what each thing is, why it stands there and what he can do there? One that it names wrong or passes over is a no | A |
-| S16 | While several requests go on, does he see at one look which program and which answer belong to which message, what is done and what is open? | A |
+| S14 | Is it beautiful: would he show this very screen to a friend with nothing explained, and does a fresh agent that never saw it say from the image alone what each thing is, why it stands there and what he can do there? One that it names wrong or passes over is a no | A |
+| S15 | While several requests go on, does he see at one look which program and which answer belong to which message, what is done and what is open? | A |
 
 **The verdict follows from the answers**, so two judges reach the same one:
 - a "no" with weight A: **not ready**;
@@ -110,18 +108,9 @@ Say the verdict first. Then the faults, the heaviest first, one for each cause, 
 
 ## Judge a film
 
-Film from before the input until all rests, and look at the frames that differ, with their times. A judge sees no film: give him what `film` says and its image, and claim nothing of a frame that is not in it. Film one minute with no key and no pointer too: the seconds go on, and a pause, a lost link or a silent provider shows and leaves within a second. Film the same scroll, menu and streamed answer in opencode and furb in one real terminal: where furb answers later or moves less evenly, it is not ready.
+Film from before the input until all rests, and look at the frames that differ, with their times. A judge sees no film: give him what `film` says and its image, and claim nothing of a frame that is not in it. Film one minute with no key and no pointer too: the seconds go on, and a pause, a lost link or a silent provider shows and leaves within a second.
 
-| | Question | Weight |
-|---|---|---|
-| F1 | Does something answer in the frame after the input, within the bound of `window-feel`? | A |
-| F2 | Does each row stay, but the ones that he moved and the text that comes at the end? | A |
-| F3 | Is no frame empty, half drawn or neither the state before nor the one after? | A |
-| F4 | Does the thing under the pointer stay, light up as a whole, and go dark when he leaves? | A |
-| F5 | Does what works show it all the time, and stand still when it ends? | A |
-| F6 | Is each motion in the table of `window-feel`, with its measure, soft at both ends? | B |
-| F7 | Does a loader show only for work that takes longer than 300 ms, and name the work? | B |
-| F8 | Does what follows the hand hold the numbers of `window-feel`? | A |
+Hold it against `window-feel`. Each of these is a fault of weight A: an answer later than its bound, a row that he did not move, a frame that is empty or half drawn, a thing that leaves the pointer or does not light as a whole, and work that looks still or rest that looks alive. A motion or a loader that is not as that skill measures it is one of weight B.
 
 ## Judge a flow
 
@@ -147,7 +136,7 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 
 ## Beside others
 
-Put the same moment of another program beside yours: the first screen, a long answer, six commands at once, a question, a failure, a change, the list of commands, a picker, the settings, an image that he pastes, one that an agent shows, the input, a view of a kit, the history, a completion, a session elsewhere. Of a fixed set of 30 such moments ours wins each aspect against the best image of any other program, and one that is lost or equal stays open work. For each name the program that solves it best, and what furb does beyond it.
+Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself: the first screen, a long answer, six commands at once, a question, a failure, a change, the list of commands, a picker, the settings, an image that he pastes, one that an agent shows, the input, a view of a kit, the history, a completion, a session elsewhere. Of a fixed set of 30 such moments ours wins each aspect against the best image of any other program, and one that is lost or equal stays open work. For each name the program that solves it best, and what furb does beyond it.
 
 - **Who is in it.** The best apps of this month, sought anew before each round by the installs of 30 days at formulae.brew.sh, the stars at GitHub, the ratings of the App Store and what people wrote who used several, and never from memory. Take the finish of their details, and never a layout or a number of views.
 - **Before you draw a view**, go through the acts of the best graphical program for it, and say for each whether the window has it and answers as well. A limit of the terminal, the sandbox or the session is moved first, and excuses a poorer one only after a try that failed.
