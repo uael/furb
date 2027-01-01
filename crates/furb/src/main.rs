@@ -125,6 +125,8 @@ enum Command {
     #[arg(default_value = "")]
     name: String,
   },
+  /// Bring the newest furb and its official kits. Running work continues.
+  Update,
   /// Stop furb's background process. Your next command starts the newest version, and running work continues.
   Restart,
   /// Find out why furb or a session doesn't start, and fix what it can.
@@ -170,6 +172,9 @@ impl Link {
 }
 
 fn run(code: &str) -> What { What::Run { code: code.to_owned(), did: String::new(), stays: false } }
+
+/// `/update` of the window, behind the version there.
+const UPDATE: &str = "try: update\nexcept NameError: raise Refused('the kit store, which brings it, is off. Turn it on in /kits')\nprint('You have', await bash('furb --version'))\nprint(await update('furb'))";
 
 fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_owned()) } else { fs::canonicalize(folder).at(folder) } }
 
@@ -287,6 +292,16 @@ fn does(furb: Furb) -> Result<()> {
       }
     }
     Command::Login { service, name } => says(Link::new()?.asks("", What::Login { service, name })?.as_str().unwrap_or_default()),
+    Command::Update => {
+      tells("looking for a newer furb and kits. Running work continues");
+      let mut link = Link::new()?;
+      let own: Stands = serde_json::from_value(link.asks("", What::Begin { folder: PathBuf::new(), name: "update".to_owned(), model: String::new(), copy: None, origin: None })?)?;
+      let got = link.asks(&own.id, run(UPDATE));
+      link.asks(&own.id, What::End)?;
+      // With no Python above it.
+      let got = got.map_err(|Fault(why)| Fault(format!("{}\nWhat isn't updated works as before", why.split_once("furb.Refused: ").map_or(&*why, |(_, why)| why).trim_end())))?;
+      print!("{}", got.as_str().unwrap_or_default());
+    }
     Command::Restart => drop(Link::new()?.asks("", What::Restart)?),
   }
   Ok(())

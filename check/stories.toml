@@ -5795,8 +5795,25 @@ run print(newer(), kept + 2)
 see The engine is new 42
 $ (echo; sleep 1) | FURB_ROOT=$(cd ../new; pwd) furb link | head -1 | grep -F '"build":"7.0.2 (c534ef7a3, 1 January 2027)"'
 $ cp "$(command -v furb)" ../new && ../new/furb --version | grep -Fx 'furb 7.0.2 (c534ef7a3, 1 January 2027)' && rm ../new/version && ../new/furb --version | grep 'built from source''''
+shell-update = '''core | `furb update` in a shell brings the newest furb and its official kits while work runs, and says from which version to which, that nothing is newer, or why it cannot and that all stands as before
+$ $DATED
+file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) [ -e ~/off ] && { echo no network >&2; exit 6; }; printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac
+$ chmod +x ../curl; touch ~/off; ../furb update; echo "ended $?"
+see no network
+see ended 1
+$ rm ~/off; ../furb update; echo "ended $?"; readlink ~/.local/bin/furb
+see no room
+see ended 1
+see 0.5.0-a/furb
+$ furb begin works; furb run works 'print(await bash("sleep 9; printf go%s on"))' > ../went & sleep 1; ../furb update; echo "ended $?"
+see furb is updated to 0.6.0
+see ended 0
+$ mkdir -p ../h/ways; printf '#!/bin/sh\nexec env -u FURB_AT FURB_HOME=%s/../h2 ../furb link\n' "$PWD" > ../h/ways/box; chmod +x ../h/ways/box; ../furb --at box update
+see Everything is up to date
+holds grep goon ../went
+holds ! furb sessions | grep '^update''''
 release = '''engine window | He hears once when a newer release of furb is out, and one press takes it. What runs and his draft go on in it, and one that cannot come says why
-$ d=~/.local/share/furb; mkdir -p $d/0.5.0-a ~/.local/bin; ln -s $R/* $d/0.5.0-a; cp $(command -v furb) $d/0.5.0-a; ln -s $d/0.5.0-a/furb ~/.local/bin; printf '#!/bin/sh\nunset FURB_ROOT; exec ~/.local/bin/furb "$@"' > ../furb; chmod +x ../furb; echo "PATH=$(cd ..; pwd):\$PATH" > ~/.profile; furb sessions
+$ $DATED
 file ../curl #!/bin/sh\ncase "$*" in *install.sh) echo 'cd ~/.local/share/furb; [ -e x ] || { touch x; $GO; echo furb: no room >&2; exit 1; }; cp -R 0.5.0-a 0.6.0-b; ln -sf $PWD/0.6.0-b/furb ~/.local/bin/furb; ~/.local/bin/furb restart';; *) printf https://github.com/uael/furb/releases/tag/v0.6.0;; esac
 $ chmod +x ../curl
 set kits.store.looks true

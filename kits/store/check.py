@@ -73,6 +73,9 @@ def updates(w):
   mine.write_text(mine.read_text().replace('say("bye")', 'say("see you")'))
   git("branch", "fix")
   commits("Hail by a command", agent_py=mine.read_text().replace('say("hello")', 'bash("echo hello")').replace("see you", "bye"), check_py="import os\n")
+  n, root, w.env["FURB_ROOT"] = len(w.asked), w.env["FURB_ROOT"], "/x/furb/0.5.0-1a2b3c"
+  assert "hail has an update by its maker" in (got := w.go("/# @ada\nupdate('furb')")) and len(w.asked) == n, got
+  w.env["FURB_ROOT"] = root
   w.go("/update()")
   assert "Nothing changed in hail" in w.go('="Not now"')
   git("branch", "-D", "fix")
@@ -269,9 +272,9 @@ if stands_in:
   threading.Event().wait()
 prove(f"{here} {here.parent / 'questions'}", {
   installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / coming, at)", "COMING / coming, COMING / 'x')"), ('f"{name}.{time.time_ns()}"', "name"), ('finally: _store("drop", one["at"])', "finally: pass"), ('partition(".")[0]).exists()', 'partition(".")[0]) == 0'), ("drop(at.name); raise", "raise"), ("raise Refused(said)", "return said"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url"), ('not name.lower().endswith((".md", *IMAGES))', 'name.endswith(".py")'), ("if coming in os.listdir(COMING): ", ""), ("uninstalls it.{shared}", "uninstalls it.")],
-  updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass"), (', ("check.py", "README.md"))', ",)"), ('"--prune", "origin", "HEAD"', '"origin", "HEAD"')],
+  updates: [('kit == "furb" and not', "0 and not"), ('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass"), (', ("check.py", "README.md"))', ",)"), ('"--prune", "origin", "HEAD"', '"origin", "HEAD"')],
   renamed: [("at.rename(KITS / now)", "pass"), ("if url != origin(at)", "if 0"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0"), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
-  official: [('"name") or name', '"name") and name'), ('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ("if name == at.name: raise", "if name: raise"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('said.rpartition("”: ")[2]) for', 'said) for'), ('(/install |\\bkit |uael/furb-)', ''), ('one.get("free") and _picked(', '_picked(')],
+  official: [('"name") or name', '"name") and name'), ('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ('name * (name != "furb")', "name"), ("if name == at.name: raise", "if name: raise"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('said.rpartition("”: ")[2]) for', 'said) for'), ('(/install |\\bkit |uael/furb-)', ''), ('one.get("free") and _picked(', '_picked(')],
   by_name: [("if alone and not ours(whose)", "if alone and not whose"), ("there(alone[1]); ", ""), ("if closed and ours(whose)", "if None"), ('if one["official"]: one', "if 0: one"), ('.lower().replace(" ", "-"): one', ": one"), ('one["name"]: one for one in those}', "}"), ('says(toml, "name") or one["full_name"]', 'one["full_name"]'), ("url.lower()", "url"), ('one["full_name"].lower()', 'one["full_name"]'), ('f"The nearest: {\', \'.join(near)}. " * bool(near)', '""')],
   gone: [("!= whose:", '== "no":'), ("if name == at.name: raise", "raise"), ('.rstrip("/"))[-2]', ")[-2]"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('f"kits.{name}.from"', '"from"'), ('f"kits.{name}.from"', 'f"kits.{name}.{what}from"'), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"')],

@@ -76,7 +76,7 @@ Ctrl+Y turns the input into a Python prompt in the same session, and back. Try `
 
 ## If something's wrong
 
-Type `/doctor`. If furb doesn't even start, run `furb repair` in your shell, which says what's wrong and fixes what it can. `/help` has every key and command.
+Type `/doctor`. If furb doesn't even start, run `furb repair` in your shell, which says what's wrong and fixes what it can. `furb update` there brings the newest furb and its kits, and `furb --at NAME update` does it on another of your computers. `/help` has every key and command.
 
 ## Run it in a container
 

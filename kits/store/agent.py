@@ -24,6 +24,7 @@ async def update(kit: "kit" = ""):
   for one in await _store("news", kit):
     if "why" in one: told.append(f"{one['name']} could not be checked: {one['why'].rstrip('.')}.")
     elif _free(one): await takes(one)
+    elif kit == "furb" and not one.get("free"): told.append(f"{one['name']} has an update by its maker: type /update {one['name']} in furb to read it first.")
     else: asked.append(one)
   if asked and await _agrees("\n\n".join(one["said"] for one in asked), "Update all" if asked[1:] else "Update it"):
     for one in asked: await takes(one)
