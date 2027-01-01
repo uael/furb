@@ -820,8 +820,9 @@ def quiet():
   """What he can bring back, at the end of the row under the input."""
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
   if before(hand.missed): return [("no match in what you sent" if draft.text else "you haven't sent anything yet", "faint")]
-  if rest(): return [(keyed("right"), "dim", "key right"), (" accept", "faint", "key right")]
-  return [("draft saved  ", "faint", "aside"), (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
+  wide_ = me.width >= 60  # else the key alone stands, and leaves who gets it in sight
+  if rest(): return [(keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * wide_]
+  return [*[("draft saved  ", "faint", "aside")] * wide_, (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
 
 @draws("standing")
 def standing(below):
@@ -861,10 +862,11 @@ def hints(keys_, stands_=(), room_=None):
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
   left, ends = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in keys_[-1:] if k[0] == "esc"]
   those = [(n, says_(*k)) for n, k in enumerate(keys_)]
-  first_ = [(0, says_(*k), lambda left, k=k: says_(k[0], short(k[1], max(4, left - measured(says_(k[0], "")))))) for k in keys_[:1]]  # the first one always has room
-  shown = in_room(room_, *those[-1:] * bool(ends), *first_, ("left", left, *[left[:n] for n in range(len(left) - 1, 0, -1)]), *those)
+  enter_ = next((n for n, k in enumerate(keys_) if k[0] == "enter"), 0)
+  first_ = [(enter_, says_(*k), lambda left, k=k: says_(k[0], short(k[1], max(4, left - measured(says_(k[0], "")))))) for k in keys_[enter_:enter_ + 1]]  # what enter does always has room
+  shown = in_room(room_, *those[-1:] * bool(ends), *first_, ("left", left, *[[*parted[:n], ("   ", "")] for n in range(len(parted), 1, -1)], parted[:1]), *those)
   many_ = next((n for n, _ in those if not shown[n]), len(those))  # none behind one that has no room, but the way out
-  return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n] and (n < many_ or k in ends)], text(""))
+  return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n] and (n < many_ or n == enter_ or k in ends)], text(""))
 @draws("hints")
 def offered(below):
   """The foot while the input has the keys, as (key, what it does, press). What a kit adds goes first."""

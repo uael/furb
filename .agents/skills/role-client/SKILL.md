@@ -36,7 +36,7 @@ You own each view of the window, its words, how it feels, and what lays it out a
 ## How you take a work
 
 - What the person says at his first look goes before all else, in the same hour.
-- Play the proof of a work before you begin it: two of three were repaired already. Where a step goes against a line of `check/stories.toml`, ask `product` first, since it was meant otherwise.
+- Play the proof of a work before you begin it: two of three were repaired already. Where a step goes against a line of `check/stories.toml`, ask `product` first. Where a find goes against the law of a row, two readers want opposite orders: decide it once, and say why in that law.
 - What cost an hour once stands where the work is: the `AGENTS.md` of `crates/furb-client/` and of its `widgets/`.
 
 ## What shows that you do it well

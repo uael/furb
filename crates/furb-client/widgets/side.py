@@ -140,8 +140,8 @@ def counted(those, wide=999):
   work_ = sum(map(busy, those)) - late_
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
   him = f"ask{'s' * (asks_ == 1)}"
-  return sum(in_room(wide, ("asks", told_(asks_, f"{him} you", "warn"), told_(asks_, him, "warn")), ("stuck", told_(stuck_, "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),
-    ("late", told_(late_, "waiting", "dim")), ("held", told_(held_, "paused", "warn"))).values(), [])
+  return sum(in_room(wide, ("asks", told_(asks_, him, "warn")), ("stuck", told_(stuck_, "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),
+    ("late", told_(late_, "waiting", "dim")), ("held", told_(held_, "paused", "warn")), ("asks", told_(asks_, f"{him} you", "warn"))).values(), [])  # each count before the word that says whom
 draws("session", "fleet", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
 

@@ -703,7 +703,7 @@ def nothing_jumps(hand):
   for behind in "", "w9()\n":  # an answer that is still written as the past is cut, and is said behind it
     h, was = hand(), []; one = h.begin(); h.grows(one, f"{behind}say('S9')\n").makes("cut", text="", clear=False); h.tells(); holds(); h.writes(one, f"{behind}say('S9')\n"); says("S9", one, 1 + bool(behind)); h.done(one); holds()
 
-@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "whole_ - room) > 0", "0)"), (Work, "len(said) > 2", 'said.count("/") > 1'), (Work, 'not in ("", " ", ",")', '!= "no"'), (Work, '"/" if letters(words_[k', '"/(?=.)" if letters(words_[k'), (Work, "in_room(measured(said) - over_, ", "in_room(len(said) - over_, "), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
+@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "whole_ - room) > 0", "0)"), (Work, "len(said) > 2", 'said.count("/") > 1'), (Work, 'not in ("", " ", ",")', '!= "no"'), (Work, ' and not any(p[0][:1] == "," for p in words_[:k])', ''), (Work, 'measured([*words_[:k], (kept_, ""), words_[k + 1]])', 'whole_'), (Work, '"://" if file_ else ', ''), (Work, "in_room(measured(said) - over_, ", "in_room(len(said) - over_, "), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
 def one_row(hand):
   """All work between two answers is one row: its purpose or first words, what ran and what came last. A failed one leads on."""
   h = hand()
@@ -718,6 +718,9 @@ def one_row(hand):
   h = hand(wide=60); one = h.replies("# The quotes of all shipped skills are read anew\nawait write('a')"); h.ends(h.begin("write", "quote_all_skills.py", "x", ".", "", by=one, line=2)).done(one); assert len(h.line("quote_all_skills.py")) <= 54
   assert "…/abcdef/gh/" in h.letters(h.purposed([("Read ", "dim"), ("日本語/abcdef/gh/", "dim"), ("notes.txt", "")], [], 27))
   for folder, room_, shown in ("src/extraordinarily-long-folder/", 18, "Read …/notes.txt"), ("extraordinarily-long-folder/", 18, "Read …/notes.txt"), ("src/a-folder/", 25, "Read …/a-folder/notes.txt"): assert (got := h.letters(h.purposed([("Read ", "dim"), (folder, "dim"), ("notes.txt", "")], [], room_))) == shown, got
+  two = lambda *above: [("Read ", "dim"), *[p for n, name in enumerate(above) for p in [(", ", "dim")] * bool(n) + [(name, "dim"), ("SKILL.md", "")]]]
+  for words_, room_, shown in ((two("docs/agents/", "docs/brief/"), 39, "Read …/agents/SKILL.md, …/brief/SKILL.md"), (two("docs/agents/", "docs/brief/"), 40, "Read …/agents/SKILL.md, …/brief/SKILL.md"), ([("Changed ", "dim"), ("hands/", "dim"), ("turns.sh", ""), (" +20 −11", "dim")], 24, "Changed hands/turns.sh …"),
+      ([("Read ", "dim"), ("A folder with words/", "dim"), ("notes.txt", "")], 24, "Read …/notes.txt")): assert (got := h.letters(h.purposed(words_, [], room_))) == shown, got  # the folder tells two files of one name apart, so a count goes before it
   assert h.letters(h.purposed([("Listed ", "dim"), ("src/extraordinarily-long-folder/", "")], [], 18)) == "Listed …/extraordinarily-long-folder/"
 
 @law((Work, ', "raise Refused("'), (Work, "(b.error or way_(b) not in known_) and "), (Work, " or one_.cut"), (Work, 'tall(all_ := column(*small_), within(', 'bool(all_ := column(*small_'), (Work, "some.pop()", "break"), (Work, "None or agent_of(b)", "None"), (Work, "asked_[1:]", "0"), (Work, "(len(asked_) == ROLLS + 1)", "0"), (Work, "* bool(asked_[most:])", "* 0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"), (Work, "not FAILS.search(said) and"), (Work, '(?<!/)'), (Work, '/|[', '['), (Work, r"(?::|\s+[–—-])\s+", r"\W+"), (Work, r"(?::|\s+[–—-])\s+", ":::"), (Work, 'open_ or bad ', 'open_ '), (Work, '"))[1', '"))[0'), (Work, "|holds", '?|holds'), (Work, r"(?=[.,:;!)]*(?:\s|\Z))"),
@@ -867,7 +870,7 @@ def offers_what_fits(hand):
   h.types("/effort ").sees("Thinks a while, takes longer")
   h = hand(model="tiny").types("/effort ").sees("This model has no levels").sends("high"); assert not h.of("run")
 
-@law((Window, " and measured(made) <= left"), (Input, "room_ = me.width - 4 if isinstance(v, Sheet) else within()", "room_ = within()"), (Window, " if one != name"), (Window, ', lambda most: short(letters(left), max(1, most))'), (Input, "*those[-1:] * bool(ends), "), (Input, "*first_, "), (Input, "*aimed_, "), (Input, ' or "no model" * view.talk.come', ""), (Settings, "min(len(those), room)", "len(those)"), (Input, "n < many_ or k in ends", "1"), (Input, '"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ()))', '"model": (answers(base),)'), (Window, ' - measured(said)'), (Window, '(caret >= len(said))', '1'), (Window, " - (caret >= len(said))"), (Window, '7 else', '3 else'), (Choose, 'n, 0, slice(None)', 'n, 14, slice(None)'), (Choose, "in_room(free, ", "in_room(999, "), kits=["questions"])
+@law((Window, " and measured(made) <= left"), (Input, "room_ = me.width - 4 if isinstance(v, Sheet) else within()", "room_ = within()"), (Window, " if one != name"), (Window, ', lambda most: short(letters(left), max(1, most))'), (Input, "*those[-1:] * bool(ends), "), (Input, "*first_, "), (Input, "*aimed_, "), (Input, ' or "no model" * view.talk.come', ""), (Settings, "min(len(those), room)", "len(those)"), (Input, "n < many_ or n == enter_ or k in ends", "1"), (Input, 'if k[0] == "enter"), 0)', 'if 0), 0)'), (Input, '[*parted[:n], ("   ", "")]', 'parted[:n]'), (Input, "wide_ = me.width >= 60", "wide_ = 1"), (Input, '"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ()))', '"model": (answers(base),)'), (Window, ' - measured(said)'), (Window, '(caret >= len(said))', '1'), (Window, " - (caret >= len(said))"), (Window, '7 else', '3 else'), (Choose, 'n, 0, slice(None)', 'n, 14, slice(None)'), (Choose, "in_room(free, ", "in_room(999, "), kits=["questions"])
 def rows_have_room(hand):
   """In a window of each width from 30 to 160 columns the head of a list, that of a question, the row of the input and the foot hold no more than their room, and what matters most stands there first, with names in Japanese too."""
   long, japan = "acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge", "日本語の長い名前のエージェント"
@@ -882,14 +885,17 @@ def rows_have_room(hand):
       assert (wide < 34 or "dee" in under) and (wide < 70 or name != "main" or "1 kit ▾" in under and "room ▾" in under), (wide, under)
     for stands in ([], [("Working", "dim"), (" 7m", "faint"), ("  8 to review", "warn", "view model"), (japan, "accent", "file plan.md")]):
       for does in "send", f"use {long[:26]}":
-        foot = whole(h.hints([("enter", does), ("/", "all commands"), ("@", "files"), ("esc", "back")], stands)).rstrip(); assert wide_(foot) <= h.within() and "esc" in foot and "enter" in foot and ("files" not in foot or "commands" in foot), (wide, foot)
+       for before in [], [("esc esc", "stop")]:  # no key behind one with no room, or its place would say that it is the next: but enter and the way out
+        foot = whole(h.hints([*before, ("enter", does), ("/", "all commands"), ("@", "files"), ("esc", "back")], stands)).rstrip(); assert not re.search(r"\w(enter|esc)", foot), (wide, foot); assert wide_(foot) <= h.within() and "esc" in foot and "enter" in foot and ("files" not in foot or "commands" in foot), (wide, foot)
     for said, at in ("", 0), (japan[:wide // 6], 0), (japan[:wide // 6], 99):
       left, _, right = h.headed([("設定 Settings", "bold")], h.edit(said, at), wide - 6, ("  3 changed", "accent"), ("  " + japan, "faint"))[2]
       free = wide - 6 - left[1]["w"] - wide_(said) - (at >= len(said)) - right[1]["w"]; assert (free == 0 or free > 0 and left[1]["w"] in (2, 17)) and left[1]["w"] not in range(3, 8), (wide, said, at, left, right)
       assert "esc" in whole(right) and ("changed" not in whole(right) or left[1]["w"] >= 4 + 13), (wide, left, right)
     head = next((row for row in asks.page.split("\n") if re.match(r"\W*1  (Which|2 3)", row)), ""); assert head and wide_(head) <= wide and all(f"{n}" in head for n in range(1, 10)) and (wide < 38 or "Which" in head), (wide, asks.page)
   assert h.in_room(9, ("a", "xx"), ("b", "yyyyy"), ("a", "xxxx"))["a"] == h.pieces("xxxx")
-  for wide in range(40, 161): h.step(["size", wide, 40]); under = whole(["t", {}, h.pieces(h.goes_out("main", {"name": "researcher", "says": ["x"]}))]); assert ("to researcher" if wide >= 46 else "to rese") in under and wide_(under) <= h.beside_ways(), (wide, under)
+  for aside in 0, 1:
+    if aside: h.types("half").key("ctrl+s")
+    for wide in range(40, 161): h.step(["size", wide, 40]); under = whole(["t", {}, h.pieces(h.goes_out("main", {"name": "researcher", "says": ["x"]}))]); assert ("to re" if aside and wide < 80 else "to researcher" if wide >= 46 else "to rese") in under and wide_(under) <= h.beside_ways() - aside * 2, (wide, under)
   h = hand(); h.settings = [setting("names", "Names", "list of text", [f"name {n}" for n in range(2000)])]; asked, some_ = [], h.own["some_of"]; h.own["some_of"] = lambda those, n: asked.append(n) or some_(those, n); h.sends("/config").rest().shows("name 0"); assert 0 < len(asked) < 1500, len(asked)
   h = hand(wide=50); h.settings = [setting("model", "Model", "text", "a", file="furb.toml")]; h.sends("/config").shows("enter change   delete reset", no=["details"])
   for many in range(1, 10):
@@ -1924,10 +1930,10 @@ def stays_first(hand):
     h.makes("told", name=one, text="All is on", **{"fault": fault} if fault else {}); h.tells()
     h.ends(one); first("Add the kit dew", *["All is on"] * (not fault)); h.one("Answer").passes(); h.types("a").key("backspace"); first(*["No network"] * bool(fault), no=["All is on", *["Add the kit", "Add Dew?"] * (not fault)])
 
-@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "in_room(wide, ", "in_room(999, "), (Side, '- 11)', '- 8)'), (Parts, ", room_ - measured(last) - 2"))
+@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "in_room(wide, ", "in_room(999, "), (Side, '- 11)', '- 8)'), (Side, 'told_(asks_, him, "warn")', 'told_(asks_, f"{him} you", "warn")'), (Parts, ", room_ - measured(last) - 2"))
 def counts_whole(hand):
-  """The head of the sessions names each count whole or not at all, beside the sign that shuts the side."""
-  for wide, row, says in ((120, "Sessions", "1 asks you"), (140, "Sessions", "1 asks you  1 unread"), (54, "/room", "1 asks you  1 unread")):
+  """The head of the sessions names each count whole or not at all, beside the sign that shuts the side. Each count comes before the word that says whom one asks, or a session with news stays unseen."""
+  for wide, row, says in ((120, "Sessions", "1 asks  1 unread"), (140, "Sessions", "1 asks you  1 unread"), (54, "/room", "1 asks you  1 unread")):
     h = hand(wide=wide).stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}).stands("c", does="works", last=0).knows(1)
     assert h.line(row).rstrip(" ◨").endswith(says) and "quiet" not in h.page
 
