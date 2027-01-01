@@ -427,10 +427,7 @@ def main():
   lent, spare = lambda: time.time() > full and afar.near(ask["model"], settings.get("machines") or ()), lambda: any(way.account.ready(way.name, 60) for way in own)  # of a model that only another machine has, `own` holds the fallbacks alone
   all_ = stops > 1 and own and instead(ask, own[0]) or own
   while True:
-    if at := lent():
-      if not (no := afar.relay(ask, at, named_in(turns(ask["history"])), spare)): return
-      full = no.get("until") or 9e9
-      tells("your fallback goes on. " + no["waits"], turn=True)
+    if (at := lent()) and not (full := afar.relay(ask, at, named_in(turns(ask["history"])), spare, tells)): return
     way, soonest = pick(all_, settings, ask, soonest) or pick(own, settings, ask, soonest), 60
     if not way:
       # With no `until` he has to act, so his command stands first

@@ -61,8 +61,8 @@ def near(model, machines):
   return [one for name, at in load(stands("near")).items() if (model + "/").startswith(name + "/") for one in at if one in machines]
 
 
-def relay(ask, machines, named, spare):
-  """One reply by another machine. Gives its wait when no account there can answer and a `spare` here goes on. While none answers it waits, and once words came it never asks twice."""
+def relay(ask, machines, named, spare, tells):
+  """One reply by another machine. Gives until when no account there can answer, where a `spare` here goes on. While none answers it waits, and once words came it never asks twice."""
   images = {}
   for name in named:
     with contextlib.suppress(OSError), open(os.path.join(ask["images"], name), "rb") as file: images[name] = base64.b64encode(file.read()).decode()
@@ -81,7 +81,8 @@ def relay(ask, machines, named, spare):
           if one.get("waits"): one["waits"] = "%s: %s" % (at, one["waits"])
           if one.pop("none", 0) and spare():
             link.kill()
-            return one
+            tells("your fallback goes on. " + one["waits"], turn=True)
+            return one.get("until") or 9e9
           spoke, done = spoke or "text" in one, done or "done" in one
           say(**one)  # behind `done` that one keeps the cache warm, until furb stops this
         link.kill()
