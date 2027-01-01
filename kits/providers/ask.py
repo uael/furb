@@ -263,7 +263,7 @@ class Program:
     self.text += line
     say(text=line)
     if IDLE.search(self.text[-200:]) and not self.quotes(): self.over = "made up"
-    if self.text.count("\n") % 40 == 0 and re.search(r"(.{20,400}?)\1{15}\Z", self.text[-7000:], re.S):
+    if self.text.count("\n") % 40 == 0 and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
       self.over = "loop"
       raise Fault("cut", "the reply wrote the same again and again")
 

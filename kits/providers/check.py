@@ -475,6 +475,7 @@ def made_up(world):
   holds(w.done().text == "# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n", w.replies[-1].text)
   holds(w.done().text == "x, b[1:], *z = a.b(1)\n" and w.ask().done().text == "z = 1\n", w.replies[-1].text)
   w.ask().done("cut")
+  world(a="text x = 1\\n" + "".join("# %s\\n" % ("*" * n) for n in range(1, 200))).ask().done("cut")  # no two lines are the same
   w = world(a="text x = '''\\n" + "None\\n" * 4 + "'''\\n" + "pass\\n\\n1\\n__doc__\\n...\\n" * 9)
   holds(w.done().text.count("pass") == 1, w.replies[-1].text)
   w = world(a="text :\\n---\\n`Plan`:\\nsee `a = 1  # b` of a.load().\\nas he said, t=5 is short\\nIt's for \"it\".x, y = str(rb'a b',  # what is it?\\n'ascii')\\n\ntext  = 1\\n\ntext x: \"it\" = 1\\n\ntext I look.# os.getcwd() says\\n<tool_result>\\nAll hold.\\n\ntext It is done.\\nAll of \"it\" holds.\ntext [image a.png, 9x9]\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
@@ -1168,7 +1169,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "all_out": [("each[1] if each[1] in ends else 9e9", "0"), ('      lost = ""', "      pass"), ("if names[1:]", "if 0")],
     "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
-    "made_up": [("){4}", "){9}"), ("__doc__|", ""), ("self.text[-200:]) and not self.quotes()", "self.text[-200:])"), ("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
+    "made_up": [("){4}", "){9}"), ('re.sub(r"([^\\w\\n])\\1+", r"\\1", self.text[-7000:])', "self.text[-7000:]"), ("__doc__|", ""), ("self.text[-200:]) and not self.quotes()", "self.text[-200:])"), ("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("self.begun and not found[1]", "self.text and not found[1]"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
