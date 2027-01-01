@@ -380,13 +380,14 @@ class World:
         for name in rest.split(): self.face.key(name)
       case "press" | "menu" | "drag" | "point":
         far, rest = re.match(r"(?:([+-]\d+) )?(.*)", rest).groups()
-        where, since = self.until(lambda: self.face.at(rest), seconds or 20, f"nothing to press: {rest}"), time.monotonic()
+        find = lambda: self.until(lambda: self.face.at(rest), seconds or 20, f"nothing to press, or no longer: {rest}")
+        where, since = find(), time.monotonic()
         vars(self).pop("pace", None)
         slow = max(1, self.pace / 2) if seconds else 0  # so much later a busy machine draws what moves, and press/0 has no time to ask
         for _ in range(int(60 * slow) * (verb != "drag")):  # a person meets what stands still, and what came under his hand takes no press
           if time.monotonic() - since > 0.45 * slow: break
           time.sleep(0.05)
-          if (at := self.face.at(rest) or where) != where: where, since = at, time.monotonic()
+          if (at := find()) != where: where, since = at, time.monotonic()
         x, y = where
         by, half = 2 * (verb == "menu"), len(rest) // 2
         if verb == "drag":
