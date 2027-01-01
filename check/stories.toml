@@ -3978,7 +3978,7 @@ $ mkdir ../plays && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%
 open 100x40
 see Sign in with Claude Code
 press Sign in with Claude Code
-see If you don't, nothing changes
+see nothing changes
 wait
 press Not now
 gone Install it
