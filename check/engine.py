@@ -932,10 +932,9 @@ if __name__ == "__main__":
     except Exception: sys.stdout.write(f"holds: {text}\n")
     else: sys.exit(f"BLIND: {text}")
     TEXTS[:] = right
-  from python_minifier import minify
+  import bounds
   less = HOME / "text/engine.min.py"
-  head, mark, tail = TEXTS[0].partition("\n# My setup")
-  TEXTS[0] = LESS = re.match("(#.*\n)*", head)[0] + minify(head, remove_literal_statements=False, rename_globals=False, hoist_literals=False) + "\n" + mark + tail
+  TEXTS[0] = LESS = bounds.small(TEXTS[0]) + "\n"
   for text, scene, *_ in laws[len(laws) * once:]: shows(scene)
   begun = time.perf_counter()
   for seed in walks:
