@@ -1742,7 +1742,7 @@ def bars(why): me.barred = why; notice(f"no session starts: {why}", "bad", 60)
 def begins(name="", model="", folder="", then=None, leaves=None, fails=bars):
   def stands_(got, why):
     if why: return fails(why)
-    if leaves: leaves(got["id"])
+    if leaves and leaves(got["id"]): return
     lists([got]); goes_to(got["id"])
     if then: then()
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)

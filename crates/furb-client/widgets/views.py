@@ -142,7 +142,7 @@ def begins_in(folder="", name="", other="", takes=False):
   chosen_ = lambda: next(filter(None, map(chose, [*view.talk.log, *unsent()][::-1])), "")
   moves = bool(was and (folder or not whole().strip()) or takes and fresh())
   model = (chosen_() or state("along", model="").model) if was or moves else ""
-  is_past("machine"); moving[from_] = name.rpartition("@")[2]; later.update(waits=True, own=None)
+  is_past("machine"); moving[from_] = way_ = name.rpartition("@")[2]; later.update(waits=True, own=None)
   if not moves:  # his draft waits beside what he writes now
     those = drafts({"draft": (own := as_kept(draft))})
     lays(None, other=None, aside=None, over=over_with(draft.over, those)); later.own = own
@@ -150,7 +150,8 @@ def begins_in(folder="", name="", other="", takes=False):
   tells_held()
   def leaves(id):
     """The new one has all before this one lets it go, or a kill between the two loses it."""
-    moving.pop(from_, None); here_ = view.id == from_; gone = here_ and moves and is_bare(); row = view.talk.last  # another window of his can have spoken there
+    if moving.get(from_) != way_: send("remove", id); return True  # he picked another machine since
+    moving.pop(from_); here_ = view.id == from_; gone = here_ and moves and is_bare(); row = view.talk.last  # another window of his can have spoken there
     if here_: keeps_state()
     had = as_kept(me.notes.get(f"window.{from_}") or {}); those, d, waited = drafts(had), had["draft"], had.get("later") or {}
     chosen = [[False, f"/model {chosen_()}"]] * (here_ and chosen_() not in ("", model))
@@ -161,9 +162,10 @@ def begins_in(folder="", name="", other="", takes=False):
   def goes(at, else_=""):
     def fails(why):
       nonlocal model
+      if moving.get(from_) != way_: return
       if model and "nobody here answers for the model" in why: notice(f"{there_} has no account for {basename(model)}, so furb starts there with its own model", "warn", 20, "machine", why); model = ""; return goes(at, else_)
       if else_ and re.search("os error 2|no repository of git", why): notice(f"{homed(at)} isn't on {there_}, so furb starts in {homed(else_)} there", "warn", 20, "machine", why); return goes(else_)
-      moving.pop(from_, None); view.id == from_ and gives_back()
+      moving.pop(from_); view.id == from_ and gives_back()
       bars(why)
     begins(name, model, at, leaves=leaves, fails=fails)
   goes(folder or in_view().get("folder") or me.folder, other)
@@ -172,13 +174,16 @@ draws("machines")(lambda below: [(name, ("", ""), False) for name in next((k["va
 class Machines(Sheet):
   title, hint = "Start on", "Search machines"
   def rows(self):
-    at_, those = in_view().get("at", ""), [("", ("", ""), False), *show("machines")]
+    own_ = in_view().get("at", ""); at_, those = moving.get(view.id, own_), [("", ("", ""), False), *show("machines")]
     self.opens = next((n for n, (name, *_) in enumerate(those) if name == at_), 0) * (not self.sought)
     wide = min(max(measured(name or own_machine()) for name, *_ in those) + 3, me.width // 2)
     def picks(name, says, away):
       if name == at_: keys.on = ""
       elif away: notice(f"{name} doesn't answer: {says[0]}", "warn", of="machine")
-      else: begins_in(in_view().get("folder") or me.folder, f"@{name}", "~" if name else me.folder, True)
+      else:
+        if moving.pop(view.id, None) is not None: gives_back()  # the one that he waited for begins for nobody
+        if name == own_: keys.on = ""
+        else: begins_in(in_view().get("folder") or me.folder, f"@{name}", "~" if name else me.folder, True)
     return [item(f"@{name}", [cell(short(name or own_machine(), wide - 2), wide, "dim" if away else ""), ("current  " * (name == at_), "accent"), says], does=[("enter", "" if away else "start there" if name != at_ else "keep it", lambda each=(name, says, away): picks(*each))]) for name, says, away in those]
 press("begins", tip="click to start a session there")(lambda to: begins_in(to[(n := max(0, to.find("/"))):], "@" + to[:n]))  # the name of a machine can stand before the folder
 class Projects(Sheet):

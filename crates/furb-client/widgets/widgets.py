@@ -222,7 +222,7 @@ def controls_of(key_, s):
   return Said(view.talk, key_, s.at, me.who, names[0] if len(names) == 1 else "", sort=acts_[0][1], by=key_, names=under_it(*names) if acts_[0][1] == "stop" else names, plain=True, got=s.got)
 def unsent():
   """What he sent and no row holds yet, as it will stand there. A pause holds once its program is over."""
-  return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), code=s.line.get("code", ""), did=s.line.get("did", ""), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and (s.row not in view.talk.here or controls_of(key_, s) and view.talk.acts[f"run{s.row}"].end is None)]
+  return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), code=s.line.get("code", ""), did=s.line.get("did", ""), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and ((not (a := view.talk.acts.get(f"run{s.row}")) or a.end is None and controls_of(key_, s)) if s.line["do"] == "run" else s.row not in view.talk.here)]
 
 def drawn(one):
   return show("sets" if is_a("run", one[0]) else "programs", one) if isinstance(one, list) else show(one.sort, one) if isinstance(one, Said) else show("command" if one.kind == "run" else "program", one)

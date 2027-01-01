@@ -475,7 +475,7 @@ def rewritten_stays_his(hand):
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).step(*anew[5:]).rest(3).enter().rest(); assert [one["text"] for one in h.of("say")] == ["There"] and not h.of("answer")
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).rest(3).step(*anew[5:]).rest(3).enter().rest(); assert [one["value"] for one in h.of("answer")] == ["There"] and not h.of("say")
 
-@law((Views, " and (takes or not own_)", ""), (Views, 'if was or moves else ""', "if was or moves else False"), (Views, 'if not moves:  #', 'if 0:  #'), (Views, 'p["by"] = one_more(p["by"])', 'pass'), (Views, '"over": over_with(d["over"], those)}})', '"over": d["over"]}})'), (Views, "moving.pop(from_, None); view", "view"))
+@law((Views, " and (takes or not own_)", ""), (Views, 'if was or moves else ""', "if was or moves else False"), (Views, 'if not moves:  #', 'if 0:  #'), (Views, 'p["by"] = one_more(p["by"])', 'pass'), (Views, '"over": over_with(d["over"], those)}})', '"over": d["over"]}})'), (Views, "moving.pop(from_); view.id == from_ and", "view.id == from_ and"))
 def begins_beside(hand):
   """A session that he named stays when he begins the next one, with no word in it too. What he types before that one is there goes to it, and to the old one goes none of it, in another window of his too. When none begins both are his again."""
   for name, goes in ("main", 1), ("reviewer", 0):
@@ -523,7 +523,7 @@ def moves_whole(hand):
   h, late, comes = to_box(hand, lambda h: h.sends("/effort high")); assert late[0]["model"] == "opus/high", late
   h.told(refused={"key": late[0]["key"], "why": "nobody here answers for the model 'opus/high'"}); assert late[1]["model"] == ""; h.shows("box has no account for"); comes(); assert h.draft == "red door"
 
-@law((Views, "switch(); now_ = whole()", "switch()"), (Views, 'if was or moves else ""', 'if was or moves else 0'), (Views, "or takes and fresh()"), (Views, "is_bare() and (takes or not own_)", "is_bare()"), (Views, "if takes: name = own_ + name", "pass"), (Views, "later.sends or later.own or ", ""), (Views, " or draft.other or draft.aside", ""), (Window, "hands_on(False, line)", 'run(line)'), (Window, "= [*later.sends, [python, said]]", "= [*[each for each in later.sends if each[1] != said], [python, said]]"), (Views, 'if here_: takes_state()', 'pass'), (Views, 'if here_: keeps_state()', 'pass'), (Window, "run(said) if python", "order(said) if python"), (Window, "and not doors.get((\"command\", name[1])): break", "and not doors.get((\"command\", name[1])): later.sends = [*later.sends[1:], later.sends[0]]; return"),
+@law((Views, 'if moving.get(from_) != way_: send("remove", id); return True', "pass"), (Views, "if moving.get(from_) != way_: return", "pass"), (Views, "moving.get(view.id, own_)", "own_"), (Views, "switch(); now_ = whole()", "switch()"), (Views, 'if was or moves else ""', 'if was or moves else 0'), (Views, "or takes and fresh()"), (Views, "is_bare() and (takes or not own_)", "is_bare()"), (Views, "if takes: name = own_ + name", "pass"), (Views, "later.sends or later.own or ", ""), (Views, " or draft.other or draft.aside", ""), (Window, "hands_on(False, line)", 'run(line)'), (Window, "= [*later.sends, [python, said]]", "= [*[each for each in later.sends if each[1] != said], [python, said]]"), (Views, 'if here_: takes_state()', 'pass'), (Views, 'if here_: keeps_state()', 'pass'), (Window, "run(said) if python", "order(said) if python"), (Window, "and not doors.get((\"command\", name[1])): break", "and not doors.get((\"command\", name[1])): later.sends = [*later.sends[1:], later.sends[0]]; return"),
   (Views, "later.update(waits=True, own=None)", "later.update(waits=moves, own=None)"), (Views, "gives_back() if later.waits and view.id not in moving else ", ""), (Views, 'waited.get("sends")', '0'), (Views, ' if k not in ("later", "keys")}', "}"), (Views, 'goes(folder or in_view().get("folder") or me.folder, other)', "goes(folder, other)"), (Views, "machine_(16), "), (Views, '[*chosen, ', '['), (Views, '{"draft": {**d, ', '{"draft": {**d, "python": False, '), (Views, "as_sent(his_own_draft())\n  if those", "whole()\n  if those"), (Views, "and not now_: switch()", "and not now_: pass"), (Input, "if step > 0 and later.sends and not draft.text and not draft.back: return gives_back(-1)", "pass"), (Views, '("quiet", quiet()), kits_', "kits_"), (Views, "quiet() or machine_()", "machine_()"), (Window, ' or line["name"][:7] == "window." and "later" in (line["value"] or {})'))
 def sent_meanwhile(hand):
   """What he sends while a new session on another machine is on its way goes out there once and in its order: messages, commands and Python. A machine that never answers, a closed window or another session loses and doubles none of it."""
@@ -536,6 +536,12 @@ def sent_meanwhile(hand):
     if fails: h.told(refused={"key": late[0]["key"], "why": "box doesn't answer"}); h.shows("no session starts", no=["once box"])
     else: h.rest(); h = h.beside()
     h.shows("it is back in the input", no=["Python behind"]); assert h.draft == "red door\n\ntwo\n\nthree" and not words_out(h), h.draft; h.enter(); assert len(words_out(h)) == 1
+  for late_ in 1, 0:  # it does not answer, so he picks this machine again, and what begins there late goes
+    h, late, comes = to_box(hand); h.enter().press("box ▾"); h.shows("current"); h.types("this").rest().enter(); h.shows("this machine ▾", "back in the input", no=["once box"]); assert h.draft == "red door", h.draft
+    if late_: comes(); assert h.view.id == "main" and [one["in"] for one in h.of("remove")] == ["new"], h.said
+    else: h.told(refused={"key": late[0]["key"], "why": "no"}); h.sees(no=["no session starts"])
+    assert h.draft == "red door" and not words_out(h), h.said; h.enter(); assert words_out(h) == [("main", "red door")]
+  h, late, comes = to_box(hand); h.enter().rest(); n = h.beside().rest(); n.shows("it is back in the input"); h.told(notes=json.loads(json.dumps(n.notes))); comes(); assert h.draft == "red door" and not words_out(h) + words_out(n), h.said  # another window took them back, so they go out once
   h, late, _ = to_box(hand); h.enter().key("ctrl+y").types("print(42)").enter(); h.told(refused={"key": late[0]["key"], "why": "no"}); h.shows("the words behind")
   h, late, _ = to_box(hand); h.enter().key("up"); assert h.draft == "red door"; h.types("s").enter(); h.key("up", "up"); h.told(refused={"key": late[0]["key"], "why": "no"}); assert h.draft == "red doors", h.draft
   h, late, _ = to_box(hand); h.enter().types("red").key("up"); assert h.draft == "red door"; h.told(refused={"key": late[0]["key"], "why": "no"}); assert h.draft == "red door\n\nred", h.draft
@@ -813,7 +819,7 @@ def opened_in_one(hand):
   assert h.beside().own["drawers"].open == ["accounts"]; n.own["turns_drawer"]("context"); saves(n); assert parts_(n) == ["context"]; h.told(notes=n.notes); saves(h); assert parts_(h) == ["context"]
   n = h.beside(); n.own["drawers"].open = None; saves(n); h.told(notes=n.notes); saves(h); assert not parts_(h)
 
-@law((Parts, "controls_of(key_, s) and ", "0 and "), (Window, "; self.open.add(name)"))
+@law((Parts, "a.end is None and controls_of(key_, s)", "0"), (Window, "; self.open.add(name)"))
 def on_its_way(hand):
   """A pause counts until its program ends."""
   for late in (True, False):
