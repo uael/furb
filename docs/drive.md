@@ -14,7 +14,7 @@ furb login codex
 
 ## Ask a question
 
-Start a session first and give it a name:
+Start a session first and give it a name. It works in the folder you're in, or in another one with `--in path/to/project`:
 
 ```sh
 furb begin review
@@ -32,7 +32,7 @@ Then ask it something:
 furb ask review "Which tests take over a second?"
 ```
 
-This waits until the agent is done and prints the answer.
+This waits until the agent is done and prints the answer, however long that takes. If your script can't wait forever, put `timeout 600` in front (on a Mac it comes with `brew install coreutils`). The agent goes on with the question then, until you `furb end review`.
 
 To send a file or the output of another command along, add `-` and pipe it in:
 
@@ -52,6 +52,17 @@ furb ask review "Which tests take over a second?" --type "list[str]"
 ["test_total","test_tax"]
 ```
 
+The type is written as in Python, so you can also get objects with the fields you need:
+
+```sh
+git diff | furb ask review "List every problem in this change." \
+  --type 'list[{"file": str, "line": int, "problem": str}]' -
+```
+
+```
+[{"file":"shop.py","line":1,"problem":"The price went from 5 to 50."}]
+```
+
 ### Send a message without waiting
 
 ```sh
@@ -62,7 +73,7 @@ This returns right away, and the agent gets the message even if it's in the midd
 
 ### Run Python in the session
 
-You can run some code in the session yourself. The model isn't asked and you don't pay for anything:
+The agent works in a Python session, with functions such as `bash` and `read` to reach your files. You can run some code in there yourself. The model isn't asked and you don't pay for anything:
 
 ```sh
 furb run review 'print(await bash("git status --short"))'
@@ -155,7 +166,15 @@ jobs:
             furb ask review "Find the worst problem in this change." -
 ```
 
-The machine is a new one each time, so the name `review` is always free there. Other CI systems work too, furb takes the key from the usual variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Keep the `timeout-minutes`, furb itself never gives up on an answer.
+To have the job fail when the model finds something serious, ask for a `bool` and test it:
+
+```sh
+ok=$(git diff "origin/$GITHUB_BASE_REF" |
+  furb ask review "Is this change safe to merge?" --type bool -)
+test "$ok" = true
+```
+
+Other CI systems work too, furb takes the key from the usual variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Keep the `timeout-minutes`, furb itself never gives up on an answer.
 
 To pin a version, put it into the address: `https://github.com/uael/furb/releases/download/v0.5.0/install.sh`.
 
@@ -184,4 +203,4 @@ It's all in [the protocol](../crates/furb-protocol/src/lib.rs), but `furb.py` is
 
 ## Claude Code, Codex and others
 
-They can call `furb ask` from their shell. Give it a long timeout. The session doesn't see their conversation, so the question has to name the files.
+They can call `furb ask` from their shell. Its answer can take many minutes, so tell them to allow for that. The session doesn't see their conversation, so the question has to name the files.
