@@ -1,4 +1,4 @@
-"""commit.py 'TITLE' PATH[:FROM-TO | :LINE | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it. With --tree in place of the title it commits nothing and prints the last commit and what this one would make of it, as a tree: so a reader sees that and no more."""
+"""commit.py 'TITLE' PATH[:FROM-TO | :LINE | :NAME] ..: commits the open changes of these files alone, or those of these lines, this definition or this story, also one that you deleted. What others have open or in the index stays so. land() in contribute.py calls it. With --tree for the title it only prints the last commit and the tree that this one would make of it, for a reader."""
 import difflib, os, pathlib, re, subprocess, sys, tempfile, time
 
 def git(*words, fails=False, **more):
@@ -65,7 +65,7 @@ def main():
       (message := pathlib.Path(folder, "message")).write_text(title + "\n")
       if not judged or git("diff", "--name-only", judged, head, "--", *{path for path, *_ in those}):  # what others landed beside it is judged already, and both together by the push
         got, late = None, False
-        for hook in [hooks / "pre-commit"], [hooks / "commit-msg", message]:
+        for hook in [hooks / git("config", "--default", "none", "furb.message"), message], [hooks / "pre-commit"], [hooks / "commit-msg", message]:
           if not hook[0].exists(): continue
           got = subprocess.run(hook, env=env, stderr=subprocess.PIPE, text=True)
           late = got.returncode and "REFUSED: another commit landed" in got.stderr  # its last word, so all before it held
@@ -83,7 +83,7 @@ def main():
       with landed.open("a") as file: file.write(f"{new} {os.environ.get('FURB_NAME', '')}\n")  # who hears what is found behind the push
       for _ in range(600):
         if b"index.lock" not in git("reset", "-q", "--", *{path for path, *_ in those}, fails=True).stderr: return  # it ends with 1 when something else is open
-        time.sleep(1)  # another commit holds that index while its hooks judge. Left as it is, it would take these lines back with the next commit that names no path
+        time.sleep(1)  # another commit holds that index while its hooks judge, and would take these lines back
       return print("Another commit held the shared index for ten minutes, so it has the older lines of these files. Once .git/index.lock is gone: git reset -- " + " ".join({path for path, *_ in those}), file=sys.stderr)
   sys.exit("others committed at each of nine tries: call it again")
 
