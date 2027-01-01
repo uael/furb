@@ -62,7 +62,8 @@ pub(crate) struct Body {
   now: f64,
   /// The version of the settings and the kits that it has.
   version: u64,
-  /// The size from which on it wants a new memory, since that of a module never shrinks.
+  /// The size from which on it wants a new memory, since that of a module never shrinks. Kept beside the saved
+  /// one: taken from its size, it doubled with each rest.
   room: usize,
 }
 
@@ -73,7 +74,7 @@ impl Body {
     Ok(born.is_some_and(|born| site.texts().is_ok_and(|[kernel, engine, _]| [kernel, engine].map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)])))
   }
 
-  fn new(sandbox: Sandbox, log: Log, born: i64, now: f64) -> Self { Self { room: room(&sandbox), sandbox, log, born, spent: 0, opened: 0, now, version: 0 } }
+  fn new(sandbox: Sandbox, log: Log, born: i64, now: f64) -> Self { Self { room: LARGE, sandbox, log, born, spent: 0, opened: 0, now, version: 0 } }
 
   /// What a program took for a moment goes with its memory once none runs: the next one has all names and commands. So does the engine
   /// of an older release with its kits: the window that a person has is made for those of now.
@@ -86,7 +87,7 @@ impl Body {
   pub(crate) fn dear(&self) -> bool { self.spent > self.opened + 4 * WORTH }
 }
 
-/// Twice what it has: so large names that stay ask for no new memory again and again.
+/// Twice what it began with: so large names that stay ask for no new memory again and again.
 fn room(sandbox: &Sandbox) -> usize { LARGE.max(2 * sandbox.memory().len()) }
 
 #[derive(Clone, Copy)]
@@ -673,14 +674,15 @@ fn opened(on: On<'_>, log: Log) -> Result<Body> {
   let by = site.by(born.text(3));
   // A memory that the disk or somebody else spoiled, or of a moment that is no more in the past, counts for nothing.
   let saved = kept(&heap, HEAP).ok().flatten().and_then(|file| {
-    let &[of, row, with, print] = file.note().split(' ').collect::<Vec<_>>().as_slice() else { return None };
+    let note: Vec<_> = file.note().split(' ').collect();
+    let &[of, row, with, print, ref room @ ..] = note.as_slice() else { return None };
     let row: i64 = row.parse().ok()?;
     let fits = with == by.name() && of == born.row.to_string() && events.iter().any(|one| one.row == row);
     let sandbox = fits.then(|| by.open(&Start { memory: Some(&file), snapshot: &heap, kernel: "", engine: "", kits: &[], chance: number(&born.said, 4) }))?.ok()?;
-    sandbox.memory().get(..file.size()).is_some_and(|memory| furb_agent::print(memory) == print).then_some((row, sandbox))
+    sandbox.memory().get(..file.size()).is_some_and(|memory| furb_agent::print(memory) == print).then(|| (row, room.first().and_then(|room| room.parse().ok()).unwrap_or(LARGE), sandbox))
   });
-  let (from, sandbox) = saved.map_or_else(|| Ok((0, fresh(site, &log, &born.said)?)), Ok::<_, Fault>)?;
-  let mut body = Body::new(sandbox, log, born.row, born.at);
+  let (from, room, sandbox) = saved.map_or_else(|| Ok((0, LARGE, fresh(site, &log, &born.said)?)), Ok::<_, Fault>)?;
+  let mut body = Body { room, ..Body::new(sandbox, log, born.row, born.at) };
   again(on, &mut body, events.into_iter().filter(|one| one.row > from).collect(), |_, _| {})?;
   Ok(body)
 }
@@ -717,6 +719,9 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
     note(&format!("{} of {} plays with other words than it was", was.name(), body.log.path().display()));
   }
   body.spent += body.sandbox.spent();
+  if event.kind() == "begin" {
+    body.room = room(&body.sandbox);
+  }
   body.now = event.at.max(body.now);
   Ok((Step { event, calls }, said))
 }
@@ -754,7 +759,7 @@ fn as_it_was(on: On<'_>, log: Log, top: i64) -> Result<(Body, Stand, Vec<Came>)>
 pub(crate) fn rest(site: &Site, info: &Info, body: Body, stand: &Stand) -> Result<()> {
   if body.spent > WORTH {
     let (born, events) = body.log.past(stand.row)?;
-    let note = format!("{} {} {} {}", body.born, events.last().map_or(0, |one| one.row), site.by(born.as_ref().map_or("", |born| born.text(3))).name(), furb_agent::print(body.sandbox.memory()));
+    let note = format!("{} {} {} {} {}", body.born, events.last().map_or(0, |one| one.row), site.by(born.as_ref().map_or("", |born| born.text(3))).name(), furb_agent::print(body.sandbox.memory()), body.room.min(room(&body.sandbox)));
     let heap = site.folder(&info.id).join("heap");
     keep(&heap, HEAP, &note, body.sandbox.memory()).at(&heap)?;
   }

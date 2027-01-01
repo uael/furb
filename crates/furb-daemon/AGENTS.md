@@ -12,7 +12,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - A program waits until the birth of its session is whole, a `set` does not. So what must hold from its row on, as an end that takes back each question, is a `set`.
 - `begins` in `src/core.rs` and `run` in `src/jobs.rs` answer each kind of call, so a start does an open one again. What a failed step left unheard and nobody says again, as what `follows` in `src/work.rs` answers at once, stands in `unheard` of its `Stand`. Play each new kind once on the real program: `check/kit.py` plays a kit well with one that nobody answers.
 - A call that is open over a restart begins again as it was asked: what it needs beside its words, as the kit whose text asked it, stands with it in `Open`, and is never taken from what the session has by then.
-- An agent keeps the text of furb with which it began until its past is cut or, after a release, until nothing runs (`renews`), and a value is told once: the case in the engine lands before an event gets a new word.
+- A value is told to an agent once: the case in the engine lands before an event gets a new word.
 - Each folder in `sessions` of the home is one session, by its id, so nothing else stands there. `bash41` is a name in every session: name what stands outside by the path of its job.
 - A session whose files came from another machine works in a worktree of its own, `tree` in its folder (`src/trees.rs`), and the names `refs/furb/{to,in,out}` in both repositories hold what went and what came back. Behind its end the worktree goes, and what stood there stays as the commit under `out`, without what git ignores. Who a person began there works in the folder there itself.
 - A question to the log at each event, and a look at a file for each job and client in each round, cost with all of them. `offers()` waits up to 20 s for each provider, once after each changed setting, so no look and no turn of the loop calls it. What a session tells of itself stands in `Stand`, which `hears` in `src/stand.rs` moves on with each step. A new field there has a default, and none goes or changes its type, since the furb of before reads it too. A cut of the past holds from its row on: the `begin` waits until no program runs, so replies and a second cut can come before it.
@@ -20,7 +20,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - A face has 16 MB unread at most (`UNREAD`), where a line counts as 1 MB at most, and is then cut off, and what `furb run` began ends with its link. So what grows by itself, as the output of a command, goes to it by its last bytes alone (`SHOWN` in `src/jobs.rs`), and what a call gave has one room for all its parts (`short` in `src/view.rs`), but not the words of a call: a card reads its options there.
 - A session has no Python until something comes to it, and none again after `STAYS`, also while its reply or command is open, but while somebody looks at it (`What::Here`), so who must know what it has wakes it. A changed setting or kit reaches it as it wakes, or within a second while it is at work or looked at (`watched` in `src/core.rs`). A kit of furb that changed together with the engine waits as that does, with all files that the agent loaded.
 - The step that gives a row names what bears it, as an ask of a person: a name guessed before stood in the past of a copy. Two calls that change one thing end in the order in which they were said.
-- While a session begins, its engine holds back what came: `owes` is empty and no reply runs, which looks like rest. So `idle` in `src/stand.rs` counts the words that no reply read.
 - `clock` of a `Stand` says nothing of a person's work, since a kit sets one too: `sleeps` is that of a program. What his words began and only sleeps has no open call either.
 - What comes due for a session by itself stands in `next` of `Session` in `src/core.rs`: the loop sleeps by it and `tick` acts by it, so both change together. One that comes due and on which `tick` may not act makes the loop turn for ever and hear nothing.
 - The ask of a person is no open call: it stands in `asked` of its `Stand`, so a stop and an end look there too.
@@ -28,7 +27,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 ## What was decided
 
 - An agent works with a copy of each kit as it loaded it, in `kits-1` of the cache by the digest of all its files (`keeps` in `src/site.rs`; 90). Its path is one for all homes, so all that begin with the same kits share one first snapshot.
-- A thread asks the login shell for its PATH at the start, and again until one comes whole (`paths` in `src/site.rs`; 88; the first answer for good 0: one with a NUL let no command begin).
 - A furb is one folder, program and texts. A newer one begins once the daemon ended, and commands and replies run on meanwhile in processes of their own (90). When it does not serve, `join` of `furb-protocol` begins the one of before, whole, and people read why once.
 - The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings along that of the first one.
 - A command finds the `rm` of furb first, in `bin` (88; in a kit 60), which puts a folder right in a home into the trash.
@@ -40,7 +38,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - Who computes too long at an event says the kernel, before each turn (`runs` in `furb-agent`; 90). A `set` stops that program, or the kit of its hook (84), and the event comes again.
 - Of a new text an agent reads the lines that changed, as a turn, so the cache holds (90). A new field of what stays needs a value on its class, since `__init__` runs no second time (82).
 - What a start asks of each session stands in the index. `stands` in `src/site.rs` writes it as a session's Python goes. A new question of a start goes there.
-- The memory of a session never shrinks, so one that grew past `LARGE`, or past twice what it began with, begins anew with no cut once no program runs (`renews` in `src/work.rs`; 84).
 - What is large in a `$TMPDIR` goes after three days (82): on a Mac no read leaves a mark, so what only runs looks unused. Of an agent that ended its saved memory goes after an hour, and its log alone stays after a day.
 - The words of a person open an agent that ended, and it plays its past, and those of an agent one that an agent put away (`his` of `Info`; 90). What he put away himself works for who asks it, stands in each list until it rests, and is away again. A command opens nothing.
 - Who takes back a question ends all that the other agent does only where that one works for him alone (`alone` in `src/stand.rs`; 88; the question alone 70). A guest who loses his right ends all, since who took it looks on.
@@ -57,7 +54,3 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 - While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
-
-## The second copy of a session
-
-- `spares` in `src/site.rs` makes no folder for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, which nobody reads, and furb says so.

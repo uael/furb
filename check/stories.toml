@@ -2429,6 +2429,13 @@ holds/90 ls ../h/sessions/*/heap
 kill link
 $ dd if=/dev/urandom of=$(ls ../h/sessions/*/heap) seek=9999 count=999 conv=notrunc; furb run main 'print("it holds", x2 % 997)'
 see it holds 952'''
+grown = '''core | What a program took for a moment leaves the saved memory too, also when its agent rested in between
+said Hello
+$ furb run main 'x = len("a" * (200 << 20)); sum(n for n in range(8000000))'
+holds/90 ls ../h/sessions/*/heap
+$ furb run main 'x = len("a" * (380 << 20)); sum(n for n in range(8000000))'
+$ furb run main 'sum(n for n in range(8000000))'
+holds/90 test $(cat ../h/sessions/*/heap | wc -c) -lt 100000000'''
 way-on = '''core | A past that does not come out again names the way on: a copy from before the row that differs
 begin two
 $ furb ask two Hello; furb run two 'x = 6'
