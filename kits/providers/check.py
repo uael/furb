@@ -442,7 +442,9 @@ def steps_in(world):
   holds(w.done(model=large).text == "p\n", "a model is judged by what the one before it did")
   save(w.at + "/home/providers/agents/a.json", {"stopped": {small: [1, "x"]}})
   w.puts("a", "text r\n")
-  holds(w.done().text == "r\n", "what an older furb kept breaks the reply")
+  try: text = w.done().text
+  except RuntimeError as broke: text = str(broke)  # a fault is seen by an assert alone
+  holds(text == "r\n", "what an older furb kept breaks the reply", text)
 
 
 @play()

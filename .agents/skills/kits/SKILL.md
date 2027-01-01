@@ -52,6 +52,7 @@ Ask three things at each hook:
 | A copy of the session | state comes along, and jobs begin there too. What only one of both may do asks for `getattr(me, "of", "")`, which in a copy names its source: no event says it | what is kept runs again after the next write of each |
 | A compaction | the agent goes on in a new memory: turns go, and with them all that you told. A value on `me` crosses, a job ends, and `"begin"` comes | `MINE` shows what is kept |
 | A stop | the program and its calls end by `CancelledError` | `_again` catches `Refused` alone |
+| An update | what the furb before saved is still read: one law saves the older form |  |
 | A step back of the talk | what came after the moment goes from `me` too, and `"went"` comes | `_wrote` begins anew at the next event |
 
 Judge what a compaction left by the lines of the past: `any(now in line for _, line in transcript)`. A flag such as `told = True` in `me` outlives the text that it speaks of, and the agent then loses its list in silence.
@@ -64,5 +65,5 @@ Reach it at the moment of use, by `if "web" in kits:`, and do without it when it
 ## The check and the commit
 
 - Write one law for each row of the table above that touches your kit, and for each refusal.
-- In seconds: the laws that your change touches, by its `check.py`, and once by `check/kit.py` what is new, as the agent reads it: used, failed, off and on again, behind a compaction. What a person sees you look at in the real window. `check/look.py` writes below `/tmp` alone, and draws each image as an empty box: to see one, paste what `face.wrote` sent by `\x1b_G` onto its cells.
+- In seconds: the laws that your change touches, by its `check.py`, and once by `check/kit.py` what is new, as the agent reads it: used, failed, off and on again, behind a compaction. What a person sees you look at in the real window.
 - Its `check.py` counts in its size. When `check/bounds.py --kits` says that it carries too much, redo the idea: what moves to where nothing counts it is no cut, and a power that would go waits for his yes, also one that no log shows in use.
