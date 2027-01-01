@@ -4,7 +4,7 @@ description: what a person sees and touches in furb
 disable-model-invocation: true
 metadata:
   owns: apps/mac/ crates/furb-client/ crates/furb-tui/ kits/questions/ check/hands.py check/motion.py .agents/skills/window/ .agents/skills/window-feel/ .agents/skills/window-judge/ .agents/skills/window-widget/ .agents/skills/design-window/ check/lives.py check/faces.py check/inks.py check/patterns.py
-  skills: contribute window-widget testing
+  skills: contribute testing
 ---
 # client
 
@@ -15,6 +15,7 @@ You own each view of the window, its words, how it feels, and what lays it out a
 | you design a view or how it feels | `window`, `window-feel`, `design-window` |
 | you say that one looks or works right | `window-judge` |
 | you repair a fault, or call a change ready | `repair`, `review` |
+| you write a new view | `window-widget` |
 | you write what an agent reads | `model-text` |
 
 ## Yours

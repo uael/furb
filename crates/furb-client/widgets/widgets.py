@@ -175,7 +175,7 @@ def is_gone():
   return not me.linked and not (view.talk.come and before(me.since + 2))
 @draws("top")
 def top(below):
-  folder, _, last = homed(rooted()).rpartition("/")
+  folder, _, last = homed(rooted()).rpartition("/"); last = last or "/"
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
   first, name = is_first(), name_here()
   why = show("newer") or []
@@ -184,10 +184,10 @@ def top(below):
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
   path = f"{folder}/{last}" if folder else last
-  shown = in_room(within() - 14 - measured(pieces([*back, me.at + name, *why, *filled_])), ("path", fitting(last, by=tailed)), ("beside", lambda left: counted(others(those), left) or [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)),
-    ("off", fitting(off, "dim", least=24, most=24, pre=("   in ", "faint"), by=tailed)), ("path", fitting(path, by=tailed)))
-  folder, _, last = (letters(shown["path"]) or last).rpartition("/")
-  return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *shown["off"], right=[*why, *[(*each[:2], "view sessions") for each in shown["beside"]], *filled_], cut=True)
+  shown = in_room(within() - 12 - measured(pieces([*back, me.at + name, *why, *filled_])), ("beside", [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)), ("path", fitting(last, by=tailed, least=8)), ("beside", lambda left: counted(others(those), left)),
+    ("off", fitting(off, "dim", least=24, most=24, pre=("   in ", "faint"), by=tailed)), ("path", fitting(path, by=tailed, least=measured(last) + 2)))
+  path = letters(shown["path"]) or last * (not name); folder, _, last = path.rpartition("/")
+  return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or path[:1], "" if name else "bold", "folder"), *shown["off"], right=[*why, *[(*each[:2], "view sessions") for each in shown["beside"]], *filled_], cut=True)
 press("orders", acts=True)(lambda line: order(line))
 press("newer", tip="click to update. Running work continues")(lambda _: update())
 press("folder", tip=lambda _: f"{homed(rooted())}   click to copy it")(lambda _: copy(rooted()))

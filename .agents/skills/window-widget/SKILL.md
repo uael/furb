@@ -46,7 +46,6 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 - What `markdown`, `python`, `inline` and `table` give is kept for the next frame, so make a changed copy of such a node. Text from a command goes through `plain()`, or it steers the terminal.
 - A `Page` counts nothing: `me.room` is the rows that its place had in the last frame. `text("")` holds an empty piece, and `text()` holds none.
 - Give `code()` the whole statement and cut the pieces after it, by `by_line()`: a text that was cut first colors all that follows it wrong.
-- A sign can take two columns, so `len()` is no width: `measured()` is.
 
 ## A view that takes the keys
 
@@ -72,7 +71,6 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 
 A window of a kit sets one of its settings by `send("set", name="kits.NAME.KEY", value=.., place="person")`. That takes a moment, so what he chose stands by your own state until then.
 What the agent of your kit holds, such as a mode, reaches each window by its name in `held` alone: `"plan" in view.talk.state.get("held", [])`, as the kit `plan-mode` does. It stays after a compact, and `printed` keeps only the end of a long print.
-In the first frames after a restart `view.talk.acts`, `me.who`, `commands()` and `me.settings` are still empty, also at a command typed right then, until `view.talk.come` says that the session is here. So empty no state there, and take them as you draw.
 `state()` is kept once an attribute gets another value: `own.shut = [*own.shut, path]` is kept, and `own.shut.append(path)` is not.
 A dict that `@on("row")` fills is empty after each save of the file, since no row comes twice. So take what was said from `view.talk.log` and `view.talk.acts`: a page of the past brings older rows again.
 
@@ -89,12 +87,7 @@ A view can open with no key of his. So one that asks the session for something s
 All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls. A window that computes for too long begins again without the views of the kits, and says so.
 
 - Compute from all calls only when something came: put `@still` on a function that takes no words. What calls `look()` or `given()` takes none of it, or nobody asks again.
-- With words, compare by a key of your own:
-
-```python
-key = len(view.talk.acts), len(running())
-if key != cache.key: cache.key, cache.rows = key, sorted(...)
-```
+- With words, compare by a key of your own, such as `key = len(view.talk.acts), len(running())`: `if key != cache.key: cache.key, cache.rows = key, sorted(...)`.
 
 - **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, by `functools.lru_cache` on a function of that text or under the name of its call. `short()` cuts before it reads.
 - The first draw of a thing counts too, for a turn of the wheel brings it. Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.

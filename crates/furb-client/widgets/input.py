@@ -873,7 +873,7 @@ def pays():
 def quiet(long=True):
   """What he can bring back, at the end of the row under the input: with no room its key alone."""
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
-  if before(hand.missed): return [("no match in what you sent" if draft.text else "you haven't sent anything yet", "faint")]
+  if before(hand.missed): return [("  ", ""), ("no match" if draft.text else "nothing sent yet", "faint")]
   if rest(): return [(" ", ""), (keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * long]
   return [(" ", ""), *[("draft saved  ", "faint", "aside")] * long, (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
 

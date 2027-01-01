@@ -289,8 +289,8 @@ class Model(Finds):
     sets_level(f"{m['name']} {those[max(0, min(those.index(self.shown(m)) + by, len(those) - 1))]}")
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ ")); self.now = now
-    ways_ = show("no model") or [] if given("models", 60) is not None and all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
-    those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]).partition(",")[0] + " models"} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
+    came = given("models", 60) is not None; ways_ = show("no model") or [] if came and all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
+    those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]).partition(",")[0] + " models"} for a in me.accounts if came and a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     those = [{**m, "called": "Model for small jobs"} if m["name"] == "cheap" and m.get("version") else m for m in those]
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
     of_ = lambda m: "More models" if m.get("why") else maker_of(m)
@@ -314,7 +314,7 @@ class Model(Finds):
       lit, name = m["name"] == at, called(m)
       told_, now_ = ", ".join(facts_ := [f for f in facts_of(m, self.sought.strip()) if f not in shared]), "current  " * (m["name"] == now[0])
       bar_ = lambda left: self.bar(m, lit, left)
-      shown = in_room(room_ - 4, *[("bar", bar_(0)), ("name", fitting(name, post="  ", by=tailed))] * (not slim), ("now", (now_, "accent")), ("bar", bar_), *[("pad", cell("", broad - 2 - measured(name)))] * (not slim),
+      shown = in_room(room_ - 4, *[("bar", bar_(0)), ("name", fitting(name, post="  ", by=tailed)), ("now", (now_, "accent"))] * (not slim), ("bar", bar_), *[("pad", cell("", broad - 2 - measured(name)))] * (not slim),
         ("facts", *[(", ".join(facts_[:n]), "dim") for n in range(len(facts_), 0, -1)], *[fitting(told_, "dim", least=15)] * (not lit)))
       name_ = lettered(tailed(name, room_ - 6) if slim else letters(shown["name"])[:-2], self.sought.strip(), "", "")
       made += item(m["name"], [*name_, (" " * (room_ - 4 - measured(name_)) if slim else "  " + letters(shown["pad"]), "fills"), *(shown["bar"] if slim else shown["now"]), ("  ", ""), *shown["facts"]], [(now_.strip(), "accent")] * bool(now_) if slim else shown["bar"], self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),  # a narrow window has the levels of each below its name, so none moves as they open

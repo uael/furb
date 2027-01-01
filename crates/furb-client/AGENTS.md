@@ -35,4 +35,3 @@ Both sides of it change in one commit, since no type holds them together:
 - **A gap and a column of names are blanks and `w=`, with no node of their own** (88; a grid that the painter measures 45). An app gets no cells but the parts of `widgets/parts.py`: there `fills` in a look says that what comes behind it ends at the right side.
 - After eight hours of use a window answers a key and the wheel as fast as a new one on that session, with at most 1.5 times its memory.
 - **What the session says goes to the widgets as it comes** (80; gathered into one step 40: the whole page came no sooner). One step takes 1 MB of them at most, `STEP` in `link.rs`, so a key never waits for all of a long talk.
-- No sign of control in a text reaches a face: `draw.rs` makes no cell of it. A title, a copy and a status go as they are, so the face takes it out of them.

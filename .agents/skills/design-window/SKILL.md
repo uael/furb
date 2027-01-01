@@ -1,6 +1,6 @@
 ---
 name: design-window
-description: Use before you change or judge what the window is made of: its sandbox, its widgets and what a kit can change of them, what may speak for a person, the signs of the input, or its link to a session at home or far.
+description: Use before you change or judge what the window is made of: its sandbox, its widgets and what a kit can change of them, the signs of the input, or its link to a session at home or far.
 ---
 # Decisions: the window
 
@@ -23,8 +23,6 @@ In the input `/` begins a command, which acts at once and no model reads, `@` a 
 A widget can start a program of its kit beside the window, where the person sits, since his microphone is there and the session can run
 elsewhere (88). Refused: a job of the session (50), which runs on the machine of the session. While it says that it is busy, no newer furb cuts it. A kit that came with a folder starts one only once the person turned
 it on for that folder (86), since a folder that he only opened would else hear him.
-
-Only a key or a click of a person speaks in his name, as `window-widget` says. A pointer that moves, a wheel, a focus or a key that goes up is no act of his.
 
 What a person sees of an agent. These are choices of the makers, and each may go. Only one that the owner accepted on images is settled, and says so with its day:
 
@@ -82,7 +80,6 @@ The first page of another session waits for what that session itself answers, up
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
 | How a session gets one more window | `furb NAME`: a window whose first view is that session. In Rex `ctrl+o` opens one in a pane beside this one | 90. A view that follows the log alone (35): nobody can talk there |
-| What the words hold | The program by the path that a new build renews, and each name of the environment that furb reads, set by `/usr/bin/env`, since a pane has another environment | 88. The file behind the link (20): it is the old build after the next one |
 
 ### The settings
 
