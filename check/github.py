@@ -90,7 +90,7 @@ def again(*those):
   """Which of these stories are red once more. Where no machine said it the trial ends here, since silence is no green."""
   got = subprocess.run([sys.executable, "-B", __file__, *those], capture_output=True, text=True, cwd=ROOT)
   red = {*re.findall(r"(?m)^RED (\S+)$", got.stdout)}
-  if got.returncode and not red: sys.exit(f"Nobody could say whether these fall by chance, {' '.join(those)[:300]}: {got.stderr.strip()[-600:]}")
+  if got.returncode not in (0, 3): sys.exit(f"Nobody could say whether these fall by chance, {' '.join(those)[:300]}: {got.stderr.strip()[-600:]}")
   return red
 
 def main(words):
@@ -120,7 +120,8 @@ def main(words):
     marks, tree = marked(**env), ran("git", "write-tree", **env)
     if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
     if times and not mac and "--alone" not in sys.argv and "--alone" in sum(sides := apart(names, needs.stories(**env)), []):
-      sys.exit(max(subprocess.run([sys.executable, "-B", __file__, f"--times={times}", *kills.split(), *side, *words[len(names):]]).returncode for side in sides))
+      ends = [subprocess.run([sys.executable, "-B", __file__, f"--times={times}", *kills.split(), *side, *words[len(names):]]).returncode for side in sides]
+      sys.exit(next((one for one in ends if one not in (0, 3)), max(ends)))  # one part with no verdict leaves the whole with none
     if whole:
       said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" or "interpreter.lock" in str(asked) else {})  # a Mac alone builds one
       said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked))}
@@ -145,6 +146,7 @@ def main(words):
   red = {row.split()[1] for row in told if row.startswith("RED ")}
   for one in {*names} & {*marks} - red if came and not kills else (): keeps(play=marks[one], times=int(times or 1), name=one)
   if idle := {row.split()[2] for row in rows if row.startswith("### without ")} & {*names}: print(f"Green without your {' '.join(back)} too, so it shows nothing of that change: {' '.join(sorted(idle))}")
-  if red or not came: sys.exit(f"Run {run} is red: {' '.join(one for one in names if one in red) or 'a machine of it said nothing'}")
+  if not came: sys.exit(f"Run {run} is red: a machine of it said nothing")
+  if red: print(f"Run {run} is red: {' '.join(one for one in names if one in red)}", file=sys.stderr); sys.exit(3)  # which says that each story has its verdict
 
 if __name__ == "__main__": main(sys.argv[1:])
