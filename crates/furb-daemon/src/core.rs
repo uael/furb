@@ -1384,12 +1384,14 @@ impl Core {
     let mut named = matches!(line.what, What::Say { apart: true, .. });
     if let What::Say { text, .. } = &line.what && near.is_empty() && !named {
       let own = self.meant(&person, "", line.from.as_deref(), &line.session).ok().or_else(|| self.leads(&line.session).ok().flatten().map(|(_, id)| id));
-      let (mut to, mut said) = (String::new(), &**text);
+      let (mut to, mut stands, mut said) = (String::new(), None, &**text);
       while let Some((id, rest)) = self.named_in(&person, own.as_deref(), said)? {
-        if named && to != id {
+        // One session has a name here, and an id.
+        let there = self.leads(&id)?.or_else(|| Some((String::new(), id.clone())));
+        if named && stands != there {
           return Err("it begins with the names of several sessions, and one line reaches one. Say it to each".to_owned());
         }
-        (to, said, named) = (id, rest, true);
+        (to, stands, said, named) = (id, there, rest, true);
       }
       if named {
         line.session = to;

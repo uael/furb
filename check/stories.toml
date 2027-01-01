@@ -2430,6 +2430,8 @@ $ mkdir ../disk
 set spare "$P/../disk"
 $ furb ask two Hi
 holds ls ../disk/$(basename $TWO) && cat ../disk/* | grep -a "heard: Hi"
+$ mv ../disk ../away; furb ask main Hi > /dev/null; (echo '$LINE "open"}'; sleep 5; mv ../away ../disk) | furb link | grep -o "The folder for backups, .*until it is back"
+see is not there, so they stand on the disk of furb until it is back
 kill link
 $ log=$TWO/log; mv ../disk ../away; $FILLS; furb ask two "What is it?"; furb ask main "And you?"; sleep 2; mv ../away ../disk; furb ask two "And now?"; furb log two
 see that folder is not there
@@ -3699,12 +3701,13 @@ see no session is named "nobody"
 see it cannot go back there
 $ (for n in 1 2; do echo '{"key":"k","do":"begin","folder":"'$PWD'","copy":["main",null]}'; sleep 5; done) | furb link | grep -o '"name":"main2"' | uniq -c
 see 2 "name":"main2"'''
-two-logins = '''core 2 | Of two sign-ins that run at once each adds its account, and neither takes away that of the other
-kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]\n[settings.keys]\ntype = "list of texts"\ndefault = ["old"]
-kit acme/ask.py import json, os, sys, time\nsays, at = lambda **of: print(json.dumps(of), flush=True), os.path.expanduser("~/")\nkeys = json.loads(input())["settings"]["keys"]\nopen(at + sys.argv[3], "w").close()\nwhile not (os.path.exists(at + "blue") and os.path.exists(at + "red")): time.sleep(0.1)\nsays(set={"keys": keys + [sys.argv[3]]})\nsays(done="", says="It knows him")
+two-logins = '''core 2 | Of two sign-ins that run at once each adds its account, neither takes away that of the other, and one account for which both were has what the last one says
+kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]\n[settings.keys]\ntype = "list of texts"\ndefault = ["old"]\n[settings.rows]\ntype = "list of tables"\ndefault = [{name = "ann"}]\n[settings.rows.fields]\nname = { type = "text", about = "Who" }\nkey = { type = "text", about = "By what" }
+kit acme/ask.py import json, os, sys, time\nsays, at = lambda **of: print(json.dumps(of), flush=True), os.path.expanduser("~/")\nhad = json.loads(input())["settings"]\nopen(at + sys.argv[3], "w").close()\nwhile not (os.path.exists(at + "blue") and os.path.exists(at + "red")): time.sleep(0.1)\nsays(set={"keys": had["keys"] + [sys.argv[3]], "rows": [{"name": "ann", "key": sys.argv[3]}]})\nsays(done="", says="It knows him")
 $ for one in blue red; do $WITHIN 30 furb login acme $one & done; wait
 see It knows him
-holds grep old $TOML | grep blue | grep red'''
+holds grep old $TOML | grep blue | grep red
+holds test $(grep -o 'name = "ann"' $TOML | wc -l) = 1'''
 login = '''core 2 | A sign-in at a terminal opens the page, takes what he types, and tells a wrong code
 kit acme/kit.toml [provider]\nprogram = "ask.py"\nmodels = ["acme/*"]
 kit acme/ask.py says = lambda line: print("{%s}" % line, flush=True)\ninput()\nsays('"says": "The page can take a while"')\nsays('"open": "https://acme", "says": "Sign in there"')\nsays('"says": "It wants the code of that page", "asks": "The code"')\nsays('"done": "%s", "says": "It knows him"' % ("" if input() == "blue" else "no such code"))
@@ -5451,7 +5454,7 @@ see box doesn't answer
 see The first half
 $ rm ../u/bin/cut
 holds/60 test $(furb log main | grep -c "say.*It is over") = 2
-$ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml; rm $FURB_HOME/providers/accounts/box*
+$ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml; python3 -c 'import glob, json, sys, time; at, = glob.glob(sys.argv[1]); known = json.load(open(at)); known.update(looked=time.time(), heard=time.time() - 60); json.dump(known, open(at, "w"))' "$FURB_HOME/providers/accounts/box*.json"
 holds/30 furb begin judge@box 2>&1 | grep "takes no sessions from other machines"
 $ furb say main Last
 window 1
@@ -5459,7 +5462,7 @@ see/40 lends no models to other machines
 $ rm $FURB_HOME/providers/accounts/box*
 set kits.providers.stall 500
 holds/60 furb run main 'print("box/qwen" in str(await models()))' | grep False
-set machines ["box", "openai"]
+set machines ["amazon_bedrock", "box"]
 send /usage
 see/60 something else has this name'''
 by_key = '''engine count | By a key of OpenAI or of Anthropic a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before

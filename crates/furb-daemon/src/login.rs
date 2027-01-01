@@ -46,14 +46,22 @@ impl Logins {
       let said: Value = serde_json::from_str(&line?)?;
       let text = |name: &str| text(&said, name);
       for (setting, value) in each(&said, "set") {
-        // Another sign-in can have ended since this one began, so of a list only what this one took away or added changes, one at a time.
+        // Another sign-in can have ended since this one began, so of a list only what this one took away, changed or added does, one at a time.
+        // A row that has a name is one account, whatever else it says.
+        let id = |one: &Value| one["name"].as_str().map_or_else(|| (one.to_string(), String::new()), |name| (name.to_owned(), one["of"].as_str().unwrap_or(name).to_owned()));
         let alone = held(&self.1);
         let rows = |of: &Value| of[setting].as_array().cloned().unwrap_or_default();
         let (was, mut now) = (rows(&settings), rows(&site.provider(&info, &format!("{service}/"))?.settings));
         let value = match value.as_array() {
           Some(new) if now != was => {
-            now.retain(|one| !was.contains(one) || new.contains(one));
-            now.extend(new.iter().filter(|one| !was.contains(one)).cloned());
+            let lists = |all: &[Value], one: &Value| all.iter().any(|other| id(other) == id(one));
+            now.retain(|one| !lists(&was, one) || lists(new, one));
+            for one in new.iter().filter(|one| !was.contains(one)) {
+              match now.iter_mut().find(|old| id(old) == id(one)) {
+                Some(old) => one.clone_into(old),
+                None => now.push(one.clone()),
+              }
+            }
             &now.into()
           }
           _ => value,

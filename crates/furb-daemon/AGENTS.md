@@ -85,7 +85,7 @@ What a cloned folder brings is as if it were absent until the person said yes to
 `spare` names a folder, as on another disk, and `spares` in `src/site.rs` brings the copy of each log there up to it, by `Log::follow`. With none it stands in `spares` of `$FURB_HOME`. A session whose log is gone or damaged goes on from it, and says so.
 
 - Only the new rows go there, into a log that stands there (the files as they lie 20: a copy beside a writer can be torn), at once when it rests and each minute while it works (88; each few minutes 30).
-- No folder is made for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, and nobody reads it.
+- No folder is made for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, which nobody reads, and furb says so.
 - The saved memory, the output of commands, the scratch folders and the copies for a way back stay out (80; all 25: one session held 132 GB).
 - From the copy it goes on as after a loss: no command begins again that was under way (92; as if it were the log itself 0: each open command ran a second time, a deploy too).
 - That of a deleted session goes by the act of the person (85; by what is missing here 30: a folder lost by damage would go too).

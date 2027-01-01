@@ -18,7 +18,7 @@ For each reply furb makes a folder, writes `ask.json` into it and starts the pro
 | `model` | all of `me.model`, such as `codex/gpt-6.3-astra/high`. Only your program knows what `high` means |
 | `system` | the engine and the instructions |
 | `history` | the whole context, `[[name, python], ..]`, whose last row is a `turn` |
-| `settings` | the table `kits.<name>` of now, with the defaults of `kit.toml`, and as `machines` his other ones, whose models `kits/providers` lists |
+| `settings` | the table `kits.<name>` of now, with the defaults of `kit.toml`, and as `machines`, unless the kit has a setting of that name, his other ones, whose models `kits/providers` lists |
 | `images` | the folder with the file of each `[image NAME]` in a row |
 
 The program keeps its files in `$FURB_HOME/<name of the kit>`. A kit that one session alone has writes there only once its person let that folder in by the setting `outside`, unless it is a copy of a provider that he has already. `$FURB_OWNER` says whose furb it is, such as `@ada`.
@@ -70,7 +70,7 @@ To the model the whole context is one Python program: each row is Python, and yo
 
 ## Sign in
 
-`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and then talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer comes on stdin and stands in no log, since it can be a key (an address in either becomes a link, and `Enter yes to update it` a press that answers `yes`), `{"set": {"accounts": [..]}}` for settings that furb writes, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`. `-NAME` signs out.
+`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and then talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer comes on stdin and stands in no log, since it can be a key (an address in either becomes a link, and `Enter yes to update it` a press that answers `yes`), `{"set": {"accounts": [..]}}` for settings that furb writes (when another sign-in ended meanwhile only the rows that changed, each by its `name` and `of`), and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`. `-NAME` signs out.
 
 ## A maker of your own
 

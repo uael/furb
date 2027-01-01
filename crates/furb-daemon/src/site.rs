@@ -215,9 +215,13 @@ impl Site {
     }
     let (mut folder, named) = spares(&self.home.0);
     // The named one is made once, or stood there. When it is gone later its disk is, and the copies stand beside the sessions.
-    if let Some(named) = named && !self.made(&named)? && (folder == named || fs::create_dir(&named).is_ok()) {
+    if let Some(named) = &named && !self.made(named)? && (folder == *named || fs::create_dir(named).is_ok()) {
       self.index().note(SPARE, &named.to_string_lossy(), &Value::Bool(true))?;
-      folder = named;
+      folder.clone_from(named);
+    }
+    match named.filter(|named| *named != folder) {
+      Some(named) => self.tells("spare", false, format!("The folder for backups, {}, is not there, so they stand on the disk of furb until it is back", named.display()), String::new()),
+      None => self.mended("spare"),
     }
     fs::create_dir_all(&folder).at(&folder)?;
     let spare = folder.join(id);

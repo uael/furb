@@ -236,6 +236,8 @@ impl Shell {
           Act::Look { of, line: Line { what: What::Models | What::Look { .. } | What::Commit, .. }, .. } => (&self.asks, of.info.clone(), of.first),
           Act::Look { of, .. } => (&self.reads, of.info.clone(), of.first),
           Act::Offers(_) => (&self.asks, Info::default(), false),
+          // By the one thread, or what was read before a change can be told behind what was read after it, and stays.
+          Act::Settings(_) => (&self.sets, Info::default(), false),
           _ => (&self.reads, Info::default(), false),
         };
         self.there(pool, info, first, move || looks(&site, act, &say));

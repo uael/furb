@@ -42,10 +42,9 @@ def here(): return [name for name, (_, variable, _) in SERVICES.items() if os.en
 
 
 def machines(settings):
-  """Those that can lend. One whose name differs from another one in signs alone would share its list."""
-  all_ = settings.get("machines") or []
-  first = {stands(at): at for at in reversed(all_)}
-  return [at for at in all_ if first[stands(at)] == at and at not in {*SERVICES, "local", "codex", "chatgpt", *(one["of"] for one in settings["accounts"])}]
+  """Those that can lend. One whose name differs from that of a provider or of one before it in signs alone would share its list."""
+  had = {stands(one): None for one in (*SERVICES, "local", "codex", "chatgpt", *(one["of"] for one in settings["accounts"]))}
+  return [at for at in settings.get("machines") or [] if had.setdefault(stands(at), at) == at]
 
 
 def accounts(service, settings): return [{"name": service}] * (service in here()) or [{"name": at, "at": at} for at in machines(settings) if at == service]
@@ -93,7 +92,10 @@ def lent(at):
       if "kits.providers.lends" not in its: raise Fault("person", "it lends no models: update furb there")
       found = asks(do="look", kit="providers", name="servers", words=its["kits.providers.ports"]) if its["kits.providers.lends"] else None
     finally: link.kill()
-  return found and {name: dict(one, url="furb://%s:%s" % (at, one["url"].rpartition(":")[2])) for name, one in found.items()}
+  Account(at, {"name": at}).learns(heard=time.time())
+  found = found and {name: dict(one, url="furb://%s:%s" % (at, one["url"].rpartition(":")[2])) for name, one in found.items()}
+  keeps(at, found or {})
+  return found
 
 
 def keeps(at, found):
@@ -105,7 +107,7 @@ def keeps(at, found):
 def renews(at):
   """Learns what another machine lends. While it is away its models stay in the list."""
   no, said = "", ""
-  try: keeps(at, lent(at) or {})
+  try: lent(at)
   except Fault as old: no = str(old)
   except OSError as gone: no, said = "%s doesn't answer" % at if listed(at) else "", str(gone)
   Account(at, {"name": at}).learns(looked=time.time(), no=no, said=said)
@@ -124,7 +126,7 @@ def looks_round(settings):
 def loaded(name, settings, at=""):
   """The address of a model of this machine, or of another one. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
   here_, finds = at or "this machine", lambda: lent(at) if at else servers(settings)
-  all_ = listed(at) if at and name in listed(at) and not Account(at, {"name": at}).stale(50) else finds()  # it can have been shut meanwhile
+  all_ = listed(at) if at and name in listed(at) and time.time() - Account(at, {"name": at}).known().get("heard", 0) < 50 else finds()  # it can have been shut meanwhile
   if all_ is None: raise Fault("person", "it lends no models to other machines, by /config there")
   if not all_: raise Fault("busy", "no model server runs there. Start Ollama, LM Studio or llama.cpp" if at else "no model server runs here. Start Ollama, LM Studio or llama.cpp. Ports tried: %s" % settings["ports"])
   if name not in all_: raise Fault("person", "%s is no model of %s. There are: %s" % (name, here_, ", ".join(all_)))
