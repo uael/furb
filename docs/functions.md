@@ -18,9 +18,9 @@ async def upgrade():
         r = await bash(f"npm install --save-exact {name}@latest 2>&1 "
                        "&& npm test 2>&1", ok=None)
         if r.code == 0:
-            await bash(f"git commit -qam 'Update {name}'")
+            await bash(f"git add -A && git commit -qm 'Update {name}'")
         else:
-            await bash("git checkout -q . && npm ci")
+            await bash("git checkout -q . && git clean -fdq && npm ci")
             broken[name] = r
     print(f"{len(old) - len(broken)} updated, held back: {', '.join(broken) or 'none'}")
     return broken
@@ -28,9 +28,9 @@ async def upgrade():
 
 You don't need to type this. Ask furb to "make a skill called `upgrade` that updates our dependencies one at a time and keeps what passes the tests", and you should get something close to it.
 
-You don't have to import anything, because `bash`, `Refused` and modules like `json` and `re` are already there in a session. If a command fails, `bash` stops the function, unless you allow the exit code with `ok`: `npm outdated` returns 1 when it finds something, and `ok=None` allows any code because some of the tests are going to fail. The function also commits and restores files, so it first checks that you have nothing uncommitted.
+You don't have to import anything, because `bash`, `Refused` and modules like `json` and `re` are already there in a session. If a command fails, `bash` stops the function, unless you allow the exit code with `ok`: `npm outdated` returns 1 when it finds something, and `ok=None` allows any code because some of the tests are going to fail. The function also commits everything it finds and deletes what a failed update left behind, so it first checks that none of that is yours.
 
-To try it, commit the file (or `upgrade` will refuse to start), begin a session, load the file into it and call the function. The session is called `blog` here, but you can pick any name:
+To try it, commit the new file too, or `upgrade` will refuse to start because of itself. Then begin a session, load the file into it and call the function. The session is called `blog` here, but you can pick any name:
 
 ```
 $ furb begin blog
@@ -43,7 +43,7 @@ That took about 20 seconds and didn't need a model. `git log` should now show a 
 
 ## Find out why three were held back
 
-Variables stay in the session, and `broken` has the full output of the failed attempts. You don't need to run anything again to look at it, for example at the lines with this error:
+Variables stay in the session, and `broken` has the full output of the failed attempts. You don't need to run anything again to look at it. `show` prints a part of a text, here the lines in which `grep` finds the error, and `@11` means that line 11 comes next:
 
 ```
 $ furb run blog 'print(broken["js-yaml"].show(grep("is not a function")))'
@@ -57,18 +57,18 @@ js-yaml dropped a function that the blog calls in `posts.js`. If you put in the 
 
 ## Let the model fix what broke
 
-Inside a function, use `ask` to send the model a question and wait for the answer. It goes right after the first test run:
+Inside a function, `ask` gives the model something to do and waits until it's done. The model can edit files and run commands meanwhile, as in any session. Put this between the first test run and `if r.code == 0`:
 
 ```python
         if r.code != 0:
             await ask(str, f"{name} was updated and the tests fail. Change "
                 f"our code until they pass, and leave the tests alone:\n{r}")
-            r = await bash("npm test 2>&1", ok=None)
+            r = await bash("git checkout -q HEAD -- test && npm test 2>&1", ok=None)
 ```
 
-Then the function runs the tests again. If they still fail, the package goes back to its old version. After a change to the file, commit it and run the line with `cat` again to load it.
+`str` is the type of the answer, and the function throws the answer away. The model may say that everything works now, but the function puts your own tests back (they're in `test` here) and runs them again to find out. If they fail, the package goes back to its old version, along with whatever the model tried.
 
-For the blog furb has to ask three times. The other five packages still go through without a model.
+Commit your change to `upgrade.py`, run the line with `cat` again to load it, and call `upgrade` once more. Five packages of the blog are up to date by now, so the model gets three jobs, one for each that broke. Next month, whatever passes the tests still goes through without a model.
 
 ## Make it a skill
 
@@ -94,13 +94,25 @@ Type `/install schedule` in furb, then tell it when:
 
 > Use the upgrade skill every Monday at 9 and tell me what was held back.
 
-You can also call it with `furb run` from cron or CI, the same way as above. When the function refuses to start, you get the reason on stderr and exit code 1:
+The answer comes in the same session. You can close the window meanwhile, and if the computer was off on Monday at 9, it happens once when it's back.
+
+You can also call it from cron or CI. A new session doesn't know the function yet, so turn the skill on first. Here each run gets its own session:
+
+```sh
+id=$(furb begin nightly | cut -d ' ' -f 2)
+furb run "$id" 'await skill("upgrade"); await upgrade()'
+furb end "$id"
+```
+
+When the function refuses to start, you get the reason on stderr and exit code 1:
 
 ```
-$ furb run blog 'await upgrade()'
+$ furb run "$id" 'await skill("upgrade"); await upgrade()'
 furb: Traceback (most recent call last):
 ...
 furb.Refused: Commit your own changes first
 ```
 
-[Scripts and CI](drive.md) has a GitHub workflow to copy. If you want to see a longer function, look at [`tdd` in the README](../README.md#skills-as-functions). It stops when the model changes the test instead of the code.
+[Scripts and CI](drive.md#github-actions) has a GitHub workflow to copy, and says how to give it a key.
+
+For a longer function, look at [`tdd` in the README](../README.md#skills-as-functions). It has the model write the test too, and stops if the model changes it later to get it to pass.
