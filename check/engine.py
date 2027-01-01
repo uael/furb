@@ -319,13 +319,26 @@ also("What a later program gathers is told by nobody else", "(a.heard or all(at[
 also("What a kit gathers is told by nobody", "not at.get(program) or error", "at.get(program) and error")
 also("One that ended before gather() took it is not told", "    self.heard = True\n    return super().result()", "    return super().result()")
 
-@law("One replace() takes many changes of a text, each once, and one that does not stand there changes nothing", "      self = Text(self.path, str.replace(self, old, new), self.disk)\n    return self", "    return Text(self.path, str.replace(self, old, new), self.disk)")
+@law("One replace() takes many changes of a text, each once, and one that does not stand there changes nothing", "      self = Text(self.path, str.replace(self, old, new, count or -1), self.disk)\n    return self", "    return Text(self.path, str.replace(self, old, new, count or -1), self.disk)")
 def _():
   w, _ = start("""t = Text('a.txt', 'one\\ntwo\\n')
-print('has', t.replace({'one': '', 'two': 'three'}).lines, t.replace('o', '0', 0).lines)
+print('has', t.replace({'one': '', 'two': 'three'}).lines, t.replace('o', '0', 0).lines, t.replace('o', '0', 1).lines)
 await write(t.replace({'one': '1', 'four': '4'}))
 """)
-  assert "has ['', 'three'] ['0ne', 'tw0']" in w.past() and "holds this 0 times: 'four'" in w.past() and not w.all("write"), w.past()
+  assert "has ['', 'three'] ['0ne', 'tw0'] ['0ne', 'two']" in w.past() and "holds this 0 times: 'four'" in w.past() and not w.all("write"), w.past()
+  w.reply("t.replace('o', '0')\n")
+  assert "holds this 2 times: 'o'" in w.past()
+also("A text that stands there twice is changed where the count says so alone", "or n > 1 and count is None", "")
+
+@law("A text that grew by + is written to the file that it came from, and alone it shows whole", "  furb.Text.__add__ =", "  _ =")
+def _():
+  w, _ = start("""t = Text('a.txt', 'one\\n', 'one\\n')
+t += 'two\\n'
+t
+write(t.replace('two', 'three'))
+""")
+  assert w.open[w.last("write")][1:3] == ["a.txt", "one\nthree\n"] and 't = """one\ntwo\n"""' in w.past(), w.past()
+also("What grew shows whole", 'if hasattr(value, "whole"): value = str(value)', "pass")
 
 @law("A list that says its type as it is written is one of lists", "t = list[*t]", "pass")
 def _():

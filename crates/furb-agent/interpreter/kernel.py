@@ -134,6 +134,7 @@ async def came(value): return await value if inspect.iscoroutine(value) else val
 async def shows(value, name):
   """A value that stood alone, under its name if it has one."""
   if isinstance(value := await came(value), furb.Call | None): return
+  if hasattr(value, "whole"): value = str(value)  # a Text and more
   if (own := re.fullmatch(r"\(?([\w., ]+)\)?", name)) and not isinstance(value, Code | furb.Text):
     try: ast.parse(said := bound(own[1], value)); value = Code(said)
     except SyntaxError: pass  # a value that Python does not write, or no name
@@ -232,6 +233,7 @@ def begin(engine, kits, *_):
   define("furb", engine, vars(furb))
   furb.me.idle, furb.me.about = 0, "it"
   furb.__builtins__ = verbs  # a program of the setup runs there, and finds what a kit offers
+  furb.Text.__add__ = lambda self, more: vars(one := furb.Text(self.path, str.__add__(self, more), self.disk)).update(whole=1) or one  # so write() knows its file
   kept = {**vars(furb)}
   share()
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises
